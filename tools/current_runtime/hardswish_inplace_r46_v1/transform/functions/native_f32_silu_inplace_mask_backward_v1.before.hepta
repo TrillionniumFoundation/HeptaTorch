@@ -1,0 +1,57 @@
+fn native_f32_silu_inplace_mask_backward_v1(s:mutbuf,y:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,mask:u64)
+  r1:u64 = call(s,y) {"function":"dptr"}
+  r2:u64 = const() {"value":48}
+  r3:u64 = int.add.wrap(r1,r2)
+  r4:u64 = call(s,r3) {"function":"r43_local_getw_scan3920v1_15"}
+  r5:u64 = const() {"value":160}
+  r6:u64 = int.add.wrap(r1,r5)
+  r7:u64 = call(s,r6) {"function":"r43_local_getw_scan3920v1_15"}
+  r8:u64 = const() {"value":8}
+  r9:u64 = int.add.wrap(r1,r8)
+  r10:u64 = call(s,r9) {"function":"r43_local_getw_scan3920v1_15"}
+  r11:u64 = const() {"value":40}
+  r12:u64 = int.add.wrap(r1,r11)
+  r13:u64 = call(s,r12) {"function":"r43_local_getw_scan3920v1_15"}
+  r14:u64 = const() {"value":0}
+  jump loop(s,r4,mask,r7,r10,r14,r13)
+block loop(loop_s:mutbuf,loop_x:u64,loop_mask:u64,loop_gradient:u64,loop_n:u64,loop_i:u64,loop_kind:u64)
+  r15:bool = compare.lt(loop_i,loop_n)
+  branch r15 element(loop_s,loop_x,loop_mask,loop_gradient,loop_n,loop_i,loop_kind) finish(loop_s)
+block element(element_s:mutbuf,element_x:u64,element_mask:u64,element_gradient:u64,element_n:u64,element_i:u64,element_kind:u64)
+  r16:u64 = const() {"value":4}
+  r17:u64 = int.mul.wrap(element_i,r16)
+  r18:u64 = int.add.wrap(element_gradient,r17)
+  r19:u64 = call(element_s,r18) {"function":"get4"}
+  r20:u64 = call(element_s,element_mask,element_i) {"function":"tget"}
+  r21:u64 = const() {"value":0}
+  r22:bool = compare.ne(r20,r21)
+  branch r22 derivative(element_s,element_x,element_mask,element_gradient,element_n,element_i,element_kind,r19) accumulate(element_s,element_x,element_mask,element_gradient,element_n,element_i,element_kind,r19)
+block derivative(derivative_s:mutbuf,derivative_x:u64,derivative_mask:u64,derivative_gradient:u64,derivative_n:u64,derivative_i:u64,derivative_kind:u64,derivative_value:u64)
+  r23:u64 = call(derivative_s,derivative_x,derivative_i) {"function":"tget"}
+  r24:u64 = const() {"value":64}
+  r25:bool = compare.eq(derivative_kind,r24)
+  branch r25 hard(derivative_s,derivative_x,derivative_mask,derivative_gradient,derivative_n,derivative_i,derivative_kind,derivative_value,r23) silu(derivative_s,derivative_x,derivative_mask,derivative_gradient,derivative_n,derivative_i,derivative_kind,derivative_value,r23)
+block hard(hard_s:mutbuf,hard_x:u64,hard_mask:u64,hard_gradient:u64,hard_n:u64,hard_i:u64,hard_kind:u64,hard_incoming:u64,hard_word:u64)
+  r26:u64 = const() {"value":0}
+  r27:u64 = const() {"value":0}
+  r28:u64 = call(hard_word,hard_incoming,r26,r27) {"function":"native_f32_hard_sigmoid_swish_backward_word"}
+  jump accumulate(hard_s,hard_x,hard_mask,hard_gradient,hard_n,hard_i,hard_kind,r28)
+block silu(silu_s:mutbuf,silu_x:u64,silu_mask:u64,silu_gradient:u64,silu_n:u64,silu_i:u64,silu_kind:u64,silu_incoming:u64,silu_word:u64)
+  r29:u64 = call(silu_word,silu_incoming) {"function":"native_f32_silu_backward_word"}
+  jump accumulate(silu_s,silu_x,silu_mask,silu_gradient,silu_n,silu_i,silu_kind,r29)
+block accumulate(accumulate_s:mutbuf,accumulate_x:u64,accumulate_mask:u64,accumulate_gradient:u64,accumulate_n:u64,accumulate_i:u64,accumulate_kind:u64,accumulate_value:u64)
+  r30:u64 = call(accumulate_s,accumulate_x,accumulate_i,accumulate_value) {"function":"gadd"}
+  r31:u64 = const() {"value":1}
+  r32:u64 = int.add.wrap(accumulate_i,r31)
+  jump loop(accumulate_s,accumulate_x,accumulate_mask,accumulate_gradient,accumulate_n,r32,accumulate_kind)
+block finish(finish_s:mutbuf)
+  r33:u64 = const() {"value":0}
+  r34:u64 = call(finish_s,r33) {"function":"r43_local_getw_scan3920v1_15"}
+  r35:u64 = const() {"value":0}
+  r36:bool = compare.eq(r34,r35)
+  r37:u64 = const() {"value":1}
+  r38:u64 = const() {"value":0}
+  r39:u64 = select(r36,r37,r38)
+  ret(r39)
+end

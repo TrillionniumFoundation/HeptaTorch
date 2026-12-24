@@ -1,0 +1,61 @@
+fn native_f32_hard_sigmoid_swish_backward(hs:mutbuf,hy:u64) -> (u64) effects(read,write,trap) entry(hard_mask)
+block hard_mask(hs:mutbuf,hy:u64)
+  hard_mask_1:u64 = call(hs,hy) {"function":"dptr"}
+  hard_mask_2:u64 = const() {"value":40}
+  hard_mask_3:u64 = int.add.wrap(hard_mask_1,hard_mask_2)
+  hard_mask_4:u64 = call(hs,hard_mask_3) {"function":"r43_local_getw_scan3920v1_15"}
+  hard_mask_5:u64 = const() {"value":56}
+  hard_mask_6:u64 = int.add.wrap(hard_mask_1,hard_mask_5)
+  hard_mask_7:u64 = call(hs,hard_mask_6) {"function":"r43_local_getw_scan3920v1_15"}
+  hard_mask_8:u64 = const() {"value":64}
+  swish_pair_hard_mask_9_mask:u64 = const() {"value":18446744073709551614}
+  swish_pair_hard_mask_9_even:u64 = bit.and(hard_mask_4,swish_pair_hard_mask_9_mask)
+  hard_mask_9:bool = compare.eq(swish_pair_hard_mask_9_even,hard_mask_8)
+  hard_mask_10:u64 = const() {"value":0}
+  hard_mask_11:bool = compare.ne(hard_mask_7,hard_mask_10)
+  hard_mask_12:bool = bool.and(hard_mask_9,hard_mask_11)
+  branch hard_mask_12 hard_masked(hs,hy,hard_mask_7) start(hs,hy)
+block hard_masked(hard_masked_s:mutbuf,hard_masked_y:u64,hard_masked_mask:u64)
+  hard_mask_13:u64 = call(hard_masked_s,hard_masked_y,hard_masked_mask) {"function":"native_f32_silu_inplace_mask_backward_v1"}
+  ret(hard_mask_13)
+block start(s:mutbuf,y:u64)
+  p:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"r43_local_getw_scan3920v1_15"}
+  input_offset:u64 = const() {"value":48}
+  input_address:u64 = int.add.wrap(p,input_offset)
+  input:u64 = call(s,input_address) {"function":"r43_local_getw_scan3920v1_15"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_address:u64 = int.add.wrap(p,gradient_offset)
+  gradient:u64 = call(s,gradient_address) {"function":"r43_local_getw_scan3920v1_15"}
+  operation_offset:u64 = const() {"value":40}
+  operation_address:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_address) {"function":"r43_local_getw_scan3920v1_15"}
+  hard_graph:u64 = const() {"value":64}
+  alpha:u64 = int.sub.wrap(operation,hard_graph)
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,gradient,alpha,count,zero,y)
+block loop(sl:mutbuf,xl:u64,gl:u64,al:u64,nl:u64,il:u64,yl:u64)
+  more:bool = compare.lt(il,nl)
+  branch more element(sl,xl,gl,al,nl,il,yl) finish(sl)
+block element(se:mutbuf,xe:u64,ge:u64,ae:u64,ne:u64,ie:u64,ye:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ie,width)
+  address:u64 = int.add.wrap(ge,offset)
+  incoming:u64 = call(se,address) {"function":"get4"}
+  input_word:u64 = call(se,xe,ie) {"function":"tget"}
+  vector_lane:u64 = call(se,ye,ie) {"function":"native_clamp_activation_vector_lane"}
+  contribution:u64 = call(input_word,incoming,ae,vector_lane) {"function":"native_f32_hard_sigmoid_swish_backward_word"}
+  updated:u64 = call(se,xe,ie,contribution) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ie,one)
+  jump loop(se,xe,ge,ae,ne,next,ye)
+block finish(sf:mutbuf)
+  zero_f:u64 = const() {"value":0}
+  error:u64 = call(sf,zero_f) {"function":"r43_local_getw_scan3920v1_15"}
+  success:bool = compare.eq(error,zero_f)
+  one_f:u64 = const() {"value":1}
+  value:u64 = select(success,one_f,zero_f)
+  ret(value)
+end
