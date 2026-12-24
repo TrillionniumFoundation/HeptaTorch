@@ -1,0 +1,1170 @@
+{
+  "actual_CPython": false,
+  "actual_HIA_compilation": false,
+  "actual_HIA_execution": false,
+  "actual_Torch_execution": false,
+  "all14_limits": {
+    "blocks": 2560,
+    "blocks_per_function": 256,
+    "functions": 256,
+    "image_bytes": 16777216,
+    "instructions": 8192,
+    "link_bytes": 33554432,
+    "object_bytes": 1048576,
+    "objects": 64,
+    "parameters": 16,
+    "results": 3,
+    "source_bytes": 1048576,
+    "stack_bytes": 8388608,
+    "stack_path_bytes": 8384512,
+    "stack_reserve_bytes": 4096
+  },
+  "candidate_runtime": {
+    "blob_sha": "d34e2b86e8bf1ffc942ca73155d19c6a5c59570f",
+    "bytes": 14627661,
+    "sha256": "d3832c6569c0a74bd4488a56d657cfb33604756c3d6ca38abb9b9396d2091d0d"
+  },
+  "compatibility_qualification": false,
+  "complete_counts": {
+    "candidate_identity": {
+      "blob_sha": "d34e2b86e8bf1ffc942ca73155d19c6a5c59570f",
+      "bytes": 14627661,
+      "sha256": "d3832c6569c0a74bd4488a56d657cfb33604756c3d6ca38abb9b9396d2091d0d"
+    },
+    "changed_functions": [
+      "ua2019_entry"
+    ],
+    "complete_unmodified_runtime_functions": 4210,
+    "function_after": {
+      "blocks": 90,
+      "bytes": 56722,
+      "call_sites": 111,
+      "functions": 1,
+      "instructions": 616
+    },
+    "function_before": {
+      "blocks": 52,
+      "bytes": 22169,
+      "call_sites": 46,
+      "functions": 1,
+      "instructions": 277
+    },
+    "original_identity": {
+      "blob_sha": "6fa07727fc7e885894116b6521361646363eee58",
+      "bytes": 14593108,
+      "sha256": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb"
+    },
+    "runtime_after": {
+      "blocks": 43237,
+      "bytes": 14627661,
+      "call_sites": 48464,
+      "functions": 4211,
+      "instructions": 198838
+    },
+    "runtime_before": {
+      "blocks": 43199,
+      "bytes": 14593108,
+      "call_sites": 48399,
+      "functions": 4211,
+      "instructions": 198499
+    },
+    "unit_after": {
+      "blocks": 1462,
+      "bytes": 562480,
+      "call_sites": 1569,
+      "functions": 94,
+      "instructions": 7010
+    },
+    "unit_before": {
+      "blocks": 1424,
+      "bytes": 527927,
+      "call_sites": 1504,
+      "functions": 94,
+      "instructions": 6671
+    }
+  },
+  "copied_original_source_utilities": {
+    "byte_identical": true,
+    "classes": [
+      "Custody"
+    ],
+    "complete_contiguous_region": "def need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef identity(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n                bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef unique(pairs):\n    value = {}\n    for key, item in pairs:\n        need(key not in value, \"duplicate JSON key\")\n        value[key] = item\n    return value\n\n\ndef decode(raw):\n    return json.loads(raw, object_pairs_hook=unique,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(\"nonfinite JSON\")))\n\n\ndef same(a, b):\n    if type(a) is not type(b):\n        return False\n    if isinstance(a, dict):\n        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)\n    if isinstance(a, list):\n        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))\n    return a == b\n\n\ndef relative(root, name):\n    need(type(name) is str and name and \"\\\\\" not in name, \"relative path\")\n    p = PurePosixPath(name)\n    need(not p.is_absolute() and str(p) == name and \"..\" not in p.parts, \"normalized relative path\")\n    return root.joinpath(*p.parts)\n\n\ndef no_links(path):\n    need(path.is_absolute() and \"..\" not in path.parts, \"normalized absolute path required\")\n    for parent in (path, *path.parents):\n        need(not parent.is_symlink(), \"symlinked path\")\n\n\ndef fields(st):\n    return {name: str(getattr(st, name)) for name in STAT_FIELDS}\n\n\nclass Custody:\n    def __init__(self):\n        self.files = {}\n\n    def read(self, path, expected=None, limit=32 << 20):\n        path = Path(path)\n        no_links(path)\n        before = path.lstat()\n        need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"single regular file required\")\n        need(0 <= before.st_size <= limit, \"complete file exceeds fixed byte bound\")\n        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)\n        with os.fdopen(fd, \"rb\") as stream:\n            need(fields(os.fstat(stream.fileno())) == fields(before), \"file changed before open\")\n            raw = stream.read(limit + 1)\n            after = os.fstat(stream.fileno())\n        need(len(raw) == before.st_size and fields(before) == fields(after)\n             == fields(path.lstat()), \"file changed during whole read\")\n        actual = identity(raw)\n        if expected is not None:\n            need(type(expected) is dict and type(expected.get(\"bytes\")) is int, \"typed expected identity\")\n            for key in (\"bytes\", \"sha256\"):\n                need(type(expected[key]) is type(actual[key]) and expected[key] == actual[key],\n                     \"whole file identity mismatch\")\n            if \"blob_sha\" in expected:\n                need(type(expected[\"blob_sha\"]) is str and expected[\"blob_sha\"] == actual[\"blob_sha\"],\n                     \"whole Git identity mismatch\")\n        fact = dict(path=str(path), identity=actual, stat=fields(after))\n        need(str(path) not in self.files or same(self.files[str(path)], fact), \"input custody changed\")\n        self.files[str(path)] = fact\n        return raw\n\n    def stable(self):\n        before = dict(self.files)\n        for path, fact in before.items():\n            self.read(Path(path), fact[\"identity\"], max(32 << 20, fact[\"identity\"][\"bytes\"]))\n        need(same(before, self.files), \"complete input custody changed\")\n\n\ndef inventory(root):\n    root = Path(root)\n    no_links(root)\n    need(root.is_dir(), \"source directory required\")\n    files = []\n    def walk(directory):\n        entries = sorted(directory.iterdir(), key=lambda p: p.name)\n        for path in entries:\n            st = path.lstat()\n            if stat.S_ISDIR(st.st_mode):\n                walk(path)\n            else:\n                need(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, \"unexpected source tree node\")\n                files.append(path.relative_to(root).as_posix())\n    walk(root)\n    return sorted(files)\n\n\ndef whole_tree(custody, root, expected):\n    need(type(expected) is dict and inventory(root) == sorted(expected), \"exact source file roster\")\n    raw = {name: custody.read(relative(root, name), pin) for name, pin in expected.items()}\n    need(inventory(root) == sorted(expected), \"source roster changed during read\")\n    return raw\n\n\ndef put(path, raw, mode=0o600):\n    path = Path(path)\n    no_links(path.parent)\n    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)\n    with os.fdopen(fd, \"wb\") as stream:\n        need(stream.write(raw) == len(raw), \"short output write\")\n        stream.flush()\n        os.fsync(stream.fileno())\n    check = Custody()\n    need(check.read(path, identity(raw)) == raw, \"whole output write/readback\")\n    return dict(path=str(path), **identity(raw))\n\n\ndef load_module(raw, path, name):\n    module = types.ModuleType(name)\n    module.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), module.__dict__)\n    return module\n\n\n",
+    "functions": [
+      "need",
+      "encode",
+      "identity",
+      "unique",
+      "decode",
+      "same",
+      "relative",
+      "no_links",
+      "fields",
+      "inventory",
+      "whole_tree",
+      "put",
+      "load_module"
+    ],
+    "identity": {
+      "blob_sha": "6130bf338468300841d6f9ed0a7764a15e7c27b2",
+      "bytes": 5106,
+      "sha256": "4d0b5d9715d332fd88b3030ac96bfb16800922437311cd59e68dcf210cc43bc0"
+    },
+    "source": {
+      "blob_sha": "2abed1903a0b09a8a26fc2d48de468f98ddcaa59",
+      "bytes": 35440,
+      "path": "continuation/current_core_joint_repairs_v1/apply_composition.py",
+      "sha256": "f145ba40d470692e01d306c72e657e31e8ecdc5750f276ce21fd03d985d521e0"
+    }
+  },
+  "current_unverified_scope": [
+    "No actual CPython SOURCE execution of this new production apply has occurred.",
+    "No compiler, link, physical relocations, native stack or image-size result has been observed for this candidate.",
+    "Statistics and reset changes are explicit; general compatibility including all computed runtime references and extended opcodes is not qualified.",
+    "The fixed public None and selected-input populations remain intact and still require execution on a newly compiled candidate image."
+  ],
+  "declared_whole_external_calls": {
+    "after": 22242,
+    "before": 22177,
+    "delta": 65,
+    "hosted_basis": "The complete physically read old/new unit28 contains1285/1350 external calls with identical imported declarations;22177 is the original fixed joint contract. The production apply independently recounts every call in all52 actual unit files."
+  },
+  "exact_changed_unit_structure": {
+    "all14_limits": {
+      "blocks": 2560,
+      "blocks_per_function": 256,
+      "functions": 256,
+      "image_bytes": 16777216,
+      "instructions": 8192,
+      "link_bytes": 33554432,
+      "object_bytes": 1048576,
+      "objects": 64,
+      "parameters": 16,
+      "results": 3,
+      "source_bytes": 1048576,
+      "stack_bytes": 8388608,
+      "stack_path_bytes": 8384512,
+      "stack_reserve_bytes": 4096
+    },
+    "external_call_delta": 65,
+    "external_calls_after": 1350,
+    "external_calls_before": 1285,
+    "imports": 162,
+    "local_definitions": 94,
+    "signatures": 256,
+    "typed_candidate": {
+      "blocks": 90,
+      "checks": 843,
+      "instructions": 616,
+      "signatures": 256,
+      "ssa": 1381
+    }
+  },
+  "explicit_behavior_changes": [
+    "Object statistics nextnode-minus-one becomes zero after eligible reclamation.",
+    "The first implicit zero-boundary reset adds one to the reset counter compared with an old execution that has not reset.",
+    "Certain dead positive reset requests change from error6 to error7; existing nonzero-boundary states are not reclaimed.",
+    "Fresh-node raw IDs differ after reclamation; public handle generations and creation counter120 are preserved."
+  ],
+  "fixed_handoff": {
+    "blob_sha": "68de5aa40843cbc8bb6f7659c4ea773c1fa9de3d",
+    "bytes": 35932,
+    "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/HANDOFF.json",
+    "sha256": "1f2ece92452641d7677bce4ae43a13d3d52291092692d082d53e000505291822"
+  },
+  "future_build_contract": {
+    "compiler_processes": 52,
+    "linker_processes": 1,
+    "physical_compilation_performed": false,
+    "products": 56,
+    "retained_original_object_expectations_relative_to_C_products": 47,
+    "total_tool_processes": 53,
+    "unchanged_complete_units_relative_to_joint6fa": 51,
+    "units": 52
+  },
+  "future_original_object_expectations": {
+    "alpha_f64_partition_r39_v1.o": {
+      "bytes": 393040,
+      "sha256": "dcaf022629ec27d41dd8ccc1aa6a1be192d3655a1d882a820d8b4498250222a3"
+    },
+    "alpha_view_partition_r40_v1.o": {
+      "bytes": 95496,
+      "sha256": "cdfccf7591dfabf10eee1de47e59865522864272c7172d87e334a0d2a644877e"
+    },
+    "alpha_view_partition_r40_v1_extra_1.o": {
+      "bytes": 53808,
+      "sha256": "bb40b57fcf81b224a9a1b5b1a1960a8a97689c3f42c40d4acdba47a169906d69"
+    },
+    "complex_ad_high_r46_v1.o": {
+      "bytes": 50848,
+      "sha256": "95427bfae3b028442dae034c282a16d560e1d07f174947f0b14ba829938881d7"
+    },
+    "complex_ad_low_r46_v1.o": {
+      "bytes": 99280,
+      "sha256": "c2a9b8cae2d78f9cc1a513a292275c63a40c5abc885a43b38eb5aa67e679959f"
+    },
+    "complex_sum_r46_v1.o": {
+      "bytes": 22704,
+      "sha256": "b6ba01dac573d43bdb3189558f1d7bf9d0697c63dfff09a186173a7dfacfdb9b"
+    },
+    "f32_f64_fill_joint_partition_r40_v1.o": {
+      "bytes": 106376,
+      "sha256": "4966004c3ee9d784bf018a0cd842fde99d3b961c3cb44dd1d6bee27244e34412"
+    },
+    "f32_f64_fill_joint_partition_r40_v1_extra_1.o": {
+      "bytes": 812720,
+      "sha256": "55c9db426c549e9771d20ac01764cad5b7a93a54701cf6639ff30bcb4e4f9cd1"
+    },
+    "f64_bcast_union_r38_v1.o": {
+      "bytes": 761544,
+      "sha256": "68c8ebfde0e821e8e002c486f8249e8ecf06fb223cdbc827b8d6c0a3471a85b2"
+    },
+    "f64_normalization_kernel_r46_v1.o": {
+      "bytes": 78192,
+      "sha256": "dcc5b9fbedf818d6ff4c0b66b7228c5fbe31a2b852b047936a7735c4453eac16"
+    },
+    "f64_normalization_low_r46_v1.o": {
+      "bytes": 37216,
+      "sha256": "a8391d77f849eb0229799e98302a0c0ff6b8e6397c4dd878a13172fdb9a4ba58"
+    },
+    "f64_normalization_math_r46_v1.o": {
+      "bytes": 17232,
+      "sha256": "da494328ab050f88d5647ddfceb47e30e270316d3ddfe2ec872881612b00e027"
+    },
+    "f64_view_dag_low_v1.o": {
+      "bytes": 58080,
+      "sha256": "7e42193e713f1434c918e408634c34e1263d7b8e00c1c2196efd83ceea6fd13e"
+    },
+    "hardsigmoid_inplace_f64_low_r46_v1.o": {
+      "bytes": 30616,
+      "sha256": "59518115fb0dc8e1354162e46a7d420d90179a851c5d0f884894f278a5c53124"
+    },
+    "hardsigmoid_inplace_history_low_r46_v1.o": {
+      "bytes": 8464,
+      "sha256": "d5b6fc898c28b005cee6f1f862dd29fc1cfab321b6d183247a967c9e284a8980"
+    },
+    "hardsigmoid_inplace_r46_v1.o": {
+      "bytes": 73544,
+      "sha256": "afb3b5a8438de3418857ebd86836da170dfe8c6eb09af663d26bda34a6ad4b14"
+    },
+    "integration3941_partition_r40_v1.o": {
+      "bytes": 363016,
+      "sha256": "4fa3d29cf4dae86d47896d08e8236be99024acd407ce3c085bccc38094aa9115"
+    },
+    "numeric_capacity_partition_r40_v1.o": {
+      "bytes": 96560,
+      "sha256": "1cfbcbc3183f15f48032897cdae9afe3145c531880a70db0d54e39cc86b5f475"
+    },
+    "rankn_mul_pair_r41_v1.o": {
+      "bytes": 171032,
+      "sha256": "8311e31ed3c93e17ee11f02b873e79079dfe28247f7d59a661679c632b2d55b7"
+    },
+    "resize_inplace_storage_v1.o": {
+      "bytes": 45168,
+      "sha256": "0736d55257f89c3e4127c05cd26e698254fc15400751796781c668e4b4782e18"
+    },
+    "rng03.o": {
+      "bytes": 29384,
+      "sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1"
+    },
+    "scan3920v1_00.o": {
+      "bytes": 487280,
+      "sha256": "73078a526e891278f66f79829ff2aef7d63c82466b40c30cbebdbe25844f0a4c"
+    },
+    "scan3920v1_02.o": {
+      "bytes": 670208,
+      "sha256": "cbef17a784fbc112c35a8ef1bf78037d2738bc36fd9517ea0488c7ab9223f8bd"
+    },
+    "scan3920v1_03.o": {
+      "bytes": 559712,
+      "sha256": "b23a03e282058e40d94759ce78f11e62308d463b27215e3cfdbda02c2eea61b6"
+    },
+    "scan3920v1_04.o": {
+      "bytes": 646024,
+      "sha256": "1f8c3e69c5aa187fc8ea4ee7eed259f126788264fff9b20ba394eef2790b391b"
+    },
+    "scan3920v1_05.o": {
+      "bytes": 557136,
+      "sha256": "75ae2c859f8d1e10911e39b10d4f219574d4f67d57663dfc1fb01cf01e67c64e"
+    },
+    "scan3920v1_06.o": {
+      "bytes": 207728,
+      "sha256": "9557ab7061d62f55a3603740c62dcf96f976a4a7bd6d15a3f90bae12a692482c"
+    },
+    "scan3920v1_07.o": {
+      "bytes": 372000,
+      "sha256": "767ed163c2c43a30931c384a1bdf6456968506032c6c168b3e8a59d8defdaa5e"
+    },
+    "scan3920v1_09.o": {
+      "bytes": 524664,
+      "sha256": "630b0eb9d3f63a5b91b4e4de976a17fb5dfc9d33209f2b86481390153769a57a"
+    },
+    "scan3920v1_10.o": {
+      "bytes": 97128,
+      "sha256": "f90001b4bd673f9fc4378209870427cebbbe742bd3a4c8739a1147ded79e2b37"
+    },
+    "scan3920v1_11.o": {
+      "bytes": 559656,
+      "sha256": "e977cd9578de0206b1e442bfe7be83920d32d01fe4783bf42f87fb05f12cc79c"
+    },
+    "scan3920v1_12.o": {
+      "bytes": 610240,
+      "sha256": "e05431ae06dba739abe62c3c4d7af65e64716587df5074c7a1163844824bd86f"
+    },
+    "scan3920v1_14.o": {
+      "bytes": 277728,
+      "sha256": "fb090d96a05e1452f03fc58b659918ed474f7557098a87e5365d1a9c0b4af043"
+    },
+    "scan3920v1_15.o": {
+      "bytes": 676928,
+      "sha256": "8912b2f7242c69c4046199f6bbe16867659e0a21c07a5b83f89f48dc39b2b5b9"
+    },
+    "scan3920v1_16.o": {
+      "bytes": 477600,
+      "sha256": "1e1909d4591c7e34b4fd2ed4c1c2cc5a86d3ea18f337f96237cd2c3a5468c644"
+    },
+    "scan3920v1_17.o": {
+      "bytes": 564480,
+      "sha256": "f442b02f00454d7f6eb8f4bca8da64ecd7ac89449b0bc7ce0786868f466c5f63"
+    },
+    "scan3920v1_18.o": {
+      "bytes": 697080,
+      "sha256": "f3224d4b28b5e3bb663c952f1eda7945f2bbf9ddb88dd3dc74cad3819f85cb93"
+    },
+    "scan3920v1_19.o": {
+      "bytes": 595872,
+      "sha256": "ee27e204eb6e70a76a181420152d4cf91324d1c823fbc1a5b7a12b9c65f0ff6e"
+    },
+    "scan3920v1_20.o": {
+      "bytes": 669072,
+      "sha256": "57805e6cbcefadd826cc57bb075ccbfbb121146656be72739d53b610f1d5e06e"
+    },
+    "scan3920v1_21.o": {
+      "bytes": 577400,
+      "sha256": "565c969651bea034efbcf50cb235afc7e4bead0dddc3e386f5c21f863ea2ff65"
+    },
+    "scan3920v1_22.o": {
+      "bytes": 454784,
+      "sha256": "ae0cf2a3bbb8c59b70bf39a1ae56814041311ecef5edade2b60f22459d53bc00"
+    },
+    "scan3920v1_23.o": {
+      "bytes": 434728,
+      "sha256": "b674c17e01e6ff6959112f4698e7c7e775a4140d42af09cacd3624b38f2232ea"
+    },
+    "scan3920v1_24.o": {
+      "bytes": 148200,
+      "sha256": "59b6fd961358901bae35ebafca819be1110389f0c57311731e4d274fef183477"
+    },
+    "scan3920v1_25.o": {
+      "bytes": 813312,
+      "sha256": "9710c73f119a5d4fea09a7dc51d7824b606ec15deb7305bf204def379b26c86c"
+    },
+    "scan3920v1_26.o": {
+      "bytes": 654176,
+      "sha256": "167941f0c4ca0ae872f6789a94a8f938e49c04ff2041cb2957c73d46f1cae7ce"
+    },
+    "scan3920v1_27.o": {
+      "bytes": 865536,
+      "sha256": "3d4a5021d33c373ec0dddd1f5cd1ee23d7ae327fcd4fb2c61a01894b5bae79a0"
+    },
+    "silu_inplace_f32_forward_v1.o": {
+      "bytes": 597320,
+      "sha256": "0f95808b68aa62d4543a20edd890ab31c796894ae222e12bb6de7479c9db1986"
+    }
+  },
+  "handoff_remaining_at_handoff_creation": [
+    "Complete the independent cross-frame raw-reference/header review; the current bounded review does not establish all computed addresses or all extended opcodes.",
+    "Decide the explicit reset/statistics compatibility contract and compare the alternative that preserves nextnode with complete missing-page scan guards.",
+    "No complete production SOURCE70/53-unit apply/manifest integration has been sealed for this GC candidate.",
+    "No actual compiler, cold image, HIA execution, or public numerical qualification exists for this candidate.",
+    "Keep the original cb843 cleanup and eight-table zero predicate; subsequent acceptance must retain original None before/28-case46-call and selected-input35-case57-step48-call gates.",
+    "The standalone reset/reuse control program remains a local store item, not an executable payload in this handoff; its completed data are preserved above."
+  ],
+  "input": {
+    "blob_sha": "b7e199ae7f036d436f31fa2ad926acd468ce1f5d",
+    "bytes": 44628,
+    "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/production-source-v1/input.json",
+    "sha256": "fd2da352c5e943943427b433687b84ccb7a5b3ddac27f5502bad0622c886213d"
+  },
+  "native_numeric_qualification": false,
+  "no_actions_log_or_artifact_requests": true,
+  "no_ref_changes": true,
+  "original_builder": {
+    "blob_sha": "62620df28461a2d6afafd3ded07aff902cde1475",
+    "bytes": 18797,
+    "path": "continuation/truth_owner_readonly_successor_v1/after/build.py",
+    "sha256": "56530f3d19f2fde3c39ec3e7ad3de0878c461e4abecbd377a137f01afe68589b"
+  },
+  "original_contract": {
+    "blob_sha": "8adae94bd83449453d4b1a5d626de087443f9568",
+    "bytes": 70548,
+    "path": "continuation/f64_normalization_saved24_output_alias_v1/original/CONTRACT.current4211.json",
+    "sha256": "fcae320c187f46bb260243b25645386998a0bd5f6fe144924f8033b075898c30"
+  },
+  "original_ownership": {
+    "blob_sha": "02dc8f20a82f34f248270298a7090c14f2583256",
+    "bytes": 308262,
+    "path": "continuation/f64_normalization_saved24_output_alias_v1/original/SOURCE_PROOF.current4211.json",
+    "sha256": "a1ba576beebfd977ac743924f5bf742011ab8544c044e22287197edecc4e8c88"
+  },
+  "original_parent_input": {
+    "blob_sha": "398b22130229e1a04c22e7b1f26ca7c538929166",
+    "bytes": 47887,
+    "path": "continuation/current_core_joint_repairs_v1/input.json",
+    "sha256": "745d0b56147292cf7b78b7e546d473ed29996213f8268fae91b5b3f6494e0ea5"
+  },
+  "original_production_generator": {
+    "full_generated_after_equals_frozen_7b7e": true,
+    "no_protocol_execution": true,
+    "program": {
+      "blob_sha": "b7be7e80aeae2e3ab6c8de1dad504825aea7ec12",
+      "bytes": 10952,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/build_entry.js",
+      "sha256": "0eabf6a6d237ee32d2ec8f70769dff8a0c936e5c721b1f8f8f1ba01a15d300e9"
+    }
+  },
+  "original_runtime": {
+    "blob_sha": "6fa07727fc7e885894116b6521361646363eee58",
+    "bytes": 14593108,
+    "sha256": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb"
+  },
+  "original_runtime_parts": {
+    "blob_sha": "b5c08ace733f1ab92cbd057a13f254ab436422a8",
+    "bytes": 8821,
+    "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/parts.json",
+    "sha256": "c3042bc779b7b39463da16358f19821fbbb449fb55572c98d9121a00de63b610"
+  },
+  "physical_relocation_verification": false,
+  "preserved_suite_scope": {
+    "complete_original_cb843_zero_predicate_untouched": true,
+    "none_and_selected_input_native_gates_not_reexecuted": true,
+    "original_case_or_oracle_populations_changed": false,
+    "original_frozen_suites_changed": false,
+    "protocol_inputs_or_old_handle_tests_added": false
+  },
+  "program": {
+    "blob_sha": "df8ac1d2eae829bf96772c6101af6a1d9817a07a",
+    "bytes": 33122,
+    "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/production-source-v1/apply_repair.py",
+    "sha256": "b2c588c14ccca433edd07b229fbacb8f4f904f677576e032992b4483bb5fd8a7"
+  },
+  "schema": "heptatorch.empty-page-reclaim.complete-production-derivation.v1",
+  "scope": "Exact single-function production source transformation only. No new protocol inputs or old-handle tests were introduced.",
+  "status": "HOSTED_COMPLETE_SOURCE_DERIVATION_ONLY_PHYSICAL_SOURCE70_AND_NATIVE_PENDING",
+  "typed_source_checker": {
+    "actual_HIA_execution": false,
+    "program": {
+      "blob_sha": "3fe6faab50385d076f4474d8e452eb1e85f2618d",
+      "bytes": 3528,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/check_entry_types.js",
+      "sha256": "86be3b9a8037156f5d9fcfa6811a1fea74aa0186da734d5a98a4357854f89ca8"
+    },
+    "result": {
+      "blocks": 90,
+      "checks": 843,
+      "instructions": 616,
+      "signatures": 256,
+      "ssa": 1381
+    }
+  },
+  "whole_function_route": {
+    "after": {
+      "blob_sha": "7b7e11a4454263a1baf3c5134dd8f011c6992ca7",
+      "bytes": 56722,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/ua2019_entry.hepta",
+      "sha256": "63aedb01fc90ecc9ad9f58df396ae9cab8f75bfdb141e55f0e7cdd7c48190fd2"
+    },
+    "aggregate_byte_offset": 6234554,
+    "before": {
+      "blob_sha": "afbd0e0e03a736885878aa4f84d3ca1df5415d85",
+      "bytes": 22169,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/before/ua2019_entry.hepta",
+      "sha256": "ae9eaf9b22503c122dcc47ac2c34f8eca60b3a528352711a9a795ac5eed505c0"
+    },
+    "complete_aggregate_inverse": true,
+    "complete_unit_inverse": true,
+    "full_after": "fn ua2019_entry(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf) -> (u32) effects(read,write,trap) entry(b0)\nblock b0(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf)\n  v4:usize = buffer.len(v1)\n  v5:u64 = int.cast(v4) {\"mode\":\"wrap\"}\n  v6:u64 = const() {\"value\":32}\n  v7:bool = compare.lt(v5,v6)\n  branch v7 b1(v0,v1,v2,v3) b2(v0,v1,v2,v3)\nblock b1(v8:readbuf,v9:mutbuf,v10:mutbuf,v11:mutbuf)\n  v16:u64 = const() {\"value\":0}\n  v17:u32 = int.cast(v16) {\"mode\":\"wrap\"}\n  ret(v17)\nblock b2(v12:readbuf,v13:mutbuf,v14:mutbuf,v15:mutbuf)\n  v18:u64 = const() {\"value\":0}\n  v19:u64 = call(v13,v18) {\"function\":\"reply_error\"}\n  v20:u64 = call(v12) {\"function\":\"frame_valid\"}\n  v21:bool = compare.ne(v20,v18)\n  branch v21 b3(v12,v13,v14,v15,v20) b4(v12,v13,v14,v15)\nblock b3(v22:readbuf,v23:mutbuf,v24:mutbuf,v25:mutbuf,v26:u64)\n  v32:u64 = call(v23,v26) {\"function\":\"reply_error\"}\n  v33:u64 = const() {\"value\":32}\n  v34:u32 = int.cast(v33) {\"mode\":\"wrap\"}\n  ret(v34)\nblock b4(v27:readbuf,v28:mutbuf,v29:mutbuf,v30:mutbuf)\n  v35:u64 = const() {\"value\":0}\n  v36:u64 = call(v29,v35,v35) {\"function\":\"putw\"}\n  v37:u64 = const() {\"value\":48}\n  v38:u64 = call(v29,v37,v35) {\"function\":\"putw\"}\n  v39:u64 = const() {\"value\":56}\n  v40:u64 = call(v29,v39,v35) {\"function\":\"putw\"}\n  v41:u64 = const() {\"value\":8}\n  v42:u64 = call(v27,v41) {\"function\":\"getr\"}\n  v43:bool = compare.ne(v42,v35)\n  branch v43 b5(v27,v28,v29,v30,v42) b7(v27,v28,v29,v30,v42)\nblock b5(v44:readbuf,v45:mutbuf,v46:mutbuf,v47:mutbuf,v49:u64)\n  v56:u64 = const() {\"value\":96}\n  v57:u64 = const() {\"value\":8192}\n  v58:u64 = call(v46,v56,v57) {\"function\":\"putw\"}\n  jump b7(v44,v45,v46,v47,v49)\nblock b7(v59:readbuf,v60:mutbuf,v61:mutbuf,v62:mutbuf,v64:u64)\n  v65:u64 = const() {\"value\":32}\n  v66:u64 = const() {\"value\":64}\n  v67:u64 = int.mul.wrap(v64,v66)\n  v68:u64 = int.add.wrap(v65,v67)\n  v69:u64 = const() {\"value\":0}\n  jump b8(v59,v60,v61,v62,v64,v68,v69,v65,v69)\nblock b8(v70:readbuf,v71:mutbuf,v72:mutbuf,v73:mutbuf,v75:u64,v76:u64,v77:u64,v78:u64,v79:u64)\n  v80:bool = compare.lt(v77,v75)\n  v81:u64 = const() {\"value\":0}\n  v82:bool = compare.eq(v79,v81)\n  v83:bool = bool.and(v80,v82)\n  branch v83 b9(v70,v71,v72,v73,v75,v76,v77,v78,v79) b10(v70,v71,v72,v73,v75,v78)\nblock b9(v84:readbuf,v85:mutbuf,v86:mutbuf,v87:mutbuf,v89:u64,v90:u64,v91:u64,v92:u64,v93:u64)\n  v104:usize = buffer.len(v85)\n  v105:u64 = int.cast(v104) {\"mode\":\"wrap\"}\n  v106:u64 = const() {\"value\":32}\n  v107:u64 = int.sub.wrap(v105,v106)\n  v108:bool = compare.gt(v92,v107)\n  branch v108 b11(v84,v85,v86,v87,v92) b12(v84,v85,v86,v87,v89,v90,v91,v92,v93)\nblock b10(v94:readbuf,v95:mutbuf,v96:mutbuf,v97:mutbuf,v99:u64,v102:u64)\n  v856:u64 = const() {\"value\":0}\n  v857:bool = compare.ne(v99,v856)\n  branch v857 b60(v94,v95,v96,v97,v99,v102) b62(v94,v95,v96,v97,v102)\nblock b11(v109:readbuf,v110:mutbuf,v111:mutbuf,v112:mutbuf,v117:u64)\n  v129:u64 = const() {\"value\":24}\n  v130:u64 = const() {\"value\":3}\n  v131:u64 = call(v110,v129,v130) {\"function\":\"putw\"}\n  v132:u32 = int.cast(v117) {\"mode\":\"wrap\"}\n  ret(v132)\nblock b12(v119:readbuf,v120:mutbuf,v121:mutbuf,v122:mutbuf,v124:u64,v125:u64,v126:u64,v127:u64,v128:u64)\n  complex_index_at:u64 = const() {\"value\":104}\n  complex_index_write:u64 = call(v121,complex_index_at,v126) {\"function\":\"putw\"}\n  complex_header:u64 = const() {\"value\":32}\n  complex_record_bytes:u64 = const() {\"value\":64}\n  complex_record_delta:u64 = int.mul.wrap(v126,complex_record_bytes)\n  complex_record_at:u64 = int.add.wrap(complex_header,complex_record_delta)\n  complex_opcode:u64 = call(v119,complex_record_at) {\"function\":\"getr\"}\n  complex_reply:u64 = call(v119,v120,v121,complex_record_at,v127) {\"function\":\"complex_command_refusal_v1\"}\n  complex_zero:u64 = const() {\"value\":0}\n  complex_selected:bool = compare.ne(complex_reply,complex_zero)\n  branch complex_selected b45(v119,v120,v121,v122,v124,v125,v126,v127,v128,complex_opcode,complex_reply) complex_original_dispatch(v119,v120,v121,v122,v124,v125,v126,v127,v128)\nblock complex_original_dispatch(complex_old_v119:readbuf,complex_old_v120:mutbuf,complex_old_v121:mutbuf,complex_old_v122:mutbuf,complex_old_v124:u64,complex_old_v125:u64,complex_old_v126:u64,complex_old_v127:u64,complex_old_v128:u64)\n  complex_old_v133:u64 = const() {\"value\":104}\n  complex_old_v134:u64 = call(complex_old_v121,complex_old_v133,complex_old_v126) {\"function\":\"putw\"}\n  complex_old_v135:u64 = const() {\"value\":32}\n  complex_old_v136:u64 = const() {\"value\":64}\n  complex_old_v137:u64 = int.mul.wrap(complex_old_v126,complex_old_v136)\n  complex_old_v138:u64 = int.add.wrap(complex_old_v135,complex_old_v137)\n  complex_old_v139:u64 = call(complex_old_v119,complex_old_v138) {\"function\":\"getr\"}\n  complex_old_v140:u64 = const() {\"value\":108}\n  complex_old_v141:bool = compare.ge(complex_old_v139,complex_old_v140)\n  complex_old_v142:u64 = const() {\"value\":124}\n  complex_old_v143:bool = compare.le(complex_old_v139,complex_old_v142)\n  integral_axis_prior:bool = bool.and(complex_old_v141,complex_old_v143)\n  integral_axis_code:u64 = const() {\"value\":130}\n  integral_axis_selected:bool = compare.eq(complex_old_v139,integral_axis_code)\n  integral_extrema_prior:bool = bool.or(integral_axis_prior,integral_axis_selected)\n  integral_extrema_code:u64 = const() {\"value\":131}\n  integral_extrema_selected:bool = compare.eq(complex_old_v139,integral_extrema_code)\n  integral_arg_prior:bool = bool.or(integral_extrema_prior,integral_extrema_selected)\n  integral_arg_code:u64 = const() {\"value\":132}\n  integral_arg_selected:bool = compare.eq(complex_old_v139,integral_arg_code)\n  integral_scan_prior:bool = bool.or(integral_arg_prior,integral_arg_selected)\n  integral_scan_code:u64 = const() {\"value\":136}\n  integral_scan_selected:bool = compare.eq(complex_old_v139,integral_scan_code)\n  count_nonzero_prior:bool = bool.or(integral_scan_prior,integral_scan_selected)\n  count_nonzero_code:u64 = const() {\"value\":138}\n  count_nonzero_selected:bool = compare.eq(complex_old_v139,count_nonzero_code)\n  floating_arg_prior:bool = bool.or(count_nonzero_prior,count_nonzero_selected)\n  floating_arg_code:u64 = const() {\"value\":139}\n  floating_arg_selected:bool = compare.eq(complex_old_v139,floating_arg_code)\n  complex_old_v144:bool = bool.or(floating_arg_prior,floating_arg_selected)\n  abi_op:u64 = const() {\"value\":129}\n  abi_match:bool = compare.eq(complex_old_v139,abi_op)\n  abi_route:bool = bool.or(complex_old_v144,abi_match)\n  signbit_entry_opcode:u64 = const() {\"value\":126}\n  signbit_entry_selected:bool = compare.eq(complex_old_v139,signbit_entry_opcode)\n  predicate_entry_admitted:bool = bool.or(abi_route,signbit_entry_selected)\n  branch predicate_entry_admitted b13(complex_old_v119,complex_old_v120,complex_old_v121,complex_old_v122,complex_old_v124,complex_old_v125,complex_old_v126,complex_old_v127,complex_old_v128,complex_old_v139) b14(complex_old_v119,complex_old_v120,complex_old_v121,complex_old_v122,complex_old_v124,complex_old_v125,complex_old_v126,complex_old_v127,complex_old_v128,complex_old_v139)\nblock b13(v145:readbuf,v146:mutbuf,v147:mutbuf,v148:mutbuf,v150:u64,v151:u64,v152:u64,v153:u64,v154:u64,v155:u64)\n  v167:u64 = const() {\"value\":32}\n  v168:u64 = const() {\"value\":64}\n  v169:u64 = int.mul.wrap(v152,v168)\n  v170:u64 = int.add.wrap(v167,v169)\n  v171:u64 = call(v145,v146,v147,v170,v153,v151) {\"function\":\"predicate_command\"}\n  jump b45(v145,v146,v147,v148,v150,v151,v152,v153,v154,v155,v171)\nblock b14(v156:readbuf,v157:mutbuf,v158:mutbuf,v159:mutbuf,v161:u64,v162:u64,v163:u64,v164:u64,v165:u64,v166:u64)\n  v172:u64 = const() {\"value\":107}\n  v173:bool = compare.eq(v166,v172)\n  branch v173 b15(v156,v157,v158,v159,v161,v162,v163,v164,v165,v166) b16(v156,v157,v158,v159,v161,v162,v163,v164,v165,v166)\nblock b15(v174:readbuf,v175:mutbuf,v176:mutbuf,v177:mutbuf,v179:u64,v180:u64,v181:u64,v182:u64,v183:u64,v184:u64)\n  v196:u64 = const() {\"value\":32}\n  v197:u64 = const() {\"value\":64}\n  v198:u64 = int.mul.wrap(v181,v197)\n  v199:u64 = int.add.wrap(v196,v198)\n  v200:u64 = call(v174,v175,v176,v199,v182) {\"function\":\"binary_saved_command\"}\n  jump b45(v174,v175,v176,v177,v179,v180,v181,v182,v183,v184,v200)\nblock b16(v185:readbuf,v186:mutbuf,v187:mutbuf,v188:mutbuf,v190:u64,v191:u64,v192:u64,v193:u64,v194:u64,v195:u64)\n  v201:u64 = const() {\"value\":106}\n  v202:bool = compare.eq(v195,v201)\n  branch v202 b17(v185,v186,v187,v188,v190,v191,v192,v193,v194,v195) b18(v185,v186,v187,v188,v190,v191,v192,v193,v194,v195)\nblock b17(v203:readbuf,v204:mutbuf,v205:mutbuf,v206:mutbuf,v208:u64,v209:u64,v210:u64,v211:u64,v212:u64,v213:u64)\n  v225:u64 = const() {\"value\":32}\n  v226:u64 = const() {\"value\":64}\n  v227:u64 = int.mul.wrap(v210,v226)\n  v228:u64 = int.add.wrap(v225,v227)\n  v229:u64 = call(v203,v204,v205,v228,v211) {\"function\":\"integer_scalar_command\"}\n  jump b45(v203,v204,v205,v206,v208,v209,v210,v211,v212,v213,v229)\nblock b18(v214:readbuf,v215:mutbuf,v216:mutbuf,v217:mutbuf,v219:u64,v220:u64,v221:u64,v222:u64,v223:u64,v224:u64)\n  v230:u64 = const() {\"value\":105}\n  v231:bool = compare.eq(v224,v230)\n  branch v231 b19(v214,v215,v216,v217,v219,v220,v221,v222,v223,v224) b20(v214,v215,v216,v217,v219,v220,v221,v222,v223,v224)\nblock b19(v232:readbuf,v233:mutbuf,v234:mutbuf,v235:mutbuf,v237:u64,v238:u64,v239:u64,v240:u64,v241:u64,v242:u64)\n  v254:u64 = const() {\"value\":32}\n  v255:u64 = const() {\"value\":64}\n  v256:u64 = int.mul.wrap(v239,v255)\n  v257:u64 = int.add.wrap(v254,v256)\n  v258:u64 = call(v232,v233,v234,v235,v257,v240) {\"function\":\"integer_dropout_command\"}\n  jump b45(v232,v233,v234,v235,v237,v238,v239,v240,v241,v242,v258)\nblock b20(v243:readbuf,v244:mutbuf,v245:mutbuf,v246:mutbuf,v248:u64,v249:u64,v250:u64,v251:u64,v252:u64,v253:u64)\n  v259:u64 = const() {\"value\":103}\n  v260:bool = compare.eq(v253,v259)\n  v261:u64 = const() {\"value\":104}\n  v262:bool = compare.eq(v253,v261)\n  v263:bool = bool.or(v260,v262)\n  branch v263 b21(v243,v244,v245,v246,v248,v249,v250,v251,v252,v253) b22(v243,v244,v245,v246,v248,v249,v250,v251,v252,v253)\nblock b21(v264:readbuf,v265:mutbuf,v266:mutbuf,v267:mutbuf,v269:u64,v270:u64,v271:u64,v272:u64,v273:u64,v274:u64)\n  v286:u64 = const() {\"value\":32}\n  v287:u64 = const() {\"value\":64}\n  v288:u64 = int.mul.wrap(v271,v287)\n  v289:u64 = int.add.wrap(v286,v288)\n  v290:u64 = call(v264,v265,v266,v289,v272) {\"function\":\"integer_command\"}\n  jump b45(v264,v265,v266,v267,v269,v270,v271,v272,v273,v274,v290)\nblock b22(v275:readbuf,v276:mutbuf,v277:mutbuf,v278:mutbuf,v280:u64,v281:u64,v282:u64,v283:u64,v284:u64,v285:u64)\n  v291:u64 = const() {\"value\":96}\n  v292:bool = compare.ge(v285,v291)\n  v293:u64 = const() {\"value\":102}\n  v294:bool = compare.le(v285,v293)\n  v295:bool = bool.and(v292,v294)\n  branch v295 b23(v275,v276,v277,v278,v280,v281,v282,v283,v284,v285) b24(v275,v276,v277,v278,v280,v281,v282,v283,v284,v285)\nblock b23(v296:readbuf,v297:mutbuf,v298:mutbuf,v299:mutbuf,v301:u64,v302:u64,v303:u64,v304:u64,v305:u64,v306:u64)\n  v318:u64 = const() {\"value\":32}\n  v319:u64 = const() {\"value\":64}\n  v320:u64 = int.mul.wrap(v303,v319)\n  v321:u64 = int.add.wrap(v318,v320)\n  v322:u64 = call(v296,v297,v298,v299,v321,v304,v302) {\"function\":\"typed_command\"}\n  jump b45(v296,v297,v298,v299,v301,v302,v303,v304,v305,v306,v322)\nblock b24(v307:readbuf,v308:mutbuf,v309:mutbuf,v310:mutbuf,v312:u64,v313:u64,v314:u64,v315:u64,v316:u64,v317:u64)\n  v323:u64 = const() {\"value\":91}\n  v324:bool = compare.ge(v317,v323)\n  v325:u64 = const() {\"value\":94}\n  v326:bool = compare.le(v317,v325)\n  v327:bool = bool.and(v324,v326)\n  branch v327 b25(v307,v308,v309,v310,v312,v313,v314,v315,v316,v317) b26(v307,v308,v309,v310,v312,v313,v314,v315,v316,v317)\nblock b25(v328:readbuf,v329:mutbuf,v330:mutbuf,v331:mutbuf,v333:u64,v334:u64,v335:u64,v336:u64,v337:u64,v338:u64)\n  v350:u64 = const() {\"value\":32}\n  v351:u64 = const() {\"value\":64}\n  v352:u64 = int.mul.wrap(v335,v351)\n  v353:u64 = int.add.wrap(v350,v352)\n  v354:u64 = call(v328,v329,v330,v353,v336) {\"function\":\"gradient_object_command\"}\n  jump b45(v328,v329,v330,v331,v333,v334,v335,v336,v337,v338,v354)\nblock b26(v339:readbuf,v340:mutbuf,v341:mutbuf,v342:mutbuf,v344:u64,v345:u64,v346:u64,v347:u64,v348:u64,v349:u64)\n  v355:u64 = const() {\"value\":71}\n  v356:bool = compare.ge(v349,v355)\n  v357:u64 = const() {\"value\":79}\n  v358:bool = compare.le(v349,v357)\n  v359:bool = bool.and(v356,v358)\n  v360:u64 = const() {\"value\":90}\n  v361:bool = compare.eq(v349,v360)\n  v362:bool = bool.or(v359,v361)\n  v363:u64 = const() {\"value\":95}\n  v364:bool = compare.eq(v349,v363)\n  v365:bool = bool.or(v362,v364)\n  branch v365 b27(v339,v340,v341,v342,v344,v345,v346,v347,v348,v349) b28(v339,v340,v341,v342,v344,v345,v346,v347,v348,v349)\nblock b27(v366:readbuf,v367:mutbuf,v368:mutbuf,v369:mutbuf,v371:u64,v372:u64,v373:u64,v374:u64,v375:u64,v376:u64)\n  v388:u64 = const() {\"value\":32}\n  v389:u64 = const() {\"value\":64}\n  v390:u64 = int.mul.wrap(v373,v389)\n  v391:u64 = int.add.wrap(v388,v390)\n  v392:u64 = call(v366,v367,v368,v391,v374,v372) {\"function\":\"owned_optimizer_command\"}\n  jump b45(v366,v367,v368,v369,v371,v372,v373,v374,v375,v376,v392)\nblock b28(v377:readbuf,v378:mutbuf,v379:mutbuf,v380:mutbuf,v382:u64,v383:u64,v384:u64,v385:u64,v386:u64,v387:u64)\n  v393:u64 = const() {\"value\":80}\n  v394:bool = compare.ge(v387,v393)\n  v395:u64 = const() {\"value\":89}\n  v396:bool = compare.le(v387,v395)\n  v397:bool = bool.and(v394,v396)\n  branch v397 b29(v377,v378,v379,v380,v382,v383,v384,v385,v386,v387) b30(v377,v378,v379,v380,v382,v383,v384,v385,v386,v387)\nblock b29(v398:readbuf,v399:mutbuf,v400:mutbuf,v401:mutbuf,v403:u64,v404:u64,v405:u64,v406:u64,v407:u64,v408:u64)\n  v420:u64 = const() {\"value\":86}\n  v421:bool = compare.eq(v408,v420)\n  v422:u64 = const() {\"value\":87}\n  v423:bool = compare.eq(v408,v422)\n  v424:bool = bool.or(v421,v423)\n  branch v424 b31(v398,v399,v400,v401,v403,v404,v405,v406,v407,v408) b32(v398,v399,v400,v401,v403,v404,v405,v406,v407,v408)\nblock b30(v409:readbuf,v410:mutbuf,v411:mutbuf,v412:mutbuf,v414:u64,v415:u64,v416:u64,v417:u64,v418:u64,v419:u64)\n  v469:u64 = const() {\"value\":60}\n  v470:bool = compare.ge(v419,v469)\n  v471:u64 = const() {\"value\":69}\n  v472:bool = compare.le(v419,v471)\n  v473:bool = bool.and(v470,v472)\n  branch v473 b34(v409,v410,v411,v412,v414,v415,v416,v417,v418,v419) b35(v409,v410,v411,v412,v414,v415,v416,v417,v418,v419)\nblock b31(v425:readbuf,v426:mutbuf,v427:mutbuf,v428:mutbuf,v430:u64,v431:u64,v432:u64,v433:u64,v434:u64,v435:u64)\n  v447:u64 = const() {\"value\":32}\n  v448:u64 = const() {\"value\":64}\n  v449:u64 = int.mul.wrap(v432,v448)\n  v450:u64 = int.add.wrap(v447,v449)\n  v451:u64 = call(v425,v426,v427,v428,v450,v433) {\"function\":\"dist_partial_command\"}\n  jump b45(v425,v426,v427,v428,v430,v431,v432,v433,v434,v435,v451)\nblock b32(v436:readbuf,v437:mutbuf,v438:mutbuf,v439:mutbuf,v441:u64,v442:u64,v443:u64,v444:u64,v445:u64,v446:u64)\n  v452:u64 = const() {\"value\":32}\n  v453:u64 = const() {\"value\":64}\n  v454:u64 = int.mul.wrap(v443,v453)\n  v455:u64 = int.add.wrap(v452,v454)\n  v456:u64 = call(v436,v437,v438,v439,v455,v444) {\"function\":\"dist_command\"}\n  jump b45(v436,v437,v438,v439,v441,v442,v443,v444,v445,v446,v456)\nblock b34(v474:readbuf,v475:mutbuf,v476:mutbuf,v477:mutbuf,v479:u64,v480:u64,v481:u64,v482:u64,v483:u64,v484:u64)\n  v496:u64 = const() {\"value\":32}\n  v497:u64 = const() {\"value\":64}\n  v498:u64 = int.mul.wrap(v481,v497)\n  v499:u64 = int.add.wrap(v496,v498)\n  v500:u64 = call(v474,v475,v476,v477,v499,v482,v480) {\"function\":\"rng_command\"}\n  jump b45(v474,v475,v476,v477,v479,v480,v481,v482,v483,v484,v500)\nblock b35(v485:readbuf,v486:mutbuf,v487:mutbuf,v488:mutbuf,v490:u64,v491:u64,v492:u64,v493:u64,v494:u64,v495:u64)\n  v501:u64 = const() {\"value\":32}\n  v502:u64 = const() {\"value\":64}\n  v503:u64 = int.mul.wrap(v492,v502)\n  v504:u64 = int.add.wrap(v501,v503)\n  v505:u64 = call(v485,v486,v487,v504,v493,v491) {\"function\":\"command\"}\n  jump b45(v485,v486,v487,v488,v490,v491,v492,v493,v494,v495,v505)\nblock b45(v614:readbuf,v615:mutbuf,v616:mutbuf,v617:mutbuf,v619:u64,v620:u64,v621:u64,v622:u64,v623:u64,v624:u64,v625:u64)\n  v626:u64 = const() {\"value\":0}\n  v627:u64 = call(v616,v626) {\"function\":\"getw\"}\n  v628:bool = compare.eq(v627,v626)\n  branch v628 b46(v614,v615,v616,v617,v619,v620,v621,v622,v623,v624,v625) b48(v614,v615,v616,v617,v619,v620,v621,v622,v623,v624,v625)\nblock b46(v629:readbuf,v630:mutbuf,v631:mutbuf,v632:mutbuf,v634:u64,v635:u64,v636:u64,v637:u64,v638:u64,v639:u64,v640:u64)\n  v653:u64 = call(v631) {\"function\":\"to_view_sync_requires\"}\n  jump b48(v629,v630,v631,v632,v634,v635,v636,v637,v638,v639,v640)\nblock b48(v654:readbuf,v655:mutbuf,v656:mutbuf,v657:mutbuf,v659:u64,v660:u64,v661:u64,v662:u64,v663:u64,v664:u64,v665:u64)\n  v666:u64 = const() {\"value\":0}\n  v667:u64 = call(v656,v666) {\"function\":\"getw\"}\n  v668:bool = compare.eq(v667,v666)\n  branch v668 b49(v654,v655,v656,v657,v659,v660,v661,v662,v663,v664,v665) b50(v654,v655,v656,v657,v659,v660,v661,v662,v663,v664,v665,v668)\nblock b49(v669:readbuf,v670:mutbuf,v671:mutbuf,v672:mutbuf,v674:u64,v675:u64,v676:u64,v677:u64,v678:u64,v679:u64,v680:u64)\n  v695:u64 = const() {\"value\":3968}\n  v696:u64 = call(v671,v695) {\"function\":\"getw\"}\n  v697:u64 = const() {\"value\":0}\n  v698:bool = compare.ne(v696,v697)\n  jump b50(v669,v670,v671,v672,v674,v675,v676,v677,v678,v679,v680,v698)\nblock b50(v682:readbuf,v683:mutbuf,v684:mutbuf,v685:mutbuf,v687:u64,v688:u64,v689:u64,v690:u64,v691:u64,v692:u64,v693:u64,v694:bool)\n  branch v694 b51(v682,v683,v684,v685,v687,v688,v689,v690,v691,v692,v693) b53(v682,v683,v684,v685,v687,v688,v689,v690,v691,v692,v693)\nblock b51(v699:readbuf,v700:mutbuf,v701:mutbuf,v702:mutbuf,v704:u64,v705:u64,v706:u64,v707:u64,v708:u64,v709:u64,v710:u64)\n  v723:u64 = const() {\"value\":8}\n  v724:u64 = call(v701,v723) {\"function\":\"getw\"}\n  v725:u64 = call(v701,v724) {\"function\":\"graph_collect_since\"}\n  jump b53(v699,v700,v701,v702,v704,v705,v706,v707,v708,v709,v710)\nblock b53(v726:readbuf,v727:mutbuf,v728:mutbuf,v729:mutbuf,v731:u64,v732:u64,v733:u64,v734:u64,v735:u64,v736:u64,v737:u64)\n  v738:u64 = const() {\"value\":0}\n  v739:u64 = call(v728,v738) {\"function\":\"getw\"}\n  v740:bool = compare.ne(v739,v738)\n  branch v740 b54(v726,v727,v728,v729,v739,v737) b55(v726,v727,v728,v729,v731,v732,v733,v734,v735,v736,v737)\nblock b54(v741:readbuf,v742:mutbuf,v743:mutbuf,v744:mutbuf,v745:u64,v752:u64)\n  v765:u64 = const() {\"value\":24}\n  v766:u64 = call(v742,v765,v745) {\"function\":\"putw\"}\n  v767:u32 = int.cast(v752) {\"mode\":\"wrap\"}\n  ret(v767)\nblock b55(v753:readbuf,v754:mutbuf,v755:mutbuf,v756:mutbuf,v758:u64,v759:u64,v760:u64,v761:u64,v762:u64,v763:u64,v764:u64)\n  v768:u64 = const() {\"value\":96}\n  v769:u64 = call(v755,v768) {\"function\":\"getw\"}\n  v770:u64 = const() {\"value\":8}\n  v771:u64 = int.mul.wrap(v760,v770)\n  v772:u64 = int.add.wrap(v769,v771)\n  v773:u64 = const() {\"value\":16}\n  v774:u64 = int.add.wrap(v761,v773)\n  v775:u64 = call(v754,v774) {\"function\":\"getw\"}\n  v776:u64 = call(v755,v772,v775) {\"function\":\"putw\"}\n  v777:u64 = const() {\"value\":58}\n  v778:bool = compare.eq(v763,v777)\n  v779:u64 = const() {\"value\":86}\n  v780:bool = compare.eq(v763,v779)\n  v781:bool = bool.or(v778,v780)\n  v782:u64 = const() {\"value\":87}\n  v783:bool = compare.eq(v763,v782)\n  v784:bool = bool.or(v781,v783)\n  branch v784 b56(v753,v754,v755,v756,v758,v759,v760,v761,v762,v763,v764) b57(v753,v754,v755,v756,v758,v759,v760,v761,v762,v763,v764,v784)\nblock b56(v785:readbuf,v786:mutbuf,v787:mutbuf,v788:mutbuf,v790:u64,v791:u64,v792:u64,v793:u64,v794:u64,v795:u64,v796:u64)\n  v811:u64 = const() {\"value\":16}\n  v812:u64 = int.add.wrap(v793,v811)\n  v813:u64 = call(v786,v812) {\"function\":\"getw\"}\n  v814:u64 = const() {\"value\":0}\n  v815:bool = compare.ne(v813,v814)\n  jump b57(v785,v786,v787,v788,v790,v791,v792,v793,v794,v795,v796,v815)\nblock b57(v798:readbuf,v799:mutbuf,v800:mutbuf,v801:mutbuf,v803:u64,v804:u64,v805:u64,v806:u64,v807:u64,v808:u64,v809:u64,v810:bool)\n  v816:u64 = const() {\"value\":1}\n  v817:u64 = select(v810,v816,v807)\n  v818:u64 = const() {\"value\":105}\n  v819:bool = compare.eq(v808,v818)\n  branch v819 b58(v798,v799,v800,v801,v803,v804,v805,v806,v817,v809) b59(v798,v799,v800,v801,v803,v804,v805,v817,v809,v819)\nblock b58(v820:readbuf,v821:mutbuf,v822:mutbuf,v823:mutbuf,v825:u64,v826:u64,v827:u64,v828:u64,v829:u64,v831:u64)\n  v846:u64 = const() {\"value\":32}\n  v847:u64 = int.add.wrap(v828,v846)\n  v848:u64 = call(v821,v847) {\"function\":\"getw\"}\n  v849:u64 = const() {\"value\":0}\n  v850:bool = compare.ne(v848,v849)\n  jump b59(v820,v821,v822,v823,v825,v826,v827,v829,v831,v850)\nblock b59(v833:readbuf,v834:mutbuf,v835:mutbuf,v836:mutbuf,v838:u64,v839:u64,v840:u64,v842:u64,v844:u64,v845:bool)\n  v851:u64 = const() {\"value\":1}\n  v852:u64 = select(v845,v851,v842)\n  v853:u64 = int.add.wrap(v840,v851)\n  v854:u64 = const() {\"value\":16}\n  v855:u64 = call(v834,v854,v853) {\"function\":\"putw\"}\n  jump b8(v833,v834,v835,v836,v838,v839,v853,v844,v852)\nblock b60(v858:readbuf,v859:mutbuf,v860:mutbuf,v861:mutbuf,v863:u64,v866:u64)\n  v878:u64 = const() {\"value\":8192}\n  v879:u64 = const() {\"value\":8}\n  v880:u64 = int.mul.wrap(v863,v879)\n  v881:u64 = const() {\"value\":0}\n  v882:usize = int.cast(v878) {\"mode\":\"wrap\"}\n  v883:usize = int.cast(v880) {\"mode\":\"wrap\"}\n  v884:u8 = int.cast(v881) {\"mode\":\"wrap\"}\n  _ = buffer.fill_range(v860,v882,v883,v884)\n  v885:u64 = const() {\"value\":96}\n  v886:u64 = call(v860,v885,v881) {\"function\":\"putw\"}\n  v887:u64 = const() {\"value\":104}\n  v888:u64 = call(v860,v887,v881) {\"function\":\"putw\"}\n  jump b62(v858,v859,v860,v861,v866)\nblock b62(v889:readbuf,v890:mutbuf,v891:mutbuf,v892:mutbuf,v897:u64)\n  v899:u64 = const() {\"value\":80}\n  v900:u64 = const() {\"value\":0}\n  v901:u64 = call(v891,v899,v900) {\"function\":\"putw\"}\n  v902:u64 = call(v891,v900) {\"function\":\"getw\"}\n  v903:bool = compare.ne(v902,v900)\n  branch v903 b63(v889,v890,v891,v892) b64(v889,v890,v891,v892,v897)\nblock b63(v904:readbuf,v905:mutbuf,v906:mutbuf,v907:mutbuf)\n  v924:u64 = const() {\"value\":0}\n  v925:u64 = call(v906,v924) {\"function\":\"getw\"}\n  v926:u64 = call(v905,v925) {\"function\":\"reply_error\"}\n  v927:u64 = const() {\"value\":32}\n  v928:u32 = int.cast(v927) {\"mode\":\"wrap\"}\n  ret(v928)\nblock b64(v914:readbuf,v915:mutbuf,v916:mutbuf,v917:mutbuf,v922:u64)\n  jump eg_frame(v914,v915,v916,v917,v922)\nblock eg_frame(eg_frame_r:readbuf,eg_frame_o:mutbuf,eg_frame_s:mutbuf,eg_frame_t:mutbuf,eg_frame_length:u64)\n  eg_v1:u64 = const() {\"value\":8}\n  eg_v2:u64 = call(eg_frame_r,eg_v1) {\"function\":\"getr\"}\n  eg_v3:u64 = const() {\"value\":0}\n  eg_v4:bool = compare.ne(eg_v2,eg_v3)\n  branch eg_v4 eg_records(eg_frame_r,eg_frame_o,eg_frame_s,eg_frame_t,eg_frame_length,eg_v2,eg_v3) eg_unchanged(eg_frame_r,eg_frame_o,eg_frame_s,eg_frame_t,eg_frame_length)\nblock eg_records(eg_records_r:readbuf,eg_records_o:mutbuf,eg_records_s:mutbuf,eg_records_t:mutbuf,eg_records_length:u64,eg_records_count:u64,eg_records_i:u64)\n  eg_v5:bool = compare.lt(eg_records_i,eg_records_count)\n  branch eg_v5 eg_record(eg_records_r,eg_records_o,eg_records_s,eg_records_t,eg_records_length,eg_records_count,eg_records_i) eg_header(eg_records_r,eg_records_o,eg_records_s,eg_records_t,eg_records_length)\nblock eg_record(eg_record_r:readbuf,eg_record_o:mutbuf,eg_record_s:mutbuf,eg_record_t:mutbuf,eg_record_length:u64,eg_record_count:u64,eg_record_i:u64)\n  eg_v6:u64 = const() {\"value\":32}\n  eg_v7:u64 = const() {\"value\":64}\n  eg_v8:u64 = int.mul.wrap(eg_record_i,eg_v7)\n  eg_v9:u64 = int.add.wrap(eg_v6,eg_v8)\n  eg_v10:u64 = call(eg_record_r,eg_v9) {\"function\":\"getr\"}\n  eg_v11:u64 = const() {\"value\":41}\n  eg_v12:bool = compare.eq(eg_v10,eg_v11)\n  branch eg_v12 eg_record_next(eg_record_r,eg_record_o,eg_record_s,eg_record_t,eg_record_length,eg_record_count,eg_record_i) eg_rankn_record(eg_record_r,eg_record_o,eg_record_s,eg_record_t,eg_record_length,eg_record_count,eg_record_i,eg_v9,eg_v10)\nblock eg_rankn_record(eg_rankn_record_r:readbuf,eg_rankn_record_o:mutbuf,eg_rankn_record_s:mutbuf,eg_rankn_record_t:mutbuf,eg_rankn_record_length:u64,eg_rankn_record_count:u64,eg_rankn_record_i:u64,eg_rankn_record_at:u64,eg_rankn_record_code:u64)\n  eg_v13:u64 = const() {\"value\":8}\n  eg_v14:u64 = int.add.wrap(eg_rankn_record_at,eg_v13)\n  eg_v15:u64 = call(eg_rankn_record_r,eg_v14) {\"function\":\"getr\"}\n  eg_v16:u64 = const() {\"value\":16}\n  eg_v17:u64 = int.add.wrap(eg_rankn_record_at,eg_v16)\n  eg_v18:u64 = call(eg_rankn_record_r,eg_v17) {\"function\":\"getr\"}\n  eg_v19:u64 = const() {\"value\":147}\n  eg_v20:bool = compare.eq(eg_rankn_record_code,eg_v19)\n  eg_v21:u64 = const() {\"value\":1}\n  eg_v22:bool = compare.eq(eg_v15,eg_v21)\n  eg_v23:u64 = const() {\"value\":5}\n  eg_v24:bool = compare.eq(eg_v18,eg_v23)\n  eg_v25:bool = bool.and(eg_v22,eg_v24)\n  eg_v26:bool = bool.and(eg_v20,eg_v25)\n  branch eg_v26 eg_record_next(eg_rankn_record_r,eg_rankn_record_o,eg_rankn_record_s,eg_rankn_record_t,eg_rankn_record_length,eg_rankn_record_count,eg_rankn_record_i) eg_unchanged(eg_rankn_record_r,eg_rankn_record_o,eg_rankn_record_s,eg_rankn_record_t,eg_rankn_record_length)\nblock eg_record_next(eg_record_next_r:readbuf,eg_record_next_o:mutbuf,eg_record_next_s:mutbuf,eg_record_next_t:mutbuf,eg_record_next_length:u64,eg_record_next_count:u64,eg_record_next_i:u64)\n  eg_v27:u64 = const() {\"value\":1}\n  eg_v28:u64 = int.add.wrap(eg_record_next_i,eg_v27)\n  jump eg_records(eg_record_next_r,eg_record_next_o,eg_record_next_s,eg_record_next_t,eg_record_next_length,eg_record_next_count,eg_v28)\nblock eg_header(eg_header_r:readbuf,eg_header_o:mutbuf,eg_header_s:mutbuf,eg_header_t:mutbuf,eg_header_length:u64)\n  eg_v29:u64 = const() {\"value\":0}\n  eg_v30:u64 = call(eg_header_s,eg_v29) {\"function\":\"getw\"}\n  eg_v31:u64 = bit.or(eg_v29,eg_v30)\n  eg_v32:u64 = const() {\"value\":40}\n  eg_v33:u64 = call(eg_header_s,eg_v32) {\"function\":\"getw\"}\n  eg_v34:u64 = bit.or(eg_v31,eg_v33)\n  eg_v35:u64 = const() {\"value\":48}\n  eg_v36:u64 = call(eg_header_s,eg_v35) {\"function\":\"getw\"}\n  eg_v37:u64 = bit.or(eg_v34,eg_v36)\n  eg_v38:u64 = const() {\"value\":56}\n  eg_v39:u64 = call(eg_header_s,eg_v38) {\"function\":\"getw\"}\n  eg_v40:u64 = bit.or(eg_v37,eg_v39)\n  eg_v41:u64 = const() {\"value\":80}\n  eg_v42:u64 = call(eg_header_s,eg_v41) {\"function\":\"getw\"}\n  eg_v43:u64 = bit.or(eg_v40,eg_v42)\n  eg_v44:u64 = const() {\"value\":88}\n  eg_v45:u64 = call(eg_header_s,eg_v44) {\"function\":\"getw\"}\n  eg_v46:u64 = bit.or(eg_v43,eg_v45)\n  eg_v47:u64 = const() {\"value\":96}\n  eg_v48:u64 = call(eg_header_s,eg_v47) {\"function\":\"getw\"}\n  eg_v49:u64 = bit.or(eg_v46,eg_v48)\n  eg_v50:u64 = const() {\"value\":104}\n  eg_v51:u64 = call(eg_header_s,eg_v50) {\"function\":\"getw\"}\n  eg_v52:u64 = bit.or(eg_v49,eg_v51)\n  eg_v53:u64 = const() {\"value\":112}\n  eg_v54:u64 = call(eg_header_s,eg_v53) {\"function\":\"getw\"}\n  eg_v55:u64 = bit.or(eg_v52,eg_v54)\n  eg_v56:u64 = const() {\"value\":3968}\n  eg_v57:u64 = call(eg_header_s,eg_v56) {\"function\":\"getw\"}\n  eg_v58:u64 = bit.or(eg_v55,eg_v57)\n  eg_v59:u64 = const() {\"value\":3976}\n  eg_v60:u64 = call(eg_header_s,eg_v59) {\"function\":\"getw\"}\n  eg_v61:u64 = bit.or(eg_v58,eg_v60)\n  eg_v62:u64 = const() {\"value\":3984}\n  eg_v63:u64 = call(eg_header_s,eg_v62) {\"function\":\"getw\"}\n  eg_v64:u64 = bit.or(eg_v61,eg_v63)\n  eg_v65:u64 = const() {\"value\":3992}\n  eg_v66:u64 = call(eg_header_s,eg_v65) {\"function\":\"getw\"}\n  eg_v67:u64 = bit.or(eg_v64,eg_v66)\n  eg_v68:u64 = const() {\"value\":4000}\n  eg_v69:u64 = call(eg_header_s,eg_v68) {\"function\":\"getw\"}\n  eg_v70:u64 = bit.or(eg_v67,eg_v69)\n  eg_v71:u64 = const() {\"value\":4008}\n  eg_v72:u64 = call(eg_header_s,eg_v71) {\"function\":\"getw\"}\n  eg_v73:u64 = bit.or(eg_v70,eg_v72)\n  eg_v74:u64 = const() {\"value\":8}\n  eg_v75:u64 = call(eg_header_s,eg_v74) {\"function\":\"getw\"}\n  eg_v76:u64 = const() {\"value\":32}\n  eg_v77:u64 = call(eg_header_s,eg_v76) {\"function\":\"getw\"}\n  eg_v78:bool = compare.ne(eg_v75,eg_v29)\n  eg_v79:u64 = const() {\"value\":65536}\n  eg_v80:bool = compare.le(eg_v75,eg_v79)\n  eg_v81:bool = bool.and(eg_v78,eg_v80)\n  eg_v82:u64 = const() {\"value\":1}\n  eg_v83:bool = compare.gt(eg_v75,eg_v82)\n  eg_v84:u64 = const() {\"value\":4096}\n  eg_v85:u64 = call(eg_header_s,eg_v84) {\"function\":\"getw\"}\n  eg_v86:bool = compare.ne(eg_v85,eg_v29)\n  eg_v87:bool = bool.and(eg_v83,eg_v86)\n  eg_v88:bool = compare.eq(eg_v73,eg_v29)\n  eg_v89:bool = bool.and(eg_v88,eg_v81)\n  eg_v90:bool = bool.and(eg_v89,eg_v87)\n  branch eg_v90 eg_tables_start(eg_header_r,eg_header_o,eg_header_s,eg_header_t,eg_header_length) eg_unchanged(eg_header_r,eg_header_o,eg_header_s,eg_header_t,eg_header_length)\nblock eg_tables_start(eg_tables_start_r:readbuf,eg_tables_start_o:mutbuf,eg_tables_start_s:mutbuf,eg_tables_start_t:mutbuf,eg_tables_start_length:u64)\n  eg_v91:u64 = const() {\"value\":16}\n  eg_v92:u64 = call(eg_tables_start_s,eg_v91) {\"function\":\"so_uget\"}\n  eg_v93:u64 = const() {\"value\":1}\n  eg_v94:u64 = const() {\"value\":0}\n  jump eg_tables(eg_tables_start_r,eg_tables_start_o,eg_tables_start_s,eg_tables_start_t,eg_tables_start_length,eg_v92,eg_v93,eg_v93,eg_v94,eg_v94)\nblock eg_tables(eg_tables_r:readbuf,eg_tables_o:mutbuf,eg_tables_s:mutbuf,eg_tables_t:mutbuf,eg_tables_length:u64,eg_tables_slots:u64,eg_tables_kind:u64,eg_tables_slot:u64,eg_tables_storages:u64,eg_tables_holds:u64)\n  eg_v95:u64 = const() {\"value\":8}\n  eg_v96:bool = compare.le(eg_tables_kind,eg_v95)\n  branch eg_v96 eg_table_slots(eg_tables_r,eg_tables_o,eg_tables_s,eg_tables_t,eg_tables_length,eg_tables_slots,eg_tables_kind,eg_tables_slot,eg_tables_storages,eg_tables_holds) eg_pages_start(eg_tables_r,eg_tables_o,eg_tables_s,eg_tables_t,eg_tables_length,eg_tables_storages,eg_tables_holds)\nblock eg_table_slots(eg_table_slots_r:readbuf,eg_table_slots_o:mutbuf,eg_table_slots_s:mutbuf,eg_table_slots_t:mutbuf,eg_table_slots_length:u64,eg_table_slots_slots:u64,eg_table_slots_kind:u64,eg_table_slots_slot:u64,eg_table_slots_storages:u64,eg_table_slots_holds:u64)\n  eg_v97:bool = compare.le(eg_table_slots_slot,eg_table_slots_slots)\n  branch eg_v97 eg_table_row(eg_table_slots_r,eg_table_slots_o,eg_table_slots_s,eg_table_slots_t,eg_table_slots_length,eg_table_slots_slots,eg_table_slots_kind,eg_table_slots_slot,eg_table_slots_storages,eg_table_slots_holds) eg_table_kind_next(eg_table_slots_r,eg_table_slots_o,eg_table_slots_s,eg_table_slots_t,eg_table_slots_length,eg_table_slots_slots,eg_table_slots_kind,eg_table_slots_storages,eg_table_slots_holds)\nblock eg_table_row(eg_table_row_r:readbuf,eg_table_row_o:mutbuf,eg_table_row_s:mutbuf,eg_table_row_t:mutbuf,eg_table_row_length:u64,eg_table_row_slots:u64,eg_table_row_kind:u64,eg_table_row_slot:u64,eg_table_row_storages:u64,eg_table_row_holds:u64)\n  eg_v98:u64 = const() {\"value\":1}\n  eg_v99:u64 = int.sub.wrap(eg_table_row_kind,eg_v98)\n  eg_v100:u64 = int.mul.wrap(eg_v99,eg_table_row_slots)\n  eg_v101:u64 = int.add.wrap(eg_v100,eg_table_row_slot)\n  eg_v102:u64 = int.sub.wrap(eg_v101,eg_v98)\n  eg_v103:u64 = const() {\"value\":128}\n  eg_v104:u64 = const() {\"value\":64}\n  eg_v105:u64 = int.mul.wrap(eg_v102,eg_v104)\n  eg_v106:u64 = int.add.wrap(eg_v103,eg_v105)\n  eg_v107:u64 = const() {\"value\":8}\n  eg_v108:u64 = int.add.wrap(eg_v106,eg_v107)\n  eg_v109:u64 = call(eg_table_row_s,eg_v108) {\"function\":\"so_uget\"}\n  eg_v110:u64 = const() {\"value\":0}\n  eg_v111:bool = compare.eq(eg_v109,eg_v110)\n  branch eg_v111 eg_table_next(eg_table_row_r,eg_table_row_o,eg_table_row_s,eg_table_row_t,eg_table_row_length,eg_table_row_slots,eg_table_row_kind,eg_table_row_slot,eg_table_row_storages,eg_table_row_holds) eg_table_live(eg_table_row_r,eg_table_row_o,eg_table_row_s,eg_table_row_t,eg_table_row_length,eg_table_row_slots,eg_table_row_kind,eg_table_row_slot,eg_table_row_storages,eg_table_row_holds,eg_v109)\nblock eg_table_live(eg_table_live_r:readbuf,eg_table_live_o:mutbuf,eg_table_live_s:mutbuf,eg_table_live_t:mutbuf,eg_table_live_length:u64,eg_table_live_slots:u64,eg_table_live_kind:u64,eg_table_live_slot:u64,eg_table_live_storages:u64,eg_table_live_holds:u64,eg_table_live_live:u64)\n  eg_v112:u64 = const() {\"value\":1}\n  eg_v113:bool = compare.eq(eg_table_live_live,eg_v112)\n  eg_v114:u64 = const() {\"value\":2}\n  eg_v115:bool = compare.eq(eg_table_live_kind,eg_v114)\n  eg_v116:u64 = const() {\"value\":6}\n  eg_v117:bool = compare.eq(eg_table_live_kind,eg_v116)\n  eg_v118:bool = bool.or(eg_v115,eg_v117)\n  eg_v119:bool = bool.and(eg_v113,eg_v118)\n  branch eg_v119 eg_table_count(eg_table_live_r,eg_table_live_o,eg_table_live_s,eg_table_live_t,eg_table_live_length,eg_table_live_slots,eg_table_live_kind,eg_table_live_slot,eg_table_live_storages,eg_table_live_holds) eg_unchanged(eg_table_live_r,eg_table_live_o,eg_table_live_s,eg_table_live_t,eg_table_live_length)\nblock eg_table_count(eg_table_count_r:readbuf,eg_table_count_o:mutbuf,eg_table_count_s:mutbuf,eg_table_count_t:mutbuf,eg_table_count_length:u64,eg_table_count_slots:u64,eg_table_count_kind:u64,eg_table_count_slot:u64,eg_table_count_storages:u64,eg_table_count_holds:u64)\n  eg_v120:u64 = const() {\"value\":2}\n  eg_v121:bool = compare.eq(eg_table_count_kind,eg_v120)\n  eg_v122:u64 = const() {\"value\":1}\n  eg_v123:u64 = int.add.wrap(eg_table_count_storages,eg_v122)\n  eg_v124:u64 = select(eg_v121,eg_v123,eg_table_count_storages)\n  eg_v125:u64 = const() {\"value\":6}\n  eg_v126:bool = compare.eq(eg_table_count_kind,eg_v125)\n  eg_v127:u64 = int.add.wrap(eg_table_count_holds,eg_v122)\n  eg_v128:u64 = select(eg_v126,eg_v127,eg_table_count_holds)\n  eg_v129:u64 = const() {\"value\":256}\n  eg_v130:bool = compare.le(eg_v124,eg_v129)\n  eg_v131:bool = compare.le(eg_v128,eg_v129)\n  eg_v132:bool = bool.and(eg_v130,eg_v131)\n  branch eg_v132 eg_table_next(eg_table_count_r,eg_table_count_o,eg_table_count_s,eg_table_count_t,eg_table_count_length,eg_table_count_slots,eg_table_count_kind,eg_table_count_slot,eg_v124,eg_v128) eg_unchanged(eg_table_count_r,eg_table_count_o,eg_table_count_s,eg_table_count_t,eg_table_count_length)\nblock eg_table_next(eg_table_next_r:readbuf,eg_table_next_o:mutbuf,eg_table_next_s:mutbuf,eg_table_next_t:mutbuf,eg_table_next_length:u64,eg_table_next_slots:u64,eg_table_next_kind:u64,eg_table_next_slot:u64,eg_table_next_storages:u64,eg_table_next_holds:u64)\n  eg_v133:u64 = const() {\"value\":1}\n  eg_v134:u64 = int.add.wrap(eg_table_next_slot,eg_v133)\n  jump eg_table_slots(eg_table_next_r,eg_table_next_o,eg_table_next_s,eg_table_next_t,eg_table_next_length,eg_table_next_slots,eg_table_next_kind,eg_v134,eg_table_next_storages,eg_table_next_holds)\nblock eg_table_kind_next(eg_table_kind_next_r:readbuf,eg_table_kind_next_o:mutbuf,eg_table_kind_next_s:mutbuf,eg_table_kind_next_t:mutbuf,eg_table_kind_next_length:u64,eg_table_kind_next_slots:u64,eg_table_kind_next_kind:u64,eg_table_kind_next_storages:u64,eg_table_kind_next_holds:u64)\n  eg_v135:u64 = const() {\"value\":1}\n  eg_v136:u64 = int.add.wrap(eg_table_kind_next_kind,eg_v135)\n  jump eg_tables(eg_table_kind_next_r,eg_table_kind_next_o,eg_table_kind_next_s,eg_table_kind_next_t,eg_table_kind_next_length,eg_table_kind_next_slots,eg_v136,eg_v135,eg_table_kind_next_storages,eg_table_kind_next_holds)\nblock eg_pages_start(eg_pages_start_r:readbuf,eg_pages_start_o:mutbuf,eg_pages_start_s:mutbuf,eg_pages_start_t:mutbuf,eg_pages_start_length:u64,eg_pages_start_storages:u64,eg_pages_start_holds:u64)\n  eg_v137:u64 = const() {\"value\":0}\n  eg_v138:bool = compare.ne(eg_pages_start_storages,eg_v137)\n  eg_v139:bool = compare.eq(eg_pages_start_storages,eg_pages_start_holds)\n  eg_v140:bool = bool.and(eg_v138,eg_v139)\n  branch eg_v140 eg_pages(eg_pages_start_r,eg_pages_start_o,eg_pages_start_s,eg_pages_start_t,eg_pages_start_length,eg_pages_start_storages,eg_v137,eg_v137) eg_unchanged(eg_pages_start_r,eg_pages_start_o,eg_pages_start_s,eg_pages_start_t,eg_pages_start_length)\nblock eg_pages(eg_pages_r:readbuf,eg_pages_o:mutbuf,eg_pages_s:mutbuf,eg_pages_t:mutbuf,eg_pages_length:u64,eg_pages_expected:u64,eg_pages_page:u64,eg_pages_seen:u64)\n  eg_v141:u64 = const() {\"value\":256}\n  eg_v142:bool = compare.lt(eg_pages_page,eg_v141)\n  branch eg_v142 eg_page(eg_pages_r,eg_pages_o,eg_pages_s,eg_pages_t,eg_pages_length,eg_pages_expected,eg_pages_page,eg_pages_seen) eg_pages_complete(eg_pages_r,eg_pages_o,eg_pages_s,eg_pages_t,eg_pages_length,eg_pages_expected,eg_pages_seen)\nblock eg_page(eg_page_r:readbuf,eg_page_o:mutbuf,eg_page_s:mutbuf,eg_page_t:mutbuf,eg_page_length:u64,eg_page_expected:u64,eg_page_page:u64,eg_page_seen:u64)\n  eg_v143:u64 = const() {\"value\":8}\n  eg_v144:u64 = int.mul.wrap(eg_page_page,eg_v143)\n  eg_v145:u64 = const() {\"value\":4096}\n  eg_v146:u64 = int.add.wrap(eg_v145,eg_v144)\n  eg_v147:u64 = call(eg_page_s,eg_v146) {\"function\":\"getw\"}\n  eg_v148:u64 = const() {\"value\":6144}\n  eg_v149:u64 = int.add.wrap(eg_v148,eg_v144)\n  eg_v150:u64 = call(eg_page_s,eg_v149) {\"function\":\"getw\"}\n  eg_v151:u64 = const() {\"value\":0}\n  eg_v152:bool = compare.eq(eg_v147,eg_v151)\n  branch eg_v152 eg_page_absent(eg_page_r,eg_page_o,eg_page_s,eg_page_t,eg_page_length,eg_page_expected,eg_page_page,eg_page_seen,eg_v150) eg_page_hold(eg_page_r,eg_page_o,eg_page_s,eg_page_t,eg_page_length,eg_page_expected,eg_page_page,eg_page_seen,eg_v147,eg_v150)\nblock eg_page_absent(eg_page_absent_r:readbuf,eg_page_absent_o:mutbuf,eg_page_absent_s:mutbuf,eg_page_absent_t:mutbuf,eg_page_absent_length:u64,eg_page_absent_expected:u64,eg_page_absent_page:u64,eg_page_absent_seen:u64,eg_page_absent_hold:u64)\n  eg_v153:u64 = const() {\"value\":0}\n  eg_v154:bool = compare.eq(eg_page_absent_hold,eg_v153)\n  branch eg_v154 eg_page_next(eg_page_absent_r,eg_page_absent_o,eg_page_absent_s,eg_page_absent_t,eg_page_absent_length,eg_page_absent_expected,eg_page_absent_page,eg_page_absent_seen) eg_unchanged(eg_page_absent_r,eg_page_absent_o,eg_page_absent_s,eg_page_absent_t,eg_page_absent_length)\nblock eg_page_hold(eg_page_hold_r:readbuf,eg_page_hold_o:mutbuf,eg_page_hold_s:mutbuf,eg_page_hold_t:mutbuf,eg_page_hold_length:u64,eg_page_hold_expected:u64,eg_page_hold_page:u64,eg_page_hold_seen:u64,eg_page_hold_ptr:u64,eg_page_hold_hold:u64)\n  eg_v155:u64 = const() {\"value\":6}\n  eg_v156:u64 = call(eg_page_hold_s,eg_v155,eg_page_hold_hold) {\"function\":\"so_slot_lookup\"}\n  eg_v157:u64 = const() {\"value\":0}\n  eg_v158:bool = compare.ne(eg_v156,eg_v157)\n  branch eg_v158 eg_page_hold_fields(eg_page_hold_r,eg_page_hold_o,eg_page_hold_s,eg_page_hold_t,eg_page_hold_length,eg_page_hold_expected,eg_page_hold_page,eg_page_hold_seen,eg_page_hold_ptr,eg_page_hold_hold,eg_v156) eg_unchanged(eg_page_hold_r,eg_page_hold_o,eg_page_hold_s,eg_page_hold_t,eg_page_hold_length)\nblock eg_page_hold_fields(eg_page_hold_fields_r:readbuf,eg_page_hold_fields_o:mutbuf,eg_page_hold_fields_s:mutbuf,eg_page_hold_fields_t:mutbuf,eg_page_hold_fields_length:u64,eg_page_hold_fields_expected:u64,eg_page_hold_fields_page:u64,eg_page_hold_fields_seen:u64,eg_page_hold_fields_ptr:u64,eg_page_hold_fields_hold:u64,eg_page_hold_fields_row:u64)\n  eg_v159:u64 = const() {\"value\":0}\n  eg_v160:u64 = const() {\"value\":32}\n  eg_v161:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v160)\n  eg_v162:u64 = call(eg_page_hold_fields_s,eg_v161) {\"function\":\"so_uget\"}\n  eg_v163:u64 = bit.or(eg_v159,eg_v162)\n  eg_v164:u64 = const() {\"value\":40}\n  eg_v165:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v164)\n  eg_v166:u64 = call(eg_page_hold_fields_s,eg_v165) {\"function\":\"so_uget\"}\n  eg_v167:u64 = bit.or(eg_v163,eg_v166)\n  eg_v168:u64 = const() {\"value\":48}\n  eg_v169:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v168)\n  eg_v170:u64 = call(eg_page_hold_fields_s,eg_v169) {\"function\":\"so_uget\"}\n  eg_v171:u64 = bit.or(eg_v167,eg_v170)\n  eg_v172:u64 = const() {\"value\":56}\n  eg_v173:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v172)\n  eg_v174:u64 = call(eg_page_hold_fields_s,eg_v173) {\"function\":\"so_uget\"}\n  eg_v175:u64 = bit.or(eg_v171,eg_v174)\n  eg_v176:bool = compare.eq(eg_v175,eg_v159)\n  eg_v177:u64 = const() {\"value\":24}\n  eg_v178:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v177)\n  eg_v179:u64 = call(eg_page_hold_fields_s,eg_v178) {\"function\":\"so_uget\"}\n  eg_v180:u64 = const() {\"value\":1}\n  eg_v181:bool = compare.eq(eg_v179,eg_v180)\n  eg_v182:bool = bool.and(eg_v176,eg_v181)\n  eg_v183:u64 = const() {\"value\":16}\n  eg_v184:u64 = int.add.wrap(eg_page_hold_fields_row,eg_v183)\n  eg_v185:u64 = call(eg_page_hold_fields_s,eg_v184) {\"function\":\"so_uget\"}\n  branch eg_v182 eg_page_storage(eg_page_hold_fields_r,eg_page_hold_fields_o,eg_page_hold_fields_s,eg_page_hold_fields_t,eg_page_hold_fields_length,eg_page_hold_fields_expected,eg_page_hold_fields_page,eg_page_hold_fields_seen,eg_page_hold_fields_ptr,eg_page_hold_fields_hold,eg_v185) eg_unchanged(eg_page_hold_fields_r,eg_page_hold_fields_o,eg_page_hold_fields_s,eg_page_hold_fields_t,eg_page_hold_fields_length)\nblock eg_page_storage(eg_page_storage_r:readbuf,eg_page_storage_o:mutbuf,eg_page_storage_s:mutbuf,eg_page_storage_t:mutbuf,eg_page_storage_length:u64,eg_page_storage_expected:u64,eg_page_storage_page:u64,eg_page_storage_seen:u64,eg_page_storage_ptr:u64,eg_page_storage_hold:u64,eg_page_storage_storage:u64)\n  eg_v186:u64 = call(eg_page_storage_s,eg_page_storage_storage) {\"function\":\"so_storage_live\"}\n  eg_v187:u64 = const() {\"value\":0}\n  eg_v188:bool = compare.ne(eg_v186,eg_v187)\n  branch eg_v188 eg_page_storage_fields(eg_page_storage_r,eg_page_storage_o,eg_page_storage_s,eg_page_storage_t,eg_page_storage_length,eg_page_storage_expected,eg_page_storage_page,eg_page_storage_seen,eg_page_storage_ptr,eg_page_storage_hold,eg_v186) eg_unchanged(eg_page_storage_r,eg_page_storage_o,eg_page_storage_s,eg_page_storage_t,eg_page_storage_length)\nblock eg_page_storage_fields(eg_page_storage_fields_r:readbuf,eg_page_storage_fields_o:mutbuf,eg_page_storage_fields_s:mutbuf,eg_page_storage_fields_t:mutbuf,eg_page_storage_fields_length:u64,eg_page_storage_fields_expected:u64,eg_page_storage_fields_page:u64,eg_page_storage_fields_seen:u64,eg_page_storage_fields_ptr:u64,eg_page_storage_fields_hold:u64,eg_page_storage_fields_row:u64)\n  eg_v189:u64 = const() {\"value\":24}\n  eg_v190:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v189)\n  eg_v191:u64 = call(eg_page_storage_fields_s,eg_v190) {\"function\":\"so_uget\"}\n  eg_v192:u64 = const() {\"value\":172032}\n  eg_v193:bool = compare.eq(eg_v191,eg_v192)\n  eg_v194:u64 = const() {\"value\":32}\n  eg_v195:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v194)\n  eg_v196:u64 = call(eg_page_storage_fields_s,eg_v195) {\"function\":\"so_uget\"}\n  eg_v197:bool = compare.eq(eg_v196,eg_v192)\n  eg_v198:bool = bool.and(eg_v193,eg_v197)\n  eg_v199:u64 = const() {\"value\":40}\n  eg_v200:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v199)\n  eg_v201:u64 = call(eg_page_storage_fields_s,eg_v200) {\"function\":\"so_uget\"}\n  eg_v202:u64 = const() {\"value\":1}\n  eg_v203:bool = compare.eq(eg_v201,eg_v202)\n  eg_v204:bool = bool.and(eg_v198,eg_v203)\n  eg_v205:u64 = const() {\"value\":48}\n  eg_v206:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v205)\n  eg_v207:u64 = call(eg_page_storage_fields_s,eg_v206) {\"function\":\"so_uget\"}\n  eg_v208:bool = compare.eq(eg_v207,eg_v202)\n  eg_v209:bool = bool.and(eg_v204,eg_v208)\n  eg_v210:u64 = const() {\"value\":56}\n  eg_v211:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v210)\n  eg_v212:u64 = call(eg_page_storage_fields_s,eg_v211) {\"function\":\"so_uget\"}\n  eg_v213:u64 = const() {\"value\":0}\n  eg_v214:bool = compare.eq(eg_v212,eg_v213)\n  eg_v215:bool = bool.and(eg_v209,eg_v214)\n  eg_v216:u64 = const() {\"value\":9223372036854775808}\n  eg_v217:u64 = const() {\"value\":16}\n  eg_v218:u64 = int.add.wrap(eg_page_storage_fields_row,eg_v217)\n  eg_v219:u64 = call(eg_page_storage_fields_s,eg_v218) {\"function\":\"so_uget\"}\n  eg_v220:u64 = int.add.wrap(eg_v216,eg_v219)\n  eg_v221:bool = compare.eq(eg_v220,eg_page_storage_fields_ptr)\n  eg_v222:bool = bool.and(eg_v215,eg_v221)\n  branch eg_v222 eg_unique(eg_page_storage_fields_r,eg_page_storage_fields_o,eg_page_storage_fields_s,eg_page_storage_fields_t,eg_page_storage_fields_length,eg_page_storage_fields_expected,eg_page_storage_fields_page,eg_page_storage_fields_seen,eg_page_storage_fields_ptr,eg_page_storage_fields_hold,eg_v213) eg_unchanged(eg_page_storage_fields_r,eg_page_storage_fields_o,eg_page_storage_fields_s,eg_page_storage_fields_t,eg_page_storage_fields_length)\nblock eg_unique(eg_unique_r:readbuf,eg_unique_o:mutbuf,eg_unique_s:mutbuf,eg_unique_t:mutbuf,eg_unique_length:u64,eg_unique_expected:u64,eg_unique_page:u64,eg_unique_seen:u64,eg_unique_ptr:u64,eg_unique_hold:u64,eg_unique_prior:u64)\n  eg_v223:bool = compare.lt(eg_unique_prior,eg_unique_page)\n  eg_v224:u64 = const() {\"value\":0}\n  branch eg_v223 eg_unique_prior(eg_unique_r,eg_unique_o,eg_unique_s,eg_unique_t,eg_unique_length,eg_unique_expected,eg_unique_page,eg_unique_seen,eg_unique_ptr,eg_unique_hold,eg_unique_prior) eg_descriptors(eg_unique_r,eg_unique_o,eg_unique_s,eg_unique_t,eg_unique_length,eg_unique_expected,eg_unique_page,eg_unique_seen,eg_unique_ptr,eg_v224)\nblock eg_unique_prior(eg_unique_prior_r:readbuf,eg_unique_prior_o:mutbuf,eg_unique_prior_s:mutbuf,eg_unique_prior_t:mutbuf,eg_unique_prior_length:u64,eg_unique_prior_expected:u64,eg_unique_prior_page:u64,eg_unique_prior_seen:u64,eg_unique_prior_ptr:u64,eg_unique_prior_hold:u64,eg_unique_prior_prior:u64)\n  eg_v225:u64 = const() {\"value\":8}\n  eg_v226:u64 = int.mul.wrap(eg_unique_prior_prior,eg_v225)\n  eg_v227:u64 = const() {\"value\":4096}\n  eg_v228:u64 = int.add.wrap(eg_v227,eg_v226)\n  eg_v229:u64 = call(eg_unique_prior_s,eg_v228) {\"function\":\"getw\"}\n  eg_v230:u64 = const() {\"value\":6144}\n  eg_v231:u64 = int.add.wrap(eg_v230,eg_v226)\n  eg_v232:u64 = call(eg_unique_prior_s,eg_v231) {\"function\":\"getw\"}\n  eg_v233:bool = compare.eq(eg_v229,eg_unique_prior_ptr)\n  eg_v234:bool = compare.eq(eg_v232,eg_unique_prior_hold)\n  eg_v235:bool = bool.or(eg_v233,eg_v234)\n  eg_v236:u64 = const() {\"value\":1}\n  eg_v237:u64 = int.add.wrap(eg_unique_prior_prior,eg_v236)\n  branch eg_v235 eg_unchanged(eg_unique_prior_r,eg_unique_prior_o,eg_unique_prior_s,eg_unique_prior_t,eg_unique_prior_length) eg_unique(eg_unique_prior_r,eg_unique_prior_o,eg_unique_prior_s,eg_unique_prior_t,eg_unique_prior_length,eg_unique_prior_expected,eg_unique_prior_page,eg_unique_prior_seen,eg_unique_prior_ptr,eg_unique_prior_hold,eg_v237)\nblock eg_descriptors(eg_descriptors_r:readbuf,eg_descriptors_o:mutbuf,eg_descriptors_s:mutbuf,eg_descriptors_t:mutbuf,eg_descriptors_length:u64,eg_descriptors_expected:u64,eg_descriptors_page:u64,eg_descriptors_seen:u64,eg_descriptors_ptr:u64,eg_descriptors_node:u64)\n  eg_v238:u64 = const() {\"value\":256}\n  eg_v239:bool = compare.lt(eg_descriptors_node,eg_v238)\n  eg_v240:u64 = const() {\"value\":1}\n  eg_v241:u64 = int.add.wrap(eg_descriptors_seen,eg_v240)\n  branch eg_v239 eg_descriptor(eg_descriptors_r,eg_descriptors_o,eg_descriptors_s,eg_descriptors_t,eg_descriptors_length,eg_descriptors_expected,eg_descriptors_page,eg_descriptors_seen,eg_descriptors_ptr,eg_descriptors_node) eg_page_next(eg_descriptors_r,eg_descriptors_o,eg_descriptors_s,eg_descriptors_t,eg_descriptors_length,eg_descriptors_expected,eg_descriptors_page,eg_v241)\nblock eg_descriptor(eg_descriptor_r:readbuf,eg_descriptor_o:mutbuf,eg_descriptor_s:mutbuf,eg_descriptor_t:mutbuf,eg_descriptor_length:u64,eg_descriptor_expected:u64,eg_descriptor_page:u64,eg_descriptor_seen:u64,eg_descriptor_ptr:u64,eg_descriptor_node:u64)\n  eg_v242:u64 = const() {\"value\":672}\n  eg_v243:u64 = int.mul.wrap(eg_descriptor_node,eg_v242)\n  eg_v244:u64 = int.add.wrap(eg_descriptor_ptr,eg_v243)\n  eg_v245:u64 = const() {\"value\":0}\n  eg_v246:u64 = const() {\"value\":200}\n  eg_v247:u64 = int.add.wrap(eg_v244,eg_v246)\n  eg_v248:u64 = call(eg_descriptor_s,eg_v247) {\"function\":\"getw\"}\n  eg_v249:u64 = bit.or(eg_v245,eg_v248)\n  eg_v250:u64 = const() {\"value\":208}\n  eg_v251:u64 = int.add.wrap(eg_v244,eg_v250)\n  eg_v252:u64 = call(eg_descriptor_s,eg_v251) {\"function\":\"getw\"}\n  eg_v253:u64 = bit.or(eg_v249,eg_v252)\n  eg_v254:u64 = const() {\"value\":240}\n  eg_v255:u64 = int.add.wrap(eg_v244,eg_v254)\n  eg_v256:u64 = call(eg_descriptor_s,eg_v255) {\"function\":\"getw\"}\n  eg_v257:u64 = bit.or(eg_v253,eg_v256)\n  eg_v258:u64 = const() {\"value\":304}\n  eg_v259:u64 = int.add.wrap(eg_v244,eg_v258)\n  eg_v260:u64 = call(eg_descriptor_s,eg_v259) {\"function\":\"getw\"}\n  eg_v261:u64 = bit.or(eg_v257,eg_v260)\n  eg_v262:u64 = const() {\"value\":312}\n  eg_v263:u64 = int.add.wrap(eg_v244,eg_v262)\n  eg_v264:u64 = call(eg_descriptor_s,eg_v263) {\"function\":\"getw\"}\n  eg_v265:u64 = bit.or(eg_v261,eg_v264)\n  eg_v266:u64 = const() {\"value\":400}\n  eg_v267:u64 = int.add.wrap(eg_v244,eg_v266)\n  eg_v268:u64 = call(eg_descriptor_s,eg_v267) {\"function\":\"getw\"}\n  eg_v269:u64 = bit.or(eg_v265,eg_v268)\n  eg_v270:u64 = const() {\"value\":432}\n  eg_v271:u64 = int.add.wrap(eg_v244,eg_v270)\n  eg_v272:u64 = call(eg_descriptor_s,eg_v271) {\"function\":\"getw\"}\n  eg_v273:u64 = bit.or(eg_v269,eg_v272)\n  eg_v274:u64 = const() {\"value\":600}\n  eg_v275:u64 = int.add.wrap(eg_v244,eg_v274)\n  eg_v276:u64 = call(eg_descriptor_s,eg_v275) {\"function\":\"getw\"}\n  eg_v277:u64 = bit.or(eg_v273,eg_v276)\n  eg_v278:bool = compare.eq(eg_v277,eg_v245)\n  eg_v279:u64 = const() {\"value\":1}\n  eg_v280:u64 = int.add.wrap(eg_descriptor_node,eg_v279)\n  branch eg_v278 eg_descriptors(eg_descriptor_r,eg_descriptor_o,eg_descriptor_s,eg_descriptor_t,eg_descriptor_length,eg_descriptor_expected,eg_descriptor_page,eg_descriptor_seen,eg_descriptor_ptr,eg_v280) eg_unchanged(eg_descriptor_r,eg_descriptor_o,eg_descriptor_s,eg_descriptor_t,eg_descriptor_length)\nblock eg_page_next(eg_page_next_r:readbuf,eg_page_next_o:mutbuf,eg_page_next_s:mutbuf,eg_page_next_t:mutbuf,eg_page_next_length:u64,eg_page_next_expected:u64,eg_page_next_page:u64,eg_page_next_seen:u64)\n  eg_v281:u64 = const() {\"value\":1}\n  eg_v282:u64 = int.add.wrap(eg_page_next_page,eg_v281)\n  jump eg_pages(eg_page_next_r,eg_page_next_o,eg_page_next_s,eg_page_next_t,eg_page_next_length,eg_page_next_expected,eg_v282,eg_page_next_seen)\nblock eg_pages_complete(eg_pages_complete_r:readbuf,eg_pages_complete_o:mutbuf,eg_pages_complete_s:mutbuf,eg_pages_complete_t:mutbuf,eg_pages_complete_length:u64,eg_pages_complete_expected:u64,eg_pages_complete_seen:u64)\n  eg_v283:bool = compare.eq(eg_pages_complete_expected,eg_pages_complete_seen)\n  eg_v284:u64 = const() {\"value\":0}\n  branch eg_v283 eg_release(eg_pages_complete_r,eg_pages_complete_o,eg_pages_complete_s,eg_pages_complete_t,eg_pages_complete_length,eg_v284) eg_unchanged(eg_pages_complete_r,eg_pages_complete_o,eg_pages_complete_s,eg_pages_complete_t,eg_pages_complete_length)\nblock eg_release(eg_release_r:readbuf,eg_release_o:mutbuf,eg_release_s:mutbuf,eg_release_t:mutbuf,eg_release_length:u64,eg_release_page:u64)\n  eg_v285:u64 = const() {\"value\":256}\n  eg_v286:bool = compare.lt(eg_release_page,eg_v285)\n  branch eg_v286 eg_release_page(eg_release_r,eg_release_o,eg_release_s,eg_release_t,eg_release_length,eg_release_page) eg_finish(eg_release_r,eg_release_o,eg_release_s,eg_release_t,eg_release_length)\nblock eg_release_page(eg_release_page_r:readbuf,eg_release_page_o:mutbuf,eg_release_page_s:mutbuf,eg_release_page_t:mutbuf,eg_release_page_length:u64,eg_release_page_page:u64)\n  eg_v287:u64 = const() {\"value\":8}\n  eg_v288:u64 = int.mul.wrap(eg_release_page_page,eg_v287)\n  eg_v289:u64 = const() {\"value\":6144}\n  eg_v290:u64 = int.add.wrap(eg_v289,eg_v288)\n  eg_v291:u64 = call(eg_release_page_s,eg_v290) {\"function\":\"getw\"}\n  eg_v292:u64 = const() {\"value\":0}\n  eg_v293:bool = compare.ne(eg_v291,eg_v292)\n  branch eg_v293 eg_release_lookup(eg_release_page_r,eg_release_page_o,eg_release_page_s,eg_release_page_t,eg_release_page_length,eg_release_page_page,eg_v291) eg_release_next(eg_release_page_r,eg_release_page_o,eg_release_page_s,eg_release_page_t,eg_release_page_length,eg_release_page_page)\nblock eg_release_lookup(eg_release_lookup_r:readbuf,eg_release_lookup_o:mutbuf,eg_release_lookup_s:mutbuf,eg_release_lookup_t:mutbuf,eg_release_lookup_length:u64,eg_release_lookup_page:u64,eg_release_lookup_hold:u64)\n  eg_v294:u64 = const() {\"value\":6}\n  eg_v295:u64 = call(eg_release_lookup_s,eg_v294,eg_release_lookup_hold) {\"function\":\"so_slot_lookup\"}\n  eg_v296:u64 = const() {\"value\":0}\n  eg_v297:bool = compare.ne(eg_v295,eg_v296)\n  branch eg_v297 eg_release_storage(eg_release_lookup_r,eg_release_lookup_o,eg_release_lookup_s,eg_release_lookup_t,eg_release_lookup_length,eg_release_lookup_page,eg_v295) eg_error(eg_release_lookup_r,eg_release_lookup_o,eg_release_lookup_s,eg_release_lookup_t,eg_release_lookup_length)\nblock eg_release_storage(eg_release_storage_r:readbuf,eg_release_storage_o:mutbuf,eg_release_storage_s:mutbuf,eg_release_storage_t:mutbuf,eg_release_storage_length:u64,eg_release_storage_page:u64,eg_release_storage_h:u64)\n  eg_v298:u64 = const() {\"value\":16}\n  eg_v299:u64 = int.add.wrap(eg_release_storage_h,eg_v298)\n  eg_v300:u64 = call(eg_release_storage_s,eg_v299) {\"function\":\"so_uget\"}\n  eg_v301:u64 = call(eg_release_storage_s,eg_v300) {\"function\":\"so_storage_live\"}\n  eg_v302:u64 = const() {\"value\":0}\n  eg_v303:bool = compare.ne(eg_v301,eg_v302)\n  branch eg_v303 eg_release_extent(eg_release_storage_r,eg_release_storage_o,eg_release_storage_s,eg_release_storage_t,eg_release_storage_length,eg_release_storage_page,eg_release_storage_h,eg_v301) eg_error(eg_release_storage_r,eg_release_storage_o,eg_release_storage_s,eg_release_storage_t,eg_release_storage_length)\nblock eg_release_extent(eg_release_extent_r:readbuf,eg_release_extent_o:mutbuf,eg_release_extent_s:mutbuf,eg_release_extent_t:mutbuf,eg_release_extent_length:u64,eg_release_extent_page:u64,eg_release_extent_h:u64,eg_release_extent_row:u64)\n  eg_v304:u64 = const() {\"value\":16}\n  eg_v305:u64 = int.add.wrap(eg_release_extent_row,eg_v304)\n  eg_v306:u64 = call(eg_release_extent_s,eg_v305) {\"function\":\"so_uget\"}\n  eg_v307:u64 = const() {\"value\":32}\n  eg_v308:u64 = int.add.wrap(eg_release_extent_row,eg_v307)\n  eg_v309:u64 = call(eg_release_extent_s,eg_v308) {\"function\":\"so_uget\"}\n  eg_v310:u64 = call(eg_release_extent_s,eg_v306,eg_v309) {\"function\":\"so_extent_release\"}\n  eg_v311:u64 = const() {\"value\":0}\n  eg_v312:bool = compare.eq(eg_v310,eg_v311)\n  branch eg_v312 eg_release_rows(eg_release_extent_r,eg_release_extent_o,eg_release_extent_s,eg_release_extent_t,eg_release_extent_length,eg_release_extent_page,eg_release_extent_h,eg_release_extent_row) eg_error(eg_release_extent_r,eg_release_extent_o,eg_release_extent_s,eg_release_extent_t,eg_release_extent_length)\nblock eg_release_rows(eg_release_rows_r:readbuf,eg_release_rows_o:mutbuf,eg_release_rows_s:mutbuf,eg_release_rows_t:mutbuf,eg_release_rows_length:u64,eg_release_rows_page:u64,eg_release_rows_h:u64,eg_release_rows_row:u64)\n  eg_v313:u64 = const() {\"value\":8}\n  eg_v314:u64 = int.add.wrap(eg_release_rows_row,eg_v313)\n  eg_v315:u64 = const() {\"value\":56}\n  eg_v316:u64 = const() {\"value\":0}\n  eg_v317:u64 = call(eg_release_rows_s,eg_v314,eg_v315,eg_v316) {\"function\":\"so_fill_range\"}\n  eg_v318:u64 = int.add.wrap(eg_release_rows_h,eg_v313)\n  eg_v319:u64 = call(eg_release_rows_s,eg_v318,eg_v315,eg_v316) {\"function\":\"so_fill_range\"}\n  eg_v320:u64 = int.mul.wrap(eg_release_rows_page,eg_v313)\n  eg_v321:u64 = const() {\"value\":4096}\n  eg_v322:u64 = int.add.wrap(eg_v321,eg_v320)\n  eg_v323:u64 = call(eg_release_rows_s,eg_v322,eg_v316) {\"function\":\"putw\"}\n  eg_v324:u64 = const() {\"value\":6144}\n  eg_v325:u64 = int.add.wrap(eg_v324,eg_v320)\n  eg_v326:u64 = call(eg_release_rows_s,eg_v325,eg_v316) {\"function\":\"putw\"}\n  jump eg_release_next(eg_release_rows_r,eg_release_rows_o,eg_release_rows_s,eg_release_rows_t,eg_release_rows_length,eg_release_rows_page)\nblock eg_release_next(eg_release_next_r:readbuf,eg_release_next_o:mutbuf,eg_release_next_s:mutbuf,eg_release_next_t:mutbuf,eg_release_next_length:u64,eg_release_next_page:u64)\n  eg_v327:u64 = const() {\"value\":1}\n  eg_v328:u64 = int.add.wrap(eg_release_next_page,eg_v327)\n  jump eg_release(eg_release_next_r,eg_release_next_o,eg_release_next_s,eg_release_next_t,eg_release_next_length,eg_v328)\nblock eg_finish(eg_finish_r:readbuf,eg_finish_o:mutbuf,eg_finish_s:mutbuf,eg_finish_t:mutbuf,eg_finish_length:u64)\n  eg_v329:u64 = const() {\"value\":32}\n  eg_v330:u64 = call(eg_finish_s,eg_v329) {\"function\":\"getw\"}\n  eg_v331:u64 = const() {\"value\":0}\n  eg_v332:bool = compare.eq(eg_v330,eg_v331)\n  eg_v333:u64 = const() {\"value\":1}\n  eg_v334:u64 = select(eg_v332,eg_v333,eg_v330)\n  eg_v335:u64 = call(eg_finish_s,eg_v329,eg_v334) {\"function\":\"putw\"}\n  eg_v336:u64 = const() {\"value\":8}\n  eg_v337:u64 = call(eg_finish_s,eg_v336,eg_v333) {\"function\":\"putw\"}\n  jump eg_unchanged(eg_finish_r,eg_finish_o,eg_finish_s,eg_finish_t,eg_finish_length)\nblock eg_error(eg_error_r:readbuf,eg_error_o:mutbuf,eg_error_s:mutbuf,eg_error_t:mutbuf,eg_error_length:u64)\n  eg_v338:u64 = const() {\"value\":9}\n  eg_v339:u64 = call(eg_error_s,eg_v338) {\"function\":\"terror\"}\n  jump b63(eg_error_r,eg_error_o,eg_error_s,eg_error_t)\nblock eg_unchanged(eg_unchanged_r:readbuf,eg_unchanged_o:mutbuf,eg_unchanged_s:mutbuf,eg_unchanged_t:mutbuf,eg_unchanged_length:u64)\n  eg_v340:u32 = int.cast(eg_unchanged_length) {\"mode\":\"wrap\"}\n  ret(eg_v340)\nend\n",
+    "full_before": "fn ua2019_entry(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf) -> (u32) effects(read,write,trap) entry(b0)\nblock b0(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf)\n  v4:usize = buffer.len(v1)\n  v5:u64 = int.cast(v4) {\"mode\":\"wrap\"}\n  v6:u64 = const() {\"value\":32}\n  v7:bool = compare.lt(v5,v6)\n  branch v7 b1(v0,v1,v2,v3) b2(v0,v1,v2,v3)\nblock b1(v8:readbuf,v9:mutbuf,v10:mutbuf,v11:mutbuf)\n  v16:u64 = const() {\"value\":0}\n  v17:u32 = int.cast(v16) {\"mode\":\"wrap\"}\n  ret(v17)\nblock b2(v12:readbuf,v13:mutbuf,v14:mutbuf,v15:mutbuf)\n  v18:u64 = const() {\"value\":0}\n  v19:u64 = call(v13,v18) {\"function\":\"reply_error\"}\n  v20:u64 = call(v12) {\"function\":\"frame_valid\"}\n  v21:bool = compare.ne(v20,v18)\n  branch v21 b3(v12,v13,v14,v15,v20) b4(v12,v13,v14,v15)\nblock b3(v22:readbuf,v23:mutbuf,v24:mutbuf,v25:mutbuf,v26:u64)\n  v32:u64 = call(v23,v26) {\"function\":\"reply_error\"}\n  v33:u64 = const() {\"value\":32}\n  v34:u32 = int.cast(v33) {\"mode\":\"wrap\"}\n  ret(v34)\nblock b4(v27:readbuf,v28:mutbuf,v29:mutbuf,v30:mutbuf)\n  v35:u64 = const() {\"value\":0}\n  v36:u64 = call(v29,v35,v35) {\"function\":\"putw\"}\n  v37:u64 = const() {\"value\":48}\n  v38:u64 = call(v29,v37,v35) {\"function\":\"putw\"}\n  v39:u64 = const() {\"value\":56}\n  v40:u64 = call(v29,v39,v35) {\"function\":\"putw\"}\n  v41:u64 = const() {\"value\":8}\n  v42:u64 = call(v27,v41) {\"function\":\"getr\"}\n  v43:bool = compare.ne(v42,v35)\n  branch v43 b5(v27,v28,v29,v30,v42) b7(v27,v28,v29,v30,v42)\nblock b5(v44:readbuf,v45:mutbuf,v46:mutbuf,v47:mutbuf,v49:u64)\n  v56:u64 = const() {\"value\":96}\n  v57:u64 = const() {\"value\":8192}\n  v58:u64 = call(v46,v56,v57) {\"function\":\"putw\"}\n  jump b7(v44,v45,v46,v47,v49)\nblock b7(v59:readbuf,v60:mutbuf,v61:mutbuf,v62:mutbuf,v64:u64)\n  v65:u64 = const() {\"value\":32}\n  v66:u64 = const() {\"value\":64}\n  v67:u64 = int.mul.wrap(v64,v66)\n  v68:u64 = int.add.wrap(v65,v67)\n  v69:u64 = const() {\"value\":0}\n  jump b8(v59,v60,v61,v62,v64,v68,v69,v65,v69)\nblock b8(v70:readbuf,v71:mutbuf,v72:mutbuf,v73:mutbuf,v75:u64,v76:u64,v77:u64,v78:u64,v79:u64)\n  v80:bool = compare.lt(v77,v75)\n  v81:u64 = const() {\"value\":0}\n  v82:bool = compare.eq(v79,v81)\n  v83:bool = bool.and(v80,v82)\n  branch v83 b9(v70,v71,v72,v73,v75,v76,v77,v78,v79) b10(v70,v71,v72,v73,v75,v78)\nblock b9(v84:readbuf,v85:mutbuf,v86:mutbuf,v87:mutbuf,v89:u64,v90:u64,v91:u64,v92:u64,v93:u64)\n  v104:usize = buffer.len(v85)\n  v105:u64 = int.cast(v104) {\"mode\":\"wrap\"}\n  v106:u64 = const() {\"value\":32}\n  v107:u64 = int.sub.wrap(v105,v106)\n  v108:bool = compare.gt(v92,v107)\n  branch v108 b11(v84,v85,v86,v87,v92) b12(v84,v85,v86,v87,v89,v90,v91,v92,v93)\nblock b10(v94:readbuf,v95:mutbuf,v96:mutbuf,v97:mutbuf,v99:u64,v102:u64)\n  v856:u64 = const() {\"value\":0}\n  v857:bool = compare.ne(v99,v856)\n  branch v857 b60(v94,v95,v96,v97,v99,v102) b62(v94,v95,v96,v97,v102)\nblock b11(v109:readbuf,v110:mutbuf,v111:mutbuf,v112:mutbuf,v117:u64)\n  v129:u64 = const() {\"value\":24}\n  v130:u64 = const() {\"value\":3}\n  v131:u64 = call(v110,v129,v130) {\"function\":\"putw\"}\n  v132:u32 = int.cast(v117) {\"mode\":\"wrap\"}\n  ret(v132)\nblock b12(v119:readbuf,v120:mutbuf,v121:mutbuf,v122:mutbuf,v124:u64,v125:u64,v126:u64,v127:u64,v128:u64)\n  complex_index_at:u64 = const() {\"value\":104}\n  complex_index_write:u64 = call(v121,complex_index_at,v126) {\"function\":\"putw\"}\n  complex_header:u64 = const() {\"value\":32}\n  complex_record_bytes:u64 = const() {\"value\":64}\n  complex_record_delta:u64 = int.mul.wrap(v126,complex_record_bytes)\n  complex_record_at:u64 = int.add.wrap(complex_header,complex_record_delta)\n  complex_opcode:u64 = call(v119,complex_record_at) {\"function\":\"getr\"}\n  complex_reply:u64 = call(v119,v120,v121,complex_record_at,v127) {\"function\":\"complex_command_refusal_v1\"}\n  complex_zero:u64 = const() {\"value\":0}\n  complex_selected:bool = compare.ne(complex_reply,complex_zero)\n  branch complex_selected b45(v119,v120,v121,v122,v124,v125,v126,v127,v128,complex_opcode,complex_reply) complex_original_dispatch(v119,v120,v121,v122,v124,v125,v126,v127,v128)\nblock complex_original_dispatch(complex_old_v119:readbuf,complex_old_v120:mutbuf,complex_old_v121:mutbuf,complex_old_v122:mutbuf,complex_old_v124:u64,complex_old_v125:u64,complex_old_v126:u64,complex_old_v127:u64,complex_old_v128:u64)\n  complex_old_v133:u64 = const() {\"value\":104}\n  complex_old_v134:u64 = call(complex_old_v121,complex_old_v133,complex_old_v126) {\"function\":\"putw\"}\n  complex_old_v135:u64 = const() {\"value\":32}\n  complex_old_v136:u64 = const() {\"value\":64}\n  complex_old_v137:u64 = int.mul.wrap(complex_old_v126,complex_old_v136)\n  complex_old_v138:u64 = int.add.wrap(complex_old_v135,complex_old_v137)\n  complex_old_v139:u64 = call(complex_old_v119,complex_old_v138) {\"function\":\"getr\"}\n  complex_old_v140:u64 = const() {\"value\":108}\n  complex_old_v141:bool = compare.ge(complex_old_v139,complex_old_v140)\n  complex_old_v142:u64 = const() {\"value\":124}\n  complex_old_v143:bool = compare.le(complex_old_v139,complex_old_v142)\n  integral_axis_prior:bool = bool.and(complex_old_v141,complex_old_v143)\n  integral_axis_code:u64 = const() {\"value\":130}\n  integral_axis_selected:bool = compare.eq(complex_old_v139,integral_axis_code)\n  integral_extrema_prior:bool = bool.or(integral_axis_prior,integral_axis_selected)\n  integral_extrema_code:u64 = const() {\"value\":131}\n  integral_extrema_selected:bool = compare.eq(complex_old_v139,integral_extrema_code)\n  integral_arg_prior:bool = bool.or(integral_extrema_prior,integral_extrema_selected)\n  integral_arg_code:u64 = const() {\"value\":132}\n  integral_arg_selected:bool = compare.eq(complex_old_v139,integral_arg_code)\n  integral_scan_prior:bool = bool.or(integral_arg_prior,integral_arg_selected)\n  integral_scan_code:u64 = const() {\"value\":136}\n  integral_scan_selected:bool = compare.eq(complex_old_v139,integral_scan_code)\n  count_nonzero_prior:bool = bool.or(integral_scan_prior,integral_scan_selected)\n  count_nonzero_code:u64 = const() {\"value\":138}\n  count_nonzero_selected:bool = compare.eq(complex_old_v139,count_nonzero_code)\n  floating_arg_prior:bool = bool.or(count_nonzero_prior,count_nonzero_selected)\n  floating_arg_code:u64 = const() {\"value\":139}\n  floating_arg_selected:bool = compare.eq(complex_old_v139,floating_arg_code)\n  complex_old_v144:bool = bool.or(floating_arg_prior,floating_arg_selected)\n  abi_op:u64 = const() {\"value\":129}\n  abi_match:bool = compare.eq(complex_old_v139,abi_op)\n  abi_route:bool = bool.or(complex_old_v144,abi_match)\n  signbit_entry_opcode:u64 = const() {\"value\":126}\n  signbit_entry_selected:bool = compare.eq(complex_old_v139,signbit_entry_opcode)\n  predicate_entry_admitted:bool = bool.or(abi_route,signbit_entry_selected)\n  branch predicate_entry_admitted b13(complex_old_v119,complex_old_v120,complex_old_v121,complex_old_v122,complex_old_v124,complex_old_v125,complex_old_v126,complex_old_v127,complex_old_v128,complex_old_v139) b14(complex_old_v119,complex_old_v120,complex_old_v121,complex_old_v122,complex_old_v124,complex_old_v125,complex_old_v126,complex_old_v127,complex_old_v128,complex_old_v139)\nblock b13(v145:readbuf,v146:mutbuf,v147:mutbuf,v148:mutbuf,v150:u64,v151:u64,v152:u64,v153:u64,v154:u64,v155:u64)\n  v167:u64 = const() {\"value\":32}\n  v168:u64 = const() {\"value\":64}\n  v169:u64 = int.mul.wrap(v152,v168)\n  v170:u64 = int.add.wrap(v167,v169)\n  v171:u64 = call(v145,v146,v147,v170,v153,v151) {\"function\":\"predicate_command\"}\n  jump b45(v145,v146,v147,v148,v150,v151,v152,v153,v154,v155,v171)\nblock b14(v156:readbuf,v157:mutbuf,v158:mutbuf,v159:mutbuf,v161:u64,v162:u64,v163:u64,v164:u64,v165:u64,v166:u64)\n  v172:u64 = const() {\"value\":107}\n  v173:bool = compare.eq(v166,v172)\n  branch v173 b15(v156,v157,v158,v159,v161,v162,v163,v164,v165,v166) b16(v156,v157,v158,v159,v161,v162,v163,v164,v165,v166)\nblock b15(v174:readbuf,v175:mutbuf,v176:mutbuf,v177:mutbuf,v179:u64,v180:u64,v181:u64,v182:u64,v183:u64,v184:u64)\n  v196:u64 = const() {\"value\":32}\n  v197:u64 = const() {\"value\":64}\n  v198:u64 = int.mul.wrap(v181,v197)\n  v199:u64 = int.add.wrap(v196,v198)\n  v200:u64 = call(v174,v175,v176,v199,v182) {\"function\":\"binary_saved_command\"}\n  jump b45(v174,v175,v176,v177,v179,v180,v181,v182,v183,v184,v200)\nblock b16(v185:readbuf,v186:mutbuf,v187:mutbuf,v188:mutbuf,v190:u64,v191:u64,v192:u64,v193:u64,v194:u64,v195:u64)\n  v201:u64 = const() {\"value\":106}\n  v202:bool = compare.eq(v195,v201)\n  branch v202 b17(v185,v186,v187,v188,v190,v191,v192,v193,v194,v195) b18(v185,v186,v187,v188,v190,v191,v192,v193,v194,v195)\nblock b17(v203:readbuf,v204:mutbuf,v205:mutbuf,v206:mutbuf,v208:u64,v209:u64,v210:u64,v211:u64,v212:u64,v213:u64)\n  v225:u64 = const() {\"value\":32}\n  v226:u64 = const() {\"value\":64}\n  v227:u64 = int.mul.wrap(v210,v226)\n  v228:u64 = int.add.wrap(v225,v227)\n  v229:u64 = call(v203,v204,v205,v228,v211) {\"function\":\"integer_scalar_command\"}\n  jump b45(v203,v204,v205,v206,v208,v209,v210,v211,v212,v213,v229)\nblock b18(v214:readbuf,v215:mutbuf,v216:mutbuf,v217:mutbuf,v219:u64,v220:u64,v221:u64,v222:u64,v223:u64,v224:u64)\n  v230:u64 = const() {\"value\":105}\n  v231:bool = compare.eq(v224,v230)\n  branch v231 b19(v214,v215,v216,v217,v219,v220,v221,v222,v223,v224) b20(v214,v215,v216,v217,v219,v220,v221,v222,v223,v224)\nblock b19(v232:readbuf,v233:mutbuf,v234:mutbuf,v235:mutbuf,v237:u64,v238:u64,v239:u64,v240:u64,v241:u64,v242:u64)\n  v254:u64 = const() {\"value\":32}\n  v255:u64 = const() {\"value\":64}\n  v256:u64 = int.mul.wrap(v239,v255)\n  v257:u64 = int.add.wrap(v254,v256)\n  v258:u64 = call(v232,v233,v234,v235,v257,v240) {\"function\":\"integer_dropout_command\"}\n  jump b45(v232,v233,v234,v235,v237,v238,v239,v240,v241,v242,v258)\nblock b20(v243:readbuf,v244:mutbuf,v245:mutbuf,v246:mutbuf,v248:u64,v249:u64,v250:u64,v251:u64,v252:u64,v253:u64)\n  v259:u64 = const() {\"value\":103}\n  v260:bool = compare.eq(v253,v259)\n  v261:u64 = const() {\"value\":104}\n  v262:bool = compare.eq(v253,v261)\n  v263:bool = bool.or(v260,v262)\n  branch v263 b21(v243,v244,v245,v246,v248,v249,v250,v251,v252,v253) b22(v243,v244,v245,v246,v248,v249,v250,v251,v252,v253)\nblock b21(v264:readbuf,v265:mutbuf,v266:mutbuf,v267:mutbuf,v269:u64,v270:u64,v271:u64,v272:u64,v273:u64,v274:u64)\n  v286:u64 = const() {\"value\":32}\n  v287:u64 = const() {\"value\":64}\n  v288:u64 = int.mul.wrap(v271,v287)\n  v289:u64 = int.add.wrap(v286,v288)\n  v290:u64 = call(v264,v265,v266,v289,v272) {\"function\":\"integer_command\"}\n  jump b45(v264,v265,v266,v267,v269,v270,v271,v272,v273,v274,v290)\nblock b22(v275:readbuf,v276:mutbuf,v277:mutbuf,v278:mutbuf,v280:u64,v281:u64,v282:u64,v283:u64,v284:u64,v285:u64)\n  v291:u64 = const() {\"value\":96}\n  v292:bool = compare.ge(v285,v291)\n  v293:u64 = const() {\"value\":102}\n  v294:bool = compare.le(v285,v293)\n  v295:bool = bool.and(v292,v294)\n  branch v295 b23(v275,v276,v277,v278,v280,v281,v282,v283,v284,v285) b24(v275,v276,v277,v278,v280,v281,v282,v283,v284,v285)\nblock b23(v296:readbuf,v297:mutbuf,v298:mutbuf,v299:mutbuf,v301:u64,v302:u64,v303:u64,v304:u64,v305:u64,v306:u64)\n  v318:u64 = const() {\"value\":32}\n  v319:u64 = const() {\"value\":64}\n  v320:u64 = int.mul.wrap(v303,v319)\n  v321:u64 = int.add.wrap(v318,v320)\n  v322:u64 = call(v296,v297,v298,v299,v321,v304,v302) {\"function\":\"typed_command\"}\n  jump b45(v296,v297,v298,v299,v301,v302,v303,v304,v305,v306,v322)\nblock b24(v307:readbuf,v308:mutbuf,v309:mutbuf,v310:mutbuf,v312:u64,v313:u64,v314:u64,v315:u64,v316:u64,v317:u64)\n  v323:u64 = const() {\"value\":91}\n  v324:bool = compare.ge(v317,v323)\n  v325:u64 = const() {\"value\":94}\n  v326:bool = compare.le(v317,v325)\n  v327:bool = bool.and(v324,v326)\n  branch v327 b25(v307,v308,v309,v310,v312,v313,v314,v315,v316,v317) b26(v307,v308,v309,v310,v312,v313,v314,v315,v316,v317)\nblock b25(v328:readbuf,v329:mutbuf,v330:mutbuf,v331:mutbuf,v333:u64,v334:u64,v335:u64,v336:u64,v337:u64,v338:u64)\n  v350:u64 = const() {\"value\":32}\n  v351:u64 = const() {\"value\":64}\n  v352:u64 = int.mul.wrap(v335,v351)\n  v353:u64 = int.add.wrap(v350,v352)\n  v354:u64 = call(v328,v329,v330,v353,v336) {\"function\":\"gradient_object_command\"}\n  jump b45(v328,v329,v330,v331,v333,v334,v335,v336,v337,v338,v354)\nblock b26(v339:readbuf,v340:mutbuf,v341:mutbuf,v342:mutbuf,v344:u64,v345:u64,v346:u64,v347:u64,v348:u64,v349:u64)\n  v355:u64 = const() {\"value\":71}\n  v356:bool = compare.ge(v349,v355)\n  v357:u64 = const() {\"value\":79}\n  v358:bool = compare.le(v349,v357)\n  v359:bool = bool.and(v356,v358)\n  v360:u64 = const() {\"value\":90}\n  v361:bool = compare.eq(v349,v360)\n  v362:bool = bool.or(v359,v361)\n  v363:u64 = const() {\"value\":95}\n  v364:bool = compare.eq(v349,v363)\n  v365:bool = bool.or(v362,v364)\n  branch v365 b27(v339,v340,v341,v342,v344,v345,v346,v347,v348,v349) b28(v339,v340,v341,v342,v344,v345,v346,v347,v348,v349)\nblock b27(v366:readbuf,v367:mutbuf,v368:mutbuf,v369:mutbuf,v371:u64,v372:u64,v373:u64,v374:u64,v375:u64,v376:u64)\n  v388:u64 = const() {\"value\":32}\n  v389:u64 = const() {\"value\":64}\n  v390:u64 = int.mul.wrap(v373,v389)\n  v391:u64 = int.add.wrap(v388,v390)\n  v392:u64 = call(v366,v367,v368,v391,v374,v372) {\"function\":\"owned_optimizer_command\"}\n  jump b45(v366,v367,v368,v369,v371,v372,v373,v374,v375,v376,v392)\nblock b28(v377:readbuf,v378:mutbuf,v379:mutbuf,v380:mutbuf,v382:u64,v383:u64,v384:u64,v385:u64,v386:u64,v387:u64)\n  v393:u64 = const() {\"value\":80}\n  v394:bool = compare.ge(v387,v393)\n  v395:u64 = const() {\"value\":89}\n  v396:bool = compare.le(v387,v395)\n  v397:bool = bool.and(v394,v396)\n  branch v397 b29(v377,v378,v379,v380,v382,v383,v384,v385,v386,v387) b30(v377,v378,v379,v380,v382,v383,v384,v385,v386,v387)\nblock b29(v398:readbuf,v399:mutbuf,v400:mutbuf,v401:mutbuf,v403:u64,v404:u64,v405:u64,v406:u64,v407:u64,v408:u64)\n  v420:u64 = const() {\"value\":86}\n  v421:bool = compare.eq(v408,v420)\n  v422:u64 = const() {\"value\":87}\n  v423:bool = compare.eq(v408,v422)\n  v424:bool = bool.or(v421,v423)\n  branch v424 b31(v398,v399,v400,v401,v403,v404,v405,v406,v407,v408) b32(v398,v399,v400,v401,v403,v404,v405,v406,v407,v408)\nblock b30(v409:readbuf,v410:mutbuf,v411:mutbuf,v412:mutbuf,v414:u64,v415:u64,v416:u64,v417:u64,v418:u64,v419:u64)\n  v469:u64 = const() {\"value\":60}\n  v470:bool = compare.ge(v419,v469)\n  v471:u64 = const() {\"value\":69}\n  v472:bool = compare.le(v419,v471)\n  v473:bool = bool.and(v470,v472)\n  branch v473 b34(v409,v410,v411,v412,v414,v415,v416,v417,v418,v419) b35(v409,v410,v411,v412,v414,v415,v416,v417,v418,v419)\nblock b31(v425:readbuf,v426:mutbuf,v427:mutbuf,v428:mutbuf,v430:u64,v431:u64,v432:u64,v433:u64,v434:u64,v435:u64)\n  v447:u64 = const() {\"value\":32}\n  v448:u64 = const() {\"value\":64}\n  v449:u64 = int.mul.wrap(v432,v448)\n  v450:u64 = int.add.wrap(v447,v449)\n  v451:u64 = call(v425,v426,v427,v428,v450,v433) {\"function\":\"dist_partial_command\"}\n  jump b45(v425,v426,v427,v428,v430,v431,v432,v433,v434,v435,v451)\nblock b32(v436:readbuf,v437:mutbuf,v438:mutbuf,v439:mutbuf,v441:u64,v442:u64,v443:u64,v444:u64,v445:u64,v446:u64)\n  v452:u64 = const() {\"value\":32}\n  v453:u64 = const() {\"value\":64}\n  v454:u64 = int.mul.wrap(v443,v453)\n  v455:u64 = int.add.wrap(v452,v454)\n  v456:u64 = call(v436,v437,v438,v439,v455,v444) {\"function\":\"dist_command\"}\n  jump b45(v436,v437,v438,v439,v441,v442,v443,v444,v445,v446,v456)\nblock b34(v474:readbuf,v475:mutbuf,v476:mutbuf,v477:mutbuf,v479:u64,v480:u64,v481:u64,v482:u64,v483:u64,v484:u64)\n  v496:u64 = const() {\"value\":32}\n  v497:u64 = const() {\"value\":64}\n  v498:u64 = int.mul.wrap(v481,v497)\n  v499:u64 = int.add.wrap(v496,v498)\n  v500:u64 = call(v474,v475,v476,v477,v499,v482,v480) {\"function\":\"rng_command\"}\n  jump b45(v474,v475,v476,v477,v479,v480,v481,v482,v483,v484,v500)\nblock b35(v485:readbuf,v486:mutbuf,v487:mutbuf,v488:mutbuf,v490:u64,v491:u64,v492:u64,v493:u64,v494:u64,v495:u64)\n  v501:u64 = const() {\"value\":32}\n  v502:u64 = const() {\"value\":64}\n  v503:u64 = int.mul.wrap(v492,v502)\n  v504:u64 = int.add.wrap(v501,v503)\n  v505:u64 = call(v485,v486,v487,v504,v493,v491) {\"function\":\"command\"}\n  jump b45(v485,v486,v487,v488,v490,v491,v492,v493,v494,v495,v505)\nblock b45(v614:readbuf,v615:mutbuf,v616:mutbuf,v617:mutbuf,v619:u64,v620:u64,v621:u64,v622:u64,v623:u64,v624:u64,v625:u64)\n  v626:u64 = const() {\"value\":0}\n  v627:u64 = call(v616,v626) {\"function\":\"getw\"}\n  v628:bool = compare.eq(v627,v626)\n  branch v628 b46(v614,v615,v616,v617,v619,v620,v621,v622,v623,v624,v625) b48(v614,v615,v616,v617,v619,v620,v621,v622,v623,v624,v625)\nblock b46(v629:readbuf,v630:mutbuf,v631:mutbuf,v632:mutbuf,v634:u64,v635:u64,v636:u64,v637:u64,v638:u64,v639:u64,v640:u64)\n  v653:u64 = call(v631) {\"function\":\"to_view_sync_requires\"}\n  jump b48(v629,v630,v631,v632,v634,v635,v636,v637,v638,v639,v640)\nblock b48(v654:readbuf,v655:mutbuf,v656:mutbuf,v657:mutbuf,v659:u64,v660:u64,v661:u64,v662:u64,v663:u64,v664:u64,v665:u64)\n  v666:u64 = const() {\"value\":0}\n  v667:u64 = call(v656,v666) {\"function\":\"getw\"}\n  v668:bool = compare.eq(v667,v666)\n  branch v668 b49(v654,v655,v656,v657,v659,v660,v661,v662,v663,v664,v665) b50(v654,v655,v656,v657,v659,v660,v661,v662,v663,v664,v665,v668)\nblock b49(v669:readbuf,v670:mutbuf,v671:mutbuf,v672:mutbuf,v674:u64,v675:u64,v676:u64,v677:u64,v678:u64,v679:u64,v680:u64)\n  v695:u64 = const() {\"value\":3968}\n  v696:u64 = call(v671,v695) {\"function\":\"getw\"}\n  v697:u64 = const() {\"value\":0}\n  v698:bool = compare.ne(v696,v697)\n  jump b50(v669,v670,v671,v672,v674,v675,v676,v677,v678,v679,v680,v698)\nblock b50(v682:readbuf,v683:mutbuf,v684:mutbuf,v685:mutbuf,v687:u64,v688:u64,v689:u64,v690:u64,v691:u64,v692:u64,v693:u64,v694:bool)\n  branch v694 b51(v682,v683,v684,v685,v687,v688,v689,v690,v691,v692,v693) b53(v682,v683,v684,v685,v687,v688,v689,v690,v691,v692,v693)\nblock b51(v699:readbuf,v700:mutbuf,v701:mutbuf,v702:mutbuf,v704:u64,v705:u64,v706:u64,v707:u64,v708:u64,v709:u64,v710:u64)\n  v723:u64 = const() {\"value\":8}\n  v724:u64 = call(v701,v723) {\"function\":\"getw\"}\n  v725:u64 = call(v701,v724) {\"function\":\"graph_collect_since\"}\n  jump b53(v699,v700,v701,v702,v704,v705,v706,v707,v708,v709,v710)\nblock b53(v726:readbuf,v727:mutbuf,v728:mutbuf,v729:mutbuf,v731:u64,v732:u64,v733:u64,v734:u64,v735:u64,v736:u64,v737:u64)\n  v738:u64 = const() {\"value\":0}\n  v739:u64 = call(v728,v738) {\"function\":\"getw\"}\n  v740:bool = compare.ne(v739,v738)\n  branch v740 b54(v726,v727,v728,v729,v739,v737) b55(v726,v727,v728,v729,v731,v732,v733,v734,v735,v736,v737)\nblock b54(v741:readbuf,v742:mutbuf,v743:mutbuf,v744:mutbuf,v745:u64,v752:u64)\n  v765:u64 = const() {\"value\":24}\n  v766:u64 = call(v742,v765,v745) {\"function\":\"putw\"}\n  v767:u32 = int.cast(v752) {\"mode\":\"wrap\"}\n  ret(v767)\nblock b55(v753:readbuf,v754:mutbuf,v755:mutbuf,v756:mutbuf,v758:u64,v759:u64,v760:u64,v761:u64,v762:u64,v763:u64,v764:u64)\n  v768:u64 = const() {\"value\":96}\n  v769:u64 = call(v755,v768) {\"function\":\"getw\"}\n  v770:u64 = const() {\"value\":8}\n  v771:u64 = int.mul.wrap(v760,v770)\n  v772:u64 = int.add.wrap(v769,v771)\n  v773:u64 = const() {\"value\":16}\n  v774:u64 = int.add.wrap(v761,v773)\n  v775:u64 = call(v754,v774) {\"function\":\"getw\"}\n  v776:u64 = call(v755,v772,v775) {\"function\":\"putw\"}\n  v777:u64 = const() {\"value\":58}\n  v778:bool = compare.eq(v763,v777)\n  v779:u64 = const() {\"value\":86}\n  v780:bool = compare.eq(v763,v779)\n  v781:bool = bool.or(v778,v780)\n  v782:u64 = const() {\"value\":87}\n  v783:bool = compare.eq(v763,v782)\n  v784:bool = bool.or(v781,v783)\n  branch v784 b56(v753,v754,v755,v756,v758,v759,v760,v761,v762,v763,v764) b57(v753,v754,v755,v756,v758,v759,v760,v761,v762,v763,v764,v784)\nblock b56(v785:readbuf,v786:mutbuf,v787:mutbuf,v788:mutbuf,v790:u64,v791:u64,v792:u64,v793:u64,v794:u64,v795:u64,v796:u64)\n  v811:u64 = const() {\"value\":16}\n  v812:u64 = int.add.wrap(v793,v811)\n  v813:u64 = call(v786,v812) {\"function\":\"getw\"}\n  v814:u64 = const() {\"value\":0}\n  v815:bool = compare.ne(v813,v814)\n  jump b57(v785,v786,v787,v788,v790,v791,v792,v793,v794,v795,v796,v815)\nblock b57(v798:readbuf,v799:mutbuf,v800:mutbuf,v801:mutbuf,v803:u64,v804:u64,v805:u64,v806:u64,v807:u64,v808:u64,v809:u64,v810:bool)\n  v816:u64 = const() {\"value\":1}\n  v817:u64 = select(v810,v816,v807)\n  v818:u64 = const() {\"value\":105}\n  v819:bool = compare.eq(v808,v818)\n  branch v819 b58(v798,v799,v800,v801,v803,v804,v805,v806,v817,v809) b59(v798,v799,v800,v801,v803,v804,v805,v817,v809,v819)\nblock b58(v820:readbuf,v821:mutbuf,v822:mutbuf,v823:mutbuf,v825:u64,v826:u64,v827:u64,v828:u64,v829:u64,v831:u64)\n  v846:u64 = const() {\"value\":32}\n  v847:u64 = int.add.wrap(v828,v846)\n  v848:u64 = call(v821,v847) {\"function\":\"getw\"}\n  v849:u64 = const() {\"value\":0}\n  v850:bool = compare.ne(v848,v849)\n  jump b59(v820,v821,v822,v823,v825,v826,v827,v829,v831,v850)\nblock b59(v833:readbuf,v834:mutbuf,v835:mutbuf,v836:mutbuf,v838:u64,v839:u64,v840:u64,v842:u64,v844:u64,v845:bool)\n  v851:u64 = const() {\"value\":1}\n  v852:u64 = select(v845,v851,v842)\n  v853:u64 = int.add.wrap(v840,v851)\n  v854:u64 = const() {\"value\":16}\n  v855:u64 = call(v834,v854,v853) {\"function\":\"putw\"}\n  jump b8(v833,v834,v835,v836,v838,v839,v853,v844,v852)\nblock b60(v858:readbuf,v859:mutbuf,v860:mutbuf,v861:mutbuf,v863:u64,v866:u64)\n  v878:u64 = const() {\"value\":8192}\n  v879:u64 = const() {\"value\":8}\n  v880:u64 = int.mul.wrap(v863,v879)\n  v881:u64 = const() {\"value\":0}\n  v882:usize = int.cast(v878) {\"mode\":\"wrap\"}\n  v883:usize = int.cast(v880) {\"mode\":\"wrap\"}\n  v884:u8 = int.cast(v881) {\"mode\":\"wrap\"}\n  _ = buffer.fill_range(v860,v882,v883,v884)\n  v885:u64 = const() {\"value\":96}\n  v886:u64 = call(v860,v885,v881) {\"function\":\"putw\"}\n  v887:u64 = const() {\"value\":104}\n  v888:u64 = call(v860,v887,v881) {\"function\":\"putw\"}\n  jump b62(v858,v859,v860,v861,v866)\nblock b62(v889:readbuf,v890:mutbuf,v891:mutbuf,v892:mutbuf,v897:u64)\n  v899:u64 = const() {\"value\":80}\n  v900:u64 = const() {\"value\":0}\n  v901:u64 = call(v891,v899,v900) {\"function\":\"putw\"}\n  v902:u64 = call(v891,v900) {\"function\":\"getw\"}\n  v903:bool = compare.ne(v902,v900)\n  branch v903 b63(v889,v890,v891,v892) b64(v889,v890,v891,v892,v897)\nblock b63(v904:readbuf,v905:mutbuf,v906:mutbuf,v907:mutbuf)\n  v924:u64 = const() {\"value\":0}\n  v925:u64 = call(v906,v924) {\"function\":\"getw\"}\n  v926:u64 = call(v905,v925) {\"function\":\"reply_error\"}\n  v927:u64 = const() {\"value\":32}\n  v928:u32 = int.cast(v927) {\"mode\":\"wrap\"}\n  ret(v928)\nblock b64(v914:readbuf,v915:mutbuf,v916:mutbuf,v917:mutbuf,v922:u64)\n  v929:u32 = int.cast(v922) {\"mode\":\"wrap\"}\n  ret(v929)\nend\n",
+    "identical_complete_function_header": "fn ua2019_entry(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf) -> (u32) effects(read,write,trap) entry(b0)\n",
+    "name": "ua2019_entry",
+    "owner": "scan3920v1_28",
+    "unit_byte_offset": 121808
+  },
+  "whole_manifest": {
+    "after": {
+      "blob_sha": "43f14f7d610ef298ec846000074eb27111b2889c",
+      "bytes": 10063,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/production-source-v1/after/manifest.json",
+      "sha256": "30cdc7afb35443dfe22ade9f34344501ff84bb2b010b02301bd919217c077fe9"
+    },
+    "before": {
+      "blob_sha": "b4c0f2525d0f7546426cc5d5163e4c83a47ba419",
+      "bytes": 10028,
+      "path": "continuation/current_core_joint_repairs_v1/source70/tools/current_runtime/source/manifest.json",
+      "sha256": "439328ac163c384d3a7b47e9ece2bb518d944d0d8a44beffeb5d1f16e6824249"
+    },
+    "full_after": "{\n  \"name\": \"complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1-empty-page-reclaim-experimental-v1\",\n  \"runtime\": {\n    \"blocks\": 43237,\n    \"functions\": 4211,\n    \"instructions\": 198838,\n    \"path\": \"runtime.hepta\",\n    \"sha256\": \"d3832c6569c0a74bd4488a56d657cfb33604756c3d6ca38abb9b9396d2091d0d\"\n  },\n  \"schema\": \"heptatorch.complete-runtime-source.v1\",\n  \"units\": [\n    {\n      \"expected_object_sha256\": \"d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1\",\n      \"name\": \"rng03\",\n      \"path\": \"units/rng03.hepta\",\n      \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    {\n      \"name\": \"scan3920v1_00\",\n      \"path\": \"units/scan3920v1_00.hepta\",\n      \"sha256\": \"7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24\"\n    },\n    {\n      \"name\": \"scan3920v1_01\",\n      \"path\": \"units/scan3920v1_01.hepta\",\n      \"sha256\": \"dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d\"\n    },\n    {\n      \"name\": \"scan3920v1_02\",\n      \"path\": \"units/scan3920v1_02.hepta\",\n      \"sha256\": \"d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00\"\n    },\n    {\n      \"name\": \"scan3920v1_03\",\n      \"path\": \"units/scan3920v1_03.hepta\",\n      \"sha256\": \"e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c\"\n    },\n    {\n      \"name\": \"scan3920v1_04\",\n      \"path\": \"units/scan3920v1_04.hepta\",\n      \"sha256\": \"27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101\"\n    },\n    {\n      \"name\": \"scan3920v1_05\",\n      \"path\": \"units/scan3920v1_05.hepta\",\n      \"sha256\": \"4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d\"\n    },\n    {\n      \"name\": \"scan3920v1_06\",\n      \"path\": \"units/scan3920v1_06.hepta\",\n      \"sha256\": \"c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf\"\n    },\n    {\n      \"name\": \"scan3920v1_07\",\n      \"path\": \"units/scan3920v1_07.hepta\",\n      \"sha256\": \"98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f\"\n    },\n    {\n      \"name\": \"scan3920v1_08\",\n      \"path\": \"units/scan3920v1_08.hepta\",\n      \"sha256\": \"8680233c1057fabc3925cce3e60d8654d970acb2762dab0cd5ad53ffaaaefa10\"\n    },\n    {\n      \"name\": \"scan3920v1_09\",\n      \"path\": \"units/scan3920v1_09.hepta\",\n      \"sha256\": \"e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d\"\n    },\n    {\n      \"name\": \"scan3920v1_10\",\n      \"path\": \"units/scan3920v1_10.hepta\",\n      \"sha256\": \"3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480\"\n    },\n    {\n      \"name\": \"scan3920v1_11\",\n      \"path\": \"units/scan3920v1_11.hepta\",\n      \"sha256\": \"067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9\"\n    },\n    {\n      \"name\": \"scan3920v1_12\",\n      \"path\": \"units/scan3920v1_12.hepta\",\n      \"sha256\": \"a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366\"\n    },\n    {\n      \"name\": \"scan3920v1_13\",\n      \"path\": \"units/scan3920v1_13.hepta\",\n      \"sha256\": \"38ae5b96378cef75c09c212adadebbf025ae0b0489eacbdfe3106f7c075ab9a3\"\n    },\n    {\n      \"name\": \"scan3920v1_14\",\n      \"path\": \"units/scan3920v1_14.hepta\",\n      \"sha256\": \"a93cb857db5d7eb6ca68ec5d4a08c35f0e4f02b6cedd26049dc312de07c95de4\"\n    },\n    {\n      \"name\": \"scan3920v1_15\",\n      \"path\": \"units/scan3920v1_15.hepta\",\n      \"sha256\": \"26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2\"\n    },\n    {\n      \"name\": \"scan3920v1_16\",\n      \"path\": \"units/scan3920v1_16.hepta\",\n      \"sha256\": \"c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f\"\n    },\n    {\n      \"name\": \"scan3920v1_17\",\n      \"path\": \"units/scan3920v1_17.hepta\",\n      \"sha256\": \"2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa\"\n    },\n    {\n      \"name\": \"scan3920v1_18\",\n      \"path\": \"units/scan3920v1_18.hepta\",\n      \"sha256\": \"682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0\"\n    },\n    {\n      \"name\": \"scan3920v1_19\",\n      \"path\": \"units/scan3920v1_19.hepta\",\n      \"sha256\": \"cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e\"\n    },\n    {\n      \"name\": \"scan3920v1_20\",\n      \"path\": \"units/scan3920v1_20.hepta\",\n      \"sha256\": \"6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09\"\n    },\n    {\n      \"name\": \"scan3920v1_21\",\n      \"path\": \"units/scan3920v1_21.hepta\",\n      \"sha256\": \"4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512\"\n    },\n    {\n      \"name\": \"scan3920v1_22\",\n      \"path\": \"units/scan3920v1_22.hepta\",\n      \"sha256\": \"3dffb04ee24864208c36269087855dad9e801320af0317fd75a7ae519c34ae16\"\n    },\n    {\n      \"name\": \"scan3920v1_23\",\n      \"path\": \"units/scan3920v1_23.hepta\",\n      \"sha256\": \"9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24\"\n    },\n    {\n      \"name\": \"scan3920v1_24\",\n      \"path\": \"units/scan3920v1_24.hepta\",\n      \"sha256\": \"4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f\"\n    },\n    {\n      \"name\": \"scan3920v1_25\",\n      \"path\": \"units/scan3920v1_25.hepta\",\n      \"sha256\": \"6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1\"\n    },\n    {\n      \"name\": \"scan3920v1_26\",\n      \"path\": \"units/scan3920v1_26.hepta\",\n      \"sha256\": \"a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2\"\n    },\n    {\n      \"name\": \"scan3920v1_27\",\n      \"path\": \"units/scan3920v1_27.hepta\",\n      \"sha256\": \"7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388\"\n    },\n    {\n      \"name\": \"scan3920v1_28\",\n      \"path\": \"units/scan3920v1_28.hepta\",\n      \"sha256\": \"60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd\"\n    },\n    {\n      \"name\": \"silu_inplace_f32_forward_v1\",\n      \"path\": \"units/silu_inplace_f32_forward_v1.hepta\",\n      \"sha256\": \"028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70\"\n    },\n    {\n      \"name\": \"resize_inplace_storage_v1\",\n      \"path\": \"units/resize_inplace_storage_v1.hepta\",\n      \"sha256\": \"b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5\"\n    },\n    {\n      \"name\": \"f64_bcast_union_r38_v1\",\n      \"path\": \"units/f64_bcast_union_r38_v1.hepta\",\n      \"sha256\": \"45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103\"\n    },\n    {\n      \"name\": \"f64_view_dag_low_v1\",\n      \"path\": \"units/f64_view_dag_low_v1.hepta\",\n      \"sha256\": \"4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9\"\n    },\n    {\n      \"name\": \"alpha_f64_partition_r39_v1\",\n      \"path\": \"units/alpha_f64_partition_r39_v1.hepta\",\n      \"sha256\": \"4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1\",\n      \"path\": \"units/alpha_view_partition_r40_v1.hepta\",\n      \"sha256\": \"ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1_extra_1\",\n      \"path\": \"units/alpha_view_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1.hepta\",\n      \"sha256\": \"0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1_extra_1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e\"\n    },\n    {\n      \"name\": \"integration3941_partition_r40_v1\",\n      \"path\": \"units/integration3941_partition_r40_v1.hepta\",\n      \"sha256\": \"53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160\"\n    },\n    {\n      \"name\": \"numeric_capacity_partition_r40_v1\",\n      \"path\": \"units/numeric_capacity_partition_r40_v1.hepta\",\n      \"sha256\": \"37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578\"\n    },\n    {\n      \"name\": \"rankn_mul_pair_r41_v1\",\n      \"path\": \"units/rankn_mul_pair_r41_v1.hepta\",\n      \"sha256\": \"f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4\"\n    },\n    {\n      \"name\": \"complex_sum_r46_v1\",\n      \"path\": \"units/complex_sum_r46_v1.hepta\",\n      \"sha256\": \"484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d\"\n    },\n    {\n      \"name\": \"complex_ad_low_r46_v1\",\n      \"path\": \"units/complex_ad_low_r46_v1.hepta\",\n      \"sha256\": \"51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31\"\n    },\n    {\n      \"name\": \"complex_ad_high_r46_v1\",\n      \"path\": \"units/complex_ad_high_r46_v1.hepta\",\n      \"sha256\": \"96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e\"\n    },\n    {\n      \"name\": \"f64_normalization_low_r46_v1\",\n      \"path\": \"units/f64_normalization_low_r46_v1.hepta\",\n      \"sha256\": \"c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac\"\n    },\n    {\n      \"name\": \"f64_normalization_math_r46_v1\",\n      \"path\": \"units/f64_normalization_math_r46_v1.hepta\",\n      \"sha256\": \"5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409\"\n    },\n    {\n      \"name\": \"f64_normalization_kernel_r46_v1\",\n      \"path\": \"units/f64_normalization_kernel_r46_v1.hepta\",\n      \"sha256\": \"3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_f64_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_f64_low_r46_v1.hepta\",\n      \"sha256\": \"312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_history_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_history_low_r46_v1.hepta\",\n      \"sha256\": \"3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_r46_v1.hepta\",\n      \"sha256\": \"0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e\"\n    },\n    {\n      \"name\": \"owners\",\n      \"path\": \"units/owners.hepta\",\n      \"sha256\": \"dec049d4240ab6e0619bec1af2413d65fcf04e9617ca6504bea750208563b3a8\"\n    }\n  ]\n}\n",
+    "full_before": "{\n  \"name\": \"complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1\",\n  \"runtime\": {\n    \"blocks\": 43199,\n    \"functions\": 4211,\n    \"instructions\": 198499,\n    \"path\": \"runtime.hepta\",\n    \"sha256\": \"fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb\"\n  },\n  \"schema\": \"heptatorch.complete-runtime-source.v1\",\n  \"units\": [\n    {\n      \"expected_object_sha256\": \"d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1\",\n      \"name\": \"rng03\",\n      \"path\": \"units/rng03.hepta\",\n      \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    {\n      \"name\": \"scan3920v1_00\",\n      \"path\": \"units/scan3920v1_00.hepta\",\n      \"sha256\": \"7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24\"\n    },\n    {\n      \"name\": \"scan3920v1_01\",\n      \"path\": \"units/scan3920v1_01.hepta\",\n      \"sha256\": \"dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d\"\n    },\n    {\n      \"name\": \"scan3920v1_02\",\n      \"path\": \"units/scan3920v1_02.hepta\",\n      \"sha256\": \"d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00\"\n    },\n    {\n      \"name\": \"scan3920v1_03\",\n      \"path\": \"units/scan3920v1_03.hepta\",\n      \"sha256\": \"e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c\"\n    },\n    {\n      \"name\": \"scan3920v1_04\",\n      \"path\": \"units/scan3920v1_04.hepta\",\n      \"sha256\": \"27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101\"\n    },\n    {\n      \"name\": \"scan3920v1_05\",\n      \"path\": \"units/scan3920v1_05.hepta\",\n      \"sha256\": \"4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d\"\n    },\n    {\n      \"name\": \"scan3920v1_06\",\n      \"path\": \"units/scan3920v1_06.hepta\",\n      \"sha256\": \"c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf\"\n    },\n    {\n      \"name\": \"scan3920v1_07\",\n      \"path\": \"units/scan3920v1_07.hepta\",\n      \"sha256\": \"98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f\"\n    },\n    {\n      \"name\": \"scan3920v1_08\",\n      \"path\": \"units/scan3920v1_08.hepta\",\n      \"sha256\": \"8680233c1057fabc3925cce3e60d8654d970acb2762dab0cd5ad53ffaaaefa10\"\n    },\n    {\n      \"name\": \"scan3920v1_09\",\n      \"path\": \"units/scan3920v1_09.hepta\",\n      \"sha256\": \"e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d\"\n    },\n    {\n      \"name\": \"scan3920v1_10\",\n      \"path\": \"units/scan3920v1_10.hepta\",\n      \"sha256\": \"3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480\"\n    },\n    {\n      \"name\": \"scan3920v1_11\",\n      \"path\": \"units/scan3920v1_11.hepta\",\n      \"sha256\": \"067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9\"\n    },\n    {\n      \"name\": \"scan3920v1_12\",\n      \"path\": \"units/scan3920v1_12.hepta\",\n      \"sha256\": \"a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366\"\n    },\n    {\n      \"name\": \"scan3920v1_13\",\n      \"path\": \"units/scan3920v1_13.hepta\",\n      \"sha256\": \"38ae5b96378cef75c09c212adadebbf025ae0b0489eacbdfe3106f7c075ab9a3\"\n    },\n    {\n      \"name\": \"scan3920v1_14\",\n      \"path\": \"units/scan3920v1_14.hepta\",\n      \"sha256\": \"a93cb857db5d7eb6ca68ec5d4a08c35f0e4f02b6cedd26049dc312de07c95de4\"\n    },\n    {\n      \"name\": \"scan3920v1_15\",\n      \"path\": \"units/scan3920v1_15.hepta\",\n      \"sha256\": \"26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2\"\n    },\n    {\n      \"name\": \"scan3920v1_16\",\n      \"path\": \"units/scan3920v1_16.hepta\",\n      \"sha256\": \"c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f\"\n    },\n    {\n      \"name\": \"scan3920v1_17\",\n      \"path\": \"units/scan3920v1_17.hepta\",\n      \"sha256\": \"2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa\"\n    },\n    {\n      \"name\": \"scan3920v1_18\",\n      \"path\": \"units/scan3920v1_18.hepta\",\n      \"sha256\": \"682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0\"\n    },\n    {\n      \"name\": \"scan3920v1_19\",\n      \"path\": \"units/scan3920v1_19.hepta\",\n      \"sha256\": \"cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e\"\n    },\n    {\n      \"name\": \"scan3920v1_20\",\n      \"path\": \"units/scan3920v1_20.hepta\",\n      \"sha256\": \"6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09\"\n    },\n    {\n      \"name\": \"scan3920v1_21\",\n      \"path\": \"units/scan3920v1_21.hepta\",\n      \"sha256\": \"4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512\"\n    },\n    {\n      \"name\": \"scan3920v1_22\",\n      \"path\": \"units/scan3920v1_22.hepta\",\n      \"sha256\": \"3dffb04ee24864208c36269087855dad9e801320af0317fd75a7ae519c34ae16\"\n    },\n    {\n      \"name\": \"scan3920v1_23\",\n      \"path\": \"units/scan3920v1_23.hepta\",\n      \"sha256\": \"9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24\"\n    },\n    {\n      \"name\": \"scan3920v1_24\",\n      \"path\": \"units/scan3920v1_24.hepta\",\n      \"sha256\": \"4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f\"\n    },\n    {\n      \"name\": \"scan3920v1_25\",\n      \"path\": \"units/scan3920v1_25.hepta\",\n      \"sha256\": \"6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1\"\n    },\n    {\n      \"name\": \"scan3920v1_26\",\n      \"path\": \"units/scan3920v1_26.hepta\",\n      \"sha256\": \"a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2\"\n    },\n    {\n      \"name\": \"scan3920v1_27\",\n      \"path\": \"units/scan3920v1_27.hepta\",\n      \"sha256\": \"7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388\"\n    },\n    {\n      \"name\": \"scan3920v1_28\",\n      \"path\": \"units/scan3920v1_28.hepta\",\n      \"sha256\": \"5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb\"\n    },\n    {\n      \"name\": \"silu_inplace_f32_forward_v1\",\n      \"path\": \"units/silu_inplace_f32_forward_v1.hepta\",\n      \"sha256\": \"028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70\"\n    },\n    {\n      \"name\": \"resize_inplace_storage_v1\",\n      \"path\": \"units/resize_inplace_storage_v1.hepta\",\n      \"sha256\": \"b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5\"\n    },\n    {\n      \"name\": \"f64_bcast_union_r38_v1\",\n      \"path\": \"units/f64_bcast_union_r38_v1.hepta\",\n      \"sha256\": \"45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103\"\n    },\n    {\n      \"name\": \"f64_view_dag_low_v1\",\n      \"path\": \"units/f64_view_dag_low_v1.hepta\",\n      \"sha256\": \"4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9\"\n    },\n    {\n      \"name\": \"alpha_f64_partition_r39_v1\",\n      \"path\": \"units/alpha_f64_partition_r39_v1.hepta\",\n      \"sha256\": \"4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1\",\n      \"path\": \"units/alpha_view_partition_r40_v1.hepta\",\n      \"sha256\": \"ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1_extra_1\",\n      \"path\": \"units/alpha_view_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1.hepta\",\n      \"sha256\": \"0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1_extra_1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e\"\n    },\n    {\n      \"name\": \"integration3941_partition_r40_v1\",\n      \"path\": \"units/integration3941_partition_r40_v1.hepta\",\n      \"sha256\": \"53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160\"\n    },\n    {\n      \"name\": \"numeric_capacity_partition_r40_v1\",\n      \"path\": \"units/numeric_capacity_partition_r40_v1.hepta\",\n      \"sha256\": \"37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578\"\n    },\n    {\n      \"name\": \"rankn_mul_pair_r41_v1\",\n      \"path\": \"units/rankn_mul_pair_r41_v1.hepta\",\n      \"sha256\": \"f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4\"\n    },\n    {\n      \"name\": \"complex_sum_r46_v1\",\n      \"path\": \"units/complex_sum_r46_v1.hepta\",\n      \"sha256\": \"484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d\"\n    },\n    {\n      \"name\": \"complex_ad_low_r46_v1\",\n      \"path\": \"units/complex_ad_low_r46_v1.hepta\",\n      \"sha256\": \"51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31\"\n    },\n    {\n      \"name\": \"complex_ad_high_r46_v1\",\n      \"path\": \"units/complex_ad_high_r46_v1.hepta\",\n      \"sha256\": \"96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e\"\n    },\n    {\n      \"name\": \"f64_normalization_low_r46_v1\",\n      \"path\": \"units/f64_normalization_low_r46_v1.hepta\",\n      \"sha256\": \"c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac\"\n    },\n    {\n      \"name\": \"f64_normalization_math_r46_v1\",\n      \"path\": \"units/f64_normalization_math_r46_v1.hepta\",\n      \"sha256\": \"5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409\"\n    },\n    {\n      \"name\": \"f64_normalization_kernel_r46_v1\",\n      \"path\": \"units/f64_normalization_kernel_r46_v1.hepta\",\n      \"sha256\": \"3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_f64_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_f64_low_r46_v1.hepta\",\n      \"sha256\": \"312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_history_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_history_low_r46_v1.hepta\",\n      \"sha256\": \"3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_r46_v1.hepta\",\n      \"sha256\": \"0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e\"\n    },\n    {\n      \"name\": \"owners\",\n      \"path\": \"units/owners.hepta\",\n      \"sha256\": \"dec049d4240ab6e0619bec1af2413d65fcf04e9617ca6504bea750208563b3a8\"\n    }\n  ]\n}\n",
+    "full_forward_inverse": true,
+    "json_value_edits": [
+      {
+        "after": "complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1-empty-page-reclaim-experimental-v1",
+        "before": "complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1",
+        "path": [
+          "name"
+        ]
+      },
+      {
+        "after": 43237,
+        "before": 43199,
+        "path": [
+          "runtime",
+          "blocks"
+        ]
+      },
+      {
+        "after": 198838,
+        "before": 198499,
+        "path": [
+          "runtime",
+          "instructions"
+        ]
+      },
+      {
+        "after": "d3832c6569c0a74bd4488a56d657cfb33604756c3d6ca38abb9b9396d2091d0d",
+        "before": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb",
+        "path": [
+          "runtime",
+          "sha256"
+        ]
+      },
+      {
+        "after": "60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd",
+        "before": "5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb",
+        "path": [
+          "units",
+          29,
+          "sha256"
+        ]
+      }
+    ],
+    "new_native_image_expectation": null,
+    "removed_manifest_expectations": [],
+    "retained_manifest_object_expectations": [
+      {
+        "expected_object_sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1",
+        "name": "rng03",
+        "path": "units/rng03.hepta",
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      }
+    ],
+    "support_order_retained": true,
+    "unit_count": 52
+  },
+  "whole_source70_registry": {
+    "after": {
+      "CLIENT_INPUTS.json": {
+        "bytes": 1649,
+        "sha256": "e9bf5ed0b194d750fa9114e96cc3cf22e51e22aa77c1d59d788f4cf17b19c777"
+      },
+      "client/heptatorch/__init__.py": {
+        "bytes": 2299,
+        "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+      },
+      "client/heptatorch/_functional.py": {
+        "bytes": 23714,
+        "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+      },
+      "client/heptatorch/_functional_binary.py": {
+        "bytes": 7133,
+        "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+      },
+      "client/heptatorch/_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "client/heptatorch/_functional_ops.py": {
+        "bytes": 2265,
+        "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+      },
+      "client/heptatorch/_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "client/heptatorch/_grad_mode.py": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "client/heptatorch/_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "client/heptatorch/_native.py": {
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "client/heptatorch/_rankn.py": {
+        "bytes": 6554,
+        "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+      },
+      "client/heptatorch/_tensor.py": {
+        "bytes": 89189,
+        "sha256": "96f66d1da824872739d1c97bfc14fc50d773f13db5814aac34792841c664414a"
+      },
+      "client/heptatorch/nn.py": {
+        "bytes": 63457,
+        "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+      },
+      "client/heptatorch/optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      },
+      "tools/current_runtime/build.py": {
+        "blob_sha": "62620df28461a2d6afafd3ded07aff902cde1475",
+        "bytes": 18797,
+        "sha256": "56530f3d19f2fde3c39ec3e7ad3de0878c461e4abecbd377a137f01afe68589b"
+      },
+      "tools/current_runtime/source/manifest.json": {
+        "blob_sha": "43f14f7d610ef298ec846000074eb27111b2889c",
+        "bytes": 10063,
+        "sha256": "30cdc7afb35443dfe22ade9f34344501ff84bb2b010b02301bd919217c077fe9"
+      },
+      "tools/current_runtime/source/runtime.hepta": {
+        "blob_sha": "d34e2b86e8bf1ffc942ca73155d19c6a5c59570f",
+        "bytes": 14627661,
+        "sha256": "d3832c6569c0a74bd4488a56d657cfb33604756c3d6ca38abb9b9396d2091d0d"
+      },
+      "tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta": {
+        "bytes": 432733,
+        "sha256": "4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1.hepta": {
+        "bytes": 95936,
+        "sha256": "ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1_extra_1.hepta": {
+        "bytes": 41301,
+        "sha256": "f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5"
+      },
+      "tools/current_runtime/source/units/complex_ad_high_r46_v1.hepta": {
+        "bytes": 28596,
+        "sha256": "96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e"
+      },
+      "tools/current_runtime/source/units/complex_ad_low_r46_v1.hepta": {
+        "bytes": 84059,
+        "sha256": "51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31"
+      },
+      "tools/current_runtime/source/units/complex_sum_r46_v1.hepta": {
+        "bytes": 14850,
+        "sha256": "484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1.hepta": {
+        "bytes": 134683,
+        "sha256": "0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta": {
+        "bytes": 568530,
+        "sha256": "b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e"
+      },
+      "tools/current_runtime/source/units/f64_bcast_union_r38_v1.hepta": {
+        "bytes": 592057,
+        "sha256": "45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103"
+      },
+      "tools/current_runtime/source/units/f64_normalization_kernel_r46_v1.hepta": {
+        "bytes": 51673,
+        "sha256": "3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445"
+      },
+      "tools/current_runtime/source/units/f64_normalization_low_r46_v1.hepta": {
+        "bytes": 33454,
+        "sha256": "c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac"
+      },
+      "tools/current_runtime/source/units/f64_normalization_math_r46_v1.hepta": {
+        "bytes": 12978,
+        "sha256": "5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409"
+      },
+      "tools/current_runtime/source/units/f64_view_dag_low_v1.hepta": {
+        "bytes": 51122,
+        "sha256": "4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_f64_low_r46_v1.hepta": {
+        "bytes": 26542,
+        "sha256": "312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_history_low_r46_v1.hepta": {
+        "bytes": 6553,
+        "sha256": "3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_r46_v1.hepta": {
+        "bytes": 51410,
+        "sha256": "0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e"
+      },
+      "tools/current_runtime/source/units/integration3941_partition_r40_v1.hepta": {
+        "bytes": 249080,
+        "sha256": "53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160"
+      },
+      "tools/current_runtime/source/units/numeric_capacity_partition_r40_v1.hepta": {
+        "bytes": 94080,
+        "sha256": "37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578"
+      },
+      "tools/current_runtime/source/units/owners.hepta": {
+        "blob_sha": "902f09f0d6c68ba0fc4f56ea73c41a0f0889f270",
+        "bytes": 44630,
+        "sha256": "dec049d4240ab6e0619bec1af2413d65fcf04e9617ca6504bea750208563b3a8"
+      },
+      "tools/current_runtime/source/units/rankn_mul_pair_r41_v1.hepta": {
+        "bytes": 140252,
+        "sha256": "f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4"
+      },
+      "tools/current_runtime/source/units/resize_inplace_storage_v1.hepta": {
+        "bytes": 31890,
+        "sha256": "b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5"
+      },
+      "tools/current_runtime/source/units/rng03.hepta": {
+        "bytes": 23515,
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "tools/current_runtime/source/units/scan3920v1_00.hepta": {
+        "bytes": 472282,
+        "sha256": "7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_01.hepta": {
+        "blob_sha": "c569a70b24ca4103f10a1dc9cc175b93c468d3c8",
+        "bytes": 525611,
+        "sha256": "dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_02.hepta": {
+        "bytes": 517862,
+        "sha256": "d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00"
+      },
+      "tools/current_runtime/source/units/scan3920v1_03.hepta": {
+        "bytes": 502962,
+        "sha256": "e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c"
+      },
+      "tools/current_runtime/source/units/scan3920v1_04.hepta": {
+        "bytes": 519863,
+        "sha256": "27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101"
+      },
+      "tools/current_runtime/source/units/scan3920v1_05.hepta": {
+        "bytes": 574336,
+        "sha256": "4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_06.hepta": {
+        "bytes": 304664,
+        "sha256": "c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf"
+      },
+      "tools/current_runtime/source/units/scan3920v1_07.hepta": {
+        "bytes": 293910,
+        "sha256": "98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_08.hepta": {
+        "blob_sha": "533d9bf99d6cafaaa138bb13e075dc763a264d42",
+        "bytes": 467721,
+        "sha256": "8680233c1057fabc3925cce3e60d8654d970acb2762dab0cd5ad53ffaaaefa10"
+      },
+      "tools/current_runtime/source/units/scan3920v1_09.hepta": {
+        "bytes": 415651,
+        "sha256": "e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_10.hepta": {
+        "bytes": 67990,
+        "sha256": "3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480"
+      },
+      "tools/current_runtime/source/units/scan3920v1_11.hepta": {
+        "bytes": 434900,
+        "sha256": "067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9"
+      },
+      "tools/current_runtime/source/units/scan3920v1_12.hepta": {
+        "bytes": 529955,
+        "sha256": "a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366"
+      },
+      "tools/current_runtime/source/units/scan3920v1_13.hepta": {
+        "blob_sha": "17a7989f7db06a4b7b76dae8d590a99773492f50",
+        "bytes": 285938,
+        "sha256": "38ae5b96378cef75c09c212adadebbf025ae0b0489eacbdfe3106f7c075ab9a3"
+      },
+      "tools/current_runtime/source/units/scan3920v1_14.hepta": {
+        "bytes": 196013,
+        "sha256": "a93cb857db5d7eb6ca68ec5d4a08c35f0e4f02b6cedd26049dc312de07c95de4"
+      },
+      "tools/current_runtime/source/units/scan3920v1_15.hepta": {
+        "bytes": 444287,
+        "sha256": "26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_16.hepta": {
+        "bytes": 346744,
+        "sha256": "c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_17.hepta": {
+        "bytes": 361286,
+        "sha256": "2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa"
+      },
+      "tools/current_runtime/source/units/scan3920v1_18.hepta": {
+        "bytes": 586382,
+        "sha256": "682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0"
+      },
+      "tools/current_runtime/source/units/scan3920v1_19.hepta": {
+        "bytes": 417325,
+        "sha256": "cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e"
+      },
+      "tools/current_runtime/source/units/scan3920v1_20.hepta": {
+        "bytes": 493012,
+        "sha256": "6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09"
+      },
+      "tools/current_runtime/source/units/scan3920v1_21.hepta": {
+        "bytes": 422179,
+        "sha256": "4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512"
+      },
+      "tools/current_runtime/source/units/scan3920v1_22.hepta": {
+        "bytes": 261169,
+        "sha256": "3dffb04ee24864208c36269087855dad9e801320af0317fd75a7ae519c34ae16"
+      },
+      "tools/current_runtime/source/units/scan3920v1_23.hepta": {
+        "bytes": 272668,
+        "sha256": "9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_24.hepta": {
+        "bytes": 117612,
+        "sha256": "4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_25.hepta": {
+        "bytes": 490811,
+        "sha256": "6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1"
+      },
+      "tools/current_runtime/source/units/scan3920v1_26.hepta": {
+        "bytes": 454275,
+        "sha256": "a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_27.hepta": {
+        "bytes": 512912,
+        "sha256": "7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388"
+      },
+      "tools/current_runtime/source/units/scan3920v1_28.hepta": {
+        "blob_sha": "666693f12657a24b8d443d77b5b0d0ecb01de22a",
+        "bytes": 562480,
+        "sha256": "60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd"
+      },
+      "tools/current_runtime/source/units/silu_inplace_f32_forward_v1.hepta": {
+        "bytes": 463959,
+        "sha256": "028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70"
+      },
+      "tools/stack_budget/inspect_stack.py": {
+        "bytes": 4962,
+        "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"
+      }
+    },
+    "after_declared_bytes": 30022581,
+    "before": {
+      "CLIENT_INPUTS.json": {
+        "bytes": 1649,
+        "sha256": "e9bf5ed0b194d750fa9114e96cc3cf22e51e22aa77c1d59d788f4cf17b19c777"
+      },
+      "client/heptatorch/__init__.py": {
+        "bytes": 2299,
+        "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+      },
+      "client/heptatorch/_functional.py": {
+        "bytes": 23714,
+        "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+      },
+      "client/heptatorch/_functional_binary.py": {
+        "bytes": 7133,
+        "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+      },
+      "client/heptatorch/_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "client/heptatorch/_functional_ops.py": {
+        "bytes": 2265,
+        "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+      },
+      "client/heptatorch/_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "client/heptatorch/_grad_mode.py": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "client/heptatorch/_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "client/heptatorch/_native.py": {
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "client/heptatorch/_rankn.py": {
+        "bytes": 6554,
+        "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+      },
+      "client/heptatorch/_tensor.py": {
+        "bytes": 89189,
+        "sha256": "96f66d1da824872739d1c97bfc14fc50d773f13db5814aac34792841c664414a"
+      },
+      "client/heptatorch/nn.py": {
+        "bytes": 63457,
+        "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+      },
+      "client/heptatorch/optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      },
+      "tools/current_runtime/build.py": {
+        "blob_sha": "62620df28461a2d6afafd3ded07aff902cde1475",
+        "bytes": 18797,
+        "sha256": "56530f3d19f2fde3c39ec3e7ad3de0878c461e4abecbd377a137f01afe68589b"
+      },
+      "tools/current_runtime/source/manifest.json": {
+        "blob_sha": "b4c0f2525d0f7546426cc5d5163e4c83a47ba419",
+        "bytes": 10028,
+        "sha256": "439328ac163c384d3a7b47e9ece2bb518d944d0d8a44beffeb5d1f16e6824249"
+      },
+      "tools/current_runtime/source/runtime.hepta": {
+        "blob_sha": "6fa07727fc7e885894116b6521361646363eee58",
+        "bytes": 14593108,
+        "sha256": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb"
+      },
+      "tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta": {
+        "bytes": 432733,
+        "sha256": "4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1.hepta": {
+        "bytes": 95936,
+        "sha256": "ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1_extra_1.hepta": {
+        "bytes": 41301,
+        "sha256": "f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5"
+      },
+      "tools/current_runtime/source/units/complex_ad_high_r46_v1.hepta": {
+        "bytes": 28596,
+        "sha256": "96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e"
+      },
+      "tools/current_runtime/source/units/complex_ad_low_r46_v1.hepta": {
+        "bytes": 84059,
+        "sha256": "51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31"
+      },
+      "tools/current_runtime/source/units/complex_sum_r46_v1.hepta": {
+        "bytes": 14850,
+        "sha256": "484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1.hepta": {
+        "bytes": 134683,
+        "sha256": "0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta": {
+        "bytes": 568530,
+        "sha256": "b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e"
+      },
+      "tools/current_runtime/source/units/f64_bcast_union_r38_v1.hepta": {
+        "bytes": 592057,
+        "sha256": "45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103"
+      },
+      "tools/current_runtime/source/units/f64_normalization_kernel_r46_v1.hepta": {
+        "bytes": 51673,
+        "sha256": "3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445"
+      },
+      "tools/current_runtime/source/units/f64_normalization_low_r46_v1.hepta": {
+        "bytes": 33454,
+        "sha256": "c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac"
+      },
+      "tools/current_runtime/source/units/f64_normalization_math_r46_v1.hepta": {
+        "bytes": 12978,
+        "sha256": "5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409"
+      },
+      "tools/current_runtime/source/units/f64_view_dag_low_v1.hepta": {
+        "bytes": 51122,
+        "sha256": "4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_f64_low_r46_v1.hepta": {
+        "bytes": 26542,
+        "sha256": "312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_history_low_r46_v1.hepta": {
+        "bytes": 6553,
+        "sha256": "3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_r46_v1.hepta": {
+        "bytes": 51410,
+        "sha256": "0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e"
+      },
+      "tools/current_runtime/source/units/integration3941_partition_r40_v1.hepta": {
+        "bytes": 249080,
+        "sha256": "53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160"
+      },
+      "tools/current_runtime/source/units/numeric_capacity_partition_r40_v1.hepta": {
+        "bytes": 94080,
+        "sha256": "37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578"
+      },
+      "tools/current_runtime/source/units/owners.hepta": {
+        "blob_sha": "902f09f0d6c68ba0fc4f56ea73c41a0f0889f270",
+        "bytes": 44630,
+        "sha256": "dec049d4240ab6e0619bec1af2413d65fcf04e9617ca6504bea750208563b3a8"
+      },
+      "tools/current_runtime/source/units/rankn_mul_pair_r41_v1.hepta": {
+        "bytes": 140252,
+        "sha256": "f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4"
+      },
+      "tools/current_runtime/source/units/resize_inplace_storage_v1.hepta": {
+        "bytes": 31890,
+        "sha256": "b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5"
+      },
+      "tools/current_runtime/source/units/rng03.hepta": {
+        "bytes": 23515,
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "tools/current_runtime/source/units/scan3920v1_00.hepta": {
+        "bytes": 472282,
+        "sha256": "7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_01.hepta": {
+        "blob_sha": "c569a70b24ca4103f10a1dc9cc175b93c468d3c8",
+        "bytes": 525611,
+        "sha256": "dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_02.hepta": {
+        "bytes": 517862,
+        "sha256": "d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00"
+      },
+      "tools/current_runtime/source/units/scan3920v1_03.hepta": {
+        "bytes": 502962,
+        "sha256": "e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c"
+      },
+      "tools/current_runtime/source/units/scan3920v1_04.hepta": {
+        "bytes": 519863,
+        "sha256": "27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101"
+      },
+      "tools/current_runtime/source/units/scan3920v1_05.hepta": {
+        "bytes": 574336,
+        "sha256": "4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_06.hepta": {
+        "bytes": 304664,
+        "sha256": "c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf"
+      },
+      "tools/current_runtime/source/units/scan3920v1_07.hepta": {
+        "bytes": 293910,
+        "sha256": "98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_08.hepta": {
+        "blob_sha": "533d9bf99d6cafaaa138bb13e075dc763a264d42",
+        "bytes": 467721,
+        "sha256": "8680233c1057fabc3925cce3e60d8654d970acb2762dab0cd5ad53ffaaaefa10"
+      },
+      "tools/current_runtime/source/units/scan3920v1_09.hepta": {
+        "bytes": 415651,
+        "sha256": "e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_10.hepta": {
+        "bytes": 67990,
+        "sha256": "3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480"
+      },
+      "tools/current_runtime/source/units/scan3920v1_11.hepta": {
+        "bytes": 434900,
+        "sha256": "067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9"
+      },
+      "tools/current_runtime/source/units/scan3920v1_12.hepta": {
+        "bytes": 529955,
+        "sha256": "a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366"
+      },
+      "tools/current_runtime/source/units/scan3920v1_13.hepta": {
+        "blob_sha": "17a7989f7db06a4b7b76dae8d590a99773492f50",
+        "bytes": 285938,
+        "sha256": "38ae5b96378cef75c09c212adadebbf025ae0b0489eacbdfe3106f7c075ab9a3"
+      },
+      "tools/current_runtime/source/units/scan3920v1_14.hepta": {
+        "bytes": 196013,
+        "sha256": "a93cb857db5d7eb6ca68ec5d4a08c35f0e4f02b6cedd26049dc312de07c95de4"
+      },
+      "tools/current_runtime/source/units/scan3920v1_15.hepta": {
+        "bytes": 444287,
+        "sha256": "26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_16.hepta": {
+        "bytes": 346744,
+        "sha256": "c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_17.hepta": {
+        "bytes": 361286,
+        "sha256": "2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa"
+      },
+      "tools/current_runtime/source/units/scan3920v1_18.hepta": {
+        "bytes": 586382,
+        "sha256": "682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0"
+      },
+      "tools/current_runtime/source/units/scan3920v1_19.hepta": {
+        "bytes": 417325,
+        "sha256": "cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e"
+      },
+      "tools/current_runtime/source/units/scan3920v1_20.hepta": {
+        "bytes": 493012,
+        "sha256": "6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09"
+      },
+      "tools/current_runtime/source/units/scan3920v1_21.hepta": {
+        "bytes": 422179,
+        "sha256": "4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512"
+      },
+      "tools/current_runtime/source/units/scan3920v1_22.hepta": {
+        "bytes": 261169,
+        "sha256": "3dffb04ee24864208c36269087855dad9e801320af0317fd75a7ae519c34ae16"
+      },
+      "tools/current_runtime/source/units/scan3920v1_23.hepta": {
+        "bytes": 272668,
+        "sha256": "9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_24.hepta": {
+        "bytes": 117612,
+        "sha256": "4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_25.hepta": {
+        "bytes": 490811,
+        "sha256": "6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1"
+      },
+      "tools/current_runtime/source/units/scan3920v1_26.hepta": {
+        "bytes": 454275,
+        "sha256": "a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_27.hepta": {
+        "bytes": 512912,
+        "sha256": "7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388"
+      },
+      "tools/current_runtime/source/units/scan3920v1_28.hepta": {
+        "bytes": 527927,
+        "sha256": "5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb"
+      },
+      "tools/current_runtime/source/units/silu_inplace_f32_forward_v1.hepta": {
+        "bytes": 463959,
+        "sha256": "028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70"
+      },
+      "tools/stack_budget/inspect_stack.py": {
+        "bytes": 4962,
+        "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"
+      }
+    },
+    "before_declared_bytes": 29953440,
+    "changed_files": [
+      "tools/current_runtime/source/manifest.json",
+      "tools/current_runtime/source/runtime.hepta",
+      "tools/current_runtime/source/units/scan3920v1_28.hepta"
+    ],
+    "physical_all70_read_in_hosted_review": false,
+    "production_each70_whole_identity_and_nine_fields_required": true,
+    "unchanged_files": 67
+  },
+  "whole_unit": {
+    "after": {
+      "blob_sha": "666693f12657a24b8d443d77b5b0d0ecb01de22a",
+      "bytes": 562480,
+      "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/scan3920v1_28.hepta",
+      "sha256": "60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd"
+    },
+    "before": {
+      "blob_sha": "e3f0309325a392e851460e474789c0df037a2daa",
+      "bytes": 527927,
+      "path": "continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/source70/tools/current_runtime/source/units/scan3920v1_28.hepta",
+      "sha256": "5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb"
+    },
+    "unchanged_other_local_function_count": 93,
+    "whole_exports_imports_and_signatures_identical": true
+  }
+}
