@@ -10,6 +10,7 @@ from pathlib import Path
 import struct
 import sys
 import traceback
+import types
 import zlib
 from collections import OrderedDict
 
@@ -50,6 +51,12 @@ FIXED = {
         "bytes": 4215,
         "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
     }
+}
+ORIGINAL_ENCODER = {
+    "path": "continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py",
+    "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+    "bytes": 18703,
+    "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
 }
 SOURCE_COMMIT = "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457"
 ORACLE_COMMIT = "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e"
@@ -453,6 +460,28 @@ def parse_envelopes(A, raw, magic):
     return rows
 
 
+def parse_application_request(A, body):
+    A.need(32 <= len(body) <= 1 << 20, "complete bounded actual application body")
+    marker, count, length, reserved = struct.unpack_from("<8s3Q", body)
+    A.need(length == len(body) and 0 < count <= 16383 and 32 + 64 * count <= len(body),
+           "entire actual application request extent")
+    commands = [list(struct.unpack_from("<8Q", body, 32 + 64 * n)) for n in range(count)]
+    allowed = {60082, 97, 111, 147, 13, 96, 98, 41, 53, 150, 158}
+    A.need(all(command[0] in allowed for command in commands), "only declared actual public commands")
+    if marker == b"HTORCH03":
+        A.need(reserved == 0 and not any(command[0] == 96 and command[2] in (2, 3, 4, 5, 6)
+                                        for command in commands),
+               "original ordinary command framing excludes versioned metadata queries")
+    else:
+        A.need(marker == b"HTINSP01" and reserved == 1 and count == 1 and len(body) == 96,
+               "exact original physical-metadata inspection frame")
+        command = commands[0]
+        A.need(command[0] == 96 and command[2:] == [6, 0, 0, 0, 0, 0]
+               and command[1] >> 32 and (command[1] >> 24 & 255) == 1 and command[1] & 0xffffff,
+               "only actual query6 with one complete Tensor handle and all zero padding")
+    return commands
+
+
 def verify_transport(A, raw_files, binary_pin, records, wire):
     request_raw, response_raw = raw_files["transport/requests.frames.bin"], raw_files["transport/responses.frames.bin"]
     requests = parse_envelopes(A, request_raw, b"HTOWNR01")
@@ -480,14 +509,10 @@ def verify_transport(A, raw_files, binary_pin, records, wire):
         A.need(raw_files[path] == b"" and summary[key] == {
             "bytes": 0, "sha256": hashlib.sha256(b"").hexdigest()}, "both retained native terminal streams empty")
     decoded, target_frames = [], []
-    allowed = {60082, 97, 111, 147, 13, 96, 98, 41, 53, 150, 158}
     for number, (request, response, event) in enumerate(zip(requests, responses, events), 1):
         body = request["body"]
-        marker, count, length, reserved = struct.unpack_from("<8s3Q", body)
-        A.need(marker == b"HTORCH03" and reserved == 0 and length == len(body)
-               and 0 < count <= 16383 and 32 + 64 * count <= len(body), "entire actual application request")
-        commands = [list(struct.unpack_from("<8Q", body, 32 + 64 * n)) for n in range(count)]
-        A.need(all(command[0] in allowed for command in commands), "only declared actual public commands")
+        commands = parse_application_request(A, body)
+        count = len(commands)
         status, result = wire.parse(response["body"])
         A.need(type(event) is dict and set(event) == {"frame", "request", "response", "status"}
                and event["frame"] == number and event["status"] == status, "entire actual frame journal entry")
@@ -718,7 +743,7 @@ def read_public_report(A, custody, repository, output, expected_binary_pin, clie
         A.need(type(item) is dict and set(item) == {"label", "pointer", "length", "live", "raw", "compressed"}
                and type(item["label"]) is str and type(item["pointer"]) is str
                and str(int(item["pointer"])) == item["pointer"] and 0 < int(item["pointer"]) < (1 << 64)
-               and item["live"] == 1 and type(item["length"]) is int
+               and type(item["live"]) is int and item["live"] == 1 and type(item["length"]) is int
                and 0 < item["length"] == item["raw"]["bytes"] <= 64 << 20,
                "complete actual original Owner evidence identity")
         name = item["compressed"]["path"]
@@ -882,6 +907,78 @@ def read_public_report(A, custody, repository, output, expected_binary_pin, clie
                 all43_refusals_and_continuations_replayed=True, all_original_Owner_bytes_read=True,
                 stopped_process_only=True, new_native_execution=False, Torch_executed=False,
                 full_PyTorch_qualification=False, exact_Torch_error_text_qualified=False)
+
+
+
+def source_controls(A, reader):
+    """Execute the fixed original encoder and this reader's exact profile boundaries."""
+    A.need(reader.parse_application_request is parse_application_request,
+           "fixed imported public-reader request parser")
+    repository = Path(__file__).absolute().parents[2]
+    custody = A.Custody()
+    path = A.relative(repository, ORIGINAL_ENCODER["path"])
+    raw = custody.read(path, ORIGINAL_ENCODER, 1 << 20)
+    name = "hia_public_fixed_original_encoder_SOURCE"
+    A.need(name not in sys.modules, "fresh original encoder SOURCE module")
+    encoder = types.ModuleType(name)
+    encoder.__file__ = str(path)
+    sys.modules[name] = encoder
+    try:
+        exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), encoder.__dict__)
+        handle = (1 << 32) | (1 << 24) | 1
+        other = (1 << 32) | (1 << 24) | 2
+        ordinary = encoder.encode_packet([(158, 1, 4, handle, other)])
+        inspect = encoder.encode_packet([(96, handle, 6)])
+        query2 = encoder.encode_packet([(96, handle, 2)])
+        query5 = encoder.encode_packet([(96, handle, 5)])
+        A.need(parse_application_request(A, ordinary) == [[158, 1, 4, handle, other, 0, 0, 0]],
+               "actual original ordinary encoder SOURCE positive")
+        A.need(inspect[:8] == b"HTINSP01" and len(inspect) == 96
+               and parse_application_request(A, inspect) == [[96, handle, 6, 0, 0, 0, 0, 0]],
+               "actual original physical metadata encoder SOURCE positive")
+        def word(body, offset, value):
+            return body[:offset] + struct.pack("<Q", value) + body[offset + 8:]
+        double = word(word(inspect + inspect[32:], 8, 2), 16, 160)
+        tests = [
+            ("ordinary-reserved-one", word(ordinary, 24, 1)),
+            ("inspection-reserved-zero", word(inspect, 24, 0)),
+            ("inspection-as-ordinary", b"HTORCH03" + word(inspect, 24, 0)[8:]),
+            ("wrong-versioned-magic", b"HTSTOR01" + inspect[8:]),
+            ("inspection-two-commands", double),
+            ("other-inspection-query2", query2),
+            ("other-inspection-query5", query5),
+            ("inspection-wrong-opcode", word(inspect, 32, 13)),
+            ("inspection-nonzero-padding", word(inspect, 88, 1)),
+            ("inspection-storage-handle", word(inspect, 40, (1 << 32) | (2 << 24) | 1)),
+            ("inspection-missing-generation", word(inspect, 40, (1 << 24) | 1)),
+            ("incorrect-complete-length", word(inspect, 16, 97)),
+            ("truncated-inspection", inspect[:-1]),
+        ]
+        controls = [dict(control="original-ordinary-encoder", kind="positive", expected_rejection=False),
+                    dict(control="original-physical-inspection-encoder", kind="positive", expected_rejection=False)]
+        for label, body in tests:
+            try:
+                parse_application_request(A, body)
+            except ValueError as error:
+                A.need(str(error), "actual public parser SOURCE rejection")
+                controls.append(dict(control=label, kind="negative", expected_rejection=True,
+                                     error_type=type(error).__name__, error_message=str(error)))
+            else:
+                raise ValueError("public request-profile SOURCE mutant escaped: " + label)
+    finally:
+        del sys.modules[name]
+    A.need(len(controls) == 15 and len({item["control"] for item in controls}) == 15,
+           "exact finite public request-profile SOURCE controls")
+    custody.stable()
+    return dict(schema="heptatorch.i64-public-client.transport-source-controls.v1",
+                status="PASS_PUBLIC_NATIVE_TRANSPORT_SOURCE_CONTROLS",
+                controls=controls, total=15, positive=2, negative=13,
+                original_encoder_source=dict(path=str(path), **A.identity(raw)),
+                original_encoder_input_fact=custody.files[str(path)],
+                actual_original_encoder_executed=True, synthetic_SOURCE_only=True,
+                actual_native_executed=False, actual_Torch_executed=False,
+                actual_Owner_observed=False, native_output_replayed=False,
+                qualification=False, full_PyTorch_qualification=False)
 
 
 if __name__ == "__main__":
