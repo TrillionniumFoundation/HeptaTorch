@@ -1,0 +1,875 @@
+{
+  "actual_CPython": false,
+  "actual_HIA": false,
+  "actual_Torch": false,
+  "entire_HIA_070_and53_manifest_unchanged": true,
+  "full_PyTorch_qualification": false,
+  "native_numeric_qualification": false,
+  "old_e810_and_b7d_physical_projection_and_controls_retained": true,
+  "ordered_client": {
+    "additional_ordered_literal_count": 1,
+    "complete_client_delta": {
+      "actual_CPython": false,
+      "actual_Torch": false,
+      "actual_native_HIA": false,
+      "actual_observation_basis": {
+        "case_ids": [
+          "float32/nonleaf-then-requires-grad-false",
+          "float32/requires-grad-false-then-nonleaf",
+          "float32/unused-nonleaf-then-reachable"
+        ],
+        "family": {
+          "blob_sha": "c983d6590a7ce2bd82ba1a079f35117304c4e399",
+          "bytes": 355236,
+          "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v404/backward-inputs-oracle/original-reference.json",
+          "sha256": "21b84e9ba1c0f0a70eed17f407e857d4873e62c831a7f7cf0c37db5fe93eebd1"
+        },
+        "head": "84d504d8bed16ca6af9999e63ed83db67bd28eae",
+        "job": 159637197244,
+        "run": 51645167002
+      },
+      "after": {
+        "blob_sha": "9bf8c8b49c9621e6855e2de42f6259f15ef261e7",
+        "bytes": 115591,
+        "path": "continuation/public_backward_inputs_v1/ordered-targets-v1/after/heptatorch/_tensor.py",
+        "sha256": "618f42f1259d30902344fbbcb25e11e900e9d85ab78567a9eacf19e8e7c6e538"
+      },
+      "before": {
+        "blob_sha": "962240e075d617f409808c571608a1c9faf1aa23",
+        "bytes": 112071,
+        "path": "continuation/public_backward_retain_none_v1/after/heptatorch/_tensor.py",
+        "sha256": "059b053b0826a042cc047d80e96a81ff8de2c408b3653a9f849428602001b305"
+      },
+      "domain": "F32; one or two selected Tensor handles; ordinary inputs=None unchanged",
+      "edits": [
+        {
+          "count": 1,
+          "new": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+          "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False):"
+        },
+        {
+          "count": 1,
+          "new": "        if inputs is not None:\n            return self._backward_inputs(gradient, retain, inputs)\n        warning_message = None\n        native_error = None\n        semantic_error = 0\n",
+          "old": "        warning_message = None\n        native_error = None\n        semantic_error = 0\n"
+        },
+        {
+          "count": 1,
+          "new": "    def _backward_inputs(self, gradient, retain, inputs):\n        from collections.abc import Mapping\n\n        if isinstance(inputs, Tensor):\n            selected = (inputs,)\n        elif type(inputs) is dict:\n            selected = tuple(inputs.values())\n        elif isinstance(inputs, Mapping):\n            raise TypeError(\n                f\"`inputs` argument to `backward()` must be a dict, not {type(inputs).__name__}. \"\n                \"Other Mapping types are not supported.\")\n        else:\n            selected = tuple(inputs)\n        if not selected:\n            raise RuntimeError(\"`inputs` argument to `backward()` cannot be empty.\")\n        if len(selected) > 2:\n            raise NotImplementedError(\n                \"native backward(inputs=...) currently supports one or two F32 Tensor targets\")\n        if any(not isinstance(target, Tensor) for target in selected):\n            raise TypeError(\"backward inputs must contain Tensor objects\")\n\n        warning_message = None\n        native_error = None\n        with self._session._gate:\n            handle = self._session._handle(self)\n            targets = tuple(self._session._handle(target) for target in selected)\n            seed = 0 if gradient is None else self._session._handle(gradient)\n            if (self.dtype is not float32\n                    or any(target.dtype is not float32 for target in selected)\n                    or (gradient is not None and gradient.dtype is not float32)):\n                raise NotImplementedError(\n                    \"native backward(inputs=...) currently supports F32 output, seed and targets\")\n            if any(not target.requires_grad for target in selected):\n                raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n            first = targets[0]\n            second = targets[1] if len(targets) == 2 else 0\n            try:\n                row = self._session.native.command(\n                    142, handle, seed, first, second, len(targets), retain, 1)\n            except NativeError as error:\n                native_error = error\n            else:\n                if row.opcode != 142 or row.value != 0 or row.payload:\n                    raise ProtocolError(\"invalid native backward-inputs result\")\n            warning_message = self._session._take_gradient_layout_warning()\n        # Native execution, accumulation and warning snapshot share the original\n        # session gate; user warning hooks run only after that gate is released.\n        if warning_message is not None:\n            warnings.warn(warning_message, UserWarning, stacklevel=2)\n        if native_error is not None:\n            if native_error.status == 12:\n                raise RuntimeError(\n                    \"element 0 of tensors does not require grad and does not have a grad_fn\") from None\n            if native_error.status == 10:\n                raise RuntimeError(\n                    \"Trying to backward through the graph a second time (or directly access saved tensors after they have already been freed). Saved intermediate values of the graph are freed when you call .backward() or autograd.grad(). Specify retain_graph=True if you need to backward through the graph a second time or if you need to access saved tensors after calling backward.\") from None\n            raise RuntimeError(str(native_error)) from None\n\n    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+          "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):"
+        },
+        {
+          "count": 1,
+          "new": "            for target in selected:\n                if not target.requires_grad:\n                    raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n                target.retain_grad()\n",
+          "old": "            if any(not target.requires_grad for target in selected):\n                raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n"
+        }
+      ],
+      "full_forward_inverse": true,
+      "new_HIA_mode": 1,
+      "no_Python_derivatives": true,
+      "opcode": 142,
+      "ordered_target_edit": {
+        "count": 1,
+        "new": "            for target in selected:\n                if not target.requires_grad:\n                    raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n                target.retain_grad()\n",
+        "old": "            if any(not target.requires_grad for target in selected):\n                raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n"
+      },
+      "ordered_target_predecessor": {
+        "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+        "bytes": 115538,
+        "path": "continuation/public_backward_inputs_v1/client/after/heptatorch/_tensor.py",
+        "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+      },
+      "ordered_target_scope": "Each selected F32 public Tensor is validated and retained in selection order; the first requires_grad=False preserves earlier successful native retain_grad effects. Original mode1 command and full HIA source bytes unchanged.",
+      "original_None_False_True_and_create_graph_path_retained": true,
+      "schema": "heptatorch.public-backward-inputs.complete-client-derivation.v1",
+      "source_admission_pending": true
+    },
+    "complete_new64_and_original64_and12_order_controls_required": true,
+    "controls": {
+      "blob_sha": "429bac46564f22921e3b64e51bf4b0af7d5535c8",
+      "bytes": 34914,
+      "path": "continuation/public_backward_inputs_v1/ordered-targets-v1/source_controls.py",
+      "sha256": "182e90adf08a620cd712ec742a43df1e1234e045e161d4b117f571ff0e02d43c"
+    },
+    "delta": {
+      "blob_sha": "fdef3e271e0b7134d08cc11998bc07df94655eac",
+      "bytes": 7391,
+      "path": "continuation/public_backward_inputs_v1/ordered-targets-v1/complete-client-derivation.json",
+      "sha256": "6788e2bb301d860c818fa78b15b8314ef05c695ab675043875eeb6723daa0a8c"
+    },
+    "final14": {
+      "heptatorch/__init__.py": {
+        "blob_sha": "9be4e4c75a02140dd109ce1f84aab654a870d86c",
+        "bytes": 2901,
+        "sha256": "ae13e1b9a96fd3f2a455108b335023be26f0616cb34d83e4a0368401970a4b48"
+      },
+      "heptatorch/_functional.py": {
+        "blob_sha": "df7f870f28cce8ab072b0f9da2e503a61827a28f",
+        "bytes": 26059,
+        "sha256": "c6ca8c4d77a85b2c25e63ce3e6a2c2a436018ef449dc3f51c217b93aa7b2b808"
+      },
+      "heptatorch/_functional_binary.py": {
+        "blob_sha": "433cf493e2ba3eb70817ef29518ece3471dd3b6e",
+        "bytes": 10401,
+        "sha256": "7dd0ff0317d31ad56ffc1538603441227829da4a6b8c027090a711242d4f9a2d"
+      },
+      "heptatorch/_functional_complex.py": {
+        "blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "heptatorch/_functional_ops.py": {
+        "blob_sha": "9e5ef46c7ecfb26fadbed4af88571104e045ccc4",
+        "bytes": 2555,
+        "sha256": "6547e2d5f48723dd3477b53b2dba2806e986dc46ac1e068aebfa3ed646d0b596"
+      },
+      "heptatorch/_functional_partition.py": {
+        "blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+        "bytes": 9086,
+        "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+      },
+      "heptatorch/_functional_selection.py": {
+        "blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "heptatorch/_grad_mode.py": {
+        "blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "heptatorch/_hooks.py": {
+        "blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "heptatorch/_native.py": {
+        "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "heptatorch/_rankn.py": {
+        "blob_sha": "d43de76314d811e90ee8cd112bb307d76c476314",
+        "bytes": 6836,
+        "sha256": "a898c511701c600de05c141974bc6386c42543faf6866fd1b2e3b557b7ead1df"
+      },
+      "heptatorch/_tensor.py": {
+        "blob_sha": "9bf8c8b49c9621e6855e2de42f6259f15ef261e7",
+        "bytes": 115591,
+        "sha256": "618f42f1259d30902344fbbcb25e11e900e9d85ab78567a9eacf19e8e7c6e538"
+      },
+      "heptatorch/nn.py": {
+        "blob_sha": "0be2614fd937a8e7e8a0db0b4f0607d44687d975",
+        "bytes": 66100,
+        "sha256": "d122cd65a82c3768fa5ed08bb90af889934dd70cb68de7fe58fb163c1d17e34d"
+      },
+      "heptatorch/optim.py": {
+        "blob_sha": "5c777e5190e4a192703359b38607cef0645eccf2",
+        "bytes": 20596,
+        "sha256": "18e07fed7172cd4596c1025eb478b6fbf32e48ecadd9ee3ee485953c7e45f81e"
+      }
+    },
+    "input": {
+      "blob_sha": "9d157df6270c76676ac1e102cad6f77a14b21368",
+      "bytes": 60872,
+      "path": "continuation/public_backward_inputs_v1/ordered-targets-v1/input.json",
+      "sha256": "5e542e4330172d5b2c3bbbbb049ddb54b0e4b001a23190a81610971fc7af3570"
+    },
+    "original_three_literals_unchanged": true,
+    "predecessor14": {
+      "heptatorch/__init__.py": {
+        "blob_sha": "9be4e4c75a02140dd109ce1f84aab654a870d86c",
+        "bytes": 2901,
+        "sha256": "ae13e1b9a96fd3f2a455108b335023be26f0616cb34d83e4a0368401970a4b48"
+      },
+      "heptatorch/_functional.py": {
+        "blob_sha": "df7f870f28cce8ab072b0f9da2e503a61827a28f",
+        "bytes": 26059,
+        "sha256": "c6ca8c4d77a85b2c25e63ce3e6a2c2a436018ef449dc3f51c217b93aa7b2b808"
+      },
+      "heptatorch/_functional_binary.py": {
+        "blob_sha": "433cf493e2ba3eb70817ef29518ece3471dd3b6e",
+        "bytes": 10401,
+        "sha256": "7dd0ff0317d31ad56ffc1538603441227829da4a6b8c027090a711242d4f9a2d"
+      },
+      "heptatorch/_functional_complex.py": {
+        "blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "heptatorch/_functional_ops.py": {
+        "blob_sha": "9e5ef46c7ecfb26fadbed4af88571104e045ccc4",
+        "bytes": 2555,
+        "sha256": "6547e2d5f48723dd3477b53b2dba2806e986dc46ac1e068aebfa3ed646d0b596"
+      },
+      "heptatorch/_functional_partition.py": {
+        "blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+        "bytes": 9086,
+        "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+      },
+      "heptatorch/_functional_selection.py": {
+        "blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "heptatorch/_grad_mode.py": {
+        "blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "heptatorch/_hooks.py": {
+        "blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "heptatorch/_native.py": {
+        "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "heptatorch/_rankn.py": {
+        "blob_sha": "d43de76314d811e90ee8cd112bb307d76c476314",
+        "bytes": 6836,
+        "sha256": "a898c511701c600de05c141974bc6386c42543faf6866fd1b2e3b557b7ead1df"
+      },
+      "heptatorch/_tensor.py": {
+        "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+        "bytes": 115538,
+        "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+      },
+      "heptatorch/nn.py": {
+        "blob_sha": "0be2614fd937a8e7e8a0db0b4f0607d44687d975",
+        "bytes": 66100,
+        "sha256": "d122cd65a82c3768fa5ed08bb90af889934dd70cb68de7fe58fb163c1d17e34d"
+      },
+      "heptatorch/optim.py": {
+        "blob_sha": "5c777e5190e4a192703359b38607cef0645eccf2",
+        "bytes": 20596,
+        "sha256": "18e07fed7172cd4596c1025eb478b6fbf32e48ecadd9ee3ee485953c7e45f81e"
+      }
+    },
+    "producer": {
+      "blob_sha": "613cb951c88541343136d08dab887842f462780d",
+      "bytes": 41946,
+      "path": "continuation/public_backward_inputs_v1/ordered-targets-v1/apply_repair.py",
+      "sha256": "77070ee369a97b0fa605e0b44bca37cf139c76cf0eb21f1bd09b5ae8ded7ca82"
+    },
+    "whole_Noneto_e810_to_ordered_inverse": true
+  },
+  "original_composition": {
+    "actual_CPython": false,
+    "actual_HIA": false,
+    "actual_Torch": false,
+    "all_original_producers_remain_frozen": true,
+    "all_strict_guards_require_original_physical_projections": true,
+    "client": {
+      "delta": {
+        "blob_sha": "08e21cae22605d60ee3f3603735b57132d52b9d9",
+        "bytes": 5238,
+        "path": "continuation/public_backward_inputs_v1/client/complete-derivation.json",
+        "sha256": "7687d7deb9ac57dcf010ca3c1948b752d2ec2ebc3d9863cb89feb3c86842aa6b"
+      },
+      "delta_complete": {
+        "actual_CPython": false,
+        "actual_Torch": false,
+        "actual_native_HIA": false,
+        "after": {
+          "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+          "bytes": 115538,
+          "path": "continuation/public_backward_inputs_v1/client/after/heptatorch/_tensor.py",
+          "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+        },
+        "before": {
+          "blob_sha": "962240e075d617f409808c571608a1c9faf1aa23",
+          "bytes": 112071,
+          "path": "continuation/public_backward_retain_none_v1/after/heptatorch/_tensor.py",
+          "sha256": "059b053b0826a042cc047d80e96a81ff8de2c408b3653a9f849428602001b305"
+        },
+        "domain": "F32; one or two selected Tensor handles; ordinary inputs=None unchanged",
+        "edits": [
+          {
+            "count": 1,
+            "new": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+            "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False):"
+          },
+          {
+            "count": 1,
+            "new": "        if inputs is not None:\n            return self._backward_inputs(gradient, retain, inputs)\n        warning_message = None\n        native_error = None\n        semantic_error = 0\n",
+            "old": "        warning_message = None\n        native_error = None\n        semantic_error = 0\n"
+          },
+          {
+            "count": 1,
+            "new": "    def _backward_inputs(self, gradient, retain, inputs):\n        from collections.abc import Mapping\n\n        if isinstance(inputs, Tensor):\n            selected = (inputs,)\n        elif type(inputs) is dict:\n            selected = tuple(inputs.values())\n        elif isinstance(inputs, Mapping):\n            raise TypeError(\n                f\"`inputs` argument to `backward()` must be a dict, not {type(inputs).__name__}. \"\n                \"Other Mapping types are not supported.\")\n        else:\n            selected = tuple(inputs)\n        if not selected:\n            raise RuntimeError(\"`inputs` argument to `backward()` cannot be empty.\")\n        if len(selected) > 2:\n            raise NotImplementedError(\n                \"native backward(inputs=...) currently supports one or two F32 Tensor targets\")\n        if any(not isinstance(target, Tensor) for target in selected):\n            raise TypeError(\"backward inputs must contain Tensor objects\")\n\n        warning_message = None\n        native_error = None\n        with self._session._gate:\n            handle = self._session._handle(self)\n            targets = tuple(self._session._handle(target) for target in selected)\n            seed = 0 if gradient is None else self._session._handle(gradient)\n            if (self.dtype is not float32\n                    or any(target.dtype is not float32 for target in selected)\n                    or (gradient is not None and gradient.dtype is not float32)):\n                raise NotImplementedError(\n                    \"native backward(inputs=...) currently supports F32 output, seed and targets\")\n            if any(not target.requires_grad for target in selected):\n                raise RuntimeError(\"can't retain_grad on Tensor that has requires_grad=False\")\n            first = targets[0]\n            second = targets[1] if len(targets) == 2 else 0\n            try:\n                row = self._session.native.command(\n                    142, handle, seed, first, second, len(targets), retain, 1)\n            except NativeError as error:\n                native_error = error\n            else:\n                if row.opcode != 142 or row.value != 0 or row.payload:\n                    raise ProtocolError(\"invalid native backward-inputs result\")\n            warning_message = self._session._take_gradient_layout_warning()\n        # Native execution, accumulation and warning snapshot share the original\n        # session gate; user warning hooks run only after that gate is released.\n        if warning_message is not None:\n            warnings.warn(warning_message, UserWarning, stacklevel=2)\n        if native_error is not None:\n            if native_error.status == 12:\n                raise RuntimeError(\n                    \"element 0 of tensors does not require grad and does not have a grad_fn\") from None\n            if native_error.status == 10:\n                raise RuntimeError(\n                    \"Trying to backward through the graph a second time (or directly access saved tensors after they have already been freed). Saved intermediate values of the graph are freed when you call .backward() or autograd.grad(). Specify retain_graph=True if you need to backward through the graph a second time or if you need to access saved tensors after calling backward.\") from None\n            raise RuntimeError(str(native_error)) from None\n\n    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):",
+            "old": "    def backward(self, gradient=None, *, retain_graph=None, create_graph=False, inputs=None):"
+          }
+        ],
+        "full_forward_inverse": true,
+        "new_HIA_mode": 1,
+        "no_Python_derivatives": true,
+        "opcode": 142,
+        "original_None_False_True_and_create_graph_path_retained": true,
+        "schema": "heptatorch.public-backward-inputs.complete-client-derivation.v1"
+      },
+      "final14": {
+        "heptatorch/__init__.py": {
+          "blob_sha": "9be4e4c75a02140dd109ce1f84aab654a870d86c",
+          "bytes": 2901,
+          "sha256": "ae13e1b9a96fd3f2a455108b335023be26f0616cb34d83e4a0368401970a4b48"
+        },
+        "heptatorch/_functional.py": {
+          "blob_sha": "df7f870f28cce8ab072b0f9da2e503a61827a28f",
+          "bytes": 26059,
+          "sha256": "c6ca8c4d77a85b2c25e63ce3e6a2c2a436018ef449dc3f51c217b93aa7b2b808"
+        },
+        "heptatorch/_functional_binary.py": {
+          "blob_sha": "433cf493e2ba3eb70817ef29518ece3471dd3b6e",
+          "bytes": 10401,
+          "sha256": "7dd0ff0317d31ad56ffc1538603441227829da4a6b8c027090a711242d4f9a2d"
+        },
+        "heptatorch/_functional_complex.py": {
+          "blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+          "bytes": 268,
+          "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+        },
+        "heptatorch/_functional_ops.py": {
+          "blob_sha": "9e5ef46c7ecfb26fadbed4af88571104e045ccc4",
+          "bytes": 2555,
+          "sha256": "6547e2d5f48723dd3477b53b2dba2806e986dc46ac1e068aebfa3ed646d0b596"
+        },
+        "heptatorch/_functional_partition.py": {
+          "blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+          "bytes": 9086,
+          "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+        },
+        "heptatorch/_functional_selection.py": {
+          "blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+          "bytes": 733,
+          "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+        },
+        "heptatorch/_grad_mode.py": {
+          "blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+          "bytes": 3980,
+          "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+        },
+        "heptatorch/_hooks.py": {
+          "blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+          "bytes": 1834,
+          "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+        },
+        "heptatorch/_native.py": {
+          "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+          "bytes": 18703,
+          "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+        },
+        "heptatorch/_rankn.py": {
+          "blob_sha": "d43de76314d811e90ee8cd112bb307d76c476314",
+          "bytes": 6836,
+          "sha256": "a898c511701c600de05c141974bc6386c42543faf6866fd1b2e3b557b7ead1df"
+        },
+        "heptatorch/_tensor.py": {
+          "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+          "bytes": 115538,
+          "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+        },
+        "heptatorch/nn.py": {
+          "blob_sha": "0be2614fd937a8e7e8a0db0b4f0607d44687d975",
+          "bytes": 66100,
+          "sha256": "d122cd65a82c3768fa5ed08bb90af889934dd70cb68de7fe58fb163c1d17e34d"
+        },
+        "heptatorch/optim.py": {
+          "blob_sha": "5c777e5190e4a192703359b38607cef0645eccf2",
+          "bytes": 20596,
+          "sha256": "18e07fed7172cd4596c1025eb478b6fbf32e48ecadd9ee3ee485953c7e45f81e"
+        }
+      },
+      "final_tensor": {
+        "blob_sha": "e81060ea323599796ec6bbf65a0c1f001d8d064c",
+        "bytes": 115538,
+        "path": "continuation/public_backward_inputs_v1/client/after/heptatorch/_tensor.py",
+        "sha256": "e1ce5d759b7ba327bbf018bb712a66a1940bb3405e7e17208ea83a5f08357e9c"
+      },
+      "shared_before14": {
+        "heptatorch/__init__.py": {
+          "blob_sha": "9be4e4c75a02140dd109ce1f84aab654a870d86c",
+          "bytes": 2901,
+          "sha256": "ae13e1b9a96fd3f2a455108b335023be26f0616cb34d83e4a0368401970a4b48"
+        },
+        "heptatorch/_functional.py": {
+          "blob_sha": "df7f870f28cce8ab072b0f9da2e503a61827a28f",
+          "bytes": 26059,
+          "sha256": "c6ca8c4d77a85b2c25e63ce3e6a2c2a436018ef449dc3f51c217b93aa7b2b808"
+        },
+        "heptatorch/_functional_binary.py": {
+          "blob_sha": "433cf493e2ba3eb70817ef29518ece3471dd3b6e",
+          "bytes": 10401,
+          "sha256": "7dd0ff0317d31ad56ffc1538603441227829da4a6b8c027090a711242d4f9a2d"
+        },
+        "heptatorch/_functional_complex.py": {
+          "blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+          "bytes": 268,
+          "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+        },
+        "heptatorch/_functional_ops.py": {
+          "blob_sha": "9e5ef46c7ecfb26fadbed4af88571104e045ccc4",
+          "bytes": 2555,
+          "sha256": "6547e2d5f48723dd3477b53b2dba2806e986dc46ac1e068aebfa3ed646d0b596"
+        },
+        "heptatorch/_functional_partition.py": {
+          "blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+          "bytes": 9086,
+          "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+        },
+        "heptatorch/_functional_selection.py": {
+          "blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+          "bytes": 733,
+          "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+        },
+        "heptatorch/_grad_mode.py": {
+          "blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+          "bytes": 3980,
+          "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+        },
+        "heptatorch/_hooks.py": {
+          "blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+          "bytes": 1834,
+          "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+        },
+        "heptatorch/_native.py": {
+          "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+          "bytes": 18703,
+          "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+        },
+        "heptatorch/_rankn.py": {
+          "blob_sha": "d43de76314d811e90ee8cd112bb307d76c476314",
+          "bytes": 6836,
+          "sha256": "a898c511701c600de05c141974bc6386c42543faf6866fd1b2e3b557b7ead1df"
+        },
+        "heptatorch/_tensor.py": {
+          "blob_sha": "962240e075d617f409808c571608a1c9faf1aa23",
+          "bytes": 112071,
+          "sha256": "059b053b0826a042cc047d80e96a81ff8de2c408b3653a9f849428602001b305"
+        },
+        "heptatorch/nn.py": {
+          "blob_sha": "0be2614fd937a8e7e8a0db0b4f0607d44687d975",
+          "bytes": 66100,
+          "sha256": "d122cd65a82c3768fa5ed08bb90af889934dd70cb68de7fe58fb163c1d17e34d"
+        },
+        "heptatorch/optim.py": {
+          "blob_sha": "5c777e5190e4a192703359b38607cef0645eccf2",
+          "bytes": 20596,
+          "sha256": "18e07fed7172cd4596c1025eb478b6fbf32e48ecadd9ee3ee485953c7e45f81e"
+        }
+      }
+    },
+    "complete_global_structural_counts": {
+      "SSA": 381556,
+      "blocks": 43417,
+      "branches": 22066,
+      "calls": 48646,
+      "functions": 4230,
+      "instructions": 199422,
+      "jumps": 6660,
+      "max_block_parameters": 16,
+      "max_function_blocks": 256,
+      "returns": 14691
+    },
+    "external_call_decomposition": {
+      "owners": 58,
+      "rng03": 0,
+      "runtime": 22340
+    },
+    "external_source_calls": 22398,
+    "final_runtime": {
+      "blob_sha": "0701740427a9fd9229a2740a8de794e6b41bf90a",
+      "bytes": 14662529,
+      "sha256": "d4b62ac40b4dc67e3fc0b1c18af46bcfbe3e1c43a373d237ed7229c7e5b62a90"
+    },
+    "final_runtime_counts": {
+      "blocks": 43417,
+      "functions": 4230,
+      "instructions": 199422
+    },
+    "final_units": {
+      "owners": {
+        "blob_sha": "4d470df15d2276783455ff8dea48e2d51d3073fd",
+        "bytes": 49807,
+        "path": "continuation/dtype_metadata_readonly_owner_v1/after/owners.hepta",
+        "sha256": "292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81"
+      },
+      "public_backward_inputs_v1": {
+        "blob_sha": "892fd467fe24a86888e09884396b1e41fbbba79a",
+        "bytes": 68159,
+        "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/public_backward_inputs_v1.hepta",
+        "sha256": "101bb37759f546056576b7003b1bd2d2053e00819d6c806d758d9a6e859d7543"
+      },
+      "scan3920v1_08": {
+        "blob_sha": "37d38cda85b06762f11881d863a0a4fc93534c32",
+        "bytes": 468714,
+        "path": "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_08.hepta",
+        "sha256": "38c7c1eb20bec7dbd664187da70a9d0d64061be368082eebabacafffc6fe2e50"
+      },
+      "scan3920v1_13": {
+        "blob_sha": "b09c6fb0d97b415e205bd2d8842995b95ce7bb68",
+        "bytes": 285942,
+        "path": "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_13.hepta",
+        "sha256": "3fd1973c76fc8bb8f98286f6565657425a3a22325ecf9aeb2ec8d1c9d5a7cd3f"
+      },
+      "scan3920v1_14": {
+        "blob_sha": "1573a0b052408e30032c6a14d5e7043a7af6e250",
+        "bytes": 202680,
+        "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_14.hepta",
+        "sha256": "0a77a4377565054bff09f6bafdca4f32f43e2fb3bbb1a35214d7893778aac327"
+      },
+      "scan3920v1_22": {
+        "blob_sha": "4d498b54ac5714e93239bf192b5dcd82cda7e84f",
+        "bytes": 261301,
+        "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_22.hepta",
+        "sha256": "1370a21b2ca0f26f929c621955c433090e19423361810b2398aa21a7a030a2fc"
+      }
+    },
+    "full_PyTorch_qualification": false,
+    "inputs_added_names": [
+      "backward_inputs_seed_v1",
+      "backward_inputs_enable_target_v1",
+      "backward_inputs_admit_v1",
+      "backward_inputs_context_v1",
+      "backward_inputs_cone_v1",
+      "backward_inputs_mark_v1",
+      "backward_inputs_check_node_v1",
+      "backward_inputs_release_saved_v1",
+      "backward_inputs_accumulate_leaf_v1",
+      "backward_inputs_apply_v1",
+      "backward_inputs_execute_v1",
+      "backward_inputs_error_request_v1",
+      "backward_inputs_error_eligible_v1",
+      "backward_inputs_commit_error_v1",
+      "backward_inputs_command_v1",
+      "backward_inputs_dispatch_v1",
+      "backward_inputs_retained_enable_v1",
+      "backward_inputs_r41_selfmul_retain_v1",
+      "backward_inputs_previous_retained_enable_v1"
+    ],
+    "inputs_changed_names": [
+      "native_targeted_grad_commit_error",
+      "memory_formats_previous_command"
+    ],
+    "inputs_function_packet": {
+      "blob_sha": "846ec01a43d4e59effdd6b892ae1eb4762b601e4",
+      "bytes": 425281,
+      "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/complete-functions.json",
+      "sha256": "ec307a4bfa850e396e4af5d41882379a1f6d3ff39ab2639f5870ef0d029a0089"
+    },
+    "inputs_runtime": {
+      "blob_sha": "d5701616530bf899dd1c4306bf3af1a4e2daafb0",
+      "bytes": 14661532,
+      "sha256": "f9d199f46946fa28eb9c50fc0e9201bc47cbc18d61638ac494b8e8575d8af650"
+    },
+    "known_unresolved_ordered_retains_grad_semantics": {
+      "frozen_HIA_and_client_preserved": true,
+      "no_native_qualification": true,
+      "public_prefix_side_effects_require_explicit_successor": true
+    },
+    "manifest": {
+      "final": {
+        "body": "{\n  \"name\": \"complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1-canonical-bool-clone-v1-operator-union-v1-public-backward-inputs-v1\",\n  \"runtime\": {\n    \"blocks\": 43417,\n    \"functions\": 4230,\n    \"instructions\": 199422,\n    \"path\": \"runtime.hepta\",\n    \"sha256\": \"d4b62ac40b4dc67e3fc0b1c18af46bcfbe3e1c43a373d237ed7229c7e5b62a90\"\n  },\n  \"schema\": \"heptatorch.complete-runtime-source.v1\",\n  \"units\": [\n    {\n      \"expected_object_sha256\": \"d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1\",\n      \"name\": \"rng03\",\n      \"path\": \"units/rng03.hepta\",\n      \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    {\n      \"name\": \"scan3920v1_00\",\n      \"path\": \"units/scan3920v1_00.hepta\",\n      \"sha256\": \"7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24\"\n    },\n    {\n      \"name\": \"scan3920v1_01\",\n      \"path\": \"units/scan3920v1_01.hepta\",\n      \"sha256\": \"dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d\"\n    },\n    {\n      \"name\": \"scan3920v1_02\",\n      \"path\": \"units/scan3920v1_02.hepta\",\n      \"sha256\": \"d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00\"\n    },\n    {\n      \"name\": \"scan3920v1_03\",\n      \"path\": \"units/scan3920v1_03.hepta\",\n      \"sha256\": \"e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c\"\n    },\n    {\n      \"name\": \"scan3920v1_04\",\n      \"path\": \"units/scan3920v1_04.hepta\",\n      \"sha256\": \"27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101\"\n    },\n    {\n      \"name\": \"scan3920v1_05\",\n      \"path\": \"units/scan3920v1_05.hepta\",\n      \"sha256\": \"4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d\"\n    },\n    {\n      \"name\": \"scan3920v1_06\",\n      \"path\": \"units/scan3920v1_06.hepta\",\n      \"sha256\": \"c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf\"\n    },\n    {\n      \"name\": \"scan3920v1_07\",\n      \"path\": \"units/scan3920v1_07.hepta\",\n      \"sha256\": \"98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f\"\n    },\n    {\n      \"name\": \"scan3920v1_08\",\n      \"path\": \"units/scan3920v1_08.hepta\",\n      \"sha256\": \"38c7c1eb20bec7dbd664187da70a9d0d64061be368082eebabacafffc6fe2e50\"\n    },\n    {\n      \"name\": \"scan3920v1_09\",\n      \"path\": \"units/scan3920v1_09.hepta\",\n      \"sha256\": \"e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d\"\n    },\n    {\n      \"name\": \"scan3920v1_10\",\n      \"path\": \"units/scan3920v1_10.hepta\",\n      \"sha256\": \"3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480\"\n    },\n    {\n      \"name\": \"scan3920v1_11\",\n      \"path\": \"units/scan3920v1_11.hepta\",\n      \"sha256\": \"067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9\"\n    },\n    {\n      \"name\": \"scan3920v1_12\",\n      \"path\": \"units/scan3920v1_12.hepta\",\n      \"sha256\": \"a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366\"\n    },\n    {\n      \"name\": \"scan3920v1_13\",\n      \"path\": \"units/scan3920v1_13.hepta\",\n      \"sha256\": \"3fd1973c76fc8bb8f98286f6565657425a3a22325ecf9aeb2ec8d1c9d5a7cd3f\"\n    },\n    {\n      \"name\": \"scan3920v1_14\",\n      \"path\": \"units/scan3920v1_14.hepta\",\n      \"sha256\": \"0a77a4377565054bff09f6bafdca4f32f43e2fb3bbb1a35214d7893778aac327\"\n    },\n    {\n      \"name\": \"scan3920v1_15\",\n      \"path\": \"units/scan3920v1_15.hepta\",\n      \"sha256\": \"26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2\"\n    },\n    {\n      \"name\": \"scan3920v1_16\",\n      \"path\": \"units/scan3920v1_16.hepta\",\n      \"sha256\": \"c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f\"\n    },\n    {\n      \"name\": \"scan3920v1_17\",\n      \"path\": \"units/scan3920v1_17.hepta\",\n      \"sha256\": \"2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa\"\n    },\n    {\n      \"name\": \"scan3920v1_18\",\n      \"path\": \"units/scan3920v1_18.hepta\",\n      \"sha256\": \"682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0\"\n    },\n    {\n      \"name\": \"scan3920v1_19\",\n      \"path\": \"units/scan3920v1_19.hepta\",\n      \"sha256\": \"cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e\"\n    },\n    {\n      \"name\": \"scan3920v1_20\",\n      \"path\": \"units/scan3920v1_20.hepta\",\n      \"sha256\": \"6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09\"\n    },\n    {\n      \"name\": \"scan3920v1_21\",\n      \"path\": \"units/scan3920v1_21.hepta\",\n      \"sha256\": \"4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512\"\n    },\n    {\n      \"name\": \"scan3920v1_22\",\n      \"path\": \"units/scan3920v1_22.hepta\",\n      \"sha256\": \"1370a21b2ca0f26f929c621955c433090e19423361810b2398aa21a7a030a2fc\"\n    },\n    {\n      \"name\": \"scan3920v1_23\",\n      \"path\": \"units/scan3920v1_23.hepta\",\n      \"sha256\": \"9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24\"\n    },\n    {\n      \"name\": \"scan3920v1_24\",\n      \"path\": \"units/scan3920v1_24.hepta\",\n      \"sha256\": \"4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f\"\n    },\n    {\n      \"name\": \"scan3920v1_25\",\n      \"path\": \"units/scan3920v1_25.hepta\",\n      \"sha256\": \"6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1\"\n    },\n    {\n      \"name\": \"scan3920v1_26\",\n      \"path\": \"units/scan3920v1_26.hepta\",\n      \"sha256\": \"a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2\"\n    },\n    {\n      \"name\": \"scan3920v1_27\",\n      \"path\": \"units/scan3920v1_27.hepta\",\n      \"sha256\": \"7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388\"\n    },\n    {\n      \"name\": \"scan3920v1_28\",\n      \"path\": \"units/scan3920v1_28.hepta\",\n      \"sha256\": \"5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb\"\n    },\n    {\n      \"name\": \"silu_inplace_f32_forward_v1\",\n      \"path\": \"units/silu_inplace_f32_forward_v1.hepta\",\n      \"sha256\": \"028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70\"\n    },\n    {\n      \"name\": \"resize_inplace_storage_v1\",\n      \"path\": \"units/resize_inplace_storage_v1.hepta\",\n      \"sha256\": \"b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5\"\n    },\n    {\n      \"name\": \"f64_bcast_union_r38_v1\",\n      \"path\": \"units/f64_bcast_union_r38_v1.hepta\",\n      \"sha256\": \"45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103\"\n    },\n    {\n      \"name\": \"f64_view_dag_low_v1\",\n      \"path\": \"units/f64_view_dag_low_v1.hepta\",\n      \"sha256\": \"4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9\"\n    },\n    {\n      \"name\": \"alpha_f64_partition_r39_v1\",\n      \"path\": \"units/alpha_f64_partition_r39_v1.hepta\",\n      \"sha256\": \"4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1\",\n      \"path\": \"units/alpha_view_partition_r40_v1.hepta\",\n      \"sha256\": \"ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1_extra_1\",\n      \"path\": \"units/alpha_view_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1.hepta\",\n      \"sha256\": \"0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1_extra_1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e\"\n    },\n    {\n      \"name\": \"integration3941_partition_r40_v1\",\n      \"path\": \"units/integration3941_partition_r40_v1.hepta\",\n      \"sha256\": \"53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160\"\n    },\n    {\n      \"name\": \"numeric_capacity_partition_r40_v1\",\n      \"path\": \"units/numeric_capacity_partition_r40_v1.hepta\",\n      \"sha256\": \"37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578\"\n    },\n    {\n      \"name\": \"rankn_mul_pair_r41_v1\",\n      \"path\": \"units/rankn_mul_pair_r41_v1.hepta\",\n      \"sha256\": \"f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4\"\n    },\n    {\n      \"name\": \"complex_sum_r46_v1\",\n      \"path\": \"units/complex_sum_r46_v1.hepta\",\n      \"sha256\": \"484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d\"\n    },\n    {\n      \"name\": \"complex_ad_low_r46_v1\",\n      \"path\": \"units/complex_ad_low_r46_v1.hepta\",\n      \"sha256\": \"51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31\"\n    },\n    {\n      \"name\": \"complex_ad_high_r46_v1\",\n      \"path\": \"units/complex_ad_high_r46_v1.hepta\",\n      \"sha256\": \"96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e\"\n    },\n    {\n      \"name\": \"f64_normalization_low_r46_v1\",\n      \"path\": \"units/f64_normalization_low_r46_v1.hepta\",\n      \"sha256\": \"c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac\"\n    },\n    {\n      \"name\": \"f64_normalization_math_r46_v1\",\n      \"path\": \"units/f64_normalization_math_r46_v1.hepta\",\n      \"sha256\": \"5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409\"\n    },\n    {\n      \"name\": \"f64_normalization_kernel_r46_v1\",\n      \"path\": \"units/f64_normalization_kernel_r46_v1.hepta\",\n      \"sha256\": \"3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_f64_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_f64_low_r46_v1.hepta\",\n      \"sha256\": \"312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_history_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_history_low_r46_v1.hepta\",\n      \"sha256\": \"3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_r46_v1.hepta\",\n      \"sha256\": \"0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e\"\n    },\n    {\n      \"name\": \"public_backward_inputs_v1\",\n      \"path\": \"units/public_backward_inputs_v1.hepta\",\n      \"sha256\": \"101bb37759f546056576b7003b1bd2d2053e00819d6c806d758d9a6e859d7543\"\n    },\n    {\n      \"name\": \"owners\",\n      \"path\": \"units/owners.hepta\",\n      \"sha256\": \"292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81\"\n    }\n  ]\n}\n",
+        "pin": {
+          "blob_sha": "c2d73acbe68e59225690a7322a53058e26e68fca",
+          "bytes": 10290,
+          "path": "continuation/current_operator_inputs_union_v1/source71/tools/current_runtime/source/manifest.json",
+          "sha256": "5b26c90578f367df8268e742965e5d44c3df28981bdcd904cc17068af7f1c6a9"
+        }
+      },
+      "inputs": {
+        "body": "{\n  \"name\": \"complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1-public-backward-inputs-v1\",\n  \"runtime\": {\n    \"blocks\": 43415,\n    \"functions\": 4230,\n    \"instructions\": 199407,\n    \"path\": \"runtime.hepta\",\n    \"sha256\": \"f9d199f46946fa28eb9c50fc0e9201bc47cbc18d61638ac494b8e8575d8af650\"\n  },\n  \"schema\": \"heptatorch.complete-runtime-source.v1\",\n  \"units\": [\n    {\n      \"expected_object_sha256\": \"d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1\",\n      \"name\": \"rng03\",\n      \"path\": \"units/rng03.hepta\",\n      \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    {\n      \"name\": \"scan3920v1_00\",\n      \"path\": \"units/scan3920v1_00.hepta\",\n      \"sha256\": \"7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24\"\n    },\n    {\n      \"name\": \"scan3920v1_01\",\n      \"path\": \"units/scan3920v1_01.hepta\",\n      \"sha256\": \"dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d\"\n    },\n    {\n      \"name\": \"scan3920v1_02\",\n      \"path\": \"units/scan3920v1_02.hepta\",\n      \"sha256\": \"d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00\"\n    },\n    {\n      \"name\": \"scan3920v1_03\",\n      \"path\": \"units/scan3920v1_03.hepta\",\n      \"sha256\": \"e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c\"\n    },\n    {\n      \"name\": \"scan3920v1_04\",\n      \"path\": \"units/scan3920v1_04.hepta\",\n      \"sha256\": \"27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101\"\n    },\n    {\n      \"name\": \"scan3920v1_05\",\n      \"path\": \"units/scan3920v1_05.hepta\",\n      \"sha256\": \"4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d\"\n    },\n    {\n      \"name\": \"scan3920v1_06\",\n      \"path\": \"units/scan3920v1_06.hepta\",\n      \"sha256\": \"c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf\"\n    },\n    {\n      \"name\": \"scan3920v1_07\",\n      \"path\": \"units/scan3920v1_07.hepta\",\n      \"sha256\": \"98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f\"\n    },\n    {\n      \"name\": \"scan3920v1_08\",\n      \"path\": \"units/scan3920v1_08.hepta\",\n      \"sha256\": \"8680233c1057fabc3925cce3e60d8654d970acb2762dab0cd5ad53ffaaaefa10\"\n    },\n    {\n      \"name\": \"scan3920v1_09\",\n      \"path\": \"units/scan3920v1_09.hepta\",\n      \"sha256\": \"e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d\"\n    },\n    {\n      \"name\": \"scan3920v1_10\",\n      \"path\": \"units/scan3920v1_10.hepta\",\n      \"sha256\": \"3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480\"\n    },\n    {\n      \"name\": \"scan3920v1_11\",\n      \"path\": \"units/scan3920v1_11.hepta\",\n      \"sha256\": \"067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9\"\n    },\n    {\n      \"name\": \"scan3920v1_12\",\n      \"path\": \"units/scan3920v1_12.hepta\",\n      \"sha256\": \"a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366\"\n    },\n    {\n      \"name\": \"scan3920v1_13\",\n      \"path\": \"units/scan3920v1_13.hepta\",\n      \"sha256\": \"38ae5b96378cef75c09c212adadebbf025ae0b0489eacbdfe3106f7c075ab9a3\"\n    },\n    {\n      \"name\": \"scan3920v1_14\",\n      \"path\": \"units/scan3920v1_14.hepta\",\n      \"sha256\": \"0a77a4377565054bff09f6bafdca4f32f43e2fb3bbb1a35214d7893778aac327\"\n    },\n    {\n      \"name\": \"scan3920v1_15\",\n      \"path\": \"units/scan3920v1_15.hepta\",\n      \"sha256\": \"26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2\"\n    },\n    {\n      \"name\": \"scan3920v1_16\",\n      \"path\": \"units/scan3920v1_16.hepta\",\n      \"sha256\": \"c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f\"\n    },\n    {\n      \"name\": \"scan3920v1_17\",\n      \"path\": \"units/scan3920v1_17.hepta\",\n      \"sha256\": \"2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa\"\n    },\n    {\n      \"name\": \"scan3920v1_18\",\n      \"path\": \"units/scan3920v1_18.hepta\",\n      \"sha256\": \"682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0\"\n    },\n    {\n      \"name\": \"scan3920v1_19\",\n      \"path\": \"units/scan3920v1_19.hepta\",\n      \"sha256\": \"cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e\"\n    },\n    {\n      \"name\": \"scan3920v1_20\",\n      \"path\": \"units/scan3920v1_20.hepta\",\n      \"sha256\": \"6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09\"\n    },\n    {\n      \"name\": \"scan3920v1_21\",\n      \"path\": \"units/scan3920v1_21.hepta\",\n      \"sha256\": \"4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512\"\n    },\n    {\n      \"name\": \"scan3920v1_22\",\n      \"path\": \"units/scan3920v1_22.hepta\",\n      \"sha256\": \"1370a21b2ca0f26f929c621955c433090e19423361810b2398aa21a7a030a2fc\"\n    },\n    {\n      \"name\": \"scan3920v1_23\",\n      \"path\": \"units/scan3920v1_23.hepta\",\n      \"sha256\": \"9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24\"\n    },\n    {\n      \"name\": \"scan3920v1_24\",\n      \"path\": \"units/scan3920v1_24.hepta\",\n      \"sha256\": \"4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f\"\n    },\n    {\n      \"name\": \"scan3920v1_25\",\n      \"path\": \"units/scan3920v1_25.hepta\",\n      \"sha256\": \"6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1\"\n    },\n    {\n      \"name\": \"scan3920v1_26\",\n      \"path\": \"units/scan3920v1_26.hepta\",\n      \"sha256\": \"a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2\"\n    },\n    {\n      \"name\": \"scan3920v1_27\",\n      \"path\": \"units/scan3920v1_27.hepta\",\n      \"sha256\": \"7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388\"\n    },\n    {\n      \"name\": \"scan3920v1_28\",\n      \"path\": \"units/scan3920v1_28.hepta\",\n      \"sha256\": \"5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb\"\n    },\n    {\n      \"name\": \"silu_inplace_f32_forward_v1\",\n      \"path\": \"units/silu_inplace_f32_forward_v1.hepta\",\n      \"sha256\": \"028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70\"\n    },\n    {\n      \"name\": \"resize_inplace_storage_v1\",\n      \"path\": \"units/resize_inplace_storage_v1.hepta\",\n      \"sha256\": \"b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5\"\n    },\n    {\n      \"name\": \"f64_bcast_union_r38_v1\",\n      \"path\": \"units/f64_bcast_union_r38_v1.hepta\",\n      \"sha256\": \"45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103\"\n    },\n    {\n      \"name\": \"f64_view_dag_low_v1\",\n      \"path\": \"units/f64_view_dag_low_v1.hepta\",\n      \"sha256\": \"4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9\"\n    },\n    {\n      \"name\": \"alpha_f64_partition_r39_v1\",\n      \"path\": \"units/alpha_f64_partition_r39_v1.hepta\",\n      \"sha256\": \"4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1\",\n      \"path\": \"units/alpha_view_partition_r40_v1.hepta\",\n      \"sha256\": \"ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1_extra_1\",\n      \"path\": \"units/alpha_view_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1.hepta\",\n      \"sha256\": \"0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1_extra_1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e\"\n    },\n    {\n      \"name\": \"integration3941_partition_r40_v1\",\n      \"path\": \"units/integration3941_partition_r40_v1.hepta\",\n      \"sha256\": \"53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160\"\n    },\n    {\n      \"name\": \"numeric_capacity_partition_r40_v1\",\n      \"path\": \"units/numeric_capacity_partition_r40_v1.hepta\",\n      \"sha256\": \"37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578\"\n    },\n    {\n      \"name\": \"rankn_mul_pair_r41_v1\",\n      \"path\": \"units/rankn_mul_pair_r41_v1.hepta\",\n      \"sha256\": \"f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4\"\n    },\n    {\n      \"name\": \"complex_sum_r46_v1\",\n      \"path\": \"units/complex_sum_r46_v1.hepta\",\n      \"sha256\": \"484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d\"\n    },\n    {\n      \"name\": \"complex_ad_low_r46_v1\",\n      \"path\": \"units/complex_ad_low_r46_v1.hepta\",\n      \"sha256\": \"51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31\"\n    },\n    {\n      \"name\": \"complex_ad_high_r46_v1\",\n      \"path\": \"units/complex_ad_high_r46_v1.hepta\",\n      \"sha256\": \"96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e\"\n    },\n    {\n      \"name\": \"f64_normalization_low_r46_v1\",\n      \"path\": \"units/f64_normalization_low_r46_v1.hepta\",\n      \"sha256\": \"c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac\"\n    },\n    {\n      \"name\": \"f64_normalization_math_r46_v1\",\n      \"path\": \"units/f64_normalization_math_r46_v1.hepta\",\n      \"sha256\": \"5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409\"\n    },\n    {\n      \"name\": \"f64_normalization_kernel_r46_v1\",\n      \"path\": \"units/f64_normalization_kernel_r46_v1.hepta\",\n      \"sha256\": \"3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_f64_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_f64_low_r46_v1.hepta\",\n      \"sha256\": \"312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_history_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_history_low_r46_v1.hepta\",\n      \"sha256\": \"3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_r46_v1.hepta\",\n      \"sha256\": \"0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e\"\n    },\n    {\n      \"name\": \"public_backward_inputs_v1\",\n      \"path\": \"units/public_backward_inputs_v1.hepta\",\n      \"sha256\": \"101bb37759f546056576b7003b1bd2d2053e00819d6c806d758d9a6e859d7543\"\n    },\n    {\n      \"name\": \"owners\",\n      \"path\": \"units/owners.hepta\",\n      \"sha256\": \"dec049d4240ab6e0619bec1af2413d65fcf04e9617ca6504bea750208563b3a8\"\n    }\n  ]\n}\n",
+        "pin": {
+          "blob_sha": "f2eb5c8888259960345ac772e94c3f1ff14aab64",
+          "bytes": 10248,
+          "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/manifest.json",
+          "sha256": "00d5915cc05177bf3213e0fc526c899448cefbb69c27a7b9c1b5414269e9e6a8"
+        }
+      },
+      "operator": {
+        "body": "{\n  \"name\": \"complex_dense_scalar_ad_r46_v1-with-f64-highrank-saved-r46-v2-with-normalization-r46-v1-f64-normalization-r46-v1-saved-messages-r46-v1-hardsigmoid-inplace-r46-v1-current-core-joint-repairs-v1-canonical-bool-clone-v1-operator-union-v1\",\n  \"runtime\": {\n    \"blocks\": 43201,\n    \"functions\": 4211,\n    \"instructions\": 198514,\n    \"path\": \"runtime.hepta\",\n    \"sha256\": \"5f0f5930fc2624a3c4feb8438424a98d91a13ff9594d94f46085eb65c4931cc2\"\n  },\n  \"schema\": \"heptatorch.complete-runtime-source.v1\",\n  \"units\": [\n    {\n      \"expected_object_sha256\": \"d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1\",\n      \"name\": \"rng03\",\n      \"path\": \"units/rng03.hepta\",\n      \"sha256\": \"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\"\n    },\n    {\n      \"name\": \"scan3920v1_00\",\n      \"path\": \"units/scan3920v1_00.hepta\",\n      \"sha256\": \"7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24\"\n    },\n    {\n      \"name\": \"scan3920v1_01\",\n      \"path\": \"units/scan3920v1_01.hepta\",\n      \"sha256\": \"dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d\"\n    },\n    {\n      \"name\": \"scan3920v1_02\",\n      \"path\": \"units/scan3920v1_02.hepta\",\n      \"sha256\": \"d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00\"\n    },\n    {\n      \"name\": \"scan3920v1_03\",\n      \"path\": \"units/scan3920v1_03.hepta\",\n      \"sha256\": \"e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c\"\n    },\n    {\n      \"name\": \"scan3920v1_04\",\n      \"path\": \"units/scan3920v1_04.hepta\",\n      \"sha256\": \"27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101\"\n    },\n    {\n      \"name\": \"scan3920v1_05\",\n      \"path\": \"units/scan3920v1_05.hepta\",\n      \"sha256\": \"4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d\"\n    },\n    {\n      \"name\": \"scan3920v1_06\",\n      \"path\": \"units/scan3920v1_06.hepta\",\n      \"sha256\": \"c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf\"\n    },\n    {\n      \"name\": \"scan3920v1_07\",\n      \"path\": \"units/scan3920v1_07.hepta\",\n      \"sha256\": \"98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f\"\n    },\n    {\n      \"name\": \"scan3920v1_08\",\n      \"path\": \"units/scan3920v1_08.hepta\",\n      \"sha256\": \"38c7c1eb20bec7dbd664187da70a9d0d64061be368082eebabacafffc6fe2e50\"\n    },\n    {\n      \"name\": \"scan3920v1_09\",\n      \"path\": \"units/scan3920v1_09.hepta\",\n      \"sha256\": \"e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d\"\n    },\n    {\n      \"name\": \"scan3920v1_10\",\n      \"path\": \"units/scan3920v1_10.hepta\",\n      \"sha256\": \"3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480\"\n    },\n    {\n      \"name\": \"scan3920v1_11\",\n      \"path\": \"units/scan3920v1_11.hepta\",\n      \"sha256\": \"067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9\"\n    },\n    {\n      \"name\": \"scan3920v1_12\",\n      \"path\": \"units/scan3920v1_12.hepta\",\n      \"sha256\": \"a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366\"\n    },\n    {\n      \"name\": \"scan3920v1_13\",\n      \"path\": \"units/scan3920v1_13.hepta\",\n      \"sha256\": \"3fd1973c76fc8bb8f98286f6565657425a3a22325ecf9aeb2ec8d1c9d5a7cd3f\"\n    },\n    {\n      \"name\": \"scan3920v1_14\",\n      \"path\": \"units/scan3920v1_14.hepta\",\n      \"sha256\": \"a93cb857db5d7eb6ca68ec5d4a08c35f0e4f02b6cedd26049dc312de07c95de4\"\n    },\n    {\n      \"name\": \"scan3920v1_15\",\n      \"path\": \"units/scan3920v1_15.hepta\",\n      \"sha256\": \"26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2\"\n    },\n    {\n      \"name\": \"scan3920v1_16\",\n      \"path\": \"units/scan3920v1_16.hepta\",\n      \"sha256\": \"c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f\"\n    },\n    {\n      \"name\": \"scan3920v1_17\",\n      \"path\": \"units/scan3920v1_17.hepta\",\n      \"sha256\": \"2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa\"\n    },\n    {\n      \"name\": \"scan3920v1_18\",\n      \"path\": \"units/scan3920v1_18.hepta\",\n      \"sha256\": \"682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0\"\n    },\n    {\n      \"name\": \"scan3920v1_19\",\n      \"path\": \"units/scan3920v1_19.hepta\",\n      \"sha256\": \"cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e\"\n    },\n    {\n      \"name\": \"scan3920v1_20\",\n      \"path\": \"units/scan3920v1_20.hepta\",\n      \"sha256\": \"6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09\"\n    },\n    {\n      \"name\": \"scan3920v1_21\",\n      \"path\": \"units/scan3920v1_21.hepta\",\n      \"sha256\": \"4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512\"\n    },\n    {\n      \"name\": \"scan3920v1_22\",\n      \"path\": \"units/scan3920v1_22.hepta\",\n      \"sha256\": \"3dffb04ee24864208c36269087855dad9e801320af0317fd75a7ae519c34ae16\"\n    },\n    {\n      \"name\": \"scan3920v1_23\",\n      \"path\": \"units/scan3920v1_23.hepta\",\n      \"sha256\": \"9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24\"\n    },\n    {\n      \"name\": \"scan3920v1_24\",\n      \"path\": \"units/scan3920v1_24.hepta\",\n      \"sha256\": \"4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f\"\n    },\n    {\n      \"name\": \"scan3920v1_25\",\n      \"path\": \"units/scan3920v1_25.hepta\",\n      \"sha256\": \"6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1\"\n    },\n    {\n      \"name\": \"scan3920v1_26\",\n      \"path\": \"units/scan3920v1_26.hepta\",\n      \"sha256\": \"a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2\"\n    },\n    {\n      \"name\": \"scan3920v1_27\",\n      \"path\": \"units/scan3920v1_27.hepta\",\n      \"sha256\": \"7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388\"\n    },\n    {\n      \"name\": \"scan3920v1_28\",\n      \"path\": \"units/scan3920v1_28.hepta\",\n      \"sha256\": \"5461f65fa05bb9e6e55c02a23beae0dec6db743fbb758f314997bae7a51ecefb\"\n    },\n    {\n      \"name\": \"silu_inplace_f32_forward_v1\",\n      \"path\": \"units/silu_inplace_f32_forward_v1.hepta\",\n      \"sha256\": \"028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70\"\n    },\n    {\n      \"name\": \"resize_inplace_storage_v1\",\n      \"path\": \"units/resize_inplace_storage_v1.hepta\",\n      \"sha256\": \"b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5\"\n    },\n    {\n      \"name\": \"f64_bcast_union_r38_v1\",\n      \"path\": \"units/f64_bcast_union_r38_v1.hepta\",\n      \"sha256\": \"45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103\"\n    },\n    {\n      \"name\": \"f64_view_dag_low_v1\",\n      \"path\": \"units/f64_view_dag_low_v1.hepta\",\n      \"sha256\": \"4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9\"\n    },\n    {\n      \"name\": \"alpha_f64_partition_r39_v1\",\n      \"path\": \"units/alpha_f64_partition_r39_v1.hepta\",\n      \"sha256\": \"4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1\",\n      \"path\": \"units/alpha_view_partition_r40_v1.hepta\",\n      \"sha256\": \"ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60\"\n    },\n    {\n      \"name\": \"alpha_view_partition_r40_v1_extra_1\",\n      \"path\": \"units/alpha_view_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1.hepta\",\n      \"sha256\": \"0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51\"\n    },\n    {\n      \"name\": \"f32_f64_fill_joint_partition_r40_v1_extra_1\",\n      \"path\": \"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta\",\n      \"sha256\": \"b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e\"\n    },\n    {\n      \"name\": \"integration3941_partition_r40_v1\",\n      \"path\": \"units/integration3941_partition_r40_v1.hepta\",\n      \"sha256\": \"53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160\"\n    },\n    {\n      \"name\": \"numeric_capacity_partition_r40_v1\",\n      \"path\": \"units/numeric_capacity_partition_r40_v1.hepta\",\n      \"sha256\": \"37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578\"\n    },\n    {\n      \"name\": \"rankn_mul_pair_r41_v1\",\n      \"path\": \"units/rankn_mul_pair_r41_v1.hepta\",\n      \"sha256\": \"f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4\"\n    },\n    {\n      \"name\": \"complex_sum_r46_v1\",\n      \"path\": \"units/complex_sum_r46_v1.hepta\",\n      \"sha256\": \"484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d\"\n    },\n    {\n      \"name\": \"complex_ad_low_r46_v1\",\n      \"path\": \"units/complex_ad_low_r46_v1.hepta\",\n      \"sha256\": \"51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31\"\n    },\n    {\n      \"name\": \"complex_ad_high_r46_v1\",\n      \"path\": \"units/complex_ad_high_r46_v1.hepta\",\n      \"sha256\": \"96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e\"\n    },\n    {\n      \"name\": \"f64_normalization_low_r46_v1\",\n      \"path\": \"units/f64_normalization_low_r46_v1.hepta\",\n      \"sha256\": \"c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac\"\n    },\n    {\n      \"name\": \"f64_normalization_math_r46_v1\",\n      \"path\": \"units/f64_normalization_math_r46_v1.hepta\",\n      \"sha256\": \"5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409\"\n    },\n    {\n      \"name\": \"f64_normalization_kernel_r46_v1\",\n      \"path\": \"units/f64_normalization_kernel_r46_v1.hepta\",\n      \"sha256\": \"3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_f64_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_f64_low_r46_v1.hepta\",\n      \"sha256\": \"312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_history_low_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_history_low_r46_v1.hepta\",\n      \"sha256\": \"3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95\"\n    },\n    {\n      \"name\": \"hardsigmoid_inplace_r46_v1\",\n      \"path\": \"units/hardsigmoid_inplace_r46_v1.hepta\",\n      \"sha256\": \"0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e\"\n    },\n    {\n      \"name\": \"owners\",\n      \"path\": \"units/owners.hepta\",\n      \"sha256\": \"292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81\"\n    }\n  ]\n}\n",
+        "pin": {
+          "blob_sha": "809c3588004b0ce55658babba1f7693b1abbb30e",
+          "bytes": 10070,
+          "path": "continuation/current_operator_union_v1/source70/tools/current_runtime/source/manifest.json",
+          "sha256": "729572bb56894235d1e3eb3b7f7b86c3965f614c40d0f4062a58eae45161d66f"
+        }
+      }
+    },
+    "native_numeric_qualification": false,
+    "operator_runtime": {
+      "blob_sha": "96534b0a03ad6419cabc793e04db3f06cb953475",
+      "bytes": 14594105,
+      "sha256": "5f0f5930fc2624a3c4feb8438424a98d91a13ff9594d94f46085eb65c4931cc2"
+    },
+    "operator_three_complete_routes": [
+      {
+        "after": {
+          "blob_sha": "68faf23c8b3567f4d4fc8337389932db2aaae08a",
+          "body": "fn rankn_i64_binary_combine(hv_action:u64,hv_left:u64,hv_right:u64) -> (u64) effects(read,write,trap) entry(heaviside_gate)\nblock heaviside_gate(hv_action:u64,hv_left:u64,hv_right:u64)\n  heaviside_action:u64 = const() {\"value\":7}\n  is_heaviside:bool = compare.eq(hv_action,heaviside_action)\n  branch is_heaviside heaviside_value(hv_left,hv_right) start(hv_action,hv_left,hv_right)\nblock heaviside_value(hs_left:u64,hs_right:u64)\n  hs_zero:u64 = const() {\"value\":0}\n  hs_one:u64 = const() {\"value\":1}\n  hs_sign:u64 = const() {\"value\":9223372036854775808}\n  input_zero:bool = compare.eq(hs_left,hs_zero)\n  input_nonnegative:bool = compare.lt(hs_left,hs_sign)\n  indicator:u64 = select(input_nonnegative,hs_one,hs_zero)\n  heaviside_result:u64 = select(input_zero,hs_right,indicator)\n  ret(heaviside_result)\nblock start(action:u64,left:u64,right:u64)\n  add_action:u64 = const() {\"value\":1}\n  is_add:bool = compare.eq(action,add_action)\n  branch is_add addition(left,right) subtract_gate(action,left,right)\nblock addition(ad_left:u64,ad_right:u64)\n  added:u64 = int.add.wrap(ad_left,ad_right)\n  ret(added)\nblock subtract_gate(sg_action:u64,sg_left:u64,sg_right:u64)\n  subtract_action:u64 = const() {\"value\":2}\n  is_subtract:bool = compare.eq(sg_action,subtract_action)\n  branch is_subtract subtraction(sg_left,sg_right) multiply_or_divrem(sg_action,sg_left,sg_right)\nblock subtraction(su_left:u64,su_right:u64)\n  subtracted:u64 = int.sub.wrap(su_left,su_right)\n  ret(subtracted)\nblock multiplication(mu_left:u64,mu_right:u64)\n  multiplied:u64 = int.mul.wrap(mu_left,mu_right)\n  ret(multiplied)\nblock multiply_or_divrem(md_action:u64,md_left:u64,md_right:u64)\n  divrem_first:u64 = const() {\"value\":4}\n  divrem_last:u64 = const() {\"value\":6}\n  at_least_floor:bool = compare.ge(md_action,divrem_first)\n  at_most_fmod:bool = compare.le(md_action,divrem_last)\n  divrem_action:bool = bool.and(at_least_floor,at_most_fmod)\n  branch divrem_action division_guard(md_action,md_left,md_right) multiplication(md_left,md_right)\nblock division_guard(dg_action:u64,dg_left:u64,dg_right:u64)\n  guard_zero:u64 = const() {\"value\":0}\n  nonzero_divisor:bool = compare.ne(dg_right,guard_zero)\n  branch nonzero_divisor division(dg_action,dg_left,dg_right) zero_result()\nblock division(dv_action:u64,dv_left:u64,dv_right:u64)\n  dv_zero:u64 = const() {\"value\":0}\n  dv_one:u64 = const() {\"value\":1}\n  sign:u64 = const() {\"value\":9223372036854775808}\n  left_negative:bool = compare.ge(dv_left,sign)\n  right_negative:bool = compare.ge(dv_right,sign)\n  negative_left:u64 = int.sub.wrap(dv_zero,dv_left)\n  negative_right:u64 = int.sub.wrap(dv_zero,dv_right)\n  left_magnitude:u64 = select(left_negative,negative_left,dv_left)\n  right_magnitude:u64 = select(right_negative,negative_right,dv_right)\n  quotient_magnitude:u64 = int.div.checked(left_magnitude,right_magnitude)\n  remainder_magnitude:u64 = int.rem.checked(left_magnitude,right_magnitude)\n  left_sign:u64 = bit.and(dv_left,sign)\n  right_sign:u64 = bit.and(dv_right,sign)\n  signs_differ:bool = compare.ne(left_sign,right_sign)\n  negative_quotient:u64 = int.sub.wrap(dv_zero,quotient_magnitude)\n  trunc_quotient:u64 = select(signs_differ,negative_quotient,quotient_magnitude)\n  nonzero_remainder:bool = compare.ne(remainder_magnitude,dv_zero)\n  adjust_floor:bool = bool.and(signs_differ,nonzero_remainder)\n  floor_adjustment:u64 = select(adjust_floor,dv_one,dv_zero)\n  floor_result:u64 = int.sub.wrap(trunc_quotient,floor_adjustment)\n  negative_remainder:u64 = int.sub.wrap(dv_zero,remainder_magnitude)\n  trunc_remainder:u64 = select(left_negative,negative_remainder,remainder_magnitude)\n  shifted_remainder:u64 = int.add.wrap(trunc_remainder,dv_right)\n  modulo_result:u64 = select(adjust_floor,shifted_remainder,trunc_remainder)\n  floor_action:u64 = const() {\"value\":4}\n  remainder_action:u64 = const() {\"value\":5}\n  is_floor:bool = compare.eq(dv_action,floor_action)\n  is_remainder:bool = compare.eq(dv_action,remainder_action)\n  chosen_remainder:u64 = select(is_remainder,modulo_result,trunc_remainder)\n  result:u64 = select(is_floor,floor_result,chosen_remainder)\n  ret(result)\nblock zero_result()\n  zero_value:u64 = const() {\"value\":0}\n  ret(zero_value)\nend\n",
+          "bytes": 4184,
+          "sha256": "23790e0299fa9157d593fb445a37b72023ad3cd6b46d7785e31a393ce2e58394"
+        },
+        "before": {
+          "blob_sha": "ca70326ce2fa9869e37ac07260b706893092ace0",
+          "body": "fn rankn_i64_binary_combine(action:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(action:u64,left:u64,right:u64)\n  add_action:u64 = const() {\"value\":1}\n  is_add:bool = compare.eq(action,add_action)\n  branch is_add addition(left,right) subtract_gate(action,left,right)\nblock addition(ad_left:u64,ad_right:u64)\n  added:u64 = int.add.wrap(ad_left,ad_right)\n  ret(added)\nblock subtract_gate(sg_action:u64,sg_left:u64,sg_right:u64)\n  subtract_action:u64 = const() {\"value\":2}\n  is_subtract:bool = compare.eq(sg_action,subtract_action)\n  branch is_subtract subtraction(sg_left,sg_right) multiply_or_divrem(sg_action,sg_left,sg_right)\nblock subtraction(su_left:u64,su_right:u64)\n  subtracted:u64 = int.sub.wrap(su_left,su_right)\n  ret(subtracted)\nblock multiplication(mu_left:u64,mu_right:u64)\n  multiplied:u64 = int.mul.wrap(mu_left,mu_right)\n  ret(multiplied)\nblock multiply_or_divrem(md_action:u64,md_left:u64,md_right:u64)\n  divrem_first:u64 = const() {\"value\":4}\n  divrem_last:u64 = const() {\"value\":6}\n  at_least_floor:bool = compare.ge(md_action,divrem_first)\n  at_most_fmod:bool = compare.le(md_action,divrem_last)\n  divrem_action:bool = bool.and(at_least_floor,at_most_fmod)\n  branch divrem_action division_guard(md_action,md_left,md_right) multiplication(md_left,md_right)\nblock division_guard(dg_action:u64,dg_left:u64,dg_right:u64)\n  guard_zero:u64 = const() {\"value\":0}\n  nonzero_divisor:bool = compare.ne(dg_right,guard_zero)\n  branch nonzero_divisor division(dg_action,dg_left,dg_right) zero_result()\nblock division(dv_action:u64,dv_left:u64,dv_right:u64)\n  dv_zero:u64 = const() {\"value\":0}\n  dv_one:u64 = const() {\"value\":1}\n  sign:u64 = const() {\"value\":9223372036854775808}\n  left_negative:bool = compare.ge(dv_left,sign)\n  right_negative:bool = compare.ge(dv_right,sign)\n  negative_left:u64 = int.sub.wrap(dv_zero,dv_left)\n  negative_right:u64 = int.sub.wrap(dv_zero,dv_right)\n  left_magnitude:u64 = select(left_negative,negative_left,dv_left)\n  right_magnitude:u64 = select(right_negative,negative_right,dv_right)\n  quotient_magnitude:u64 = int.div.checked(left_magnitude,right_magnitude)\n  remainder_magnitude:u64 = int.rem.checked(left_magnitude,right_magnitude)\n  left_sign:u64 = bit.and(dv_left,sign)\n  right_sign:u64 = bit.and(dv_right,sign)\n  signs_differ:bool = compare.ne(left_sign,right_sign)\n  negative_quotient:u64 = int.sub.wrap(dv_zero,quotient_magnitude)\n  trunc_quotient:u64 = select(signs_differ,negative_quotient,quotient_magnitude)\n  nonzero_remainder:bool = compare.ne(remainder_magnitude,dv_zero)\n  adjust_floor:bool = bool.and(signs_differ,nonzero_remainder)\n  floor_adjustment:u64 = select(adjust_floor,dv_one,dv_zero)\n  floor_result:u64 = int.sub.wrap(trunc_quotient,floor_adjustment)\n  negative_remainder:u64 = int.sub.wrap(dv_zero,remainder_magnitude)\n  trunc_remainder:u64 = select(left_negative,negative_remainder,remainder_magnitude)\n  shifted_remainder:u64 = int.add.wrap(trunc_remainder,dv_right)\n  modulo_result:u64 = select(adjust_floor,shifted_remainder,trunc_remainder)\n  floor_action:u64 = const() {\"value\":4}\n  remainder_action:u64 = const() {\"value\":5}\n  is_floor:bool = compare.eq(dv_action,floor_action)\n  is_remainder:bool = compare.eq(dv_action,remainder_action)\n  chosen_remainder:u64 = select(is_remainder,modulo_result,trunc_remainder)\n  result:u64 = select(is_floor,floor_result,chosen_remainder)\n  ret(result)\nblock zero_result()\n  zero_value:u64 = const() {\"value\":0}\n  ret(zero_value)\nend\n",
+          "bytes": 3487,
+          "sha256": "cb0f5e90f8fdeb2634d97be27cf79b8681b86747a71e3917ca397904d88ad58d"
+        },
+        "name": "rankn_i64_binary_combine",
+        "owner_unit": "scan3920v1_08"
+      },
+      {
+        "after": {
+          "blob_sha": "ff27af02dfed4cc7f9b5de0217eee0e0e7955f59",
+          "body": "fn rankn_i64_default_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)\n  eight:u64 = const() {\"value\":8}\n  version_at:u64 = int.add.wrap(rec,eight)\n  version:u64 = call(r,version_at) {\"function\":\"getr\"}\n  one:u64 = const() {\"value\":1}\n  version_valid:bool = compare.eq(version,one)\n  branch version_valid action(r,o,s,rec,at) format(s,o,at)\nblock action(ac_r:readbuf,ac_o:mutbuf,ac_s:mutbuf,ac_rec:u64,ac_at:u64)\n  action_field:u64 = const() {\"value\":16}\n  action_at:u64 = int.add.wrap(ac_rec,action_field)\n  operation:u64 = call(ac_r,action_at) {\"function\":\"getr\"}\n  ac_one:u64 = const() {\"value\":1}\n  ac_seven:u64 = const() {\"value\":7}\n  above_floor:bool = compare.ge(operation,ac_one)\n  below_ceiling:bool = compare.le(operation,ac_seven)\n  operation_valid:bool = bool.and(above_floor,below_ceiling)\n  branch operation_valid reserved(ac_r,ac_o,ac_s,ac_rec,ac_at,operation) format(ac_s,ac_o,ac_at)\nblock reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_action:u64)\n  field40:u64 = const() {\"value\":40}\n  at40:u64 = int.add.wrap(re_rec,field40)\n  reserved40:u64 = call(re_r,at40) {\"function\":\"getr\"}\n  field48:u64 = const() {\"value\":48}\n  at48:u64 = int.add.wrap(re_rec,field48)\n  reserved48:u64 = call(re_r,at48) {\"function\":\"getr\"}\n  field56:u64 = const() {\"value\":56}\n  at56:u64 = int.add.wrap(re_rec,field56)\n  reserved56:u64 = call(re_r,at56) {\"function\":\"getr\"}\n  lower:u64 = bit.or(reserved40,reserved48)\n  all_reserved:u64 = bit.or(lower,reserved56)\n  re_zero:u64 = const() {\"value\":0}\n  reserved_valid:bool = compare.eq(all_reserved,re_zero)\n  branch reserved_valid left_lookup(re_r,re_o,re_s,re_rec,re_at,re_action) format(re_s,re_o,re_at)\nblock left_lookup(ll_r:readbuf,ll_o:mutbuf,ll_s:mutbuf,ll_rec:u64,ll_at:u64,ll_action:u64)\n  count_field:u64 = const() {\"value\":8}\n  startnode:u64 = call(ll_s,count_field) {\"function\":\"r43_local_getw_scan3920v1_13\"}\n  left_field:u64 = const() {\"value\":24}\n  left_at:u64 = int.add.wrap(ll_rec,left_field)\n  left_handle:u64 = call(ll_r,left_at) {\"function\":\"getr\"}\n  left:u64 = call(ll_s,left_handle) {\"function\":\"rankn_lookup\"}\n  ll_zero:u64 = const() {\"value\":0}\n  left_found:bool = compare.ne(left,ll_zero)\n  branch left_found right_lookup(ll_r,ll_o,ll_s,ll_rec,ll_at,ll_action,startnode,left) failed(ll_s,ll_o,ll_at)\nblock right_lookup(rl_r:readbuf,rl_o:mutbuf,rl_s:mutbuf,rl_rec:u64,rl_at:u64,rl_action:u64,rl_startnode:u64,rl_left:u64)\n  right_field:u64 = const() {\"value\":32}\n  right_at:u64 = int.add.wrap(rl_rec,right_field)\n  right_handle:u64 = call(rl_r,right_at) {\"function\":\"getr\"}\n  right:u64 = call(rl_s,right_handle) {\"function\":\"rankn_lookup\"}\n  rl_zero:u64 = const() {\"value\":0}\n  right_found:bool = compare.ne(right,rl_zero)\n  branch right_found binary(rl_o,rl_s,rl_at,rl_action,rl_startnode,rl_left,right) failed(rl_s,rl_o,rl_at)\nblock binary(bi_o:mutbuf,bi_s:mutbuf,bi_at:u64,bi_action:u64,bi_startnode:u64,bi_left:u64,bi_right:u64)\n  result_node:u64 = call(bi_s,bi_left,bi_right,bi_action) {\"function\":\"rankn_i64_default_tensor\"}\n  result_handle:u64 = call(bi_s,result_node,bi_startnode) {\"function\":\"rankn_created_result\"}\n  bi_zero:u64 = const() {\"value\":0}\n  response_end:u64 = call(bi_s,bi_o,bi_at,result_handle,bi_zero) {\"function\":\"rankn_i64_default_emit_response\"}\n  ret(response_end)\nblock format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)\n  format_error:u64 = const() {\"value\":7}\n  formatted:u64 = call(fo_s,format_error) {\"function\":\"terror\"}\n  jump failed(fo_s,fo_o,fo_at)\nblock failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)\n  fa_zero:u64 = const() {\"value\":0}\n  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {\"function\":\"rankn_i64_default_emit_response\"}\n  ret(failed_end)\nend\n",
+          "bytes": 3802,
+          "sha256": "de7a4d458264f625951b46c11a417e05e8bc21047a03f20a83248d0773f68d1b"
+        },
+        "before": {
+          "blob_sha": "4b8949c27c26ee49e47ff9c5c911d8a5ba506b54",
+          "body": "fn rankn_i64_default_command(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)\n  eight:u64 = const() {\"value\":8}\n  version_at:u64 = int.add.wrap(rec,eight)\n  version:u64 = call(r,version_at) {\"function\":\"getr\"}\n  one:u64 = const() {\"value\":1}\n  version_valid:bool = compare.eq(version,one)\n  branch version_valid action(r,o,s,rec,at) format(s,o,at)\nblock action(ac_r:readbuf,ac_o:mutbuf,ac_s:mutbuf,ac_rec:u64,ac_at:u64)\n  action_field:u64 = const() {\"value\":16}\n  action_at:u64 = int.add.wrap(ac_rec,action_field)\n  operation:u64 = call(ac_r,action_at) {\"function\":\"getr\"}\n  ac_one:u64 = const() {\"value\":1}\n  ac_six:u64 = const() {\"value\":6}\n  above_floor:bool = compare.ge(operation,ac_one)\n  below_ceiling:bool = compare.le(operation,ac_six)\n  operation_valid:bool = bool.and(above_floor,below_ceiling)\n  branch operation_valid reserved(ac_r,ac_o,ac_s,ac_rec,ac_at,operation) format(ac_s,ac_o,ac_at)\nblock reserved(re_r:readbuf,re_o:mutbuf,re_s:mutbuf,re_rec:u64,re_at:u64,re_action:u64)\n  field40:u64 = const() {\"value\":40}\n  at40:u64 = int.add.wrap(re_rec,field40)\n  reserved40:u64 = call(re_r,at40) {\"function\":\"getr\"}\n  field48:u64 = const() {\"value\":48}\n  at48:u64 = int.add.wrap(re_rec,field48)\n  reserved48:u64 = call(re_r,at48) {\"function\":\"getr\"}\n  field56:u64 = const() {\"value\":56}\n  at56:u64 = int.add.wrap(re_rec,field56)\n  reserved56:u64 = call(re_r,at56) {\"function\":\"getr\"}\n  lower:u64 = bit.or(reserved40,reserved48)\n  all_reserved:u64 = bit.or(lower,reserved56)\n  re_zero:u64 = const() {\"value\":0}\n  reserved_valid:bool = compare.eq(all_reserved,re_zero)\n  branch reserved_valid left_lookup(re_r,re_o,re_s,re_rec,re_at,re_action) format(re_s,re_o,re_at)\nblock left_lookup(ll_r:readbuf,ll_o:mutbuf,ll_s:mutbuf,ll_rec:u64,ll_at:u64,ll_action:u64)\n  count_field:u64 = const() {\"value\":8}\n  startnode:u64 = call(ll_s,count_field) {\"function\":\"r43_local_getw_scan3920v1_13\"}\n  left_field:u64 = const() {\"value\":24}\n  left_at:u64 = int.add.wrap(ll_rec,left_field)\n  left_handle:u64 = call(ll_r,left_at) {\"function\":\"getr\"}\n  left:u64 = call(ll_s,left_handle) {\"function\":\"rankn_lookup\"}\n  ll_zero:u64 = const() {\"value\":0}\n  left_found:bool = compare.ne(left,ll_zero)\n  branch left_found right_lookup(ll_r,ll_o,ll_s,ll_rec,ll_at,ll_action,startnode,left) failed(ll_s,ll_o,ll_at)\nblock right_lookup(rl_r:readbuf,rl_o:mutbuf,rl_s:mutbuf,rl_rec:u64,rl_at:u64,rl_action:u64,rl_startnode:u64,rl_left:u64)\n  right_field:u64 = const() {\"value\":32}\n  right_at:u64 = int.add.wrap(rl_rec,right_field)\n  right_handle:u64 = call(rl_r,right_at) {\"function\":\"getr\"}\n  right:u64 = call(rl_s,right_handle) {\"function\":\"rankn_lookup\"}\n  rl_zero:u64 = const() {\"value\":0}\n  right_found:bool = compare.ne(right,rl_zero)\n  branch right_found binary(rl_o,rl_s,rl_at,rl_action,rl_startnode,rl_left,right) failed(rl_s,rl_o,rl_at)\nblock binary(bi_o:mutbuf,bi_s:mutbuf,bi_at:u64,bi_action:u64,bi_startnode:u64,bi_left:u64,bi_right:u64)\n  result_node:u64 = call(bi_s,bi_left,bi_right,bi_action) {\"function\":\"rankn_i64_default_tensor\"}\n  result_handle:u64 = call(bi_s,result_node,bi_startnode) {\"function\":\"rankn_created_result\"}\n  bi_zero:u64 = const() {\"value\":0}\n  response_end:u64 = call(bi_s,bi_o,bi_at,result_handle,bi_zero) {\"function\":\"rankn_i64_default_emit_response\"}\n  ret(response_end)\nblock format(fo_s:mutbuf,fo_o:mutbuf,fo_at:u64)\n  format_error:u64 = const() {\"value\":7}\n  formatted:u64 = call(fo_s,format_error) {\"function\":\"terror\"}\n  jump failed(fo_s,fo_o,fo_at)\nblock failed(fa_s:mutbuf,fa_o:mutbuf,fa_at:u64)\n  fa_zero:u64 = const() {\"value\":0}\n  failed_end:u64 = call(fa_s,fa_o,fa_at,fa_zero,fa_zero) {\"function\":\"rankn_i64_default_emit_response\"}\n  ret(failed_end)\nend\n",
+          "bytes": 3798,
+          "sha256": "5641c885467b0dcdec030b4d0e1574f3e821ad87b64cfa53289e88d6b332ea5d"
+        },
+        "name": "rankn_i64_default_command",
+        "owner_unit": "scan3920v1_13"
+      },
+      {
+        "after": {
+          "blob_sha": "d66f99248e4b7d81b9d591f998e6b1a4f2d4ccb8",
+          "body": "fn rankn_clone_common_store(s:mutbuf,node:u64,index:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(s:mutbuf,node:u64,index:u64,word:u64)\n  available:u64 = call(s,node) {\"function\":\"rankn_clone_common_available\"}\n  zero:u64 = const() {\"value\":0}\n  live:bool = compare.ne(available,zero)\n  branch live offset(s,node,index,word,available) corrupt(s)\nblock offset(of_s:mutbuf,of_node:u64,of_index:u64,of_word:u64,of_available:u64)\n  p:u64 = call(of_s,of_node) {\"function\":\"dptr\"}\n  rank:u64 = call(of_s,p) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  shape:u64 = call(of_s,of_node) {\"function\":\"rankn_shape_base\"}\n  strides:u64 = call(of_s,of_node) {\"function\":\"rankn_stride_base\"}\n  encoded:u64 = call(of_s,rank,shape,strides,of_index,of_available) {\"function\":\"rankn_checked_linear_offset\"}\n  of_zero:u64 = const() {\"value\":0}\n  bounded:bool = compare.ne(encoded,of_zero)\n  branch bounded write(of_s,p,of_word,encoded) corrupt(of_s)\nblock write(wr_s:mutbuf,wr_p:u64,wr_word:u64,wr_encoded:u64)\n  one:u64 = const() {\"value\":1}\n  relative:u64 = int.sub.wrap(wr_encoded,one)\n  dtype_field:u64 = const() {\"value\":576}\n  dtype_at:u64 = int.add.wrap(wr_p,dtype_field)\n  dtype:u64 = call(wr_s,dtype_at) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  width:u64 = call(dtype) {\"function\":\"dtype_width\"}\n  delta:u64 = int.mul.wrap(relative,width)\n  field:u64 = const() {\"value\":16}\n  data_at:u64 = int.add.wrap(wr_p,field)\n  data:u64 = call(wr_s,data_at) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  at:u64 = int.add.wrap(data,delta)\n  bool_dtype:u64 = const() {\"value\":1}\n  is_bool:bool = compare.eq(dtype,bool_dtype)\n  normalize_zero:u64 = const() {\"value\":0}\n  truth:bool = compare.ne(wr_word,normalize_zero)\n  normalized:u64 = select(truth,bool_dtype,normalize_zero)\n  stored_word:u64 = select(is_bool,normalized,wr_word)\n  stored:u64 = call(wr_s,at,width,stored_word) {\"function\":\"typed_store\"}\n  ret(stored)\nblock corrupt(co_s:mutbuf)\n  error:u64 = const() {\"value\":9}\n  refused:u64 = call(co_s,error) {\"function\":\"terror\"}\n  ret(refused)\nend\n",
+          "bytes": 2064,
+          "sha256": "fdb633b91886e38b344bd6dd7b00baadbadd28fdabd7a6cf231f095d73bdbcbd"
+        },
+        "before": {
+          "blob_sha": "48114d24925f7e37f9d2e368b69fb2b23deb943f",
+          "body": "fn rankn_clone_common_store(s:mutbuf,node:u64,index:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(s:mutbuf,node:u64,index:u64,word:u64)\n  available:u64 = call(s,node) {\"function\":\"rankn_clone_common_available\"}\n  zero:u64 = const() {\"value\":0}\n  live:bool = compare.ne(available,zero)\n  branch live offset(s,node,index,word,available) corrupt(s)\nblock offset(of_s:mutbuf,of_node:u64,of_index:u64,of_word:u64,of_available:u64)\n  p:u64 = call(of_s,of_node) {\"function\":\"dptr\"}\n  rank:u64 = call(of_s,p) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  shape:u64 = call(of_s,of_node) {\"function\":\"rankn_shape_base\"}\n  strides:u64 = call(of_s,of_node) {\"function\":\"rankn_stride_base\"}\n  encoded:u64 = call(of_s,rank,shape,strides,of_index,of_available) {\"function\":\"rankn_checked_linear_offset\"}\n  of_zero:u64 = const() {\"value\":0}\n  bounded:bool = compare.ne(encoded,of_zero)\n  branch bounded write(of_s,p,of_word,encoded) corrupt(of_s)\nblock write(wr_s:mutbuf,wr_p:u64,wr_word:u64,wr_encoded:u64)\n  one:u64 = const() {\"value\":1}\n  relative:u64 = int.sub.wrap(wr_encoded,one)\n  dtype_field:u64 = const() {\"value\":576}\n  dtype_at:u64 = int.add.wrap(wr_p,dtype_field)\n  dtype:u64 = call(wr_s,dtype_at) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  width:u64 = call(dtype) {\"function\":\"dtype_width\"}\n  delta:u64 = int.mul.wrap(relative,width)\n  field:u64 = const() {\"value\":16}\n  data_at:u64 = int.add.wrap(wr_p,field)\n  data:u64 = call(wr_s,data_at) {\"function\":\"r43_local_getw_scan3920v1_08\"}\n  at:u64 = int.add.wrap(data,delta)\n  stored:u64 = call(wr_s,at,width,wr_word) {\"function\":\"typed_store\"}\n  ret(stored)\nblock corrupt(co_s:mutbuf)\n  error:u64 = const() {\"value\":9}\n  refused:u64 = call(co_s,error) {\"function\":\"terror\"}\n  ret(refused)\nend\n",
+          "bytes": 1768,
+          "sha256": "58f6eaa14fd585f63aeb3cd8410ff0e058886bfd33b4e0d77b59abdd78903796"
+        },
+        "name": "rankn_clone_common_store",
+        "owner_unit": "scan3920v1_08"
+      }
+    ],
+    "original_46_object_expectations": {
+      "alpha_f64_partition_r39_v1.o": {
+        "bytes": 393040,
+        "sha256": "dcaf022629ec27d41dd8ccc1aa6a1be192d3655a1d882a820d8b4498250222a3"
+      },
+      "alpha_view_partition_r40_v1.o": {
+        "bytes": 95496,
+        "sha256": "cdfccf7591dfabf10eee1de47e59865522864272c7172d87e334a0d2a644877e"
+      },
+      "alpha_view_partition_r40_v1_extra_1.o": {
+        "bytes": 53808,
+        "sha256": "bb40b57fcf81b224a9a1b5b1a1960a8a97689c3f42c40d4acdba47a169906d69"
+      },
+      "complex_ad_high_r46_v1.o": {
+        "bytes": 50848,
+        "sha256": "95427bfae3b028442dae034c282a16d560e1d07f174947f0b14ba829938881d7"
+      },
+      "complex_ad_low_r46_v1.o": {
+        "bytes": 99280,
+        "sha256": "c2a9b8cae2d78f9cc1a513a292275c63a40c5abc885a43b38eb5aa67e679959f"
+      },
+      "complex_sum_r46_v1.o": {
+        "bytes": 22704,
+        "sha256": "b6ba01dac573d43bdb3189558f1d7bf9d0697c63dfff09a186173a7dfacfdb9b"
+      },
+      "f32_f64_fill_joint_partition_r40_v1.o": {
+        "bytes": 106376,
+        "sha256": "4966004c3ee9d784bf018a0cd842fde99d3b961c3cb44dd1d6bee27244e34412"
+      },
+      "f32_f64_fill_joint_partition_r40_v1_extra_1.o": {
+        "bytes": 812720,
+        "sha256": "55c9db426c549e9771d20ac01764cad5b7a93a54701cf6639ff30bcb4e4f9cd1"
+      },
+      "f64_bcast_union_r38_v1.o": {
+        "bytes": 761544,
+        "sha256": "68c8ebfde0e821e8e002c486f8249e8ecf06fb223cdbc827b8d6c0a3471a85b2"
+      },
+      "f64_normalization_kernel_r46_v1.o": {
+        "bytes": 78192,
+        "sha256": "dcc5b9fbedf818d6ff4c0b66b7228c5fbe31a2b852b047936a7735c4453eac16"
+      },
+      "f64_normalization_low_r46_v1.o": {
+        "bytes": 37216,
+        "sha256": "a8391d77f849eb0229799e98302a0c0ff6b8e6397c4dd878a13172fdb9a4ba58"
+      },
+      "f64_normalization_math_r46_v1.o": {
+        "bytes": 17232,
+        "sha256": "da494328ab050f88d5647ddfceb47e30e270316d3ddfe2ec872881612b00e027"
+      },
+      "f64_view_dag_low_v1.o": {
+        "bytes": 58080,
+        "sha256": "7e42193e713f1434c918e408634c34e1263d7b8e00c1c2196efd83ceea6fd13e"
+      },
+      "hardsigmoid_inplace_f64_low_r46_v1.o": {
+        "bytes": 30616,
+        "sha256": "59518115fb0dc8e1354162e46a7d420d90179a851c5d0f884894f278a5c53124"
+      },
+      "hardsigmoid_inplace_history_low_r46_v1.o": {
+        "bytes": 8464,
+        "sha256": "d5b6fc898c28b005cee6f1f862dd29fc1cfab321b6d183247a967c9e284a8980"
+      },
+      "hardsigmoid_inplace_r46_v1.o": {
+        "bytes": 73544,
+        "sha256": "afb3b5a8438de3418857ebd86836da170dfe8c6eb09af663d26bda34a6ad4b14"
+      },
+      "integration3941_partition_r40_v1.o": {
+        "bytes": 363016,
+        "sha256": "4fa3d29cf4dae86d47896d08e8236be99024acd407ce3c085bccc38094aa9115"
+      },
+      "numeric_capacity_partition_r40_v1.o": {
+        "bytes": 96560,
+        "sha256": "1cfbcbc3183f15f48032897cdae9afe3145c531880a70db0d54e39cc86b5f475"
+      },
+      "rankn_mul_pair_r41_v1.o": {
+        "bytes": 171032,
+        "sha256": "8311e31ed3c93e17ee11f02b873e79079dfe28247f7d59a661679c632b2d55b7"
+      },
+      "resize_inplace_storage_v1.o": {
+        "bytes": 45168,
+        "sha256": "0736d55257f89c3e4127c05cd26e698254fc15400751796781c668e4b4782e18"
+      },
+      "rng03.o": {
+        "bytes": 29384,
+        "sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1"
+      },
+      "scan3920v1_00.o": {
+        "bytes": 487280,
+        "sha256": "73078a526e891278f66f79829ff2aef7d63c82466b40c30cbebdbe25844f0a4c"
+      },
+      "scan3920v1_02.o": {
+        "bytes": 670208,
+        "sha256": "cbef17a784fbc112c35a8ef1bf78037d2738bc36fd9517ea0488c7ab9223f8bd"
+      },
+      "scan3920v1_03.o": {
+        "bytes": 559712,
+        "sha256": "b23a03e282058e40d94759ce78f11e62308d463b27215e3cfdbda02c2eea61b6"
+      },
+      "scan3920v1_04.o": {
+        "bytes": 646024,
+        "sha256": "1f8c3e69c5aa187fc8ea4ee7eed259f126788264fff9b20ba394eef2790b391b"
+      },
+      "scan3920v1_05.o": {
+        "bytes": 557136,
+        "sha256": "75ae2c859f8d1e10911e39b10d4f219574d4f67d57663dfc1fb01cf01e67c64e"
+      },
+      "scan3920v1_06.o": {
+        "bytes": 207728,
+        "sha256": "9557ab7061d62f55a3603740c62dcf96f976a4a7bd6d15a3f90bae12a692482c"
+      },
+      "scan3920v1_07.o": {
+        "bytes": 372000,
+        "sha256": "767ed163c2c43a30931c384a1bdf6456968506032c6c168b3e8a59d8defdaa5e"
+      },
+      "scan3920v1_09.o": {
+        "bytes": 524664,
+        "sha256": "630b0eb9d3f63a5b91b4e4de976a17fb5dfc9d33209f2b86481390153769a57a"
+      },
+      "scan3920v1_10.o": {
+        "bytes": 97128,
+        "sha256": "f90001b4bd673f9fc4378209870427cebbbe742bd3a4c8739a1147ded79e2b37"
+      },
+      "scan3920v1_11.o": {
+        "bytes": 559656,
+        "sha256": "e977cd9578de0206b1e442bfe7be83920d32d01fe4783bf42f87fb05f12cc79c"
+      },
+      "scan3920v1_12.o": {
+        "bytes": 610240,
+        "sha256": "e05431ae06dba739abe62c3c4d7af65e64716587df5074c7a1163844824bd86f"
+      },
+      "scan3920v1_15.o": {
+        "bytes": 676928,
+        "sha256": "8912b2f7242c69c4046199f6bbe16867659e0a21c07a5b83f89f48dc39b2b5b9"
+      },
+      "scan3920v1_16.o": {
+        "bytes": 477600,
+        "sha256": "1e1909d4591c7e34b4fd2ed4c1c2cc5a86d3ea18f337f96237cd2c3a5468c644"
+      },
+      "scan3920v1_17.o": {
+        "bytes": 564480,
+        "sha256": "f442b02f00454d7f6eb8f4bca8da64ecd7ac89449b0bc7ce0786868f466c5f63"
+      },
+      "scan3920v1_18.o": {
+        "bytes": 697080,
+        "sha256": "f3224d4b28b5e3bb663c952f1eda7945f2bbf9ddb88dd3dc74cad3819f85cb93"
+      },
+      "scan3920v1_19.o": {
+        "bytes": 595872,
+        "sha256": "ee27e204eb6e70a76a181420152d4cf91324d1c823fbc1a5b7a12b9c65f0ff6e"
+      },
+      "scan3920v1_20.o": {
+        "bytes": 669072,
+        "sha256": "57805e6cbcefadd826cc57bb075ccbfbb121146656be72739d53b610f1d5e06e"
+      },
+      "scan3920v1_21.o": {
+        "bytes": 577400,
+        "sha256": "565c969651bea034efbcf50cb235afc7e4bead0dddc3e386f5c21f863ea2ff65"
+      },
+      "scan3920v1_23.o": {
+        "bytes": 434728,
+        "sha256": "b674c17e01e6ff6959112f4698e7c7e775a4140d42af09cacd3624b38f2232ea"
+      },
+      "scan3920v1_24.o": {
+        "bytes": 148200,
+        "sha256": "59b6fd961358901bae35ebafca819be1110389f0c57311731e4d274fef183477"
+      },
+      "scan3920v1_25.o": {
+        "bytes": 813312,
+        "sha256": "9710c73f119a5d4fea09a7dc51d7824b606ec15deb7305bf204def379b26c86c"
+      },
+      "scan3920v1_26.o": {
+        "bytes": 654176,
+        "sha256": "167941f0c4ca0ae872f6789a94a8f938e49c04ff2041cb2957c73d46f1cae7ce"
+      },
+      "scan3920v1_27.o": {
+        "bytes": 865536,
+        "sha256": "3d4a5021d33c373ec0dddd1f5cd1ee23d7ae327fcd4fb2c61a01894b5bae79a0"
+      },
+      "scan3920v1_28.o": {
+        "bytes": 863912,
+        "sha256": "e624e53a0195dacf40191fa0388350779123a7f0f369dd641432cd7048561f8c"
+      },
+      "silu_inplace_f32_forward_v1.o": {
+        "bytes": 597320,
+        "sha256": "0f95808b68aa62d4543a20edd890ab31c796894ae222e12bb6de7479c9db1986"
+      }
+    },
+    "replacement_support": {
+      "builder": {
+        "blob_sha": "75f3101e540c4ea23386a9810b0a5f86e5a6b61a",
+        "bytes": 18797,
+        "path": "continuation/dtype_metadata_readonly_owner_v1/after/build.py",
+        "sha256": "9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"
+      },
+      "owner": {
+        "blob_sha": "4d470df15d2276783455ff8dea48e2d51d3073fd",
+        "bytes": 49807,
+        "path": "continuation/dtype_metadata_readonly_owner_v1/after/owners.hepta",
+        "sha256": "292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81"
+      }
+    },
+    "schema": "heptatorch.current-operator-inputs-union.complete-derivation.v1",
+    "shared_runtime": {
+      "blob_sha": "6fa07727fc7e885894116b6521361646363eee58",
+      "bytes": 14593108,
+      "sha256": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb"
+    },
+    "unchanged_all14_builder_limits": true,
+    "whole_aggregate_inverses": {
+      "inputs": true,
+      "operator": true
+    }
+  },
+  "original_composition_pin": {
+    "blob_sha": "aa370c4f0829d45aff2e549c43dfcfcee9608923",
+    "bytes": 80308,
+    "path": "continuation/current_operator_inputs_union_v1/complete-derivation.json",
+    "sha256": "9f1526dc419919f5be5a9b2f35a9bfbccfde434eb6152ae76dfc2a944901326a"
+  },
+  "schema": "heptatorch.current-operator-inputs-union.ordered-derivation.v1"
+}
