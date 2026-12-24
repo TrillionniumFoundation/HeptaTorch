@@ -1,0 +1,70 @@
+--- fa36/heptatorch/nn.py
++++ combined/heptatorch/nn.py
+@@ -2030,3 +2030,67 @@
+ 
+ 
+ __all__ += ["LeakyReLU", "Threshold"]
++
++
++class PReLU(Module):
++    """PReLU with native F32 parameters and input and weight gradients."""
++
++    __constants__ = ["num_parameters"]
++
++    def __init__(self, num_parameters=1, init=0.25, device=None, dtype=None, *, session):
++        super().__init__()
++        self.num_parameters = num_parameters
++        self.init = init
++        if not isinstance(session, TensorSession):
++            raise TypeError("PReLU requires an explicit TensorSession")
++        if device not in (None, "cpu"):
++            raise ValueError("this native PReLU implementation exposes CPU parameters")
++        if dtype not in (None, float32):
++            raise NotImplementedError("native PReLU supports float32 parameters")
++        sizes = num_parameters if isinstance(num_parameters, (tuple, list)) else (num_parameters,)
++        dimensions = []
++        for i, value in enumerate(sizes):
++            if isinstance(value, (bool, str)):
++                raise TypeError(
++                    "empty(): argument 'size' (position 1) must be tuple of ints, "
++                    f"but found element of type {type(value).__name__} at pos {i}")
++            try:
++                dimensions.append(operator.index(value))
++            except TypeError:
++                raise TypeError(
++                    f"empty(): argument 'size' failed to unpack the object at pos {i + 1} "
++                    f'with error "type must be tuple of ints,but got {type(value).__name__}"') from None
++        for dimension in dimensions:
++            if dimension < 0:
++                raise RuntimeError(
++                    f"Trying to create tensor with negative dimension {dimension}: {dimensions}")
++        if len(dimensions) > 4:
++            raise NotImplementedError("native PReLU parameters support rank 0..4")
++        created = []
++        try:
++            weight = _linear_parameter(session, tuple(dimensions), float32)
++            created.append(weight)
++            self.weight = weight
++            self.reset_parameters()
++        except BaseException:
++            for parameter in reversed(created):
++                if not parameter._released and not session.closed:
++                    parameter.release()
++            raise
++
++    def reset_parameters(self):
++        from ._grad_mode import no_grad
++        with no_grad():
++            self.weight.fill_(self.init)
++
++    def forward(self, input):
++        return functional.prelu(input, self.weight)
++
++    def extra_repr(self):
++        return f"num_parameters={self.num_parameters}"
++
++    def __repr__(self):
++        return _parameter_container_repr(self)
++
++
++__all__.append("PReLU")

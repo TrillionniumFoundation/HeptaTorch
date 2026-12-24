@@ -1,0 +1,30 @@
+--- fa36/heptatorch/_functional.py
++++ combined/heptatorch/_functional.py
+@@ -841,3 +841,27 @@
+             translated = RuntimeError(str(error))
+             translated.status = error.status
+             raise translated from error
++
++
++def prelu(input, weight):
++    """Apply native F32 PReLU with a shared or channel-wise Tensor weight."""
++    tensor = _input(input, "prelu")
++    if not isinstance(weight, Tensor):
++        raise TypeError("prelu(): weight must be a heptatorch.Tensor")
++    from ._tensor import float32
++    if tensor.dtype is not float32 or weight.dtype is not float32:
++        raise NotImplementedError("native prelu supports float32 input and weight")
++    session = tensor._session
++    with session._gate:
++        input_handle = session._handle(tensor)
++        weight_handle = session._handle(weight)
++        try:
++            result = session._wrap(session.native.command(
++                3, 65556, input_handle, weight_handle))
++        except _SoftplusNativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
++        if result.requires_grad:
++            session._requires_partial_backward = True
++        return result
