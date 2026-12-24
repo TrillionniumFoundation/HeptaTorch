@@ -690,7 +690,7 @@ def native_admission(A, custody, R, root, scope, W, request_path, request_sha256
                 source_JSON_identity=A.identity(A.encode(source)),
                 cold_JSON_identity=A.identity(A.encode(cold)),
                 source_file_fact=A.decode(A.encode(custody.files[request["source_readback"]["path"]])),
-                cold_file_fact=A.decode(A.encode(custody.files[request["cold_readback"]["path"]]))
+                cold_file_fact=A.decode(A.encode(custody.files[request["cold_readback"]["path"]])))
 
 
 def read_pair(A, custody, R, root, scope, W, E, binary_pin, references):
