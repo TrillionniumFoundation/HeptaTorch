@@ -1,0 +1,468 @@
+{
+  "client_after": "def _normalization_f32(input, dim, dtype, operation, name, _stacklevel=3):\n    from ._tensor import float32, float64, _integer\n    from ._grad_mode import is_grad_enabled\n\n    tensor = _input(input, name)\n    if dim is None:\n        import warnings\n        warnings.warn(\n            f\"Implicit dimension choice for {name} has been deprecated. \"\n            \"Change the call to include dim=X as an argument.\",\n            stacklevel=_stacklevel,\n        )\n        rank = tensor.dim()\n        dim = 0 if rank in (0, 1, 3) else 1\n    dimension = _integer(dim, \"dim\")\n    if dtype is not None and dtype is not float32 and not (dtype is float64 and tensor.dtype is float64):\n        raise NotImplementedError(\"native normalization currently supports float32 output\")\n    session = tensor._session\n    with session._gate:\n        handle = session._handle(tensor)\n        metadata = tensor.metadata()\n        if metadata.dtype is float64 and dtype is float32:\n            raise NotImplementedError(\"native normalization dtype conversion is not yet supported\")\n        if tensor._rankn or metadata.dtype not in (float32, float64) or len(metadata.shape) > 4:\n            raise NotImplementedError(\"native normalization currently supports float32 rank 0..4\")\n        bound = max(1, len(metadata.shape))\n        if not -bound <= dimension < bound:\n            raise IndexError(\n                f\"Dimension out of range (expected to be in range of [{-bound}, {bound - 1}], \"\n                f\"but got {dimension})\"\n            )\n        if operation == 65563:\n            return session._wrap(session.native.command(\n                140, handle, dimension, int(is_grad_enabled())))\n        detached = None\n        try:\n            if not is_grad_enabled() and metadata.requires_grad:\n                detached = tensor.detach()\n                handle = session._handle(detached)\n            return session._wrap(session.native.command(\n                21, operation, handle, dimension))\n        finally:\n            if detached is not None:\n                detached.release()",
+  "client_before": "def _normalization_f32(input, dim, dtype, operation, name, _stacklevel=3):\n    from ._tensor import float32, _integer\n    from ._grad_mode import is_grad_enabled\n\n    tensor = _input(input, name)\n    if dim is None:\n        import warnings\n        warnings.warn(\n            f\"Implicit dimension choice for {name} has been deprecated. \"\n            \"Change the call to include dim=X as an argument.\",\n            stacklevel=_stacklevel,\n        )\n        rank = tensor.dim()\n        dim = 0 if rank in (0, 1, 3) else 1\n    dimension = _integer(dim, \"dim\")\n    if dtype is not None and dtype is not float32:\n        raise NotImplementedError(\"native normalization currently supports float32 output\")\n    session = tensor._session\n    with session._gate:\n        handle = session._handle(tensor)\n        metadata = tensor.metadata()\n        if tensor._rankn or metadata.dtype is not float32 or len(metadata.shape) > 4:\n            raise NotImplementedError(\"native normalization currently supports float32 rank 0..4\")\n        bound = max(1, len(metadata.shape))\n        if not -bound <= dimension < bound:\n            raise IndexError(\n                f\"Dimension out of range (expected to be in range of [{-bound}, {bound - 1}], \"\n                f\"but got {dimension})\"\n            )\n        if operation == 65563:\n            return session._wrap(session.native.command(\n                140, handle, dimension, int(is_grad_enabled())))\n        detached = None\n        try:\n            if not is_grad_enabled() and metadata.requires_grad:\n                detached = tensor.detach()\n                handle = session._handle(detached)\n            return session._wrap(session.native.command(\n                21, operation, handle, dimension))\n        finally:\n            if detached is not None:\n                detached.release()",
+  "composition": {
+    "bytes": 9141,
+    "path": "/home/qq/HeptaTorch-work/r43-sgd-joint-numeric-resume4-v1/audit-v1/public-basis/tools/current_runtime/joint_session_v1/composition.py",
+    "sha256": "89723736190b0d33fdc72fe0cfd9401fe823984e48523c14f093df6f34f0445d"
+  },
+  "frozen_controls": {
+    "baseline228": {
+      "bytes": 72481,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/baseline-comparison228-v1/COMPARISON.json",
+      "sha256": "17bde335364f7725c371984bc16c1b109de843a14825b0ed8cfcc1ac7edf9e1a"
+    },
+    "baseline494": {
+      "bytes": 149416,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/baseline-comparison-v1/COMPARISON.json",
+      "sha256": "0fc0681e0f23055fe4759f8ff783a03cc1005c872553d1b28edf9aa7a54ebdf3"
+    },
+    "log_rounding_diagnostic_v1": {
+      "bytes": 16426,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/log-rounding-diagnostic-v1/REPORT.json",
+      "sha256": "2fe8e80577372b3fc138dfc80a09fe5db2a81752cca53836a15b02aaf178f318"
+    },
+    "plan228": {
+      "bytes": 347157,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/controls228-v1/PLAN.json",
+      "sha256": "7de242d756e3dff1f8d386dd593d8b82806cad3dc2de13a410c8f9f582123023"
+    },
+    "plan494": {
+      "bytes": 224164,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/controls494-v1/PLAN.json",
+      "sha256": "c586dec6f4de2dced2ccc62f43a47714da751349d8acb537421e3d3ecd646620"
+    },
+    "reference228": {
+      "bytes": 5622703,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/reference228-v1/actual/REPORT.json",
+      "sha256": "a44d6c2c276839b7f1e3e642103832991c58ef918e976da157c1b52f01989de8"
+    },
+    "reference494": {
+      "bytes": 2718524,
+      "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/reference494-v1/actual/REPORT.json",
+      "sha256": "a6adfbcd2cdd36efc7f997abdfd19fe89aa1d5114fec898e526c6e52f19d4163"
+    }
+  },
+  "output": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v5",
+  "parent": {
+    "bytes": 371738,
+    "path": "/home/qq/HeptaTorch-work/r46-normalization-complex-union-numeric-v1/source-v2/SOURCE_PROOF.json",
+    "sha256": "f0a6f134a869f5ac2cefb789c2bcda09953a138e762b416ade990067d9611a3e"
+  },
+  "primary_sources": {
+    "LICENSE.txt": {
+      "file": {
+        "bytes": 1338,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/LICENSE.txt",
+        "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+      },
+      "source": {
+        "blob_sha": null,
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "LICENSE.txt",
+        "repository": "shibatch/sleef"
+      }
+    },
+    "LogSoftmaxKernelImpl.h": {
+      "file": {
+        "bytes": 13404,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/log-primary-intake-v2/LogSoftmaxKernelImpl.h",
+        "sha256": "eb24798dfdad59d611d3795fdfe07413baabe269b90255f5d2b04a39118afed6"
+      },
+      "source": {
+        "installed_reference": "Torch d0f2af8b66b20da4baa50644c0cd3f887a2eae2e include/ATen/native/cpu/LogSoftmaxKernelImpl.h",
+        "mechanism": "Both lastdim and nonlast apply logarithm through vector map including the partial vector; serial nonlast exp tail remains scalar."
+      }
+    },
+    "SoftMaxKernel.cpp": {
+      "file": {
+        "bytes": 44938,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/torch-softmax-primary-v1/SoftMaxKernel.cpp",
+        "sha256": "8a49d0f097857b201af82c01c0d3da5edbc12fec9eb3bd8c496638069f67dcef"
+      },
+      "source": {
+        "blob_sha": "5423bef3211d806cd99be23866708afae7fcdd5e",
+        "commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "repository": "pytorch/pytorch",
+        "url": "https://github.com/pytorch/pytorch/blob/d0f2af8b66b20da4baa50644c0cd3f887a2eae2e/aten/src/ATen/native/cpu/SoftMaxKernel.cpp"
+      }
+    },
+    "commonfuncs.h": {
+      "file": {
+        "bytes": 17993,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/commonfuncs.h",
+        "sha256": "ba68e3f554a257b40939b96af385c26bb0f4be1c1f99cd2b91ce2bfdbc147f01"
+      },
+      "source": {
+        "blob_sha": "19ec746bef1d277277f2d43724644f0a519cbf2e",
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "commonfuncs.h",
+        "repository": "shibatch/sleef"
+      }
+    },
+    "dd.h": {
+      "file": {
+        "bytes": 15712,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/dd.h",
+        "sha256": "274948dc352d19acd316e538de3a50a648ffba0f3a2c5a748040a0effe2c6bb5"
+      },
+      "source": {
+        "blob_sha": null,
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "dd.h",
+        "repository": "shibatch/sleef"
+      }
+    },
+    "estrin.h": {
+      "file": {
+        "bytes": 3513,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/estrin.h",
+        "sha256": "b7b49955fb5fb538096b454792aa0d0566c247ba0ea293f8f05f0c982a4096ed"
+      },
+      "source": {
+        "blob_sha": null,
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "estrin.h",
+        "repository": "shibatch/sleef"
+      }
+    },
+    "functional_base.h": {
+      "file": {
+        "bytes": 15739,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/torch-vector-primary-v1/functional_base.h",
+        "sha256": "ea4d0a4dd6fabde61b05a18c8c4a976bd97ae577afdee127402c9097f569cea6"
+      },
+      "source": {
+        "installed_reference": "fixed d0f2af8b66b20da4baa50644c0cd3f887a2eae2e Torch include/ATen/cpu/vec/functional_base.h",
+        "mechanism": "Double lacks float SIMD horizontal-reduction specialization and uses generic left-to-right lane fold."
+      }
+    },
+    "misc.h": {
+      "file": {
+        "bytes": 9456,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/misc.h",
+        "sha256": "516ddeb5cc9501039b104967f1830b92e94cc6053c401fbb6773873dfb1b6178"
+      },
+      "source": {
+        "blob_sha": null,
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "misc.h",
+        "repository": "shibatch/sleef"
+      }
+    },
+    "sleefsimddp.c": {
+      "file": {
+        "bytes": 166498,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/read-only-native-contract-v3/primary/sleefsimddp.c",
+        "sha256": "f1f4e390a82196cfe0c26d763658999c106acded39c120a254b9b1763acaf467"
+      },
+      "source": {
+        "blob_sha": null,
+        "commit": "5a1d179df9cf652951b59010a2d2075372d67f68",
+        "file": "sleefsimddp.c",
+        "repository": "shibatch/sleef"
+      }
+    }
+  },
+  "prior_attempts": [
+    {
+      "build": {
+        "bytes": 23952,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v1/cold-v1/build.json",
+        "sha256": "4ac779a717463f4be3329ce1f23cf1a98642ef7d13627bdc4b624e3d7afc64cc"
+      },
+      "cold_authority": {
+        "at_unix_ms": 1798076575033,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 1,
+        "job_id": "1a2a5b719bd-d253-173ed",
+        "launch_nonce": "efc7ac8ca35041aed7c284aa4fe008de",
+        "log_bytes": {
+          "stderr": {
+            "seen": 446,
+            "stored": 446
+          },
+          "stdout": {
+            "seen": 0,
+            "stored": 0
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "failed",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "diagnosis": "Wrapper entry block reused SSA parameter identifiers from the unchanged original entry block. Rename only the new wrapper parameters and corresponding header argument identifiers; ABI types unchanged.",
+      "source": {
+        "bytes": 302514,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v1/SOURCE_PROOF.json",
+        "sha256": "20bb5ef71c1b256b324449847c292c8c9ad3aa69be183c18a5dce1a38030f522"
+      }
+    },
+    {
+      "cold": {
+        "build": {
+          "bytes": 81091,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v2/cold-v1/build.json",
+          "sha256": "8d630ca882f522839ecd0fb65abacbbf8972a480d4a13b77312b1b6c6e7ffe67"
+        },
+        "external_calls": 21867,
+        "functions": 4195,
+        "native": {
+          "bytes": 16007168,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v2/cold-v1/heptatorch",
+          "sha256": "ec3411b0a5da46aad440eeaed9591370cbfb1eb24eff2cd09f2eaddcfbd6a828"
+        },
+        "processes": 50,
+        "report": {
+          "bytes": 15891,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v2/cold-control-v1/REPORT.json",
+          "sha256": "c181a3939f60b0ae0bec83d53cc5effc74c2f6ed03f32c6406eb5588a2a0b731"
+        },
+        "status": "PASS_NATIVE_BUILD_ONLY",
+        "units": 49
+      },
+      "cold_authority": {
+        "at_unix_ms": 1798076842736,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a2a5ba91ea-d253-17424",
+        "launch_nonce": "b86a5ca6c49adf7e3f6a71207bcef63b",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 755,
+            "stored": 755
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "comparison": {
+        "bytes": 21569,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/comparisons-source-v2-v1/REPORT.json",
+        "sha256": "4868b97046b01e215bd37d84e78d3567f76d99d754616862a8184ab747e26722"
+      },
+      "comparison_authority": {
+        "at_unix_ms": 1798077188095,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 1,
+        "job_id": "1a2a5c080cf-d253-17474",
+        "launch_nonce": "3d0bc6a0e318230a4dad5b3858450e95",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 12626,
+            "stored": 12626
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "failed",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "diagnosis": "Native F64 normalization kernels execute through Softmin; protocol21 argument validation still rejects Float64 before Softmax/LogSoftmax dispatch. Extend only the F64 opcode21 exclusion in the typed argument admission predicate; helper retains operation20/21 validation.",
+      "source": {
+        "bytes": 304241,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v2/SOURCE_PROOF.json",
+        "sha256": "e2b907efda182c45f23da1bfa25c8ad7adf6a7e44f7382c472b424047581b444"
+      }
+    },
+    {
+      "cold": {
+        "build": {
+          "bytes": 81094,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v3/cold-v1/build.json",
+          "sha256": "071dcc75c6a979e3b4574707afd803c5f7167590590f9bb9250d39150a11405a"
+        },
+        "external_calls": 21867,
+        "functions": 4195,
+        "native": {
+          "bytes": 16007168,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v3/cold-v1/heptatorch",
+          "sha256": "0a99a85029677f1ec40f3e4e930c31cef827c8a25d24535b0fcde309715d38e8"
+        },
+        "processes": 50,
+        "report": {
+          "bytes": 15891,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v3/cold-control-v1/REPORT.json",
+          "sha256": "92133bd1a6250f0690c96081c23b3eba49e8028167c227ee4891f09ad3112a7c"
+        },
+        "status": "PASS_NATIVE_BUILD_ONLY",
+        "units": 49
+      },
+      "cold_authority": {
+        "at_unix_ms": 1798077504059,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 0,
+        "job_id": "1a2a5c49db4-d253-174be",
+        "launch_nonce": "1ddf58814db0f2e808d2d8e01b0a06d4",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 755,
+            "stored": 755
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "succeeded",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "diagnosis": "Use pinned Torch double generic vec_reduce_all left-to-right lane fold in forward and backward; route f64inplacead_step local validation through the complete DAG validator to admit strict normalizer negative nodes beyond obsolete256 element guard, preserving all arithmetic/gradient-layout code and other operation guards.",
+      "source": {
+        "bytes": 309630,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v3/SOURCE_PROOF.json",
+        "sha256": "3dc62086130e781bb405454911b0dfef95bdd1293fe07280b272126473104809"
+      }
+    },
+    {
+      "cold": {
+        "build": {
+          "bytes": 81088,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v4/cold-v1/build.json",
+          "sha256": "8a95ff0954bf7b1366ce04069e5655cb42e1b52dbe0f5259c2d80833f56572f4"
+        },
+        "external_calls": 21867,
+        "functions": 4195,
+        "native": {
+          "bytes": 16007168,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v4/cold-v1/heptatorch",
+          "sha256": "a2072acb6860135289fc9b79173207412eb5e893d17412c0e3c9c68e5614d99a"
+        },
+        "processes": 50,
+        "report": {
+          "bytes": 15891,
+          "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v4/cold-control-v1/REPORT.json",
+          "sha256": "ac00e35ccbb3c1b2789b890c1451afea3cec08995ae0872f08aa24b6ee4e56d6"
+        },
+        "status": "PASS_NATIVE_BUILD_ONLY",
+        "units": 49
+      },
+      "comparison": {
+        "bytes": 14534,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/comparisons-source-v4-v1/REPORT.json",
+        "sha256": "d9836b6a6b8512e0f2dd5b91074977c13a4d98bf44174b86bfc1ff4d4d91b41e"
+      },
+      "comparison_authority": {
+        "at_unix_ms": 1798078175796,
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "cancelled": false,
+        "exit_code": 1,
+        "job_id": "1a2a5cf941e-d253-175bd",
+        "launch_nonce": "4df722bd5314f4f82becd70b002ff495",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 10283,
+            "stored": 10283
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "state": "failed",
+        "terminal_publication_confirmed": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      },
+      "mechanism": "Match installed vector-map source and fixed actual Torch FMA differential; no comparator, CPU, population or tolerance change.",
+      "observed_result": "494:477 PASS/17 FAIL;228:225 PASS/3 FAIL; original exact predicates unchanged; all694 owner/replay PASS; remaining finite differences isolated to LogSoftmax vector-log mapping and fused backward subtraction.",
+      "source": {
+        "bytes": 314002,
+        "path": "/home/qq/HeptaTorch-work/r46-f64-normalization-native-numeric-v1/source-v4/SOURCE_PROOF.json",
+        "sha256": "1f89e1d8ea9d1c35c68878998cf8330a444aa458a0bd4fca66b0ca73772a7748"
+      }
+    }
+  ]
+}
