@@ -1,0 +1,31 @@
+fn layernorm_forward_row32_r46_v1(s:mutbuf,x:u64,w:u64,b:u64,y:u64,start:u64,n:u64,eps:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,w:u64,b:u64,y:u64,start:u64,n:u64,eps:u64)
+  r1:u64 = const() {"value":0}
+  r2:u64 = call(s,x,start,n,eps,r1) {"function":"layernorm_stats32_r46_v1"}
+  r3:u64 = const() {"value":1}
+  r4:u64 = call(s,x,start,n,eps,r3) {"function":"layernorm_stats32_r46_v1"}
+  r5:u64 = const() {"value":0}
+  jump loop(s,x,w,b,y,start,n,r2,r4,r5)
+block loop(loop_s:mutbuf,loop_x:u64,loop_w:u64,loop_b:u64,loop_y:u64,loop_start:u64,loop_n:u64,loop_mean:u64,loop_inv:u64,loop_j:u64)
+  r6:bool = compare.lt(loop_j,loop_n)
+  branch r6 element(loop_s,loop_x,loop_w,loop_b,loop_y,loop_start,loop_n,loop_mean,loop_inv,loop_j) done()
+block element(element_s:mutbuf,element_x:u64,element_w:u64,element_b:u64,element_y:u64,element_start:u64,element_n:u64,element_mean:u64,element_inv:u64,element_j:u64)
+  r7:u64 = int.add.wrap(element_start,element_j)
+  r8:u64 = call(element_s,element_x,r7) {"function":"tget"}
+  r9:u64 = call(r8,element_mean) {"function":"subf"}
+  r10:u64 = call(r9,element_inv) {"function":"mulf"}
+  r11:u64 = const() {"value":1065353216}
+  r12:u64 = call(element_s,element_w,element_j,r11) {"function":"layernorm_optional_r46_v1"}
+  r13:u64 = const() {"value":0}
+  r14:u64 = call(element_s,element_b,element_j,r13) {"function":"layernorm_optional_r46_v1"}
+  r15:u64 = call(r10,r12) {"function":"mulf"}
+  r16:u64 = call(r15,r14) {"function":"addf"}
+  r17:u64 = call(element_s,element_y,r7) {"function":"taddr"}
+  r18:u64 = call(element_s,r17,r16) {"function":"put4"}
+  r19:u64 = const() {"value":1}
+  r20:u64 = int.add.wrap(element_j,r19)
+  jump loop(element_s,element_x,element_w,element_b,element_y,element_start,element_n,element_mean,element_inv,r20)
+block done()
+  r21:u64 = const() {"value":1}
+  ret(r21)
+end
