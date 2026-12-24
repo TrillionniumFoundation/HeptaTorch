@@ -1,0 +1,83 @@
+name: HIA bounded seven collector scheduler SOURCE
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-bounded-collector-scheduler-source.yml
+      - continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/**
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hia-bounded-collector-scheduler-source-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out complete fixed scheduler and original seven functions
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-bounded-collector-scheduler-source.yml
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/emit_stopped_source.py
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/run_seven_collectors.sh
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/schedule_tail.sh
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/scheduler-contract.json
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/source_controls.py
+            /continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/native/run_seven_collectors.sh
+      - name: Exercise exact bounded tail with all nine actual Bash failure schedules
+        shell: bash
+        timeout-minutes: 4
+        run: |
+          set -uo pipefail
+          task_scope="$RUNNER_TEMP/hia-bounded-scheduler-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$task_scope"
+          set +e
+          sha256sum --check <<'PINS'
+          ecbae6716ae5983538783de5385816279fd86b2cd37f93ed81d7f5c893486d6f  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/native/run_seven_collectors.sh
+          cff3b37f80dde031257e21c608263f130d327fa105608418ab56ae911bafebbc  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/run_seven_collectors.sh
+          38eb2eb3535362358237a791028e4b3436bdbae9c9ca437196f858f9d1762ba3  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/schedule_tail.sh
+          8298d56e148b448ee56334b3bbecf1bac1445033b7358a717365575ab111dd1c  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/scheduler-contract.json
+          e532926128df0027f6352e6318e1a3deaccc90cc728360186338226a6f4b2578  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/source_controls.py
+          14eaea636d93475e8360ab7e114c729575c71c22c3d692f3657abc5fd9abfbd5  continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/emit_stopped_source.py
+          PINS
+          pin_code=$?
+          source_code=$pin_code
+          invoked=false
+          if test "$pin_code" -eq 0; then
+            invoked=true
+            timeout --signal=TERM --kill-after=30s 180s python3.12 -I -S -B "continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/source_controls.py" \
+              --repository "$GITHUB_WORKSPACE" --contract-sha256 "8298d56e148b448ee56334b3bbecf1bac1445033b7358a717365575ab111dd1c" \
+              --output "$task_scope/controls" \
+              >"$task_scope/source.stdout" 2>"$task_scope/source.stderr"
+            source_code=$?
+          fi
+          set -e
+          printf '{"schema":"heptatorch.bounded-scheduler.source-exit.v1","exit_code":%s,"pin_exit_code":%s,"source_invoked":%s,"source_only":true,"actual_native":false,"actual_Torch":false,"full_PyTorch_qualification":false}\n' \
+            "$source_code" "$pin_code" "$invoked" >"$task_scope/source-exit.json"
+          exit "$source_code"
+      - name: Emit every complete stopped original SOURCE file
+        if: always() && !cancelled()
+        shell: bash
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "14eaea636d93475e8360ab7e114c729575c71c22c3d692f3657abc5fd9abfbd5" "continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/emit_stopped_source.py" | sha256sum --check
+          timeout --signal=TERM --kill-after=10s 60s python3.12 -I -S -B "continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/bounded-collector-scheduler-v1/emit_stopped_source.py" \
+            --scope "$RUNNER_TEMP/hia-bounded-scheduler-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve all complete raw SOURCE fixtures and results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bounded-collector-scheduler-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-bounded-scheduler-source-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0

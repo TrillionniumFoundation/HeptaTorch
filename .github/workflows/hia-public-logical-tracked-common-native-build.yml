@@ -1,0 +1,746 @@
+name: Unified4005 F64 MSE scalar view44 native
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-public-logical-tracked-common-native-build.yml
+      - continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-logical-tracked-common-native-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      ATEN_CPU_CAPABILITY: avx2
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MSE4005_SCOPE: ${{ github.workspace }}/.native-active/build/unified4005-scalar-native/${{ github.run_id }}-${{ github.run_attempt }}
+      MSE4005_AUX_SCOPE: ${{ github.workspace }}/.native-active/build/unified4005-scalar-native-prerequisites/${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out the original fixed dtype sources at the canonical workspace
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 670904d2fa16aa29a18d986ae4f2b7d1a0842bf4
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/hia-public-dtype-sysv.yml
+            /.github/workflows/hia-public-dtype-shared.yml
+            /tools/current_runtime/public_dtype_shared_linker_v1/
+            /tests/public_dtype_shared_linker_v1/
+            /tools/current_runtime/public_dtype_sysv_v1/
+            /tests/public_dtype_sysv_v1/
+            /tools/current_runtime/public_dtype_rules_v1/
+            /tools/current_runtime/rankn_toolchain/bootstrap.py
+            /tests/public_dtype_reference_v1/
+            /tests/typed_triangle60011_version_probe_v1/observe.py
+            /.github/workflows/hia-typed-triangle-version-probe.yml
+            /.github/workflows/hia-public-dtype-reference.yml
+            /tests/rankn_expand_v1/reference.py
+            /tests/rankn_triangle_autograd_v1/reference_rows.py
+            /tests/pinned_reference_custody.py
+            /tests/current_runtime_process.py
+            /tests/rankn_float_copysign_v1/reference_environment.py
+            /tests/layout_extensions_v1/oracle.py
+            /tools/strict_private_reference_v1/
+            /tools/archive_evidence.py
+            /compatibility/
+            /reports/public_dtype_reference_success_v1/
+            /.github/workflows/hia-public-dtype-object.yml
+            /.github/workflows/hia-public-dtype-arguments.yml
+            /.github/workflows/hia-public-dtype-arguments-source.yml
+            /tools/current_runtime/public_dtype_object_v1/
+            /tools/current_runtime/public_dtype_object_runtime_v1/
+            /tools/public_dtype_object_v1/
+            /tests/public_dtype_object_v1/
+            /tools/public_dtype_bridge_v1/
+            /reports/public_dtype_metaclass_diagnostic_v1/
+            /tools/acceptance_contracts.py
+            /tools/current_runtime/source/manifest.json
+            /reports/public_dtype_object_v1/
+            /.github/workflows/hia-dtype-properties-runtime.yml
+            /tools/current_runtime/public_dtype_arguments_v1/
+            /tools/current_runtime/public_dtype_argument_runtime_v1/
+            /tests/public_dtype_arguments_v1/
+            /tools/current_runtime/dtype_native_domain_v1/
+            /tests/dtype_native_domain_v1/
+            /tools/current_runtime/dtype_properties_v1/
+            /tests/dtype_properties_v1/
+            /reports/dtype_properties_v1/
+            /tools/current_runtime/dtype_properties_runtime_v1/
+            /tests/dtype_properties_qualification_v1/
+            /reports/dtype_properties_runtime_v1/
+
+      - name: Check out this exact commit and all fixed SOURCE ancestry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .native-active
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/
+      - name: Check out the original fixed HIA toolchain sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: f33d8da316de8fdf27b504371f1a5310997ff548
+          path: upstream
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+      - name: Check out immutable same-commit public sources separately from active native inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .frontend
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /heptatorch/
+            /tools/
+            /tests/
+            /compatibility/
+            /validation/
+            /reports/
+            /continuation/
+            /.github/workflows/
+      - name: Create a fresh SOURCE output directory outside the checkout
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          proof_dir="$RUNNER_TEMP/heptatorch-logical-tracked-common-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test -d "$RUNNER_TEMP"
+          test ! -e "$proof_dir"
+          test ! -L "$proof_dir"
+          mkdir -- "$proof_dir"
+          printf 'HIA_COMMON_SOURCE_DIR=%s\n' "$proof_dir" >> "$GITHUB_ENV"
+      - name: Retain the original disabled baseline and create the current common build scope
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UNION_SCOPE="$RUNNER_TEMP/hia-logical-tracked-common-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$UNION_SCOPE"
+          test ! -L "$UNION_SCOPE"
+          mkdir "$UNION_SCOPE"
+          printf 'UNION_SCOPE=%s\n' "$UNION_SCOPE" >> "$GITHUB_ENV"
+          sha256sum --check <<'PINS'
+          5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json
+          PINS
+          cp -- tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json "$UNION_SCOPE/original-native-contract.json"
+          cmp -- tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json "$UNION_SCOPE/original-native-contract.json"
+      - name: Compile all three embedded programs and 300 complete Python inputs
+        timeout-minutes: 5
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          {
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          path=Path(".github/workflows/hia-public-logical-tracked-common-source.yml")
+          raw=path.read_bytes()
+          lines=raw.decode("utf-8").splitlines(keepends=True)
+          header="          "+"python3.12 -I -S -B - <<'PY'\n"
+          trailer="          "+"PY\n"
+          programs=[]
+          index=0
+          while index<len(lines):
+              if lines[index]!=header:
+                  index+=1
+                  continue
+              index+=1
+              body=[]
+              while index<len(lines) and lines[index]!=trailer:
+                  assert lines[index].startswith("          ")
+                  body.append(lines[index][10:])
+                  index+=1
+              assert index<len(lines) and lines[index]==trailer
+              source="".join(body)
+              compile(source,str(path)+":embedded:"+str(len(programs)),"exec",dont_inherit=True,optimize=0)
+              programs.append(source)
+              index+=1
+          assert len(programs)==3 and path.read_bytes()==raw
+          def identity(data):
+              return dict(blob_sha=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest(),
+                          bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+          def fixed(pin):
+              assert set(pin)=={"path","blob_sha","bytes","sha256"} and 0<=pin["bytes"]<=3145728
+              path=Path(pin["path"]).absolute()
+              assert path==path.resolve(strict=True) and not path.is_symlink()
+              with path.open("rb") as stream:
+                  before=os.fstat(stream.fileno())
+                  assert stat.S_ISREG(before.st_mode) and before.st_size==pin["bytes"]
+                  data=stream.read(3145729)
+                  assert stream.read(1)==b""
+                  after=os.fstat(stream.fileno())
+              assert all(getattr(before,key)==getattr(after,key) for key in
+                         ("st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns"))
+              assert identity(data)=={key:pin[key] for key in ("blob_sha","bytes","sha256")}
+              return data
+          input_pin=json.loads("{\"path\":\"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/pipeline-source-input.json\",\"blob_sha\":\"dce61d61d9f08ffe0536d790ff2de664d6666fdc\",\"bytes\":250432,\"sha256\":\"88c8d1c98f201d1f81c52265ff2f202840df01a27bdbed1743d7a992dd5b0fa2\"}")
+          I=json.loads(fixed(input_pin))
+          assert I["program"]==json.loads("{\"path\":\"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/pipeline_source_controls.py\",\"blob_sha\":\"20dab5907922de539b51557c206782a25bd2890c\",\"bytes\":74573,\"sha256\":\"20ec1ecb0fb805b9a7643c3d3d8b87e17c3a93ca81e03def98f0c9a9c8776c69\"}") and len(I["files"])==767
+          compiled=[]
+          for pin in I["files"]:
+              data=fixed(pin)
+              if pin["path"].endswith(".py"):
+                  compile(data,pin["path"],"exec",dont_inherit=True,optimize=0)
+                  compiled.append(pin)
+          assert len(compiled)==300
+          directory=Path(os.environ["HIA_COMMON_SOURCE_DIR"]).absolute()
+          assert directory==directory.resolve(strict=True) and directory.is_dir() and not directory.is_symlink()
+          assert directory.parent==Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          assert Path.cwd().resolve() not in directory.parents
+          report=dict(schema="heptatorch.public-logical-reductions.tracked-common.whole-compilation.v1",
+                      status="PASS_ACTUAL_WHOLE_SOURCE_COMPILATION_ONLY",
+                      whole_input=input_pin,complete_inputs=I["files"],compiled_python=compiled,
+                      embedded=[identity(source.encode()) for source in programs],
+                      actual_CPython=True,actual_HIA_compiler=False,actual_native=False,actual_Torch=False)
+          saved=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          target=directory/"compile-report.json"
+          with target.open("xb") as stream:
+              assert stream.write(saved)==len(saved)
+              stream.flush()
+              os.fsync(stream.fileno())
+          assert target.read_bytes()==saved
+          print(json.dumps(dict(status=report["status"],files=767,python=300,embedded=3,
+                                complete_report=identity(saved)),sort_keys=True))
+          PY
+          } > "$HIA_COMMON_SOURCE_DIR/compile-stdout.txt" 2> "$HIA_COMMON_SOURCE_DIR/compile-stderr.txt"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" > "$HIA_COMMON_SOURCE_DIR/compile-exit.txt"
+          exit "$source_status"
+      - name: Compile every current program and run all64 independent build-entry SOURCE controls
+        timeout-minutes: 10
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=30s 300s python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/source_controls.py \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            --output "$HIA_COMMON_SOURCE_DIR/native-entry-source" \
+            >"$HIA_COMMON_SOURCE_DIR/native-entry-stdout.txt" 2>"$HIA_COMMON_SOURCE_DIR/native-entry-stderr.txt"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" >"$HIA_COMMON_SOURCE_DIR/native-entry-exit.txt"
+          exit "$source_status"
+      - name: Execute the complete current logical and nested tracked SOURCE controls
+        timeout-minutes: 25
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-composition-v1/source_controls.py \
+            --repository "$PWD" \
+            --input continuation/public_tensor_logical_reductions_v1/tracked-owner-composition-v1/fixture-input.json \
+            --input-sha256 96b344ad817912df54e6f34726078694eddf6da81f9301e980086007a9953d57 \
+            --output "$HIA_COMMON_SOURCE_DIR/logical-controls" \
+            > "$HIA_COMMON_SOURCE_DIR/logical-stdout.txt" 2> "$HIA_COMMON_SOURCE_DIR/logical-stderr.txt"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" > "$HIA_COMMON_SOURCE_DIR/logical-exit.txt"
+          exit "$source_status"
+      - name: Execute complete common admission and all closed native entry controls
+        timeout-minutes: 25
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/pipeline_source_controls.py \
+            --repository "$PWD" \
+            --input continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/pipeline-source-input.json \
+            --input-sha256 88c8d1c98f201d1f81c52265ff2f202840df01a27bdbed1743d7a992dd5b0fa2 \
+            --owner-source-report "$HIA_COMMON_SOURCE_DIR/logical-controls/tracked-owner-source/source-report.json" \
+            --logical-source-report "$HIA_COMMON_SOURCE_DIR/logical-controls/source-report.json" \
+            --output "$HIA_COMMON_SOURCE_DIR/controls" \
+            > "$HIA_COMMON_SOURCE_DIR/stdout.txt" 2> "$HIA_COMMON_SOURCE_DIR/stderr.txt"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" > "$HIA_COMMON_SOURCE_DIR/common-exit.txt"
+          exit "$source_status"
+      - name: Reconstruct all four complete prior reports and require fresh same-job complete SOURCE before HIA
+        id: current_common_source
+        timeout-minutes: 25
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -uo pipefail
+          set +e
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/require_build_source.py \
+            --phase admit --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            >"$HIA_COMMON_SOURCE_DIR/gate-stdout.txt" 2>"$HIA_COMMON_SOURCE_DIR/gate-stderr.txt"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" >"$HIA_COMMON_SOURCE_DIR/gate-exit.txt"
+          exit "$source_status"
+      - name: Compile exact sources and execute finite SOURCE activation controls
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e "$MSE4005_AUX_SCOPE"
+          mkdir -p "$MSE4005_AUX_SCOPE"
+          sha256sum --check <<'PINS'
+          cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-workspace-contract.json
+          18e53f2725660fd9e9affaea0809f15e4293f9d6a3b4ce1b27308c7aa182ae88  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py
+          1b38b7a0d100c65bd56fd8effb9cb4b6123e56378cdaf3102f873d1a33048b51  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activation_workspace_controls.py
+          93c9627e7ccc5e51121d22d568aae49816d3567ea63031b7b406379934130379  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py
+          5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json
+          92f0425862f768b3a3089502dba07000d6914a698df0f22338cbd21909be2420  continuation/f64_mse_scalar_view44_v1/source-native-v1/source-native-consumer-map.json
+          8de57c1a1b4e30bb846f90b6539b247959f848c11103aa40dc98ff7fc207dd7c  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/contract.json
+          19ca64fbb248058de40d654daabf18df1d9220fc40226443ef3ae18a523ea94a  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/check_source.py
+          b6888bd296d0398d31e28351abfd0c690f0512a858c64999f867e11a2eaf2f23  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/check_consumers.py
+          073349790da26c5c5f678018d991435113a98feff02ccb007ff029adb62c7643  tests/main3908_unified_mse_reporting_v1/controls.py
+          7ea889f01801a08cf493851d537dbed1523aba6cb75760ef59905a5029ea18b7  tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/compile_unit49.py
+          PINS
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, traceback
+          root = pathlib.Path.cwd()
+          output = pathlib.Path(os.environ["MSE4005_AUX_SCOPE"])
+          report = dict(schema="heptatorch.unified4005.native-job-source-compile.v1",
+              status="ENTERED_ONCE", complete_compiled_sources=[], actual_native=False)
+          try:
+              config_raw = (root / "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-workspace-contract.json").read_bytes()
+              assert hashlib.sha256(config_raw).hexdigest() == "cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453"
+              config = json.loads(config_raw)
+              fixed_pin = config["consumer_map"]
+              fixed_raw = (root / fixed_pin["path"]).read_bytes()
+              assert len(fixed_raw) == fixed_pin["bytes"] and hashlib.sha256(fixed_raw).hexdigest() == fixed_pin["sha256"]
+              fixed = json.loads(fixed_raw)
+              rows = [fixed[name] for name in ("source_checker","lineage","lineage_controls","typed_calls","consumer_checker")]
+              rows += [pin for name,pin in fixed["native_files"].items() if name.endswith(".py")]
+              rows += [config[name] for name in ("controller","activation_controller","activation_controls")]
+              rows += [pin for name,pin in config["runtime_builder_sources"].items() if name.endswith(".py")]
+              rows += [config["unit49_diagnostic"]]
+              assert len(rows) == len({pin["path"] for pin in rows}) == 23
+              for pin in rows:
+                  path = root / pin["path"]
+                  assert path.is_file() and not path.is_symlink()
+                  raw = path.read_bytes()
+                  actual = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+                  assert actual == {key:pin[key] for key in ("bytes","sha256")}
+                  assert hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest() == pin["blob_sha"]
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+                  report["complete_compiled_sources"].append(dict(path=pin["path"],identity=actual))
+              report["status"] = "PASS_23_COMPLETE_PYTHON_SOURCES_COMPILED_ONLY"
+          except BaseException:
+              report["status"] = "FAIL_SOURCE_COMPILE"
+              report["complete_failure"] = traceback.format_exc()
+              raise
+          finally:
+              (output / "compile.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+          PY
+          python3.12 -I -S -B tests/main3908_unified_mse_reporting_v1/controls.py 2>&1 | tee "$MSE4005_AUX_SCOPE/original-reporting-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activation_workspace_controls.py \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --output "$MSE4005_AUX_SCOPE/activation-controls.json" 2>&1 | tee "$MSE4005_AUX_SCOPE/activation-controls.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/check_consumers.py \
+            --contract-sha256 5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51 \
+            --output "$MSE4005_AUX_SCOPE/consumer" 2>&1 | tee "$MSE4005_AUX_SCOPE/consumer.console"
+      - name: Execute complete own4005 SOURCE and activate only its three contract fields
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py --phase activate \
+            --contract-sha256 5e0e2cbe56ef25b3b8df551092625f1a8e9505f2a1053759f9f6a7ebe5d92e51 \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --commit "$GITHUB_SHA" --scope "$MSE4005_SCOPE" 2>&1 | tee "$MSE4005_AUX_SCOPE/activation.console"
+          python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path.cwd()
+          scope = pathlib.Path(os.environ["MSE4005_SCOPE"])
+          receipt = json.loads((scope/"activation/active-contract-identity.json").read_bytes())
+          assert receipt["status"] == "PASS_ACTUAL4005_SOURCE_BOUND_ACTIVE_TEMPLATE_ONLY"
+          assert receipt["context"]["head_sha"] == os.environ["GITHUB_SHA"]
+          assert receipt["native_qualification_granted"] is False
+          path = root/"tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/contract.json"
+          assert pathlib.Path(receipt["path"]) == path and path.is_file() and not path.is_symlink()
+          raw = path.read_bytes()
+          identity = dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          assert identity == receipt["identity"] == receipt["complete_physical_fact"]["identity"]
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as stream:
+              stream.write("MSE4005_ACTIVE_SHA256="+identity["sha256"]+"\n")
+          PY
+      - name: Prepare the same source and require original source admission before any compiler
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/prepare.py \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" --output "$MSE4005_SCOPE/prepared-source" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/prepare.console"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py --phase prepared \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453 \
+            --commit "$GITHUB_SHA" --scope "$MSE4005_SCOPE" 2>&1 | tee "$MSE4005_AUX_SCOPE/source-admission.console"
+      - name: Prepare every current HIA unit and original whole Owner routes under current SOURCE admission
+        timeout-minutes: 25
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check <<'PINS'
+          cc0c5c5e771dc58a2d8cc6b509f82fd42277931e7b4bdf9186868b343e0c6677  continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/prepare.py
+          b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e  continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json
+          PINS
+          timeout --signal=TERM --kill-after=30s 1200s python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/prepare.py \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --original-native "$UNION_SCOPE/original-native-contract.json" \
+            --base-source "$MSE4005_SCOPE/prepared-source" --output "$UNION_SCOPE/candidate-source" \
+            >"$UNION_SCOPE/candidate-source.stdout" 2>"$UNION_SCOPE/candidate-source.stderr"
+      - name: Build and verify fresh bootstrap tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/require_build_source.py --phase require \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            >"$UNION_SCOPE/pre-bootstrap-current-source.stdout" 2>"$UNION_SCOPE/pre-bootstrap-current-source.stderr"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase bootstrap \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-bootstrap.console"
+      - name: Build and verify fresh session tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/require_build_source.py --phase require \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            >"$UNION_SCOPE/pre-session-current-source.stdout" 2>"$UNION_SCOPE/pre-session-current-source.stderr"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase session \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-session.console"
+      - name: Build and verify fresh runtime tools under the original supervisor
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/require_build_source.py --phase require \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            >"$UNION_SCOPE/pre-runtime-current-source.stdout" 2>"$UNION_SCOPE/pre-runtime-current-source.stderr"
+          python3.12 -I -S -B tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py --phase runtime \
+            --contract-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --toolchain-contract-sha256 2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba \
+            --upstream "$GITHUB_WORKSPACE/upstream" --root "$MSE4005_SCOPE/toolchain" \
+            2>&1 | tee "$MSE4005_AUX_SCOPE/toolchain-runtime.console"
+      - name: Execute two original complete64 cold builds and both original Owner probe preparation processes
+        id: common_build
+        timeout-minutes: 35
+        working-directory: .native-active
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$UNION_SCOPE/native"
+          sha256sum --check <<'PINS'
+          74417a3d58d69a50137ba93e60e72194cb13fe8e9cd0b1cf03311f483fb36950  continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/gate.py
+          eca1bbd5f433c15bfda04646726dbd974c7f2b6406de1d0782632864d3b01058  continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/build.py
+          b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e  continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json
+          PINS
+          python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/gate.py build \
+            --repository "$GITHUB_WORKSPACE/.native-active" \
+            --fixture "$GITHUB_WORKSPACE/.native-active/continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json" \
+            --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e --child-report result.json \
+            --active-native-sha256 "$MSE4005_ACTIVE_SHA256" \
+            --base-source "$MSE4005_SCOPE/prepared-source" --source "$UNION_SCOPE/candidate-source" \
+            --compiler "$MSE4005_SCOPE/toolchain/bootstrap/hepta-stack-budget/native/stack-module-compiler" \
+            --session-linker "$MSE4005_SCOPE/toolchain/session/generator-session-linker-image16" \
+            --runtime-linker "$MSE4005_SCOPE/toolchain/runtime/stack-linker-runtime-image16" \
+            --runtime-tool-report "$MSE4005_SCOPE/toolchain/runtime/build.json" \
+            --output "$UNION_SCOPE/native/build" --gate-output "$UNION_SCOPE/native/build-gate" \
+            >"$UNION_SCOPE/candidate-build.stdout" 2>"$UNION_SCOPE/candidate-build.stderr"
+      - name: Emit complete bounded SOURCE evidence after execution
+        if: always()
+        timeout-minutes: 2
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B - <<'PY'
+          import base64, hashlib, io, json, os, stat, sys
+          from pathlib import Path
+          
+          PREFIX="LOGICAL-TRACKED-COMMON-PIPELINE-SOURCE"
+          LIMIT=2097152
+          FIELDS=("st_dev","st_ino","st_mode","st_size","st_mtime_ns","st_ctime_ns","st_nlink")
+          
+          def packet(kind,value):
+              return (PREFIX+"-"+kind+" "+json.dumps(value,sort_keys=True,allow_nan=False)+"\n").encode("ascii")
+          
+          def read_complete(path):
+              path=path.absolute()
+              assert path.resolve(strict=True)==path and not path.is_symlink()
+              before=path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink==1
+              git=hashlib.sha1(b"blob "+str(before.st_size).encode()+b"\0")
+              sha=hashlib.sha256()
+              blocks=[] if before.st_size<=LIMIT else None
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno())
+                  assert all(getattr(before,key)==getattr(opened,key) for key in FIELDS)
+                  left=before.st_size
+                  while left:
+                      block=stream.read(min(left,65536))
+                      assert block and len(block)<=left
+                      left-=len(block)
+                      git.update(block)
+                      sha.update(block)
+                      if blocks is not None:
+                          blocks.append(block)
+                  assert stream.read(1)==b""
+                  after=os.fstat(stream.fileno())
+              final=path.lstat()
+              assert all(getattr(before,key)==getattr(after,key)==getattr(final,key) for key in FIELDS)
+              identity=dict(blob_sha=git.hexdigest(),bytes=before.st_size,sha256=sha.hexdigest())
+              fact=dict(path=str(path),identity=identity,physical={key:getattr(final,key) for key in FIELDS})
+              return None if blocks is None else b"".join(blocks),fact
+          
+          def emit_complete_or_index(directory,roles,output):
+              entries=[]
+              for role,name in roles:
+                  path=directory/name
+                  if not path.exists() and not path.is_symlink():
+                      line=packet("MISSING",dict(role=role,path=str(path),complete_file_retained=False))
+                      entries.append(dict(role=role,mode="missing",fact=None,index=line,complete=None,selected=line))
+                      continue
+                  raw,fact=read_complete(path)
+                  index=packet("INDEX_ONLY",dict(role=role,fact=fact,
+                      complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,
+                      reason="complete file retained; full console payload exceeds the available bounded budget",
+                      console_bytes_limit=LIMIT))
+                  complete=None
+                  if raw is not None:
+                      parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b""]
+                      lines=[packet("COMPLETE",dict(role=role,identity=fact["identity"],parts=len(parts)))]
+                      for ordinal,part in enumerate(parts):
+                          lines.append(packet("PART",dict(role=role,index=ordinal,bytes=len(part),
+                              sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode("ascii"))))
+                      complete=b"".join(lines)
+                  entries.append(dict(role=role,mode="index-only",fact=fact,index=index,
+                                      complete=complete,selected=index))
+              used=sum(len(row["index"]) for row in entries)
+              assert used<=LIMIT
+              # Reserve every complete index first; smaller complete reports get payload priority.
+              candidates=sorted((row for row in entries if row["complete"] is not None),
+                                key=lambda row:(len(row["complete"])-len(row["index"]),row["role"]))
+              for row in candidates:
+                  extra=len(row["complete"])-len(row["index"])
+                  if used+extra<=LIMIT:
+                      used+=extra
+                      row["mode"]="complete"
+                      row["selected"]=row["complete"]
+              actual=0
+              for row in entries:
+                  actual+=len(row["selected"])
+                  assert actual<=LIMIT
+                  assert output.write(row["selected"])==len(row["selected"])
+              output.flush()
+              assert actual==used
+              return dict(schema="heptatorch.public4019-reductions.bounded-full-file-console-index.v1",
+                  status="COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE",console_bytes_limit=LIMIT,
+                  actual_console_bytes=actual,partial_JSON_payload_emitted=False,
+                  entries=[dict(role=row["role"],mode=row["mode"],complete_file_fact=row["fact"])
+                           for row in entries])
+          
+          def save(path,raw):
+              assert type(raw) is bytes and not path.exists() and not path.is_symlink()
+              with path.open("xb") as stream:
+                  assert stream.write(raw)==len(raw)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              saved,fact=read_complete(path)
+              assert fact["identity"]["bytes"]==len(raw) and fact["identity"]["sha256"]==hashlib.sha256(raw).hexdigest()
+              if len(raw)<=LIMIT:
+                  assert saved==raw
+              return fact
+          
+          def controls(directory):
+              out=directory/"emitter-source-controls"
+              out.mkdir(exist_ok=False)
+              oversized=(json.dumps(dict(payload="x"*LIMIT),sort_keys=True)+"\n").encode()
+              small=(json.dumps(dict(kind="small-complete-report",passed=True),sort_keys=True)+"\n").encode()
+              large_fact=save(out/"oversized.json",oversized)
+              small_fact=save(out/"small.json",small)
+              captured=io.BytesIO()
+              receipt=emit_complete_or_index(out,(("oversized","oversized.json"),("small","small.json")),captured)
+              rendered=captured.getvalue()
+              assert len(rendered)<=LIMIT and receipt["actual_console_bytes"]==len(rendered)
+              assert [row["mode"] for row in receipt["entries"]]==["index-only","complete"]
+              rows=[]
+              for line in rendered.splitlines():
+                  label,body=line.split(b" ",1)
+                  rows.append((label.decode("ascii"),json.loads(body)))
+              large=[value for label,value in rows if value["role"]=="oversized"]
+              assert len(large)==1 and large[0]["fact"]==large_fact
+              assert large[0]["complete_file_read"] is True and large[0]["partial_payload_emitted"] is False
+              small_headers=[value for label,value in rows if label==PREFIX+"-COMPLETE" and value["role"]=="small"]
+              small_parts=[value for label,value in rows if label==PREFIX+"-PART" and value["role"]=="small"]
+              assert len(small_headers)==1 and small_headers[0]["identity"]==small_fact["identity"]
+              assert len(small_parts)==small_headers[0]["parts"]
+              restored=[]
+              for index,part in enumerate(small_parts):
+                  assert part["index"]==index
+                  raw=base64.b64decode(part["base64"],validate=True)
+                  assert len(raw)==part["bytes"] and hashlib.sha256(raw).hexdigest()==part["sha256"]
+                  restored.append(raw)
+              assert b"".join(restored)==small and json.loads(b"".join(restored))==json.loads(small)
+              assert read_complete(out/"oversized.json")[1]==large_fact
+              assert read_complete(out/"small.json")[1]==small_fact
+              captured_fact=save(out/"actual-emitted-console.txt",rendered)
+              result=dict(schema="heptatorch.public4019-reductions.bounded-emitter-source-controls.v1",
+                  status="PASS_ACTUAL_TWO_BOUNDED_FULL_FILE_EMITTER_SOURCE_CONTROLS",
+                  actual_CPython=True,actual_file_IO=True,actual_native=False,actual_Torch=False,
+                  passed_controls=2,console_bytes_limit=LIMIT,complete_emitted_console=captured_fact,
+                  controls=[
+                      dict(name="oversized-complete-file-index-only-without-partial-payload",status="PASS",
+                           complete_file_fact=large_fact,original_full_file_unchanged=True),
+                      dict(name="following-small-report-emitted-completely-within-total-budget",status="PASS",
+                           complete_file_fact=small_fact,complete_reconstruction_equal=True)],
+                  complete_actual_console_index=receipt)
+              save(out/"report.json",(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+"\n").encode())
+          
+          directory=Path(os.environ["HIA_COMMON_SOURCE_DIR"]).absolute()
+          assert directory.is_dir() and directory.resolve(strict=True)==directory and Path.cwd().resolve() not in directory.parents
+          controls(directory)
+          receipt=emit_complete_or_index(directory,(
+              ("common-report","controls/source-report.json"),
+              ("common-gate","controls/source-gate.json"),
+              ("logical-report","logical-controls/source-report.json"),
+              ("logical-gate","logical-controls/gate-summary.json"),
+              ("logical-boundary-controls","logical-controls/report-json-boundary-controls/report.json"),
+              ("tracked-report","logical-controls/tracked-owner-source/source-report.json"),
+              ("tracked-gate","logical-controls/tracked-owner-source/gate-summary.json"),
+              ("logical-original-emitter-controls","logical-controls/emitter-source-controls/report.json"),
+              ("summary","source-summary.json"),
+              ("compilation","compile-report.json"),
+              ("compilation-stdout","compile-stdout.txt"),
+              ("compilation-stderr","compile-stderr.txt"),
+              ("compilation-exit","compile-exit.txt"),
+              ("logical-stdout","logical-stdout.txt"),
+              ("logical-stderr","logical-stderr.txt"),
+              ("logical-exit","logical-exit.txt"),
+              ("common-stdout","stdout.txt"),
+              ("common-stderr","stderr.txt"),
+              ("common-exit","common-exit.txt"),
+              ("gate-stdout","gate-stdout.txt"),
+              ("gate-stderr","gate-stderr.txt"),
+              ("gate-exit","gate-exit.txt"),
+              ("complete-ancestor-descriptor-controls","controls/complete-ancestor-descriptor-controls.json"),
+              ("complete-source-readmission","controls/complete-source-readmission.json"),
+              ("complete-code-fixture-routes","controls/complete-code-fixture-routes.json"),
+              ("complete-seven-family-ancestry","controls/complete-seven-family-ancestry.json"),
+              ("complete-original-logical-finite-binding","controls/complete-original-logical-finite-binding.json"),
+              ("complete-native-entry-guards","controls/complete-native-entry-guards.json"),
+              ("complete-common-source-refusals","controls/complete-common-source-refusals.json"),
+              ("emitter-controls","emitter-source-controls/report.json")),sys.stdout.buffer)
+          save(directory/"bounded-console-index.json",
+               (json.dumps(receipt,sort_keys=True,indent=2,allow_nan=False)+"\n").encode())
+          PY
+      - name: Preserve every complete SOURCE and construction output with original PAX and complete readback
+        id: common_archive
+        if: always()
+        timeout-minutes: 45
+        working-directory: .frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$RUNNER_TEMP/hia-logical-tracked-common-build-archive-status-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          target="$RUNNER_TEMP/hia-logical-tracked-common-build-complete-archive-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$status"
+          set +e
+          python3.12 -I -S -B continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/archive_outputs.py \
+            --repository "$GITHUB_WORKSPACE/.frontend" --fixture-sha256 b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e \
+            --output "$target" --status "$status" >"$status/archive.stdout" 2>"$status/archive.stderr"
+          archive_exit=$?
+          set -e
+          if [ ! -f "$status/complete-fallback-paths.txt" ]; then
+            printf '%s\n' "$GITHUB_WORKSPACE/.frontend" "$GITHUB_WORKSPACE/.native-active" \
+              "$RUNNER_TEMP/heptatorch-logical-tracked-common-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+              "$RUNNER_TEMP/hia-logical-tracked-common-build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+              >"$status/complete-fallback-paths.txt"
+          fi
+          {
+            printf 'fallback_paths<<HEPTATORCH_COMMON_BUILD_COMPLETE_PATHS\n'
+            cat "$status/complete-fallback-paths.txt"
+            printf '%s\n' "$status"
+            printf 'HEPTATORCH_COMMON_BUILD_COMPLETE_PATHS\n'
+          } >>"$GITHUB_OUTPUT"
+          printf '{"schema":"heptatorch.tracked-common.build-archive-exit.v1","exit_code":%s,"complete_raw_evidence_retained":true,"native_qualification_granted":false}\n' \
+            "$archive_exit" >"$status/archive-exit.json"
+          exit "$archive_exit"
+      - name: Retain the complete original archive and its complete transport receipts
+        if: ${{ always() && steps.common_archive.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: logical-tracked-common-native-build-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-logical-tracked-common-build-complete-archive-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-logical-tracked-common-build-archive-status-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true
+      - name: Retain every complete original raw file if complete archive transport failed
+        if: ${{ always() && steps.common_archive.outcome != 'success' && steps.common_archive.outputs.fallback_paths != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: logical-tracked-common-native-build-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.common_archive.outputs.fallback_paths }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true
+      - name: Retain complete SOURCE and native workspaces when archive setup could not create a path manifest
+        if: ${{ always() && steps.common_archive.outcome != 'success' && steps.common_archive.outputs.fallback_paths == '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: logical-tracked-common-native-build-setup-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ github.workspace }}/.frontend/
+            ${{ github.workspace }}/.native-active/
+            ${{ runner.temp }}/heptatorch-logical-tracked-common-source-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-logical-tracked-common-build-${{ github.run_id }}-${{ github.run_attempt }}/
+            ${{ runner.temp }}/hia-logical-tracked-common-build-archive-status-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true
