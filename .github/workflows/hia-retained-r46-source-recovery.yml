@@ -1,0 +1,89 @@
+name: HIA retained r46 complete source recovery
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-retained-r46-source-recovery.yml'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/recovery-input.json'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/recover_source.py'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/run_recovery.py'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/helpers/current_runtime_process.py'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py'
+      - 'continuation/retained_r46_hardsigmoid_source_v1/emit_source.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-recovery:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - name: Check out exact current recovery code
+        id: current
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .continuation
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: continuation/retained_r46_hardsigmoid_source_v1/
+      - name: Check out fixed retained Git source carrier
+        id: retained
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: fbacd3681ba12533e41ee1aba2cfc664490a526b
+          path: .retained-r46
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tools/current_runtime/hardsigmoid_inplace_r46_v1/CONTRACT.json
+            tools/current_runtime/hardsigmoid_inplace_r46_v1/restore.py
+            tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/
+      - name: Allocate fresh recovery evidence scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/heptatorch-retained-r46-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test ! -e "$scope"
+          mkdir -m 700 "$scope"
+          printf 'R46_SOURCE_SCOPE=%s\n' "$scope" >>"$GITHUB_ENV"
+      - name: Recover complete source under original process tree supervision
+        timeout-minutes: 17
+        shell: bash
+        working-directory: .continuation
+        run: |
+          set -euo pipefail
+          set +e
+          python3.12 -I -S -B continuation/retained_r46_hardsigmoid_source_v1/run_recovery.py \
+            --repository "$GITHUB_WORKSPACE/.continuation" \
+            --input "$GITHUB_WORKSPACE/.continuation/continuation/retained_r46_hardsigmoid_source_v1/recovery-input.json" \
+            --input-sha256 389dd353a2f8abf675005356958030a6fcfb942d46f7aa4205cb2c8be3d5782d \
+            --retained-root "$GITHUB_WORKSPACE/.retained-r46" \
+            --scope "$R46_SOURCE_SCOPE" \
+            >"$R46_SOURCE_SCOPE/source.stdout" 2>"$R46_SOURCE_SCOPE/source.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$R46_SOURCE_SCOPE/source.exit"
+          exit "$code"
+      - name: Emit priority original source bytes and complete local identities
+        if: ${{ always() && steps.current.outcome == 'success' && steps.scope.outcome == 'success' }}
+        shell: bash
+        working-directory: .continuation
+        run: |
+          set -euo pipefail
+          python3.12 -I -S -B continuation/retained_r46_hardsigmoid_source_v1/emit_source.py --scope "$R46_SOURCE_SCOPE"
+      - name: Retain all recovered original bytes and failure streams
+        if: ${{ always() && steps.scope.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-r46-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.R46_SOURCE_SCOPE }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
