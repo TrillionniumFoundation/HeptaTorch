@@ -1,0 +1,24 @@
+--- common/expm1_previous_incoming_describe
++++ combined/expm1_previous_incoming_describe
+@@ -132,7 +132,20 @@
+   silu_or_elu_layout:bool = bool.or(elu_graph_match,gelu_or_selu_layout)
+   leaky_graph_operation:u64 = const() {"value":62}
+   leaky_graph_match:bool = compare.eq(lgo,leaky_graph_operation)
+-  branch leaky_graph_match leaky_layout(lgs,lgp) leaky_existing(lgs,lgp,lgt,lgi,lgd,lgo,lgr,silu_or_elu_layout)
++  threshold_graph_operation:u64 = const() {"value":63}
++  threshold_graph_match:bool = compare.eq(lgo,threshold_graph_operation)
++  threshold_dtype_offset:u64 = const() {"value":576}
++  threshold_dtype_at:u64 = int.add.wrap(lgd,threshold_dtype_offset)
++  threshold_dtype:u64 = call(lgs,threshold_dtype_at) {"function":"r43_local_getw_scan3920v1_02"}
++  threshold_rank:u64 = call(lgs,lgd) {"function":"r43_local_getw_scan3920v1_02"}
++  threshold_f32_code:u64 = const() {"value":0}
++  threshold_rank_limit:u64 = const() {"value":4}
++  threshold_f32:bool = compare.eq(threshold_dtype,threshold_f32_code)
++  threshold_inline:bool = compare.le(threshold_rank,threshold_rank_limit)
++  threshold_scope:bool = bool.and(threshold_f32,threshold_inline)
++  threshold_layout_selected:bool = bool.and(threshold_graph_match,threshold_scope)
++  piecewise_graph_match:bool = bool.or(leaky_graph_match,threshold_layout_selected)
++  branch piecewise_graph_match leaky_layout(lgs,lgp) leaky_existing(lgs,lgp,lgt,lgi,lgd,lgo,lgr,silu_or_elu_layout)
+ block leaky_layout(leaky_s:mutbuf,leaky_parent:u64)
+   leaky_destination:u64 = const() {"value":3856}
+   leaky_result:u64 = call(leaky_s,leaky_parent,leaky_destination) {"function":"native_parameterized_leaky_incoming_layout"}

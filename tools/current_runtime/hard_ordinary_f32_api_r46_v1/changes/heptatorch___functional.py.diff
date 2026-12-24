@@ -1,0 +1,129 @@
+--- common/heptatorch/_functional.py
++++ combined/heptatorch/_functional.py
+@@ -718,3 +718,126 @@
+         if result.requires_grad:
+             session._requires_partial_backward = True
+         return result
++
++
++def _hardtanh_bound_word(value, parameter):
++    if not isinstance(value, _softplus_numbers.Complex):
++        raise TypeError(
++            f"hardtanh(): argument '{parameter}' must be Number, not {type(value).__name__}")
++    if isinstance(value, _softplus_numbers.Integral):
++        if not -(1 << 63) <= value < (1 << 64):
++            raise OverflowError("int too big to convert")
++        magnitude = abs(int(value))
++        converted = float(magnitude)
++        # Preserve direct integer-to-F32 rounding if the intervening F64
++        # rounding lands exactly on a midpoint between F32 values.
++        if magnitude > (1 << 53):
++            rounded_integer = int(converted)
++            step = 1 << (magnitude.bit_length() - 24)
++            if (rounded_integer != magnitude
++                    and rounded_integer % step == step // 2):
++                word = _softplus_struct.unpack(
++                    "<Q", _softplus_struct.pack("<d", converted))[0]
++                word += 1 if magnitude > rounded_integer else -1
++                converted = _softplus_struct.unpack(
++                    "<d", _softplus_struct.pack("<Q", word))[0]
++        if value < 0:
++            converted = -converted
++    elif isinstance(value, _softplus_numbers.Real):
++        converted = float(value)
++    else:
++        if value.imag != 0:
++            raise RuntimeError("value cannot be converted to type float without overflow")
++        converted = float(value.real)
++    return _softplus_struct.unpack("<Q", _softplus_struct.pack("<d", converted))[0]
++
++
++def hardtanh(input, min_val=-1.0, max_val=1.0, inplace=False):
++    """Apply native F32 Hardtanh with its saved bounds and input."""
++    if min_val > max_val:
++        raise ValueError("min_val cannot be greater than max_val")
++    tensor = _input(input, "hardtanh")
++    if inplace:
++        raise NotImplementedError("native Hardtanh inplace is not implemented")
++    lower = _hardtanh_bound_word(min_val, "min_val")
++    upper = _hardtanh_bound_word(max_val, "max_val")
++    session = tensor._session
++    with session._gate:
++        handle = session._handle(tensor)
++        try:
++            return session._wrap(session.native.command(
++                3, 65540, handle, lower, upper))
++        except _SoftplusNativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
++
++
++def relu6(input, inplace=False):
++    """Apply native F32 ReLU6 through the saved-bound Hardtanh graph."""
++    tensor = _input(input, "relu6")
++    if inplace:
++        raise NotImplementedError("native ReLU6 inplace is not implemented")
++    return hardtanh(tensor, 0.0, 6.0, False)
++
++
++def _piecewise_parameter_word(value, operation, parameter):
++    if not isinstance(value, _softplus_numbers.Complex):
++        raise TypeError(
++            f"{operation}(): argument '{parameter}' must be Number, not {type(value).__name__}")
++    if isinstance(value, _softplus_numbers.Integral):
++        if not -(1 << 63) <= value < (1 << 64):
++            raise OverflowError("int too big to convert")
++        magnitude = abs(int(value))
++        converted = float(magnitude)
++        # Preserve direct integer-to-F32 rounding if the intervening F64
++        # rounding lands exactly on a midpoint between F32 values.
++        if magnitude > (1 << 53):
++            rounded_integer = int(converted)
++            step = 1 << (magnitude.bit_length() - 24)
++            if (rounded_integer != magnitude
++                    and rounded_integer % step == step // 2):
++                word = _softplus_struct.unpack(
++                    "<Q", _softplus_struct.pack("<d", converted))[0]
++                word += 1 if magnitude > rounded_integer else -1
++                converted = _softplus_struct.unpack(
++                    "<d", _softplus_struct.pack("<Q", word))[0]
++        if value < 0:
++            converted = -converted
++    elif isinstance(value, _softplus_numbers.Real):
++        converted = float(value)
++    else:
++        if value.imag != 0:
++            raise RuntimeError("value cannot be converted to type float without overflow")
++        converted = float(value.real)
++    return _softplus_struct.unpack("<Q", _softplus_struct.pack("<d", converted))[0]
++
++
++
++def leaky_relu(input, negative_slope=0.01, inplace=False):
++    """Apply the native F32 LeakyReLU graph with its saved slope."""
++    tensor = _input(input, "leaky_relu")
++    if inplace:
++        raise NotImplementedError("native LeakyReLU inplace is not implemented")
++    return _activation_parameterized_unary(
++        tensor, 65541,
++        _piecewise_parameter_word(negative_slope, "leaky_relu", "negative_slope"))
++
++
++def threshold(input, threshold, value, inplace=False):
++    """Apply the native F32 threshold graph with both saved parameters."""
++    tensor = _input(input, "threshold")
++    if inplace:
++        raise NotImplementedError("native Threshold inplace is not implemented")
++    bound = _piecewise_parameter_word(threshold, "threshold", "threshold")
++    replacement = _piecewise_parameter_word(value, "threshold", "value")
++    session = tensor._session
++    with session._gate:
++        handle = session._handle(tensor)
++        try:
++            return session._wrap(session.native.command(
++                3, 65542, handle, bound, replacement))
++        except _SoftplusNativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
