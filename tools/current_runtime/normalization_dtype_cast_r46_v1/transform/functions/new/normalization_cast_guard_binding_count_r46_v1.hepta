@@ -1,0 +1,73 @@
+fn normalization_cast_guard_binding_count_r46_v1(s:mutbuf,g:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,g:u64)
+  zero:u64 = const() {"value":0}
+  count_offset:u64 = const() {"value":8}
+  limit:u64 = call(s,count_offset) {"function":"getw"}
+  positive:bool = compare.gt(g,zero)
+  within:bool = compare.lt(g,limit)
+  bounded:bool = bool.and(positive,within)
+  branch bounded begin(s,g,limit) invalid()
+block begin(bs:mutbuf,bg:u64,blimit:u64)
+  gp:u64 = call(bs,bg) {"function":"dptr"}
+  uid_offset:u64 = const() {"value":320}
+  uid_at:u64 = int.add.wrap(gp,uid_offset)
+  uid:u64 = call(bs,uid_at) {"function":"getw"}
+  z:u64 = const() {"value":0}
+  valid_uid:bool = compare.gt(uid,z)
+  one:u64 = const() {"value":1}
+  branch valid_uid loop(bs,bg,uid,blimit,one,z) invalid()
+block loop(ls:mutbuf,lg:u64,luid:u64,llimit:u64,index:u64,total:u64)
+  more:bool = compare.lt(index,llimit)
+  branch more item(ls,lg,luid,llimit,index,total) done(total)
+block item(is:mutbuf,ig:u64,iuid:u64,ilimit:u64,ii:u64,itotal:u64)
+  ip:u64 = call(is,ii) {"function":"dptr"}
+  live_offset:u64 = const() {"value":304}
+  live_at:u64 = int.add.wrap(ip,live_offset)
+  live:u64 = call(is,live_at) {"function":"getw"}
+  live_zero:u64 = const() {"value":0}
+  active:bool = compare.ne(live,live_zero)
+  branch active binding(is,ig,iuid,ilimit,ii,itotal,ip) advance(is,ig,iuid,ilimit,ii,itotal)
+block binding(es:mutbuf,eg:u64,euid:u64,elimit:u64,ei:u64,etotal:u64,ep:u64)
+  binding_offset:u64 = const() {"value":384}
+  binding_at:u64 = int.add.wrap(ep,binding_offset)
+  target:u64 = call(es,binding_at) {"function":"getw"}
+  matches:bool = compare.eq(target,eg)
+  branch matches validate(es,eg,euid,elimit,ei,etotal,ep) advance(es,eg,euid,elimit,ei,etotal)
+block validate(vs:mutbuf,vg:u64,vuid:u64,vlimit:u64,vi:u64,vtotal:u64,vp:u64)
+  bound_uid_offset:u64 = const() {"value":392}
+  bound_uid_at:u64 = int.add.wrap(vp,bound_uid_offset)
+  bound_uid:u64 = call(vs,bound_uid_at) {"function":"getw"}
+  flag_offset:u64 = const() {"value":360}
+  flag_at:u64 = int.add.wrap(vp,flag_offset)
+  flag:u64 = call(vs,flag_at) {"function":"getw"}
+  flag_one:u64 = const() {"value":1}
+  flag_ok:bool = compare.eq(flag,flag_one)
+  uid_ok:bool = compare.eq(bound_uid,vuid)
+  different:bool = compare.ne(vi,vg)
+  cad_req_offset:u64 = const() {"value":32}
+  cad_req_at:u64 = int.add.wrap(vp,cad_req_offset)
+  cad_req:u64 = call(vs,cad_req_at) {"function":"getw"}
+  cad_req_ok:bool = compare.eq(cad_req,flag_one)
+  cad_shape:u64 = call(vs,vi,vg) {"function":"gradient_shape_matches"}
+  cad_shape_ok:bool = compare.eq(cad_shape,flag_one)
+  valid_leaf:bool = bool.and(cad_req_ok,cad_shape_ok)
+  first:bool = bool.and(flag_ok,uid_ok)
+  second:bool = bool.and(first,different)
+  accepted:bool = bool.and(second,valid_leaf)
+  branch accepted increment(vs,vg,vuid,vlimit,vi,vtotal) invalid()
+block increment(ns:mutbuf,ng:u64,nuid:u64,nlimit:u64,ni:u64,ntotal:u64)
+  maximum:u64 = const() {"value":4294967295}
+  available:bool = compare.lt(ntotal,maximum)
+  increment_one:u64 = const() {"value":1}
+  updated:u64 = int.add.wrap(ntotal,increment_one)
+  branch available advance(ns,ng,nuid,nlimit,ni,updated) invalid()
+block advance(as:mutbuf,ag:u64,auid:u64,alimit:u64,ai:u64,atotal:u64)
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,step)
+  jump loop(as,ag,auid,alimit,next,atotal)
+block done(result:u64)
+  ret(result)
+block invalid()
+  failure:u64 = const() {"value":18446744073709551615}
+  ret(failure)
+end
