@@ -1,0 +1,15 @@
+# Fixed SOURCE fixture and complete backward native collection
+
+This standalone entry binds the fixed ordered SOURCE adapter to the complete native collector. The source correction is exactly the original Enum conversion to .value. The copied native worker changes only its explicit namespace and complete source producer/input declarations. Every function and class from the frozen 2c3f collector is byte-identical. The original cb843 None worker and its eight-table zero assertion remain unchanged.
+
+The pipeline performs complete current-Python precompilation, original recovery, independent SOURCE run and stopped read, all reference/packet/cache SOURCE controls, two fresh53-module builds, one fixed-wheel preparation, same-job None28/46 and inputs35/57/48 references, and two independent image collections. Each image retains the original two before refusals, original28/46 after suite, and selected-input35 cases with57 total steps and48 backward calls. Every full state includes gradient, retained flag, version, logical and physical bytes; no Python gradient arithmetic is substituted.
+
+A failed before, after or inputs phase stays failed. A later independent phase may run only when the original complete transport, exact existing Owner carriers and binary identities prove that the failed process has stopped. The original per-case cleanup remains fail-fast. A later image requires the unchanged whole original supervisor proof that the previous process tree has stopped. Any failed phase or image keeps overall numerical qualification false and preserves the first primary error and every independent later failure.
+
+The previously captured Owner-zero failure remains unresolved in this package. Root's new exact diagnostic has one Storage and one Hold row after the first original before case. This workflow preserves that failure and can collect independent later phases; it does not claim that the complete35 cases will finish if their own unchanged cleanup fails. Page release requires a separate HIA repair and actual validation.
+
+The new entry changes no HIA bytes: d570, the whole71 source files, final9bf client14, all53-module/54-process/57-product two-cold checks,22396 relocations and46 unchanged objects remain fixed. All individual600/2040 deadlines,330/120 build limits, report/receipt/output caps,357 complete-or-index console roles and one2MiB console budget remain exact.
+
+Hosted review reran the complete1567-check original workflow replay and370-check source successor replay, then1132 additional full pin/function/JSON/workflow checks across226 whole endpoints. Current runtime is200 files,118 Python files,11,017,257 bytes. Generated workflow contains202 exact current and68 exact retained paths. No CPython, Torch, compilation or native execution is claimed for this successor.
+
+The only workflow is .github/workflows/hia-public-backward-inputs-native.yml. Root is the sole publisher. The source package READY c972 and fixed predecessor06e3 must be present before the workflow is published. Full artifacts preserve every output, including all failed phase original reports and compressed Owner data.
