@@ -1,0 +1,44 @@
+fn crossentropy_scalar_divide32_r46_v1(s:mutbuf,input:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,input:u64,count:u64)
+  valid:u64 = call(s,input) {"function":"valid_f32"}
+  one:u64 = const() {"value":1}
+  okay:bool = compare.eq(valid,one)
+  branch okay shape(s,input,count) zero()
+block shape(sh_s:mutbuf,sh_input:u64,sh_count:u64)
+  pointer:u64 = call(sh_s,sh_input) {"function":"dptr"}
+  rank:u64 = call(sh_s,pointer) {"function":"r43_local_getw_scan3920v1_19"}
+  sh_zero:u64 = const() {"value":0}
+  scalar:bool = compare.eq(rank,sh_zero)
+  positive:bool = compare.gt(sh_count,sh_zero)
+  domain:bool = bool.and(scalar,positive)
+  branch domain constant(sh_s,sh_input,sh_count) bad(sh_s)
+block constant(co_s:mutbuf,co_input:u64,co_count:u64)
+  word:u64 = call(co_count) {"function":"fromu"}
+  denominator:u64 = call(co_s,word) {"function":"constant_tensor"}
+  co_zero:u64 = const() {"value":0}
+  allocated:bool = compare.ne(denominator,co_zero)
+  branch allocated divide(co_s,co_input,co_count,denominator) zero()
+block divide(di_s:mutbuf,di_input:u64,di_count:u64,di_denominator:u64)
+  operation:u64 = const() {"value":4}
+  output:u64 = call(di_s,operation,di_input,di_denominator) {"function":"binary"}
+  di_zero:u64 = const() {"value":0}
+  computed:bool = compare.ne(output,di_zero)
+  branch computed provenance(di_s,di_count,output) zero()
+block provenance(pr_s:mutbuf,pr_count:u64,pr_output:u64)
+  pr_pointer:u64 = call(pr_s,pr_output) {"function":"dptr"}
+  origin_offset:u64 = const() {"value":176}
+  origin_at:u64 = int.add.wrap(pr_pointer,origin_offset)
+  origin:u64 = const() {"value":63271}
+  origin_written:u64 = call(pr_s,origin_at,origin) {"function":"putw"}
+  count_offset:u64 = const() {"value":184}
+  count_at:u64 = int.add.wrap(pr_pointer,count_offset)
+  count_written:u64 = call(pr_s,count_at,pr_count) {"function":"putw"}
+  ret(pr_output)
+block bad(ba_s:mutbuf)
+  status:u64 = const() {"value":7}
+  failed:u64 = call(ba_s,status) {"function":"terror"}
+  ret(failed)
+block zero()
+  z:u64 = const() {"value":0}
+  ret(z)
+end

@@ -1,0 +1,147 @@
+--- nll5433/heptatorch/_functional.py
++++ CrossEntropy674/heptatorch/_functional.py
+@@ -955,3 +955,144 @@
+         if result.requires_grad:
+             session._requires_partial_backward = True
+         return result
++
++
++import numbers as _ce_numbers
++
++
++def cross_entropy(input, target, weight=None, size_average=None, ignore_index=-100,
++                  reduce=None, reduction="mean", label_smoothing=0.0):
++    """Compute cross entropy with owned HIA normalization and loss operations."""
++    if size_average is not None or reduce is not None:
++        reduction = _mse_legacy_reduction(size_average, reduce)
++    reduction_code = _mse_reduction_enum(reduction)
++    reduction = ("none", "mean", "sum")[reduction_code]
++    for value, name, position in ((input, "input", 1), (target, "target", 2),
++                                  (weight, "weight", 3)):
++        if (value is not None or name != "weight") and not isinstance(value, Tensor):
++            raise TypeError(
++                f"cross_entropy_loss(): argument '{name}' (position {position}) "
++                f"must be Tensor, not {type(value).__name__}")
++    try:
++        ignored = _nll_operator.index(ignore_index)
++    except TypeError:
++        raise TypeError(
++            "cross_entropy_loss(): argument 'ignore_index' (position 5) must be int, "
++            f"not {type(ignore_index).__name__}") from None
++    if not -(1 << 63) <= ignored < (1 << 63):
++        raise OverflowError("int too big to convert")
++    if not isinstance(label_smoothing, _ce_numbers.Real):
++        raise TypeError(
++            "cross_entropy_loss(): argument 'label_smoothing' (position 6) "
++            f"must be float, not {type(label_smoothing).__name__}")
++    smoothing = float(label_smoothing)
++    session = input._session
++    temporary = []
++    result = None
++    def hold(tensor):
++        temporary.append(tensor)
++        return tensor
++    with session._gate:
++        session._handle(input)
++        session._handle(target)
++        if weight is not None:
++            session._handle(weight)
++        im, tm = input.metadata(), target.metadata()
++        shape, target_shape = tuple(im.shape), tuple(tm.shape)
++        rank = len(shape)
++        probability = shape == target_shape
++        if probability and tm.dtype is _nll_int64:
++            raise RuntimeError(
++                "Expected floating point type for target with class probabilities, got Long")
++        if probability and ignored >= 0:
++            raise RuntimeError("ignore_index is not supported for floating point target")
++        if rank == 0:
++            raise ValueError("Expected 1 or more dimensions (got 0)")
++        if rank > 4 or input._rankn or target._rankn:
++            raise NotImplementedError("native cross_entropy supports float32 input of rank 1..4")
++        if im.dtype is not _nll_float32:
++            raise NotImplementedError(
++                f'"log_softmax_lastdim_kernel_impl" not implemented for \'{_nll_dtype_name(im.dtype)}\'')
++        if smoothing > 1.0:
++            raise RuntimeError(
++                f"label_smoothing must be between 0.0 and 1.0. Got: {smoothing:g}")
++        axis = 0 if rank == 1 else 1
++        classes = shape[axis]
++        if weight is not None:
++            wm = weight.metadata()
++            if probability and tuple(wm.shape) != (classes,):
++                raise RuntimeError(
++                    f"cross_entropy: weight tensor should be defined either for all {classes} "
++                    f"classes or no classes but got weight tensor of shape: {list(wm.shape)}")
++            if not probability and wm.requires_grad:
++                kernel = "nll_loss_forward" if rank <= 2 else "nll_loss2d_forward"
++                raise RuntimeError(
++                    f"The function '{kernel}' is not differentiable with respect to argument "
++                    "'weight'. This input cannot have requires_grad True.")
++        try:
++            logp = hold(log_softmax(input, dim=axis))
++            if probability:
++                mixed = target
++                if smoothing > 0.0:
++                    scaled = hold(target * (1.0 - smoothing))
++                    mixed = hold(scaled + smoothing / classes)
++                product = hold(logp * mixed)
++                if weight is not None:
++                    w = weight
++                    if wm.dtype is _nll_int64:
++                        w = hold(session._wrap(session.native.command(
++                            108, session._handle(weight), 0, 0, 0, 0, 0, 0)))
++                    if rank != 1:
++                        w = hold(w.view((1, -1) + (1,) * (rank - 2)))
++                    product = hold(product * w)
++                if reduction == "none":
++                    total = hold(product.sum(axis))
++                    result = -total
++                elif reduction == "sum":
++                    total = hold(product.sum())
++                    result = -total
++                else:
++                    positions = 1
++                    for dimension, size in enumerate(shape):
++                        if dimension != axis:
++                            positions *= size
++                    if positions == 0:
++                        total = hold(product.mean())
++                        result = -total
++                    else:
++                        total = hold(product.sum())
++                        negative = hold(-total)
++                        result = session._wrap(session.native.command(
++                            63271, 3, session._handle(negative), positions, 0, 0, 0, 0))
++            else:
++                nll = hold(nll_loss(logp, target, weight=weight,
++                                    ignore_index=ignored, reduction=reduction))
++                if not smoothing > 0.0:
++                    result = nll
++                else:
++                    product = logp
++                    if weight is not None:
++                        w = weight
++                        if rank != 1:
++                            w = hold(w.view((1, -1) + (1,) * (rank - 2)))
++                        product = hold(logp * w)
++                    total = hold(product.sum(axis, keepdim=True))
++                    expanded = hold(total.expand(shape))
++                    smooth_reduction = "sum" if weight is not None and reduction == "mean" else reduction
++                    smooth = hold(nll_loss(expanded, target, ignore_index=ignored,
++                                           reduction=smooth_reduction))
++                    if weight is not None and reduction == "mean":
++                        negative_ones = hold(session.full(shape, -1.0, dtype=_nll_float32))
++                        denominator = hold(nll_loss(negative_ones, target, weight=weight,
++                                                    ignore_index=ignored, reduction="sum"))
++                        smooth = hold(smooth / denominator)
++                    hard_part = hold(nll * (1.0 - smoothing))
++                    smooth_part = hold(smooth * (smoothing / classes))
++                    result = hard_part + smooth_part
++            if result.requires_grad:
++                session._requires_partial_backward = True
++            return result
++        finally:
++            for tensor in reversed(temporary):
++                if tensor is not result and not tensor._released:
++                    tensor.release()
