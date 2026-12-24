@@ -58,8 +58,8 @@ def main():
     fixed = json.loads(raw)
     need(fixed["schema"] == "heptatorch.source13.original-artifact-recovery.v1"
          and fixed["repository"] == os.environ["GITHUB_REPOSITORY"]
-         and fixed["artifact"]["id"] == 17778733728
-         and fixed["artifact"]["workflow_run"]["id"] == 51614546130,
+         and fixed["artifact"]["id"] == 17781405574
+         and fixed["artifact"]["workflow_run"]["id"] == 51616675629,
          "one fixed original artifact")
     if args.mode == "metadata":
         token = os.environ["GH_TOKEN"]
@@ -86,7 +86,10 @@ def main():
     exec(compile(body, str(path), "exec", dont_inherit=True, optimize=0), E.__dict__)
     need(E.LIMIT == fixed["console_limit_bytes"] == 2 * 1024 * 1024, "original shared console limit")
     E.controls(scope)
-    received = scope / "received"
+    downloaded = scope / "received"
+    origin_metadata = (downloaded / "original-artifact-metadata.json").read_bytes()
+    metadata_matches(json.loads(origin_metadata), fixed["original_artifact"])
+    received = downloaded / "received"
     need(received.resolve(strict=True) == received and received.is_dir(), "original artifact directory")
     def inventory():
         rows = {}
@@ -94,7 +97,11 @@ def main():
             need(not item.is_symlink(), "no artifact symbolic links")
             if item.is_file():
                 complete, fact = E.read_complete(item)
-                rows[item.relative_to(received).as_posix()] = identity(complete)
+                if complete is not None:
+                    need(identity(complete) == fact["identity"], "captured complete bytes and full fact agree")
+                else:
+                    need(fact["identity"]["bytes"] > E.LIMIT, "whole oversized file intentionally not captured")
+                rows[item.relative_to(received).as_posix()] = fact["identity"]
             else:
                 need(item.is_dir(), "regular artifact file or directory")
         return rows
@@ -112,7 +119,8 @@ def main():
     save(scope / "complete-framed-console.txt", complete)
     report = dict(schema="heptatorch.source13.original-artifact-recovery.report.v1",
         status="RECOVERED_ORIGINAL_FILES_NO_EXECUTION_QUALIFICATION",
-        original_artifact=fixed["artifact"], complete_original_file_inventory=before,
+        download_artifact=fixed["artifact"], original_artifact=fixed["original_artifact"],
+        original_artifact_metadata=identity(origin_metadata), complete_original_file_inventory=before,
         complete_original_file_count=len(before), complete_original_bytes=sum(r["bytes"] for r in before.values()),
         complete_console=identity(complete), complete_emission_index=index,
         original_log_GET_repeated=False, source_controls_rerun=False,
