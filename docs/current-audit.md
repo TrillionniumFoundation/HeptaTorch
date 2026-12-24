@@ -61,6 +61,8 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 同一公开0a6a镜像又实际通过原**Saved204（168＋36）**及**messages42**。Saved204保留旧client57、168项完整lifetime／Owner／fresh replay和24项failed57 raw／base-pointer回滚；messages42使用当前client14，42次fresh replay、168次Owner、5,460字段差异为0。原CPU／worker／比较谓词保持；公开cold50经完整53产物复核后复用。[独立交付](qualification/r46_current_native_snapshot_v1/SOURCE6_SAVED_COMPATIBILITY_HANDOFF.json)、[Saved204实际报告](qualification/r46_current_native_snapshot_v1/SOURCE6_SAVED204_ACTUAL.json)和[messages42实际报告](qualification/r46_current_native_snapshot_v1/SOURCE6_MESSAGES42_ACTUAL.json)保留完整身份。Saved24的六项alias失败继续开放。
 
+[Saved204/messages42公开扩展](../tools/current_runtime/f64_saved_compatibility_r46_v1/README.md)已在[a08eb92](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a08eb92fb9915482c2d0900cdc2eb1ed18bcce34)完整发布：72文件／14,388,836字节。公开入口实际通过原204＋42，完整重建源码谱系，复用53个核验冷产物与既有包的227个历史输入；证据入口实际恢复11,371文件／316,666,725字节。未重复打包compiler、linker或native ELF。完整身份见[公开交付](qualification/r46_current_native_snapshot_v1/SOURCE6_SAVED_COMPATIBILITY_PUBLIC_HANDOFF.json)。
+
 ### 工厂普通接口功能边界
 
 [工厂功能交付](qualification/r46_current_native_snapshot_v1/FACTORY13_FUNCTIONAL_HANDOFF_V2.json)在18c和41d3各执行6个独立合法输入／7个原观察槽，共28个原生进程、28个完整回放、424帧和664次Owner读取。107个原控制文件保持字节一致；“factory13”表示13个源码roots。每个镜像的四个原源码门仍在旧3950函数身份处失败，功能输入通过与完整源码准入分别记录。[公开证据包](../tools/current_runtime/factory13_legal_inputs_r46_v1/README.md)已在[2577bc5](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2577bc54e7d4d7c12924280e0bc9d6763f702be5)发布：89文件／38,716,328字节，实际还原2,406文件／570,871,847字节及全部模式。八个原源码门失败、部分源码分析与停止边界完整保留；公开入口仅恢复证据字节，不执行原生／VM准入。
@@ -75,6 +77,16 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 公开入口实际通过原**80项赋值（64预期返回＋16预期错误）＋4项所有权**，以及另行冻结的**8项赋值后backward／已有梯度保留与隔离**。原84项不因追加8项而修改。两群分别保留528／56次完整Owner读和50,899／7,640帧fresh replay，原0/80失败完整归档。[资格](../tools/current_runtime/module_state_assign_r46_v1/QUALIFICATION.json)、[源证明](../tools/current_runtime/module_state_assign_r46_v1/SOURCE_PROOF.json)与[交付](qualification/r46_current_native_snapshot_v1/MODULE_STATE_ASSIGN_HANDOFF.json)记录精确范围。
 
 该范围为现有显式Tensor.release／TensorSession.close生命周期内的普通CPU F32/F64场景；lazy／meta、设备转换、Tensor子类、swap模式和完整模块合同继续开放。
+
+## Tensor归一化方法已发布
+
+[ff8bb470](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ff8bb470989adec69941aa3baa9f95782f5fda9d)发布33文件／2,448,583字节，补上 `Tensor.softmax` 与 `Tensor.log_softmax` 两个完整方法，调用已有HIA归一化入口；source6镜像不变，其他客户端AST及13个文件完整保持。
+
+私有和公开入口均实际通过同一固定**200/200**：1,536数值字段最大差为0，200项Owner清理与新进程完整帧重放全部通过。范围为连续CPU F32/F64、rank0..4、正负显式轴、同dtype或省略dtype、求导／no_grad／空维度及越界轴错误。原200项缺失方法基线和首次公开入口缺少Owner辅助模块的启动失败完整保留，启动失败未运行原生案例。公开证据实际还原13,948文件／52,677,191字节及原模式；见[源证明](../tools/current_runtime/tensor_normalization_methods_r46_v1/SOURCE_PROOF.json)、[实际资格](../tools/current_runtime/tensor_normalization_methods_r46_v1/QUALIFICATION.json)与[交付](qualification/r46_current_native_snapshot_v1/TENSOR_NORMALIZATION_METHODS_HANDOFF.json)。跨dtype、其他布局／设备／dtype、完整重载错误与高阶微分继续开放。
+
+## Hardsigmoid原地运算候选正在回归
+
+独立原生镜像 `4f35983dd2950ea45eb3306043797018ad8e3d88cbe8e0092545560129668747` 已通过原**208/208**逐字比较，包含IEEE字、元数据、对象身份、错误与警告。根端读回[完整执行](qualification/r46_current_native_snapshot_v1/HARDSIGMOID208_EXECUTION.json)、[原208比较](qualification/r46_current_native_snapshot_v1/HARDSIGMOID208_COMPARISON.json)及真实完成进程。原有数值、训练与结构集合正在该同一镜像执行，随后接入公开交付及累计整合。当前执行记录的 `runtime_qualified` 仍为false，208通过不代替全运行时准入。
 
 ## 正在闭合的阻塞项
 
