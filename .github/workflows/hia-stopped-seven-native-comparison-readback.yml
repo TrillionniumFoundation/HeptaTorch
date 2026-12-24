@@ -1,0 +1,67 @@
+name: HIA stopped seven native comparison readback
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-stopped-seven-native-comparison-readback.yml
+      - "continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py"
+      - "continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hia-stopped-seven-comparison-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out the complete fixed readback program and input
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py
+            /continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json
+      - name: Download the exact immutable complete failed native artifact
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: "17732128707"
+          merge-multiple: true
+          run-id: "51486147435"
+          repository: TrillionniumFoundation/HeptaTorch
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/seven-stopped-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the complete PAX archive and return six complete original comparisons
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check <<'PINS'
+          c84335f1c217ee2ca65876314edbdb9aaae155edb1e0621f6a5a7216e43576e8  continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py
+          6857cd6f32afa2415985c3f3bcba10c3b6eee49d48a89d08abf31be8c41d43e2  continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json
+          PINS
+          timeout --signal=TERM --kill-after=30s 600s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py" \
+            --input "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json" --input-sha256 "6857cd6f32afa2415985c3f3bcba10c3b6eee49d48a89d08abf31be8c41d43e2" \
+            --artifact-root "$RUNNER_TEMP/seven-stopped-artifact-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/seven-stopped-comparison-readback-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve all six complete comparisons and original archive receipts
+        timeout-minutes: 5
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-stopped-seven-comparison-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/seven-stopped-comparison-readback-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          compression-level: 6
+          include-hidden-files: true

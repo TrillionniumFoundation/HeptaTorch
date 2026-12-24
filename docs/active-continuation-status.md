@@ -1,5 +1,25 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
+当前工作分支为 `hia/continuation-20261215`。本次保存七组 native 的完整失败证据，并发布固定六份均值比较文件的恢复工作流；完整入口为 [v51 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v51/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v51/recovery-delta.json)。
+
+## 当前实际结果与修复
+
+上一笔实现提交 [d8e6f4a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d8e6f4ae0ac8761241f966db4d90813e357bc6cf) 已发布严格六项程序表和返回边界修复，新 SOURCE run [51501925290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51501925290) / job 159162335017 当前排队，将执行全部 1025 输入／371 Python／91 控制及原 8 项停止后拒绝检查。
+
+独立上下文 SOURCE run [51496716982](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51496716982) / job 159145265010 已 completed/success，下一步读取完整 31 项原始报告；当前只记录作业成功观察。typed common run [51491155909](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51491155909) / job 159127067216 已 completed/failure，第 20 步“两次原完整 64-unit cold build 与 Owner 准备”失败，其实际首错待唯一一次完整日志读取。
+
+七组 native 原 run [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 的 5,988,552 B 完整 terminal、110 个完整原始 role／2,648,765 B 已保存。6 个 INDEX 与 5 个 MISSING 的原始行也完整保留，未以它们代替缺失的整份数值报告。根完整复放独立因果复核 **1,462 项**（512 语义、950 完整解帧），28 份文件／6,613,946 B，198,004 B finding 逐字一致。
+
+scalar index 两侧实际失败均在 `index/refusal-float32`：Owner 指针改变，但长度 699024、live=1、全部内容字节及 SHA-256 相同。原严格 pointer/length/live/bytes 检查保留。完整运行时源码表明拒绝前发送 metadata 13/96；完整 HIA 源码的只读选择域排除了 float32，因此转入提交新 Owner 的路径。该请求的原始 journal 片段尚未独立读回，源码推导与实际 checkpoint 观察分别记录。最小 HIA 修复及真实回归正在准备。
+
+三个 mean 系列均在原严格 F64 比较处失败，所有九个子进程成功结束；具体差异值尚未读取。本次新增只读工作流固定原 artifact 17732128707（ZIP 1,888,930,163 B）、run/job/head，校验完整 PAX 哈希与全部有序成员元数据，独立读取三组各两份 comparison JSON，保存六份原始文件。对逐字相同内容仅合并控制台传输，六个原始路径都单独验证和保留。原运行的数值检查与预算不改。
+
+生产总装另在推进独立私有解释器的历史 producer 绑定，以及外层实际进程树／双流 EOF／停止后的完整读回。原内层 BASE3 和 600 秒预算保留。正式验收仍为 **HOLD：native 0/2590、derivatives 0/688、subsystems 0/17**。
+
+---
+
+## 历史实现与运行观察（截至 v50，保留当时记录）
+
 本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业结果。本次基于 `78e0f89914a0bab916ce84b440ec6b68225ad452` 发布严格六项程序表和 finite 返回边界修复；完整入口为 [v50 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v50/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v50/recovery-delta.json)。下方历史记录保留各次当时观察，当前状态以本节及 v50 为准。
 
 ## 严格六项程序表与 finite 返回边界修复已发布
