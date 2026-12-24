@@ -1,0 +1,81 @@
+{
+  "schema": "heptatorch.mean-reader.diagnostic-only.complete-reversible-patch.v1",
+  "before": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/read_complete_parts.py",
+    "blob_sha": "246f063b110fb0f57b36bd426fcd4990235dd585",
+    "bytes": 51881,
+    "sha256": "c1a8beb97dbc99daa83669dcb41bb7bffdd0d09434bd434e516e4959a7715a5c"
+  },
+  "after": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/mean-immutable-failure-headers-v1/read_complete_parts_diagnostic.py",
+    "blob_sha": "433c2143caef77a4311b8f54ba61ef86bcf8490a",
+    "bytes": 56543,
+    "sha256": "45de8d865af3859918923b7d47e647c21f8285eedb8fe4230edd4747d5a63dca"
+  },
+  "replacements": [
+    {
+      "before": "def unpack_bundle(raw, expected, targets):\n",
+      "after": "def zip_target_diagnostic(item, limit, target, ordinal, accumulated):\n    \"\"\"Record the original guard's short-circuit facts; never change its verdict.\"\"\"\n    expressions = (\n        (\"type(limit) is int\", lambda: type(limit) is int),\n        (\"limit >= 0\", lambda: limit >= 0),\n        (\"type(item.file_size) is int\", lambda: type(item.file_size) is int),\n        (\"0 <= item.file_size <= limit\", lambda: 0 <= item.file_size <= limit),\n        (\"0 <= item.compress_size <= archive_bytes\",\n         lambda: 0 <= item.compress_size <= target[\"_diagnostic_archive_bytes\"]),\n        (\"item.compress_type in (ZIP_STORED, ZIP_DEFLATED)\",\n         lambda: item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)),\n    )\n    predicates, active, first_failed, evaluation_exception = [], True, None, None\n    for expression, evaluate in expressions:\n        passed, evaluated = None, active\n        if active:\n            try:\n                passed = bool(evaluate())\n            except Exception as error:\n                evaluation_exception = type(error).__name__\n                active = False\n            else:\n                if not passed:\n                    first_failed, active = expression, False\n        predicates.append(dict(expression=expression, evaluated=evaluated, passed=passed))\n    return dict(\n        ordinal=ordinal, role=target[\"role\"], member=target[\"member\"], limit=limit,\n        header=dict(name=item.orig_filename, bytes=item.file_size,\n            compressed_bytes=item.compress_size, compression=item.compress_type,\n            CRC32=item.CRC, flags=item.flag_bits, header_offset=item.header_offset),\n        size_or_compression_guard=dict(code=\"ZIP_EXACT_TARGET_SIZE_OR_COMPRESSION\",\n            state=\"about-to-execute-original-unchanged-expression\",\n            predicates=predicates, first_failed_predicate=first_failed,\n            predicate_evaluation_exception=evaluation_exception),\n        total_guard=dict(code=\"TEN_TARGET_TOTAL_BYTE_BOUND\",\n            state=\"not-reached-for-current-target\", accumulated_before=accumulated,\n            candidate_total_bytes=None, limit=MAX_TARGET_TOTAL))\n\n\ndef unpack_bundle(raw, expected, targets, diagnostics=None):\n    if diagnostics is not None:\n        diagnostics.clear()\n        diagnostics.update(schema=\"heptatorch.mean-parts.zip-diagnostics.v1\",\n            stage=\"whole-archive-and-target-order\", complete_central_directory_headers=None,\n            completed_targets=0, current_target=None, failure=None)\n"
+    },
+    {
+      "before": "            selected, members = checked_exact_members(archive, targets)\n            for target in targets:\n                item, limit = selected[target[\"member\"]], target[\"limit\"]\n",
+      "after": "            selected, members = checked_exact_members(archive, targets)\n            if diagnostics is not None:\n                diagnostics[\"complete_central_directory_headers\"] = members\n                diagnostics[\"stage\"] = \"checked-exact-ten-central-directory-headers\"\n            for target in targets:\n                item, limit = selected[target[\"member\"]], target[\"limit\"]\n                if diagnostics is not None:\n                    diagnostics[\"stage\"] = \"target-size-or-compression-guard\"\n                    diagnostics[\"current_target\"] = zip_target_diagnostic(\n                        item, limit, dict(target, _diagnostic_archive_bytes=len(raw)),\n                        len(selected_rows), total)\n"
+    },
+    {
+      "before": "                     \"ZIP_EXACT_TARGET_SIZE_OR_COMPRESSION\")\n                with archive.open(item, \"r\") as stream:\n",
+      "after": "                     \"ZIP_EXACT_TARGET_SIZE_OR_COMPRESSION\")\n                if diagnostics is not None:\n                    diagnostics[\"current_target\"][\"size_or_compression_guard\"][\"state\"] = \"passed\"\n                    diagnostics[\"stage\"] = \"complete-member-read-CRC-identity-UTF8-before-total\"\n                with archive.open(item, \"r\") as stream:\n"
+    },
+    {
+      "before": "                total += len(body)\n                need(total <= MAX_TARGET_TOTAL, \"TEN_TARGET_TOTAL_BYTE_BOUND\")\n                bodies[target[\"role\"]] = body\n",
+      "after": "                total += len(body)\n                if diagnostics is not None:\n                    diagnostics[\"stage\"] = \"current-target-total-byte-guard\"\n                    diagnostics[\"current_target\"][\"total_guard\"].update(\n                        state=\"about-to-execute-original-unchanged-expression\",\n                        candidate_total_bytes=total, predicate_passed=total <= MAX_TARGET_TOTAL)\n                need(total <= MAX_TARGET_TOTAL, \"TEN_TARGET_TOTAL_BYTE_BOUND\")\n                if diagnostics is not None:\n                    diagnostics[\"current_target\"][\"total_guard\"][\"state\"] = \"passed\"\n                bodies[target[\"role\"]] = body\n"
+    },
+    {
+      "before": "                selected_rows.append(dict(role=target[\"role\"], member=item.filename,\n                    identity=fact, CRC32=item.CRC, complete_EOF=True))\n    except ReaderError:\n        raise\n",
+      "after": "                selected_rows.append(dict(role=target[\"role\"], member=item.filename,\n                    identity=fact, CRC32=item.CRC, complete_EOF=True))\n                if diagnostics is not None:\n                    diagnostics[\"completed_targets\"] = len(selected_rows)\n    except ReaderError as error:\n        if diagnostics is not None:\n            diagnostics[\"failure\"] = dict(type=\"ReaderError\", code=str(error),\n                stage=diagnostics[\"stage\"])\n            current = diagnostics[\"current_target\"]\n            if current is not None and str(error) == \"ZIP_EXACT_TARGET_SIZE_OR_COMPRESSION\":\n                current[\"size_or_compression_guard\"][\"state\"] = \"failed-original-guard\"\n            if current is not None and str(error) == \"TEN_TARGET_TOTAL_BYTE_BOUND\":\n                current[\"total_guard\"][\"state\"] = \"failed-original-guard\"\n        raise\n"
+    },
+    {
+      "before": "    need(len(bodies) == len(selected_rows) == len(members) == 10, \"ALL_TEN_COMPLETE_BODIES\")\n    return bodies, selected_rows, members\n",
+      "after": "    need(len(bodies) == len(selected_rows) == len(members) == 10, \"ALL_TEN_COMPLETE_BODIES\")\n    if diagnostics is not None:\n        diagnostics[\"stage\"] = \"all-ten-original-bodies-complete\"\n    return bodies, selected_rows, members\n"
+    },
+    {
+      "before": "    plan, verified, failure = None, [], None\n    command_token = secrets.token_hex(24)\n",
+      "after": "    plan, verified, failure = None, [], None\n    zip_diagnostics = {}\n    command_token = secrets.token_hex(24)\n"
+    },
+    {
+      "before": "        bodies, selected, headers = unpack_bundle(raw, expected_zip, FIXED_CONTRACT[\"targets\"])\n",
+      "after": "        bodies, selected, headers = unpack_bundle(raw, expected_zip, FIXED_CONTRACT[\"targets\"],\n                                                  diagnostics=zip_diagnostics)\n"
+    },
+    {
+      "before": "            failure=failure, complete_plan=plan, complete_verified_part_receipts=verified,\n",
+      "after": "            failure=failure, complete_plan=plan, complete_verified_part_receipts=verified,\n            complete_ZIP_diagnostics=zip_diagnostics,\n"
+    }
+  ],
+  "unchanged_exact_expressions": [
+    "    need(type(raw) is bytes and len(raw) <= MAX_ARCHIVE\n         and identity(raw)[\"bytes\"] == expected[\"bytes\"]\n         and identity(raw)[\"sha256\"] == expected[\"sha256\"], \"WHOLE_ARCHIVE_IDENTITY_MISMATCH\")",
+    "    need([row[\"role\"] for row in targets] == [row[\"role\"] for row in FIXED_CONTRACT[\"targets\"]]\n         and [row[\"member\"] for row in targets] == [row[\"member\"] for row in FIXED_CONTRACT[\"targets\"]],\n         \"EXACT_TEN_TARGET_ORDER\")",
+    "    need(set(selected) == set(names) and len(infos) == 10\n         and set(seen) == set(names), \"ZIP_CLOSED_EXACT_TEN_MEMBERS_REQUIRED\")",
+    "                need(type(limit) is int and limit >= 0 and type(item.file_size) is int\n                     and 0 <= item.file_size <= limit and 0 <= item.compress_size <= len(raw)\n                     and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                     \"ZIP_EXACT_TARGET_SIZE_OR_COMPRESSION\")",
+    "                need(eof == b\"\" and len(body) == item.file_size <= limit, \"ZIP_TARGET_COMPLETE_EOF\")",
+    "                need((binascii.crc32(body) & 0xffffffff) == item.CRC, \"ZIP_TARGET_CRC_MISMATCH\")",
+    "                    need(same_value(fact, target[\"identity\"]), \"WHOLE_TARGET_IDENTITY_MISMATCH\")",
+    "                need(total <= MAX_TARGET_TOTAL, \"TEN_TARGET_TOTAL_BYTE_BOUND\")",
+    "    need(len(bodies) == len(selected_rows) == len(members) == 10, \"ALL_TEN_COMPLETE_BODIES\")"
+  ],
+  "hosted_validation": {
+    "complete_forward_equals_published_after": true,
+    "complete_reverse_equals_pinned_before": true,
+    "unchanged_need_token_count_including_definition": 114,
+    "unchanged_complete_contract_line": true,
+    "original_controls_identity": {
+      "blob_sha": "d9d11d742370f9b17f38cebab0c7c9aad3c93b2c",
+      "bytes": 30533,
+      "sha256": "0a6a393994c1bd1fa46e919f55aa135cb1c63e7d33b260faa44bba1f4091f4e6"
+    }
+  },
+  "actual_CPython_controls_executed": false,
+  "required_runtime_validation": "unchanged32 original controls plus19 focused controls; all113 need-call ASTs in original lexical order identical",
+  "acceptance_limits_changed": false,
+  "original_error_codes_changed": false,
+  "automatic_retry_added": false,
+  "qualification": false
+}
