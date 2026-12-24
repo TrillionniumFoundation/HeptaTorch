@@ -1,6 +1,6 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。本次七组归约原生继任按 `5975148542fccd93741afceaaebda170d461bed3` 的完整 Git 树重新核验后发布；可复放证据入口为 [v41 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v41/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v41/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。本次七组归约原生继任按 `5975148542fccd93741afceaaebda170d461bed3` 的完整 Git 树重新核验后发布；可复放证据入口为 [v42 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v42/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v42/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
 
 ## 当前执行
 
@@ -22,6 +22,8 @@
 | 七组归约精确契约与 bounded2 原生继任 | 本次发布 59 份完整实现、READY 与独立 peer 文件。根实际重跑全部 5,754 项、45 条完整正逆路线／525 literal，整读 137 份／20,363,767 B；另重跑 1,103 项接口检查，两份完整结果均逐字一致。718 SOURCE 输入／289 Python；checkout 保留原 1,047 有序前缀，总计 1,115 文件／392 Python／6 shell，当前 1,117 路径全核对。 | 原 72 步顺序保持，新增 3 个强制 SOURCE 门，总计 75 步；七个原收集函数仅替换固定依赖，原 3,254 B bounded2 tail 保持。新工作流必须实际执行 public 精确 31,896 probe 修复、9 个调度 SOURCE 场景、完整当前绑定，以及全部原七组数值比较。待实际运行，旧 native130 失败保持。 |
 
 七组原生目标仍为 **1,320 比较、180 控制、74 空 Owner、14 native children、7 reference children、2 次 cold build**，保持原 600 秒 child、3,600 秒外层、30 秒清理及 60 秒封存。完整 Owner/CAS/journal/EOF、异常与数值谓词保持；成功 SOURCE 或已收取字节不构成原生数值通过。新工作流保留完整 PAX 和两条 fallback 的原始输出，完整 archive 请求集合包含所有旧路径与新输入。
+
+最新失败证据已完整闭合：common 作业的 26 份可见原始记录均按原字节单独保存，4 份主报告继续明确为 INDEX。子进程环境问题另由根重放 46 项因果检查，完整读取 16 个程序／835,590 B，核对 25 段完整函数，确认 14 个当前作业字段在原三键环境中缺失；这项具体发现替代早先 peer 的“未观察到接口 blocker”手工判断，原 1,472 项声明检查结果保留。SOURCE 工作流 [51485350830](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51485350830) 与七组 native 继任 [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 已创建，最后读取均为 queued。
 
 ## 正在闭合的执行链
 
