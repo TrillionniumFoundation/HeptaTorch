@@ -1,0 +1,372 @@
+--- base/heptatorch/optim.py
++++ combined/heptatorch/optim.py
+@@ -400,3 +400,369 @@
+             self._validate_state(restored, restored_state)
+             self.param_groups = restored
+             self.state = restored_state
++
++from collections import defaultdict
++from collections.abc import Iterable
++import copy
++import warnings
++
++from ._grad_mode import enable_grad, is_grad_enabled, no_grad
++from ._native import encode_packet
++
++
++class Adam:
++    """Adam with native F32 state, group updates and explicit session ownership.
++
++    Parameter groups, lazy state and checkpoints follow the public optimizer
++    lifecycle. State tensors stay in their TensorSession; updates, moment
++    initialization and all tensor arithmetic execute in the HIA process.
++    This interface exposes CPU F32 rank-0..4 parameters with scalar
++    hyperparameters and the ordinary, nondifferentiable execution path.
++    """
++
++    def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8,
++                 weight_decay=0, amsgrad=False, *, foreach=None,
++                 maximize=False, capturable=False, differentiable=False,
++                 fused=None, decoupled_weight_decay=False):
++        if not 0.0 <= lr:
++            raise ValueError(f"Invalid learning rate: {lr}")
++        if not 0.0 <= eps:
++            raise ValueError(f"Invalid epsilon value: {eps}")
++        if not 0.0 <= betas[0] < 1.0:
++            raise ValueError(f"Invalid beta parameter at index 0: {betas[0]}")
++        if not 0.0 <= betas[1] < 1.0:
++            raise ValueError(f"Invalid beta parameter at index 1: {betas[1]}")
++        if not 0.0 <= weight_decay:
++            raise ValueError(f"Invalid weight_decay value: {weight_decay}")
++        if not (isinstance(betas[0], float) and isinstance(betas[1], float)):
++            raise ValueError("betas must be either both floats or both Tensors")
++        if any(isinstance(x, Tensor) for x in (lr, eps, weight_decay, *betas)):
++            raise NotImplementedError("native Adam exposes scalar hyperparameters")
++        self.defaults = dict(lr=lr, betas=betas, eps=eps,
++                            weight_decay=weight_decay, amsgrad=amsgrad,
++                            maximize=maximize, foreach=foreach,
++                            capturable=capturable, differentiable=differentiable,
++                            fused=fused,
++                            decoupled_weight_decay=decoupled_weight_decay)
++        self.state = defaultdict(dict)
++        self.param_groups = []
++        self._session = None
++        self._live_handles = set()
++        self._closed = False
++        if isinstance(params, Tensor):
++            raise TypeError("params argument given to the optimizer should be "
++                            "an iterable of Tensors or dicts, but got torch.FloatTensor")
++        if isinstance(params, set):
++            warnings.warn("optimizer parameters need to be organized in ordered collections, but "
++                          "the ordering of tensors in sets will change between runs. Please use a "
++                          "list instead. This will be an error in a future release.",
++                          FutureWarning, stacklevel=2)
++        groups = list(params)
++        if not groups:
++            raise ValueError("optimizer got an empty parameter list")
++        if not isinstance(groups[0], dict):
++            groups = [{"params": groups}]
++        for group in groups:
++            self.add_param_group(group)
++
++    def __repr__(self):
++        result = self.__class__.__name__ + " ("
++        for index, group in enumerate(self.param_groups):
++            result += f"\nParameter Group {index}\n"
++            for key in sorted(group):
++                if key != "params":
++                    result += f"    {key}: {group[key]}\n"
++        return result + ")"
++
++    def _live(self):
++        if self._closed:
++            raise RuntimeError("native Adam optimizer is closed")
++
++    def _parameter(self, parameter):
++        if not isinstance(parameter, Tensor):
++            raise TypeError("optimizer can only optimize Tensors, "
++                            "but one of the params is " + type(parameter).__name__)
++        if not self.defaults["differentiable"] and not (
++                parameter.is_leaf or getattr(parameter, "retains_grad", False)):
++            raise ValueError("can't optimize a non-leaf Tensor")
++        session = parameter._session
++        if self._session is not None and session is not self._session:
++            raise ValueError("all Adam parameters must belong to one TensorSession")
++        session._handle(parameter)
++        metadata = parameter.metadata()
++        if metadata.dtype is not float32:
++            raise NotImplementedError("native Adam currently exposes F32 parameters")
++        if len(metadata.shape) > 4:
++            raise NotImplementedError("native Adam currently exposes rank-0..4 parameters")
++        self._session = session
++
++    def add_param_group(self, param_group):
++        self._live()
++        if not isinstance(param_group, dict):
++            raise TypeError(f"param_group must be a dict, but got {type(param_group)}")
++        values = param_group["params"]
++        if isinstance(values, Tensor):
++            values = [values]
++        elif isinstance(values, set):
++            raise TypeError("optimizer parameters need to be organized in ordered "
++                            "collections, but the ordering of tensors in sets will "
++                            "change between runs. Please use a list instead.")
++        else:
++            values = list(values)
++        names = []
++        parameters = []
++        for parameter in values:
++            if isinstance(parameter, tuple):
++                name, parameter = parameter
++                names.append(name)
++            parameters.append(parameter)
++        param_group["params"] = parameters
++        if names:
++            if len(names) != len(parameters):
++                raise ValueError("all optimizer params should be with/without names. "
++                                 "Some param names are missing")
++            param_group["param_names"] = names
++        for parameter in parameters:
++            self._parameter(parameter)
++        for name, value in self.defaults.items():
++            param_group.setdefault(name, value)
++        if len(parameters) != len(set(parameters)):
++            warnings.warn("optimizer contains a parameter group with duplicate parameters; "
++                          "in future, this will cause an error; see "
++                          "github.com/pytorch/pytorch/issues/40967 for more information",
++                          UserWarning, stacklevel=2)
++        previous = set()
++        for group in self.param_groups:
++            previous.update(group["params"])
++            if ("param_names" in param_group) != ("param_names" in group):
++                raise ValueError("all optimizer param groups should be with/without names. "
++                                 f"cannot add param group "
++                                 f"{'with' if 'param_names' in param_group else 'without'} names "
++                                 f"to the optimizer")
++        if not previous.isdisjoint(set(parameters)):
++            raise ValueError("some parameters appear in more than one parameter group")
++        self.param_groups.append(param_group)
++
++
++    def _command(self, opcode, *fields):
++        """Use the existing version-67 optimizer entry for this Adam object."""
++        if not 71 <= opcode <= 79:
++            raise ProtocolError("Adam requested a command outside its optimizer profile")
++        native = self._session.native
++        body = encode_packet([(opcode, *fields)])
++        # The original encoder admits and places every field and Payload.
++        # A single versioned frame keeps those literal offsets unchanged.
++        body = b"HTOPT067" + body[8:24] + struct.pack("<Q", 1) + body[32:]
++        expected = (opcode,)
++        if is_grad_enabled():
++            return native.exchange(body, expected_opcodes=expected)[0]
++
++        def set_native_mode(enabled):
++            rows = native.exchange(encode_packet([(60130, int(enabled))]),
++                                   expected_opcodes=(60130,))
++            if len(rows) != 1 or rows[0].payload or rows[0].value != int(enabled):
++                native._abort()
++                raise ProtocolError("invalid native gradient-mode response")
++
++        with native._lock:
++            try:
++                set_native_mode(False)
++                return native.exchange(body, expected_opcodes=expected)[0]
++            finally:
++                if not native._closed:
++                    set_native_mode(True)
++
++    def _new_handle(self, parameters, group):
++        beta1, beta2 = group["betas"]
++        if any(group[name] for name in ("capturable", "differentiable", "foreach", "fused")):
++            raise NotImplementedError("the requested Adam execution option is not exposed "
++                                      "by this native optimizer object")
++        defaults = Payload(struct.pack("<5d3Q", group["lr"], beta1, beta2,
++                                       group["eps"], group["weight_decay"],
++                                       int(group["amsgrad"]), int(group["maximize"]), 0), 8)
++        handles = [self._session._handle(p) for p in parameters]
++        group_data = struct.pack("<11Q", 1, len(handles), 0, *([0] * 8))
++        group_data += struct.pack("<" + "Q" * len(handles), *handles)
++        row = self._command(
++            71, 2 if group["decoupled_weight_decay"] else 1,
++            defaults, Payload(group_data, 8))
++        if not 0 < row.value < 1 << 64 or not row.value >> 32 or (row.value >> 24) & 255 != 8:
++            raise ProtocolError("native Adam returned an invalid optimizer handle")
++        self._live_handles.add(row.value)
++        if len(row.payload) != 32:
++            self._drop_handle(row.value)
++            raise ProtocolError("native Adam creation returned an invalid inventory")
++        return row.value
++
++    def _drop_handle(self, handle):
++        row = self._command(78, handle)
++        if row.value != 1 or row.payload:
++            raise ProtocolError("native Adam drop returned an invalid acknowledgement")
++        self._live_handles.remove(handle)
++
++    def _initialize(self, parameter, group, values):
++        handle = self._new_handle([parameter], group)
++        created = []
++        try:
++            row = self._command(77, handle, 0, 0, 6)
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native Adam initialization returned an invalid acknowledgement")
++            names = ["step", "exp_avg", "exp_avg_sq"]
++            if group["amsgrad"]:
++                names.append("max_exp_avg_sq")
++            for index, name in enumerate(names, 1):
++                row = self._command(77, handle, 0, 0, index)
++                if row.payload or not row.value:
++                    raise ProtocolError("native Adam state publication returned an invalid reply")
++                value = self._session._wrap(Response(row.opcode, row.value, b""))
++                created.append(value)
++                values[name] = value
++        except BaseException:
++            for name, value in list(values.items()):
++                if any(value is item for item in created):
++                    del values[name]
++            for value in reversed(created):
++                if not value._released:
++                    value.release()
++            raise
++        finally:
++            self._drop_handle(handle)
++
++    def step(self, closure=None):
++        self._live()
++        loss = None
++        if closure is not None:
++            with enable_grad():
++                loss = closure()
++        with no_grad():
++            for group in self.param_groups:
++                beta1, beta2 = group["betas"]
++                active = []
++                for parameter in group["params"]:
++                    gradient = parameter.grad
++                    if gradient is None:
++                        continue
++                    try:
++                        self._parameter(parameter)
++                        values = self.state[parameter]
++                        if not values:
++                            self._initialize(parameter, group, values)
++                        entry = [values["step"], values["exp_avg"], values["exp_avg_sq"]]
++                        if group["amsgrad"]:
++                            entry.append(values["max_exp_avg_sq"])
++                        active.append((parameter, entry))
++                    finally:
++                        gradient.release()
++                if not active:
++                    continue
++                with self._session._gate:
++                    handle = self._new_handle([p for p, _ in active], group)
++                    try:
++                        for index, (_, values) in enumerate(active):
++                            slots = [self._session._handle(value) for value in values]
++                            slots += [0] * (4 - len(slots))
++                            row = self._command(
++                                77, handle, 0, index, 5, Payload(struct.pack("<4Q", *slots), 8))
++                            if row.value != 1 or row.payload:
++                                raise ProtocolError("native Adam state binding returned an invalid acknowledgement")
++                        row = self._command(72, handle)
++                        if row.value != 1 or row.payload:
++                            raise ProtocolError("native Adam step returned an invalid acknowledgement")
++                    finally:
++                        self._drop_handle(handle)
++        return loss
++
++    def zero_grad(self, set_to_none=True):
++        self._live()
++        for group in self.param_groups:
++            for parameter in group["params"]:
++                gradient = parameter.grad
++                if gradient is None:
++                    continue
++                try:
++                    if set_to_none:
++                        parameter.grad = None
++                    else:
++                        gradient.requires_grad_(False)
++                        with no_grad():
++                            gradient.fill_(0)
++                finally:
++                    gradient.release()
++
++    def state_dict(self):
++        mappings = {}
++        start = 0
++        groups = []
++        for group in self.param_groups:
++            packed = {key: value for key, value in group.items() if key != "params"}
++            mappings.update({id(p): index for index, p in enumerate(group["params"], start)
++                             if id(p) not in mappings})
++            packed["params"] = [mappings[id(p)] for p in group["params"]]
++            start += len(group["params"])
++            groups.append(packed)
++        state = {(mappings[id(key)] if isinstance(key, Tensor) else key): value
++                 for key, value in self.state.items()}
++        return {"state": state, "param_groups": groups}
++
++    def load_state_dict(self, state_dict):
++        self._live()
++        state_dict = state_dict.copy()
++        saved_groups = copy.deepcopy(state_dict["param_groups"])
++        if len(self.param_groups) != len(saved_groups):
++            raise ValueError("loaded state dict has a different number of parameter groups")
++        if any(len(a["params"]) != len(b["params"])
++               for a, b in zip(self.param_groups, saved_groups)):
++            raise ValueError("loaded state dict contains a parameter group "
++                             "that doesn't match the size of optimizer's group")
++        mapping = dict(zip((p for g in saved_groups for p in g["params"]),
++                           (p for g in self.param_groups for p in g["params"])))
++
++        def cast(parameter, value, key=None):
++            if isinstance(value, Tensor):
++                self._session._handle(value)
++                if key == "step":
++                    return value
++                if value.dtype is not parameter.dtype:
++                    raise NotImplementedError("native Adam checkpoints require F32 moment tensors")
++                return value
++            if isinstance(value, dict):
++                return {name: cast(parameter, item, name) for name, item in value.items()}
++            if isinstance(value, Iterable):
++                return type(value)(cast(parameter, item) for item in value)
++            return value
++
++        restored = defaultdict(dict)
++        for key, value in state_dict["state"].items():
++            if key in mapping:
++                parameter = mapping[key]
++                restored[parameter] = cast(parameter, value)
++            else:
++                restored[key] = value
++        groups = []
++        for current, saved in zip(self.param_groups, saved_groups):
++            saved["params"] = current["params"]
++            if "param_names" in current and "param_names" not in saved:
++                saved["param_names"] = current["param_names"]
++            groups.append(saved)
++        self.state = restored
++        self.param_groups = groups
++        for group in self.param_groups:
++            for key, value in (("amsgrad", False), ("maximize", False), ("foreach", None),
++                               ("capturable", False), ("differentiable", False),
++                               ("decoupled_weight_decay", False), ("fused", None)):
++                group.setdefault(key, value)
++            for parameter in group["params"]:
++                values = self.state.get(parameter, [])
++                if values and not isinstance(values["step"], Tensor):
++                    values["step"] = self._session.from_bytes(
++                        struct.pack("<f", float(values["step"])), (), dtype=float32)
++
++    def close(self):
++        if getattr(self, "_closed", True):
++            return
++        for handle in list(self._live_handles):
++            self._drop_handle(handle)
++        self._closed = True
++
++
++__all__ += ["Adam"]
