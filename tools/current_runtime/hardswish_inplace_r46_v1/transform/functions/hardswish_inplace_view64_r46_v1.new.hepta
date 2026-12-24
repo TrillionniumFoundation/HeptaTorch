@@ -1,0 +1,63 @@
+fn hardswish_inplace_view64_r46_v1(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  base:u64 = call(s,x) {"function":"to_view_base_node"}
+  zero:u64 = const() {"value":0}
+  base_valid:bool = compare.ne(base,zero)
+  branch base_valid admit(s,x,base) failure()
+block failure()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block admit(as:mutbuf,ax:u64,ab:u64)
+  base_pointer:u64 = call(as,ab) {"function":"dptr"}
+  base_operation_offset:u64 = const() {"value":40}
+  base_operation_at:u64 = int.add.wrap(base_pointer,base_operation_offset)
+  base_operation:u64 = call(as,base_operation_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  base_leaf_value:u64 = const() {"value":0}
+  base_leaf:bool = compare.eq(base_operation,base_leaf_value)
+  branch base_leaf unsupported(as) save_values(as,ax,ab)
+block unsupported(us:mutbuf)
+  unsupported_code:u64 = const() {"value":7}
+  unsupported_value:u64 = call(us,unsupported_code) {"function":"terror"}
+  ret(unsupported_value)
+block save_values(ss:mutbuf,sx:u64,sb:u64)
+  saved:u64 = call(ss,sb) {"function":"hardsigmoid_inplace_save64_r46_v1"}
+  save_zero:u64 = const() {"value":0}
+  saved_valid:bool = compare.ne(saved,save_zero)
+  branch saved_valid mask_values(ss,sx,sb,saved) failure()
+block mask_values(ms:mutbuf,mx:u64,mb:u64,mv:u64)
+  mask:u64 = call(ms,mb,mx) {"function":"hardsigmoid_inplace_mask64_r46_v1"}
+  mask_zero:u64 = const() {"value":0}
+  mask_valid:bool = compare.ne(mask,mask_zero)
+  branch mask_valid capture(ms,mx,mb,mv,mask) failure()
+block capture(cs:mutbuf,cx:u64,cb:u64,cv:u64,cm:u64)
+  old_history:u64 = call(cs,cb) {"function":"hardsigmoid_inplace_capture64_r46_v1"}
+  capture_zero:u64 = const() {"value":0}
+  captured:bool = compare.ne(old_history,capture_zero)
+  branch captured rebase(cs,cx,cb,cv,cm) failure()
+block rebase(rs:mutbuf,rx:u64,rb:u64,rv:u64,rm:u64)
+  silu_operation:u64 = const() {"value":65}
+  recorded:u64 = call(rs,rb,silu_operation,rv,rm) {"function":"record"}
+  rebase_zero:u64 = const() {"value":0}
+  rebase_valid:bool = compare.ne(recorded,rebase_zero)
+  branch rebase_valid save_mask(rs,rx,rb,rm) failure()
+block save_mask(ssm:mutbuf,sxm:u64,sbm:u64,smm:u64)
+  saved_mask_zero:u64 = const() {"value":0}
+  saved_mask:u64 = call(ssm,smm,saved_mask_zero) {"function":"saved_create"}
+  saved_mask_valid:bool = compare.ne(saved_mask,saved_mask_zero)
+  branch saved_mask_valid attach_mask(ssm,sxm,sbm,saved_mask) failure()
+block attach_mask(asm:mutbuf,axm:u64,abm:u64,avm:u64)
+  recorded_pointer:u64 = call(asm,abm) {"function":"dptr"}
+  saved_second_offset:u64 = const() {"value":288}
+  saved_second_at:u64 = int.add.wrap(recorded_pointer,saved_second_offset)
+  saved_second:u64 = call(asm,saved_second_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  saved_second_zero:u64 = const() {"value":0}
+  saved_second_empty:bool = compare.eq(saved_second,saved_second_zero)
+  branch saved_second_empty commit_mask(asm,axm,saved_second_at,avm) corrupt_mask(asm)
+block corrupt_mask(cms:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  corrupt_result:u64 = call(cms,corrupt_code) {"function":"terror"}
+  ret(corrupt_result)
+block commit_mask(cms2:mutbuf,cmx2:u64,cma2:u64,cmv2:u64)
+  committed_mask:u64 = call(cms2,cma2,cmv2) {"function":"putw"}
+  ret(cmx2)
+end
