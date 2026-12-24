@@ -1,0 +1,90 @@
+{
+  "schema": "heptatorch.i64-expanded-truth-client.complete-SOURCE-suite-derivation.v1",
+  "before": {
+    "path": "continuation/public_tensor_truth_value_v1/suite.py",
+    "blob_sha": "75be345d0fc7f4461945feb826428f286864553e",
+    "bytes": 13535,
+    "sha256": "60f0f8a5f4ac522e02f5de766755b0ccef5e9d4073656ff6cb77e128863fb91d"
+  },
+  "after": {
+    "path": "continuation/i64_expanded_truth_client_v1/source_suite.py",
+    "blob_sha": "e5bad2aa9883b6baf5b7f60cb2d8d650739545ea",
+    "bytes": 15249,
+    "sha256": "3937eb0bfbc3ab420f43b7deed28b3af25d09ba1a8f7ca6c5562e039e2aa44a3"
+  },
+  "literals": [
+    {
+      "before": "    def command(self, opcode, handle, start, count):\n        C.need((opcode, handle, start, count) == (98, HANDLE, 0, 1),\n               \"SOURCE one actual native getter invocation\")\n        C.need(self.gate.depth > 0, \"actual frontend getter holds its gate\")\n        self.calls.append({\"opcodes\": [98], \"lock_depth\": self.gate.depth})\n        raw = bytes.fromhex(self.case[\"logical_raw\"])\n        if self.corruption == \"values\":\n            raw = raw[:-1]\n        return self.package.Response(98, 1, raw)\n",
+      "after": "    def command(self, opcode, handle, *fields):\n        # SOURCE-only exact current physical metadata protocol. No HIA process.\n        command = (opcode, handle, *fields)\n        C.need(command in ((13, HANDLE), (96, HANDLE, 6), (98, HANDLE, 0, 1)),\n               \"SOURCE exact current metadata or singleton getter command\")\n        C.need(self.gate.depth > 0, \"actual frontend holds its gate\")\n        packet = self.package.encode_packet([command])\n        inspect = opcode == 96\n        expected_packet = (b\"HTINSP01\" if inspect else b\"HTORCH03\") + struct.pack(\n            \"<3Q\", 1, 96, int(inspect)) + struct.pack(\n            \"<8Q\", *(command + (0,) * (8 - len(command))))\n        C.need(packet == expected_packet, \"whole original current native encoder result\")\n        c = self.case\n        dtype = getattr(self.package, c[\"dtype\"])\n        if opcode == 13:\n            rank = len(c[\"shape\"])\n            words = [rank, math.prod(c[\"shape\"]), int(c[\"requires_grad\"])]\n            words += c[\"shape\"] + [0] * (4 - rank)\n            words += c[\"stride\"] + [0] * (4 - rank)\n            words += [(1 << 32) | (2 << 24) | 1, (1 << 32) | (3 << 24) | 1, 0,\n                      c[\"storage_offset\"] * dtype.itemsize, len(bytes.fromhex(c[\"base_raw\"]))]\n            C.need(len(words) == 16, \"complete original metadata fixture\")\n            raw = struct.pack(\"<16Q\", *words)\n            if self.corruption == \"metadata\":\n                raw = raw[:-1]\n            value = HANDLE\n        elif opcode == 96:\n            raw = struct.pack(\"<5Q\", dtype.value, dtype.itemsize, 1, 1, 0)\n            value = dtype.value\n        else:\n            raw = bytes.fromhex(c[\"logical_raw\"])\n            if self.corruption == \"values\":\n                raw = raw[:-1]\n            value = 1\n        self.calls.append({\"opcodes\": [opcode], \"lock_depth\": self.gate.depth,\n                           \"command\": list(command), \"encoded_packet_hex\": packet.hex(),\n                           \"response_value\": value, \"complete_response_payload_hex\": raw.hex()})\n        return self.package.Response(opcode, value, raw)\n",
+      "count": 1
+    },
+    {
+      "before": "            pattern = [[13, 96]] * 3 + [[98]] if case[\"expected\"][\"kind\"] == \"return\" else [[13, 96]]",
+      "after": "            pattern = ([[13], [96]] * 3 + [[98]] if case[\"expected\"][\"kind\"] == \"return\"\n                       else [[13], [96]])",
+      "count": 1
+    },
+    {
+      "before": "                   and all(c[\"lock_depth\"] >= 2 for c in calls),",
+      "after": "                   and [c[\"lock_depth\"] for c in calls] == (\n                       [3, 3, 4, 4, 5, 5, 3] if case[\"expected\"][\"kind\"] == \"return\" else [3, 3]),",
+      "count": 1
+    }
+  ],
+  "groups": 3,
+  "original_case_table": {
+    "path": "continuation/public_tensor_truth_value_v1/cases.json",
+    "blob_sha": "95efab39f11ced68da266525c287bd0bda18400e",
+    "bytes": 36459,
+    "sha256": "9019552d623e00e8519b794065873b94e5f3ae99c194888fe9a18297f7db477b"
+  },
+  "original_semantic_case_count": 79,
+  "original_truth_operation_count": 395,
+  "original_mismatch_count": 24,
+  "original_negative_protocol_count": 4,
+  "changed_definitions": [
+    "LiteralProtocolFixture.command",
+    "source_cases"
+  ],
+  "all_other_complete_source_bytes_unchanged": true,
+  "current_protocol": {
+    "physical_metadata": [
+      [
+        13,
+        "HANDLE"
+      ],
+      [
+        96,
+        "HANDLE",
+        6
+      ]
+    ],
+    "typed_payload_bytes": 40,
+    "singleton_getter": [
+      98,
+      "HANDLE",
+      0,
+      1
+    ],
+    "metadata_profiles": [
+      "HTORCH03",
+      "HTINSP01"
+    ],
+    "exact_lock_depths_singleton": [
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      3
+    ],
+    "exact_lock_depths_ambiguous": [
+      3,
+      3
+    ]
+  },
+  "production_functions_changed": [],
+  "SOURCE_fixture_only": true,
+  "actual_CPython": false,
+  "actual_HIA": false,
+  "actual_Torch": false
+}
