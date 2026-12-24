@@ -1,0 +1,41 @@
+fn native_f32_tanhshrink_backward_word(saved_tanh:u64,incoming:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(saved_tanh:u64,incoming:u64)
+  one:u64 = const() {"value":1065353216}
+  negative_tanh:u64 = call(saved_tanh) {"function":"negf"}
+  jump tsfma_entry(saved_tanh,negative_tanh,one,incoming)
+block tsfma_entry(tsfma_a:u64,tsfma_b:u64,tsfma_c:u64,tsfma_entry_seed:u64)
+  tsfma_magnitude_mask:u64 = const() {"value":2147483647}
+  tsfma_infinity:u64 = const() {"value":2139095040}
+  tsfma_ma:u64 = bit.and(tsfma_a,tsfma_magnitude_mask)
+  tsfma_a_nan:bool = compare.gt(tsfma_ma,tsfma_infinity)
+  branch tsfma_a_nan tsfma_quiet(tsfma_a,tsfma_entry_seed) tsfma_second(tsfma_a,tsfma_b,tsfma_c,tsfma_entry_seed)
+block tsfma_second(tsfma_sa:u64,tsfma_sb:u64,tsfma_sc:u64,tsfma_second_seed:u64)
+  tsfma_sm:u64 = const() {"value":2147483647}
+  tsfma_si:u64 = const() {"value":2139095040}
+  tsfma_mb:u64 = bit.and(tsfma_sb,tsfma_sm)
+  tsfma_b_nan:bool = compare.gt(tsfma_mb,tsfma_si)
+  branch tsfma_b_nan tsfma_quiet(tsfma_sb,tsfma_second_seed) tsfma_third(tsfma_sa,tsfma_sb,tsfma_sc,tsfma_second_seed)
+block tsfma_third(tsfma_ta:u64,tsfma_tb:u64,tsfma_tc:u64,tsfma_third_seed:u64)
+  tsfma_tm:u64 = const() {"value":2147483647}
+  tsfma_ti:u64 = const() {"value":2139095040}
+  tsfma_mc:u64 = bit.and(tsfma_tc,tsfma_tm)
+  tsfma_c_nan:bool = compare.gt(tsfma_mc,tsfma_ti)
+  branch tsfma_c_nan tsfma_quiet(tsfma_tc,tsfma_third_seed) tsfma_ordinary(tsfma_ta,tsfma_tb,tsfma_tc,tsfma_third_seed)
+block tsfma_quiet(tsfma_q:u64,tsfma_quiet_seed:u64)
+  tsfma_quiet_bit:u64 = const() {"value":4194304}
+  tsfma_quieted:u64 = bit.or(tsfma_q,tsfma_quiet_bit)
+  jump tanh_gradient_finish(tsfma_quieted,tsfma_quiet_seed)
+block tsfma_ordinary(tsfma_oa:u64,tsfma_ob:u64,tsfma_oc:u64,tsfma_ordinary_seed:u64)
+  tsfma_computed:u64 = call(tsfma_oa,tsfma_ob,tsfma_oc) {"function":"fmaf"}
+  tsfma_result_mask:u64 = const() {"value":2147483647}
+  tsfma_result_infinity:u64 = const() {"value":2139095040}
+  tsfma_result_magnitude:u64 = bit.and(tsfma_computed,tsfma_result_mask)
+  tsfma_generated_invalid:bool = compare.gt(tsfma_result_magnitude,tsfma_result_infinity)
+  tsfma_negative_indefinite:u64 = const() {"value":4290772992}
+  tsfma_result:u64 = select(tsfma_generated_invalid,tsfma_negative_indefinite,tsfma_computed)
+  jump tanh_gradient_finish(tsfma_result,tsfma_ordinary_seed)
+block tanh_gradient_finish(derivative:u64,finish_incoming:u64)
+  negative:u64 = call(finish_incoming) {"function":"negf"}
+  through_tanh:u64 = call(negative,derivative) {"function":"native_softmax_exact_mul"}
+  ret(through_tanh)
+end

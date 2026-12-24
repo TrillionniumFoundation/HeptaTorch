@@ -1,0 +1,115 @@
+fn native_f32_tanhshrink(early_s:mutbuf,early_x:u64) -> (u64) effects(read,write,trap) entry(early_refresh)
+block early_refresh(early_s:mutbuf,early_x:u64)
+  early_result:u64 = call(early_s,early_x) {"function":"to_view_refresh"}
+  early_zero:u64 = const() {"value":0}
+  early_failed:bool = compare.eq(early_result,early_zero)
+  branch early_failed failure() start(early_s,early_x)
+block start(s:mutbuf,x:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  zero:u64 = const() {"value":0}
+  temporary:u64 = call(s,rank,shape,zero) {"function":"tnew"}
+  failed:bool = compare.eq(temporary,zero)
+  branch failed failure() allocate_output(s,x,rank,shape,requires,count,temporary)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block allocate_output(sa:mutbuf,xa:u64,ra:u64,sha:u64,ga:u64,na:u64,ta:u64)
+  y:u64 = call(sa,ra,sha,ga) {"function":"tnew"}
+  zero_a:u64 = const() {"value":0}
+  output_failed:bool = compare.eq(y,zero_a)
+  branch output_failed failure() tanh_layout(sa,xa,y,ga,na,ta)
+block tanh_layout(sl:mutbuf,xl:u64,yl:u64,gl:u64,nl:u64,tl:u64)
+  ready:u64 = call(sl,tl,xl) {"function":"native_hard_activation_output_layout"}
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() output_layout(sl,xl,yl,gl,nl,tl)
+block output_layout(so:mutbuf,xo:u64,yo:u64,go:u64,no:u64,to:u64)
+  output_ready:u64 = call(so,yo,xo,to) {"function":"pointwise_layout"}
+  zero_o:u64 = const() {"value":0}
+  output_layout_failed:bool = compare.eq(output_ready,zero_o)
+  branch output_layout_failed failure() loop(so,xo,yo,go,no,to,zero_o)
+block loop(si:mutbuf,xi:u64,yi:u64,gi:u64,ni:u64,ti:u64,ii:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,yi,gi,ni,ti,ii) complete(si,xi,yi,gi,ti)
+block element(se:mutbuf,xe:u64,ye:u64,ge:u64,ne:u64,te:u64,ie:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  tanh_value:u64 = call(word) {"function":"native_f32_tanhshrink_tanh_word"}
+  jump tssub_entry(word,tanh_value,se,xe,ye,ge,ne,te,ie,tanh_value)
+block tanh_sub_store(ts_value:u64,ts_state:mutbuf,ts_x:u64,ts_y:u64,ts_g:u64,ts_n:u64,ts_t:u64,ts_i:u64,ts_tanh:u64)
+  address:u64 = call(ts_state,ts_y,ts_i) {"function":"taddr"}
+  stored:u64 = call(ts_state,address,ts_value) {"function":"put4"}
+  tanh_address:u64 = call(ts_state,ts_t,ts_i) {"function":"taddr"}
+  tanh_stored:u64 = call(ts_state,tanh_address,ts_tanh) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ts_i,one)
+  jump loop(ts_state,ts_x,ts_y,ts_g,ts_n,ts_t,next)
+block complete(sc:mutbuf,xc:u64,yc:u64,gc:u64,tc:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gc,zero_c)
+  branch no_grad result(yc) record_node(sc,xc,yc,tc,zero_c)
+block record_node(sr:mutbuf,xr:u64,yr:u64,tr:u64,zr:u64)
+  graph_operation:u64 = const() {"value":73}
+  recorded:u64 = call(sr,yr,graph_operation,xr,xr) {"function":"record"}
+  record_failed:bool = compare.eq(recorded,zr)
+  branch record_failed failure() save_tanh(sr,xr,yr,tr)
+block save_tanh(ss:mutbuf,xs:u64,ys:u64,ts:u64)
+  saved:u64 = call(ss,ts) {"function":"save_public"}
+  zero_s:u64 = const() {"value":0}
+  save_failed:bool = compare.eq(saved,zero_s)
+  branch save_failed failure() bind_saved(ss,ys,ts,saved)
+block bind_saved(sb:mutbuf,yb:u64,tb:u64,sb_handle:u64)
+  output_desc:u64 = call(sb,yb) {"function":"dptr"}
+  saved_offset:u64 = const() {"value":280}
+  saved_address:u64 = int.add.wrap(output_desc,saved_offset)
+  bound:u64 = call(sb,saved_address,sb_handle) {"function":"putw"}
+  jump result(yb)
+block result(yr2:u64)
+  ret(yr2)
+block tssub_entry(tssub_v0:u64,tssub_v1:u64,tssub_entry_state:mutbuf,tssub_entry_x:u64,tssub_entry_y:u64,tssub_entry_g:u64,tssub_entry_n:u64,tssub_entry_t:u64,tssub_entry_i:u64,tssub_entry_tanh:u64)
+  tssub_v10:u64 = const() {"value":2147483647}
+  tssub_v11:u64 = bit.and(tssub_v0,tssub_v10)
+  tssub_v12:u64 = const() {"value":2139095040}
+  tssub_v13:bool = compare.gt(tssub_v11,tssub_v12)
+  branch tssub_v13 tssub_nan_left(tssub_v0,tssub_entry_state,tssub_entry_x,tssub_entry_y,tssub_entry_g,tssub_entry_n,tssub_entry_t,tssub_entry_i,tssub_entry_tanh) tssub_right(tssub_v0,tssub_v1,tssub_entry_state,tssub_entry_x,tssub_entry_y,tssub_entry_g,tssub_entry_n,tssub_entry_t,tssub_entry_i,tssub_entry_tanh)
+block tssub_nan_left(tssub_v2:u64,tssub_nan_left_state:mutbuf,tssub_nan_left_x:u64,tssub_nan_left_y:u64,tssub_nan_left_g:u64,tssub_nan_left_n:u64,tssub_nan_left_t:u64,tssub_nan_left_i:u64,tssub_nan_left_tanh:u64)
+  tssub_v14:u64 = const() {"value":4194304}
+  tssub_v15:u64 = bit.or(tssub_v2,tssub_v14)
+  jump tanh_sub_store(tssub_v15,tssub_nan_left_state,tssub_nan_left_x,tssub_nan_left_y,tssub_nan_left_g,tssub_nan_left_n,tssub_nan_left_t,tssub_nan_left_i,tssub_nan_left_tanh)
+block tssub_right(tssub_v3:u64,tssub_v4:u64,tssub_right_state:mutbuf,tssub_right_x:u64,tssub_right_y:u64,tssub_right_g:u64,tssub_right_n:u64,tssub_right_t:u64,tssub_right_i:u64,tssub_right_tanh:u64)
+  tssub_v16:u64 = const() {"value":2147483647}
+  tssub_v17:u64 = bit.and(tssub_v4,tssub_v16)
+  tssub_v18:u64 = const() {"value":2139095040}
+  tssub_v19:bool = compare.gt(tssub_v17,tssub_v18)
+  branch tssub_v19 tssub_nan_right(tssub_v4,tssub_right_state,tssub_right_x,tssub_right_y,tssub_right_g,tssub_right_n,tssub_right_t,tssub_right_i,tssub_right_tanh) tssub_ordinary(tssub_v3,tssub_v4,tssub_right_state,tssub_right_x,tssub_right_y,tssub_right_g,tssub_right_n,tssub_right_t,tssub_right_i,tssub_right_tanh)
+block tssub_nan_right(tssub_v5:u64,tssub_nan_right_state:mutbuf,tssub_nan_right_x:u64,tssub_nan_right_y:u64,tssub_nan_right_g:u64,tssub_nan_right_n:u64,tssub_nan_right_t:u64,tssub_nan_right_i:u64,tssub_nan_right_tanh:u64)
+  tssub_v20:u64 = const() {"value":4194304}
+  tssub_v21:u64 = bit.or(tssub_v5,tssub_v20)
+  jump tanh_sub_store(tssub_v21,tssub_nan_right_state,tssub_nan_right_x,tssub_nan_right_y,tssub_nan_right_g,tssub_nan_right_n,tssub_nan_right_t,tssub_nan_right_i,tssub_nan_right_tanh)
+block tssub_ordinary(tssub_v6:u64,tssub_v7:u64,tssub_ordinary_state:mutbuf,tssub_ordinary_x:u64,tssub_ordinary_y:u64,tssub_ordinary_g:u64,tssub_ordinary_n:u64,tssub_ordinary_t:u64,tssub_ordinary_i:u64,tssub_ordinary_tanh:u64)
+  tssub_v22:u64 = const() {"value":2147483647}
+  tssub_v23:u64 = bit.and(tssub_v6,tssub_v22)
+  tssub_v24:u64 = bit.and(tssub_v7,tssub_v22)
+  tssub_v25:u64 = const() {"value":2139095040}
+  tssub_v26:u64 = const() {"value":0}
+  tssub_v27:bool = compare.eq(tssub_v23,tssub_v25)
+  tssub_v28:bool = compare.eq(tssub_v24,tssub_v25)
+  tssub_v29:bool = bool.and(tssub_v27,tssub_v28)
+  tssub_v30:bool = compare.eq(tssub_v6,tssub_v7)
+  tssub_v31:bool = bool.and(tssub_v29,tssub_v30)
+  branch tssub_v31 tssub_invalid(tssub_ordinary_state,tssub_ordinary_x,tssub_ordinary_y,tssub_ordinary_g,tssub_ordinary_n,tssub_ordinary_t,tssub_ordinary_i,tssub_ordinary_tanh) tssub_calculate(tssub_v6,tssub_v7,tssub_ordinary_state,tssub_ordinary_x,tssub_ordinary_y,tssub_ordinary_g,tssub_ordinary_n,tssub_ordinary_t,tssub_ordinary_i,tssub_ordinary_tanh)
+block tssub_invalid(tssub_invalid_state:mutbuf,tssub_invalid_x:u64,tssub_invalid_y:u64,tssub_invalid_g:u64,tssub_invalid_n:u64,tssub_invalid_t:u64,tssub_invalid_i:u64,tssub_invalid_tanh:u64)
+  tssub_v32:u64 = const() {"value":4290772992}
+  jump tanh_sub_store(tssub_v32,tssub_invalid_state,tssub_invalid_x,tssub_invalid_y,tssub_invalid_g,tssub_invalid_n,tssub_invalid_t,tssub_invalid_i,tssub_invalid_tanh)
+block tssub_calculate(tssub_v8:u64,tssub_v9:u64,tssub_calculate_state:mutbuf,tssub_calculate_x:u64,tssub_calculate_y:u64,tssub_calculate_g:u64,tssub_calculate_n:u64,tssub_calculate_t:u64,tssub_calculate_i:u64,tssub_calculate_tanh:u64)
+  tssub_v33:u64 = call(tssub_v8,tssub_v9) {"function":"subf"}
+  jump tanh_sub_store(tssub_v33,tssub_calculate_state,tssub_calculate_x,tssub_calculate_y,tssub_calculate_g,tssub_calculate_n,tssub_calculate_t,tssub_calculate_i,tssub_calculate_tanh)
+end
