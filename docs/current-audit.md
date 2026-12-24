@@ -1,39 +1,51 @@
 # 当前 HIA 重写审计
 
-## R46 最新发布与统一镜像的实际阻塞项
+## R46 已发布修复与统一镜像
 
-本轮已新增四个源码与证据增量；每个增量的资格只适用于下列明确镜像。完整发布身份见[机器可读记录](qualification/r46_integrated_publication.json)。
+F64 高秩拒绝副作用、retained gradient、Saved 错误类型及限定 Complex 反向路径已有实际 HIA 修复，源码与完整可恢复交付已推送 main。归一化四个 nn 模块和非末轴数值修复也已发布。各镜像的验证范围分别登记；完整身份见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
 
-| 提交 | 实际修改和验证 | 保留的边界 |
+| 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
-| [a641d94](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a641d9405f7f45c8b19284696c9dc8678e2c28ae) | 原生 Complex 全局求和：4,069函数／43单元，镜像 `49ab9e83`；原56项从0/56到56/56，同镜像64／8／52全部通过。公开入口重新执行源码恢复、冷编译和四组测试。 | 当前资格为无跟踪的全元素 C64/C128 求和，完整 Complex AD 与轴归约仍待实现。 |
-| [6e396c1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6e396c1cc593924271511bb4d26558508a4671ff) | 4,068与原4,073两条源码实质合流为4,139函数／43单元，镜像 `3f48e92f`；115个整函数变更、69项语义变更、6处人工控制流合并，保留完整正逆。原2,130＋14、Selection103、训练8、组合52、add60均通过。 | 后续原始高秩40实跑为24/40；16项错误副作用／梯度／错误类型差异尚未闭合。 |
-| [ad24f6d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ad24f6d62881d3761a3c666489084c9d384c63a2) | 只修改 `r43_sgd_fill_v2` 与 `r43_sgd_add_tensor_v2` 两个完整 HIA 函数；4,068／42镜像 `1dc46482`。64／96／8／52及扩展1,920项全部通过，其中1,120项 NaN-alpha 全通过。此前编码修复后仍剩的28项 IEEE96 差异在这一固定 CPU 范围内闭合。 | 固定 Torch CPU AVX512 的操作数顺序资格；其它构建、CPU 内核、布局和完整 SGD 合同仍需独立资格。 |
-| [cad1e67](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cad1e67e9ac06aeb65dd43594c22c85e49561b95) | 独立 F64 partial 与 scalar add_：4,073／42，镜像 `4b52abe7`。原 graph16、训练8、组合52、branch20、messages42、Copy8、atomic2、add60、Saved204 九组通过；公开入口实际完成重构、43个冷进程、46个完整产物及归档核验。 | 此包是 final29bee 的独立后继。后来新增原始高秩40为38/40；两项错误类型差异仍在。不能据九组资格宣称完整 regression72 已通过。 |
+| [4148 累计源](../tools/current_runtime/cumulative_union_4148_r46_v1/README.md) · [69a02b2](https://github.com/TrillionniumFoundation/HeptaTorch/commit/69a02b2bd445fe7c17d222e1ae22d384de5ba068) | 317 文件、84,910,104 字节；4,148 函数／44 单元，镜像 `afb549a5`。 | 原 regression72 的 56/72 与原高秩40的 24/40 均保留为修复基线。 |
+| [F64 高秩 Saved 修复](../tools/current_runtime/f64_highrank_saved_r46_v1/package/QUALIFICATION.json)及[完整还原入口](../tools/current_runtime/f64_highrank_transport_r46_v1/README.md) · [a2925d3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a2925d3eb20292e0966286e673bf9845f9f61820) | 修改两个完整 HIA 函数；同 `ac781dca` 镜像原 F64 338、F32 333、Saved 204、messages 42 通过，原高秩40差异闭合。 | regression72 包含在338中；[identity16／Copy36](../tools/current_runtime/repaired4148_query_regressions_r46_v1/README.md)也在同镜像通过。旧三图失败、原控制和原版验证器保留。 |
+| [Complex 标量乘法／全局求和 AD](../tools/current_runtime/complex_dense_scalar_ad_r46_v1/README.md) · [ff132e5](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ff132e5ad3d0cee362e9bb671444cea1c356ce20) | 4,171 函数／46 单元，镜像 `56c3dc61`；tracked 复数标量乘法、全局 sum 与显式复数 seed backward。 | 公开重建、47个冷进程及原2、Complex35／56、训练8、组合52重新执行通过；163文件／31,536,382字节已发布。完整 Complex AD 与轴归约有更广合同。 |
+| [F32 归一化模块](../tools/current_runtime/normalization_modules_r46_v1/README.md) · [b957aef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b957aef4fcb4571dc28654e3d01b525e4b26c567) | Softmax、LogSoftmax、Softmin、Softmax2d，以及原生非末轴数值和梯度节点查询；4,148／44，镜像 `72f205d8`。 | 公开三阶段源／客户端完整逆、45个冷进程和494项执行通过；同72f原2130＋14、identity16、Copy36也通过。132文件／35,872,153字节已发布。 |
 
-四个增量分别为168、96、81、330个 Git 文件，共675个；每个文件均完成 GitHub 全文回读，各新增目录及所有既有祖先目录项完成核对。F64 partial 完整归档有14,265个成员，保留原始失败、原控制器、原生／Torch 观察、owner、回放及冷产物。其公开 `run.py` 是554条已捕获流的重放；六组 `compare.py` 有原始 live Torch 入口，add60／atomic／Saved 控制器完整保留于档案。此次发布阶段未将归档核验冒记为九组重新数值执行。
+F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transport。大档案 public-cold.tar.xz 分为25块，公开入口已精确还原原174文件／44,685,345字节及内层162文件。未修改的原 verify_evidence.py 实际验证17,577归档成员／568,965,644字节、90个源成员和99个控制成员。原大档案通过分块完整还原；原目录没有将其登记为已直接提交的二进制文件。
 
-### 优先修复：统一图的 F64 错误副作用与高秩 retained gradient
+归一化保留原494规则：有限数、无穷和有符号零按原字比较，NaN保留原双方均为NaN规则及完整原字。0/494基线、467/494首轮和494/494最终结果均保留。Copy36保留其原AVX2参考，归一化保留其固定AVX512参考。
 
-4,148函数／44单元／45个冷进程的统一候选镜像为
-`afb549a53ab2c786a28d1e209be337e4512338073bd2c03c71bfaf5c1d3816a8`。
-它的原 F64 selection234、owner16与protocol16阶段通过，但 regression72 仅 **56/72**，因此整个原 F64338 **未获全通过资格**；外层未到达的最终独立比较不记成功。
+## 最新统一图：18c，同镜像十组通过
 
-保持全部原计划、控制器、数据和断言，重新对三图执行原 boundary24＋domain-leaf16：
+最新实际合流把 F64 修复、Complex AD 和归一化放进同一份源码。镜像为
+`18c2130be5bbe9b4411d7e5d1ccbbd42442d9c584f47d72a43c2384136130f7f`，
+15,917,056字节；4,171函数、46单元、64源文件、14客户端文件、21,568外部调用。相对 Complex v7 的8个整函数与3个客户端文件保留完整正逆；query与Tensor合并的两个应用顺序整字节一致，14项工具链限制保持原值。两次独立47进程冷构建得到同一镜像。
 
-| 镜像 | boundary24 | domain-leaf16 | 合计 |
-| --- | ---: | ---: | ---: |
-| 独立 partial `4b52abe7` | 24/24 | 14/16 | 38/40 |
-| 已发布合流 `3f48e92f` | 20/24 | 4/16 | 24/40 |
-| 最新合流 `afb549a5` | 20/24 | 4/16 | 24/40 |
+| 在18c上实际执行的原集合 | 结果 |
+| --- | --- |
+| 归一化 | 494/494，466个原生会话、完整owner及新进程回放；使用冻结的实际Torch参考 |
+| F32 | 原221＋ordinary112，共333项通过 |
+| Complex | 原35和56分别通过 |
+| 真实训练与组合 | 8／8、52／52通过 |
+| F64 | 完整338通过，包含234＋16 owner＋16 protocol＋全新72 |
+| 通用原回归 | 2130＋14通过；358,756字段、195,636帧、2,114完整保存帧回放 |
+| 查询与复制 | identity16、Copy36通过，原owner与CPU规则保留 |
 
-两个合流镜像额外包含4项拒绝后即时 owner 字节／指针变化和10项 retained gradient 差异；三个镜像都包含 rank5／rank64 的2项 Saved 错误类型差异：参考要求 `RuntimeError`，当前暴露 `NativeError`。每图40项终态生命周期及完整新进程 wire 回放均通过，这不消除上述语义失败。[原始报告快照](qualification/r46_f64_highrank_baseline/MANIFEST.json)包含六份执行结果、H 进程权威和完整原输入 pins；更正实现保留这些基线。
+上述十组有重叠，不相加成独立总覆盖量。[统一冻结交付](qualification/r46_current_native_snapshot_v1/UNIFIED_HANDOFF.json)、[合流差量](qualification/r46_current_native_snapshot_v1/UNIFIED_DELTA.json)及[独立四组交付](qualification/r46_current_native_snapshot_v1/STRUCTURE_HANDOFF.json)保留原控制、报告、源／镜像身份与H进程权威。独立公开源码重建、47个冷进程、494项以及Complex／训练核心已执行通过；完整公开包正在准备发布，各组实际执行状态独立登记。
 
-### 仍须闭合的准入
+## 正在闭合的阻塞项
 
-当前优先工作是上述16项 F64 语义差异、原 Complex 单群中剩余2项 AD 缺口、统一最终镜像的 original35 回归与默认 profile 晋升。旧 f846 镜像上的 original35 链因 SSH stdout 断开被取消；已完成的结果与旧 Half 外层断言失败分别保留，只在新的目录恢复未完成尾部。旧镜像的资格不得转移给4,148候选。
+1. **统一图原准入与完整35组。** 在冻结18c上推进source33、原35组／16,365项及原F64 view要求；当前已进入真实source33执行。原测试树、案例、CPU设置与数值／owner谓词保留。默认profile等待这条准入链完成。
+2. **Float64归一化。** 当前公共归一化入口明确拒绝float64；独立后继冻结实际Torch参考与失败基线后补HIA forward/backward。18c保持冻结以完成其原验收。
+3. **完整PyTorch语义。** 完整dtype／layout／device、views与mutation、reverse／forward／高阶AD、模块及优化器状态、RNG、序列化、加速器、分布式、编译导出、数据管线与平台集成继续开放。
 
-源码 `tools/acceptance_contracts.py` 的生产 `VERIFIERS` 仍为空；`tools/check_acceptance.py` 要求冻结的每个声明、每个导数以及17项完整子系统合同具有绑定当前源码与镜像的独立验证器。完整计数仍为 **0／2,590、0／688、0／17**。更广的设备后端、布局与 dtype、前向／高阶微分、分布式、编译导出和最终系统集成均未因此闭合。以下内容是各历史阶段的资格记录，不取代本节的最新阻塞状态。
+旧 f84698a4 镜像的35组恢复线完整通过：复用此前25组／4,250项，再新跑尾部10组／12,115项，原最终验证器得到35组／16,365项及F64要求。[恢复交付](qualification/r46_current_native_snapshot_v1/ORIGINAL35_RECOVERY.json)保留旧主进程被取消、旧Half断言失败和严格后继记录。该结果适用于旧镜像；18c正在执行自己的全套准入。
+
+## 全量 PyTorch 验收账本
+
+已直接核对当前 tools/acceptance_contracts.py，生产 VERIFIERS = MappingProxyType({}) 仍为空。冻结目标保持2,590个native声明、688个derivative声明和17项完整子系统合同，完整资格计数为 **0／2,590、0／688、0／17**，状态HOLD。有限集合与源码函数数分别登记，完整合同按[独立验证器要求](full-contract-qualification.md)逐项闭合。
+
+以下各节保留历史镜像的独立资格和失败记录；当前状态以上述最新发布与合流记录为准。
 
 ## R46 F64 真实训练与公开入口已贯通
 
