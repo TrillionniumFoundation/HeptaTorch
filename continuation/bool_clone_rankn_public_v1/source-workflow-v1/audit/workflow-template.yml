@@ -1,0 +1,118 @@
+name: High-rank Bool public clone SOURCE
+
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - '.github/workflows/hia-bool-clone-public-source.yml'
+      - 'continuation/bool_clone_rankn_public_v1/source-workflow-v1/verify_source.py'
+      - 'continuation/bool_clone_rankn_public_v1/source-workflow-v1/emit_outputs.py'
+      - 'continuation/bool_clone_rankn_public_v1/source-workflow-v1/workflow-input.json'
+      - 'continuation/bool_clone_rankn_public_v1/apply_client.py'
+      - 'continuation/bool_clone_rankn_public_v1/source_controls.py'
+      - 'continuation/bool_clone_rankn_public_v1/input.json'
+      - 'continuation/bool_clone_rankn_public_v1/literal-delta.json'
+      - 'continuation/bool_clone_rankn_public_v1/after/heptatorch/_tensor.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bool-clone-public-source-@GH_REF@
+  cancel-in-progress: false
+
+jobs:
+  bool-clone-public-source:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - name: Check out every fixed public clone SOURCE file
+        id: current
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: @GH_SHA@
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+@SPARSE@
+      - name: Allocate a fresh same-job SOURCE evidence scope
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          clone_scope="$RUNNER_TEMP/heptatorch-bool-clone-public-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test ! -e "$clone_scope"
+          test ! -L "$clone_scope"
+          mkdir -m 700 "$clone_scope"
+          printf 'BOOL_PUBLIC_SOURCE_SCOPE=%s\n' "$clone_scope" >>"$GITHUB_ENV"
+      - name: Check all inputs and run the unchanged public clone SOURCE
+        id: source
+        timeout-minutes: 14
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          set +e
+          sha256sum --check >"$BOOL_PUBLIC_SOURCE_SCOPE/preflight.stdout" 2>"$BOOL_PUBLIC_SOURCE_SCOPE/preflight.stderr" <<'PINS'
+          @WORKFLOW_INPUT_SHA256@  @P@workflow-input.json
+          @VERIFY_SHA256@  @P@verify_source.py
+          PINS
+          pin_code=$?
+          if test "$pin_code" -eq 0; then
+            /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/@P@verify_source.py" preflight \
+              --repository "$GITHUB_WORKSPACE" --input "$GITHUB_WORKSPACE/@P@workflow-input.json" \
+              --input-sha256 @WORKFLOW_INPUT_SHA256@ --scope "$BOOL_PUBLIC_SOURCE_SCOPE" \
+              >>"$BOOL_PUBLIC_SOURCE_SCOPE/preflight.stdout" 2>>"$BOOL_PUBLIC_SOURCE_SCOPE/preflight.stderr"
+            preflight_code=$?
+          else
+            preflight_code=$pin_code
+          fi
+          printf '%s\n' "$preflight_code" >"$BOOL_PUBLIC_SOURCE_SCOPE/preflight.exit"
+          workflow_code=$preflight_code
+          if test "$preflight_code" -eq 0; then
+            timeout --signal=TERM --kill-after=30s 600s /usr/bin/python3.12 -I -S -B \
+              "$GITHUB_WORKSPACE/@APPLY_PATH@" \
+              --repository "$GITHUB_WORKSPACE" \
+              --input "$GITHUB_WORKSPACE/@SOURCE_INPUT_PATH@" \
+              --input-sha256 @SOURCE_INPUT_SHA256@ \
+              --output "$BOOL_PUBLIC_SOURCE_SCOPE/source" \
+              >"$BOOL_PUBLIC_SOURCE_SCOPE/source.stdout" 2>"$BOOL_PUBLIC_SOURCE_SCOPE/source.stderr"
+            source_code=$?
+            printf '%s\n' "$source_code" >"$BOOL_PUBLIC_SOURCE_SCOPE/source.exit"
+            workflow_code=$source_code
+            if test "$source_code" -eq 0; then
+              /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/@P@verify_source.py" readback \
+                --repository "$GITHUB_WORKSPACE" --input "$GITHUB_WORKSPACE/@P@workflow-input.json" \
+                --input-sha256 @WORKFLOW_INPUT_SHA256@ --scope "$BOOL_PUBLIC_SOURCE_SCOPE" \
+                >"$BOOL_PUBLIC_SOURCE_SCOPE/readback.stdout" 2>"$BOOL_PUBLIC_SOURCE_SCOPE/readback.stderr"
+              readback_code=$?
+              printf '%s\n' "$readback_code" >"$BOOL_PUBLIC_SOURCE_SCOPE/readback.exit"
+              workflow_code=$readback_code
+            fi
+          fi
+          set -e
+          printf '%s\n' "$workflow_code" >"$BOOL_PUBLIC_SOURCE_SCOPE/workflow.exit"
+          exit "$workflow_code"
+      - name: Emit one complete bounded transcript after SOURCE stopped
+        if: @IF_EMIT@
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/@P@emit_outputs.py" \
+            --repository "$GITHUB_WORKSPACE" --input "$GITHUB_WORKSPACE/@P@workflow-input.json" \
+            --input-sha256 @WORKFLOW_INPUT_SHA256@ --scope "$BOOL_PUBLIC_SOURCE_SCOPE"
+      - name: Preserve all complete outputs and failures
+        if: @IF_ARTIFACT@
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bool-clone-public-source-@GH_RUN_ID@-@GH_ATTEMPT@
+          path: @ARTIFACT_PATH@
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
