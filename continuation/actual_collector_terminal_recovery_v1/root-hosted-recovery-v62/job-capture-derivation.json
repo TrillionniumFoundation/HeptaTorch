@@ -1,0 +1,96 @@
+{
+  "before": {
+    "blob_sha": "e2770a397e3750c97f8cb695292d3e99f6f3a3a3",
+    "bytes": 4867,
+    "sha256": "b97bdbf0c46a00efb0e3ec2825def55edf811b9fa9163053ad073942a4c2dea3"
+  },
+  "after": {
+    "blob_sha": "ca147761d8b039dac022bd23b3eef5d3692a3dce",
+    "bytes": 5542,
+    "sha256": "8329d8d3d99922305037af4262d5c57d08d4ef374a0657e0b2cc23f8b74c4ce0"
+  },
+  "edits": [
+    {
+      "before": "function captureFactory(H,IO,G,fetchLog,load,store,notify=()=>{}){",
+      "after": "function createCompletedJobCaptureFactory(H,IO,G,fetchLog,load,store,allowedSpecs,notify=()=>{}){",
+      "count": 1
+    },
+    {
+      "before": "  const key=\"R81:Capture:\"+spec.run,existing=load(key);",
+      "after": "  const authorized=allowedSpecs.find(x=>x.run===spec.run&&x.job===spec.job&&x.head===spec.head&&x.workflow_path===spec.workflow_path&&x.job_name===spec.job_name&&x.prefix===spec.prefix);\n  if(!authorized)throw Error(\"unregistered exact completed-job capture\");\n  if((load(\"R92:LogGETStops\")??[]).includes(spec.run))throw Error(\"closed legacy run budget\");\n  const jobKey=String(spec.run)+\":\"+String(spec.job);\n  const key=\"R309:JobCapture:\"+jobKey,existing=load(key);",
+      "count": 1
+    },
+    {
+      "before": "  const stops=load(\"R92:LogGETStops\")??[];\n  if(stops.includes(spec.run))throw Error(\"one-log-GET stop for run \"+spec.run);",
+      "after": "  const stops=load(\"R309:JobLogGETStops\")??[];\n  if(stops.includes(jobKey))throw Error(\"one-log-GET stop for exact job \"+jobKey);",
+      "count": 1
+    },
+    {
+      "before": "     ||run.path!==spec.workflow_path||job.status!==\"completed\"||run.status!==\"completed\")",
+      "after": "     ||run.path!==spec.workflow_path||job.name!==spec.job_name||job.status!==\"completed\"\n     ||![\"in_progress\",\"completed\"].includes(run.status)||run.run_attempt!==1)",
+      "count": 1
+    },
+    {
+      "before": "schema:\"heptatorch.actual-terminal.one-GET-intent.v2\"",
+      "after": "schema:\"heptatorch.actual-completed-job.one-GET-intent.v1\"",
+      "count": 1
+    },
+    {
+      "before": "  store(\"R92:LogGETStops\",[...stops,spec.run]);store(\"R92:CaptureIntent:\"+spec.run,intentPin);",
+      "after": "  store(\"R309:JobLogGETStops\",[...stops,jobKey]);store(\"R309:JobCaptureIntent:\"+jobKey,intentPin);",
+      "count": 1
+    },
+    {
+      "before": "  store(\"R92:CaptureResponse:\"+spec.run,response);",
+      "after": "  store(\"R309:JobCaptureResponse:\"+jobKey,response);",
+      "count": 1
+    },
+    {
+      "before": "store(\"R81:TerminalRaw:\"+spec.run,raw);",
+      "after": "store(\"R309:JobTerminalRaw:\"+jobKey,raw);",
+      "count": 1
+    },
+    {
+      "before": "schema:\"heptatorch.actual-terminal.capture.v2\"",
+      "after": "schema:\"heptatorch.actual-completed-job.capture.v1\"",
+      "count": 1
+    },
+    {
+      "before": "    workflow_path:spec.workflow_path,run_attempt:run.run_attempt,status,qualification_claimed:false,",
+      "after": "    workflow_path:spec.workflow_path,job_name:spec.job_name,run_attempt:run.run_attempt,status,qualification_claimed:false,\n    observed_run_status:run.status,other_jobs_need_not_be_complete:true,legacy_run_budgets_unchanged:true,",
+      "count": 1
+    }
+  ],
+  "whole_forward_inverse": true,
+  "peer_identified_corrections": {
+    "before": {
+      "blob_sha": "ca147761d8b039dac022bd23b3eef5d3692a3dce",
+      "bytes": 5542,
+      "sha256": "8329d8d3d99922305037af4262d5c57d08d4ef374a0657e0b2cc23f8b74c4ce0"
+    },
+    "after": {
+      "blob_sha": "db08581f40650e50767ac754a95a01a1d7822cfb",
+      "bytes": 5693,
+      "sha256": "5fe14ce698496ec14031e9ead77f64dfa8edbedc4014a83e6ce5b967cf10659f"
+    },
+    "edits": [
+      {
+        "before": "  const key=\"R309:JobCapture:\"+jobKey,existing=load(key);\n  if(existing)return {capture:existing.capture,status:existing.status,terminal:existing.terminal,reused:true};",
+        "after": "  const key=\"R309:JobCapture:\"+jobKey,existing=load(key);\n  if(existing)return {capture:existing.capture,status:existing.status,terminal:existing.terminal,reused:true};\n  if(load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"existing durable job intent: no retry\");",
+        "count": 1
+      },
+      {
+        "before": "  if(run.head_sha!==spec.head||job.head_sha!==spec.head||job.run_id!==spec.run",
+        "after": "  if(run.id!==spec.run||run.head_sha!==spec.head||job.head_sha!==spec.head||job.run_id!==spec.run",
+        "count": 1
+      },
+      {
+        "before": "     ||![\"in_progress\",\"completed\"].includes(run.status)||run.run_attempt!==1)",
+        "after": "     ||![\"in_progress\",\"completed\"].includes(run.status)||run.run_attempt!==1||job.run_attempt!==run.run_attempt)",
+        "count": 1
+      }
+    ],
+    "whole_forward_inverse": true,
+    "reason": "Bind run ID and job attempt before any GET, and refuse any restored durable intent even if its stop list was not restored."
+  }
+}
