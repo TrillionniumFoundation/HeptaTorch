@@ -1,0 +1,1531 @@
+{
+  "schema": "heptatorch.public-logical.final-current-complete-JSON-derivation.v1",
+  "role": "fixture",
+  "before": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/fixture-input.json",
+    "blob_sha": "1e9bbf9886de5fdf1918fcf41ce4cd224a27bae3",
+    "bytes": 479277,
+    "sha256": "d574532cff05b2caa5966bac6b89abcee04c211bec89bb772eb73a65d24e4821"
+  },
+  "after": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/fixture-input.json",
+    "blob_sha": "ddc8ce33dd0820da6d8ccd046d0b6de095117698",
+    "bytes": 518368,
+    "sha256": "25dcac7765b547a7bf69fd9f7751299a1e9704d47cbe44f3c2179d27be429c8c"
+  },
+  "serializer": "JSON.stringify(value,null,2)+\"\\n\"",
+  "replay_algorithm": "function canonicalJSONDerivation(beforeRaw,afterRaw){\nconst clone=x=>JSON.parse(JSON.stringify(x));\nconst same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst before=JSON.parse(beforeRaw),after=JSON.parse(afterRaw),ops=[];\nif(JSON.stringify(before,null,2)+\"\\n\"!==beforeRaw||JSON.stringify(after,null,2)+\"\\n\"!==afterRaw)throw Error(\"entire canonical JSON bytes\");\nfunction walk(a,b,path){\nif(same(a,b))return;\nif(Array.isArray(a)&&Array.isArray(b)){\n if(b.length>a.length&&a.every((x,i)=>same(x,b[i]))){ops.push({type:\"append\",path,before_length:a.length,suffix:clone(b.slice(a.length))});return;}\n if(a.length===b.length){for(let i=0;i<a.length;i++)walk(a[i],b[i],path.concat(i));return;}\n}\nif(a&&b&&!Array.isArray(a)&&!Array.isArray(b)&&typeof a===\"object\"&&typeof b===\"object\"){\n const ak=Object.keys(a),bk=Object.keys(b);\n for(const k of ak)if(!Object.hasOwn(b,k))ops.push({type:\"remove\",path:path.concat(k),old:clone(a[k])});\n for(const k of bk)if(!Object.hasOwn(a,k))ops.push({type:\"add\",path:path.concat(k),new:clone(b[k])});\n for(const k of ak)if(Object.hasOwn(b,k))walk(a[k],b[k],path.concat(k));\n const pre=ak.filter(k=>Object.hasOwn(b,k)).concat(bk.filter(k=>!Object.hasOwn(a,k)));\n if(!same(pre,bk))ops.push({type:\"order\",path,before_keys:pre,after_keys:bk});\n return;\n}\nops.push({type:\"replace\",path,old:clone(a),new:clone(b)});\n}\nwalk(before,after,[]);\nfunction replay(raw,operations,inverse=false){\n let doc=JSON.parse(raw);\n const get=p=>p.reduce((v,k)=>v[k],doc);\n const set=(p,v)=>{if(!p.length)doc=v;else get(p.slice(0,-1))[p.at(-1)]=v};\n const work=inverse?[...operations].reverse():operations;\n for(const e of work){\n  if(e.type===\"replace\"){const expected=inverse?e.new:e.old,next=inverse?e.old:e.new;if(!same(get(e.path),expected))throw Error(\"replace anchor\");set(e.path,clone(next))}\n  else if(e.type===\"append\"){const arr=get(e.path);if(!Array.isArray(arr))throw Error(\"append type\");if(inverse){if(arr.length!==e.before_length+e.suffix.length||!same(arr.slice(e.before_length),e.suffix))throw Error(\"inverse suffix\");arr.splice(e.before_length)}else{if(arr.length!==e.before_length)throw Error(\"append length\");arr.push(...clone(e.suffix))}}\n  else if(e.type===\"order\"){const obj=get(e.path),expected=inverse?e.after_keys:e.before_keys,next=inverse?e.before_keys:e.after_keys;if(!same(Object.keys(obj),expected))throw Error(\"order anchor\");set(e.path,Object.fromEntries(next.map(k=>[k,obj[k]])))}\n  else{\n   const parent=get(e.path.slice(0,-1)),key=e.path.at(-1),remove=(e.type===\"remove\")!==inverse,value=e.type===\"remove\"?e.old:e.new;\n   if(remove){if(!Object.hasOwn(parent,key)||!same(parent[key],value))throw Error(\"remove anchor\");delete parent[key]}\n   else{if(Object.hasOwn(parent,key))throw Error(\"add anchor\");parent[key]=clone(value)}\n  }\n }\n return JSON.stringify(doc,null,2)+\"\\n\";\n}\nconst forward=replay(beforeRaw,ops);if(forward!==afterRaw)throw Error(\"complete forward JSON bytes\");\nlet reversed=replay(afterRaw,ops,true);\nif(reversed!==beforeRaw){\n const originalOrders=[];function orders(x,p){if(x&&typeof x===\"object\"){if(!Array.isArray(x))originalOrders.push({path:p,keys:Object.keys(x)});for(const k of Object.keys(x))orders(x[k],p.concat(Array.isArray(x)?Number(k):k));}}orders(before,[]);\n const parsed=JSON.parse(reversed);function ordered(x,p){if(Array.isArray(x))return x.map((v,i)=>ordered(v,p.concat(i)));if(x&&typeof x===\"object\"){const row=originalOrders.find(r=>same(r.path,p));if(!row||row.keys.length!==Object.keys(x).length||row.keys.some(k=>!Object.hasOwn(x,k)))throw Error(\"original key schema\");return Object.fromEntries(row.keys.map(k=>[k,ordered(x[k],p.concat(k))]))}return x}\n reversed=JSON.stringify(ordered(parsed,[]),null,2)+\"\\n\";\n if(reversed!==beforeRaw)throw Error(\"complete inverse JSON bytes\");\n return {operations:ops,original_object_key_orders:originalOrders,full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:true};\n}\nreturn {operations:ops,original_object_key_orders:[],full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:false};\n}",
+  "operations": [
+    {
+      "type": "add",
+      "path": [
+        "common_source_fixture"
+      ],
+      "new": {
+        "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/fixture-input.json",
+        "blob_sha": "64d06245b0631e65261186798d712f3e088920f3",
+        "bytes": 288300,
+        "sha256": "4c3beecbb3b404d9e6c2059e6e7a021d54e274aab9262c0938c5726192e1caf5"
+      }
+    },
+    {
+      "type": "add",
+      "path": [
+        "native_build_programs"
+      ],
+      "new": {
+        "prepare": {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/prepare.py",
+          "blob_sha": "8d5432def833ed9340cb96e0a917c5722aea2f3c",
+          "bytes": 27615,
+          "sha256": "cc0c5c5e771dc58a2d8cc6b509f82fd42277931e7b4bdf9186868b343e0c6677"
+        },
+        "build": {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/build.py",
+          "blob_sha": "f2f170da2b7ab3d700ef95167012029c04063aaa",
+          "bytes": 23561,
+          "sha256": "eca1bbd5f433c15bfda04646726dbd974c7f2b6406de1d0782632864d3b01058"
+        },
+        "gate": {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/gate.py",
+          "blob_sha": "795ad87ab6636c9b158a3ff0dc85ffdc4c898964",
+          "bytes": 18520,
+          "sha256": "74417a3d58d69a50137ba93e60e72194cb13fe8e9cd0b1cf03311f483fb36950"
+        }
+      }
+    },
+    {
+      "type": "add",
+      "path": [
+        "current_native_activation"
+      ],
+      "new": {
+        "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/activation_guard.py",
+        "blob_sha": "7c66722e130a8bdc28ec499de643fb4f1b91290b",
+        "bytes": 30943,
+        "sha256": "0a13d9d2127e06db6b9ad6214669168f6597d56135565b85e4703a2cfd2b69e8"
+      }
+    },
+    {
+      "type": "add",
+      "path": [
+        "current_final_source_predecessor"
+      ],
+      "new": {
+        "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/fixture-input.json",
+        "blob_sha": "1e9bbf9886de5fdf1918fcf41ce4cd224a27bae3",
+        "bytes": 479277,
+        "sha256": "d574532cff05b2caa5966bac6b89abcee04c211bec89bb772eb73a65d24e4821"
+      }
+    },
+    {
+      "type": "add",
+      "path": [
+        "current_native_execution_contract_path"
+      ],
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/native-execution-input.json"
+    },
+    {
+      "type": "add",
+      "path": [
+        "same_job_final_SOURCE_before_native_required"
+      ],
+      "new": true
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "qualifier",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/candidate_admission.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/candidate_admission.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "qualifier",
+        "blob_sha"
+      ],
+      "old": "73702185ca8d88c612888626727de7d35f7ffc0e",
+      "new": "3002bf01d8df4bff953326696d2d93c34ada019a"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "qualifier",
+        "bytes"
+      ],
+      "old": 67640,
+      "new": 70277
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "qualifier",
+        "sha256"
+      ],
+      "old": "9337abb7d9a4a14de5481198ea280a931c1ee4e79775434bc860e9ed80be6af4",
+      "new": "02a4707be69eeba6cf6314502c2e3ad07e060172c306887255dc5cd38cda0c14"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "runtime_candidate",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/candidate-tensors.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/candidate-tensors.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "runtime_candidate",
+        "blob_sha"
+      ],
+      "old": "a8ddcbd0ca1ea502f303b6deab56ce2b4e0eb96e",
+      "new": "6ba3bba81d5821d9be1265238f704fb5ef5701f0"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "runtime_candidate",
+        "bytes"
+      ],
+      "old": 165016,
+      "new": 165231
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "runtime_candidate",
+        "sha256"
+      ],
+      "old": "bb2b092c0285386328b6735bda67be8effda90a87a50a90ae444aba32e5110d1",
+      "new": "13e972459dcaeaf7c3a7899e2533a27ffc55e778e8b01461dd9bc80c15375410"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "package_verifier",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical/package_verifier.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/package_verifier.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "package_verifier",
+        "blob_sha"
+      ],
+      "old": "f303875a222f9159c329e15ebbaf249ae87be0dc",
+      "new": "d3efd556d456989d0605009bc05f8237bdfefd1b"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "package_verifier",
+        "bytes"
+      ],
+      "old": 40272,
+      "new": 46083
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "package_verifier",
+        "sha256"
+      ],
+      "old": "5d157e0f341c0ea373f06426e491411deefd659deec36e172801265012140a73",
+      "new": "9ede2034bf7a7ce27892867d6d2117c041dbf6c8eb7bfec7d96662cf5c82effc"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_controls",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source_controls.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source_controls.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_controls",
+        "blob_sha"
+      ],
+      "old": "3e23b12fe08c28dfbcada084c026ec57b4bf50c1",
+      "new": "7108a8a4391d75f1b6f32d12e3edc97110656604"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_controls",
+        "bytes"
+      ],
+      "old": 93239,
+      "new": 96514
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_controls",
+        "sha256"
+      ],
+      "old": "3c1abe60d97ea513448cfb6efd3b4c879ba6199f4cf46b360ff8d898b7cd3366",
+      "new": "f31f70affe34a36cd22b86492519fce05e040f9f5ef3b8fa46e9a02dfb5bd538"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "stage_package",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/stage_public_package.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/stage_public_package.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "stage_package",
+        "blob_sha"
+      ],
+      "old": "a24f81120f569e6a2c75359e548a9b47b51f4537",
+      "new": "9371c7f859c81b3fc6d98f5d58b8f11a09acc1fe"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "stage_package",
+        "bytes"
+      ],
+      "old": 34520,
+      "new": 37522
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "stage_package",
+        "sha256"
+      ],
+      "old": "d82571911b7d7533eb24b829c8830fc8e19901617ac4f56048a09b8f95d4f398",
+      "new": "7df0cea7dcd9470fe76a2faa793b041feaff123e60be8ea4529646034b328300"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_profile",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-profile.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-profile.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_profile",
+        "blob_sha"
+      ],
+      "old": "26f0ef9db7277351f01be4d2f0fa96b2e9fc7f16",
+      "new": "1bee86bc51a7405a35acff77e755b6e1196f62be"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_profile",
+        "bytes"
+      ],
+      "old": 5566,
+      "new": 6676
+    },
+    {
+      "type": "replace",
+      "path": [
+        "programs",
+        "source_profile",
+        "sha256"
+      ],
+      "old": "4caf09ff6481b11009fbb9588a74afae07b75ec23655a7414cd6fc02d6759930",
+      "new": "8a1087181f5c1cce52c39baecea9edd79651d07c7345ea604b048a160aba69ad"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "candidate",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/candidate-tensors.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/candidate-tensors.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "candidate",
+        "blob_sha"
+      ],
+      "old": "a8ddcbd0ca1ea502f303b6deab56ce2b4e0eb96e",
+      "new": "6ba3bba81d5821d9be1265238f704fb5ef5701f0"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "candidate",
+        "bytes"
+      ],
+      "old": 165016,
+      "new": 165231
+    },
+    {
+      "type": "replace",
+      "path": [
+        "candidate",
+        "sha256"
+      ],
+      "old": "bb2b092c0285386328b6735bda67be8effda90a87a50a90ae444aba32e5110d1",
+      "new": "13e972459dcaeaf7c3a7899e2533a27ffc55e778e8b01461dd9bc80c15375410"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "component",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/runtime-loading-component.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/runtime-loading-component.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "component",
+        "blob_sha"
+      ],
+      "old": "187139c0db697bd97834a60af1501f602fcce2e7",
+      "new": "8b7f1342adb758164ea2435bde2dca8abc451ca3"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "component",
+        "bytes"
+      ],
+      "old": 143102,
+      "new": 265262
+    },
+    {
+      "type": "replace",
+      "path": [
+        "component",
+        "sha256"
+      ],
+      "old": "9cdd48e702b4b58e3d36b125190b4af24792e4c7aa76dea0a59aecebb0b9b3d2",
+      "new": "539f6ea94c55d5bd6268e67d0715df52ed5bbc88048e56dc4203d5bb17b506ac"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "runtime_loading_component",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/runtime-loading-component.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/runtime-loading-component.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "runtime_loading_component",
+        "blob_sha"
+      ],
+      "old": "187139c0db697bd97834a60af1501f602fcce2e7",
+      "new": "8b7f1342adb758164ea2435bde2dca8abc451ca3"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "runtime_loading_component",
+        "bytes"
+      ],
+      "old": 143102,
+      "new": 265262
+    },
+    {
+      "type": "replace",
+      "path": [
+        "runtime_loading_component",
+        "sha256"
+      ],
+      "old": "9cdd48e702b4b58e3d36b125190b4af24792e4c7aa76dea0a59aecebb0b9b3d2",
+      "new": "539f6ea94c55d5bd6268e67d0715df52ed5bbc88048e56dc4203d5bb17b506ac"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "build_fixture",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/fixture-input.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "build_fixture",
+        "blob_sha"
+      ],
+      "old": "64d06245b0631e65261186798d712f3e088920f3",
+      "new": "419b907a996a2b43577257c503d9f85068853094"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "build_fixture",
+        "bytes"
+      ],
+      "old": 288300,
+      "new": 327841
+    },
+    {
+      "type": "replace",
+      "path": [
+        "build_fixture",
+        "sha256"
+      ],
+      "old": "4c3beecbb3b404d9e6c2059e6e7a021d54e274aab9262c0938c5726192e1caf5",
+      "new": "b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "common_build_fixture",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/fixture-input.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "common_build_fixture",
+        "blob_sha"
+      ],
+      "old": "64d06245b0631e65261186798d712f3e088920f3",
+      "new": "419b907a996a2b43577257c503d9f85068853094"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "common_build_fixture",
+        "bytes"
+      ],
+      "old": 288300,
+      "new": 327841
+    },
+    {
+      "type": "replace",
+      "path": [
+        "common_build_fixture",
+        "sha256"
+      ],
+      "old": "4c3beecbb3b404d9e6c2059e6e7a021d54e274aab9262c0938c5726192e1caf5",
+      "new": "b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e"
+    },
+    {
+      "type": "add",
+      "path": [
+        "source_control_contract",
+        "fields",
+        "current_native_context_rejection_count"
+      ],
+      "new": 12
+    },
+    {
+      "type": "add",
+      "path": [
+        "source_control_contract",
+        "fields",
+        "current_native_context_provenance_required"
+      ],
+      "new": true
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_control_contract",
+        "fields",
+        "complete_file_count"
+      ],
+      "old": 862,
+      "new": 967
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_control_contract",
+        "fields",
+        "complete_python_count"
+      ],
+      "old": 326,
+      "new": 362
+    },
+    {
+      "type": "add",
+      "path": [
+        "source_control_contract",
+        "complete_control_groups",
+        "current_native_context_controls"
+      ],
+      "new": [
+        [
+          "native-context-missing",
+          "PASS"
+        ],
+        [
+          "native-context-boolean",
+          "PASS"
+        ],
+        [
+          "native-context-list",
+          "PASS"
+        ],
+        [
+          "native-context-empty",
+          "PASS"
+        ],
+        [
+          "native-context-extra",
+          "PASS"
+        ],
+        [
+          "native-context-wrong-schema",
+          "PASS"
+        ],
+        [
+          "native-context-wrong-path",
+          "PASS"
+        ],
+        [
+          "native-context-absolute-path",
+          "PASS"
+        ],
+        [
+          "native-context-zero-bytes",
+          "PASS"
+        ],
+        [
+          "native-context-boolean-bytes",
+          "PASS"
+        ],
+        [
+          "native-context-short-git-identity",
+          "PASS"
+        ],
+        [
+          "native-context-short-sha256",
+          "PASS"
+        ]
+      ]
+    },
+    {
+      "type": "replace",
+      "path": [
+        "profile_contract",
+        "Runtime_loading_mode"
+      ],
+      "old": "separate HELD complete logical/tracked source composition; all16 complete public parent routes, current tracked Owner and unchanged original Tensor method bodies",
+      "new": "default HELD; explicit same-job final canonical SOURCE and actual common two-cold build are re-read before the complete original native admission; numerical qualification remains pending"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "scope"
+      ],
+      "old": "distinct executable canonical admission SOURCE successor: all322 methods, complete26+4 staging and actual imports, source.whole(Path,pin), complete original f58 consumer predicate tested with an explicit SOURCE-only contract; every actual native entry remains HELD",
+      "new": "final current Runtime SOURCE: all322 exact method controls,26+4 whole staging/imports,34 original default-HELD controls,12 actual current context refusals, original f58 SOURCE consumer. Native APIs additionally require this exact same-job SOURCE and independent common build before original full admission."
+    },
+    {
+      "type": "append",
+      "path": [
+        "files"
+      ],
+      "before_length": 862,
+      "suffix": [
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/common/part-000.txt",
+          "blob_sha": "c407f982aaee04fc28fa96d108dcda47d75011cc",
+          "bytes": 400000,
+          "sha256": "290a427d690a7f1a7537d7abae6dc1241a14ab2dce6407381ac24402ba607f68"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/common/part-001.txt",
+          "blob_sha": "3119128e4b13eaf3873b0cef8c53e52fb0db1934",
+          "bytes": 400000,
+          "sha256": "8122d9419e15eaac809833b6409b946d7bcd2d223632e0db1b0337ce0b9ff0d7"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/common/part-002.txt",
+          "blob_sha": "6563edf3ff4fa424ebe3b9a8c9a28af78d57f0e9",
+          "bytes": 400000,
+          "sha256": "7631874b0c9d506a2c6560b8363357ec49537386f38edd93329d98efc7172245"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/common/part-003.txt",
+          "blob_sha": "43fd63daa42b7d3afa20fd15165f162ef2023cdb",
+          "bytes": 170140,
+          "sha256": "b682556f6726755ea72ff04e9df188865bcdf61d84771b1fb7122ab8d59bacc6"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-original-reports.json",
+          "blob_sha": "4777eaedbb2be9fbea150f4ab8f00e65d63923e2",
+          "bytes": 75121,
+          "sha256": "48bd86957979fa3dc99ec88a13cecd63ac31987ac5658397056bf9549b04e270"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/actual-complete-source-gate.json",
+          "blob_sha": "2d4a4ea8cd66e3460e07a7ed907d2510097aea09",
+          "bytes": 8833,
+          "sha256": "f677b202b5616a9d0a102b2dadc8b88587b7252d81e7eb1d6b32023a2c0b4508"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/author-complete-reproduction.json",
+          "blob_sha": "acc10d28ca0dfd7419bfe6ce51ee88f072f7fca6",
+          "bytes": 22299,
+          "sha256": "ad1865b673373ff2b8d2416db77e6fddb9d73ea003711629613e559a13919caf"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.complete-manifest.json",
+          "blob_sha": "8ab58c3afc68f2543cfaa2e94e2601ae4586ad0a",
+          "bytes": 6049,
+          "sha256": "879c0ef2f04193288e94f892c81f58e6faa9a036d2d2f0b9c25579067891ae06"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0000.txt",
+          "blob_sha": "bb0a31ebee2c19e23c66dc1fab796a667afe9149",
+          "bytes": 400000,
+          "sha256": "9ad157e3b81347ed8e3eead756beca5aedba0f60f2e01a4aab0547edaa2e6eb7"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0001.txt",
+          "blob_sha": "95f269eea9f2d95dd13bccba5059a09401cccdf4",
+          "bytes": 400000,
+          "sha256": "1c79df5ad899c3410f6d610bc5222de01413a9688b4af953b713b57679fd3c85"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0002.txt",
+          "blob_sha": "0dac5ee27d82b7020d6a424608ec0feb0afff143",
+          "bytes": 400000,
+          "sha256": "c835268a063c22166ca0a7d546ee6377582abd3ff12fbf7a603afa50ff7adf9f"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0003.txt",
+          "blob_sha": "664aa4d7186fa6410149f126f6046508416fc548",
+          "bytes": 400000,
+          "sha256": "800aa05d9805cff7a2c15d9f60614ff5f860accf8b0b05dc9f545d98fe17b0bc"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0004.txt",
+          "blob_sha": "338ab5fb96cdd933ea7bab6ba20ef73ff7c684b0",
+          "bytes": 400000,
+          "sha256": "5b67b255ad9f32b5de3af7257e1cdee3271f4385b9744f7b1d0676443e74bb6c"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0005.txt",
+          "blob_sha": "c8fd73da92b63a5f02bb14e54111457e78ba375f",
+          "bytes": 400000,
+          "sha256": "fba3446070e31672bcf13ff6b163f32764fccc67ca2c18e7902c3409ab836c8e"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0006.txt",
+          "blob_sha": "77d6cc6ab8c2dbf4383c47f68568ed67574f1a60",
+          "bytes": 400000,
+          "sha256": "02458bff5dedd257c07dc56e3fce3c2b95b011d96a42f7c9f6e9bc6fff757718"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0007.txt",
+          "blob_sha": "5f5d89aa9b6f5bab7e6d1d36fce16d689ae75e82",
+          "bytes": 400000,
+          "sha256": "bf683fa7f7a97d174eee6d5cd39f1b096e48ec3ae8ae7c611940c3d9128dee02"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/complete-semantic-review.json.parts/0008.txt",
+          "blob_sha": "8e66ac014be8a648340cc655e2c6e3ff398ea9a7",
+          "bytes": 90078,
+          "sha256": "9396d0a11b6ef9c13341807bab71c2393e9d622f337c8b09f2b62d8f7cdb6774"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/README.md",
+          "blob_sha": "b0967c62bb3283b49ae04665e359395ca8860e93",
+          "bytes": 7041,
+          "sha256": "66297c81cedc7f21d397cbf01f52fa867679579e4fe0573c975a4eb38c1db402"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/READY-complete-source-review.json",
+          "blob_sha": "d981a917a2182719366941b1ae85852cc1c0b442",
+          "bytes": 22760,
+          "sha256": "726b01ab36962fc9a03e42cf781b161b6bca5298a215430e733b9f2f02d0b294"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/reproduce_complete_semantic_review.js",
+          "blob_sha": "b9f5bccbb750057edf41900ac0ba8001c935acdc",
+          "bytes": 13763,
+          "sha256": "010bfbbddaacb4497dedc21e367e1c374d16243761f7d4c56ac15dd3be4e1fc9"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/review-inputs.json",
+          "blob_sha": "ad8f0a1f0dd3b1fb82d7bb474f3c9e86754796b8",
+          "bytes": 54644,
+          "sha256": "66317f16de548014459bc90b982efd83d60f7a415ebfe52564a3045eb496212d"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/run_semantic_refusal_controls.js",
+          "blob_sha": "f41f66fac4f09faf0fdb2385077d2539a2faf03f",
+          "bytes": 9366,
+          "sha256": "06f3c9de759863ef2426afd2c80a419e9cef708b3641027cf3a198479cc0d01f"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/semantic-refusal-controls.json",
+          "blob_sha": "c371ae602aea09f0ad4d236bb9bcbefa301029ed",
+          "bytes": 13654,
+          "sha256": "426dd27aff29856a8c8330963d416ffab8609f552775efb767e503ea8392103f"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/verifier-source-derivation.json",
+          "blob_sha": "5ff4bd54b57b750f53e655337dfdb814ecd58704",
+          "bytes": 81996,
+          "sha256": "ff7aa122c1b7153b27291ca1d6648688faea530652e2abf3929535af4133d499"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/verify_complete_common_reports.js",
+          "blob_sha": "f8de9400b4dce462e4680dd5e226d0bf7c40dbed",
+          "bytes": 50207,
+          "sha256": "3d105dca7692c87617824dfcc128fd48a15c2e8fe1c78d1071576a3ca9c31b57"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/complete-semantic-v1/verify_logical_tracked_reports.js",
+          "blob_sha": "a28ee5ec9cd0b97c9143393910e8e6c9fea08f0f",
+          "bytes": 17867,
+          "sha256": "54329a28866abfb5a51c5878373fb9bac1c080bdbd8222c9153b0a8ab2a95f2c"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-000.txt",
+          "blob_sha": "138756feb0d7e2acd2c8a7f6ba33507e558d7dc5",
+          "bytes": 400000,
+          "sha256": "d9707f37f1cfa4a66eb6ee3c42d40430c7d55660356c0faab71a71c19398fba2"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-001.txt",
+          "blob_sha": "a64738c1a6a4787be8df653a1c5093f3e3468026",
+          "bytes": 400000,
+          "sha256": "10c8afd929c8b924a21e763cf6d35dae987842940547ad6bc7454e984c4dbc4c"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-002.txt",
+          "blob_sha": "9834349a2cd188f88bd877c21b647b43c81465aa",
+          "bytes": 400000,
+          "sha256": "76a7bbb508b84f72dc183c4594505e4cf297bede0879ae8167a21381bf31ee42"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-003.txt",
+          "blob_sha": "8c636c871175d83038628961991429381e2472da",
+          "bytes": 400000,
+          "sha256": "d6aa360a16ac1c74121f767a0d7eb77020e3a243abacc3757fd3b5b767e31ea9"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-004.txt",
+          "blob_sha": "c3e0a8f487ba78c3eb275e41aa7280bcca29182f",
+          "bytes": 400000,
+          "sha256": "b698f8a7c66cf7dab69e720217a32c87a81d80c577f93dbc0297bfc78826f3e7"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-005.txt",
+          "blob_sha": "ab84fd689bd8e6bac334e5f4cd468afc45a854df",
+          "bytes": 400000,
+          "sha256": "cd2048b11ef67d0b50e640cd4f9ad07990e29ec3352a9ed02c44067456561bd6"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/logical/part-006.txt",
+          "blob_sha": "3bc1f358f5c6211e86e006cfe2dcb8c97b32f959",
+          "bytes": 200070,
+          "sha256": "342f2535a1f12c41e4f71130db7619bd6900b7b3af9da8fa56fdd4e540979308"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-000.txt",
+          "blob_sha": "33db88dee1205ce36ac796f7d351ca1397c8a31b",
+          "bytes": 400000,
+          "sha256": "9a71aebed8e39f734e5ca5084db62d4680c0d44b3bf75a329ac32ab144954a2e"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-001.txt",
+          "blob_sha": "71d389c3e3d8ac3e742fbe0d8dbcb28822ca6fb0",
+          "bytes": 400000,
+          "sha256": "ce9c9551d925aab9920eb50e8f625e875caed09ef6c17367cbfd73273d115c45"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-002.txt",
+          "blob_sha": "1c1fd903104eeb918f48b13ae07f04b371615d6c",
+          "bytes": 400000,
+          "sha256": "23bfb7409b56caee149fc61e32e03161526a88ae846ddb9cfe8384d52b831703"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-003.txt",
+          "blob_sha": "178210e0fdad0748d93d98efd591b03638981882",
+          "bytes": 400000,
+          "sha256": "4f5738669f7129c070478494e64f59fe441a06914c8ddac642b453f0d35909e7"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-004.txt",
+          "blob_sha": "5387386c82254b2df1d5eb938ea101d99471f39f",
+          "bytes": 400000,
+          "sha256": "bd51acae1901c1ad6511b1e11c34f0440fc0f2b3ca84283d4f6e10a567aa7057"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-005.txt",
+          "blob_sha": "f24e2302d1258573de358bed10c5289a1535b8e7",
+          "bytes": 400000,
+          "sha256": "91f9672aea7ea182157e38b96877c11f16b5b80593a3a44cd48c029ffc43e63d"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-006.txt",
+          "blob_sha": "1fc5e293bda70ad41614d5bfa5927059e6e6eecc",
+          "bytes": 400000,
+          "sha256": "d7e012951da11e92d0442c9d5f2a4f0ede2c925393017b983435e1d8ca34cdc1"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-007.txt",
+          "blob_sha": "68f80dfe7029b48962ac297ee9d0db2ba1a2bb1a",
+          "bytes": 400000,
+          "sha256": "149f87689642e191e9bc4963ee9bb112f72e82275516e8642db3053c605a3c9a"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-008.txt",
+          "blob_sha": "6abc0e0ed30e7527bb76f7bcf4c1b9f5d8cbfa83",
+          "bytes": 400000,
+          "sha256": "1ddfddcb70db53e351765a0d067fabe3594bd4b6f19ca301da3ae3016eaffba2"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-009.txt",
+          "blob_sha": "076ab792abdac69823d6e68f5b4680869edec27b",
+          "bytes": 400000,
+          "sha256": "d8441c3ce01c35a71c3a649a506ee9686f5e76b61b24fa694e00d2927b6a8f3b"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-010.txt",
+          "blob_sha": "cf5d4c152986e4e8ef325e403427771791b70069",
+          "bytes": 400000,
+          "sha256": "f404f60c3d6ce840333510a3323b70feb178a7a278484f74fdfbc1ff210658a9"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-011.txt",
+          "blob_sha": "bf0e2ff0502a46e717bd66eae3023dc06a8e8acb",
+          "bytes": 400000,
+          "sha256": "5f0aa26e9161b78a003ce13cb7aeed19fa6e1b2616f159ad261ec2a26064c096"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-012.txt",
+          "blob_sha": "83880f45431ee1458ece8cbf598a01992bde1a90",
+          "bytes": 400000,
+          "sha256": "7aa5a5b724bc5ab2c182853fe165e501428ba4d42cd1e8bfd4ac46168b9acbc4"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/readmission/part-013.txt",
+          "blob_sha": "983d477f26b47739e21f5b7af3eb9343628e3b90",
+          "bytes": 340446,
+          "sha256": "0dddcfa78f038d8755d1e1cd72f7371608e2e65f095e7b0164f6f546711965c4"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/root-complete-readback.json",
+          "blob_sha": "22849234e5e430530ccebe5a8bd80b40640317ba",
+          "bytes": 27699,
+          "sha256": "c0932b64f1d10537b2ee451ce8b4a16e37a3d43b122e029f0fa1a8e7af6da752"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/tracked/part-000.txt",
+          "blob_sha": "edf8e09d50c824b23b1b300fdaf147a0527577d2",
+          "bytes": 400000,
+          "sha256": "82e3630cb6c87ef991ec5b01796e2d16d525f4b25587d54dc135261b1e614a5f"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/tracked/part-001.txt",
+          "blob_sha": "6a169f8e1d95ab6683ff425b038d07f376cc9719",
+          "bytes": 400000,
+          "sha256": "fe044b8c90242bb89a751eed7f2de21a7ce6ac83fde7ceaa2ae299f7297bcaea"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/tracked/part-002.txt",
+          "blob_sha": "a731eb60c37fc999abcad659bc54aae4aa471e5e",
+          "bytes": 400000,
+          "sha256": "6a09a61d3fa34b53b36b280f7f18321b2290bf0fc293acb301bc90fd9f1b01c1"
+        },
+        {
+          "path": "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-descriptor-repair-source/cbec57d0287d00f37d050d438f753f8165a88914/original-reports-v1/tracked/part-003.txt",
+          "blob_sha": "10b337e11852482757c590452a70b0a8cbc246b8",
+          "bytes": 363713,
+          "sha256": "feb71510d62c4a085d4b280f92d45607a348865eae79554b4d33aa6166aa4fe1"
+        },
+        {
+          "path": "continuation/f64_mse_scalar_view44_v1/source-native-v1/source-native-consumer-map.json",
+          "blob_sha": "e039c0ddcc171e7176fb29290cd01390bedd69de",
+          "bytes": 169755,
+          "sha256": "92f0425862f768b3a3089502dba07000d6914a698df0f22338cbd21909be2420"
+        },
+        {
+          "path": "continuation/public_tensor_4019_reductions_union_v1/f64-metadata-owner-preservation-v1/native/archive_unified_outputs.py",
+          "blob_sha": "2cf7490e63430007f7cef79fcd9472088024bbb4",
+          "bytes": 18269,
+          "sha256": "3b938bffe0d7979c2d03a4151f0c196f802fa992e27d54d605c9d94571c438c6"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/admission-input.json",
+          "blob_sha": "29afbab19b44729a9d302ad9115c9636eb20e9f7",
+          "bytes": 278427,
+          "sha256": "be7fa8fde5c1099d3f7a276820c9cdc3167838f7e7b6bc57b4fd96a29f3dba79"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/archive_outputs.py",
+          "blob_sha": "9dbea2d25fa90b7c4006bfb64f8b0646f92667cb",
+          "bytes": 14008,
+          "sha256": "2219c763a7c70b415e31900bfa916723fa594dbed1f012a8d8917721662de45b"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/build.py",
+          "blob_sha": "f2f170da2b7ab3d700ef95167012029c04063aaa",
+          "bytes": 23561,
+          "sha256": "eca1bbd5f433c15bfda04646726dbd974c7f2b6406de1d0782632864d3b01058"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/check_fresh_common.py",
+          "blob_sha": "bd2698bcd59168c5427c8968b125caf1ccba0e32",
+          "bytes": 24026,
+          "sha256": "faa4d115ff1539405c00fb8814d1615da0321249d74901644876b53ba99f1d63"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/gate.py",
+          "blob_sha": "795ad87ab6636c9b158a3ff0dc85ffdc4c898964",
+          "bytes": 18520,
+          "sha256": "74417a3d58d69a50137ba93e60e72194cb13fe8e9cd0b1cf03311f483fb36950"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/prepare.py",
+          "blob_sha": "8d5432def833ed9340cb96e0a917c5722aea2f3c",
+          "bytes": 27615,
+          "sha256": "cc0c5c5e771dc58a2d8cc6b509f82fd42277931e7b4bdf9186868b343e0c6677"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/require_build_source.py",
+          "blob_sha": "4931c55bc3546f2ad94303abfbf5fe8a387167c1",
+          "bytes": 37891,
+          "sha256": "d08eee55a6a3e991df9574c2ddbc5ad52036f47811fa7be9b669d1300621fa46"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/source_controls.py",
+          "blob_sha": "85f4458edf7d4ae9fe040ba4b2634b904e2bc04f",
+          "bytes": 18318,
+          "sha256": "edcd33f0e6975872a72f37952f0dcdac38803d45f18697a2e43402a45fabb4eb"
+        },
+        {
+          "path": "tools/archive_evidence.py",
+          "blob_sha": "4419019b27ec187040e0252e89b864539e2b5a37",
+          "bytes": 10190,
+          "sha256": "5c2228a96c9e8fb57cd5b73d983ef0b5b1c36da26293d165deac0049b8e5b796"
+        },
+        {
+          "path": "tools/current_runtime/entropy_linker/source-pins.sha256",
+          "blob_sha": "7cf1c0a52d3e09f9949f367e6dc0f8547f65ff57",
+          "bytes": 745,
+          "sha256": "8136d05cff54e4f1954f88a8faac1ad8743477f10541d792ed8099da717cdfb6"
+        },
+        {
+          "path": "tools/current_runtime/entropy_linker/source/linker.hepta",
+          "blob_sha": "6dd4d1c790aacdf1f4aff8244c1a1d82913f4bd0",
+          "bytes": 307121,
+          "sha256": "7bba866ece4f33fb6b1973e33475d868376f2b804d5ce81116cf206cfff31c34"
+        },
+        {
+          "path": "tools/current_runtime/linker_image16_v1/build.py",
+          "blob_sha": "b5a51f2109bd77a11db63616e85049121b5f287e",
+          "bytes": 9323,
+          "sha256": "5d12806ee570c31a90a4a1e28425d8279245ad9f79580a8adc94bb4b2d922d29"
+        },
+        {
+          "path": "tools/current_runtime/linker_image16_v1/native-lock.json",
+          "blob_sha": "a5974ca69a5be6ad7e48571df7030a71f22c9d57",
+          "bytes": 1029,
+          "sha256": "90d5519167fe7b80102fd1cb36024d53a926f415b8b0154754f0a9014d98ec38"
+        },
+        {
+          "path": "tools/current_runtime/linker_image16_v1/source.py",
+          "blob_sha": "e2dd816ac224acbaa8cbf087d02c6c7fdf3bfa3a",
+          "bytes": 4069,
+          "sha256": "399657c88437e56e56785134c3a11c0db166d0f153846253e15e5b29d9c67598"
+        },
+        {
+          "path": "tools/current_runtime/linker_input32_v1/build.py",
+          "blob_sha": "8ca06647469fa327b2bd99e22aab97142439f0ce",
+          "bytes": 11716,
+          "sha256": "ca2cf0082d1359c74c55eae45a26e1207623e65c6c218d6cbbe393dac7c02387"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activate_source_workspace.py",
+          "blob_sha": "7c43d0f1fc06397492e49730f5aea4e9e8afbe3a",
+          "bytes": 21574,
+          "sha256": "18e53f2725660fd9e9affaea0809f15e4293f9d6a3b4ce1b27308c7aa182ae88"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/activation_workspace_controls.py",
+          "blob_sha": "da5e0ebf310d545b54beac71ff2022838c8d84ea",
+          "bytes": 18722,
+          "sha256": "1b38b7a0d100c65bd56fd8effb9cb4b6123e56378cdaf3102f873d1a33048b51"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/basis/runtime_linker_image16_v1/build.py",
+          "blob_sha": "5a043c378914ee125c5bb6f5b94d76147561a1e2",
+          "bytes": 18624,
+          "sha256": "122d67f6d630d8a083ed1d70928b2d4ae0c4bc23a092b46afdf9c66c54725c8f"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/basis/runtime_linker_image16_v1/native-lock.json",
+          "blob_sha": "9d1f6486d872569dc2fd2971eaa78ef9b69c7676",
+          "bytes": 587,
+          "sha256": "75feb61b9c401f183b6e34275e290102aaf65f5d45fa0e1fdaf6b457277ea0a6"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/basis/runtime_linker_image16_v1/source.py",
+          "blob_sha": "a73a9dc4d77f01580a1f5f2ed7bc2cd061334eae",
+          "bytes": 4326,
+          "sha256": "57bbcd90b3d05b7a0f157527e6947a0cfeabb17b5f314a15ce78ace47a50ffa6"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/check_consumers.py",
+          "blob_sha": "7f310fa5885336d8d1490b6b05c3494da618af91",
+          "bytes": 10566,
+          "sha256": "b6888bd296d0398d31e28351abfd0c690f0512a858c64999f867e11a2eaf2f23"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/compile_unit49.py",
+          "blob_sha": "a863e95a4dccbde61694f725f679d3763d8ec78f",
+          "bytes": 15731,
+          "sha256": "7ea889f01801a08cf493851d537dbed1523aba6cb75760ef59905a5029ea18b7"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/native_gate.py",
+          "blob_sha": "7e8db8a2231ac287767faff52dbdaea2dfe29e7a",
+          "bytes": 6895,
+          "sha256": "2592a32457dcf6a3f7dfda9e5e5f65a7461b0418fc535e4e3d48fb7e72b6e1b6"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/owned_entry.py",
+          "blob_sha": "79ac3589ce9e9261f8610ba8c74519ad4f0752d4",
+          "bytes": 10139,
+          "sha256": "a4c2b2841bf2b1dfb7f4c13852991332b8ae5515ed34f733b7671666fc0c9f46"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/prepare.py",
+          "blob_sha": "1b4b23eaa445d076814d9dbb18203a98b0c92f79",
+          "bytes": 8596,
+          "sha256": "cdbdfd5686654f2307e6050c7ef0f3f74815bd53dee686a9000fe23f55aa678e"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/public.py",
+          "blob_sha": "f6513043e2b46d32b0454da3a8990684bd91d64b",
+          "bytes": 860,
+          "sha256": "4105813787810580ac98ea38151db928571945301de507f724ed329c7bb9898f"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/state_copy_join.py",
+          "blob_sha": "c12026257cdb1148ee68cf3610c31ddc48fcfb04",
+          "bytes": 14803,
+          "sha256": "f64d8ceaf5a89710522cf6a93c488310d5531ba07bdc6dd5aeedf24422be07a9"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/state_copy_reference.py",
+          "blob_sha": "3af18fdf78818e5ce4a7706b39efef2c140a0bb2",
+          "bytes": 10475,
+          "sha256": "a146e60bec0fd26cef6e3ea42e319009ba79404879c1fdec27fbb04f0a449bba"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-contract.json",
+          "blob_sha": "0308c4468ace18dc05b358f5a2159a74c37fab05",
+          "bytes": 14614,
+          "sha256": "2d71f355511eeedccbee4114a9479d11568519576a4847f04b4735a6bc532fba"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain-workspace-contract.json",
+          "blob_sha": "e1dda52772b11ba98a2c6a51c9a1a9d98012cabb",
+          "bytes": 15375,
+          "sha256": "cc8fa3ec361e1c38cbb53e0a24ee32432f19d30402ba984eb6e894fee1c8d453"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_native_v1/toolchain.py",
+          "blob_sha": "6d4c820b3faa98bb39b6ae57df05427aebd0c34d",
+          "bytes": 16964,
+          "sha256": "93c9627e7ccc5e51121d22d568aae49816d3567ea63031b7b406379934130379"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/check_source.py",
+          "blob_sha": "fd7d509cccdf52138018ec60f05fdd2b6c5d262e",
+          "bytes": 40438,
+          "sha256": "19ca64fbb248058de40d654daabf18df1d9220fc40226443ef3ae18a523ea94a"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/lineage_controls.py",
+          "blob_sha": "c1781ab17a1510aaabe66785035f2278181e01c4",
+          "bytes": 3502,
+          "sha256": "0376e46269a3486add7d10c5fd9745e7a11fdd3147f56b57d5707662a36e786d"
+        },
+        {
+          "path": "tools/current_runtime/main3908_unified_f64_mse_scalar_view44_v1/lineage.py",
+          "blob_sha": "d42933e98cdad93259f184693039efa4c683b2cf",
+          "bytes": 1242869,
+          "sha256": "13bbcb494efedae976d2d553a8801efc3e1180785af48f52cf862dff94efbbb2"
+        },
+        {
+          "path": "tools/current_runtime/rankn_toolchain/bootstrap.py",
+          "blob_sha": "5bfaa23fd0e93b1ac89140b32fe39a58ee919396",
+          "bytes": 15985,
+          "sha256": "56aa4f1e61c4a33dc215ad0a6491e6a0542e1674ccb3797140f020c1c1e29ed4"
+        },
+        {
+          "path": "tools/stack_budget/startup.py",
+          "blob_sha": "c5760b4186be79aa1af71bda1675753cdc975e5c",
+          "bytes": 6007,
+          "sha256": "89e57b1da4b00e239a456595d88d7bd9a83cfad22ff4d2584a5ea584f3cb460a"
+        },
+        {
+          "path": "validation/native-modules.json",
+          "blob_sha": "9af42bb833bcd6dcbcdfd350fca3c3593e5247ab",
+          "bytes": 348007,
+          "sha256": "d50f0b3c1c54007fdb1675e6fbd984108c0dcbec281cdad872a3e2d735c2af0b"
+        },
+        {
+          "path": "validation/owned-module-package.sha256",
+          "blob_sha": "fa9084a4df2da11c3eba6ac0c99952df976dad41",
+          "bytes": 2483,
+          "sha256": "71431037074b5677c34ef7f58b54eeafae5e72b1d1176beed1e0af6218affd5d"
+        },
+        {
+          "path": "validation/owned-session-package.sha256",
+          "blob_sha": "74b9a8b53aaadfe4c592f934f71dbc151615e770",
+          "bytes": 2394,
+          "sha256": "7e7bf68f3c9d6bf9252c7544f50f36e3c8e3570da4fe3259efa7f7c421cd0263"
+        },
+        {
+          "path": "validation/stack-budget-package.sha256",
+          "blob_sha": "4dbe2e1d8e34d3bafd06792111aceb431c4d3726",
+          "bytes": 2013,
+          "sha256": "134eabba13ff5b9edc17cb1207c1173b7bf59719c0683e175902b30676d82f8e"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/activation_guard.py",
+          "blob_sha": "7c66722e130a8bdc28ec499de643fb4f1b91290b",
+          "bytes": 30943,
+          "sha256": "0a13d9d2127e06db6b9ad6214669168f6597d56135565b85e4703a2cfd2b69e8"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/package_verifier.py",
+          "blob_sha": "d3efd556d456989d0605009bc05f8237bdfefd1b",
+          "bytes": 46083,
+          "sha256": "9ede2034bf7a7ce27892867d6d2117c041dbf6c8eb7bfec7d96662cf5c82effc"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/candidate_admission.py",
+          "blob_sha": "3002bf01d8df4bff953326696d2d93c34ada019a",
+          "bytes": 70277,
+          "sha256": "02a4707be69eeba6cf6314502c2e3ad07e060172c306887255dc5cd38cda0c14"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/candidate-tensors.py",
+          "blob_sha": "6ba3bba81d5821d9be1265238f704fb5ef5701f0",
+          "bytes": 165231,
+          "sha256": "13e972459dcaeaf7c3a7899e2533a27ffc55e778e8b01461dd9bc80c15375410"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/stage_public_package.py",
+          "blob_sha": "9371c7f859c81b3fc6d98f5d58b8f11a09acc1fe",
+          "bytes": 37522,
+          "sha256": "7df0cea7dcd9470fe76a2faa793b041feaff123e60be8ea4529646034b328300"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/fixture-input.json",
+          "blob_sha": "1e9bbf9886de5fdf1918fcf41ce4cd224a27bae3",
+          "bytes": 479277,
+          "sha256": "d574532cff05b2caa5966bac6b89abcee04c211bec89bb772eb73a65d24e4821"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json",
+          "blob_sha": "419b907a996a2b43577257c503d9f85068853094",
+          "bytes": 327841,
+          "sha256": "b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-profile.json",
+          "blob_sha": "1bee86bc51a7405a35acff77e755b6e1196f62be",
+          "bytes": 6676,
+          "sha256": "8a1087181f5c1cce52c39baecea9edd79651d07c7345ea604b048a160aba69ad"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-control-contract.json",
+          "blob_sha": "31e0a28955951fcb09b4c2ab516edfb104d55648",
+          "bytes": 31904,
+          "sha256": "8bc1feeb9e288438c31f3d128a8e99fa5406f4edea212f6d64370ce3c532b5ec"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source_controls.py",
+          "blob_sha": "7108a8a4391d75f1b6f32d12e3edc97110656604",
+          "bytes": 96514,
+          "sha256": "f31f70affe34a36cd22b86492519fce05e040f9f5ef3b8fa46e9a02dfb5bd538"
+        },
+        {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/runtime-loading-component.json",
+          "blob_sha": "8b7f1342adb758164ea2435bde2dca8abc451ca3",
+          "bytes": 265262,
+          "sha256": "539f6ea94c55d5bd6268e67d0715df52ed5bbc88048e56dc4203d5bb17b506ac"
+        }
+      ]
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "prepare",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/prepare.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/prepare.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "prepare",
+        "blob_sha"
+      ],
+      "old": "256c664e3903231252457807566251bd245b326e",
+      "new": "8d5432def833ed9340cb96e0a917c5722aea2f3c"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "prepare",
+        "bytes"
+      ],
+      "old": 27389,
+      "new": 27615
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "prepare",
+        "sha256"
+      ],
+      "old": "694a460249ed47456d1811a05119d3d80f5874d48d013da4adc5c2e104e30c7d",
+      "new": "cc0c5c5e771dc58a2d8cc6b509f82fd42277931e7b4bdf9186868b343e0c6677"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/build.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/build.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build",
+        "blob_sha"
+      ],
+      "old": "3f4c338cbf879942553c2e9e682feb94a66fd83c",
+      "new": "f2f170da2b7ab3d700ef95167012029c04063aaa"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build",
+        "bytes"
+      ],
+      "old": 21481,
+      "new": 23561
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build",
+        "sha256"
+      ],
+      "old": "05688ad09aff6e37aa0b7fbbd86d6d208e62f4e951b22446e75fd6075cd4a1c3",
+      "new": "eca1bbd5f433c15bfda04646726dbd974c7f2b6406de1d0782632864d3b01058"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build_fixture",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/common/fixture-input.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/fixture-input.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build_fixture",
+        "blob_sha"
+      ],
+      "old": "64d06245b0631e65261186798d712f3e088920f3",
+      "new": "419b907a996a2b43577257c503d9f85068853094"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build_fixture",
+        "bytes"
+      ],
+      "old": 288300,
+      "new": 327841
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_fixed_contract",
+        "build_fixture",
+        "sha256"
+      ],
+      "old": "4c3beecbb3b404d9e6c2059e6e7a021d54e274aab9262c0938c5726192e1caf5",
+      "new": "b64e270faa2b7a8ccef115f4b9588823ed2b16e6bc657ae276e925252925a52e"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_public_contract",
+        "package_verifier",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical/package_verifier.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/package_verifier.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_public_contract",
+        "package_verifier",
+        "blob_sha"
+      ],
+      "old": "f303875a222f9159c329e15ebbaf249ae87be0dc",
+      "new": "d3efd556d456989d0605009bc05f8237bdfefd1b"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_public_contract",
+        "package_verifier",
+        "bytes"
+      ],
+      "old": 40272,
+      "new": 46083
+    },
+    {
+      "type": "replace",
+      "path": [
+        "qualifier_public_contract",
+        "package_verifier",
+        "sha256"
+      ],
+      "old": "5d157e0f341c0ea373f06426e491411deefd659deec36e172801265012140a73",
+      "new": "9ede2034bf7a7ce27892867d6d2117c041dbf6c8eb7bfec7d96662cf5c82effc"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_fixed_file_count"
+      ],
+      "old": 862,
+      "new": 967
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_fixed_Python_file_count"
+      ],
+      "old": 326,
+      "new": 362
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_profile",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-profile.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-profile.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_profile",
+        "blob_sha"
+      ],
+      "old": "26f0ef9db7277351f01be4d2f0fa96b2e9fc7f16",
+      "new": "1bee86bc51a7405a35acff77e755b6e1196f62be"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_profile",
+        "bytes"
+      ],
+      "old": 5566,
+      "new": 6676
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_profile",
+        "sha256"
+      ],
+      "old": "4caf09ff6481b11009fbb9588a74afae07b75ec23655a7414cd6fc02d6759930",
+      "new": "8a1087181f5c1cce52c39baecea9edd79651d07c7345ea604b048a160aba69ad"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_contract",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-control-contract.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-control-contract.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_contract",
+        "blob_sha"
+      ],
+      "old": "6cac69ebd3596b6cb0516ea8478c2d1e29ba892c",
+      "new": "31e0a28955951fcb09b4c2ab516edfb104d55648"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_contract",
+        "bytes"
+      ],
+      "old": 30927,
+      "new": 31904
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_contract",
+        "sha256"
+      ],
+      "old": "10f51754e657788958fb0aea18df9958c41e3fff5ee4f82d14e298620da95c64",
+      "new": "8bc1feeb9e288438c31f3d128a8e99fa5406f4edea212f6d64370ce3c532b5ec"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "current_source_snapshot"
+      ],
+      "old": "300bf852a1d22b7fba5fd7f61e30faaabd209a44",
+      "new": "cabd61ed33a64e99c8f1a01871f8fe17e94de806"
+    }
+  ],
+  "original_object_key_orders": [],
+  "full_forward_inverse_verified": true,
+  "forward_reconstructs_order_in_ops": true,
+  "inverse_restores_original_object_key_orders": false,
+  "actual_CPython": false,
+  "actual_native": false,
+  "native_qualification_granted": false
+}

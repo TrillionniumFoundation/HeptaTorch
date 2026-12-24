@@ -1,0 +1,118 @@
+{
+  "schema": "heptatorch.public-logical.final-current-complete-JSON-derivation.v1",
+  "role": "source_contract",
+  "before": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-control-contract.json",
+    "blob_sha": "6cac69ebd3596b6cb0516ea8478c2d1e29ba892c",
+    "bytes": 30927,
+    "sha256": "10f51754e657788958fb0aea18df9958c41e3fff5ee4f82d14e298620da95c64"
+  },
+  "after": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-control-contract.json",
+    "blob_sha": "31e0a28955951fcb09b4c2ab516edfb104d55648",
+    "bytes": 31904,
+    "sha256": "8bc1feeb9e288438c31f3d128a8e99fa5406f4edea212f6d64370ce3c532b5ec"
+  },
+  "serializer": "JSON.stringify(value,null,2)+\"\\n\"",
+  "replay_algorithm": "function canonicalJSONDerivation(beforeRaw,afterRaw){\nconst clone=x=>JSON.parse(JSON.stringify(x));\nconst same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst before=JSON.parse(beforeRaw),after=JSON.parse(afterRaw),ops=[];\nif(JSON.stringify(before,null,2)+\"\\n\"!==beforeRaw||JSON.stringify(after,null,2)+\"\\n\"!==afterRaw)throw Error(\"entire canonical JSON bytes\");\nfunction walk(a,b,path){\nif(same(a,b))return;\nif(Array.isArray(a)&&Array.isArray(b)){\n if(b.length>a.length&&a.every((x,i)=>same(x,b[i]))){ops.push({type:\"append\",path,before_length:a.length,suffix:clone(b.slice(a.length))});return;}\n if(a.length===b.length){for(let i=0;i<a.length;i++)walk(a[i],b[i],path.concat(i));return;}\n}\nif(a&&b&&!Array.isArray(a)&&!Array.isArray(b)&&typeof a===\"object\"&&typeof b===\"object\"){\n const ak=Object.keys(a),bk=Object.keys(b);\n for(const k of ak)if(!Object.hasOwn(b,k))ops.push({type:\"remove\",path:path.concat(k),old:clone(a[k])});\n for(const k of bk)if(!Object.hasOwn(a,k))ops.push({type:\"add\",path:path.concat(k),new:clone(b[k])});\n for(const k of ak)if(Object.hasOwn(b,k))walk(a[k],b[k],path.concat(k));\n const pre=ak.filter(k=>Object.hasOwn(b,k)).concat(bk.filter(k=>!Object.hasOwn(a,k)));\n if(!same(pre,bk))ops.push({type:\"order\",path,before_keys:pre,after_keys:bk});\n return;\n}\nops.push({type:\"replace\",path,old:clone(a),new:clone(b)});\n}\nwalk(before,after,[]);\nfunction replay(raw,operations,inverse=false){\n let doc=JSON.parse(raw);\n const get=p=>p.reduce((v,k)=>v[k],doc);\n const set=(p,v)=>{if(!p.length)doc=v;else get(p.slice(0,-1))[p.at(-1)]=v};\n const work=inverse?[...operations].reverse():operations;\n for(const e of work){\n  if(e.type===\"replace\"){const expected=inverse?e.new:e.old,next=inverse?e.old:e.new;if(!same(get(e.path),expected))throw Error(\"replace anchor\");set(e.path,clone(next))}\n  else if(e.type===\"append\"){const arr=get(e.path);if(!Array.isArray(arr))throw Error(\"append type\");if(inverse){if(arr.length!==e.before_length+e.suffix.length||!same(arr.slice(e.before_length),e.suffix))throw Error(\"inverse suffix\");arr.splice(e.before_length)}else{if(arr.length!==e.before_length)throw Error(\"append length\");arr.push(...clone(e.suffix))}}\n  else if(e.type===\"order\"){const obj=get(e.path),expected=inverse?e.after_keys:e.before_keys,next=inverse?e.before_keys:e.after_keys;if(!same(Object.keys(obj),expected))throw Error(\"order anchor\");set(e.path,Object.fromEntries(next.map(k=>[k,obj[k]])))}\n  else{\n   const parent=get(e.path.slice(0,-1)),key=e.path.at(-1),remove=(e.type===\"remove\")!==inverse,value=e.type===\"remove\"?e.old:e.new;\n   if(remove){if(!Object.hasOwn(parent,key)||!same(parent[key],value))throw Error(\"remove anchor\");delete parent[key]}\n   else{if(Object.hasOwn(parent,key))throw Error(\"add anchor\");parent[key]=clone(value)}\n  }\n }\n return JSON.stringify(doc,null,2)+\"\\n\";\n}\nconst forward=replay(beforeRaw,ops);if(forward!==afterRaw)throw Error(\"complete forward JSON bytes\");\nlet reversed=replay(afterRaw,ops,true);\nif(reversed!==beforeRaw){\n const originalOrders=[];function orders(x,p){if(x&&typeof x===\"object\"){if(!Array.isArray(x))originalOrders.push({path:p,keys:Object.keys(x)});for(const k of Object.keys(x))orders(x[k],p.concat(Array.isArray(x)?Number(k):k));}}orders(before,[]);\n const parsed=JSON.parse(reversed);function ordered(x,p){if(Array.isArray(x))return x.map((v,i)=>ordered(v,p.concat(i)));if(x&&typeof x===\"object\"){const row=originalOrders.find(r=>same(r.path,p));if(!row||row.keys.length!==Object.keys(x).length||row.keys.some(k=>!Object.hasOwn(x,k)))throw Error(\"original key schema\");return Object.fromEntries(row.keys.map(k=>[k,ordered(x[k],p.concat(k))]))}return x}\n reversed=JSON.stringify(ordered(parsed,[]),null,2)+\"\\n\";\n if(reversed!==beforeRaw)throw Error(\"complete inverse JSON bytes\");\n return {operations:ops,original_object_key_orders:originalOrders,full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:true};\n}\nreturn {operations:ops,original_object_key_orders:[],full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:false};\n}",
+  "operations": [
+    {
+      "type": "add",
+      "path": [
+        "fields",
+        "current_native_context_rejection_count"
+      ],
+      "new": 12
+    },
+    {
+      "type": "add",
+      "path": [
+        "fields",
+        "current_native_context_provenance_required"
+      ],
+      "new": true
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fields",
+        "complete_file_count"
+      ],
+      "old": 862,
+      "new": 967
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fields",
+        "complete_python_count"
+      ],
+      "old": 326,
+      "new": 362
+    },
+    {
+      "type": "add",
+      "path": [
+        "complete_control_groups",
+        "current_native_context_controls"
+      ],
+      "new": [
+        [
+          "native-context-missing",
+          "PASS"
+        ],
+        [
+          "native-context-boolean",
+          "PASS"
+        ],
+        [
+          "native-context-list",
+          "PASS"
+        ],
+        [
+          "native-context-empty",
+          "PASS"
+        ],
+        [
+          "native-context-extra",
+          "PASS"
+        ],
+        [
+          "native-context-wrong-schema",
+          "PASS"
+        ],
+        [
+          "native-context-wrong-path",
+          "PASS"
+        ],
+        [
+          "native-context-absolute-path",
+          "PASS"
+        ],
+        [
+          "native-context-zero-bytes",
+          "PASS"
+        ],
+        [
+          "native-context-boolean-bytes",
+          "PASS"
+        ],
+        [
+          "native-context-short-git-identity",
+          "PASS"
+        ],
+        [
+          "native-context-short-sha256",
+          "PASS"
+        ]
+      ]
+    }
+  ],
+  "original_object_key_orders": [],
+  "full_forward_inverse_verified": true,
+  "forward_reconstructs_order_in_ops": true,
+  "inverse_restores_original_object_key_orders": false,
+  "actual_CPython": false,
+  "actual_native": false,
+  "native_qualification_granted": false
+}

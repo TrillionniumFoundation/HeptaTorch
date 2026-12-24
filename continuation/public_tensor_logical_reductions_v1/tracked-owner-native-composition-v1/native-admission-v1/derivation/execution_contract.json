@@ -1,0 +1,351 @@
+{
+  "schema": "heptatorch.public-logical.final-current-complete-JSON-derivation.v1",
+  "role": "execution_contract",
+  "before": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-execution-contract.json",
+    "blob_sha": "57d1a4e42ffa4ab4d04534c37d3202487fec52f8",
+    "bytes": 5296,
+    "sha256": "c5da423f10c4f0958eab562dca2f0d825c0f76340839b077ed68e5f3dfc72bdb"
+  },
+  "after": {
+    "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-execution-contract.json",
+    "blob_sha": "079ca8546a0b5dfd4529f7f2ec2e912878c7d7d1",
+    "bytes": 6836,
+    "sha256": "f55ef6695de0a17145020769f4acb772c6fcc5329a3d5b9841e89ab380819b21"
+  },
+  "serializer": "JSON.stringify(value,null,2)+\"\\n\"",
+  "replay_algorithm": "function canonicalJSONDerivation(beforeRaw,afterRaw){\nconst clone=x=>JSON.parse(JSON.stringify(x));\nconst same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\nconst before=JSON.parse(beforeRaw),after=JSON.parse(afterRaw),ops=[];\nif(JSON.stringify(before,null,2)+\"\\n\"!==beforeRaw||JSON.stringify(after,null,2)+\"\\n\"!==afterRaw)throw Error(\"entire canonical JSON bytes\");\nfunction walk(a,b,path){\nif(same(a,b))return;\nif(Array.isArray(a)&&Array.isArray(b)){\n if(b.length>a.length&&a.every((x,i)=>same(x,b[i]))){ops.push({type:\"append\",path,before_length:a.length,suffix:clone(b.slice(a.length))});return;}\n if(a.length===b.length){for(let i=0;i<a.length;i++)walk(a[i],b[i],path.concat(i));return;}\n}\nif(a&&b&&!Array.isArray(a)&&!Array.isArray(b)&&typeof a===\"object\"&&typeof b===\"object\"){\n const ak=Object.keys(a),bk=Object.keys(b);\n for(const k of ak)if(!Object.hasOwn(b,k))ops.push({type:\"remove\",path:path.concat(k),old:clone(a[k])});\n for(const k of bk)if(!Object.hasOwn(a,k))ops.push({type:\"add\",path:path.concat(k),new:clone(b[k])});\n for(const k of ak)if(Object.hasOwn(b,k))walk(a[k],b[k],path.concat(k));\n const pre=ak.filter(k=>Object.hasOwn(b,k)).concat(bk.filter(k=>!Object.hasOwn(a,k)));\n if(!same(pre,bk))ops.push({type:\"order\",path,before_keys:pre,after_keys:bk});\n return;\n}\nops.push({type:\"replace\",path,old:clone(a),new:clone(b)});\n}\nwalk(before,after,[]);\nfunction replay(raw,operations,inverse=false){\n let doc=JSON.parse(raw);\n const get=p=>p.reduce((v,k)=>v[k],doc);\n const set=(p,v)=>{if(!p.length)doc=v;else get(p.slice(0,-1))[p.at(-1)]=v};\n const work=inverse?[...operations].reverse():operations;\n for(const e of work){\n  if(e.type===\"replace\"){const expected=inverse?e.new:e.old,next=inverse?e.old:e.new;if(!same(get(e.path),expected))throw Error(\"replace anchor\");set(e.path,clone(next))}\n  else if(e.type===\"append\"){const arr=get(e.path);if(!Array.isArray(arr))throw Error(\"append type\");if(inverse){if(arr.length!==e.before_length+e.suffix.length||!same(arr.slice(e.before_length),e.suffix))throw Error(\"inverse suffix\");arr.splice(e.before_length)}else{if(arr.length!==e.before_length)throw Error(\"append length\");arr.push(...clone(e.suffix))}}\n  else if(e.type===\"order\"){const obj=get(e.path),expected=inverse?e.after_keys:e.before_keys,next=inverse?e.before_keys:e.after_keys;if(!same(Object.keys(obj),expected))throw Error(\"order anchor\");set(e.path,Object.fromEntries(next.map(k=>[k,obj[k]])))}\n  else{\n   const parent=get(e.path.slice(0,-1)),key=e.path.at(-1),remove=(e.type===\"remove\")!==inverse,value=e.type===\"remove\"?e.old:e.new;\n   if(remove){if(!Object.hasOwn(parent,key)||!same(parent[key],value))throw Error(\"remove anchor\");delete parent[key]}\n   else{if(Object.hasOwn(parent,key))throw Error(\"add anchor\");parent[key]=clone(value)}\n  }\n }\n return JSON.stringify(doc,null,2)+\"\\n\";\n}\nconst forward=replay(beforeRaw,ops);if(forward!==afterRaw)throw Error(\"complete forward JSON bytes\");\nlet reversed=replay(afterRaw,ops,true);\nif(reversed!==beforeRaw){\n const originalOrders=[];function orders(x,p){if(x&&typeof x===\"object\"){if(!Array.isArray(x))originalOrders.push({path:p,keys:Object.keys(x)});for(const k of Object.keys(x))orders(x[k],p.concat(Array.isArray(x)?Number(k):k));}}orders(before,[]);\n const parsed=JSON.parse(reversed);function ordered(x,p){if(Array.isArray(x))return x.map((v,i)=>ordered(v,p.concat(i)));if(x&&typeof x===\"object\"){const row=originalOrders.find(r=>same(r.path,p));if(!row||row.keys.length!==Object.keys(x).length||row.keys.some(k=>!Object.hasOwn(x,k)))throw Error(\"original key schema\");return Object.fromEntries(row.keys.map(k=>[k,ordered(x[k],p.concat(k))]))}return x}\n reversed=JSON.stringify(ordered(parsed,[]),null,2)+\"\\n\";\n if(reversed!==beforeRaw)throw Error(\"complete inverse JSON bytes\");\n return {operations:ops,original_object_key_orders:originalOrders,full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:true};\n}\nreturn {operations:ops,original_object_key_orders:[],full_forward_inverse_verified:true,forward_reconstructs_order_in_ops:true,inverse_restores_original_object_key_orders:false};\n}",
+  "operations": [
+    {
+      "type": "add",
+      "path": [
+        "current_native_context_controls"
+      ],
+      "new": 12
+    },
+    {
+      "type": "add",
+      "path": [
+        "current_native_activation"
+      ],
+      "new": {
+        "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/activation_guard.py",
+        "blob_sha": "7c66722e130a8bdc28ec499de643fb4f1b91290b",
+        "bytes": 30943,
+        "sha256": "0a13d9d2127e06db6b9ad6214669168f6597d56135565b85e4703a2cfd2b69e8"
+      }
+    },
+    {
+      "type": "add",
+      "path": [
+        "distinct_finite_SOURCE"
+      ],
+      "new": {
+        "program": {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/finite/source_controls.py",
+          "blob_sha": "5d9b4792a0acde49a6014480471b89db9db410ab",
+          "bytes": 35457,
+          "sha256": "8e1647e071e6de55912eb2cf6c23c8f545535a406208746c2455b23770a94039"
+        },
+        "input": {
+          "path": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/finite/source-input.json",
+          "blob_sha": "4777fcad8a154525f4c418b77737e62ce1e43c98",
+          "bytes": 358953,
+          "sha256": "a0c2cc74744e197eaa177d1f3d6bbb79387c16155bc9393a264966e909d8fa5d"
+        },
+        "controls": 81,
+        "original_controls_reexecuted": 55,
+        "current_controls": 26,
+        "complete_inputs": 996,
+        "complete_python": 364,
+        "child_seconds": 600,
+        "kill_after_seconds": 30,
+        "native_context_executed": false
+      }
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_program",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source_controls.py",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source_controls.py"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_program",
+        "blob_sha"
+      ],
+      "old": "3e23b12fe08c28dfbcada084c026ec57b4bf50c1",
+      "new": "7108a8a4391d75f1b6f32d12e3edc97110656604"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_program",
+        "bytes"
+      ],
+      "old": 93239,
+      "new": 96514
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_program",
+        "sha256"
+      ],
+      "old": "3c1abe60d97ea513448cfb6efd3b4c879ba6199f4cf46b360ff8d898b7cd3366",
+      "new": "f31f70affe34a36cd22b86492519fce05e040f9f5ef3b8fa46e9a02dfb5bd538"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fixture",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/fixture-input.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/fixture-input.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fixture",
+        "blob_sha"
+      ],
+      "old": "1e9bbf9886de5fdf1918fcf41ce4cd224a27bae3",
+      "new": "ddc8ce33dd0820da6d8ccd046d0b6de095117698"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fixture",
+        "bytes"
+      ],
+      "old": 479277,
+      "new": 518368
+    },
+    {
+      "type": "replace",
+      "path": [
+        "fixture",
+        "sha256"
+      ],
+      "old": "d574532cff05b2caa5966bac6b89abcee04c211bec89bb772eb73a65d24e4821",
+      "new": "25dcac7765b547a7bf69fd9f7751299a1e9704d47cbe44f3c2179d27be429c8c"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_contract",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-control-contract.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-control-contract.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_contract",
+        "blob_sha"
+      ],
+      "old": "6cac69ebd3596b6cb0516ea8478c2d1e29ba892c",
+      "new": "31e0a28955951fcb09b4c2ab516edfb104d55648"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_contract",
+        "bytes"
+      ],
+      "old": 30927,
+      "new": 31904
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_contract",
+        "sha256"
+      ],
+      "old": "10f51754e657788958fb0aea18df9958c41e3fff5ee4f82d14e298620da95c64",
+      "new": "8bc1feeb9e288438c31f3d128a8e99fa5406f4edea212f6d64370ce3c532b5ec"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_profile",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/source-profile.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/source-profile.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_profile",
+        "blob_sha"
+      ],
+      "old": "26f0ef9db7277351f01be4d2f0fa96b2e9fc7f16",
+      "new": "1bee86bc51a7405a35acff77e755b6e1196f62be"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_profile",
+        "bytes"
+      ],
+      "old": 5566,
+      "new": 6676
+    },
+    {
+      "type": "replace",
+      "path": [
+        "source_profile",
+        "sha256"
+      ],
+      "old": "4caf09ff6481b11009fbb9588a74afae07b75ec23655a7414cd6fc02d6759930",
+      "new": "8a1087181f5c1cce52c39baecea9edd79651d07c7345ea604b048a160aba69ad"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_runtime_component",
+        "path"
+      ],
+      "old": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/runtime-loading-component.json",
+      "new": "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/runtime-loading-component.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_runtime_component",
+        "blob_sha"
+      ],
+      "old": "187139c0db697bd97834a60af1501f602fcce2e7",
+      "new": "8b7f1342adb758164ea2435bde2dca8abc451ca3"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_runtime_component",
+        "bytes"
+      ],
+      "old": 143102,
+      "new": 265262
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_runtime_component",
+        "sha256"
+      ],
+      "old": "9cdd48e702b4b58e3d36b125190b4af24792e4c7aa76dea0a59aecebb0b9b3d2",
+      "new": "539f6ea94c55d5bd6268e67d0715df52ed5bbc88048e56dc4203d5bb17b506ac"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "execution",
+        "cwd"
+      ],
+      "old": "exact checked-out repository root",
+      "new": "exact same-commit .canonical-source checkout"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "execution",
+        "python_entry_argv",
+        3
+      ],
+      "old": "{checkout}/continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/canonical-admission-source-v1/fixture-input.json",
+      "new": "{checkout}/continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-admission-v1/fixture-input.json"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "execution",
+        "python_entry_argv",
+        5
+      ],
+      "old": "d574532cff05b2caa5966bac6b89abcee04c211bec89bb772eb73a65d24e4821",
+      "new": "25dcac7765b547a7bf69fd9f7751299a1e9704d47cbe44f3c2179d27be429c8c"
+    },
+    {
+      "type": "replace",
+      "path": [
+        "execution",
+        "fresh_output"
+      ],
+      "old": "absolute new non-symlink directory outside checkout; never reused",
+      "new": "RUNNER_TEMP/heptatorch-logical-canonical-native-source-RUN_ID-RUN_ATTEMPT; absolute fresh non-symlink outside all checkouts"
+    },
+    {
+      "type": "add",
+      "path": [
+        "complete_read_contract",
+        "original862_ordered_prefix_unchanged"
+      ],
+      "new": true
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_read_contract",
+        "unique_files"
+      ],
+      "old": 862,
+      "new": 967
+    },
+    {
+      "type": "replace",
+      "path": [
+        "complete_read_contract",
+        "Python_files_fully_compiled"
+      ],
+      "old": 326,
+      "new": 362
+    },
+    {
+      "type": "add",
+      "path": [
+        "native_boundary",
+        "default_context_refusals_preserved"
+      ],
+      "new": true
+    },
+    {
+      "type": "add",
+      "path": [
+        "native_boundary",
+        "explicit_current_context_required"
+      ],
+      "new": true
+    },
+    {
+      "type": "add",
+      "path": [
+        "native_boundary",
+        "original_complete_native_admission_retained"
+      ],
+      "new": true
+    },
+    {
+      "type": "replace",
+      "path": [
+        "native_boundary",
+        "all_entry_guards_unchanged"
+      ],
+      "old": true,
+      "new": false
+    }
+  ],
+  "original_object_key_orders": [],
+  "full_forward_inverse_verified": true,
+  "forward_reconstructs_order_in_ops": true,
+  "inverse_restores_original_object_key_orders": false,
+  "actual_CPython": false,
+  "actual_native": false,
+  "native_qualification_granted": false
+}
