@@ -56,6 +56,8 @@ async function reviewSGDClosureSource(H, IO, inputPin, workflowPin) {
   need(input.source_controls.candidate===34&&input.source_controls.published_defect_observations===2,"declared planned executable SOURCE population");
   need(get(input.programs.emitter).length===16093&&input.programs.emitter.sha256==="337c3e7d3a3abf478b73aef1b91417fa8d243474f0e5489a9439eaa9f48c2e72","entire unchanged original bounded emitter");
   const wf=await read(workflowPin);
+  need(!wf.includes("    env:\n"),"no job-level runner context expression");
+  need(wf.includes('SGD_CLOSURE_SCOPE="$RUNNER_TEMP/heptatorch-sgd-closure-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"')&&wf.includes('printf \'SGD_CLOSURE_SCOPE=%s\\n\' "$SGD_CLOSURE_SCOPE" >>"$GITHUB_ENV"'),"runner-local scope exported for subsequent steps");
   need(wf.includes("timeout-minutes: 5")&&wf.includes("contents: read")&&!wf.includes("contents: write")&&!wf.includes("GITHUB_TOKEN"),"bounded SOURCE workflow minimal read-only permission");
   need(wf.includes("--input-sha256 "+inputPin.sha256)&&wf.includes("python3.12 -I -S -B "+input.programs.source_controls.path),"exact actual SOURCE invocation");
   need(wf.includes('--output "$SGD_CLOSURE_SCOPE/controls"')&&wf.includes('>"$SGD_CLOSURE_SCOPE/source.stdout" 2>"$SGD_CLOSURE_SCOPE/source.stderr"')&&wf.includes('exit "$code"'),"whole stdout stderr and original nonzero exit preserved");
