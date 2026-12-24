@@ -1,8 +1,16 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. Latest execution-entry publication: [3b3585f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b3585fc7cae3c88c2984f07413ac33bc1521524), following the Union client14 correction [de2c789](https://github.com/TrillionniumFoundation/HeptaTorch/commit/de2c78941100e4604bb130ab7d91a88d537788c4) and explicit DType fixture successor [cc0cd78](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc0cd78a2c09ba91bffcbf7da4f99729c4b41be7).
+Branch: `hia/continuation-20261215`. Latest prior execution-entry publication: [cc54268](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc54268566c2739710cec92a05220dd7ba95d908), following the Union client14 correction [de2c789](https://github.com/TrillionniumFoundation/HeptaTorch/commit/de2c78941100e4604bb130ab7d91a88d537788c4) and explicit DType fixture successor [cc0cd78](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc0cd78a2c09ba91bffcbf7da4f99729c4b41be7).
 
 **Full acceptance remains HOLD: 0 of 17 complete gates is closed.** The unchanged frozen ledger contains 2,590 native and 688 derivative declarations, with no complete native declaration qualified. Baseline `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` is the repository's frozen source contract, not a claim about the newest upstream release.
+
+## Current activation checkpoint
+
+Commit `cc54268` activated [native51672763008](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672763008), job159728932897, and [empty-page51672762973](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672762973), job159728932801. Both and the earlier reachable53 run51670692314 are queued at the latest observation.
+
+This checkpoint adds [.github/workflows/hia-current-operator-inputs-reachable-two-cold.yml](../.github/workflows/hia-current-operator-inputs-reachable-two-cold.yml). Root matches5,636 assertions over417 whole versions/40,545,148 bytes, including six complete aggregates and full inverses. Corrected070 aggregate`acb9c81374c381fb501c94d8c0e1ac1af58df435` has4,230 functions/43,415 blocks/199,420 instructions,53 units and22,398 external calls. The112-byte deletion is the only change from original070. Runtime334 files/175 Python files/19,821,793 bytes preserves the original308;336 current+68 retained checkout paths remain exact. Existing506 outputs,1,438 metadata checks,400 Owner controls,184 client observations and nine mutations remain. All14 limits,60 roles and original deadlines stay fixed.
+
+The [complete native closure peer](../continuation/public_backward_inputs_v1/reachable-blocks-v1/native-workflow-v1/peer-complete-native-workflow-closure-review.json) independently reads222 whole files/12,772,363 bytes and retains every original workload and cleanup predicate. GC is absent from reachable53 and unified070. Explicit ordinary None/backward adaptation to the experimental GC producer and unified native admission are still being implemented; actual qualification remains pending.
 
 ## New source packages and actual results
 
@@ -16,7 +24,7 @@ This checkpoint adds corrected ordered SOURCE and experimental empty-page produc
 
 The original147/80 core population is correct; only its hardcoded byte total is stale. A separate old reader requires12 `complete_predecessor_order_counterexamples` although its complete producer returns2. The independent `complete_ordered_target12` field remains12. Updated explicit native consumers and actual execution remain pending; original whole-input identities and population gates are retained.
 
-Complete evidence: [v442 original results](../continuation/actual_collector_terminal_recovery_v1/actual-results-v442/root-complete-observed-results.json). Reference console:66 whole/2 index-only/3 missing, with all35 case files and original reference whole; two large parent/readback reports remain indexed. Unified SOURCE:27 whole/15 index-only/2 missing; its1,692,780-byte workflow report is not claimed locally recovered whole. Original070 cold run51665563536 remains pending at the latest snapshot. Corrected070 and native caller propagation require their own exact source admission.
+Complete evidence: [v442 original results](../continuation/actual_collector_terminal_recovery_v1/actual-results-v442/root-complete-observed-results.json). Reference console:66 whole/2 index-only/3 missing, with all35 case files and original reference whole; two large parent/readback reports remain indexed. Unified SOURCE:27 whole/15 index-only/2 missing; its1,692,780-byte workflow report is not claimed locally recovered whole. Original070 cold run51665563536 completed with SOURCE PASS followed by a tool refusal at `public_backward_inputs_v1`. Its complete78-byte builder stderr and798,188-byte cold report are preserved in [v456](../continuation/actual_collector_terminal_recovery_v1/actual-results-v456/root-complete-observed-results.json). Coverage:24 whole/27 index-only/9 missing. Exact build and process reports are index-only; no exit code or duration is transferred from another run. Corrected070 and native caller propagation require their own exact source admission.
 
 ## Actual execution results
 
@@ -61,4 +69,4 @@ Independent hosted reviews include core62,516; fixture1,959 over311 whole files;
 
 Complete operator declarations, full autograd/higher-order behavior, Python/C++ frontend coverage, all devices, distributed execution, compiler/export, serialization, data pipelines and the other full gates remain open. Finite tests, source counts and cold builds are not completion percentages.
 
-Earlier pinned results remain in the [previous verified status](https://github.com/TrillionniumFoundation/HeptaTorch/blob/cc0cd78a2c09ba91bffcbf7da4f99729c4b41be7/docs/active-continuation-status.md). The v104 recovery overlay preserves79 closed job-log budgets,156 legacy closed runs and89 fixed specifications. Closed logs/artifacts are not requested again. No periodic continuation automation or claimed 40-hour completion is introduced.
+Earlier pinned results remain in the [previous verified status](https://github.com/TrillionniumFoundation/HeptaTorch/blob/cc0cd78a2c09ba91bffcbf7da4f99729c4b41be7/docs/active-continuation-status.md). The v105 recovery overlay preserves80 closed job-log budgets,156 legacy closed runs and91 fixed specifications before discovery of the newly published070 workflow. Closed logs/artifacts are not requested again. No periodic continuation automation or claimed 40-hour completion is introduced.
