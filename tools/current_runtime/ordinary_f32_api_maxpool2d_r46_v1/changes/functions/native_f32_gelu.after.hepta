@@ -1,0 +1,22 @@
+fn native_f32_gelu(early_s:mutbuf,early_x:u64,early_mode:u64) -> (u64) effects(read,write,trap) entry(gelu_parameter_entry)
+block gelu_parameter_entry(early_s:mutbuf,early_x:u64,early_mode:u64)
+  gelu_last_mode:u64 = const() {"value":1}
+  gelu_invalid_mode:bool = compare.gt(early_mode,gelu_last_mode)
+  branch gelu_invalid_mode reject_mode(early_s) early_refresh(early_s,early_x,early_mode)
+block reject_mode(reject_s:mutbuf)
+  invalid_parameter:u64 = const() {"value":1}
+  rejected:u64 = call(reject_s,invalid_parameter) {"function":"terror"}
+  ret(rejected)
+block early_refresh(refresh_s:mutbuf,refresh_x:u64,refresh_slope_raw:u64)
+  early_refresh_result:u64 = call(refresh_s,refresh_x) {"function":"to_view_refresh"}
+  early_refresh_zero:u64 = const() {"value":0}
+  early_refresh_failed:bool = compare.eq(early_refresh_result,early_refresh_zero)
+  branch early_refresh_failed failure() start(refresh_s,refresh_x,refresh_slope_raw)
+block start(s:mutbuf,x:u64,slope_raw:u64)
+  capacity_selector:u64 = const() {"value":80}
+  capacity_value:u64 = call(s,x,slope_raw,capacity_selector) {"function":"capacity_f32_elu_celu_gelu_forward_r46_v1"}
+  ret(capacity_value)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+end

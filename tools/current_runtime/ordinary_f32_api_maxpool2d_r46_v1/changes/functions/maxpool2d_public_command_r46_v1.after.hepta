@@ -1,0 +1,73 @@
+fn maxpool2d_public_command_r46_v1(s:mutbuf,o:mutbuf,at:u64,x:u64,kernel:u64,stride:u64,padding:u64,flags:u64,dilation:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,o:mutbuf,at:u64,x:u64,kernel:u64,stride:u64,padding:u64,flags:u64,dilation:u64)
+  length_raw:usize = buffer.len(o)
+  length:u64 = int.cast(length_raw) {"mode":"wrap"}
+  size:u64 = const() {"value":40}
+  in_bounds:bool = compare.le(at,length)
+  remaining:u64 = int.sub.wrap(length,at)
+  fits:bool = compare.ge(remaining,size)
+  capacity:bool = bool.and(in_bounds,fits)
+  branch capacity create(s,o,at,x,kernel,stride,padding,flags,dilation) capacity_error(s,o,at)
+block capacity_error(es:mutbuf,eo:mutbuf,ea:u64)
+  ec:u64 = const() {"value":3}
+  er:u64 = call(es,ec) {"function":"terror"}
+  ez:u64 = const() {"value":0}
+  jump packet(es,eo,ea,ez,ez)
+block create(cs:mutbuf,co:mutbuf,ca:u64,cx:u64,ck:u64,cst:u64,cp:u64,cf:u64,cd:u64)
+  kind:u64 = const() {"value":24}
+  y:u64 = call(cs,kind,cx,ck,cst,cp,cf,cd) {"function":"avgpool2d_options_r46_v1"}
+  cz:u64 = const() {"value":0}
+  ce:u64 = call(cs,cz) {"function":"r43_local_getw_scan3920v1_19"}
+  success:bool = compare.eq(ce,cz)
+  nonzero:bool = compare.ne(y,cz)
+  created:bool = bool.and(success,nonzero)
+  branch created publish(cs,co,ca,y) packet(cs,co,ca,cz,cz)
+block publish(ps:mutbuf,po:mutbuf,pa:u64,py:u64)
+  ptr:u64 = call(ps,py) {"function":"dptr"}
+  cfg_offset:u64 = const() {"value":176}
+  cfg_at:u64 = int.add.wrap(ptr,cfg_offset)
+  cfg:u64 = call(ps,cfg_at) {"function":"r43_local_getw_scan3920v1_19"}
+  index_offset:u64 = const() {"value":120}
+  index_at:u64 = int.add.wrap(cfg,index_offset)
+  indices:u64 = call(ps,index_at) {"function":"r43_local_getw_scan3920v1_19"}
+  yh:u64 = call(ps,py) {"function":"publish_tensor"}
+  ih:u64 = call(ps,indices) {"function":"publish_tensor"}
+  pz:u64 = const() {"value":0}
+  pe:u64 = call(ps,pz) {"function":"r43_local_getw_scan3920v1_19"}
+  published:bool = compare.eq(pe,pz)
+  branch published finish(ps,po,pa,yh,ih) packet(ps,po,pa,pz,pz)
+block finish(fs:mutbuf,fo:mutbuf,fa:u64,fy:u64,fi:u64)
+  floor_offset:u64 = const() {"value":88}
+  floor:u64 = call(fs,floor_offset) {"function":"r43_local_getw_scan3920v1_19"}
+  finished:u64 = call(fs,floor) {"function":"finish_command"}
+  fz:u64 = const() {"value":0}
+  clear_floor:u64 = call(fs,floor_offset,fz) {"function":"putw"}
+  jump packet(fs,fo,fa,fy,fi)
+block packet(ws:mutbuf,wo:mutbuf,wa:u64,wy:u64,wi:u64)
+  wz:u64 = const() {"value":0}
+  status:u64 = call(ws,wz) {"function":"r43_local_getw_scan3920v1_19"}
+  ok:bool = compare.eq(status,wz)
+  primary:u64 = select(ok,wy,wz)
+  eight:u64 = const() {"value":8}
+  payload:u64 = select(ok,eight,wz)
+  command:u64 = const() {"value":23}
+  p0:u64 = call(wo,wa,command) {"function":"putw"}
+  a1:u64 = int.add.wrap(wa,eight)
+  p1:u64 = call(wo,a1,status) {"function":"putw"}
+  sixteen:u64 = const() {"value":16}
+  a2:u64 = int.add.wrap(wa,sixteen)
+  p2:u64 = call(wo,a2,primary) {"function":"putw"}
+  twentyfour:u64 = const() {"value":24}
+  a3:u64 = int.add.wrap(wa,twentyfour)
+  p3:u64 = call(wo,a3,payload) {"function":"putw"}
+  thirtytwo:u64 = const() {"value":32}
+  a4:u64 = int.add.wrap(wa,thirtytwo)
+  branch ok payload_write(wo,a4,wi) error_done(a4)
+block payload_write(pwo:mutbuf,pwa:u64,pwi:u64)
+  pw:u64 = call(pwo,pwa,pwi) {"function":"putw"}
+  payload_size:u64 = const() {"value":8}
+  pend:u64 = int.add.wrap(pwa,payload_size)
+  ret(pend)
+block error_done(ea_end:u64)
+  ret(ea_end)
+end
