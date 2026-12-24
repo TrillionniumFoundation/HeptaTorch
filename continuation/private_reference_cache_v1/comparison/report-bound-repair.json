@@ -1,0 +1,78 @@
+{
+  "schema": "heptatorch.comparison.complete-report-limit-repair.v1",
+  "original_worker": {
+    "path": "continuation/private_reference_cache_v1/comparison/native_comparison.py",
+    "blob_sha": "182b22a4b5da5ef4a7f88745407506d443106fdf",
+    "bytes": 69759,
+    "sha256": "e8c295d41bec1c5557b7c0a808cdf721566e494cdb7fc157fdc32c177a4c4fee"
+  },
+  "original_input": {
+    "path": "continuation/private_reference_cache_v1/comparison/native-input.json",
+    "blob_sha": "583b90cca67e2332953b4c3d5efc1506292de3e7",
+    "bytes": 12663,
+    "sha256": "b6e47bc52d5e59242a394c04a04929b34fa061b1735cab3946f7cf30f664e716"
+  },
+  "successor_worker": {
+    "path": "continuation/private_reference_cache_v1/comparison/native_comparison.py",
+    "blob_sha": "9bdbba3789b0a46fefd9f4a03bc49ec7e723a7d3",
+    "bytes": 70533,
+    "sha256": "3fc0429419841e4a1599c6a01a673f4df3659dfce443caa69210d2923a6d6dfe"
+  },
+  "successor_input": {
+    "path": "continuation/private_reference_cache_v1/comparison/native-input.json",
+    "blob_sha": "862b85a680c2568950e779a37aedfd13e195c39a",
+    "bytes": 12994,
+    "sha256": "c196b06118bf2c990a15f967fde2c336801f63d72d7392571fe294921b9dd832"
+  },
+  "tested_writer_source": {
+    "path": "continuation/private_reference_cache_v1/workflow/read_outputs.py",
+    "blob_sha": "77dae6a529c370e6787dc7bcc5a2604452bbab38",
+    "bytes": 42872,
+    "sha256": "66399c50bddf6d1317982f75b47c92615b3d063fcaf20cf0867b46e0fc326022"
+  },
+  "copied_entire_writer": {
+    "blob_sha": "4688e923489b55df2b198d9d699386be47cb8555",
+    "bytes": 721,
+    "sha256": "cff63570fd95f84f3caff69ed2e9f27067de8242d70697e0ce212a03650b473d"
+  },
+  "edits": [
+    {
+      "label": "copy complete existing 64 MiB report writer",
+      "before": "def metadata_contract(A, value):",
+      "after": "REPORT_LIMIT_BYTES = 64 << 20\n\n\ndef put_report(A, path, raw, mode=0o600):\n    A.need(type(raw) is bytes and len(raw) <= REPORT_LIMIT_BYTES,\n           \"complete report exceeds fixed 64MiB write bound\")\n    path = Path(path)\n    A.no_links(path.parent)\n    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)\n    with os.fdopen(fd, \"wb\") as stream:\n        A.need(stream.write(raw) == len(raw), \"short output write\")\n        stream.flush()\n        os.fsync(stream.fileno())\n    check = A.Custody()\n    A.need(check.read(path, A.identity(raw), REPORT_LIMIT_BYTES) == raw,\n           \"whole output write/readback\")\n    return dict(path=str(path), **A.identity(raw))\n\n\n\ndef metadata_contract(A, value):"
+    },
+    {
+      "label": "whole comparison REPORT writer",
+      "before": "    A.put(output / \"REPORT.json\", A.encode(report))\n",
+      "after": "    put_report(A, output / \"REPORT.json\", A.encode(report))\n"
+    },
+    {
+      "label": "same explicit comparison REPORT reader limit",
+      "before": "    raw_report = custody.read(output / \"REPORT.json\", limit=32 << 20)\n",
+      "after": "    raw_report = custody.read(output / \"REPORT.json\", limit=REPORT_LIMIT_BYTES)\n"
+    }
+  ],
+  "complete_inverse_equal_original": true,
+  "original_actual_report_index": {
+    "blob_sha": "40d2a28c0de7bf5bae50195a00e9ae0cdca7802f",
+    "bytes": 33698518,
+    "sha256": "d9970802acb60389803c31710c0ca43037cb9211350beea3af29ed6babfc99f1"
+  },
+  "original_report_full_body_read_in_author_session": false,
+  "existing_actual_six_bound_controls": {
+    "run": 51613795177,
+    "job": 159532354379,
+    "passed": true
+  },
+  "preserved": {
+    "case_count": 84,
+    "reference_observations": 504,
+    "public_comparisons": 1512,
+    "native_source_controls": 21,
+    "original_generic_writer_bytes": 33554432,
+    "full_source_controls_function_byte_unchanged": true,
+    "all_numeric_reference_owner_transport_checks_byte_unchanged": true
+  },
+  "actual_successor_native_executed": false,
+  "full_PyTorch_qualification": false
+}

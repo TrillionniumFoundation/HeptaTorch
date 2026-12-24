@@ -113,6 +113,27 @@ STATUS = "PASS_COMPLETE_PUBLIC_I64_COMPARISON_FIXED_REFERENCE"
 
 
 
+REPORT_LIMIT_BYTES = 64 << 20
+
+
+def put_report(A, path, raw, mode=0o600):
+    A.need(type(raw) is bytes and len(raw) <= REPORT_LIMIT_BYTES,
+           "complete report exceeds fixed 64MiB write bound")
+    path = Path(path)
+    A.no_links(path.parent)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as stream:
+        A.need(stream.write(raw) == len(raw), "short output write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    check = A.Custody()
+    A.need(check.read(path, A.identity(raw), REPORT_LIMIT_BYTES) == raw,
+           "whole output write/readback")
+    return dict(path=str(path), **A.identity(raw))
+
+
+
 def metadata_contract(A, value):
     A.need(type(value) is dict and set(value) == META_KEYS, "complete exact nine-field I64 metadata")
     A.need(type(value["dtype"]) is int and value["dtype"] == 2
@@ -765,7 +786,7 @@ def run_comparison_native(A, custody, repository, binary, expected_binary_pin,
             report["artifacts"] = artifact_manifest(A, custody, output)
         except BaseException as retention:
             report["retention_error"] = dict(type=type(retention).__name__, message=str(retention))
-    A.put(output / "REPORT.json", A.encode(report))
+    put_report(A, output / "REPORT.json", A.encode(report))
     if failure is not None:
         raise failure
     return read_comparison_report(A, custody, repository, output, expected_binary_pin,
@@ -828,7 +849,7 @@ def read_comparison_report(A, custody, repository, output, expected_binary_pin,
     modules, raw14, references, reference_identity, admission = load_inputs(
         A, custody, repository, client14, client_admission, reference_file)
     counts = population(A, references)
-    raw_report = custody.read(output / "REPORT.json", limit=32 << 20)
+    raw_report = custody.read(output / "REPORT.json", limit=REPORT_LIMIT_BYTES)
     report = A.decode(raw_report)
     A.need(report["schema"] == SCHEMA and report["status"] == STATUS
            and report["complete"] is True and report["numeric_qualification"] is True
