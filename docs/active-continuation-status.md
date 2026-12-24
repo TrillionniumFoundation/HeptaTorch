@@ -1,6 +1,6 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. This snapshot follows commit `93c4ea93a7955d1bee7bfc3441ca912d1be6004f`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v55/status.json` and its recovery bundle.
+Branch: `hia/continuation-20261215`. This snapshot follows commit `0ba5a2940acb68c12e50c8f462cfcd0b86935538`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v56/status.json` and its recovery bundle.
 
 ## Acceptance
 
@@ -16,6 +16,8 @@ Branch: `hia/continuation-20261215`. This snapshot follows commit `93c4ea93a7955
 | Standalone finite literal replay interface | `6d5fd4b188d82cfd110673315a639055c0cfe28c` | Root1242 checks; original91 controls and8 postgate rejections;1030 exact checkout paths | Run51514170930 queued at snapshot |
 | Production replay boundary and exact receipts | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root8107 checks,94 whole files,27 full forward/inverse replacements,8 original numeric input routes,1494 current paths | New actual production run must complete |
 | Corrected Float32 common/core/adapter bindings | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root3664 checks,82 whole files,24 complete routes,554 current dependencies | Current SOURCE and native runs still required |
+| Float32 public/scalar binding chain | `0ba5a2940acb68c12e50c8f462cfcd0b86935538` | Root4431 checks,129 whole inputs,13 complete derivation routes,660 current dependencies | Final seven-family execution |
+| Independent third Float32 API interface review | `0ba5a2940acb68c12e50c8f462cfcd0b86935538` | Root3380 checks,31 whole inputs; original two APIs and all21 added cases/67 checkpoints/4 empty receipts remain mandatory | Actual25 SOURCE controls and two cold native runs |
 
 ## Causal fixes and retained requirements
 
@@ -25,10 +27,12 @@ The earlier Float32 binding READY `1a4d1e7988efde0d4795e980d3df780bd525ad46` was
 
 ## Actual failures still being resolved
 
-The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Their archive reader51504012083 remains queued.
+The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Their archive reader51504012083 is now running.
 
-The typed/common run51491155909 failed at step20. Archive reader51506614585 is currently running and is configured to return both original build streams and five full SOURCE reports. Its original stderr has not yet been read; no guessed cause is recorded.
+The typed/common run51491155909 failed at step20. Archive reader51506614585 completed successfully and retained all requested files in artifact17738999231. Its single stopped-log fetch returned `Transport closed`, so the root has not received those complete bodies. The error and original run state are preserved, and a bounded immutable-Git-blob parts transport is being prepared for all eleven original files. The original stderr and five SOURCE reports remain unread; no guessed cause is recorded.
 
 ## Next execution work
 
-Finalize the public/scalar package and full seven-family integration using the published Float32 bindings, run the unchanged original numeric suites and the additional21 Float32 probes on each cold side, and inspect complete stopped reports. For production, preserve the original31-context,103-common, canonical, finite and outer controls before native admission. At this snapshot141 unique stopped-log GETs are closed; captures are never repeated. Hosted checks, SOURCE execution, HIA compilation and native numerical qualification remain separate evidence levels.
+Complete the final seven-family workflow using the published Float32 common/core/public/scalar bindings, run the unchanged original numeric suites and the additional21 Float32 probes on each cold side, and inspect complete stopped reports. For production, preserve the original31-context,103-common, canonical, finite and outer controls before native admission. At this snapshot142 unique stopped-log GETs are closed; captures are never repeated. Hosted checks, SOURCE execution, HIA compilation and native numerical qualification remain separate evidence levels.
+
+Repaired production run51515516341 is pending and has no native job yet. Final scheduled integration currently preserves eight separate SOURCE children, the original30 public SOURCE controls in their original fixture domain, and the new25 physical Float32 SOURCE controls. A source review does not substitute for those actual children.
