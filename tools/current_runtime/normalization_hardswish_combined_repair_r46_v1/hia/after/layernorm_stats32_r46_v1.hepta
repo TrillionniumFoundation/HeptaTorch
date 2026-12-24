@@ -1,0 +1,41 @@
+fn layernorm_stats32_r46_v1(s:mutbuf,x:u64,start:u64,n:u64,eps:u64,which:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,start:u64,n:u64,eps:u64,which:u64)
+  r1:u64 = const() {"value":0}
+  r2:bool = compare.eq(n,r1)
+  branch r2 empty(n,eps,which,r1) moments(s,x,start,n,eps,which,r1,r1,r1)
+block empty(empty_n:u64,empty_eps:u64,empty_which:u64,empty_zero:u64)
+  r3:u64 = call(empty_zero,empty_zero) {"function":"divf"}
+  jump finish(empty_n,empty_eps,empty_which,r3,empty_zero)
+block moments(moments_s:mutbuf,moments_x:u64,moments_start:u64,moments_n:u64,moments_eps:u64,moments_which:u64,moments_i:u64,moments_mean:u64,moments_m2:u64)
+  r4:bool = compare.lt(moments_i,moments_n)
+  branch r4 element(moments_s,moments_x,moments_start,moments_n,moments_eps,moments_which,moments_i,moments_mean,moments_m2) finish(moments_n,moments_eps,moments_which,moments_mean,moments_m2)
+block element(element_s:mutbuf,element_x:u64,element_start:u64,element_n:u64,element_eps:u64,element_which:u64,element_i:u64,element_mean:u64,element_m2:u64)
+  r5:u64 = int.add.wrap(element_start,element_i)
+  r6:u64 = call(element_s,element_x,r5) {"function":"tget"}
+  r7:u64 = call(r6,element_mean) {"function":"subf"}
+  r8:u64 = const() {"value":1}
+  r9:u64 = int.add.wrap(element_i,r8)
+  r10:u64 = call(r9) {"function":"integer_i64_to_f64"}
+  r11:u64 = call(r10) {"function":"wrapped_f64_to_f32"}
+  r12:u64 = call(r7,r11) {"function":"divf"}
+  r13:u64 = call(element_mean,r12) {"function":"addf"}
+  r14:u64 = call(r6,r13) {"function":"subf"}
+  r15:u64 = call(r7,r14) {"function":"mulf"}
+  r16:u64 = call(element_m2,r15) {"function":"addf"}
+  jump moments(element_s,element_x,element_start,element_n,element_eps,element_which,r9,r13,r16)
+block finish(finish_n:u64,finish_eps:u64,finish_which:u64,finish_mean:u64,finish_m2:u64)
+  r17:u64 = const() {"value":0}
+  r18:bool = compare.eq(finish_which,r17)
+  branch r18 done(finish_mean) inverse(finish_n,finish_eps,finish_m2)
+block inverse(inverse_n:u64,inverse_eps:u64,inverse_m2:u64)
+  r19:u64 = call(inverse_n) {"function":"integer_i64_to_f64"}
+  r20:u64 = call(r19) {"function":"wrapped_f64_to_f32"}
+  r21:u64 = call(inverse_m2,r20) {"function":"divf"}
+  r22:u64 = call(r21,inverse_eps) {"function":"addf"}
+  r23:u64 = call(r22) {"function":"sqrtf"}
+  r24:u64 = const() {"value":1065353216}
+  r25:u64 = call(r24,r23) {"function":"divf"}
+  ret(r25)
+block done(done_value:u64)
+  ret(done_value)
+end
