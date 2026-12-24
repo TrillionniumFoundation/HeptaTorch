@@ -274,16 +274,16 @@ def replay_literals(A, before, after, edits, *, old_key="before", new_key="after
                set(edit) == {"label", old_key, new_key, "count"}, "complete fixed literal shape")
         left, right = edit[old_key], edit[new_key]
         A.need(type(left) is str and type(right) is str and left and right and left != right
-               and type(edit["count"]) is int and edit["count"] == 1,
-               "one complete distinct literal")
+               and type(edit["count"]) is int and edit["count"] > 0,
+               "complete distinct literal with positive declared count")
         left, right = left.encode("ascii"), right.encode("ascii")
-        A.need(result.count(left) == 1, "one exact complete literal before")
+        A.need(result.count(left) == edit["count"], "declared complete literal count before")
         result = result.replace(left, right)
     A.need(result == after, "whole complete literal forward")
     result = after
     for edit in reversed(edits):
         left, right = edit[old_key].encode("ascii"), edit[new_key].encode("ascii")
-        A.need(result.count(right) == 1, "one exact complete literal after")
+        A.need(result.count(right) == edit["count"], "declared complete literal count after")
         result = result.replace(right, left)
     A.need(result == before, "whole complete literal inverse")
 
