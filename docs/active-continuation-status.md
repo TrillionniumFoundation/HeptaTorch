@@ -1,6 +1,6 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. This snapshot follows commit `9e62d197020b5817888faa99082b4a4691e9a450`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v57/status.json` and its recovery bundle.
+Branch: `hia/continuation-20261215`. This snapshot follows commit `22209f51b99cd5a7b5207a4c9c92c209b6d87d58`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v58/status.json` and its recovery bundle.
 
 ## Acceptance
 
@@ -27,12 +27,24 @@ The earlier Float32 binding READY `1a4d1e7988efde0d4795e980d3df780bd525ad46` was
 
 ## Actual failures still being resolved
 
-The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Archive reader51504012083 completed successfully, but its single stopped-log fetch returned `Transport closed`. Its ten-file artifact17740057012 is preserved; the root has not read those complete comparison bodies yet. A fixed bounded immutable-blob transport will restore them before numerical diagnosis.
+The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Archive reader51504012083 completed successfully, but its single stopped-log fetch returned `Transport closed`. Its ten-file artifact17740057012 is preserved; the root has not read those complete comparison bodies yet. The fixed mean10 immutable-parts workflow is now published and queued to restore them before numerical diagnosis.
 
-The typed/common run51491155909 failed at step20. Archive reader51506614585 completed successfully and retained all requested files in artifact17738999231. Its single stopped-log fetch returned `Transport closed`, so the root has not received those complete bodies. The error and original run state are preserved, and a bounded immutable-Git-blob parts transport is being prepared for all eleven original files. The original stderr and five SOURCE reports remain unread; no guessed cause is recorded.
+The typed/common run51491155909 failed at step20. Archive reader51506614585 completed successfully and retained all requested files in artifact17738999231. Its single stopped-log fetch returned `Transport closed`, so the root has not received those complete bodies. The error and original run state are preserved, and the bounded typed11 immutable-parts workflow is now published and queued for all eleven original files. The original stderr and five SOURCE reports remain unread; no guessed cause is recorded.
 
 ## Next execution work
 
 Complete the final seven-family workflow using the published Float32 common/core/public/scalar bindings, run the unchanged original numeric suites and the additional21 Float32 probes on each cold side, and inspect complete stopped reports. For production, preserve the original31-context,103-common, canonical, finite and outer controls before native admission. At this snapshot143 unique stopped-log GETs are closed; captures are never repeated. Hosted checks, SOURCE execution, HIA compilation and native numerical qualification remain separate evidence levels.
 
 Production runs51509341819 and51515516341 were superseded while unstarted. Their cancellation states were read back, with no raw-log fetches and no recorded native steps. New reviewed run51519085906 has created transport job159218342290. The one-marker workflow header change preserves all257966 bytes of job bodies and1493 other execution paths; ordinary later pushes and manual dispatch keep cancellation disabled. Native execution is still pending. Final scheduled integration currently preserves eight separate SOURCE children, the original30 public SOURCE controls in their original fixture domain, and the new25 physical Float32 SOURCE controls. A source review does not substitute for those actual children.
+
+## Exact original-file recovery and remaining source interfaces
+
+Commit `22209f51b99cd5a7b5207a4c9c92c209b6d87d58` publishes two independent small recovery workflows and full immutable source reviews: typed11 has275 hosted checks/9 whole inputs/336811B; mean10 has281 checks/11 whole inputs/421300B. Root replay was byte-equal to each complete expected finding. Each workflow must first pass32 actual offline CPython controls, then read its exact fixed new artifact and write each complete original UTF-8 part through one immutable blob POST and one complete GET. Both actual jobs were queued when this snapshot was written: typed run51520844921/job159224048223 and mean run51520844990/job159224048214. No original body has yet been reconstructed by root.
+
+The root whole-part decoder is retained with18 explicit hosted synthetic byte/association controls. It preserves empty original files, multibyte boundaries and full original JSON text, including integer lexemes beyond JavaScript's exact-number range. These controls do not substitute for actual SOURCE or native execution.
+
+The final seven-family workflow candidate24322a0f and completionb3be4bc fix three independently found consuming-interface defects: nested18 control rows, flat four-field original Owner report pin, and five prerequisite inputs yielding six observed reports. Final operational pins are frozen; the complete final review and publication remain pending.
+
+A further production gate defect is under repair: the current wrapper has9 Python files after its preserved998-file prefix, while its consuming gate still asserts5. The complete9-file ordered compilation set must be rebound through the source closure and workflow before that blocker is closed.
+
+A read-only queue snapshot observed68 active default CodeQL runs and58 queued CodeQL runs. Sample jobs had allocated hosted runner IDs, including long-running Python analyses. This is evidence of competing work, not proof of the account's exact capacity limit. No security workflow or scan was cancelled or changed.
