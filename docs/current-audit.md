@@ -2,10 +2,19 @@
 
 ## R46 已发布修复与统一镜像
 
-当前最新已发布合流镜像为 `cb9afb18`，完整源码在 [83210a91](https://github.com/TrillionniumFoundation/HeptaTorch/commit/83210a91c51af230d48c132e288ec4732e302da9) 发布。同镜像 Hardtanh／ReLU6 原252项、LeakyReLU／Threshold 原324项，以及原42项消息回归全部通过。前序 `91c67ab8` 的原333、归一化494及四组160／32保留各自原镜像与客户端资格；新镜像上原归一化494及四组160／32也已独立重跑，共878／878通过，850个原生会话的Owner与fresh replay完整。完整身份、历史失败和待闭合项见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
+最新已发布的普通 F32 累计候选为 `c92e25e5`，完整源码在 [3d896cef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3d896cefb98bece5218c686d4706a8f955bbb142) 发布：58 文件／27,194,006 字节，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件，四套父版本完整逆变换和 65 项冷构建。原 1848 项均已在这同一个镜像实际通过，包含 1820 次重新执行、1778 项普通 Owner 检查、messages42 的 168 项 Owner 审计及 28 项配置检查。源码、整个链接请求和全部 23894 项外部重定位均已核验，镜像为 16,723,968 字节，保留原上限下的 53,248 字节余量。
+
+独立 ELU／CELU／SELU 源码已在 [b56f93b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b56f93b47c1c8f0ba57fc22b19bdade49be212a0) 发布：45 文件／20,896,805 字节，还原 732 个成员，三套完整父版本逆变换；其 `e4cdaecf` 镜像实际 410／410 通过。两种镜像分别保留各自原案例、客户端和完整资格，后续合流使用新的同镜像执行记录。
+
+[累计源 CI](../tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/README.md) 已在 [5f300246](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5f3002461715a05616204e566ed4f69f8995b9a0) 发布，本地已从公开源码完整重建出逐字一致的 `c92e25e5` 镜像。GitHub 托管运行状态见[独立 CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)。前序 Softplus／Mish 和共享 F32 两套 CI 已分别完成托管冷构建和原生哈希核对。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
+| [Softplus／Mish 共用 F32](../tools/current_runtime/softplus_mish_shared_fp_r46_v1/README.md), [3d896cef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3d896cefb98bece5218c686d4706a8f955bbb142) | 4352 / 64; `c92e25e5`; 16723968 B | 1848/1848 同镜像实际通过；58文件，source82/client14、4父完整逆、cold65。 |
+| [ELU／CELU／SELU](../tools/current_runtime/ordinary_f32_api_elu_r46_v1/README.md), [b56f93b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b56f93b47c1c8f0ba57fc22b19bdade49be212a0) | 4328 / 64; `e4cdaecf`; 16670720 B | 410/410 同镜像实际通过；45文件，source82/client14、3父完整逆、cold65。 |
+| [共用 F32 运算](../tools/current_runtime/ordinary_f32_api_shared_fp_r46_v1/README.md), [a441df3c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a441df3cfed09ddb6e744429ff8ff379b77b70a6) | 4348 / 64; `71eb3bda`; 16715776 B | 1648/1648 同镜像实际通过；57文件，source82/client14、4父完整逆、cold65。 |
+| [Softplus／Mish 合流](../tools/current_runtime/ordinary_f32_api_softplus_mish_r46_v1/README.md), [5df946b3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5df946b331b1ec6a968c7f5e483b43af4d669781) | 4352 / 64; `7f8c2cf8`; 16756736 B | 1848/1848 同镜像实际通过；35文件，source82/client14、3父完整逆、cold65。 |
+| [Mish 与原回归](../tools/current_runtime/ordinary_f32_api_mish_r46_v1/README.md), [2a627ba6](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2a627ba6dea4807c87956687a5d1e26b3a37c2fc) | 4348 / 64; `1ad38f8f`; 16748544 B | 1648/1648 同镜像实际通过；86文件，source82/client14、3父完整逆、cold65。 |
 | [普通 F32 激活接口](../tools/current_runtime/hard_ordinary_f32_api_r46_v1/README.md) · [83210a91](https://github.com/TrillionniumFoundation/HeptaTorch/commit/83210a91c51af230d48c132e288ec4732e302da9) | 45文件／20,934,967字节；4328函数／64单元，`cb9afb18`。 | 同镜像252／252、324／324、messages42全部通过；完整82源／14客户端、三父完整逆和65冷构建均已验证。 |
 | [Hardswish归一化合流](../tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/README.md) · [fbc5f2b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/fbc5f2b4a8a571ef025dd8cbaa7099c3fd0473e7) | 161文件／10,406,001字节；4328函数／64单元，`91c67ab8`。 | 同镜像四组原160／32全部通过；333和494分别通过，各自客户端范围明确登记。 |
 | [Parameter叶子修复v6](../tools/current_runtime/normalization_activation_parameter_repair_r46_v1/README.md) · [6d5ca86e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6d5ca86e6f96ba92c6961c2625918c978644176b) | 118文件／7,031,169字节；4320函数／63单元，`8dcd8b04`。 | 原160／160、32／32，独立重跑LayerNorm180、Copy36、messages42全部通过。 |
@@ -25,11 +34,13 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 ## 当前普通 F32 激活接口合流
 
-新包实际恢复479文件／136,457,684字节，包含完整HIA源码、客户端、固定编译器／链接器及三个父版本的82源／14客户端完整逆。修改五个完整旧HIA函数，接通真实 HardtanhBackward0、LeakyReluBackward0、ThresholdBackward0，并修复普通F32输入梯度布局和保留记录。14项原限制、旧函数owner和ABI保持；镜像16,670,720字节，余量106,496字节。
+累计 `c92e25e5` 的 1848 项由 Mish152、Hardtanh／ReLU6 252、LeakyReLU／Threshold 324、messages42、归一化494、四组 Hardswish／Hardsigmoid160／32 和 Softplus200 组成。每套保留原计划、原比较器与原数值规则，均在该镜像实际执行。九个浮点入口复用既有完整运算体，所有原 owner、ABI、模块依赖和 14 项资源上限保持。
 
-原252及324规则保留精确F32原字、布局、版本、公共对象身份、异常、完整Owner和fresh replay。Hardtanh先前0／190／248，以及LeakyReLU／Threshold先前0／320／318的失败阶段均保留；最终同镜像252／324全部通过。原42消息组另行实际通过。随后原归一化494／494及四组160／32共384／384也独立执行通过，保留固定原控制、850个Owner／fresh replay及原CPU参考设置。[878项独立公开证据](../tools/current_runtime/ordinary_f32_api_regressions878_r46_v1/README.md)已在 [a525e27d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a525e27dd90cd859aa8ab481e8dac08881b7539c) 发布，8文件／848,966字节，完整恢复84文件后由原比较器逐项复算通过。源码CI已在本地从完整公开包完成三父还原和65个冷编译／链接进程，全部23,821外部重定位、完整link request和最终镜像哈希一致；前序91c源码CI已在[GitHub托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51560377624)成功，日志确认固定commit／lock和原镜像哈希；本次cb9源码CI也已在[GitHub托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51577207206)通过。完整作业日志确认固定commit与lock，最终原生镜像SHA-256仍为 `cb9afb18bc92efe594bcf6ebf4d49bfbeadf4ab9b68cb5e98b30356b35aabd37`，并完成[构建产物上传](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51577207206/artifacts/17765593953)。该CI验证完整源码还原与冷构建；行为资格仍绑定各自原始执行记录。
+后继 `db21fc76` 已实际 2258／2258 通过；`3cfc3353` 加入 Hardshrink／Softshrink 和 Softsign，已实际 2850／2850 通过，中央重算全部 13 套原比较器并重读完整执行记录。两套完整源码包已通过独立发布复审。db21 的初版计划身份失败、第二版嵌套日志隐私失败均保留；修复版递归检查 JSON 字符串、列表、Python 字面量和声明的 hex/base64 内容，并核对全部投影逆变换。
 
-[本次公开资格](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_PUBLIC_SUMMARY.json)与[源码CI记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)分别给出实际结果。旧两组回归证据共287公开文件已随 d8bae4bf 发布，保留完整数值、197条LayerNorm原字差异和原Saved失败，仅对私人路径／内网诊断字符串作明确公开投影。全量合同登记仍为native0／2590、derivative0／688、subsystem0／17，状态HOLD；默认运行时尚待全部原准入组闭合。
+Tanhshrink 独立固定 200 项从 41 项通过提升到 200 项通过。修复覆盖融合舍入、NaN 的符号与载荷、真实 `SubBackward0` 查询和构造异常完整消息，保留实际两条父边、Saved 张量和梯度合并顺序。首版依赖预检失败和第二版冷构建失败完整保留；最终 `5ac231c0` 冷构建、Owner 和重新执行均通过，正在对新累计镜像执行完整 3050 项。PReLU 已固定 272 项，原公开接口基线 0／272，原生核存在而公开入口缺失，接口实现正在进行。
+
+全量合同验收保持 **HOLD**：native 0／2590、derivative 0／688、subsystem 0／17，默认运行时尚未提升。原 F64 几何／高秩／VM 自动审查停止仍有效；完整 Saved、dtype／layout／device、微分、模块／优化器、分布式和发行合同继续按原标准记录。所有已发布和待合流范围见[进度账本](qualification/r46_current_native_progress_v1.json)。
 
 ## 前序归一化与激活合流（91c67ab8）
 
