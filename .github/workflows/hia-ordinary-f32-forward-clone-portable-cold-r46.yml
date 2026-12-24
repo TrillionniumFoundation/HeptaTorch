@@ -1,0 +1,119 @@
+name: HIA F32 forward and clone source and exact cold builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-ordinary-f32-forward-clone-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_capacity_forward_clone_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-ordinary-f32-forward-clone-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_capacity_forward_clone_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-forward-clone-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published capacity source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_capacity_forward_clone_r46_v1/
+            /.github/workflows/hia-ordinary-f32-forward-clone-portable-cold-r46.yml
+      - name: Verify both complete source proofs and all 130 cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -B -S - <<'PY'
+          import hashlib,json,os,stat,subprocess,sys
+          from pathlib import Path,PurePosixPath
+          def need(ok,message):
+           if not ok:raise AssertionError(message)
+          def pin(data):return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+          def encode(value):return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          def parse(data):
+           def pairs(items):
+            result={}
+            for key,value in items:
+             need(key not in result,"duplicate JSON key");result[key]=value
+            return result
+           return json.loads(data,object_pairs_hook=pairs)
+          def read(path):
+           path=Path(path);need(not any(p.is_symlink()for p in(path,*path.parents)),"direct file path")
+           keys=("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns")
+           with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb")as stream:
+            before=os.fstat(stream.fileno());need(stat.S_ISREG(before.st_mode)and before.st_nlink==1,"single regular file")
+            identity=tuple(getattr(before,k)for k in keys);data=stream.read()
+            need(identity==tuple(getattr(os.fstat(stream.fileno()),k)for k in keys),"stable open file")
+           need(identity==tuple(getattr(path.stat(),k)for k in keys),"stable file path")
+           return data,stat.S_IMODE(before.st_mode)
+          def verify_namespace(namespace,config):
+           data,_=read(namespace/"PUBLIC_MANIFEST.json");need(pin(data)==config["namespace"],"pinned namespace")
+           inventory=parse(data)["files"];actual=set()
+           for directory,dirs,files in os.walk(namespace,followlinks=False):
+            need(all(not(Path(directory)/name).is_symlink()for name in dirs),"direct namespace directories")
+            actual.update((Path(directory)/name).relative_to(namespace).as_posix()for name in files)
+           need(actual==set(inventory)|{"PUBLIC_MANIFEST.json"}and len(actual)==config["files"],"exact namespace membership")
+           for relative,expected in inventory.items():
+            path=PurePosixPath(relative);need(not path.is_absolute()and path.as_posix()==relative and all(x not in("","..",".")for x in path.parts)and "\\"not in relative and "\x00"not in relative,"safe public member")
+            body,mode=read(namespace/relative)
+            need(pin(body)=={k:expected[k]for k in("bytes","sha256")}and mode==expected["mode"],"exact public member bytes and mode")
+           return pin(data)
+          
+          def execute(namespace,output,config):
+           need(not sys.flags.optimize,"assertions must remain enabled")
+           need(not output.exists()and not any(p.is_symlink()for p in output.parents),"fresh output directory")
+           output.mkdir(parents=True,mode=0o700);logs=output/"processes";logs.mkdir();package=output/"package"
+           verify_namespace(namespace,config);qualification=parse(read(namespace/"QUALIFICATION.json")[0])
+           need(not qualification["behavior_qualified"]and qualification["behavior_tests_executed"]==0 and not qualification["full_pytorch_rewrite_complete"]and not qualification["prior_behavior_scores_transferred"]and qualification["independent_image_savings_not_summed"],"source-only qualification")
+           jobs=[("restore","restore_source.py",["--output",str(package)],"PASS_EXACT_SOURCE_RESTORE"),("source","verify_source.py",["--root",str(package)],"PASS_COMPLETE_PORTABLE_SOURCE_AND_WHOLE_DONOR_PROOFS")]
+           for kind in("forward","clone"):jobs.append((kind,"REBUILD_SOURCE.py",["--root",str(package),"--kind",kind,"--output",str(output/(kind+"-cold"))],"PASS_EXACT_COLD65_REBUILD_ONLY"))
+           observations={};records=[]
+           for name,script,args,status in jobs:
+            command=[sys.executable,"-I","-B","-S",str(namespace/script),*args];stdout=logs/(name+".stdout.bin");stderr=logs/(name+".stderr.bin");code=None;error=None
+            try:
+             with stdout.open("xb")as out,stderr.open("xb")as err:
+              p=subprocess.run(command,stdout=out,stderr=err,env={"PATH":""},timeout=900);code=p.returncode
+            except BaseException as exc:error=type(exc).__name__+": "+str(exc)
+            rawout=stdout.read_bytes()if stdout.exists()else b"";rawerr=stderr.read_bytes()if stderr.exists()else b""
+            record={"stage":name,"argv":command,"exit_code":code,"error":error,"stdout":pin(rawout),"stderr":pin(rawerr)}
+            (logs/(name+".process.json")).write_bytes(encode(record));records.append({"stage":name,"exit_code":code,"error":error})
+            need(error is None and code==0 and not rawerr,"stage failed: "+name)
+            result=parse(rawout);need(result["status"]==status,"exact stage status: "+name)
+            observations[name]={k:v for k,v in result.items()if k!="seconds"};print(json.dumps({"stage":name,"summary":observations[name]},sort_keys=True),flush=True)
+           restore=observations["restore"];need(restore["files"]==config["restored_files"]and restore["blobs"]==config["blobs"]and restore["archive"]==config["archive"]and not restore["native_executed"],"whole restored source bundle")
+           source=observations["source"];need(source["parent_functions"]==4361 and not source["native_or_Torch_executed"],"whole parent source")
+           for kind,want in config["components"].items():
+            proof=source["components"][kind];need(proof["functions"]==want["functions"]and proof["whole_parent82_inverse"]and proof["client14_unchanged"]and proof["old4361_ABIs_owners_preserved"]and proof["all14limits_and_module_edges_preserved"]and proof["complete_whole_function_proof_replayed"]and not proof["behavior_qualified"],"complete source proof: "+kind)
+            cold=observations[kind];need(cold["component"]==kind and cold["functions"]==want["functions"]and cold["units"]==64 and cold["external_calls"]==want["external_calls"]and cold["native"]==want["native"]and cold["all65_products_equal_original"]and not cold["native_or_Torch_executed"]and not cold["behavior_qualified"]and not cold["full_pytorch_rewrite_complete"],"exact actual cold reconstruction: "+kind)
+           verify_namespace(namespace,config)
+           report={"schema":"heptatorch.forward-clone.source-only-ci.r46.v1","status":"PASS_PINNED_WHOLE_SOURCE_AND_TWO_EXACT_COLD65","scope":config["scope"],"namespace":config["namespace"],"components":config["components"],"cold_products":130,"observations":observations,"processes":records,"new_native_or_Torch_behavior_executed":False,"behavior_qualified":False,"full_pytorch_rewrite_complete":False}
+           body=encode(report);(output/"REPORT.json").write_bytes(body)
+           print(json.dumps({"status":report["status"],"report":pin(body),"cold_products":130,"components":config["components"],"new_native_or_Torch_behavior_executed":False},sort_keys=True),flush=True)
+          
+          config=json.loads("{\"scope\":\"tools/current_runtime/ordinary_f32_capacity_forward_clone_r46_v1\",\"namespace\":{\"bytes\":5108,\"sha256\":\"260893b4c4f80f26c096b7a0ffa97d7d8eb82082e1e6e499c5c1cab75eadedd3\"},\"files\":28,\"restored_files\":295,\"blobs\":101,\"archive\":{\"bytes\":1518584,\"sha256\":\"7556bb39f9d957ae74feaf37658c243b8af233e8efd6f3c47584af98d2d9956e\"},\"components\":{\"forward\":{\"functions\":4363,\"external_calls\":24028,\"native\":{\"bytes\":16728064,\"sha256\":\"1e11c1cf814091b0deb0d37206f059504ec1eb39a288c0f4edc1010c6fbb4a03\"}},\"clone\":{\"functions\":4361,\"external_calls\":24039,\"native\":{\"bytes\":16728064,\"sha256\":\"4d7221bf250cf7bc9106f7cd830ecae4930fa28f9c56d165cc6b7ab027a8df4a\"}}}}")
+          execute(Path(config["scope"]).absolute(),Path(os.environ["RUNNER_TEMP"])/"heptatorch-ordinary-f32-forward-clone-portable-cold",config)
+          PY
+      - name: Preserve full reconstruction, cold products and process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-forward-clone-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-ordinary-f32-forward-clone-portable-cold/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
