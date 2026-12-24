@@ -39,7 +39,7 @@ def main():
         raise ValueError("actual focused evidence outside checkout")
     source = load(root, SOURCE_PIN, "focused_original_source13_reader")
     emitter = load(root, EMITTER_PIN, "focused_original_bounded_emitter")
-    emitter.controls(scope / "emitter-source-controls")
+    emitter.controls(scope)
     controls_raw, _ = emitter.read_complete(scope / "emitter-source-controls/report.json")
     controls = json.loads(controls_raw)
     if controls["status"] != "PASS_ACTUAL_TWO_BOUNDED_FULL_FILE_EMITTER_SOURCE_CONTROLS":
