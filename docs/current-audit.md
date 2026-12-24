@@ -1,8 +1,48 @@
 # 当前 HIA 重写审计
 
-## R46 当前已发布累计镜像
+## R46 当前已发布累计镜像：3918 项原检查
 
-最新累计候选 `92205736` 已在 [d3cc3b2f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d3cc3b2f1795a02c0d556d883f56ea853dc44849) 发布完整[Conv2d、Frac 与容量合流源码](../tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/README.md)。**3822/3822 项已在这个确切镜像实际通过**，包括原 3354 项、Frac 168 项和 Conv2d 300 项。
+完整累计源码已在 [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) 发布：[Conv2d、Frac 与 Adam 合流包](../tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/README.md)，**144 文件／69,301,949 字节，4374 个 HIA 函数／64 单元，完整82源／14客户端**。原3354项、Frac168、Conv2d300、Adam96已在 `3e37724f` 这个确切候选上实际取得 **3918/3918**。
+
+[原始资格摘要](../tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/QUALIFICATION_SUMMARY.json)保留19组原比较规则、**3848个普通Owner会话、168项消息Owner审计、3890次fresh replay及28项配置检查**。九套完整父源／客户端树均可正逆还原；2113个还原成员、879个独立blob保存原始源码、控制和历史失败。25组完整控制字段正逆核对保持case、数值和策略。全部65冷产物及24053个relocation的完整链接输入已核对。
+
+镜像 **16,777,216字节**，SHA-256为 `3e37724f2177ac83ffc66906804d98a7b6471cab836352fd853ac98eab404753`；原16MiB限制下**剩余0字节**，全部14项限制保持。
+
+### 已发布组件及其确切口径
+
+| 组件 | 对应镜像原检查 | 原始记录口径 | 完整源码 |
+| --- | ---: | --- | --- |
+| 累计 Conv2d／Frac／Adam | **3918/3918** | 3848普通Owner、168消息审计、3890重放、28配置 | [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) |
+| CrossEntropy | **674/674** | 674 Owner／674重放；152670个F32字段、390个原始位差异符合原容差 | [2dc860d8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2dc860d8e4b2bd58c7e3d39a65210d22387a22a1) |
+| MaxPool及保留群体 | **1394/1394** | 1352普通Owner、168消息审计、1394重放 | [649bd83e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/649bd83ef5ca073507f4adc9a8cbf768028363f8) |
+| NLL | **252/252** | 原固定252项、原Owner与重放 | [2b1e3b15](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2b1e3b1537ce8421947ad7ec2dbccef74ac4ddb0) |
+| AvgPool／Dropout／消息 | **624/624** | Pool256、Dropout326、messages42 | [f5348752](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f534875284255c6e7c847566ad8ea47924542ceb) |
+
+Max1394由MaxPool360、AvgPool256、Dropout326、messages42及ELU410组成。它与累计3918有**452项同控制重叠**，已逐字节核实为ELU410及messages42；独立群体分别记账。
+
+### 当前共同源码与未闭合门槛
+
+下一共同候选包含4388个HIA函数、七套完整父树。四个原生函数冲突和三个客户端文件冲突已有完整合成证明。首轮源码门在unit28因258个签名超过原256上限而拒绝，尚未编译；第二轮只移除两条实际无调用的旧导入，保留全部函数正文、ABI、Owner及原模块边后重跑源码门。**共同冷65和新行为资格尚待完成。**
+
+CE674、NLL252、Max1394和累计3918的原控制接入已准备，PLAN、参考、比较器、容差、Owner依赖、重放及完整字段逆保持。新镜像必须先通过真实源码准入、冷65和根侧审查，再执行这些固定群体。
+
+完整PyTorch资格仍为 **native 0/2590、derivative 0/688、subsystem 0/17，HOLD**；默认runtime尚未提升。原ad4 F64 regression72、Saved204在原52项中的50/52失败历史、四项source33准入失败、original35及强制F64要求均保留。Saved24六项输出别名缺口属于已有停止记录的F64几何范围；此前自动审批停止的geometry／高秩／rank5／rank64／VM路线继续保持。完整dtype/layout/device、AD、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据及平台门槛保持开放。
+
+### 已发布源码 CI
+
+| 增量 | 工作流提交 | revision20观察到的托管状态 |
+| --- | --- | --- |
+| 累计3918 | [1280471d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1280471dd32d28451ebf2f7bff1fa761f5295780) | [51687006738](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51687006738)：queued |
+| CrossEntropy674 | [4dcfbe27](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4dcfbe27e14b1bf177399443ed061e433a257a18) | [51685033679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51685033679)：queued |
+| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740)：queued |
+| Forward／Clone容量源码 | [8f402c2d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f402c2db1baff331ceaf70d5567ecbba4df98fe) | [51677896362](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51677896362)：**success，完整日志与130冷产物核对通过** |
+| Round／Sign容量源码 | [bc1e29ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1e29ec16b1f92faab2b00c9ce67a2d577b09f7) | [51679024606](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51679024606)：**success，完整日志与65冷产物核对通过** |
+
+这些工作流完整还原源码、验证父源逆变换、复算已存原比较并重建精确产物。容量源码保持source-only口径；独立Round／Sign镜像 `92fe9913` 的49152字节余量需在共同版本重新实测。RReLU两wrapper的隔离冷构建仅减少20字节.text，镜像大小未变，容量阻塞继续开放。
+
+## R46 revision19 历史快照
+
+当时的累计候选 `92205736` 已在 [d3cc3b2f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d3cc3b2f1795a02c0d556d883f56ea853dc44849) 发布完整[Conv2d、Frac 与容量合流源码](../tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/README.md)。**3822/3822 项已在这个确切镜像实际通过**，包括原 3354 项、Frac 168 项和 Conv2d 300 项。
 
 公开包包含 **121 文件／41,021,900 字节**、完整 82 个源文件和 14 个客户端文件、4364 个 HIA 函数／64 单元。还原 1294 个成员、606 个独立内容 blob；四套完整组件父源码与客户端树均通过双向字节级逆变换。镜像 16,756,736 字节，原 16 MiB 上限下剩余 **20,480 字节**；全部 14 项资源限制保持。
 

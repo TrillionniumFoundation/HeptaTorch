@@ -2,9 +2,51 @@
 
 ## Current HIA implementation and published qualification
 
-HeptaTorch implements tensor arithmetic, differentiation, allocation and training updates in native HIA machine code. The Python client carries public API objects and protocol encoding. The latest published cumulative candidate is `92205736`: **all 3,822 fixed observations passed on this exact image**, comprising the original 3,354 observations, Frac 168 and Conv2d 300.
+The latest published cumulative candidate is `3e37724f`. **All 3,918 original checks passed on this exact candidate**, comprising the original 3,354 checks, Frac 168, Conv2d 300 and Adam 96. The complete [HIA source and original evidence](tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/README.md) are published in [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc): **144 files / 69,301,949 bytes**, 4,374 HIA functions across 64 units, all 82 source inputs and 14 client files.
 
-### Current cumulative source and CI
+### Exact cumulative result
+
+The [qualification summary](tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/QUALIFICATION_SUMMARY.json) retains all 19 original groups and comparison policies: **3,848 ordinary Owner sessions, 168 bounded-message ownership audits, 3,890 fresh replays and 28 configuration-only cases**. Every native observation belongs to the named image. All nine complete parent source/client trees are reconstructed; 2,113 restored members and 879 unique blobs preserve the source, original controls and historical failures.
+
+The native image is **16,777,216 bytes**, with SHA-256 `3e37724f2177ac83ffc66906804d98a7b6471cab836352fd853ac98eab404753`. It has **zero headroom** under the unchanged 16 MiB limit. All 65 cold products and the full 24,053-relocation link request have been checked. The 25 complete control-field projections preserve original case data, policies and numerical values in both directions.
+
+### Published loss and pooling components
+
+| Source | Original checks on its own image | Native image | Complete source commit |
+| --- | ---: | --- | --- |
+| [Conv2d + Frac + Adam cumulative](tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/README.md) | **3918/3918** | `3e37724f` | [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) |
+| [CrossEntropy](tools/current_runtime/ordinary_f32_cross_entropy_r46_v1/README.md) | **674/674** | `03898630` | [2dc860d8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2dc860d8e4b2bd58c7e3d39a65210d22387a22a1) |
+| [MaxPool and retained controls](tools/current_runtime/ordinary_f32_api_maxpool2d_r46_v1/README.md) | **1394/1394** | `b3d7797c` | [649bd83e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/649bd83ef5ca073507f4adc9a8cbf768028363f8) |
+| [NLL](tools/current_runtime/ordinary_f32_nllloss_r46_v1/README.md) | **252/252** | `5433bb15` | [2b1e3b15](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2b1e3b1537ce8421947ad7ec2dbccef74ac4ddb0) |
+| [AvgPool, Dropout and messages](tools/current_runtime/ordinary_f32_api_avgpool2d_r46_v1/README.md) | **624/624** | `a2e76c3a` | [f5348752](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f534875284255c6e7c847566ad8ea47924542ceb) |
+
+CrossEntropy preserves 674 Owner observations and 674 replays. Its 152,670 F32 field comparisons include **390 raw-word differences accepted by the original tolerance**. MaxPool preserves 1,352 ordinary Owner observations, 168 message ownership audits and 1,394 fresh replays across MaxPool360, AvgPool256, Dropout326, messages42 and ELU410. The cumulative and MaxPool suites share exactly **452 same-control observations**: ELU410 and messages42. Their separate records remain available.
+
+### Common integration and remaining gates
+
+The next common source contains **4,388 HIA functions** and combines seven complete parent trees. Four native-function conflicts and three client-file conflicts have complete composition proofs. Its first source attempt retained two unused imports and reached 258 signatures in unit28 against the original 256 limit; the next source attempt removes those declarations and rechecks the complete source. Actual common cold65 and new behavior results remain pending. The original CE674, NLL252, Max1394 and cumulative3918 controls are prepared with fixed cases, references, comparison policies, Owner dependencies and replay checks.
+
+The full PyTorch registry remains **HOLD: native 0/2590, derivative 0/688, subsystem 0/17**. Default-runtime promotion remains pending all original admission gates, including the retained F64/Saved requirements. The original ad4 regression72, Saved204 failure and six Saved24 output-alias gaps retain their existing status and execution stops. Complete dtype/layout/device, differentiation, modules/optimizers/RNG/serialization, accelerator/distributed/compiler/data and platform requirements remain in the [current audit](docs/current-audit.md).
+
+### Source CI
+
+The pinned source workflows restore complete packages, verify full source inverses, recompute stored comparisons and rebuild all 65 exact cold products. Their source checks preserve the original behavior records.
+
+| Workflow | Publication | Hosted observation at revision 20 |
+| --- | --- | --- |
+| Cumulative3918 | [1280471d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1280471dd32d28451ebf2f7bff1fa761f5295780) | [51687006738](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51687006738): queued |
+| CrossEntropy674 | [4dcfbe27](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4dcfbe27e14b1bf177399443ed061e433a257a18) | [51685033679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51685033679): queued |
+| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740): queued |
+| Forward/Clone capacity source | [8f402c2d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f402c2db1baff331ceaf70d5567ecbba4df98fe) | [51677896362](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51677896362): **success; full log and 130 cold products verified** |
+| Round/Sign capacity source | [bc1e29ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1e29ec16b1f92faab2b00c9ce67a2d577b09f7) | [51679024606](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51679024606): **success; full log and 65 cold products verified** |
+
+The capacity increments remain source-only qualifications. The separate Round/Sign image `92fe9913` has 49,152 bytes of headroom; common-image capacity must be measured after integration.
+
+## Historical snapshot through revision 19
+
+HeptaTorch implements tensor arithmetic, differentiation, allocation and training updates in native HIA machine code. The Python client carries public API objects and protocol encoding. At revision 19, the published cumulative candidate was `92205736`: **all 3,822 fixed observations passed on this exact image**, comprising the original 3,354 observations, Frac 168 and Conv2d 300.
+
+### Revision 19 cumulative source and CI
 
 [d3cc3b2f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d3cc3b2f1795a02c0d556d883f56ea853dc44849) publishes the complete [Conv2d, Frac and capacity source](tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/README.md): **121 files, 41,021,900 bytes**, all 82 source inputs and 14 client files, 4,364 HIA functions in 64 units. Restoration verifies 1,294 members and 606 unique content blobs. All four complete component parent source/client trees are reconstructed in both directions. The **16,756,736-byte** image leaves **20,480 bytes** under the unchanged 16,777,216-byte limit; its SHA-256 is `92205736850da46b66498565526833c6dab8a41975eac8ffb17e9e6bd68000d5`.
 
