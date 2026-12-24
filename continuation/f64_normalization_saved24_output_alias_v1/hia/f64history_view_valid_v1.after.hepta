@@ -1,0 +1,174 @@
+fn f64history_view_valid_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  geometry:u64 = call(s,node) {"function":"f64history_private_geometry_v1"}
+  one:u64 = const() {"value":1}
+  valid:bool = compare.eq(geometry,one)
+  branch valid parent(s,node) no()
+block parent(ps:mutbuf,pn:u64)
+  p:u64 = call(ps,pn) {"function":"dptr"}
+  parent_node_off:u64 = const() {"value":48}
+  parent_node_at:u64 = int.add.wrap(p,parent_node_off)
+  parent_node:u64 = call(ps,parent_node_at) {"function":"f64selection_low_state_word_r43_v1"}
+  header:u64 = call(ps,parent_node) {"function":"r45_f64leafview_parent_geometry"}
+  pone:u64 = const() {"value":1}
+  header_ok:bool = compare.eq(header,pone)
+  branch header_ok relation(ps,pn,p,parent_node) no()
+block relation(rs:mutbuf,rn:u64,rp:u64,rparent:u64)
+  pp:u64 = call(rs,rparent) {"function":"dptr"}
+  parent_requires_off:u64 = const() {"value":32}
+  parent_requires_at:u64 = int.add.wrap(pp,parent_requires_off)
+  parent_requires:u64 = call(rs,parent_requires_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_kind_off:u64 = const() {"value":40}
+  parent_kind_at:u64 = int.add.wrap(pp,parent_kind_off)
+  parent_kind:u64 = call(rs,parent_kind_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_count_off:u64 = const() {"value":8}
+  parent_count_at:u64 = int.add.wrap(pp,parent_count_off)
+  parent_count:u64 = call(rs,parent_count_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_storage_off:u64 = const() {"value":216}
+  parent_storage_at:u64 = int.add.wrap(pp,parent_storage_off)
+  parent_storage:u64 = call(rs,parent_storage_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_version_off:u64 = const() {"value":224}
+  parent_version_at:u64 = int.add.wrap(pp,parent_version_off)
+  parent_version:u64 = call(rs,parent_version_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_refs_off:u64 = const() {"value":208}
+  parent_refs_at:u64 = int.add.wrap(pp,parent_refs_off)
+  parent_refs:u64 = call(rs,parent_refs_at) {"function":"f64selection_low_state_word_r43_v1"}
+  child_count_at:u64 = int.add.wrap(rp,parent_count_off)
+  child_count:u64 = call(rs,child_count_at) {"function":"f64selection_low_state_word_r43_v1"}
+  child_storage_at:u64 = int.add.wrap(rp,parent_storage_off)
+  child_storage:u64 = call(rs,child_storage_at) {"function":"f64selection_low_state_word_r43_v1"}
+  child_version_at:u64 = int.add.wrap(rp,parent_version_off)
+  child_version:u64 = call(rs,child_version_at) {"function":"f64selection_low_state_word_r43_v1"}
+  parent_order:u64 = call(rs,rparent) {"function":"history_order"}
+  child_order:u64 = call(rs,rn) {"function":"history_order"}
+  rz:u64 = const() {"value":0}
+  ro:u64 = const() {"value":1}
+  limit:u64 = const() {"value":256}
+  required:bool = compare.eq(parent_requires,ro)
+  bounded:bool = compare.le(parent_count,limit)
+  same_storage:bool = compare.eq(parent_storage,child_storage)
+  same_version:bool = compare.eq(parent_version,child_version)
+  held:bool = compare.gt(parent_refs,rz)
+  earlier:bool = compare.lt(parent_order,child_order)
+  ordered:bool = compare.gt(parent_order,rz)
+  p0:bool = bool.and(required,bounded)
+  p1:bool = bool.and(p0,same_storage)
+  p2:bool = bool.and(p1,same_version)
+  p3:bool = bool.and(p2,held)
+  p4:bool = bool.and(p3,earlier)
+  p5:bool = bool.and(p4,ordered)
+  branch p5 child_operation(rs,rn,rparent,pp,parent_kind,child_count,parent_count,rp) no()
+block child_operation(co_s:mutbuf,co_node:u64,co_parent:u64,co_parent_pointer:u64,co_parent_kind:u64,co_count:u64,co_parent_count:u64,co_pointer:u64)
+  co_kind_offset:u64 = const() {"value":40}
+  co_kind_at:u64 = int.add.wrap(co_pointer,co_kind_offset)
+  co_kind:u64 = call(co_s,co_kind_at) {"function":"f64selection_low_state_word_r43_v1"}
+  co_select_tag:u64 = const() {"value":60131}
+  co_narrow_tag:u64 = const() {"value":60132}
+  co_select:bool = compare.eq(co_kind,co_select_tag)
+  co_narrow:bool = compare.eq(co_kind,co_narrow_tag)
+  co_selection:bool = bool.or(co_select,co_narrow)
+  branch co_selection child_selection_geometry(co_s,co_node,co_parent,co_parent_pointer,co_parent_kind,co_count,co_parent_count) parent_operation(co_s,co_node,co_parent,co_parent_pointer,co_parent_kind,co_count,co_parent_count)
+block child_selection_geometry(cg_s:mutbuf,cg_node:u64,cg_parent:u64,cg_parent_pointer:u64,cg_parent_kind:u64,cg_count:u64,cg_parent_count:u64)
+  cg_geometry:u64 = call(cg_s,cg_node) {"function":"f64selection_geometry_v1"}
+  cg_one:u64 = const() {"value":1}
+  cg_valid:bool = compare.eq(cg_geometry,cg_one)
+  branch cg_valid parent_operation(cg_s,cg_node,cg_parent,cg_parent_pointer,cg_parent_kind,cg_count,cg_parent_count) no()
+block parent_operation(hk_s:mutbuf,hk_node:u64,hk_parent:u64,hk_pointer:u64,hk_kind:u64,hk_count:u64,hk_parent_count:u64)
+  hk_bound_four:u64 = const() {"value":4}
+  hk_interval_zero:bool = compare.le(hk_kind,hk_bound_four)
+  hk_span_two:u64 = const() {"value":2}
+  hk_low_six:u64 = const() {"value":6}
+  hk_shift_six:u64 = int.sub.wrap(hk_kind,hk_low_six)
+  hk_interval_six:bool = compare.le(hk_shift_six,hk_span_two)
+  hk_low_seventeen:u64 = const() {"value":17}
+  hk_shift_seventeen:u64 = int.sub.wrap(hk_kind,hk_low_seventeen)
+  hk_interval_seventeen:bool = compare.le(hk_shift_seventeen,hk_span_two)
+  hk_tag25:u64 = const() {"value":25}
+  hk_is25:bool = compare.eq(hk_kind,hk_tag25)
+  hk_tag44:u64 = const() {"value":44}
+  hk_is44:bool = compare.eq(hk_kind,hk_tag44)
+  hk_tag51:u64 = const() {"value":51}
+  hk_is51:bool = compare.eq(hk_kind,hk_tag51)
+  hk_tag54:u64 = const() {"value":54}
+  hk_is54:bool = compare.eq(hk_kind,hk_tag54)
+  hk_tag61001:u64 = const() {"value":61001}
+  hk_is61001:bool = compare.eq(hk_kind,hk_tag61001)
+  hk_low63280:u64 = const() {"value":63280}
+  hk_shift63280:u64 = int.sub.wrap(hk_kind,hk_low63280)
+  hk_interval63280:bool = compare.le(hk_shift63280,hk_span_two)
+  hk_span_one:u64 = const() {"value":1}
+  hk_low60131:u64 = const() {"value":60131}
+  hk_shift60131:u64 = int.sub.wrap(hk_kind,hk_low60131)
+  hk_interval60131:bool = compare.le(hk_shift60131,hk_span_one)
+  hk_union1:bool = bool.or(hk_interval_zero,hk_interval_six)
+  hk_union2:bool = bool.or(hk_union1,hk_interval_seventeen)
+  hk_union3:bool = bool.or(hk_union2,hk_is25)
+  hk_union4:bool = bool.or(hk_union3,hk_is44)
+  hk_union5:bool = bool.or(hk_union4,hk_is51)
+  hk_union6:bool = bool.or(hk_union5,hk_is54)
+  hk_union7:bool = bool.or(hk_union6,hk_is61001)
+  hk_union8:bool = bool.or(hk_union7,hk_interval63280)
+  hk_previous_supported:bool = bool.or(hk_union8,hk_interval60131)
+  hk_hard_tag:u64 = const() {"value":64}
+  hk_hard_selected:bool = compare.eq(hk_kind,hk_hard_tag)
+  hk_previous_all:bool = bool.or(hk_previous_supported,hk_hard_selected)
+  hk_norm_softmax_tag:u64 = const() {"value":20}
+  hk_norm_logsoftmax_tag:u64 = const() {"value":21}
+  hk_norm_softmax_selected:bool = compare.eq(hk_kind,hk_norm_softmax_tag)
+  hk_norm_logsoftmax_selected:bool = compare.eq(hk_kind,hk_norm_logsoftmax_tag)
+  hk_norm_selected:bool = bool.or(hk_norm_softmax_selected,hk_norm_logsoftmax_selected)
+  hk_supported:bool = bool.or(hk_previous_all,hk_norm_selected)
+  branch hk_supported parent_kind_check(hk_s,hk_node,hk_parent,hk_pointer,hk_kind,hk_count,hk_parent_count) no()
+block parent_kind_check(ks:mutbuf,kn:u64,kp:u64,kpp:u64,kind:u64,kc:u64,kpc:u64)
+  tag:u64 = const() {"value":44}
+  original_view:bool = compare.eq(kind,tag)
+  parent_select_tag:u64 = const() {"value":60131}
+  parent_narrow_tag:u64 = const() {"value":60132}
+  parent_select:bool = compare.eq(kind,parent_select_tag)
+  parent_narrow:bool = compare.eq(kind,parent_narrow_tag)
+  parent_selection:bool = bool.or(parent_select,parent_narrow)
+  view:bool = bool.or(original_view,parent_selection)
+  kz:u64 = const() {"value":0}
+  branch view outer(ks,kn,kp,kc,kpc,kz) parent_layout(ks,kn,kp,kpp,kc,kpc)
+block parent_layout(ls:mutbuf,ln:u64,lp:u64,lpp:u64,lc:u64,lpc:u64)
+  view_value_off:u64 = const() {"value":408}
+  view_value_at:u64 = int.add.wrap(lpp,view_value_off)
+  view_value:u64 = call(ls,view_value_at) {"function":"f64selection_low_state_word_r43_v1"}
+  view_flags_off:u64 = const() {"value":664}
+  view_flags_at:u64 = int.add.wrap(lpp,view_flags_off)
+  view_flags:u64 = call(ls,view_flags_at) {"function":"f64selection_low_state_word_r43_v1"}
+  dense:u64 = call(ls,lp) {"function":"is_dense"}
+  lo:u64 = const() {"value":1}
+  lz:u64 = const() {"value":0}
+  rootflags:u64 = bit.or(view_value,view_flags)
+  root:bool = compare.eq(rootflags,lz)
+  isdense:bool = compare.eq(dense,lo)
+  layout:bool = bool.and(root,isdense)
+  branch layout outer(ls,ln,lp,lc,lpc,lz) independent_parent_layout(ls,ln,lp,lc,lpc,lz)
+block outer(os:mutbuf,on:u64,op:u64,oc:u64,opc:u64,oi:u64)
+  more:bool = compare.lt(oi,oc)
+  oz:u64 = const() {"value":0}
+  branch more inner(os,on,op,oc,opc,oi,oz) yes()
+block inner(ins:mutbuf,inn:u64,inp:u64,inc:u64,inpc:u64,ini:u64,inj:u64)
+  available:bool = compare.lt(inj,inpc)
+  branch available match(ins,inn,inp,inc,inpc,ini,inj) no()
+block match(ms:mutbuf,mn:u64,mp:u64,mc:u64,mpc:u64,mi:u64,mj:u64)
+  child_address:u64 = call(ms,mn,mi) {"function":"taddr"}
+  parent_address:u64 = call(ms,mp,mj) {"function":"taddr"}
+  matches:bool = compare.eq(child_address,parent_address)
+  mo:u64 = const() {"value":1}
+  next_child:u64 = int.add.wrap(mi,mo)
+  next_parent:u64 = int.add.wrap(mj,mo)
+  branch matches outer(ms,mn,mp,mc,mpc,next_child) inner(ms,mn,mp,mc,mpc,mi,next_parent)
+block yes()
+  present:u64 = const() {"value":1}
+  ret(present)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+block independent_parent_layout(ip_s:mutbuf,ip_node:u64,ip_parent:u64,ip_count:u64,ip_parent_count:u64,ip_zero:u64)
+  ip_valid:u64 = call(ip_s,ip_parent) {"function":"f64leafviewad_requires_v1"}
+  ip_one:u64 = const() {"value":1}
+  ip_ok:bool = compare.eq(ip_valid,ip_one)
+  branch ip_ok outer(ip_s,ip_node,ip_parent,ip_count,ip_parent_count,ip_zero) no()
+end
