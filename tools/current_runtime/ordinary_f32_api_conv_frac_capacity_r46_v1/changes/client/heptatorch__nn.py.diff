@@ -1,0 +1,121 @@
+--- base/heptatorch/nn.py
++++ combined/heptatorch/nn.py
+@@ -22,8 +22,7 @@
+ from . import _functional as functional
+ sys.modules[__name__ + ".functional"] = functional
+ 
+-__all__ = ["Parameter", "Module", "ModuleList", "ModuleDict", "ParameterList", "ParameterDict", "Sequential", "Flatten", "Unflatten", "Identity", "ReLU", "Sigmoid",
+-           "Tanh", "Tanhshrink", "MSELoss", "Linear", "functional"]
++__all__ = ['Parameter', 'Module', 'ModuleList', 'ModuleDict', 'ParameterList', 'ParameterDict', 'Sequential', 'Flatten', 'Unflatten', 'Identity', 'ReLU', 'Sigmoid', 'Tanh', 'Tanhshrink', 'MSELoss', 'Linear', 'functional', 'Conv2d']
+ 
+ 
+ class Parameter(Tensor):
+@@ -2094,3 +2093,108 @@
+ 
+ 
+ __all__.append("PReLU")
++
++
++class Conv2d(Module):
++    """CPU float32 convolution backed by the native HIA autograd runtime."""
++    __constants__ = ["stride", "padding", "dilation", "groups", "padding_mode",
++                     "output_padding", "in_channels", "out_channels", "kernel_size"]
++
++    def __init__(self, in_channels, out_channels, kernel_size, stride=1, padding=0,
++                 dilation=1, groups=1, bias=True, padding_mode="zeros",
++                 device=None, dtype=None, *, session):
++        super().__init__()
++        if not isinstance(session, TensorSession):
++            raise TypeError("Conv2d requires an explicit TensorSession")
++        groups = operator.index(groups)
++        if groups <= 0:
++            raise ValueError("groups must be a positive integer")
++        in_channels = operator.index(in_channels)
++        out_channels = operator.index(out_channels)
++        if in_channels % groups:
++            raise ValueError("in_channels must be divisible by groups")
++        if out_channels % groups:
++            raise ValueError("out_channels must be divisible by groups")
++        def pair(v):
++            if isinstance(v, str):
++                raise TypeError("convolution dimensions must be integers")
++            try:
++                items = tuple(v)
++            except TypeError:
++                items = (v, v)
++            if len(items) != 2:
++                raise ValueError("Conv2d dimensions require two values")
++            return tuple(operator.index(x) for x in items)
++        self.in_channels = in_channels
++        self.out_channels = out_channels
++        self.kernel_size = pair(kernel_size)
++        self.stride = pair(stride)
++        self.dilation = pair(dilation)
++        if isinstance(padding, str):
++            if padding not in ("same", "valid"):
++                raise ValueError("Invalid padding string: " + padding)
++            if padding == "same" and self.stride != (1, 1):
++                raise ValueError("padding='same' is not supported for strided convolutions")
++            self.padding = padding
++        else:
++            self.padding = pair(padding)
++        if padding_mode not in ("zeros", "reflect", "replicate", "circular"):
++            raise ValueError("Invalid padding_mode: " + str(padding_mode))
++        self.padding_mode = padding_mode
++        self.groups = groups
++        self.transposed = False
++        self.output_padding = (0, 0)
++        if device not in (None, "cpu"):
++            raise RuntimeError("native Conv2d parameters require a CPU device")
++        if dtype not in (None, float32):
++            if isinstance(dtype, str):
++                raise TypeError("Conv2d dtype must be a native dtype")
++            raise NotImplementedError("native Conv2d initialization currently exposes float32")
++        dimensions = (out_channels, in_channels // groups, *self.kernel_size)
++        if min(dimensions) < 0:
++            raise RuntimeError("Conv2d cannot create a Tensor with a negative dimension")
++        if max(dimensions) > 262144 or math.prod(dimensions) > 1000000:
++            raise ValueError("Conv2d parameters exceed the native initialization bound")
++        self._conv_session = session
++        created = []
++        try:
++            self.weight = _linear_parameter(session, dimensions, float32)
++            created.append(self.weight)
++            if bias:
++                self.bias = _linear_parameter(session, (out_channels,), float32)
++                created.append(self.bias)
++            else:
++                self.register_parameter("bias", None)
++            self.reset_parameters()
++        except BaseException:
++            for parameter in reversed(created):
++                if not parameter._released and not session.closed:
++                    parameter.release()
++            raise
++
++    def reset_parameters(self):
++        Linear.reset_parameters(self)
++
++    def forward(self, input):
++        if self.padding_mode != "zeros":
++            raise NotImplementedError("native Conv2d non-zero padding modes are not yet exposed")
++        return functional.conv2d(input, self.weight, self.bias, self.stride,
++                                 self.padding, self.dilation, self.groups)
++
++    def extra_repr(self):
++        result = (f"{self.in_channels}, {self.out_channels}, "
++                  f"kernel_size={self.kernel_size}, stride={self.stride}")
++        if self.padding != (0, 0):
++            result += f", padding={self.padding}"
++        if self.dilation != (1, 1):
++            result += f", dilation={self.dilation}"
++        if self.groups != 1:
++            result += f", groups={self.groups}"
++        if self.bias is None:
++            result += ", bias=False"
++        if self.padding_mode != "zeros":
++            result += f", padding_mode={self.padding_mode}"
++        return result
++
++    def __repr__(self):
++        return _parameter_container_repr(self)
