@@ -1,0 +1,64 @@
+fn r41_selfmul_saved_check(s:mutbuf,node:u64,seed:u64,saved:u64,freed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64,saved:u64,freed:u64)
+  zero:u64 = const() {"value":0}
+  released:bool = compare.ne(freed,zero)
+  branch released capture(s,node,seed,saved,freed) present(s,node,seed,saved,freed)
+block present(ps:mutbuf,pn:u64,pg:u64,ph:u64,pf:u64)
+  pzero:u64 = const() {"value":0}
+  absent:bool = compare.eq(ph,pzero)
+  branch absent original(ps,ph) probe(ps,pn,pg,ph,pf)
+block probe(vs:mutbuf,vn:u64,vg:u64,vh:u64,vf:u64)
+  checked:u64 = call(vs,vh) {"function":"so_saved_check"}
+  mismatch:u64 = const() {"value":5}
+  changed:bool = compare.eq(checked,mismatch)
+  branch changed capture(vs,vn,vg,vh,vf) original(vs,vh)
+block capture(cs:mutbuf,cn:u64,cg:u64,ch:u64,cf:u64)
+  eight:u64 = const() {"value":8}
+  floor:u64 = call(cs,eight) {"function":"r41_rankn_getw_root"}
+  captured:u64 = call(cs,cn,cg) {"function":"r41_selfmul_capture"}
+  cleaned:u64 = call(cs,floor) {"function":"finish_command"}
+  czero:u64 = const() {"value":0}
+  error:u64 = call(cs,czero) {"function":"r41_rankn_getw_root"}
+  one:u64 = const() {"value":1}
+  capture_okay:bool = compare.eq(captured,one)
+  cleanup_okay:bool = compare.eq(cleaned,one)
+  error_free:bool = compare.eq(error,czero)
+  completed:bool = bool.and(capture_okay,cleanup_okay)
+  accepted:bool = bool.and(completed,error_free)
+  branch accepted dispatch(cs,ch,cf) failure(cs,error)
+block dispatch(ds:mutbuf,dh:u64,df:u64)
+  dzero:u64 = const() {"value":0}
+  is_freed:bool = compare.ne(df,dzero)
+  branch is_freed freed_error(ds) r41_sm_stale_error(ds,dh)
+block original(os:mutbuf,oh:u64)
+  result:u64 = call(os,oh) {"function":"graph_saved_check"}
+  ret(result)
+block freed_error(fs:mutbuf)
+  code:u64 = const() {"value":5}
+  raised:u64 = call(fs,code) {"function":"terror"}
+  jump r41_sm_verified_error(fs,code,raised)
+block r41_sm_stale_error(r41_sm_stale_s:mutbuf,r41_sm_stale_saved:u64)
+  r41_sm_stale_result:u64 = call(r41_sm_stale_s,r41_sm_stale_saved) {"function":"graph_saved_check"}
+  r41_sm_stale_code:u64 = const() {"value":6}
+  jump r41_sm_verified_error(r41_sm_stale_s,r41_sm_stale_code,r41_sm_stale_result)
+block r41_sm_verified_error(r41_sm_verified_s:mutbuf,r41_sm_expected:u64,r41_sm_result:u64)
+  r41_sm_zero:u64 = const() {"value":0}
+  r41_sm_error:u64 = call(r41_sm_verified_s,r41_sm_zero) {"function":"r41_rankn_getw_root"}
+  r41_sm_error_matches:bool = compare.eq(r41_sm_error,r41_sm_expected)
+  r41_sm_failed:bool = compare.eq(r41_sm_result,r41_sm_zero)
+  r41_sm_verified:bool = bool.and(r41_sm_error_matches,r41_sm_failed)
+  r41_sm_marker:u64 = const() {"value":2391750405282680147}
+  r41_sm_returned:u64 = select(r41_sm_verified,r41_sm_marker,r41_sm_zero)
+  ret(r41_sm_returned)
+block failure(es:mutbuf,ee:u64)
+  ezero:u64 = const() {"value":0}
+  unreported:bool = compare.eq(ee,ezero)
+  branch unreported corrupt(es) no()
+block corrupt(xs:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  corrupted:u64 = call(xs,corrupt_code) {"function":"terror"}
+  ret(corrupted)
+block no()
+  nz:u64 = const() {"value":0}
+  ret(nz)
+end
