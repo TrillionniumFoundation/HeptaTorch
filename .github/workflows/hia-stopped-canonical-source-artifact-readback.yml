@@ -1,0 +1,60 @@
+name: HIA stopped canonical SOURCE archive readback
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - ".github/workflows/hia-stopped-canonical-source-artifact-readback.yml"
+      - "continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/read_complete_stopped_reports.py"
+      - "continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/readback-input.json"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hia-stopped-canonical-source-artifact-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out the complete fixed diagnostic inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/read_complete_stopped_reports.py
+            /continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/readback-input.json
+      - name: Download the exact immutable failed SOURCE artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: "17728815695"
+          merge-multiple: true
+          run-id: "51485350830"
+          repository: TrillionniumFoundation/HeptaTorch
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/canonical-stopped-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify and return all three complete original reports
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check <<'PINS'
+          b9f3205101b1e8e0f3a77238677a4b803e08147bedcde6ce806a6ee988cdfc7a  continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/read_complete_stopped_reports.py
+          be2458b80513da8f8dad33a0c3df0245b415d7c8f083e4826b9cf16d9eb55a71  continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/readback-input.json
+          PINS
+          timeout --signal=TERM --kill-after=30s 120s /usr/bin/python3.12 -I -B -S \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/read_complete_stopped_reports.py" \
+            --input "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-current-native-admission-source/5975148542fccd93741afceaaebda170d461bed3/artifact-readback-v1/readback-input.json" --input-sha256 "be2458b80513da8f8dad33a0c3df0245b415d7c8f083e4826b9cf16d9eb55a71" \
+            --artifact-root "$RUNNER_TEMP/canonical-stopped-artifact-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/canonical-stopped-readback-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+      - name: Preserve the complete stopped artifact readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-stopped-canonical-source-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/canonical-stopped-readback-${{ github.run_id }}-${{ github.run_attempt }}.json
+          if-no-files-found: error
+          compression-level: 0
