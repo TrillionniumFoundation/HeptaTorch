@@ -33,22 +33,40 @@ Latest read-only observations are below. Each fixed job's logs are captured once
 | Entry | Run / job | Latest observation |
 | --- | --- | --- |
 | Corrected reachable53 SOURCE/two-cold | [51670692314](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51670692314) /159722044171 | Completed success; complete result above. |
-| Experimental empty-page SOURCE/52-module two-cold | [51672762973](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672762973) /159728932801 | In progress. |
-| Corrected public backward-inputs native | [51672763008](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672763008) /159728932897 | In progress. |
-| Ordered operator/input unified53 SOURCE/two-cold | [51674285679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51674285679) /159733989011 | Queued. |
-| Experimental empty-page ordinary None/backward | [51675292568](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51675292568) /159737247440 | Queued. |
+| Experimental empty-page SOURCE/52-module two-cold | [51672762973](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672762973) /159728932801 | Completed success; SOURCE and two cold builds pass. |
+| Corrected public backward-inputs native | [51672763008](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672763008) /159728932897 | Completed failure; all six native phases fail Owner cleanup. |
+| Ordered operator/input unified53 SOURCE/two-cold | [51674285679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51674285679) /159733989011 | In progress. |
+| Experimental empty-page ordinary None/backward | [51675292568](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51675292568) /159737247440 | In progress. |
 
 The corrected union `acb9c81374c381fb501c94d8c0e1ac1af58df435` contains4,230 functions /43,415 blocks /199,420 instructions and22,398 external calls. Its334-file /175-Python runtime preserves all original308 paths. The506-output SOURCE domain,1,438 metadata checks,400 Owner controls,184 client observations and nine mutations remain. Shared native admission targets this exact union; it has no GC change.
 
-## Descriptor-page reclamation and combined source
+## Actual backward reaches the Owner cleanup gate
 
-Original [Owner run51649932442](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51649932442), head `ff039eb`, fails the unchanged eight-table-zero condition. Complete decoding/re-encoding preserves54,610 u64 words of its436,880-byte Owner. Counts `[0,1,0,0,0,1,0,0]` identify a descriptor-page Storage/Hold pair. The [independent decode](../continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/independent-actual-decode-v1/root-complete-review.json) analyzes this captured execution.
+[Run51672763008](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672763008), job159728932897, completes SOURCE, two53-module builds and both fixed Torch references, then executes both HIA images. Each image attempts before, after and inputs. All six phases fail the original eight-table-zero requirement; complete67,532-byte failed-worker readers prove every started phase stopped.
 
-The experimental single-function `ua2019_entry` repair explicitly changes empty-page reclamation, next-node/high-water statistics and some reset outcomes; creation counters and slot generations remain. Its SOURCE producer validates all70 original physical identities before changing aggregate, unit28 and manifest. Candidate `d34e2b86e8bf1ffc942ca73155d19c6a5c59570f` contains52 modules /4,211 functions /43,237 blocks /198,838 instructions /22,242 external calls. Actual47-object preservation, compilation and ordinary backward behavior remain pending.
+All six diagnostics report `[0,1,0,0,0,1,0,0]`, a descriptor-page Storage/Hold pair. Before, after and inputs have three distinct436,880-byte Owner identities, each matching between images. The before identity also matches the earlier captured Owner. Root treats these as original diagnostic identities, not a new reconstruction.
 
-The [ordinary backward entry](../continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/production-backward-workflow-v1/READY-actual-ordinary-backward.json) preserves original recovery, reference, worker and client bodies. Both images must pass28 cases /46 attempts, two before refusals, eight zero tables and empty geometry holds. Root review passed1,366 checks /207 versions /13,370,511 bytes; that review is not an execution result.
+Both whole before reports have zero completed cases. After/inputs report bodies remain indexed; required populations are not completion counts. The original before-session retention error, `Tensor or its native session has been released`, is preserved separately from the parent-level empty retention list.
 
-A separate exact combination with the71-file `acb9` source is in progress. Its new parent reader keeps the actual caller context and original506 outputs separate from the new candidate tree. The old70-file producer and cold reader stay frozen. The combination needs its own SOURCE, cold and native execution.
+[Complete failure evidence](../continuation/actual_collector_terminal_recovery_v1/actual-results-v512/root-complete-observed-results.json) retains176 whole /36 indexed /145 missing roles, all63 reference case files and original failed readbacks. HIA and Torch execution are true; native numerical/full-PyTorch qualification remain false.
+
+## Experimental empty-page compilation passes
+
+[Run51672762973](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51672762973), job159728932801, passes original joint SOURCE, experimental SOURCE and two fresh52-module builds. Each performs53 tool processes, including its link. The complete607,957-byte cold report and90,492-byte independent stopped readback are retained whole.
+
+Root compares all56 product identity pairs and both52-unit records; all match. Each build verifies47 original objects and22,242 physical relocations. Both images are16,146,432 bytes, SHA-256 `2a80360cd702c94b1e6e6337eafb224d5d0481005f57354584c4634ea678fe0c`. Exact source `d34e2b86e8bf1ffc942ca73155d19c6a5c59570f` contains4,211 functions /43,237 blocks /198,838 instructions.
+
+[Complete compilation evidence](../continuation/actual_collector_terminal_recovery_v1/actual-results-v503/root-complete-observed-results.json) preserves40 whole /five indexed /one missing optional failure role, with181 root consistency checks. Application behavior, ordinary None/inputs and compatibility remain pending. Separate ordinary backward run51675292568 is in progress.
+
+## Combined operator/input/GC source published
+
+The [new71-file producer](../continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/READY-production-source.json) explicitly combines exact `acb9` with the experimental `ua2019_entry`. Aggregate `775ed658a4e089c07c87319302018fee264f2f42` is14,696,970 bytes, SHA-256 `7b72a21b16ac1bb7b762280b35a8b0605b85f2d124fdaa6beca463596e771e7c`:4,230 functions /43,453 blocks /199,759 instructions. Other4,229 functions and52 of53 units remain exact. Aggregate, unit28 and manifest are the only three changed source files. Source calls are22,463; future physical builds must preserve45 original objects.
+
+Root reproduces the complete6fa→71ece→acb9→775 chain, full inverses, unit/manifest, ownership and unchanged final client14. [Root replay](../continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/root-complete-review.json) matches133,866 checks /359 whole inputs /35,610,511 bytes and the entire sealed finding. Runtime334 files /169 Python /20,739,198 bytes has332 current-tree matches and two new runtime files. Nine payloads include the independent peer.
+
+New P uses the real job, checkout, scope and all ten context fields. Original506 outputs and stopped stages are independently reread, with separate custody for new output. The exact sibling directory is bound to the same run/attempt and has71 candidate files,14 unchanged client files and one report. Old70-file P and old52/53 cold readers stay frozen. All14 builder limits,600/2040 stage limits, native populations and cleanup gates remain.
+
+Experimental next-node/high-water, reset and raw-ID differences stay explicit. Actual new SOURCE,53-module cold and combined native execution remain required; earlier qualifications are not transferred.
 
 ## Other retained actual results
 
@@ -68,4 +86,6 @@ Evidence: [v422](../continuation/actual_collector_terminal_recovery_v1/actual-re
 
 Complete operator declarations, full autograd/higher-order behavior, Python/C++ frontends, all devices, distributed execution, compiler/export, serialization, data pipelines and the other full gates remain open. Source counts and finite cold builds are not completion percentages. Immediate work is the complete unified native caller, actual backward/GC results and combined-source execution.
 
-The v107 recovery overlay preserves81 closed job-log budgets,156 legacy closed runs and93 fixed specifications. It binds the new capture, admission code and root reviews. Closed logs/artifacts must not be requested again. [Previous checkpoint](https://github.com/TrillionniumFoundation/HeptaTorch/blob/2216e243e1ddd5bd47188ab8cfb3c38f3c537f24/docs/active-continuation-status.md). No periodic continuation automation or claimed40-hour completion is introduced.
+The v108 recovery overlay preserves83 closed job-log budgets,156 legacy closed runs and93 fixed specifications. It binds the new capture, admission code and root reviews. Closed logs/artifacts must not be requested again. [Previous checkpoint](https://github.com/TrillionniumFoundation/HeptaTorch/blob/da7bdd5975b382ed9939239fc5edf54a0c5e6d5b/docs/active-continuation-status.md). No periodic continuation automation or claimed40-hour completion is introduced.
+
+Metadata fidelity: [exact terminal metadata](../continuation/actual_collector_terminal_recovery_v1/strict-terminal-metadata-v1/root-check.json) preserves original JSON and exact decimal markers. Earlier decoder-derived physical nanosecond numbers must be read from the original complete terminal text. Payload bytes, actual runner checks and qualification values are unchanged.
