@@ -1,0 +1,3 @@
+# Complete combined-client evidence
+
+Use python3 -I -B -S restore_evidence.py --inputs-sha256 with the INPUTS.json digest and --output with a fresh absolute directory. Restoration verifies original bytes and modes, retains all nine original physical fields as provenance, and creates fresh regular files. It does not restore original inode identities or execute native/Torch tests. The archive contains every private and public result, full Owner observations and fresh wire replay for the original200, assignment84 and post-assignment8 populations. Frozen original references and source deltas are also in the source package.
