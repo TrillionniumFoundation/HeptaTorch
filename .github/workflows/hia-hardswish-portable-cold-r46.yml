@@ -1,0 +1,56 @@
+name: HIA Hardswish portable source and cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-hardswish-portable-cold-r46.yml'
+      - 'tools/ci/normalization_hardswish_rebuild_r46_v1/**'
+      - 'tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-hardswish-portable-cold-r46.yml'
+      - 'tools/ci/normalization_hardswish_rebuild_r46_v1/**'
+      - 'tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-hardswish-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published source and gate
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/
+            /tools/ci/normalization_hardswish_rebuild_r46_v1/
+            /.github/workflows/hia-hardswish-portable-cold-r46.yml
+      - name: Reconstruct full source and verify the exact fresh native image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/ci/normalization_hardswish_rebuild_r46_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/heptatorch-hardswish-portable-cold" \
+            --lock-sha256 92aa7f9ec8e0953a612b04c7b0bbfbe69cb98c0368311c9da7cdda8db438a4b3
+      - name: Preserve all reconstruction, cold products and process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hardswish-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-hardswish-portable-cold/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
