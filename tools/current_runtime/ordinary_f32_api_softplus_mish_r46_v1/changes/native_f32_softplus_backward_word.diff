@@ -1,0 +1,24 @@
+--- mother/native_f32_softplus_backward_word
++++ softplus-mish/native_f32_softplus_backward_word
+@@ -4,14 +4,17 @@
+   ordered:u64 = call(threshold,scaled) {"function":"ltf"}
+   zero:u64 = const() {"value":0}
+   linear:bool = compare.ne(ordered,zero)
+-  branch linear identity(incoming) nonlinear(incoming,scaled,phase)
++  branch linear identity(incoming) nonlinear(input,incoming,beta,scaled,phase)
+ block identity(original:u64)
+   ret(original)
+-block nonlinear(gradient_n:u64,x_n:u64,phase_n:u64)
+-  exponential:u64 = call(x_n,phase_n) {"function":"native_f32_softplus_precise_phase_exp_v1"}
++block nonlinear(input_n:u64,gradient_n:u64,beta_n:u64,x_n:u64,phase_n:u64)
++  phase_mask:u64 = const() {"value":3}
++  math_phase:u64 = bit.and(phase_n,phase_mask)
++  exponential:u64 = call(x_n,math_phase) {"function":"native_f32_softplus_precise_phase_exp_v1"}
+   product:u64 = call(gradient_n,exponential) {"function":"mulf"}
+   one:u64 = const() {"value":1065353216}
+   denominator:u64 = call(exponential,one) {"function":"addf"}
+   value:u64 = call(product,denominator) {"function":"divf"}
+-  ret(value)
++  result:u64 = call(input_n,gradient_n,beta_n,phase_n,exponential,product,denominator,value) {"function":"softplus_backward_result32_r46_v1"}
++  ret(result)
+ end

@@ -1,0 +1,35 @@
+fn softplus_backward_result32_r46_v1(input:u64,incoming:u64,beta:u64,phase:u64,exponential:u64,product:u64,denominator:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,beta:u64,phase:u64,exponential:u64,product:u64,denominator:u64,value:u64)
+  zero:u64 = const() {"value":0}
+  phase_mask:u64 = const() {"value":3}
+  generic_mask:u64 = const() {"value":4}
+  seed_broadcast_mask:u64 = const() {"value":8}
+  input_broadcast_mask:u64 = const() {"value":16}
+  math_phase:u64 = bit.and(phase,phase_mask)
+  generic_flag:u64 = bit.and(phase,generic_mask)
+  seed_broadcast_flag:u64 = bit.and(phase,seed_broadcast_mask)
+  input_broadcast_flag:u64 = bit.and(phase,input_broadcast_mask)
+  vector:bool = compare.ne(math_phase,zero)
+  scalar_unit_stride:bool = compare.eq(generic_flag,zero)
+  seed_broadcast:bool = compare.ne(seed_broadcast_flag,zero)
+  input_broadcast:bool = compare.ne(input_broadcast_flag,zero)
+  scalar:bool = compare.eq(math_phase,zero)
+  vector_input_first:bool = bool.and(vector,input_broadcast)
+  scalar_input_first:bool = bool.and(scalar,scalar_unit_stride)
+  input_first:bool = bool.or(vector_input_first,scalar_input_first)
+  scaled_left:u64 = select(input_first,input,beta)
+  scaled_right:u64 = select(input_first,beta,input)
+  ieee_exponential:u64 = call(scaled_left,scaled_right,exponential) {"function":"softplus_ieee_binary_result32_r46_v1"}
+  nonbroadcast_seed:bool = compare.eq(seed_broadcast_flag,zero)
+  either_broadcast:bool = bool.or(seed_broadcast,input_broadcast)
+  vector_seed_first:bool = bool.and(vector,nonbroadcast_seed)
+  scalar_seed_first:bool = bool.and(scalar,either_broadcast)
+  seed_first:bool = bool.or(vector_seed_first,scalar_seed_first)
+  product_left:u64 = select(seed_first,incoming,ieee_exponential)
+  product_right:u64 = select(seed_first,ieee_exponential,incoming)
+  ieee_product:u64 = call(product_left,product_right,product) {"function":"softplus_ieee_binary_result32_r46_v1"}
+  one:u64 = const() {"value":1065353216}
+  ieee_denominator:u64 = call(ieee_exponential,one,denominator) {"function":"softplus_ieee_binary_result32_r46_v1"}
+  result:u64 = call(ieee_product,ieee_denominator,value) {"function":"softplus_ieee_binary_result32_r46_v1"}
+  ret(result)
+end
