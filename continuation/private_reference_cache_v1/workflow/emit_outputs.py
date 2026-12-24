@@ -49,7 +49,7 @@ def main():
     E.read_complete(ip)
     E.controls(scope)
     roles = W["console"]["roles"][a.mode]
-    assert type(roles) is list and len(roles) == (46 if a.mode == "source" else 151)
+    assert type(roles) is list and len(roles) == (47 if a.mode == "source" else 152)
     assert all(type(row) is list and len(row) == 2 and all(type(v) is str for v in row) for row in roles)
     assert len({role for role, name in roles}) == len({name for role, name in roles}) == len(roles)
     assert W["console"]["one_shared_budget_bytes"] == E.LIMIT
