@@ -1,0 +1,104 @@
+--- published_4b2f/heptatorch/_tensor.py
++++ conv2d/heptatorch/_tensor.py
+@@ -692,6 +692,87 @@
+     def __exit__(self, kind, error, traceback):
+         with self._gate:
+             return self.native.__exit__(kind, error, traceback)
++
++    def conv2d(self, input, weight, bias=None, stride=1, padding=0, dilation=1, groups=1):
++        def pair(value, name, positive):
++            if isinstance(value, str):
++                raise TypeError(name + " must be an integer or a pair")
++            try:
++                items = tuple(value)
++            except TypeError:
++                items = (value, value)
++            if len(items) != 2:
++                raise RuntimeError("expected a single integer value or a list of 2 values for " + name)
++            try:
++                result = tuple(operator.index(x) for x in items)
++            except TypeError:
++                raise TypeError(name + " must contain integers") from None
++            if any(x < (1 if positive else 0) for x in result):
++                raise RuntimeError(name + " must be " + ("positive" if positive else "non-negative"))
++            if any(x > 262144 for x in result):
++                raise ValueError(name + " exceeds the native spatial bound")
++            return result
++        with self._gate:
++            self._handle(input); self._handle(weight)
++            if bias is not None:
++                self._handle(bias)
++            if input.dtype is not float32 or weight.dtype is not float32 or (bias is not None and bias.dtype is not float32):
++                raise NotImplementedError("native conv2d currently exposes CPU float32 tensors")
++            xshape, wshape = input.shape, weight.shape
++            if len(xshape) not in (3, 4) or len(wshape) != 4:
++                raise RuntimeError("conv2d expects a 3D or 4D input and a 4D weight")
++            try:
++                groups = operator.index(groups)
++            except TypeError:
++                raise TypeError("conv2d groups must be an integer") from None
++            if groups <= 0:
++                raise RuntimeError("non-positive groups is not supported")
++            if groups > 262144:
++                raise ValueError("conv2d groups exceeds the native bound")
++            st, dil = pair(stride, "stride", True), pair(dilation, "dilation", True)
++
++            if isinstance(padding, str):
++                if padding == "valid":
++                    pad = (0, 0)
++                elif padding == "same":
++                    if st != (1, 1):
++                        raise RuntimeError("padding='same' is not supported for strided convolutions")
++                    totals = tuple(dil[i] * (wshape[i+2] - 1) for i in range(2))
++                    if any(x % 2 for x in totals):
++                        raise NotImplementedError("native conv2d asymmetric same padding is not yet exposed")
++                    pad = tuple(x // 2 for x in totals)
++                else:
++                    raise RuntimeError("Invalid padding string: " + padding)
++            else:
++                pad = pair(padding, "padding", False)
++            if min(xshape[-3:]) <= 0 or min(wshape) <= 0:
++                raise RuntimeError("conv2d requires non-empty channel and kernel dimensions")
++            if xshape[-3] != wshape[1] * groups or wshape[0] % groups:
++                raise RuntimeError("conv2d input and weight channels must match groups")
++            if bias is not None and bias.shape != (wshape[0],):
++                raise RuntimeError("conv2d bias must be a vector with one value per output channel")
++            if any(xshape[-2+i] + 2*pad[i] < dil[i]*(wshape[2+i]-1)+1 for i in range(2)):
++                raise RuntimeError("Kernel size can't be greater than actual input size")
++            temporaries = []
++            try:
++                x = input
++                if len(xshape) == 3:
++                    x = input.view((1,) + xshape) if input.is_contiguous() else input.unsqueeze(0)
++                    temporaries.append(x)
++                pack = lambda p: (p[0] << 32) | p[1]
++                y = self._wrap(self.native.command(
++                    65580, self._handle(x), self._handle(weight),
++                    0 if bias is None else self._handle(bias),
++                    pack(st), pack(pad), pack(dil), groups))
++                if len(xshape) == 3:
++                    temporaries.append(y)
++                    return self._wrap(self.native.command(65581, self._handle(y), 0, 0, 0, 0, 0, 0))
++                return y
++            finally:
++                for t in reversed(temporaries):
++                    if not t._released:
++                        t.release()
++
+ 
+ 
+ class Tensor:
+@@ -2371,3 +2452,13 @@
+ 
+ 
+ _GRAD_NODE_TYPES[38] = PreluKernelBackward0
++
++class ConvolutionBackward0(_NativeGradNode):
++    __slots__ = ()
++
++_GRAD_NODE_TYPES[39] = ConvolutionBackward0
++
++class SqueezeBackward1(_NativeGradNode):
++    __slots__ = ()
++
++_GRAD_NODE_TYPES[40] = SqueezeBackward1
