@@ -1,6 +1,6 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加 common 输出清单修复与固定失败归档读取，按 `39a51fea6ca70dc4160915749cccfa69d1da01fb` 的完整 Git 树核验后发布；可复放证据入口为 [v43 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v43/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v43/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加父子进程上下文桥与 31 项真实子进程控制程序，按 `07685094dd7e9a3be6be61e750e330feeaf083c0` 的完整 Git 树核验后发布；可复放证据入口为 [v44 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v44/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v44/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
 
 ## 当前执行
 
@@ -32,6 +32,14 @@
 新工作流将实际执行这些 SOURCE 控制。原监督器清空子进程环境的问题由独立 `native-context-v1` 接续，当前清单修复不宣告两次冷构建或数值资格通过。[完整根审查](../continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-source-inventory-v1/root-publication-review.json)与[最终 READY](../continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-source-inventory-v1/READY-typed-source-inventory-repair.json)保留了这个边界。
 
 本次另保存 canonical 失败作业的 **189,749 B 完整终端、17 份完整原记录／18,990 B、3 个原 INDEX 与 12 个原缺失角色**。固定归档 `17728815695` 的读取作业只下载原 run `51485350830` 的这一归档，并按原三种身份完整读回三个报告，共 **5,470,046 B**；原 SOURCE 的 2 MiB emitter 不变，独立归档传输先检查全量 8 MiB 预算再输出全部分片。该作业用于取得完整首次失败信息，不授予任何 SOURCE 或 native 资格。
+
+## 父子进程上下文桥
+
+`current_job_supervised_context_v1` 的桥模块及 31 项 SOURCE 控制程序已发布。根完整复跑 **455 项构造与调用检查**，读取 9 份完整输入／235,190 B，112,068 B 整份结果与作者逐字一致；13 段完整调用边界、4 组正逆变更、22 个未改原桥函数均核对。原 `tests/current_runtime_process.py` 和 private custody 的三键环境约束保持原文。
+
+桥核对实际仍在运行的父进程、子进程的直接父 PID、argv、cwd、完整程序和解释器、只读记录及 14 个公开作业字段。31 项控制计划包含 3 正例、28 拒绝，要求通过原监督器实际启动 30 个子进程，并让 10 个数值相等但类型错误的变异到达最终验证函数。当前已发布的是可执行源码；独立真实 SOURCE 工作流与 common／canonical 两侧消费者仍在整合，尚未宣告这些 30 个子进程已运行通过。原始修正前桥全文已在独立 ancestry 路径保留，供完整派生复放。
+
+[桥与控制程序 READY](../continuation/current_job_supervised_context_v1/READY-source-controls.json) · [根复放记录](../continuation/current_job_supervised_context_v1/root-source-review.json)
 
 ## 正在闭合的执行链
 

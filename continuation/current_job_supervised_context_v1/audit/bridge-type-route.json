@@ -1,0 +1,248 @@
+{
+  "schema": "heptatorch.context-bridge.exact-type-peer-route.v1",
+  "status": "WHOLE_HOSTED_LITERAL_REPLAY_ONLY",
+  "before": {
+    "path": "continuation/current_job_supervised_context_v1/context_bridge.py",
+    "blob_sha": "b8b973eef83d8841f41334bdd96ab5ccab218345",
+    "bytes": 26567,
+    "sha256": "257e6305e20d5e7e34ce407f73f74cd7d8c70c1382dca704bef68a559906d775"
+  },
+  "after": {
+    "path": "continuation/current_job_supervised_context_v1/context_bridge.py",
+    "blob_sha": "9df5bfdc81669ae450016ddbb8729c11fb785349",
+    "bytes": 27137,
+    "sha256": "1893fabd9931960c11afd80baf9871f0cf1e0fa88bdef8b16ea141d26279afd9"
+  },
+  "replacements": [
+    {
+      "label": "add_recursive_exact_type_and_value",
+      "before": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\n",
+      "after": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef same_value(left, right):\n    \"\"\"Complete JSON-native equality including every repeated value's type.\"\"\"\n    if type(left) is not type(right):\n        return False\n    if type(left) is dict:\n        return set(left) == set(right) and all(same_value(left[key], right[key]) for key in left)\n    if type(left) is list:\n        return len(left) == len(right) and all(same_value(a, b) for a, b in zip(left, right))\n    return left == right\n\n\n"
+    },
+    {
+      "label": "create_parent_record",
+      "before": "def create_parent_record(path, *, producer_root, producer_pin, purpose, sources, children):\n    \"\"\"Create one actual parent's immutable record before the original spawn.\"\"\"\n    purpose = purpose_value(purpose)\n    root = canonical_directory(producer_root)\n    producer_pin = checked_pin(producer_pin, absolute=False)\n    path = Path(path)\n    need(path.is_absolute() and str(PurePosixPath(str(path))) == str(path),\n         \"absolute normalized fresh parent record path\")\n    folder = canonical_directory(path.parent)\n    need(not (stat.S_IMODE(folder.lstat().st_mode) & 0o022)\n         and not path.exists() and not path.is_symlink(),\n         \"private-parent-directory fresh context record\")\n    bound_sources = checked_sources(sources)\n    templates = checked_children(children, path, bound_sources)\n    producer = producer_state(root, producer_pin)\n    value = {\n        \"schema\": SCHEMA,\n        \"purpose\": purpose,\n        \"record_path\": str(path),\n        \"producer_root\": str(root),\n        \"producer_pin\": producer_pin,\n        \"producer\": producer,\n        \"selected_context_fields\": list(CONTEXT_FIELDS),\n        \"sources\": bound_sources,\n        \"children\": templates,\n        \"authority\": dict(AUTHORITY),\n        \"actual_environment_modified\": False,\n        \"unselected_parent_environment_retained\": False,\n        \"original_supervisor_unchanged\": True,\n    }\n    raw = encode(value)\n    need(0 < len(raw) <= MAXIMUM_RECORD_BYTES, \"bounded complete parent record\")\n    need(producer_state(root, producer_pin) == producer\n         and checked_sources(sources) == bound_sources,\n         \"all complete producer and source facts unchanged before record creation\")\n    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n    try:\n        with os.fdopen(descriptor, \"wb\", closefd=False) as stream:\n            need(stream.write(raw) == len(raw), \"complete context record written\")\n            stream.flush()\n            os.fchmod(descriptor, 0o444)\n            os.fsync(descriptor)\n    finally:\n        os.close(descriptor)\n    directory_descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)\n    try:\n        os.fsync(directory_descriptor)\n    finally:\n        os.close(directory_descriptor)\n    pin = dict(path=str(path), **identity(raw))\n    saved, fact = readonly_record(pin)\n    need(saved == value and producer_state(root, producer_pin) == producer\n         and checked_sources(sources) == bound_sources,\n         \"complete immutable record readback with unchanged actual parent\")\n    return pin\n\n\n",
+      "after": "def create_parent_record(path, *, producer_root, producer_pin, purpose, sources, children):\n    \"\"\"Create one actual parent's immutable record before the original spawn.\"\"\"\n    purpose = purpose_value(purpose)\n    root = canonical_directory(producer_root)\n    producer_pin = checked_pin(producer_pin, absolute=False)\n    path = Path(path)\n    need(path.is_absolute() and str(PurePosixPath(str(path))) == str(path),\n         \"absolute normalized fresh parent record path\")\n    folder = canonical_directory(path.parent)\n    need(not (stat.S_IMODE(folder.lstat().st_mode) & 0o022)\n         and not path.exists() and not path.is_symlink(),\n         \"private-parent-directory fresh context record\")\n    bound_sources = checked_sources(sources)\n    templates = checked_children(children, path, bound_sources)\n    producer = producer_state(root, producer_pin)\n    value = {\n        \"schema\": SCHEMA,\n        \"purpose\": purpose,\n        \"record_path\": str(path),\n        \"producer_root\": str(root),\n        \"producer_pin\": producer_pin,\n        \"producer\": producer,\n        \"selected_context_fields\": list(CONTEXT_FIELDS),\n        \"sources\": bound_sources,\n        \"children\": templates,\n        \"authority\": dict(AUTHORITY),\n        \"actual_environment_modified\": False,\n        \"unselected_parent_environment_retained\": False,\n        \"original_supervisor_unchanged\": True,\n    }\n    raw = encode(value)\n    need(0 < len(raw) <= MAXIMUM_RECORD_BYTES, \"bounded complete parent record\")\n    need(same_value(producer_state(root, producer_pin), producer)\n         and same_value(checked_sources(sources), bound_sources),\n         \"all complete producer and source facts unchanged before record creation\")\n    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)\n    try:\n        with os.fdopen(descriptor, \"wb\", closefd=False) as stream:\n            need(stream.write(raw) == len(raw), \"complete context record written\")\n            stream.flush()\n            os.fchmod(descriptor, 0o444)\n            os.fsync(descriptor)\n    finally:\n        os.close(descriptor)\n    directory_descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)\n    try:\n        os.fsync(directory_descriptor)\n    finally:\n        os.close(directory_descriptor)\n    pin = dict(path=str(path), **identity(raw))\n    saved, fact = readonly_record(pin)\n    need(same_value(saved, value) and same_value(producer_state(root, producer_pin), producer)\n         and same_value(checked_sources(sources), bound_sources),\n         \"complete immutable record readback with unchanged actual parent\")\n    return pin\n\n\n"
+    },
+    {
+      "label": "checked_record",
+      "before": "def checked_record(record_pin, *, producer_root, producer_pin, purpose, sources):\n    purpose = purpose_value(purpose)\n    root = canonical_directory(producer_root)\n    producer_pin = checked_pin(producer_pin, absolute=False)\n    record_pin = checked_pin(record_pin, absolute=True)\n    record, fact = readonly_record(record_pin)\n    need(type(record) is dict and set(record) == {\n        \"schema\", \"purpose\", \"record_path\", \"producer_root\", \"producer_pin\", \"producer\",\n        \"selected_context_fields\", \"sources\", \"children\", \"authority\",\n        \"actual_environment_modified\", \"unselected_parent_environment_retained\", \"original_supervisor_unchanged\",\n    }, \"closed whole parent context record\")\n    need(record[\"schema\"] == SCHEMA and record[\"purpose\"] == purpose\n         and record[\"record_path\"] == record_pin[\"path\"]\n         and record[\"producer_root\"] == str(root) and record[\"producer_pin\"] == producer_pin\n         and record[\"selected_context_fields\"] == list(CONTEXT_FIELDS)\n         and type(record[\"authority\"]) is dict and set(record[\"authority\"]) == set(AUTHORITY)\n         and all(value is False for value in record[\"authority\"].values())\n         and record[\"actual_environment_modified\"] is False\n         and record[\"unselected_parent_environment_retained\"] is False\n         and record[\"original_supervisor_unchanged\"] is True,\n         \"exact caller, source, authority and public-context record contract\")\n    bound_sources = checked_sources(sources)\n    need(record[\"sources\"] == bound_sources, \"all complete fixed sources and physical facts unchanged\")\n    templates = checked_children(record[\"children\"], record_pin[\"path\"], bound_sources)\n    producer = record[\"producer\"]\n    need(type(producer) is dict and set(producer) == {\"process\", \"program\", \"interpreter\", \"context\"},\n         \"complete actual producer facts\")\n    need(type(producer[\"context\"]) is dict and set(producer[\"context\"]) == set(CONTEXT_FIELDS)\n         and all(type(value) is str and value and \"\\0\" not in value for value in producer[\"context\"].values()),\n         \"closed fourteen-field complete public parent context\")\n    process = producer[\"process\"]\n    need(type(process) is dict and set(process) == {\n        \"pid\", \"parent_pid\", \"start_ticks\", \"cwd\", \"executable\", \"argv\",\n    }, \"closed actual parent process incarnation\")\n    need(process_snapshot(process[\"pid\"]) == process,\n         \"same live actual parent PID, start, argv, interpreter and cwd\")\n    path, raw, program_fact = source_program(root, producer_pin)\n    actual_script, offset = argv_program(process)\n    need(actual_script == path and process[\"argv\"][1:offset] == [\"-I\", \"-S\", \"-B\"]\n         and producer[\"program\"] == program_fact,\n         \"whole exact isolated parent program remains unchanged\")\n    interpreter_raw, interpreter_fact = whole(process[\"executable\"])\n    need(producer[\"interpreter\"] == interpreter_fact\n         and selected_actual_environment(process[\"pid\"]) == producer[\"context\"],\n         \"whole live parent interpreter and selected actual job context unchanged\")\n    need(readonly_record(record_pin)[1] == fact,\n         \"same complete read-only record after all independent source and process reads\")\n    return record, fact\n\n\n",
+      "after": "def checked_record(record_pin, *, producer_root, producer_pin, purpose, sources):\n    purpose = purpose_value(purpose)\n    root = canonical_directory(producer_root)\n    producer_pin = checked_pin(producer_pin, absolute=False)\n    record_pin = checked_pin(record_pin, absolute=True)\n    record, fact = readonly_record(record_pin)\n    need(type(record) is dict and set(record) == {\n        \"schema\", \"purpose\", \"record_path\", \"producer_root\", \"producer_pin\", \"producer\",\n        \"selected_context_fields\", \"sources\", \"children\", \"authority\",\n        \"actual_environment_modified\", \"unselected_parent_environment_retained\", \"original_supervisor_unchanged\",\n    }, \"closed whole parent context record\")\n    need(record[\"schema\"] == SCHEMA and record[\"purpose\"] == purpose\n         and record[\"record_path\"] == record_pin[\"path\"]\n         and record[\"producer_root\"] == str(root) and same_value(record[\"producer_pin\"], producer_pin)\n         and record[\"selected_context_fields\"] == list(CONTEXT_FIELDS)\n         and type(record[\"authority\"]) is dict and set(record[\"authority\"]) == set(AUTHORITY)\n         and all(value is False for value in record[\"authority\"].values())\n         and record[\"actual_environment_modified\"] is False\n         and record[\"unselected_parent_environment_retained\"] is False\n         and record[\"original_supervisor_unchanged\"] is True,\n         \"exact caller, source, authority and public-context record contract\")\n    bound_sources = checked_sources(sources)\n    need(same_value(record[\"sources\"], bound_sources), \"all complete fixed sources and physical facts unchanged\")\n    templates = checked_children(record[\"children\"], record_pin[\"path\"], bound_sources)\n    producer = record[\"producer\"]\n    need(type(producer) is dict and set(producer) == {\"process\", \"program\", \"interpreter\", \"context\"},\n         \"complete actual producer facts\")\n    need(type(producer[\"context\"]) is dict and set(producer[\"context\"]) == set(CONTEXT_FIELDS)\n         and all(type(value) is str and value and \"\\0\" not in value for value in producer[\"context\"].values()),\n         \"closed fourteen-field complete public parent context\")\n    process = producer[\"process\"]\n    need(type(process) is dict and set(process) == {\n        \"pid\", \"parent_pid\", \"start_ticks\", \"cwd\", \"executable\", \"argv\",\n    }, \"closed actual parent process incarnation\")\n    need(same_value(process_snapshot(process[\"pid\"]), process),\n         \"same live actual parent PID, start, argv, interpreter and cwd\")\n    path, raw, program_fact = source_program(root, producer_pin)\n    actual_script, offset = argv_program(process)\n    need(actual_script == path and process[\"argv\"][1:offset] == [\"-I\", \"-S\", \"-B\"]\n         and same_value(producer[\"program\"], program_fact),\n         \"whole exact isolated parent program remains unchanged\")\n    interpreter_raw, interpreter_fact = whole(process[\"executable\"])\n    need(same_value(producer[\"interpreter\"], interpreter_fact)\n         and selected_actual_environment(process[\"pid\"]) == producer[\"context\"],\n         \"whole live parent interpreter and selected actual job context unchanged\")\n    need(readonly_record(record_pin)[1] == fact,\n         \"same complete read-only record after all independent source and process reads\")\n    return record, fact\n\n\n"
+    },
+    {
+      "label": "verify_context",
+      "before": "def verify_context(record_pin, *, producer_root, producer_pin, purpose, sources, role):\n    \"\"\"Verify a live producer or its actual directly supervised BASE3 child.\n\n    The returned context is input to the caller's complete original admission\n    validators. It is not an environment replacement or an admission result.\n    \"\"\"\n    need(type(role) is str and role, \"explicit current parent or child role\")\n    record, fact = checked_record(record_pin, producer_root=producer_root,\n        producer_pin=producer_pin, purpose=purpose, sources=sources)\n    process = process_snapshot(os.getpid())\n    template_result = None\n    if role == \"parent\":\n        actual = producer_state(producer_root, producer_pin)\n        need(actual == record[\"producer\"] and process == actual[\"process\"],\n             \"only the actual original producer may use the parent interface\")\n        consumer = dict(actual, initial_environment=None)\n    else:\n        need(dict(os.environ) == BASE_ENVIRONMENT,\n             \"exact unchanged original three-key child environment\")\n        need(process[\"parent_pid\"] == os.getppid() == record[\"producer\"][\"process\"][\"pid\"],\n             \"actual immediate supervised parent PID\")\n        child, argv, dynamic = expanded_child(record, record_pin, role)\n        need(process[\"argv\"] == argv and process[\"cwd\"] == child[\"cwd\"]\n             and process[\"executable\"] == str(Path(argv[0]).resolve(strict=True)),\n             \"complete actual child argv, cwd and interpreter match the declared original spawn\")\n        script, offset = argv_program(process)\n        need(str(script) == record[\"sources\"][child[\"program\"]][\"pin\"][\"path\"]\n             and Path(sys.argv[0]).resolve(strict=True) == script\n             and sys.argv[1:] == argv[offset + 1:]\n             and Path(sys.executable).resolve(strict=True) == Path(process[\"executable\"])\n             and sys.flags.isolated == sys.flags.no_user_site\n                 == sys.flags.ignore_environment == sys.flags.dont_write_bytecode == 1\n             and sys.flags.optimize == 0\n             and sys.flags.no_site == (1 if argv[1:4] == [\"-I\", \"-S\", \"-B\"] else 0),\n             \"exact actual isolated child state without reconstructed process intent\")\n        program_raw, program_fact = whole(script, record[\"sources\"][child[\"program\"]][\"pin\"])\n        interpreter_raw, interpreter_fact = whole(process[\"executable\"])\n        need(program_fact == record[\"sources\"][child[\"program\"]][\"fact\"],\n             \"same whole child program and physical source identity\")\n        consumer = {\n            \"process\": process,\n            \"program\": program_fact,\n            \"interpreter\": interpreter_fact,\n            \"initial_environment\": dict(BASE_ENVIRONMENT),\n        }\n        template_result = {\n            \"template\": child,\n            \"expanded_argv\": argv,\n            \"complete_dynamic_files\": dynamic,\n        }\n        need(dict(os.environ) == BASE_ENVIRONMENT,\n             \"original three-key child environment unchanged through context verification\")\n    need(process_snapshot(os.getpid()) == process\n         and checked_record(record_pin, producer_root=producer_root, producer_pin=producer_pin,\n                            purpose=purpose, sources=sources)[1] == fact,\n         \"whole context, source and both live process incarnations unchanged after verification\")\n    return {\n        \"schema\": SCHEMA + \".verified\",\n        \"status\": \"PASS_ACTUAL_PARENT_CONTEXT_ONLY\",\n        \"context\": dict(record[\"producer\"][\"context\"]),\n        \"record\": {\"pin\": dict(record_pin), \"fact\": fact},\n        \"producer\": record[\"producer\"],\n        \"consumer\": consumer,\n        \"role\": role,\n        \"sources\": record[\"sources\"],\n        \"child_template\": template_result,\n        \"authority\": dict(AUTHORITY),\n    }\n\n\n",
+      "after": "def verify_context(record_pin, *, producer_root, producer_pin, purpose, sources, role):\n    \"\"\"Verify a live producer or its actual directly supervised BASE3 child.\n\n    The returned context is input to the caller's complete original admission\n    validators. It is not an environment replacement or an admission result.\n    \"\"\"\n    need(type(role) is str and role, \"explicit current parent or child role\")\n    record, fact = checked_record(record_pin, producer_root=producer_root,\n        producer_pin=producer_pin, purpose=purpose, sources=sources)\n    process = process_snapshot(os.getpid())\n    template_result = None\n    if role == \"parent\":\n        actual = producer_state(producer_root, producer_pin)\n        need(same_value(actual, record[\"producer\"]) and same_value(process, actual[\"process\"]),\n             \"only the actual original producer may use the parent interface\")\n        consumer = dict(actual, initial_environment=None)\n    else:\n        need(dict(os.environ) == BASE_ENVIRONMENT,\n             \"exact unchanged original three-key child environment\")\n        need(process[\"parent_pid\"] == os.getppid() == record[\"producer\"][\"process\"][\"pid\"],\n             \"actual immediate supervised parent PID\")\n        child, argv, dynamic = expanded_child(record, record_pin, role)\n        need(process[\"argv\"] == argv and process[\"cwd\"] == child[\"cwd\"]\n             and process[\"executable\"] == str(Path(argv[0]).resolve(strict=True)),\n             \"complete actual child argv, cwd and interpreter match the declared original spawn\")\n        script, offset = argv_program(process)\n        need(str(script) == record[\"sources\"][child[\"program\"]][\"pin\"][\"path\"]\n             and Path(sys.argv[0]).resolve(strict=True) == script\n             and sys.argv[1:] == argv[offset + 1:]\n             and Path(sys.executable).resolve(strict=True) == Path(process[\"executable\"])\n             and sys.flags.isolated == sys.flags.no_user_site\n                 == sys.flags.ignore_environment == sys.flags.dont_write_bytecode == 1\n             and sys.flags.optimize == 0\n             and sys.flags.no_site == (1 if argv[1:4] == [\"-I\", \"-S\", \"-B\"] else 0),\n             \"exact actual isolated child state without reconstructed process intent\")\n        program_raw, program_fact = whole(script, record[\"sources\"][child[\"program\"]][\"pin\"])\n        interpreter_raw, interpreter_fact = whole(process[\"executable\"])\n        need(same_value(program_fact, record[\"sources\"][child[\"program\"]][\"fact\"]),\n             \"same whole child program and physical source identity\")\n        consumer = {\n            \"process\": process,\n            \"program\": program_fact,\n            \"interpreter\": interpreter_fact,\n            \"initial_environment\": dict(BASE_ENVIRONMENT),\n        }\n        template_result = {\n            \"template\": child,\n            \"expanded_argv\": argv,\n            \"complete_dynamic_files\": dynamic,\n        }\n        need(dict(os.environ) == BASE_ENVIRONMENT,\n             \"original three-key child environment unchanged through context verification\")\n    need(process_snapshot(os.getpid()) == process\n         and checked_record(record_pin, producer_root=producer_root, producer_pin=producer_pin,\n                            purpose=purpose, sources=sources)[1] == fact,\n         \"whole context, source and both live process incarnations unchanged after verification\")\n    return {\n        \"schema\": SCHEMA + \".verified\",\n        \"status\": \"PASS_ACTUAL_PARENT_CONTEXT_ONLY\",\n        \"context\": dict(record[\"producer\"][\"context\"]),\n        \"record\": {\"pin\": dict(record_pin), \"fact\": fact},\n        \"producer\": record[\"producer\"],\n        \"consumer\": consumer,\n        \"role\": role,\n        \"sources\": record[\"sources\"],\n        \"child_template\": template_result,\n        \"authority\": dict(AUTHORITY),\n    }\n\n\n"
+    }
+  ],
+  "preserved_functions": [
+    {
+      "name": "need",
+      "identity": {
+        "blob_sha": "a426e98fca3be3288935f829f31c5647a0de5ac5",
+        "bytes": 80,
+        "sha256": "6268a81365e2d425db92782ba2b55485c932f72845b39fecdacfe3d5fa21eec8"
+      },
+      "complete_original_source": "def need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\n"
+    },
+    {
+      "name": "identity",
+      "identity": {
+        "blob_sha": "7e3fdf8b0fbfa1eac363a745b26ce5afc0847066",
+        "bytes": 277,
+        "sha256": "f67918c095c582ff041f6e68326e97e610781f1b066eefc0ac5b1fb5fb033d0b"
+      },
+      "complete_original_source": "def identity(raw):\n    need(type(raw) is bytes, \"complete immutable bytes\")\n    return {\n        \"blob_sha\": hashlib.sha1(b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw).hexdigest(),\n        \"bytes\": len(raw),\n        \"sha256\": hashlib.sha256(raw).hexdigest(),\n    }\n\n\n"
+    },
+    {
+      "name": "decode",
+      "identity": {
+        "blob_sha": "96bbc06e1e1d87034acb812d6d9b8b400e63dbae",
+        "bytes": 440,
+        "sha256": "09715d977adbe3dce1ff685f028692930922dfea11a40e52eefc6ed64dc0fcd3"
+      },
+      "complete_original_source": "def decode(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            need(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    def reject_constant(value):\n        raise ValueError(\"non-finite JSON constant\")\n    need(type(raw) is bytes, \"whole JSON bytes\")\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs, parse_constant=reject_constant)\n\n\n"
+    },
+    {
+      "name": "encode",
+      "identity": {
+        "blob_sha": "4f3f232fcc6d95d65910b69ae174ab14b9953493",
+        "bytes": 223,
+        "sha256": "7f482b32f9a524769b779c165f61e43a0686571c6d1858ee6168a282ae036cde"
+      },
+      "complete_original_source": "def encode(value):\n    raw = (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n    need(decode(raw) == value, \"complete JSON-native exact round trip\")\n    return raw\n\n\n"
+    },
+    {
+      "name": "checked_pin",
+      "identity": {
+        "blob_sha": "add5e70f0a884c0eaef08541c9ba410222345b65",
+        "bytes": 887,
+        "sha256": "0538b37bd2c2dcc80972b9c6a5173684cb2b9edcd17128e614bc81df4b4ecc04"
+      },
+      "complete_original_source": "def checked_pin(pin, *, absolute):\n    need(type(pin) is dict and set(pin) == {\"path\", \"blob_sha\", \"bytes\", \"sha256\"},\n         \"closed four-field full-byte pin\")\n    need(type(pin[\"path\"]) is str and pin[\"path\"] and \"\\0\" not in pin[\"path\"],\n         \"explicit pin path\")\n    path = PurePosixPath(pin[\"path\"])\n    need(path.is_absolute() is absolute and str(path) == pin[\"path\"]\n         and \"..\" not in path.parts and \".\" not in path.parts,\n         \"normalized exact pin path\")\n    need(type(pin[\"bytes\"]) is int and 0 < pin[\"bytes\"] <= MAXIMUM_SOURCE_BYTES,\n         \"bounded nonempty complete source bytes\")\n    for field, size in ((\"blob_sha\", 40), (\"sha256\", 64)):\n        need(type(pin[field]) is str and len(pin[field]) == size\n             and all(char in \"0123456789abcdef\" for char in pin[field]),\n             \"exact lowercase complete-byte identity\")\n    return dict(pin)\n\n\n"
+    },
+    {
+      "name": "whole",
+      "identity": {
+        "blob_sha": "b6e8ac40428a624e9003b0577a9e1e790f42c1da",
+        "bytes": 1369,
+        "sha256": "957dc5250ccc4019d6af3e623ef86c51078d9ea3f7d0f6d92211337bdacf6aa6"
+      },
+      "complete_original_source": "def whole(path, expected=None, *, maximum=MAXIMUM_SOURCE_BYTES):\n    path = Path(path)\n    need(path.is_absolute() and path.resolve(strict=True) == path,\n         \"canonical whole input path\")\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n         and not path.is_symlink() and 0 < before.st_size <= maximum,\n         \"ordinary single-link bounded whole input\")\n    first = {key: getattr(before, key) for key in STAT_FIELDS}\n    with path.open(\"rb\") as stream:\n        opened = {key: getattr(os.fstat(stream.fileno()), key) for key in STAT_FIELDS}\n        need(opened == first, \"same complete input opened\")\n        raw = stream.read(before.st_size + 1)\n        after_open = {key: getattr(os.fstat(stream.fileno()), key) for key in STAT_FIELDS}\n    after = {key: getattr(path.lstat(), key) for key in STAT_FIELDS}\n    need(len(raw) == before.st_size and first == opened == after_open == after,\n         \"whole input and physical identity remain stable\")\n    actual = identity(raw)\n    if expected is not None:\n        expected = checked_pin(expected, absolute=True)\n        need(str(path) == expected[\"path\"]\n             and actual == {key: expected[key] for key in (\"blob_sha\", \"bytes\", \"sha256\")},\n             \"complete three-identity input match\")\n    return raw, {\"path\": str(path), \"identity\": actual, \"stat\": first}\n\n\n"
+    },
+    {
+      "name": "canonical_directory",
+      "identity": {
+        "blob_sha": "969ba3f3c6ca35dca68c09d8ea74fd55dc74b138",
+        "bytes": 333,
+        "sha256": "81c29d65d58028179c32d58081c8a1beb23716d09855f4b15d20a13871d779fa"
+      },
+      "complete_original_source": "def canonical_directory(path):\n    path = Path(path)\n    need(path.is_absolute() and path.resolve(strict=True) == path and not path.is_symlink(),\n         \"canonical live directory\")\n    info = path.lstat()\n    need(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid(),\n         \"current-user live directory\")\n    return path\n\n\n"
+    },
+    {
+      "name": "proc_bytes",
+      "identity": {
+        "blob_sha": "63e64180f879df53551ab766a7d29d8b581255c9",
+        "bytes": 458,
+        "sha256": "346493159cc3ce98d539a47383ef82ab677783fd67609d072b94ae3ee5726e05"
+      },
+      "complete_original_source": "def proc_bytes(pid, name):\n    need(type(pid) is int and pid > 1 and name in (\"stat\", \"cmdline\", \"environ\"),\n         \"one exact live process input\")\n    parent = Path(\"/proc\") / str(pid)\n    need(parent.stat().st_uid == os.getuid(), \"same-user live process\")\n    with (parent / name).open(\"rb\") as stream:\n        raw = stream.read(MAXIMUM_PROC_BYTES + 1)\n    need(0 < len(raw) <= MAXIMUM_PROC_BYTES, \"bounded complete live process input\")\n    return raw\n\n\n"
+    },
+    {
+      "name": "process_start",
+      "identity": {
+        "blob_sha": "77d820242f99f32a1b67437081dfccce58bf676f",
+        "bytes": 627,
+        "sha256": "73584984bc185b303e753bb47fc012ad9fe4408ef1ca542f0fce27ec01720930"
+      },
+      "complete_original_source": "def process_start(pid):\n    raw = proc_bytes(pid, \"stat\")\n    head, separator, tail = raw.rpartition(b\") \")\n    need(separator == b\") \" and head.startswith(str(pid).encode(\"ascii\") + b\" (\"),\n         \"exact live process stat\")\n    fields = tail.split()\n    need(len(fields) >= 20 and fields[0] in (b\"R\", b\"S\", b\"D\", b\"Z\", b\"T\", b\"t\", b\"X\", b\"I\", b\"P\"),\n         \"complete process stat fields\")\n    parent, start = int(fields[1]), int(fields[19])\n    need(parent >= 1 and start > 0 and fields[0] not in (b\"Z\", b\"X\"),\n         \"live exact-starttime process\")\n    return {\"pid\": pid, \"parent_pid\": parent, \"start_ticks\": start}\n\n\n"
+    },
+    {
+      "name": "utf8_public",
+      "identity": {
+        "blob_sha": "9794c3649669c006280ce92b981ee19d00c1aa93",
+        "bytes": 146,
+        "sha256": "3871b28133da9d96c5c6bec27d9b52368f75daca6afbb23654f6324433fe0625"
+      },
+      "complete_original_source": "def utf8_public(raw, message):\n    try:\n        return raw.decode(\"utf-8\")\n    except UnicodeError:\n        raise ValueError(message) from None\n\n\n"
+    },
+    {
+      "name": "process_snapshot",
+      "identity": {
+        "blob_sha": "ff3e33d4b014e531199be4d6a016926ed05d054a",
+        "bytes": 962,
+        "sha256": "864299445fb365974eba0fdb0ff6b6b3c3d3c0362dd5d8675a2f5abf505e3652"
+      },
+      "complete_original_source": "def process_snapshot(pid):\n    before = process_start(pid)\n    raw = proc_bytes(pid, \"cmdline\")\n    need(raw.endswith(b\"\\0\"), \"complete NUL-terminated process argv\")\n    argv = [utf8_public(value, \"process argv must be UTF-8\") for value in raw[:-1].split(b\"\\0\")]\n    need(len(argv) >= 4 and all(value and \"\\0\" not in value for value in argv),\n         \"complete nonempty actual Python process argv\")\n    base = Path(\"/proc\") / str(pid)\n    cwd = Path(os.readlink(base / \"cwd\"))\n    executable = Path(os.readlink(base / \"exe\"))\n    canonical_directory(cwd)\n    need(executable.is_absolute() and executable.resolve(strict=True) == executable\n         and executable.is_file() and not executable.is_symlink(),\n         \"complete live canonical interpreter\")\n    need(process_start(pid) == before and proc_bytes(pid, \"cmdline\") == raw,\n         \"same live process incarnation and argv\")\n    return dict(before, cwd=str(cwd), executable=str(executable), argv=argv)\n\n\n"
+    },
+    {
+      "name": "selected_actual_environment",
+      "identity": {
+        "blob_sha": "6fe68253eedef43e7b55132a10b8347579fd631b",
+        "bytes": 1070,
+        "sha256": "b419cf4871430b010e055da56080025aeb688a6080e0a7226ef054b2dfdfdb26"
+      },
+      "complete_original_source": "def selected_actual_environment(pid):\n    raw = proc_bytes(pid, \"environ\")\n    need(raw.endswith(b\"\\0\"), \"complete NUL-terminated live parent environment\")\n    selected, names = {}, set()\n    selected_names = {name.encode(\"ascii\"): name for name in CONTEXT_FIELDS}\n    for entry in raw[:-1].split(b\"\\0\"):\n        name, separator, value = entry.partition(b\"=\")\n        need(separator == b\"=\" and name and name not in names,\n             \"well-formed distinct live parent environment names\")\n        names.add(name)\n        if name in selected_names:\n            selected[selected_names[name]] = utf8_public(value, \"public job context must be UTF-8\")\n    need(proc_bytes(pid, \"environ\") == raw, \"same live selected parent environment read\")\n    # Unselected names and values never leave this function.\n    need(set(selected) == set(CONTEXT_FIELDS)\n         and all(type(value) is str and value and \"\\0\" not in value for value in selected.values()),\n         \"all fourteen complete public current-job fields\")\n    return {name: selected[name] for name in CONTEXT_FIELDS}\n\n\n"
+    },
+    {
+      "name": "current_selected_environment",
+      "identity": {
+        "blob_sha": "cd125d4d0d571355bce184c45e77f4086ea3eaba",
+        "bytes": 399,
+        "sha256": "003308cc9f01c5e9096a6cfc3537c05ffcfebec2e2547a5dcae031f0a31d86d5"
+      },
+      "complete_original_source": "def current_selected_environment():\n    need(all(name in os.environ for name in CONTEXT_FIELDS),\n         \"actual producer owns all fourteen current-job fields\")\n    result = {name: os.environ[name] for name in CONTEXT_FIELDS}\n    need(all(type(value) is str and value and \"\\0\" not in value for value in result.values()),\n         \"complete actual selected current-job context\")\n    return result\n\n\n"
+    },
+    {
+      "name": "source_program",
+      "identity": {
+        "blob_sha": "8f7898a648bfff2a8ece7b6622c7c9d426dc3a25",
+        "bytes": 257,
+        "sha256": "02832a72929531bfc180b24c96e95a8a9daed67e3a148439d78edf70c0fb7faa"
+      },
+      "complete_original_source": "def source_program(root, pin):\n    root = canonical_directory(root)\n    pin = checked_pin(pin, absolute=False)\n    path = root / pin[\"path\"]\n    absolute_pin = dict(pin, path=str(path))\n    raw, fact = whole(path, absolute_pin)\n    return path, raw, fact\n\n\n"
+    },
+    {
+      "name": "argv_program",
+      "identity": {
+        "blob_sha": "0a452d39ae50910afae90040314b40fd721b6f5b",
+        "bytes": 552,
+        "sha256": "466cd58d51e854412eba4e70fd7df35b183b99780d13a1e1cbd7c2575feb8ec5"
+      },
+      "complete_original_source": "def argv_program(snapshot):\n    argv = snapshot[\"argv\"]\n    if argv[1:4] == [\"-I\", \"-S\", \"-B\"]:\n        offset = 4\n    elif argv[1:3] == [\"-I\", \"-B\"]:\n        offset = 3\n    else:\n        raise ValueError(\"exact original isolated interpreter flags\")\n    need(len(argv) > offset, \"complete actual Python script argument\")\n    path = Path(argv[offset])\n    if not path.is_absolute():\n        path = Path(snapshot[\"cwd\"]) / path\n    need(path.resolve(strict=True).is_file(), \"actual original script exists\")\n    return path.resolve(strict=True), offset\n\n\n"
+    },
+    {
+      "name": "checked_sources",
+      "identity": {
+        "blob_sha": "86802318b425cd55d1d19bad25df0889cb41750c",
+        "bytes": 916,
+        "sha256": "3adfb59c423ed3c9186d85ed1046aa05a0ab51fc8e47fc157a28397c8a73b13e"
+      },
+      "complete_original_source": "def checked_sources(sources):\n    need(type(sources) is dict and 2 <= len(sources) <= 32\n         and {\"bridge\", \"supervisor\"}.issubset(sources),\n         \"closed source set includes this bridge and original supervisor\")\n    result = {}\n    for name, pin in sources.items():\n        need(type(name) is str and name and len(name) <= 80\n             and all(char.isalnum() or char in \"_-\" for char in name),\n             \"explicit complete source role\")\n        pin = checked_pin(pin, absolute=True)\n        raw, fact = whole(pin[\"path\"], pin)\n        result[name] = {\"pin\": pin, \"fact\": fact}\n    need(result[\"bridge\"][\"pin\"][\"path\"] == str(Path(__file__).resolve(strict=True)),\n         \"whole exact executing bridge module\")\n    need({key: result[\"supervisor\"][\"pin\"][key] for key in (\"blob_sha\", \"bytes\", \"sha256\")}\n         == SUPERVISOR_IDENTITY, \"whole unchanged original clean supervisor\")\n    return result\n\n\n"
+    },
+    {
+      "name": "checked_children",
+      "identity": {
+        "blob_sha": "3e2d3e6698094ac40294b8d7c0958ad44e1cb535",
+        "bytes": 2543,
+        "sha256": "790a454131681a98edb911128264dd559943b2eb47f19b018d74d7e005177fee"
+      },
+      "complete_original_source": "def checked_children(children, record_path, sources):\n    need(type(children) is list and 1 <= len(children) <= 3,\n         \"one to three exact supervised child templates\")\n    roles = set()\n    for child in children:\n        need(type(child) is dict\n             and set(child) == {\"role\", \"argv\", \"cwd\", \"program\", \"dynamic_files\"},\n             \"closed exact supervised child template\")\n        role = child[\"role\"]\n        need(type(role) is str and role and role != \"parent\" and role not in roles\n             and len(role) <= 80 and all(char.isalnum() or char in \"_-\" for char in role),\n             \"unique exact supervised child role\")\n        roles.add(role)\n        canonical_directory(child[\"cwd\"])\n        need(child[\"program\"] in sources, \"whole explicitly bound child program\")\n        argv = child[\"argv\"]\n        need(type(argv) is list and len(argv) >= 8\n             and all(type(value) is str and value and \"\\0\" not in value for value in argv)\n             and argv.count(RECORD_SHA_TOKEN) == 1 and argv.count(str(record_path)) == 1,\n             \"exact child argv includes one record path and one whole-record SHA\")\n        executable = Path(argv[0])\n        need(executable.is_absolute() and executable.resolve(strict=True) == executable\n             and executable.is_file() and not executable.is_symlink(),\n             \"actual complete canonical child interpreter path\")\n        program, _ = argv_program({\"argv\": argv, \"cwd\": child[\"cwd\"]})\n        need(str(program) == sources[child[\"program\"]][\"pin\"][\"path\"],\n             \"exact child argv invokes the bound whole program\")\n        dynamic = child[\"dynamic_files\"]\n        need(type(dynamic) is dict and len(dynamic) <= 4, \"bounded exact late whole-file arguments\")\n        for name, path in dynamic.items():\n            need(type(name) is str and name and len(name) <= 80\n                 and all(char.isalnum() or char in \"_-\" for char in name)\n                 and type(path) is str and Path(path).is_absolute()\n                 and str(PurePosixPath(path)) == path and \"..\" not in PurePosixPath(path).parts,\n                 \"exact fixed late whole-file path\")\n            token = FILE_SHA_PREFIX + name + \"}\"\n            need(argv.count(token) == 1, \"one typed complete-file SHA placeholder\")\n        allowed = {FILE_SHA_PREFIX + name + \"}\" for name in dynamic}\n        need(all(not value.startswith(FILE_SHA_PREFIX) or value in allowed for value in argv),\n             \"no undeclared complete-file argument placeholder\")\n    return decode(encode(children))\n\n\n"
+    },
+    {
+      "name": "purpose_value",
+      "identity": {
+        "blob_sha": "678402e241cfb0adc64e6e3d4528783caee31d85",
+        "bytes": 226,
+        "sha256": "62325857d9e0978d6fd5838c50949d79d0fd1f312b63d732f8fb5140fc071f0a"
+      },
+      "complete_original_source": "def purpose_value(purpose):\n    need(type(purpose) is str and purpose and len(purpose) <= 80\n         and all(char.isalnum() or char in \"_-\" for char in purpose),\n         \"fixed explicit caller purpose\")\n    return purpose\n\n\n"
+    },
+    {
+      "name": "producer_state",
+      "identity": {
+        "blob_sha": "73bf7a3faa60a35b8ff5116c9cab6ecc5f99831b",
+        "bytes": 1173,
+        "sha256": "8c49e3f79bab7f92b178a2ce723632ca47d9af3105d5a8b45a68701c620284c1"
+      },
+      "complete_original_source": "def producer_state(producer_root, producer_pin):\n    path, raw, fact = source_program(producer_root, producer_pin)\n    process = process_snapshot(os.getpid())\n    actual_script, offset = argv_program(process)\n    need(actual_script == path and process[\"argv\"][1:offset] == [\"-I\", \"-S\", \"-B\"]\n         and sys.flags.isolated == sys.flags.no_site == sys.flags.no_user_site\n             == sys.flags.ignore_environment == sys.flags.dont_write_bytecode == 1\n         and sys.flags.optimize == 0,\n         \"actual whole producer script under original isolated native flags\")\n    need(Path(sys.argv[0]).resolve(strict=True) == path\n         and Path(sys.executable).resolve(strict=True) == Path(process[\"executable\"]),\n         \"actual producer Python state agrees with live process\")\n    interpreter_raw, interpreter = whole(process[\"executable\"])\n    context = current_selected_environment()\n    need(selected_actual_environment(os.getpid()) == context,\n         \"actual producer context equals independently read public process context\")\n    return {\n        \"process\": process,\n        \"program\": fact,\n        \"interpreter\": interpreter,\n        \"context\": context,\n    }\n\n\n"
+    },
+    {
+      "name": "readonly_record",
+      "identity": {
+        "blob_sha": "37f50a35ad7e836f27fad881549c4b4775ca6975",
+        "bytes": 529,
+        "sha256": "11d6e8ac429386dc9bbc7ff4892b54731ff80f7de391c7b44ece2b918acd8e63"
+      },
+      "complete_original_source": "def readonly_record(pin):\n    pin = checked_pin(pin, absolute=True)\n    raw, fact = whole(pin[\"path\"], pin, maximum=MAXIMUM_RECORD_BYTES)\n    info = Path(pin[\"path\"]).lstat()\n    need(stat.S_IMODE(info.st_mode) == 0o444 and info.st_uid == os.getuid()\n         and fact[\"stat\"] == {name: getattr(info, name) for name in STAT_FIELDS},\n         \"same owned single-link read-only complete context record\")\n    value = decode(raw)\n    need(encode(value) == raw, \"one exact canonical complete context record\")\n    return value, fact\n\n\n"
+    },
+    {
+      "name": "expanded_child",
+      "identity": {
+        "blob_sha": "4389a07c83c738cf7a12fdce63919b142e6a8231",
+        "bytes": 760,
+        "sha256": "82dd251893ac2b65a40f923609ee733476eb76ed2f7cde4e0faeee89faa4bcf3"
+      },
+      "complete_original_source": "def expanded_child(record, record_pin, role):\n    matches = [row for row in record[\"children\"] if row[\"role\"] == role]\n    need(len(matches) == 1, \"one exact declared supervised child role\")\n    child = matches[0]\n    replacements = {RECORD_SHA_TOKEN: record_pin[\"sha256\"]}\n    facts = {}\n    for name, path in child[\"dynamic_files\"].items():\n        raw, fact = whole(path)\n        facts[name] = fact\n        replacements[FILE_SHA_PREFIX + name + \"}\"] = fact[\"identity\"][\"sha256\"]\n    argv = [replacements.get(value, value) for value in child[\"argv\"]]\n    need(not any(value == RECORD_SHA_TOKEN or value.startswith(FILE_SHA_PREFIX) for value in argv),\n         \"all exact supervised argument placeholders completely resolved\")\n    return child, argv, facts\n\n\n"
+    },
+    {
+      "name": "child_command",
+      "identity": {
+        "blob_sha": "ba5b9b3310b876e55eb078099788a4d821654b1d",
+        "bytes": 1066,
+        "sha256": "6efb649dc6a916a5b33c8b018852c3a5fb3ab71df01859e6c7689622af67e886"
+      },
+      "complete_original_source": "def child_command(record_pin, *, producer_root, producer_pin, purpose, sources, role):\n    \"\"\"Return the exact actual spawn arguments only to their live producer.\"\"\"\n    checked = verify_context(record_pin, producer_root=producer_root, producer_pin=producer_pin,\n        purpose=purpose, sources=sources, role=\"parent\")\n    record, fact = checked_record(record_pin, producer_root=producer_root,\n        producer_pin=producer_pin, purpose=purpose, sources=sources)\n    need(fact == checked[\"record\"][\"fact\"] and role != \"parent\",\n         \"same complete parent record for a declared supervised child\")\n    child, argv, dynamic = expanded_child(record, record_pin, role)\n    need(checked_record(record_pin, producer_root=producer_root, producer_pin=producer_pin,\n                        purpose=purpose, sources=sources)[1] == fact,\n         \"same whole record after complete dynamic-file argument reads\")\n    return {\n        \"argv\": argv,\n        \"cwd\": child[\"cwd\"],\n        \"role\": role,\n        \"record\": dict(record_pin),\n        \"dynamic_files\": dynamic,\n    }\n"
+    }
+  ],
+  "changed_functions": [
+    "create_parent_record",
+    "checked_record",
+    "verify_context"
+  ],
+  "added_functions": [
+    "same_value"
+  ],
+  "actual_CPython": false,
+  "actual_native": false
+}
