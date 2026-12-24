@@ -2,10 +2,11 @@
 
 ## R46 已发布修复与统一镜像
 
-当前最新合流镜像为 `91c67ab8`，完整源码已在 fbc5f2b4 发布。同镜像Hardswish160／32和Hardsigmoid160／32四组全部通过，原333和归一化494也分别通过。前序v5与v6已单独发布并保留各自结果；此前dtype、LayerNorm、Hardswish、F64、Complex和Saved交付均保留独立资格。完整身份和待闭合项见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
+当前最新已发布合流镜像为 `cb9afb18`，完整源码在 [83210a91](https://github.com/TrillionniumFoundation/HeptaTorch/commit/83210a91c51af230d48c132e288ec4732e302da9) 发布。同镜像 Hardtanh／ReLU6 原252项、LeakyReLU／Threshold 原324项，以及原42项消息回归全部通过。前序 `91c67ab8` 的原333、归一化494及四组160／32保留各自原镜像与客户端资格；新镜像上原归一化494及四组160／32也已独立重跑，共878／878通过，850个原生会话的Owner与fresh replay完整。完整身份、历史失败和待闭合项见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
+| [普通 F32 激活接口](../tools/current_runtime/hard_ordinary_f32_api_r46_v1/README.md) · [83210a91](https://github.com/TrillionniumFoundation/HeptaTorch/commit/83210a91c51af230d48c132e288ec4732e302da9) | 45文件／20,934,967字节；4328函数／64单元，`cb9afb18`。 | 同镜像252／252、324／324、messages42全部通过；完整82源／14客户端、三父完整逆和65冷构建均已验证。 |
 | [Hardswish归一化合流](../tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/README.md) · [fbc5f2b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/fbc5f2b4a8a571ef025dd8cbaa7099c3fd0473e7) | 161文件／10,406,001字节；4328函数／64单元，`91c67ab8`。 | 同镜像四组原160／32全部通过；333和494分别通过，各自客户端范围明确登记。 |
 | [Parameter叶子修复v6](../tools/current_runtime/normalization_activation_parameter_repair_r46_v1/README.md) · [6d5ca86e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6d5ca86e6f96ba92c6961c2625918c978644176b) | 118文件／7,031,169字节；4320函数／63单元，`8dcd8b04`。 | 原160／160、32／32，独立重跑LayerNorm180、Copy36、messages42全部通过。 |
 | [跨dtype Saved修复v5](../tools/current_runtime/normalization_activation_saved_repair_r46_v1/README.md) · [b51e38f9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b51e38f957ac0e4d5e1625fc55ee4a4cf9bb770c) | 114文件／6,958,111字节；4319函数／63单元，`913db7e7`。 | 原150／160、32／32，独立重跑LayerNorm180、Copy36、messages42全部通过。 |
@@ -22,7 +23,15 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 归一化保留原494规则：有限数、无穷和有符号零按原字比较，NaN保留原双方均为NaN规则及完整原字。0/494基线、467/494首轮和494/494最终结果均保留。Copy36保留其原AVX2参考，归一化保留其固定AVX512参考。
 
-## 当前归一化与激活合流
+## 当前普通 F32 激活接口合流
+
+新包实际恢复479文件／136,457,684字节，包含完整HIA源码、客户端、固定编译器／链接器及三个父版本的82源／14客户端完整逆。修改五个完整旧HIA函数，接通真实 HardtanhBackward0、LeakyReluBackward0、ThresholdBackward0，并修复普通F32输入梯度布局和保留记录。14项原限制、旧函数owner和ABI保持；镜像16,670,720字节，余量106,496字节。
+
+原252及324规则保留精确F32原字、布局、版本、公共对象身份、异常、完整Owner和fresh replay。Hardtanh先前0／190／248，以及LeakyReLU／Threshold先前0／320／318的失败阶段均保留；最终同镜像252／324全部通过。原42消息组另行实际通过。随后原归一化494／494及四组160／32共384／384也独立执行通过，保留固定原控制、850个Owner／fresh replay及原CPU参考设置。[878项独立公开证据](../tools/current_runtime/ordinary_f32_api_regressions878_r46_v1/README.md)已在 [a525e27d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a525e27dd90cd859aa8ab481e8dac08881b7539c) 发布，8文件／848,966字节，完整恢复84文件后由原比较器逐项复算通过。源码CI已在本地从完整公开包完成三父还原和65个冷编译／链接进程，全部23,821外部重定位、完整link request和最终镜像哈希一致；前序91c源码CI已在[GitHub托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51560377624)成功，日志确认固定commit／lock和原镜像哈希；本次cb9托管运行仍登记为queued，本地完整门禁已通过。
+
+[本次公开资格](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_PUBLIC_SUMMARY.json)与[源码CI记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)分别给出实际结果。旧两组回归证据共287公开文件已随 d8bae4bf 发布，保留完整数值、197条LayerNorm原字差异和原Saved失败，仅对私人路径／内网诊断字符串作明确公开投影。全量合同登记仍为native0／2590、derivative0／688、subsystem0／17，状态HOLD；默认运行时尚待全部原准入组闭合。
+
+## 前序归一化与激活合流（91c67ab8）
 
 [四方合流修复](../tools/current_runtime/normalization_hardswish_combined_repair_r46_v1/README.md)已发布161文件／10,406,001字节。镜像`91c67ab8`包含4,328函数、64单元、82源文件和65冷构建进程。15个完整旧函数修改、31个新增函数公开，原4,297函数owner／typed ABI和14项限制保持。源码档案实际恢复222文件／36,881,073字节，包含完整base80、numeric／cast和前组合版本的source／client逆。
 
@@ -34,7 +43,7 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 [前序v5](../tools/current_runtime/normalization_activation_saved_repair_r46_v1/README.md)实际150／160与32／32；[v6](../tools/current_runtime/normalization_activation_parameter_repair_r46_v1/README.md)实际160／160与32／32。两版分别重跑原LayerNorm180、Copy36、messages42均全部通过。原v3的140／160、22／32及失败仍保留。
 
-combined-v4原Saved204在original52阶段失败：50／52，失败ID为float64-rank5和float64-rank64；此前26和22两阶段通过，后续阶段未执行。完整原组保持FAIL，v5／v6／当前镜像没有移用Saved204通过。已有自动审批停止的F64 geometry／高rank／VM路线未恢复；ad4原F64 regression72仍为0／72完整通过。详见[当前合流记录](qualification/r46_current_native_snapshot_v1/HARDSWISH_COMBINED_REPAIR_PUBLIC_SUMMARY.json)、[v6](qualification/r46_current_native_snapshot_v1/COMBINED_PARAMETER_REPAIR_V6_PUBLIC_SUMMARY.json)、[v5](qualification/r46_current_native_snapshot_v1/COMBINED_SAVED_REPAIR_V5_PUBLIC_SUMMARY.json)及[Saved204失败](qualification/r46_current_native_snapshot_v1/ORIGINAL_SAVED204_V4_FAILURE_SUMMARY.json)。
+combined-v4原Saved204在original52阶段失败：50／52，失败ID为float64-rank5和float64-rank64；此前26和22两阶段通过，后续阶段未执行。完整原组保持FAIL，v5／v6／当前镜像没有移用Saved204通过。已有自动审批停止的F64 geometry／高rank／VM路线未恢复；ad4原F64 regression72仍为0／72，完整组未通过。详见[当前合流记录](qualification/r46_current_native_snapshot_v1/HARDSWISH_COMBINED_REPAIR_PUBLIC_SUMMARY.json)、[v6](qualification/r46_current_native_snapshot_v1/COMBINED_PARAMETER_REPAIR_V6_PUBLIC_SUMMARY.json)、[v5](qualification/r46_current_native_snapshot_v1/COMBINED_SAVED_REPAIR_V5_PUBLIC_SUMMARY.json)及[Saved204失败](qualification/r46_current_native_snapshot_v1/ORIGINAL_SAVED204_V4_FAILURE_SUMMARY.json)。
 
 当前镜像在固定16,777,216字节上限下还剩110,592字节。完整合同仍为**native 0／2590、derivative 0／688、subsystem 0／17，HOLD**。默认运行时尚未晋升，全量PyTorch重写尚未完成。
 
