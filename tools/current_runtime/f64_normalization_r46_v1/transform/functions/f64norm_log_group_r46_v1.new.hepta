@@ -1,0 +1,66 @@
+fn f64norm_log_group_r46_v1(s:mutbuf,y:u64,group:u64,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,group:u64,x:u64)
+  r1:u64 = call(s,y) {"function":"dptr"}
+  r2:u64 = call(s,r1) {"function":"getw"}
+  r3:u64 = const() {"value":176}
+  r4:u64 = int.add.wrap(r1,r3)
+  r5:u64 = call(s,r4) {"function":"getw"}
+  r6:u64 = const() {"value":96}
+  r7:u64 = int.add.wrap(r1,r6)
+  r8:u64 = const() {"value":8}
+  r9:u64 = int.mul.wrap(r5,r8)
+  r10:u64 = int.add.wrap(r7,r9)
+  r11:u64 = call(s,r10) {"function":"getw"}
+  r12:u64 = const() {"value":1}
+  r13:u64 = int.add.wrap(r5,r12)
+  r14:bool = compare.eq(r13,r2)
+  r15:u64 = call(s,y,group) {"function":"f64norm_vector_lane_r46_v1"}
+  r16:u64 = const() {"value":1}
+  r17:u64 = select(r14,r16,r15)
+  branch r14 last_max(s,y,group,x,r5,r11,r17) other_max(s,y,group,x,r5,r11,r17)
+block last_max(last_max_s:mutbuf,last_max_y:u64,last_max_group:u64,last_max_x:u64,last_max_axis:u64,last_max_n:u64,last_max_vec:u64)
+  r18:u64 = const() {"value":0}
+  r19:u64 = call(last_max_s,last_max_y,last_max_x,last_max_group,last_max_axis,last_max_n,r18) {"function":"f64norm_reduce_r46_v1"}
+  r20:u64 = const() {"value":1}
+  jump fill(last_max_s,last_max_y,last_max_group,last_max_x,last_max_axis,last_max_n,last_max_vec,r20,r19)
+block other_max(other_max_s:mutbuf,other_max_y:u64,other_max_group:u64,other_max_x:u64,other_max_axis:u64,other_max_n:u64,other_max_vec:u64)
+  r21:u64 = const() {"value":0}
+  r22:bool = compare.eq(other_max_vec,r21)
+  r23:u64 = const() {"value":2}
+  r24:u64 = const() {"value":0}
+  r25:u64 = select(r22,r23,r24)
+  r26:u64 = const() {"value":0}
+  r27:u64 = const() {"value":1}
+  r28:u64 = call(other_max_s,other_max_y,other_max_x,other_max_group,other_max_axis,other_max_n,r25,r26,r27) {"function":"f64norm_lane_r46_v1"}
+  r29:u64 = const() {"value":0}
+  jump fill(other_max_s,other_max_y,other_max_group,other_max_x,other_max_axis,other_max_n,other_max_vec,r29,r28)
+block fill(fill_s:mutbuf,fill_y:u64,fill_group:u64,fill_x:u64,fill_axis:u64,fill_n:u64,fill_vec:u64,fill_last:u64,fill_max:u64)
+  r30:u64 = call(fill_s,fill_y,fill_x,fill_group,fill_axis,fill_n,fill_vec,fill_max) {"function":"f64norm_fill_r46_v1"}
+  r31:u64 = const() {"value":1}
+  r32:bool = compare.eq(fill_last,r31)
+  branch r32 last_sum(fill_s,fill_y,fill_group,fill_x,fill_axis,fill_n,fill_vec,fill_max) log(fill_s,fill_y,fill_group,fill_x,fill_axis,fill_n,fill_vec,fill_max,r30)
+block last_sum(last_sum_s:mutbuf,last_sum_y:u64,last_sum_group:u64,last_sum_x:u64,last_sum_axis:u64,last_sum_n:u64,last_sum_vec:u64,last_sum_max:u64)
+  r33:u64 = const() {"value":1}
+  r34:u64 = call(last_sum_s,last_sum_y,last_sum_x,last_sum_group,last_sum_axis,last_sum_n,r33) {"function":"f64norm_reduce_r46_v1"}
+  jump log(last_sum_s,last_sum_y,last_sum_group,last_sum_x,last_sum_axis,last_sum_n,last_sum_vec,last_sum_max,r34)
+block log(log_s:mutbuf,log_y:u64,log_group:u64,log_x:u64,log_axis:u64,log_n:u64,log_vec:u64,log_max:u64,log_sum:u64)
+  r35:u64 = call(log_sum) {"function":"f64norm_log_vector_r46_v1"}
+  r36:u64 = const() {"value":0}
+  jump loop(log_s,log_y,log_group,log_x,log_axis,log_n,log_max,r35,r36)
+block loop(loop_s:mutbuf,loop_y:u64,loop_group:u64,loop_x:u64,loop_axis:u64,loop_n:u64,loop_max:u64,loop_log:u64,loop_i:u64)
+  r37:bool = compare.lt(loop_i,loop_n)
+  branch r37 write(loop_s,loop_y,loop_group,loop_x,loop_axis,loop_n,loop_max,loop_log,loop_i) done()
+block write(write_s:mutbuf,write_y:u64,write_group:u64,write_x:u64,write_axis:u64,write_n:u64,write_max:u64,write_log:u64,write_i:u64)
+  r38:u64 = call(write_s,write_y,write_axis,write_group,write_i) {"function":"soft_index"}
+  r39:u64 = call(write_s,write_x,r38) {"function":"tget"}
+  r40:u64 = call(r39,write_max) {"function":"sub64"}
+  r41:u64 = call(r40,write_log) {"function":"sub64"}
+  r42:u64 = call(write_s,write_y,r38) {"function":"taddr"}
+  r43:u64 = call(write_s,r42,r41) {"function":"putw"}
+  r44:u64 = const() {"value":1}
+  r45:u64 = int.add.wrap(write_i,r44)
+  jump loop(write_s,write_y,write_group,write_x,write_axis,write_n,write_max,write_log,r45)
+block done()
+  r46:u64 = const() {"value":1}
+  ret(r46)
+end

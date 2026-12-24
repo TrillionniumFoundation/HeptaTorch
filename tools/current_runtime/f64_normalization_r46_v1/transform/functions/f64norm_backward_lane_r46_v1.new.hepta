@@ -1,0 +1,44 @@
+fn f64norm_backward_lane_r46_v1(s:mutbuf,y:u64,g:u64,axis:u64,group:u64,n:u64,op:u64,lane:u64,stride:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,g:u64,axis:u64,group:u64,n:u64,op:u64,lane:u64,stride:u64,mode:u64)
+  r1:u64 = const() {"value":2}
+  r2:bool = compare.eq(mode,r1)
+  r3:u64 = const() {"value":0}
+  r4:u64 = const() {"value":0}
+  branch r2 loop(s,y,g,axis,group,n,op,stride,mode,r3,r4) first(s,y,g,axis,group,n,op,lane,stride,mode)
+block first(first_s:mutbuf,first_y:u64,first_g:u64,first_axis:u64,first_group:u64,first_n:u64,first_op:u64,first_lane:u64,first_stride:u64,first_mode:u64)
+  r5:u64 = call(first_s,first_y,first_g,first_axis,first_group,first_lane,first_op) {"function":"f64norm_backward_read_r46_v1"}
+  r6:u64 = int.add.wrap(first_lane,first_stride)
+  jump loop(first_s,first_y,first_g,first_axis,first_group,first_n,first_op,first_stride,first_mode,r6,r5)
+block loop(loop_s:mutbuf,loop_y:u64,loop_g:u64,loop_axis:u64,loop_group:u64,loop_n:u64,loop_op:u64,loop_stride:u64,loop_mode:u64,loop_i:u64,loop_acc:u64)
+  r7:bool = compare.lt(loop_i,loop_n)
+  branch r7 choose(loop_s,loop_y,loop_g,loop_axis,loop_group,loop_n,loop_op,loop_stride,loop_mode,loop_i,loop_acc) done(loop_acc)
+block choose(choose_s:mutbuf,choose_y:u64,choose_g:u64,choose_axis:u64,choose_group:u64,choose_n:u64,choose_op:u64,choose_stride:u64,choose_mode:u64,choose_i:u64,choose_acc:u64)
+  r8:u64 = const() {"value":8}
+  r9:u64 = int.rem.checked(choose_n,r8)
+  r10:u64 = int.sub.wrap(choose_n,r9)
+  r11:u64 = const() {"value":1}
+  r12:bool = compare.eq(choose_mode,r11)
+  r13:bool = compare.ge(choose_i,r10)
+  r14:bool = bool.and(r12,r13)
+  r15:u64 = const() {"value":2}
+  r16:bool = compare.eq(choose_mode,r15)
+  r17:u64 = const() {"value":20}
+  r18:bool = compare.eq(choose_op,r17)
+  r19:bool = bool.or(r14,r16)
+  r20:bool = bool.and(r18,r19)
+  branch r20 fused(choose_s,choose_y,choose_g,choose_axis,choose_group,choose_n,choose_op,choose_stride,choose_mode,choose_i,choose_acc) plain(choose_s,choose_y,choose_g,choose_axis,choose_group,choose_n,choose_op,choose_stride,choose_mode,choose_i,choose_acc)
+block fused(fused_s:mutbuf,fused_y:u64,fused_g:u64,fused_axis:u64,fused_group:u64,fused_n:u64,fused_op:u64,fused_stride:u64,fused_mode:u64,fused_i:u64,fused_acc:u64)
+  r21:u64 = call(fused_s,fused_y,fused_axis,fused_group,fused_i) {"function":"soft_index"}
+  r22:u64 = call(fused_s,fused_g,r21) {"function":"tget"}
+  r23:u64 = call(fused_s,fused_y,r21) {"function":"tget"}
+  r24:u64 = call(r22,r23,fused_acc) {"function":"native_elu_fma64"}
+  r25:u64 = int.add.wrap(fused_i,fused_stride)
+  jump loop(fused_s,fused_y,fused_g,fused_axis,fused_group,fused_n,fused_op,fused_stride,fused_mode,r25,r24)
+block plain(plain_s:mutbuf,plain_y:u64,plain_g:u64,plain_axis:u64,plain_group:u64,plain_n:u64,plain_op:u64,plain_stride:u64,plain_mode:u64,plain_i:u64,plain_acc:u64)
+  r26:u64 = call(plain_s,plain_y,plain_g,plain_axis,plain_group,plain_i,plain_op) {"function":"f64norm_backward_read_r46_v1"}
+  r27:u64 = call(plain_acc,r26) {"function":"add64"}
+  r28:u64 = int.add.wrap(plain_i,plain_stride)
+  jump loop(plain_s,plain_y,plain_g,plain_axis,plain_group,plain_n,plain_op,plain_stride,plain_mode,r28,r27)
+block done(done_sum:u64)
+  ret(done_sum)
+end
