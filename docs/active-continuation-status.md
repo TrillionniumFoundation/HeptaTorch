@@ -1,58 +1,62 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. This snapshot follows commit `4490a1312c41355eab27e15e02a7783d481b453d`; exact records are in `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v59/status.json` and its recovery bundle.
+Branch: `hia/continuation-20261215`. Reviewed parent: `c3cd1fb02f8afd61c554eec788bf87869c362007`.
+Full current records: `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v60/status.json` and the self-contained recovery bundle in the same directory. Previous full evidence remains in Git history and root-hosted-recovery-v59.
 
-## Acceptance
+## Full acceptance
 
-`compatibility/full-acceptance.json` remains unchanged: **HOLD**, with 0/2590 native requirements, 0/688 derivative requirements, and 0/17 subsystem requirements formally accepted. These are acceptance-register counts, not a claim that no implementation exists. No full PyTorch rewrite or native qualification is claimed by hosted source reviews.
+The formal register `compatibility/full-acceptance.json` remains **HOLD**: 0/2590 native requirements, 0/688 derivative requirements and 0/17 subsystem requirements formally accepted. These are register counts, not an assertion that no implementation exists. Hosted source reviews, actual CPython SOURCE execution, HIA compilation and native numerical acceptance remain distinct.
 
-## Published repairs
+## Published implementation batches
 
-| Change | Commit | Verified scope | Remaining execution |
+| Change | Published commit | Evidence and remaining work |
+| --- | --- | --- |
+| Final Float32 seven-family execution and exact nine-file production wrapper | 4490a1312c41355eab27e15e02a7783d481b453d | Complete root and peer source reviews. Both actual native jobs still await transport SOURCE completion. |
+| Actual Float32 True/False SOURCE result | 441eac5867a786f7082c71d7dd7303653d092639 | Actual True, False and independent readback children exited0, with empty stderr and no descendants.23 original outputs were fully recovered;25 larger outputs remain index-only to root. |
+| Tensor truth-value semantics and exact original mean analyzer | 1bb33ab9c2b4868e39c6224f047d5e8dac0ca732 | Tensor empty/multiple-element RuntimeErrors repaired while singleton reads retain native item handling.79 cases and395 Python context observations await actual SOURCE/native execution. Mean analyzer passed64 hosted checks and60 synthetic controls; six originals remain unread. |
+| SGD closure gradient scope | f55de1e5c5e26c1e0423d59238e34f3a7a6a2373 | Both main and current r46 optimizers enable gradients during closure execution inside the original lock, then restore ambient mode before unchanged update validation.34 actual SOURCE controls and28 native sessions are planned. |
+| SGD workflow runner-context admission | ec618c656115cbbd362e871c1f3673ac554016a5 | First run51528829069 failed with zero jobs. The unsupported job.env runner expression is replaced by a runtime scope exported through GITHUB_ENV. New run51529189381 has a queued source job.207 hosted checks pass. |
+| Original typed11 and mean10 readers on standard ARM Linux | febc09c56e84531f617edd3a8009993a46a9cda8 | Complete Python inputs and job steps remain byte-identical. Prior jobs were cancelled with zero steps; two new exact-artifact jobs await execution. |
+| Fixed current r46 HIA source recovery | c3cd1fb02f8afd61c554eec788bf87869c362007 |68 retained main Git entries and65 archive-carrier identities checked against the original index. Actual restoration of70 source files,14 clients and2 toolchain files is pending. |
+
+## New actual finite SOURCE success
+
+Run51514170930/job159202429885 at head6d5fd4b188d82cfd110673315a639055c0cfe28c succeeded. Root captured the complete1,208,109-byte terminal once and retained11 whole original outputs totaling790,295B, including the complete774,091-byte postgate report.
+
+The actual report confirms91 SOURCE controls: the original55,26 current controls and10 return-boundary controls. All8 postgate rejection controls passed. It records1025 complete bound source files,371 compiled Python bodies and20 exact original tuple paths. Both execution stages exited0 and both stderr streams were empty. Original finite families, plans and numeric driver bytes remain unchanged.
+
+The4,027,253-byte current source report and1,551,944-byte original55 report were indexed in the terminal and retained in artifact17743643998. Root has not read their whole bodies and does not substitute their digests for a full read. No HIA compilation, native context execution or Torch comparison is claimed by this SOURCE result. Production still must execute its own unchanged same-job SOURCE gates before native work.
+
+## Actual job snapshot
+
+| Store | Run | State | Conclusion |
 | --- | --- | --- | --- |
-| Original current-context SOURCE controls | `04cf29b1ad6b746411b1f580fcbe148c60f2398c` | Actual31 controls,30 original supervised children, complete original reports | Does not transfer admission to other runs |
-| Float32 metadata Owner core | `e0b5535ba9e23774f1067966b4cf512f6f74d1db` | Root4799 checks over207 whole inputs; existing read-only13/96 route; all20 caller fields retained | Actual current CPython and both native cold builds |
-| Independent True/False SOURCE workflow | `b918e1a6d4882da018dfce8ff6fbb9bcc7bec4d5` | Root502 checks;140 exact checkout paths; full controls and graph-only modes kept distinct | Actual run51512252333 passed True, False and independent readback; HIA/native qualification remains pending |
-| Standalone finite literal replay interface | `6d5fd4b188d82cfd110673315a639055c0cfe28c` | Root1242 checks; original91 controls and8 postgate rejections;1030 exact checkout paths | Run51514170930 queued at snapshot |
-| Production replay boundary and exact receipts | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root8107 checks,94 whole files,27 full forward/inverse replacements,8 original numeric input routes,1494 current paths | New actual production run must complete |
-| Corrected Float32 common/core/adapter bindings | `93c4ea93a7955d1bee7bfc3441ca912d1be6004f` | Root3664 checks,82 whole files,24 complete routes,554 current dependencies | Current SOURCE and native runs still required |
-| Float32 public/scalar binding chain | `0ba5a2940acb68c12e50c8f462cfcd0b86935538` | Root4431 checks,129 whole inputs,13 complete derivation routes,660 current dependencies | Final seven-family execution |
-| Independent third Float32 API interface review | `0ba5a2940acb68c12e50c8f462cfcd0b86935538` | Root3380 checks,31 whole inputs; original two APIs and all21 added cases/67 checkpoints/4 empty receipts remain mandatory | Actual25 SOURCE controls and two cold native runs |
+| R286:TypedARMActual | 51529793586 | pending | pending |
+| R286:MeanARMActual | 51529793522 | queued | pending |
+| R247:Float32SourceActual | 51512252333 | completed | success |
+| R249:FiniteRepairActual | 51514170930 | completed | success |
+| R275:SevenActual | 51525554999 | queued | pending |
+| R275:ProductionActual | 51525554850 | queued | pending |
+| R281:TruthActual | 51527565797 | queued | pending |
+| R284:SGDActual | 51529189381 | queued | pending |
+| R287:RecoveryActual | 51530156682 | queued | pending |
 
-## Causal fixes and retained requirements
+The seven-family and production runs currently have transport_source jobs only; do not capture either as a native job. Their native jobs have not yet been created.
 
-The original finite SOURCE run51501925290 failed with `KeyError: 'before'`: grouped `old/new/count` edits were passed to the unchanged original `before/after/offset_bytes` replay API. Eleven complete output records and the complete terminal were retained. The new adapter verifies every literal occurrence and both complete endpoints, then calls that original replay interface with complete intermediate file states. Production also now declares the strict11 group count and checks1059 input files plus its own declaration as1060 physical receipts. The original91 controls,8 postgate rejections,18 function occurrences,2 exceptional tails, original plans and strict output/Owner checks remain.
+Typed recovery run51520844921 and mean recovery run51520844990 were confirmed cancelled with zero steps before the replacement ARM readers were bound. No raw-log GET was issued for those unstarted jobs. Their replacements retain the same exact original artifacts,32 offline SOURCE controls per reader, one artifact API request, one storage redirect, zero retries and unchanged full-byte retention checks. The HIA native workloads remain on x86.
 
-The earlier Float32 binding READY `1a4d1e7988efde0d4795e980d3df780bd525ad46` was withheld and never published. Its corrected successor `370083a384b0f574995e5006a83bd3aa091acfb9` preserves the2644-byte complete helper plus one LF separator and uses a three-identity object in each adapter row. The corrected chain is now published. Normal31889 and probe31896 relocation counts retain the32768 limit.
+## Current HIA repairs
 
-## Actual failures still being resolved
+The full original SOURCE33 report has29 passing stages and4 failures whose first rejection is `r45_f64leafview_geometry` missing from the explicit guard admission path. Root has read the complete original bounded GuardVM and graph_delta. The repair must evaluate the actual geometry body over the original dtype partition before allowing it as a proved zero-return delegate; no guessed return value is admitted.
 
-The seven-family native run51486147435 retains its failed status. Scalar Float32 metadata/index probes changed Owner pointers while complete Owner bytes remained unchanged. The Float32 core repair addresses that read-only metadata route, but the complete repaired seven-family run has not yet passed. The three mean comparison failures remain strict failures; no numerical cause is inferred before reading the six complete original comparisons. Archive reader51504012083 completed successfully, but its single stopped-log fetch returned `Transport closed`. Its ten-file artifact17740057012 is preserved; the root has not read those complete comparison bodies yet. The fixed mean10 immutable-parts workflow is now published and queued to restore them before numerical diagnosis.
+The full234,345-byte original Saved24 native report was read losslessly, preserving1560 integer lexemes outside JavaScript's exact-number range. Six normalization output-alias cases fail at `out.as_strided`, opcode111, status5, before mutation or backward. All24 original Owner checks and fresh protocol replays passed. Two complete HIA function candidates admit the existing normalization kinds20/21 while keeping original geometry, binding, parent-order and unary-parent requirements. Full forward/inverse edits and unchanged calls/blocks were independently checked. Whole-unit application, compilation and original24-case regression remain pending.
 
-The typed/common run51491155909 failed at step20. Archive reader51506614585 completed successfully and retained all requested files in artifact17738999231. Its single stopped-log fetch returned `Transport closed`, so the root has not received those complete bodies. The error and original run state are preserved, and the bounded typed11 immutable-parts workflow is now published and queued for all eleven original files. The original stderr and five SOURCE reports remain unread; no guessed cause is recorded.
+The current source-recovery workflow uses the fixed Git archive from main fbacd3681ba12533e41ee1aba2cfc664490a526b and the original restore program. It must restore all5771 archived files before selecting86 exact source/client/toolchain files. The original supervisor bounds outer recovery to900 seconds and restore to600 seconds. The original2MiB console limit is retained; complete scan01, extra1 and builder are prioritized, and every remaining body stays explicitly index-only to the console and complete in the artifact.
 
-## Next execution work
+Native activation is preparing two genuine cold builds with52 compiler invocations plus one link per build,56 products,14 original limits and the original4f35983d image identity. The actual CPython executable is recorded independently of the unavailable historical developer interpreter. Truth79 and SGD28 use their own complete worker reports and original process/Owner supervision.
 
-Complete the final seven-family workflow using the published Float32 common/core/public/scalar bindings, run the unchanged original numeric suites and the additional21 Float32 probes on each cold side, and inspect complete stopped reports. For production, preserve the original31-context,103-common, canonical, finite and outer controls before native admission. At this snapshot144 unique stopped-log GETs are closed; captures are never repeated. Hosted checks, SOURCE execution, HIA compilation and native numerical qualification remain separate evidence levels.
+## Recovery and evidence rules
 
-Production runs51509341819 and51515516341 were superseded while unstarted. Their cancellation states were read back, with no raw-log fetches and no recorded native steps. The intermediate run51519085906 was also superseded while unstarted: transport159218342290 and native placeholder159239340428 both have zero steps, with no raw-log GET. Current reviewed production run51525554850 has transport job159239341962; its native job has not yet been created. The one-marker workflow header change preserves all257966 bytes of job bodies and1493 other execution paths; ordinary later pushes and manual dispatch keep cancellation disabled. Native execution is still pending. Final scheduled integration currently preserves eight separate SOURCE children, the original30 public SOURCE controls in their original fixture domain, and the new25 physical Float32 SOURCE controls. A source review does not substitute for those actual children.
+145 unique stopped-log GETs are now closed and must never be repeated. The finite and Float32 actual success captures are preserved with whole UTF-8 physical-part manifests. Read complete parts and original bytes before interpreting JSON; retain unsafe integer lexemes and never retrieve a computed aggregate Git SHA as if it were an uploaded blob.
 
-## Exact original-file recovery and remaining source interfaces
-
-Commit `22209f51b99cd5a7b5207a4c9c92c209b6d87d58` publishes two independent small recovery workflows and full immutable source reviews: typed11 has275 hosted checks/9 whole inputs/336811B; mean10 has281 checks/11 whole inputs/421300B. Root replay was byte-equal to each complete expected finding. Each workflow must first pass32 actual offline CPython controls, then read its exact fixed new artifact and write each complete original UTF-8 part through one immutable blob POST and one complete GET. Both actual jobs were queued when this snapshot was written: typed run51520844921/job159224048223 and mean run51520844990/job159224048214. No original body has yet been reconstructed by root.
-
-The root whole-part decoder is retained with18 explicit hosted synthetic byte/association controls. It preserves empty original files, multibyte boundaries and full original JSON text, including integer lexemes beyond JavaScript's exact-number range. These controls do not substitute for actual SOURCE or native execution.
-
-The final seven-family workflow candidate24322a0f and completionb3be4bc fix three independently found consuming-interface defects: nested18 control rows, flat four-field original Owner report pin, and five prerequisite inputs yielding six observed reports. The complete final 12254-check root replay over178 whole inputs/25650769B and independent3482-check interface replay passed byte for byte. Commit4490a1312c41355eab27e15e02a7783d481b453d publishes all final operational inputs and complete findings. Actual run51525554999 has transport job159239336290; no native job has yet been created. The original1320 comparisons/180 controls/74 empty Owner checks remain, with42 additional Float32 cases/134 checkpoints/8 empty receipts across two cold sides.
-
-The production wrapper compile-boundary source defect is now repaired and published in4490a1312c41355eab27e15e02a7783d481b453d. Its unchanged wrapper1064-file list contains9 Python files after the998-file prefix; the stale5 assertion now binds all9 complete ordered path/content identities. Root7064 checks and independent374 interface checks passed over the full propagation chain. The original13 canonical controls,91 finite controls and8 postgate rejections remain; actual production execution is still required.
-
-A read-only queue snapshot observed68 active default CodeQL runs and58 queued CodeQL runs. Sample jobs had allocated hosted runner IDs, including long-running Python analyses. This is evidence of competing work, not proof of the account's exact capacity limit. No security workflow or scan was cancelled or changed.
-
-## Newly observed actual Float32 SOURCE result
-
-Run51512252333/job159196203299 completed successfully at the fixed b918e1a6d4882da018dfce8ff6fbb9bcc7bec4d5 head. The complete1841826-byte terminal was captured once. True controls, False graph mode and independent readback each exited0 with empty stderr, no forced cleanup and no live descendants. The complete109691-byte actual-False-call record confirms controls_argument=false, the fixed verifier was actually invoked and external input custody was checked. Root retained23 whole original outputs totaling1315688B and all25 original index-only lines; those25 larger bodies remain in the original artifact and are not represented as root-read bodies. Artifact17743636775 has9857614 compressed bytes. These are actual CPython SOURCE results; HIA compilation, native execution and Torch comparison are not claimed.
-
-## Active functional implementation
-
-Independent work now addresses Tensor.__bool__ ambiguity errors against the frozen PyTorch source and enabled-gradient execution of SGD closures, including exception restoration. Candidates will retain the current native HIA data/gradient routes and be published with meaningful actual execution tests. Six original mean comparison bodies and the original typed build error remain queued for complete immutable-part recovery before diagnosis.
+The original typed build failure and three mean comparison failures remain unresolved until their complete original files are reconstructed. Do not guess a numerical cause, relax comparisons, omit failed cases, or treat synthetic analyzer controls as observations from the original runs. The full PyTorch rewrite and all native blockers are not yet complete.
