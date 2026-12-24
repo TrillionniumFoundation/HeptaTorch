@@ -18,7 +18,7 @@ function replayI64ShiftRootReview(H, createReader, assets, request) {
    const unit=request.units.find(x=>x.owner===route.owner_unit);need(!!unit,"exact owner unit");
    const beforeUnit=read(unit.before),afterUnit=read(unit.after);
    need(beforeUnit.split(old).length===2&&beforeUnit.replace(old,cur)===afterUnit&&afterUnit.replace(cur,old)===beforeUnit,"complete owner unit forward inverse");
-   const definitions=s=>new Map([...s.matchAll(/^fn ([A-Za-z0-9_]+)\([^\n]+\n[\s\S]*?^end\n/gm)].map(m=>[m[1],m[0]]));
+   const definitions=s=>new Map([...s.matchAll(/^fn ([A-Za-z0-9_]+)\([^\n]+ entry\([A-Za-z0-9_]+\)\n[\s\S]*?^end\n/gm)].map(m=>[m[1],m[0]]));
    const a=definitions(beforeUnit),b=definitions(afterUnit);
    need(eq([...a.keys()],[...b.keys()]),"complete original ordered function roster");
    const changes=[...a].filter(([n,v])=>v!==b.get(n)).map(([n])=>n);
