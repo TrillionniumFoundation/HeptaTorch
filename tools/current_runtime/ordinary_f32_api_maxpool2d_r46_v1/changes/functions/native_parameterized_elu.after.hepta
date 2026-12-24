@@ -1,0 +1,23 @@
+fn native_parameterized_elu(early_s:mutbuf,early_x:u64,early_slope_raw:u64) -> (u64) effects(read,write,trap) entry(early_parameter_check)
+block early_parameter_check(early_s:mutbuf,early_x:u64,early_slope_raw:u64)
+  early_magnitude_mask:u64 = const() {"value":9223372036854775807}
+  early_f32_max_f64:u64 = const() {"value":5183643170566569984}
+  early_f64_infinity:u64 = const() {"value":9218868437227405312}
+  early_slope_raw_magnitude:u64 = bit.and(early_slope_raw,early_magnitude_mask)
+  early_slope_raw_too_large:bool = compare.gt(early_slope_raw_magnitude,early_f32_max_f64)
+  early_slope_raw_finite:bool = compare.lt(early_slope_raw_magnitude,early_f64_infinity)
+  early_slope_raw_overflow:bool = bool.and(early_slope_raw_too_large,early_slope_raw_finite)
+  branch early_slope_raw_overflow start(early_s,early_x,early_slope_raw) early_refresh(early_s,early_x,early_slope_raw)
+block early_refresh(refresh_s:mutbuf,refresh_x:u64,refresh_slope_raw:u64)
+  early_refresh_result:u64 = call(refresh_s,refresh_x) {"function":"to_view_refresh"}
+  early_refresh_zero:u64 = const() {"value":0}
+  early_refresh_failed:bool = compare.eq(early_refresh_result,early_refresh_zero)
+  branch early_refresh_failed failure() start(refresh_s,refresh_x,refresh_slope_raw)
+block start(s:mutbuf,x:u64,slope_raw:u64)
+  capacity_selector:u64 = const() {"value":66}
+  capacity_value:u64 = call(s,x,slope_raw,capacity_selector) {"function":"capacity_f32_elu_celu_gelu_forward_r46_v1"}
+  ret(capacity_value)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+end
