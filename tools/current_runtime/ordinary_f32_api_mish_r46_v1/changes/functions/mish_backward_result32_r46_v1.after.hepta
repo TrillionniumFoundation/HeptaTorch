@@ -1,0 +1,43 @@
+fn mish_backward_result32_r46_v1(input:u64,seed:u64,phase:u64,derivative:u64,computed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,seed:u64,phase:u64,derivative:u64,computed:u64)
+  word_mask:u64 = const() {"value":4294967295}
+  input_word:u64 = bit.and(input,word_mask)
+  seed_word:u64 = bit.and(seed,word_mask)
+  abs_mask:u64 = const() {"value":2147483647}
+  input_magnitude:u64 = bit.and(input_word,abs_mask)
+  seed_magnitude:u64 = bit.and(seed_word,abs_mask)
+  infinity:u64 = const() {"value":2139095040}
+  input_nan:bool = compare.gt(input_magnitude,infinity)
+  input_infinite:bool = compare.eq(input_magnitude,infinity)
+  seed_nan:bool = compare.gt(seed_magnitude,infinity)
+  sign_bit:u64 = const() {"value":2147483648}
+  negative_input:u64 = bit.xor(input_word,sign_bit)
+  quiet_bit:u64 = const() {"value":4194304}
+  scalar_nan:u64 = bit.or(negative_input,quiet_bit)
+  one:u64 = const() {"value":1}
+  vector:bool = compare.eq(phase,one)
+  sleef_nan:u64 = const() {"value":4294967295}
+  input_nan_derivative:u64 = select(vector,sleef_nan,scalar_nan)
+  indefinite:u64 = const() {"value":4290772992}
+  original_derivative_magnitude:u64 = bit.and(derivative,abs_mask)
+  original_derivative_nan:bool = compare.gt(original_derivative_magnitude,infinity)
+  invalid_derivative:bool = bool.or(input_infinite,original_derivative_nan)
+  regular_derivative:u64 = select(invalid_derivative,indefinite,derivative)
+  actual_derivative:u64 = select(input_nan,input_nan_derivative,regular_derivative)
+  actual_derivative_magnitude:u64 = bit.and(actual_derivative,abs_mask)
+  derivative_nan:bool = compare.gt(actual_derivative_magnitude,infinity)
+  any_nan:bool = bool.or(derivative_nan,seed_nan)
+  two:u64 = const() {"value":2}
+  seed_first:bool = compare.eq(phase,two)
+  first:u64 = select(seed_first,seed_word,actual_derivative)
+  second:u64 = select(seed_first,actual_derivative,seed_word)
+  first_magnitude:u64 = bit.and(first,abs_mask)
+  first_nan:bool = compare.gt(first_magnitude,infinity)
+  selected_nan:u64 = select(first_nan,first,second)
+  quiet_nan:u64 = bit.or(selected_nan,quiet_bit)
+  computed_magnitude:u64 = bit.and(computed,abs_mask)
+  computed_nan:bool = compare.gt(computed_magnitude,infinity)
+  finite_result:u64 = select(computed_nan,indefinite,computed)
+  result:u64 = select(any_nan,quiet_nan,finite_result)
+  ret(result)
+end

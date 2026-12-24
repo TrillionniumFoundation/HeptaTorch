@@ -1,0 +1,83 @@
+--- cb9/heptatorch/_tensor.py
++++ combined/heptatorch/_tensor.py
+@@ -960,7 +960,7 @@
+             3: "torch::autograd::CopyBackwards", 4: "Relu", 5: "AsStrided",
+             6: None, 257: "Add", 258: "Sub", 259: "Mul", 260: "Div",
+             262: "Neg", 263: "Sum", 264: "Mean", 273: "Clone",
+-            274: "Sum1", 275: "Mean1", 276: "Softmax", 277: "LogSoftmax", 320: "Hardsigmoid", 576: "Hardsigmoid", 278: "NativeLayerNormBackward0", 321: "Hardswish", 577: "Hardswish",
++            274: "Sum1", 275: "Mean1", 276: "Softmax", 277: "LogSoftmax", 320: "Hardsigmoid", 576: "Hardsigmoid", 586: "Mish", 278: "NativeLayerNormBackward0", 321: "Hardswish", 577: "Hardswish",
+             281: "Mm", 307: "Pow",
+             310: "Abs", 311: "Fill2", 312: "AsStrided", 313: "AsStrided"}
+         if (rank > 4 or any(shape[rank:]) or expected == current
+@@ -969,7 +969,7 @@
+         if tag in (1, 2):
+             dtype_name = "FloatTensor"
+             operation = "Fill2" if tag == 1 else "AsStrided"
+-        elif tag in (576, 577):
++        elif tag in (576, 577, 586):
+             if self.dtype is not float32:
+                 raise ProtocolError(f"invalid native {typed_operations[tag]} Saved failure dtype")
+             dtype_name = "FloatTensor"
+@@ -1071,7 +1071,7 @@
+             raise RuntimeError(
+                 "unsupported operation: more than one element of the written-to tensor refers to a single memory location. "
+                 "Please clone() the tensor before performing the operation.")
+-        if (((semantic_error == 5 and self.dtype is float64) or (semantic_error in (5, 10) and failing_operation == 64)) or (semantic_error == 5 and (self.dtype is float64 or getattr(self, "_native_normalization_cast_backward", False))) or ((semantic_error == 5 and self.dtype is float64) or (semantic_error == 10 and failing_operation == 51) or (semantic_error in (5, 10) and failing_operation in (64161, 64163)))) or ((semantic_error == 5 and self.dtype is float64) or (semantic_error in (5, 10) and failing_operation in (64, 65))):
++        if (((semantic_error == 5 and self.dtype is float64) or (semantic_error in (5, 10) and failing_operation == 64)) or (semantic_error == 5 and (self.dtype is float64 or getattr(self, "_native_normalization_cast_backward", False))) or ((semantic_error == 5 and self.dtype is float64) or (semantic_error == 10 and failing_operation == 51) or (semantic_error in (5, 10) and failing_operation in (64161, 64163)))) or ((semantic_error == 5 and self.dtype is float64) or (semantic_error in (5, 10) and failing_operation in (64, 65))) or (semantic_error == 10 and failing_operation == 74):
+             raise RuntimeError(
+                 "Trying to backward through the graph a second time (or directly access saved tensors after they have already been freed). Saved intermediate values of the graph are freed when you call .backward() or autograd.grad(). Specify retain_graph=True if you need to backward through the graph a second time or if you need to access saved tensors after calling backward.")
+         if semantic_error:
+@@ -1322,6 +1322,32 @@
+             self._session._requires_partial_backward = True
+             return self
+ 
++    def _mish_inplace(self):
++        """Apply native F32 Mish in this Tensor's shared storage."""
++        with self._session._gate:
++            handle = self._session._handle(self)
++            try:
++                row = self._session.native.command(3, 64166, handle)
++            except NativeError as error:
++                messages = {
++                    64110: "a leaf Variable that requires grad is being used in an in-place operation.",
++                    64111: "a view of a leaf Variable that requires grad is being used in an in-place operation.",
++                    64112: (
++                        "A view was created in no_grad mode and is being modified inplace with grad mode enabled. "
++                        "Given that this use case is ambiguous and error-prone, it is forbidden. "
++                        "You can clarify your code by moving both the view and the inplace either both inside "
++                        "the no_grad block (if you don't want the inplace to be tracked) or both outside "
++                        "(if you want the inplace to be tracked)."),
++                    64114: (
++                        "unsupported operation: more than one element of the written-to tensor refers to "
++                        "a single memory location. Please clone() the tensor before performing the operation."),
++                }
++                raise RuntimeError(messages.get(error.status, str(error))) from None
++            if row.value != handle or row.payload:
++                raise ProtocolError("in-place Mish changed the public Tensor handle")
++            self._session._requires_partial_backward = True
++            return self
++
+     def _hardswish_inplace(self):
+         """Apply native Hardswish in this Tensor's shared storage."""
+         with self._session._gate:
+@@ -2273,6 +2299,20 @@
+     return session.tensor(data, **options)
+ 
+ 
++class MishBackward0(_NativeGradNode):
++    __slots__ = ()
++
++
++_GRAD_NODE_TYPES[28] = MishBackward0
++
++
++class SiluBackward0(_NativeGradNode):
++    __slots__ = ()
++
++
++_GRAD_NODE_TYPES[31] = SiluBackward0
++
++
+ class HardtanhBackward0(_NativeGradNode):
+     __slots__ = ()
+ 
