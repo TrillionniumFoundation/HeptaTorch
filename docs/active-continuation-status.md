@@ -14,6 +14,8 @@ Branch: `hia/continuation-20261215`. Implementation head before this evidence ch
 
 All three were **queued at the latest metadata read**. Their actual outcomes are pending. Hosted reviews establish full derivations, interfaces, dependency identities and bounds; every publication includes fresh root current/retained path verification and independent peer review.
 
+A subsequent [complete caller/input inspection](../continuation/actual_collector_terminal_recovery_v1/actual-results-v545/native-bootstrap-key-mismatch.json) found a definite startup fault in the published acb9 native entry: the runner reads `original_native_qualification_transferred`, while its complete input supplies only `original_numeric_qualification_transferred=False`. The old files stay immutable. The new GC caller is correcting this binding while preserving the exact False requirement. Run51684047578 remains queued and has not been cancelled; no actual native result is claimed for it.
+
 ## Actual unified acb9 SOURCE and cold result
 
 [Run 51674285679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51674285679), job 159733989011, head`1256732d6a15ddc3539870000ade6311878d3131`, completed successfully. SOURCE retains506 outputs,1,438 metadata observations,400 Owner controls,108 None observations,64 selected-input observations,12 ordering observations,277 clone observations,558 dtype observations,1,837 four-family observations, six input mutations and three ordering mutations.
@@ -54,7 +56,7 @@ The [complete observed result](../continuation/actual_collector_terminal_recover
 
 The combined source changes only aggregate,unit28 and manifest; other4,229 functions and52 units remain exact. Its build contract requires45 original objects and22,463 external/physical relocations. Original acb9 must keep its distinct46-object/22,398 contract.
 
-The GC plus Saved shared admission/adapters and their unified caller are being prepared in a separate namespace. They must read original506 and new86 SOURCE outputs separately, preserve actual parent job/root/scope fields and strict child BASE3 environments, and perform complete parent admission plus worker readback after each native child. Selected-input mode1 classification remains independent of ordinary57/58 Saved binding. Existing workloads remain35 selected cases /57 steps /48 backward attempts and168 dtype cases.
+The [GC plus Saved shared admission/adapters](../continuation/current_operator_inputs_union_v1/empty-page-saved-native-admission-v1/READY-native-admission.json) are published. Their unified caller is being prepared in a separate namespace. They must read original506 and new86 SOURCE outputs separately, preserve actual parent job/root/scope fields and strict child BASE3 environments, and perform complete parent admission plus worker readback after each native child. Selected-input mode1 classification remains independent of ordinary57/58 Saved binding. Existing workloads remain35 selected cases /57 steps /48 backward attempts and168 dtype cases.
 
 ## Remaining full rewrite gates
 
