@@ -1,0 +1,3771 @@
+{
+  "schema": "heptatorch.dtype-preserve-layout.complete-entry-derivation.v1",
+  "code_routes": [
+    {
+      "kind": "complete-code-literals",
+      "before": {
+        "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+        "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+        "bytes": 12676,
+        "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+        "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+        "bytes": 14291,
+        "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+      },
+      "edits": [
+        {
+          "old": "def expected_output_geometry(plan):\n    validate_plan(plan)\n    row, target = plan[\"input\"], plan[\"target_dtype\"]\n    if target == row[\"dtype\"]:\n        return {key: value for key, value in expected_input(row).items()\n                if key not in (\"logical_hex\", \"physical_hex\")}\n    nondense = any(row[\"id\"].endswith(\"-\" + suffix) for suffix in (\"gapped\", \"broadcast\", \"overlap\"))\n    shape = list(row[\"shape\"])\n    return dict(dtype=target, width=WIDTHS[target], shape=shape,\n                strides=contiguous(shape) if nondense else list(row[\"strides\"]),\n                offset=0, storage_bytes=math.prod(shape) * WIDTHS[target], numel=math.prod(shape))\n\n\n",
+          "new": "def copy_is_non_overlapping_and_dense(shape, strides):\n    \"\"\"Bounded layout classifier matching the retained HIA dense-layout predicate.\"\"\"\n    if math.prod(shape) <= 1:\n        return True\n    expected = 1\n    for axis in sorted((axis for axis in range(len(shape)) if shape[axis] > 1),\n                       key=lambda axis: strides[axis]):\n        if strides[axis] != expected:\n            return False\n        expected *= shape[axis]\n    return True\n\n\ndef copy_preserve_strides(shape, strides):\n    \"\"\"Retain dense strides; otherwise infer dense order with the original tie rule.\n\n    This geometry candidate is bounded by the unchanged168 plans. Its full fixed\n    upstream infer_dense_strides source equivalence has not been established.\n    \"\"\"\n    if copy_is_non_overlapping_and_dense(shape, strides):\n        return list(strides)\n    order = list(reversed(range(len(shape))))\n    for position in range(1, len(order)):\n        cursor = position\n        for prior in range(position - 1, -1, -1):\n            first, second = order[prior], order[cursor]\n            if strides[first] == 0 or strides[second] == 0:\n                decision = 0\n            elif strides[first] < strides[second]:\n                decision = -1\n            elif strides[first] > strides[second] or shape[first] > shape[second]:\n                decision = 1\n            else:\n                decision = 0\n            if decision > 0:\n                order[prior], order[cursor] = order[cursor], order[prior]\n                cursor = prior\n            elif decision < 0:\n                break\n    result, stride = [0] * len(shape), 1\n    for axis in order:\n        result[axis] = stride\n        stride *= max(shape[axis], 1)\n    return result\n\n\ndef expected_output_geometry(plan):\n    validate_plan(plan)\n    row, target = plan[\"input\"], plan[\"target_dtype\"]\n    if target == row[\"dtype\"]:\n        return {key: value for key, value in expected_input(row).items()\n                if key not in (\"logical_hex\", \"physical_hex\")}\n    shape = list(row[\"shape\"])\n    return dict(dtype=target, width=WIDTHS[target], shape=shape,\n                strides=copy_preserve_strides(shape, row[\"strides\"]),\n                offset=0, storage_bytes=math.prod(shape) * WIDTHS[target], numel=math.prod(shape))\n\n\n",
+          "count": 1
+        }
+      ],
+      "unchanged_complete_functions": [
+        "need",
+        "contiguous",
+        "make",
+        "validate_case",
+        "logical_bytes",
+        "expected_input",
+        "validate_metadata",
+        "float_to_i64_domain",
+        "fixtures",
+        "validate_plan",
+        "cases",
+        "case_identity",
+        "wire_create",
+        "canonical_command",
+        "baseline_copy"
+      ],
+      "complete_forward_and_reverse": true
+    },
+    {
+      "kind": "complete-code-literals",
+      "before": {
+        "path": "continuation/dtype_to_public_v1/native-v1/reference_to.py",
+        "blob_sha": "a25fe665588b501a3798f1d371acf701a86fcd97",
+        "bytes": 55699,
+        "sha256": "ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/reference_to.py",
+        "blob_sha": "1d783d44b8c572e6e0b16aa17b6865fe0f60324d",
+        "bytes": 58657,
+        "sha256": "c9cae032891cfdd9539edbaafd7ddb96f6a2fe4ef48916cdc8ae08971ae4249e"
+      },
+      "edits": [
+        {
+          "old": "PREFIX = \"continuation/dtype_to_public_v1/native-v1/\"",
+          "new": "PREFIX = \"continuation/dtype_preserve_layout_reference_v1/\"",
+          "count": 1
+        },
+        {
+          "old": "SELECTION = {\n    \"path\": \"continuation/dtype_to_public_v1/native-v1/dtype-selection.json\",\n    \"blob_sha\": \"5892951352e6e95dbe4408c08e23592396464175\",\n    \"bytes\": 22660,\n    \"sha256\": \"d440b05ba2793ded4e6d894c36cf3b0c371fd8fd94ce1e05cee01321168f34c3\"\n}",
+          "new": "SELECTION = {\n    \"path\": \"continuation/dtype_preserve_layout_reference_v1/dtype-selection.json\",\n    \"blob_sha\": \"ac1dcdebcca8ed33131d5a85d852df1b6345f2b4\",\n    \"bytes\": 22666,\n    \"sha256\": \"313c1fb48bfd5b84729e1558af75e633c38c959cbf4872be934018354bdd207d\"\n}",
+          "count": 1
+        },
+        {
+          "old": "CASES = {\n    \"path\": \"continuation/dtype_to_public_v1/native-v1/cases.py\",\n    \"blob_sha\": \"4734b5433dec958f758723f313f7c616b43a1829\",\n    \"bytes\": 12676,\n    \"sha256\": \"087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53\"\n}",
+          "new": "CASES = {\n    \"path\": \"continuation/dtype_preserve_layout_reference_v1/cases.py\",\n    \"blob_sha\": \"09d67c01a92240bb0e10ab4a80c26a7c7dcd6242\",\n    \"bytes\": 14291,\n    \"sha256\": \"fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68\"\n}",
+          "count": 1
+        },
+        {
+          "old": "SEMANTIC_SOURCES = {\n    \"kernel_contract\": {\n        \"path\": \"continuation/dtype_to_public_v1/original-hia-contract.json\",\n        \"blob_sha\": \"7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe\",\n        \"bytes\": 63856,\n        \"sha256\": \"f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c\"\n    },\n    \"tensor_conversions\": {\n        \"path\": \"continuation/dtype_cast_boundary_review_v1/upstream/TensorConversions.cpp\",\n        \"blob_sha\": \"7f667086682bc2bda9373259426d4cee9312e59d\",\n        \"bytes\": 87920,\n        \"sha256\": \"81b7019d5e7a31ba1f72d8d50a635f1dd637b827f75000fa85dfaf34bb5b9c3f\"\n    },\n    \"copy_kernel\": {\n        \"path\": \"continuation/dtype_cast_boundary_review_v1/upstream/CopyKernel.cpp\",\n        \"blob_sha\": \"8bf42c4cdff33f6dd3ebdaa4ad8f083e946779e5\",\n        \"bytes\": 13670,\n        \"sha256\": \"6a947ee45cbf2e72164060ff54ab72b33042edfc2773e8759481c1a4b79b0b4c\"\n    },\n    \"license\": {\n        \"path\": \"continuation/public_tensor_truth_value_v1/primary/PYTORCH-LICENSE\",\n        \"blob_sha\": \"c23172f7aff0254e4f0f163fb2e6e355cbaec5f4\",\n        \"bytes\": 3464,\n        \"sha256\": \"bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43\"\n    }\n}",
+          "new": "SEMANTIC_SOURCES = {\n    \"kernel_contract\": {\n        \"path\": \"continuation/dtype_to_public_v1/original-hia-contract.json\",\n        \"blob_sha\": \"7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe\",\n        \"bytes\": 63856,\n        \"sha256\": \"f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c\"\n    },\n    \"tensor_conversions\": {\n        \"path\": \"continuation/dtype_cast_boundary_review_v1/upstream/TensorConversions.cpp\",\n        \"blob_sha\": \"7f667086682bc2bda9373259426d4cee9312e59d\",\n        \"bytes\": 87920,\n        \"sha256\": \"81b7019d5e7a31ba1f72d8d50a635f1dd637b827f75000fa85dfaf34bb5b9c3f\"\n    },\n    \"copy_kernel\": {\n        \"path\": \"continuation/dtype_cast_boundary_review_v1/upstream/CopyKernel.cpp\",\n        \"blob_sha\": \"8bf42c4cdff33f6dd3ebdaa4ad8f083e946779e5\",\n        \"bytes\": 13670,\n        \"sha256\": \"6a947ee45cbf2e72164060ff54ab72b33042edfc2773e8759481c1a4b79b0b4c\"\n    },\n    \"license\": {\n        \"path\": \"continuation/public_tensor_truth_value_v1/primary/PYTORCH-LICENSE\",\n        \"blob_sha\": \"c23172f7aff0254e4f0f163fb2e6e355cbaec5f4\",\n        \"bytes\": 3464,\n        \"sha256\": \"bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43\"\n    },\n    \"layout_controls\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/source_controls.py\",\n        \"blob_sha\": \"c5c5f20d8b392b32837934ed68dc29c197c8ceb6\",\n        \"bytes\": 14892,\n        \"sha256\": \"d4e0a5df86a2a0a3cf2c06e5c6a48afbb9f3db3e0f99b9f136d07cc15380629d\"\n    },\n    \"layout_case_delta\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/case-model-delta.json\",\n        \"blob_sha\": \"335801bd4fc8aa43b70f957ee216b01eb4cff9c3\",\n        \"bytes\": 4079,\n        \"sha256\": \"a6cdcc7d81c886a672c899fea14b1065c6ba95b010068d7763430b71acb29873\"\n    },\n    \"layout_hia_evidence\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/current-hia-layout-evidence.json\",\n        \"blob_sha\": \"fcd1ccde350e11f5050c901ebf80bd36b76b89df\",\n        \"bytes\": 36483,\n        \"sha256\": \"66907a1b88579781496661f7c6f15d05c4671b66a8a3f0c012a4539a507c37e1\"\n    },\n    \"layout_original_cases\": {\n        \"path\": \"continuation/dtype_to_public_v1/native-v1/cases.py\",\n        \"blob_sha\": \"4734b5433dec958f758723f313f7c616b43a1829\",\n        \"bytes\": 12676,\n        \"sha256\": \"087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53\"\n    },\n    \"layout_original_reference\": {\n        \"path\": \"continuation/dtype_to_public_v1/native-v1/reference_to.py\",\n        \"blob_sha\": \"a25fe665588b501a3798f1d371acf701a86fcd97\",\n        \"bytes\": 55699,\n        \"sha256\": \"ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0\"\n    },\n    \"layout_original_child\": {\n        \"path\": \"continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-child-report.json\",\n        \"blob_sha\": \"9c0cf4a5f3c97ecc5e12b74e5f85044b30c93f7a\",\n        \"bytes\": 122407,\n        \"sha256\": \"58c78829b6f8e05a28ebf55e7886e94bad64de9fd17f0d7b95f6ad5c53327407\"\n    },\n    \"layout_original_before\": {\n        \"path\": \"continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-before-021.json\",\n        \"blob_sha\": \"2cc8f8151c8849704d6ba836a20420bb3606d937\",\n        \"bytes\": 1046,\n        \"sha256\": \"e0a6bc8a10601864666cb1584f35306b7a1772b9fdeac1d2af45474b4470c418\"\n    },\n    \"layout_original_observed\": {\n        \"path\": \"continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-observed-021.json\",\n        \"blob_sha\": \"4be91cfa05a84eecba57c689bc245650df74a506\",\n        \"bytes\": 846,\n        \"sha256\": \"ff28a11d82b1a1a63f088ca49b42d8b6423fedca72f5689a4d1dc45f0bbc4e36\"\n    }\n}",
+          "count": 1
+        },
+        {
+          "old": "    modules[\"dtype_cases\"] = A.load_module(case_bytes, root / CASES[\"path\"], \"clone24_complete_cases\")\n    case_plan(A, R, modules, selection)\n",
+          "new": "    modules[\"dtype_cases\"] = A.load_module(case_bytes, root / CASES[\"path\"], \"clone24_complete_cases\")\n    layout_pin = SEMANTIC_SOURCES[\"layout_controls\"]\n    layout_path = root / layout_pin[\"path\"]\n    layout = A.load_module(custody.read(layout_path, layout_pin, 1 << 20),\n                           layout_path, \"dtype_preserve_layout_source_controls\")\n    modules[\"layout_source_controls\"] = layout.verify(A, custody, root, modules[\"dtype_cases\"])\n    case_plan(A, R, modules, selection)\n",
+          "count": 1
+        },
+        {
+          "old": "                              actual_plan=plan, fixed_dependencies=I[\"dependencies\"],\n                              actual_CPython_source_execution=True, actual_Torch=False,\n",
+          "new": "                              actual_plan=plan, fixed_dependencies=I[\"dependencies\"],\n                              layout_source_controls=modules[\"layout_source_controls\"],\n                              actual_CPython_source_execution=True, actual_Torch=False,\n",
+          "count": 1
+        }
+      ],
+      "unchanged_complete_functions": [
+        "case_plan",
+        "snapshot",
+        "check_case",
+        "observe_to",
+        "process_identity_differences",
+        "process_identity_diagnostic",
+        "preserve_private_identity_failure",
+        "child",
+        "run_one",
+        "verify_observation_files",
+        "family_report",
+        "put_report",
+        "complete_tree",
+        "run",
+        "read_complete_reference"
+      ],
+      "complete_forward_and_reverse": true
+    },
+    {
+      "kind": "complete-code-literals",
+      "before": {
+        "path": "continuation/dtype_metadata_readonly_owner_v1/native-v1/native_public_to.py",
+        "blob_sha": "7ce72c71480fc5a152bc8162e1e2d64abc6c4414",
+        "bytes": 71938,
+        "sha256": "f8ead325840adefd29b50aa6ec8cfa9503f034e15fd71723724b250018aa4d83"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/native-v1/native_public_to.py",
+        "blob_sha": "6db97345b20b96da4e3a25495beb04ed589909eb",
+        "bytes": 71959,
+        "sha256": "d3e5e126310157b2e6ba44ff39b3fc592e236bbed63c2b793b01b3edfb11902e"
+      },
+      "edits": [
+        {
+          "old": "PREFIX = \"continuation/dtype_metadata_readonly_owner_v1/native-v1/\"",
+          "new": "PREFIX = \"continuation/dtype_preserve_layout_reference_v1/native-v1/\"",
+          "count": 1
+        },
+        {
+          "old": "\"dtype_cases\": {\n        \"path\": \"continuation/dtype_to_public_v1/native-v1/cases.py\",\n        \"blob_sha\": \"4734b5433dec958f758723f313f7c616b43a1829\",\n        \"bytes\": 12676,\n        \"sha256\": \"087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53\"\n    }",
+          "new": "\"dtype_cases\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/cases.py\",\n        \"blob_sha\": \"09d67c01a92240bb0e10ab4a80c26a7c7dcd6242\",\n        \"bytes\": 14291,\n        \"sha256\": \"fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68\"\n    }",
+          "count": 1
+        },
+        {
+          "old": "\"dtype_reference\": {\n        \"path\": \"continuation/dtype_to_public_v1/native-v1/reference_to.py\",\n        \"blob_sha\": \"a25fe665588b501a3798f1d371acf701a86fcd97\",\n        \"bytes\": 55699,\n        \"sha256\": \"ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0\"\n    }",
+          "new": "\"dtype_reference\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/reference_to.py\",\n        \"blob_sha\": \"1d783d44b8c572e6e0b16aa17b6865fe0f60324d\",\n        \"bytes\": 58657,\n        \"sha256\": \"c9cae032891cfdd9539edbaafd7ddb96f6a2fe4ef48916cdc8ae08971ae4249e\"\n    }",
+          "count": 1
+        },
+        {
+          "old": "\"dtype_reference_input\": {\n        \"path\": \"continuation/dtype_to_public_v1/native-v1/dtype-reference-input.json\",\n        \"blob_sha\": \"5aea1ee755f31dbe1d6f463cb929c7a0bef5cf5c\",\n        \"bytes\": 7770,\n        \"sha256\": \"f79de658d632a2fb85ed075648d94df6acaa6beb3f23ce0a267bbf757a6b3aa1\"\n    }",
+          "new": "\"dtype_reference_input\": {\n        \"path\": \"continuation/dtype_preserve_layout_reference_v1/dtype-reference-input.json\",\n        \"blob_sha\": \"528a8cc6ed6d1351897ddca9d466043fad95ac7b\",\n        \"bytes\": 10227,\n        \"sha256\": \"65a608109e4974e82e201d011ebb2051d897ea54d06fe784c2b069107bcfbb89\"\n    }",
+          "count": 1
+        }
+      ],
+      "unchanged_complete_functions": [
+        "bootstrap",
+        "selected_cases",
+        "read_client",
+        "read_dtype_reference",
+        "bind_current_cast_functions",
+        "prepare",
+        "exercise",
+        "parse_application_request",
+        "verify_transport",
+        "owner_reader",
+        "run_public_dtype",
+        "read_public_dtype",
+        "owner_roster_source_controls",
+        "source_controls",
+        "main"
+      ],
+      "complete_forward_and_reverse": true
+    }
+  ],
+  "json_routes": [
+    {
+      "kind": "complete-json-binding",
+      "before": {
+        "path": "continuation/dtype_to_public_v1/native-v1/dtype-selection.json",
+        "blob_sha": "5892951352e6e95dbe4408c08e23592396464175",
+        "bytes": 22660,
+        "sha256": "d440b05ba2793ded4e6d894c36cf3b0c371fd8fd94ce1e05cee01321168f34c3"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/dtype-selection.json",
+        "blob_sha": "ac1dcdebcca8ed33131d5a85d852df1b6345f2b4",
+        "bytes": 22666,
+        "sha256": "313c1fb48bfd5b84729e1558af75e633c38c959cbf4872be934018354bdd207d"
+      },
+      "changed_top_fields": [
+        "cases_source"
+      ],
+      "before_value": {
+        "schema": "heptatorch.dtype-to.reference-selection.v1",
+        "cases_source": {
+          "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+          "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+          "bytes": 12676,
+          "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+        },
+        "case_count": 168,
+        "actual_reference_attempts": 168,
+        "reference_children": 1,
+        "selection_id": "dtype-byte-batch",
+        "selections": [
+          {
+            "case_id": "dtype-float32-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          }
+        ],
+        "qualified_numeric_domain_cases": 166,
+        "unqualified_float_to_i64_cases": 2,
+        "same_dtype_identity_cases": 42,
+        "qualification": false
+      },
+      "after_value": {
+        "schema": "heptatorch.dtype-to.reference-selection.v1",
+        "cases_source": {
+          "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+          "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+          "bytes": 14291,
+          "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+        },
+        "case_count": 168,
+        "actual_reference_attempts": 168,
+        "reference_children": 1,
+        "selection_id": "dtype-byte-batch",
+        "selections": [
+          {
+            "case_id": "dtype-float32-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-bool-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-int64-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-scalar-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-boundaries-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-permuted-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-gapped-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-broadcast-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-overlap-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank5-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-rank64-large-strides-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-empty-overhang-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float32-outside-i64-domain-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-float32",
+            "actions": [
+              0
+            ],
+            "route": "convenience"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-bool",
+            "actions": [
+              1
+            ],
+            "route": "positional"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-int64",
+            "actions": [
+              2
+            ],
+            "route": "keyword"
+          },
+          {
+            "case_id": "dtype-float64-outside-i64-domain-to-float64",
+            "actions": [
+              4
+            ],
+            "route": "convenience"
+          }
+        ],
+        "qualified_numeric_domain_cases": 166,
+        "unqualified_float_to_i64_cases": 2,
+        "same_dtype_identity_cases": 42,
+        "qualification": false
+      }
+    },
+    {
+      "kind": "complete-json-binding",
+      "before": {
+        "path": "continuation/dtype_to_public_v1/native-v1/dtype-reference-input.json",
+        "blob_sha": "5aea1ee755f31dbe1d6f463cb929c7a0bef5cf5c",
+        "bytes": 7770,
+        "sha256": "f79de658d632a2fb85ed075648d94df6acaa6beb3f23ce0a267bbf757a6b3aa1"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/dtype-reference-input.json",
+        "blob_sha": "528a8cc6ed6d1351897ddca9d466043fad95ac7b",
+        "bytes": 10227,
+        "sha256": "65a608109e4974e82e201d011ebb2051d897ea54d06fe784c2b069107bcfbb89"
+      },
+      "changed_top_fields": [
+        "programs",
+        "selection",
+        "cases_source",
+        "semantic_sources"
+      ],
+      "before_value": {
+        "schema": "heptatorch.dtype-to.reference-input.v1",
+        "programs": {
+          "reference": {
+            "path": "continuation/dtype_to_public_v1/native-v1/reference_to.py",
+            "blob_sha": "a25fe665588b501a3798f1d371acf701a86fcd97",
+            "bytes": 55699,
+            "sha256": "ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0"
+          }
+        },
+        "parent_reference": {
+          "path": "continuation/private_reference_cache_v1/reference.py",
+          "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+          "bytes": 50378,
+          "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+        },
+        "selection": {
+          "path": "continuation/dtype_to_public_v1/native-v1/dtype-selection.json",
+          "blob_sha": "5892951352e6e95dbe4408c08e23592396464175",
+          "bytes": 22660,
+          "sha256": "d440b05ba2793ded4e6d894c36cf3b0c371fd8fd94ce1e05cee01321168f34c3"
+        },
+        "cases_source": {
+          "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+          "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+          "bytes": 12676,
+          "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+        },
+        "dependencies": {
+          "utilities": {
+            "path": "continuation/source33_r45_geometry_postcondition_v1/apply_repair.py",
+            "blob_sha": "3d0f44437b30adc5f003eb1629a8df5137d9e7fd",
+            "bytes": 20321,
+            "sha256": "6ce2279c9ffd2d3307d391b63a6b5785f15494e82b9d84a2882da1f4ce194b7b"
+          },
+          "process_boundary": {
+            "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/common.py",
+            "blob_sha": "436d7e91f68eba887a4d08d98d54336997254819",
+            "bytes": 9931,
+            "sha256": "369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d"
+          },
+          "private_boundary": {
+            "path": "continuation/private_reference_cache_v1/private_reference.py",
+            "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+            "bytes": 11370,
+            "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+          },
+          "custody": {
+            "path": "tests/pinned_reference_custody.py",
+            "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+            "bytes": 52536,
+            "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+          },
+          "prepare": {
+            "path": "tools/strict_private_reference_v1/prepare.py",
+            "blob_sha": "7211fd2089361fd06c0f7219d7946a6b0c6a5b80",
+            "bytes": 8270,
+            "sha256": "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+          },
+          "dependencies": {
+            "path": "tools/strict_private_reference_v1/dependencies.py",
+            "blob_sha": "bb8705bb5b5fbe9c23c1da3e4653eae582a41eb7",
+            "bytes": 8480,
+            "sha256": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"
+          },
+          "private_environment": {
+            "path": "tests/rankn_float_copysign_v1/reference_environment.py",
+            "blob_sha": "3097ffe23e71e1dfc30e296f75d1fb546d8c9186",
+            "bytes": 7644,
+            "sha256": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+          },
+          "independent_prepare": {
+            "path": "tools/private_reference_single_link_v1/prepare.py",
+            "blob_sha": "36fa1289367fbb9a709c498f34883678dfa0d9e8",
+            "bytes": 13176,
+            "sha256": "a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599"
+          },
+          "independent_controls": {
+            "path": "tests/private_reference_single_link_v1/source_controls.py",
+            "blob_sha": "7000ff67a91ac5474f35dd321ba9d4e315f4a59d",
+            "bytes": 9778,
+            "sha256": "d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9"
+          },
+          "original_oracle": {
+            "path": "tests/pytorch_oracle.py",
+            "blob_sha": "14c26ef34b885b0e1ab3c7059effe0c6db1ca2b8",
+            "bytes": 61783,
+            "sha256": "ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae"
+          },
+          "oracle_lock": {
+            "path": "compatibility/pytorch-oracle-lock.json",
+            "blob_sha": "e6518f36fb7065145d6b2746e458b9d389b662ca",
+            "bytes": 5018,
+            "sha256": "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+          },
+          "inventory_lock": {
+            "path": "compatibility/upstream-lock.json",
+            "blob_sha": "8f4933f0e641d12eaaaefdfc72a2412d80296176",
+            "bytes": 2743,
+            "sha256": "d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49"
+          },
+          "requirements": {
+            "path": "compatibility/pytorch-reference-requirements.txt",
+            "blob_sha": "ca2a75b08583618df47b76febea18e00bf104e80",
+            "bytes": 447,
+            "sha256": "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"
+          },
+          "wheel_anchor": {
+            "path": "compatibility/pytorch-official-wheel-members.json",
+            "blob_sha": "6f9073c409a3d7abcbe2475635a7c4f4254ef1f9",
+            "bytes": 2227036,
+            "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+          },
+          "layout_oracle": {
+            "path": "tests/layout_extensions_v1/oracle.py",
+            "blob_sha": "f33e405739e7a40108c44bb6b5d64d151bd6aede",
+            "bytes": 4610,
+            "sha256": "d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566"
+          },
+          "shift_cases": {
+            "path": "continuation/i64_bitwise_shift_v1/cases.py",
+            "blob_sha": "77064343ae255ca8fe0604e070d25962f0a77586",
+            "bytes": 7418,
+            "sha256": "3613e1520a26382c7cb462be14d398571b40b32e2871f9edf88496f75837d053"
+          },
+          "divrem_cases": {
+            "path": "continuation/i64_signed_divrem_v1/cases.py",
+            "blob_sha": "55e9856d9141e62dc149687e7022645538f0ccda",
+            "bytes": 7563,
+            "sha256": "0d1d5512f1272d47b076dcf521da01d77a1193a651b1860bbe2b650796be0e3a"
+          },
+          "supervisor": {
+            "path": "tests/current_runtime_process.py",
+            "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+            "bytes": 9586,
+            "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+          },
+          "private_pth": {
+            "path": "tools/strict_private_reference_v1/private-site-packages.pth",
+            "blob_sha": "b735d8c7b8e5fb3739b9fd40cc45b2efbe0f1e04",
+            "bytes": 31,
+            "sha256": "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+          }
+        },
+        "source_semantics_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "actual_oracle_build_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "oracle_version": "2.15.0+cpu",
+        "declared_case_count": 168,
+        "actual_reference_attempts": 168,
+        "complete_reference_children": 1,
+        "child_deadline_seconds": 600,
+        "target_source_version_equivalence_independently_reproved": false,
+        "full_PyTorch_qualification": false,
+        "same_dtype_identity_cases": 42,
+        "portable_numeric_domain_cases": 166,
+        "unqualified_float_to_i64_cases": 2,
+        "semantic_sources": {
+          "kernel_contract": {
+            "path": "continuation/dtype_to_public_v1/original-hia-contract.json",
+            "blob_sha": "7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe",
+            "bytes": 63856,
+            "sha256": "f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c"
+          },
+          "tensor_conversions": {
+            "path": "continuation/dtype_cast_boundary_review_v1/upstream/TensorConversions.cpp",
+            "blob_sha": "7f667086682bc2bda9373259426d4cee9312e59d",
+            "bytes": 87920,
+            "sha256": "81b7019d5e7a31ba1f72d8d50a635f1dd637b827f75000fa85dfaf34bb5b9c3f"
+          },
+          "copy_kernel": {
+            "path": "continuation/dtype_cast_boundary_review_v1/upstream/CopyKernel.cpp",
+            "blob_sha": "8bf42c4cdff33f6dd3ebdaa4ad8f083e946779e5",
+            "bytes": 13670,
+            "sha256": "6a947ee45cbf2e72164060ff54ab72b33042edfc2773e8759481c1a4b79b0b4c"
+          },
+          "license": {
+            "path": "continuation/public_tensor_truth_value_v1/primary/PYTORCH-LICENSE",
+            "blob_sha": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+            "bytes": 3464,
+            "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+          }
+        }
+      },
+      "after_value": {
+        "schema": "heptatorch.dtype-to.reference-input.v1",
+        "programs": {
+          "reference": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/reference_to.py",
+            "blob_sha": "1d783d44b8c572e6e0b16aa17b6865fe0f60324d",
+            "bytes": 58657,
+            "sha256": "c9cae032891cfdd9539edbaafd7ddb96f6a2fe4ef48916cdc8ae08971ae4249e"
+          }
+        },
+        "parent_reference": {
+          "path": "continuation/private_reference_cache_v1/reference.py",
+          "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+          "bytes": 50378,
+          "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+        },
+        "selection": {
+          "path": "continuation/dtype_preserve_layout_reference_v1/dtype-selection.json",
+          "blob_sha": "ac1dcdebcca8ed33131d5a85d852df1b6345f2b4",
+          "bytes": 22666,
+          "sha256": "313c1fb48bfd5b84729e1558af75e633c38c959cbf4872be934018354bdd207d"
+        },
+        "cases_source": {
+          "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+          "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+          "bytes": 14291,
+          "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+        },
+        "dependencies": {
+          "utilities": {
+            "path": "continuation/source33_r45_geometry_postcondition_v1/apply_repair.py",
+            "blob_sha": "3d0f44437b30adc5f003eb1629a8df5137d9e7fd",
+            "bytes": 20321,
+            "sha256": "6ce2279c9ffd2d3307d391b63a6b5785f15494e82b9d84a2882da1f4ce194b7b"
+          },
+          "process_boundary": {
+            "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/common.py",
+            "blob_sha": "436d7e91f68eba887a4d08d98d54336997254819",
+            "bytes": 9931,
+            "sha256": "369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d"
+          },
+          "private_boundary": {
+            "path": "continuation/private_reference_cache_v1/private_reference.py",
+            "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+            "bytes": 11370,
+            "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+          },
+          "custody": {
+            "path": "tests/pinned_reference_custody.py",
+            "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+            "bytes": 52536,
+            "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+          },
+          "prepare": {
+            "path": "tools/strict_private_reference_v1/prepare.py",
+            "blob_sha": "7211fd2089361fd06c0f7219d7946a6b0c6a5b80",
+            "bytes": 8270,
+            "sha256": "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+          },
+          "dependencies": {
+            "path": "tools/strict_private_reference_v1/dependencies.py",
+            "blob_sha": "bb8705bb5b5fbe9c23c1da3e4653eae582a41eb7",
+            "bytes": 8480,
+            "sha256": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"
+          },
+          "private_environment": {
+            "path": "tests/rankn_float_copysign_v1/reference_environment.py",
+            "blob_sha": "3097ffe23e71e1dfc30e296f75d1fb546d8c9186",
+            "bytes": 7644,
+            "sha256": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+          },
+          "independent_prepare": {
+            "path": "tools/private_reference_single_link_v1/prepare.py",
+            "blob_sha": "36fa1289367fbb9a709c498f34883678dfa0d9e8",
+            "bytes": 13176,
+            "sha256": "a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599"
+          },
+          "independent_controls": {
+            "path": "tests/private_reference_single_link_v1/source_controls.py",
+            "blob_sha": "7000ff67a91ac5474f35dd321ba9d4e315f4a59d",
+            "bytes": 9778,
+            "sha256": "d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9"
+          },
+          "original_oracle": {
+            "path": "tests/pytorch_oracle.py",
+            "blob_sha": "14c26ef34b885b0e1ab3c7059effe0c6db1ca2b8",
+            "bytes": 61783,
+            "sha256": "ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae"
+          },
+          "oracle_lock": {
+            "path": "compatibility/pytorch-oracle-lock.json",
+            "blob_sha": "e6518f36fb7065145d6b2746e458b9d389b662ca",
+            "bytes": 5018,
+            "sha256": "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+          },
+          "inventory_lock": {
+            "path": "compatibility/upstream-lock.json",
+            "blob_sha": "8f4933f0e641d12eaaaefdfc72a2412d80296176",
+            "bytes": 2743,
+            "sha256": "d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49"
+          },
+          "requirements": {
+            "path": "compatibility/pytorch-reference-requirements.txt",
+            "blob_sha": "ca2a75b08583618df47b76febea18e00bf104e80",
+            "bytes": 447,
+            "sha256": "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"
+          },
+          "wheel_anchor": {
+            "path": "compatibility/pytorch-official-wheel-members.json",
+            "blob_sha": "6f9073c409a3d7abcbe2475635a7c4f4254ef1f9",
+            "bytes": 2227036,
+            "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+          },
+          "layout_oracle": {
+            "path": "tests/layout_extensions_v1/oracle.py",
+            "blob_sha": "f33e405739e7a40108c44bb6b5d64d151bd6aede",
+            "bytes": 4610,
+            "sha256": "d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566"
+          },
+          "shift_cases": {
+            "path": "continuation/i64_bitwise_shift_v1/cases.py",
+            "blob_sha": "77064343ae255ca8fe0604e070d25962f0a77586",
+            "bytes": 7418,
+            "sha256": "3613e1520a26382c7cb462be14d398571b40b32e2871f9edf88496f75837d053"
+          },
+          "divrem_cases": {
+            "path": "continuation/i64_signed_divrem_v1/cases.py",
+            "blob_sha": "55e9856d9141e62dc149687e7022645538f0ccda",
+            "bytes": 7563,
+            "sha256": "0d1d5512f1272d47b076dcf521da01d77a1193a651b1860bbe2b650796be0e3a"
+          },
+          "supervisor": {
+            "path": "tests/current_runtime_process.py",
+            "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+            "bytes": 9586,
+            "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+          },
+          "private_pth": {
+            "path": "tools/strict_private_reference_v1/private-site-packages.pth",
+            "blob_sha": "b735d8c7b8e5fb3739b9fd40cc45b2efbe0f1e04",
+            "bytes": 31,
+            "sha256": "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+          }
+        },
+        "source_semantics_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+        "actual_oracle_build_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+        "oracle_version": "2.15.0+cpu",
+        "declared_case_count": 168,
+        "actual_reference_attempts": 168,
+        "complete_reference_children": 1,
+        "child_deadline_seconds": 600,
+        "target_source_version_equivalence_independently_reproved": false,
+        "full_PyTorch_qualification": false,
+        "same_dtype_identity_cases": 42,
+        "portable_numeric_domain_cases": 166,
+        "unqualified_float_to_i64_cases": 2,
+        "semantic_sources": {
+          "kernel_contract": {
+            "path": "continuation/dtype_to_public_v1/original-hia-contract.json",
+            "blob_sha": "7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe",
+            "bytes": 63856,
+            "sha256": "f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c"
+          },
+          "tensor_conversions": {
+            "path": "continuation/dtype_cast_boundary_review_v1/upstream/TensorConversions.cpp",
+            "blob_sha": "7f667086682bc2bda9373259426d4cee9312e59d",
+            "bytes": 87920,
+            "sha256": "81b7019d5e7a31ba1f72d8d50a635f1dd637b827f75000fa85dfaf34bb5b9c3f"
+          },
+          "copy_kernel": {
+            "path": "continuation/dtype_cast_boundary_review_v1/upstream/CopyKernel.cpp",
+            "blob_sha": "8bf42c4cdff33f6dd3ebdaa4ad8f083e946779e5",
+            "bytes": 13670,
+            "sha256": "6a947ee45cbf2e72164060ff54ab72b33042edfc2773e8759481c1a4b79b0b4c"
+          },
+          "license": {
+            "path": "continuation/public_tensor_truth_value_v1/primary/PYTORCH-LICENSE",
+            "blob_sha": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+            "bytes": 3464,
+            "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"
+          },
+          "layout_controls": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/source_controls.py",
+            "blob_sha": "c5c5f20d8b392b32837934ed68dc29c197c8ceb6",
+            "bytes": 14892,
+            "sha256": "d4e0a5df86a2a0a3cf2c06e5c6a48afbb9f3db3e0f99b9f136d07cc15380629d"
+          },
+          "layout_case_delta": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/case-model-delta.json",
+            "blob_sha": "335801bd4fc8aa43b70f957ee216b01eb4cff9c3",
+            "bytes": 4079,
+            "sha256": "a6cdcc7d81c886a672c899fea14b1065c6ba95b010068d7763430b71acb29873"
+          },
+          "layout_hia_evidence": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/current-hia-layout-evidence.json",
+            "blob_sha": "fcd1ccde350e11f5050c901ebf80bd36b76b89df",
+            "bytes": 36483,
+            "sha256": "66907a1b88579781496661f7c6f15d05c4671b66a8a3f0c012a4539a507c37e1"
+          },
+          "layout_original_cases": {
+            "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+            "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+            "bytes": 12676,
+            "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+          },
+          "layout_original_reference": {
+            "path": "continuation/dtype_to_public_v1/native-v1/reference_to.py",
+            "blob_sha": "a25fe665588b501a3798f1d371acf701a86fcd97",
+            "bytes": 55699,
+            "sha256": "ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0"
+          },
+          "layout_original_child": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-child-report.json",
+            "blob_sha": "9c0cf4a5f3c97ecc5e12b74e5f85044b30c93f7a",
+            "bytes": 122407,
+            "sha256": "58c78829b6f8e05a28ebf55e7886e94bad64de9fd17f0d7b95f6ad5c53327407"
+          },
+          "layout_original_before": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-before-021.json",
+            "blob_sha": "2cc8f8151c8849704d6ba836a20420bb3606d937",
+            "bytes": 1046,
+            "sha256": "e0a6bc8a10601864666cb1584f35306b7a1772b9fdeac1d2af45474b4470c418"
+          },
+          "layout_original_observed": {
+            "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-observed-021.json",
+            "blob_sha": "4be91cfa05a84eecba57c689bc245650df74a506",
+            "bytes": 846,
+            "sha256": "ff28a11d82b1a1a63f088ca49b42d8b6423fedca72f5689a4d1dc45f0bbc4e36"
+          }
+        }
+      }
+    },
+    {
+      "kind": "complete-json-binding",
+      "before": {
+        "path": "continuation/dtype_metadata_readonly_owner_v1/native-v1/native-input.json",
+        "blob_sha": "fbb9883267b12186624a51510cf8b15b862504ab",
+        "bytes": 13517,
+        "sha256": "17ef10ff70f9aa336de9b4450d58d3c7fb7880b13e55b0e8c1f77b7ef14e1ceb"
+      },
+      "after": {
+        "path": "continuation/dtype_preserve_layout_reference_v1/native-v1/native-input.json",
+        "blob_sha": "465c0cc2d669d8bf69b764981439bfda05a79b7b",
+        "bytes": 13538,
+        "sha256": "8f704665342b755db764b054c94274d086dd5c42aba35e5553df20b9f50fd14d"
+      },
+      "changed_top_fields": [
+        "programs",
+        "fixed"
+      ],
+      "before_value": {
+        "schema": "heptatorch.dtype-to.public.native-input.v1",
+        "programs": {
+          "worker": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/native-v1/native_public_to.py",
+            "blob_sha": "7ce72c71480fc5a152bc8162e1e2d64abc6c4414",
+            "bytes": 71938,
+            "sha256": "f8ead325840adefd29b50aa6ec8cfa9503f034e15fd71723724b250018aa4d83"
+          }
+        },
+        "fixed": {
+          "utilities": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/apply_repair.py",
+            "blob_sha": "76045fb963d3a133a2174e4708dc5fe2e53624f8",
+            "bytes": 39144,
+            "sha256": "eb48cb372fdd15328de6d7eb66c46a49feb90e13d7e6b9f6981ac43bd47627f7"
+          },
+          "core_input": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/input.json",
+            "blob_sha": "459524f14b1990f97de1dcc1428c41c322a345f5",
+            "bytes": 50250,
+            "sha256": "62ee605117d35361338b75d1820f5f593c7dd7a36af0114e2338c0bccaccc53d"
+          },
+          "source_controls": {
+            "path": "continuation/bool_clone_canonical_successor_v1/source_controls.py",
+            "blob_sha": "a2232f5eff92fbde1cce153406a4f619b7b47a3b",
+            "bytes": 13846,
+            "sha256": "13df1b9c17ec1d34d16e988d7f66357c1056102b73ffd6a9e5862337a88c9a3d"
+          },
+          "cases": {
+            "path": "continuation/bool_clone_raw_preservation_v1/cases.py",
+            "blob_sha": "faef0b90c4e8ea4200e7d1af35dadb29f02ed330",
+            "bytes": 8373,
+            "sha256": "8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04"
+          },
+          "reference": {
+            "path": "continuation/bool_clone_canonical_successor_v1/reference_clone.py",
+            "blob_sha": "868c8c0c027327f93abbbcdfaace8eb106e1d883",
+            "bytes": 51711,
+            "sha256": "835eefd4f8ca502d15eb8e8a1609bce91b4b1fabe4c025ae984d8c0f59f0ef76"
+          },
+          "reference_input": {
+            "path": "continuation/bool_clone_canonical_successor_v1/clone-reference-input.json",
+            "blob_sha": "4b7e93dddb2522981ef6a3aa5ab4afc8cebdc410",
+            "bytes": 7484,
+            "sha256": "a01e3d193491f66f2cd0e686ad716fbc9ed8d51a48c6814b29d98657d9a747c2"
+          },
+          "public_support": {
+            "path": "continuation/i64_public_client_v1/native_public_worker.py",
+            "blob_sha": "2b375441f22c3449ac2974d8ca4d0eddd7bed6a8",
+            "bytes": 60959,
+            "sha256": "00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3"
+          },
+          "client_import": {
+            "path": "continuation/client14_canonical_import_v1/source_controls.py",
+            "blob_sha": "23b4d3f74af733b532ef3af165b53b3fb39f3a9d",
+            "bytes": 23993,
+            "sha256": "5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c"
+          },
+          "owner_client": {
+            "path": "tests/differentiable_view_native_review/owner_client.py",
+            "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+            "bytes": 9780,
+            "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+          },
+          "observer": {
+            "path": "tests/rankn_tensor/observer.py",
+            "blob_sha": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+            "bytes": 6156,
+            "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+          },
+          "wire": {
+            "path": "tests/differentiable_view_native_review/protocol.py",
+            "blob_sha": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+            "bytes": 4215,
+            "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+          },
+          "encoder": {
+            "path": "continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py",
+            "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+            "bytes": 18703,
+            "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+          },
+          "direct_worker": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/direct/native_clone.py",
+            "blob_sha": "20cc53e35a409385c7a35c523a454b323e72f13a",
+            "bytes": 50416,
+            "sha256": "de9cdf64bf2cf4be278aa8e157216acbbe88b62eba638033150e6106f27b34d7"
+          },
+          "direct_input": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/direct/native-input.json",
+            "blob_sha": "a70e95093303c6e3e9808663fbdae699ecffa35c",
+            "bytes": 4380,
+            "sha256": "be086fdec2fc53d6c749ddcdf6dec200703d66ef6337c18cc5deb9adb9e3b96f"
+          },
+          "public_apply": {
+            "path": "continuation/bool_clone_rankn_public_v1/apply_client.py",
+            "blob_sha": "4d27731682976fe472d8b5783d17c5dabfab3134",
+            "bytes": 9541,
+            "sha256": "1f2ff2498200f7e698840586e1273b4c9a92375cee80db34822c994d7395575a"
+          },
+          "public_input": {
+            "path": "continuation/bool_clone_rankn_public_v1/input.json",
+            "blob_sha": "238ddd2e0457d8c270bdd85664ff458ccad58e24",
+            "bytes": 7133,
+            "sha256": "b070e2fd3a3342c480430ee1d570c8468d7e14af3b414bef708e5f4e16763928"
+          },
+          "dtype_apply": {
+            "path": "continuation/dtype_to_public_v1/apply_client.py",
+            "blob_sha": "5994536900966940949919f9e7c28a839263f01d",
+            "bytes": 12859,
+            "sha256": "ec36a92a98da53432ae58aad322cdd4cb5daecafeeaa3ada9b2140fbc8dbe73f"
+          },
+          "dtype_input": {
+            "path": "continuation/dtype_to_public_v1/input.json",
+            "blob_sha": "ecc28f0147587633488a77ee1c8528f6b059850c",
+            "bytes": 4079,
+            "sha256": "d958dd78c5e0449b1642f1b7113cb0246b4d5983768bb461d302d9d6d4436057"
+          },
+          "dtype_cases": {
+            "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+            "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+            "bytes": 12676,
+            "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+          },
+          "dtype_reference": {
+            "path": "continuation/dtype_to_public_v1/native-v1/reference_to.py",
+            "blob_sha": "a25fe665588b501a3798f1d371acf701a86fcd97",
+            "bytes": 55699,
+            "sha256": "ee748414e69e3211c0820b6a8b849b9b6b2a72c2d10ef827dbc337592107ebd0"
+          },
+          "dtype_reference_input": {
+            "path": "continuation/dtype_to_public_v1/native-v1/dtype-reference-input.json",
+            "blob_sha": "5aea1ee755f31dbe1d6f463cb929c7a0bef5cf5c",
+            "bytes": 7770,
+            "sha256": "f79de658d632a2fb85ed075648d94df6acaa6beb3f23ce0a267bbf757a6b3aa1"
+          },
+          "kernel_contract": {
+            "path": "continuation/dtype_to_public_v1/original-hia-contract.json",
+            "blob_sha": "7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe",
+            "bytes": 63856,
+            "sha256": "f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c"
+          }
+        },
+        "selected_ids": [
+          "dtype-float32-scalar-to-float32",
+          "dtype-float32-scalar-to-bool",
+          "dtype-float32-scalar-to-int64",
+          "dtype-float32-scalar-to-float64",
+          "dtype-float32-boundaries-to-float32",
+          "dtype-float32-boundaries-to-bool",
+          "dtype-float32-boundaries-to-int64",
+          "dtype-float32-boundaries-to-float64",
+          "dtype-float32-permuted-to-float32",
+          "dtype-float32-permuted-to-bool",
+          "dtype-float32-permuted-to-int64",
+          "dtype-float32-permuted-to-float64",
+          "dtype-float32-gapped-to-float32",
+          "dtype-float32-gapped-to-bool",
+          "dtype-float32-gapped-to-int64",
+          "dtype-float32-gapped-to-float64",
+          "dtype-float32-broadcast-to-float32",
+          "dtype-float32-broadcast-to-bool",
+          "dtype-float32-broadcast-to-int64",
+          "dtype-float32-broadcast-to-float64",
+          "dtype-float32-overlap-to-float32",
+          "dtype-float32-overlap-to-bool",
+          "dtype-float32-overlap-to-int64",
+          "dtype-float32-overlap-to-float64",
+          "dtype-float32-rank5-to-float32",
+          "dtype-float32-rank5-to-bool",
+          "dtype-float32-rank5-to-int64",
+          "dtype-float32-rank5-to-float64",
+          "dtype-float32-rank64-large-strides-to-float32",
+          "dtype-float32-rank64-large-strides-to-bool",
+          "dtype-float32-rank64-large-strides-to-int64",
+          "dtype-float32-rank64-large-strides-to-float64",
+          "dtype-float32-empty-to-float32",
+          "dtype-float32-empty-to-bool",
+          "dtype-float32-empty-to-int64",
+          "dtype-float32-empty-to-float64",
+          "dtype-float32-empty-overhang-to-float32",
+          "dtype-float32-empty-overhang-to-bool",
+          "dtype-float32-empty-overhang-to-int64",
+          "dtype-float32-empty-overhang-to-float64",
+          "dtype-bool-scalar-to-float32",
+          "dtype-bool-scalar-to-bool",
+          "dtype-bool-scalar-to-int64",
+          "dtype-bool-scalar-to-float64",
+          "dtype-bool-boundaries-to-float32",
+          "dtype-bool-boundaries-to-bool",
+          "dtype-bool-boundaries-to-int64",
+          "dtype-bool-boundaries-to-float64",
+          "dtype-bool-permuted-to-float32",
+          "dtype-bool-permuted-to-bool",
+          "dtype-bool-permuted-to-int64",
+          "dtype-bool-permuted-to-float64",
+          "dtype-bool-gapped-to-float32",
+          "dtype-bool-gapped-to-bool",
+          "dtype-bool-gapped-to-int64",
+          "dtype-bool-gapped-to-float64",
+          "dtype-bool-broadcast-to-float32",
+          "dtype-bool-broadcast-to-bool",
+          "dtype-bool-broadcast-to-int64",
+          "dtype-bool-broadcast-to-float64",
+          "dtype-bool-overlap-to-float32",
+          "dtype-bool-overlap-to-bool",
+          "dtype-bool-overlap-to-int64",
+          "dtype-bool-overlap-to-float64",
+          "dtype-bool-rank5-to-float32",
+          "dtype-bool-rank5-to-bool",
+          "dtype-bool-rank5-to-int64",
+          "dtype-bool-rank5-to-float64",
+          "dtype-bool-rank64-large-strides-to-float32",
+          "dtype-bool-rank64-large-strides-to-bool",
+          "dtype-bool-rank64-large-strides-to-int64",
+          "dtype-bool-rank64-large-strides-to-float64",
+          "dtype-bool-empty-to-float32",
+          "dtype-bool-empty-to-bool",
+          "dtype-bool-empty-to-int64",
+          "dtype-bool-empty-to-float64",
+          "dtype-bool-empty-overhang-to-float32",
+          "dtype-bool-empty-overhang-to-bool",
+          "dtype-bool-empty-overhang-to-int64",
+          "dtype-bool-empty-overhang-to-float64",
+          "dtype-int64-scalar-to-float32",
+          "dtype-int64-scalar-to-bool",
+          "dtype-int64-scalar-to-int64",
+          "dtype-int64-scalar-to-float64",
+          "dtype-int64-boundaries-to-float32",
+          "dtype-int64-boundaries-to-bool",
+          "dtype-int64-boundaries-to-int64",
+          "dtype-int64-boundaries-to-float64",
+          "dtype-int64-permuted-to-float32",
+          "dtype-int64-permuted-to-bool",
+          "dtype-int64-permuted-to-int64",
+          "dtype-int64-permuted-to-float64",
+          "dtype-int64-gapped-to-float32",
+          "dtype-int64-gapped-to-bool",
+          "dtype-int64-gapped-to-int64",
+          "dtype-int64-gapped-to-float64",
+          "dtype-int64-broadcast-to-float32",
+          "dtype-int64-broadcast-to-bool",
+          "dtype-int64-broadcast-to-int64",
+          "dtype-int64-broadcast-to-float64",
+          "dtype-int64-overlap-to-float32",
+          "dtype-int64-overlap-to-bool",
+          "dtype-int64-overlap-to-int64",
+          "dtype-int64-overlap-to-float64",
+          "dtype-int64-rank5-to-float32",
+          "dtype-int64-rank5-to-bool",
+          "dtype-int64-rank5-to-int64",
+          "dtype-int64-rank5-to-float64",
+          "dtype-int64-rank64-large-strides-to-float32",
+          "dtype-int64-rank64-large-strides-to-bool",
+          "dtype-int64-rank64-large-strides-to-int64",
+          "dtype-int64-rank64-large-strides-to-float64",
+          "dtype-int64-empty-to-float32",
+          "dtype-int64-empty-to-bool",
+          "dtype-int64-empty-to-int64",
+          "dtype-int64-empty-to-float64",
+          "dtype-int64-empty-overhang-to-float32",
+          "dtype-int64-empty-overhang-to-bool",
+          "dtype-int64-empty-overhang-to-int64",
+          "dtype-int64-empty-overhang-to-float64",
+          "dtype-float64-scalar-to-float32",
+          "dtype-float64-scalar-to-bool",
+          "dtype-float64-scalar-to-int64",
+          "dtype-float64-scalar-to-float64",
+          "dtype-float64-boundaries-to-float32",
+          "dtype-float64-boundaries-to-bool",
+          "dtype-float64-boundaries-to-int64",
+          "dtype-float64-boundaries-to-float64",
+          "dtype-float64-permuted-to-float32",
+          "dtype-float64-permuted-to-bool",
+          "dtype-float64-permuted-to-int64",
+          "dtype-float64-permuted-to-float64",
+          "dtype-float64-gapped-to-float32",
+          "dtype-float64-gapped-to-bool",
+          "dtype-float64-gapped-to-int64",
+          "dtype-float64-gapped-to-float64",
+          "dtype-float64-broadcast-to-float32",
+          "dtype-float64-broadcast-to-bool",
+          "dtype-float64-broadcast-to-int64",
+          "dtype-float64-broadcast-to-float64",
+          "dtype-float64-overlap-to-float32",
+          "dtype-float64-overlap-to-bool",
+          "dtype-float64-overlap-to-int64",
+          "dtype-float64-overlap-to-float64",
+          "dtype-float64-rank5-to-float32",
+          "dtype-float64-rank5-to-bool",
+          "dtype-float64-rank5-to-int64",
+          "dtype-float64-rank5-to-float64",
+          "dtype-float64-rank64-large-strides-to-float32",
+          "dtype-float64-rank64-large-strides-to-bool",
+          "dtype-float64-rank64-large-strides-to-int64",
+          "dtype-float64-rank64-large-strides-to-float64",
+          "dtype-float64-empty-to-float32",
+          "dtype-float64-empty-to-bool",
+          "dtype-float64-empty-to-int64",
+          "dtype-float64-empty-to-float64",
+          "dtype-float64-empty-overhang-to-float32",
+          "dtype-float64-empty-overhang-to-bool",
+          "dtype-float64-empty-overhang-to-int64",
+          "dtype-float64-empty-overhang-to-float64",
+          "dtype-float32-outside-i64-domain-to-float32",
+          "dtype-float32-outside-i64-domain-to-bool",
+          "dtype-float32-outside-i64-domain-to-int64",
+          "dtype-float32-outside-i64-domain-to-float64",
+          "dtype-float64-outside-i64-domain-to-float32",
+          "dtype-float64-outside-i64-domain-to-bool",
+          "dtype-float64-outside-i64-domain-to-int64",
+          "dtype-float64-outside-i64-domain-to-float64"
+        ],
+        "routes": [
+          "positional",
+          "keyword",
+          "convenience"
+        ],
+        "counts": {
+          "cases": 168,
+          "identity_calls": 42,
+          "cross_dtype_calls": 126,
+          "portable_numeric_domain_calls": 166,
+          "unqualified_float_to_i64_calls": 2,
+          "declared_calls": 925,
+          "actual_frames": 926,
+          "owner_observations": 1851
+        },
+        "cold_binary_derivation_proved_here": false,
+        "full_PyTorch_qualification": false
+      },
+      "after_value": {
+        "schema": "heptatorch.dtype-to.public.native-input.v1",
+        "programs": {
+          "worker": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/native-v1/native_public_to.py",
+            "blob_sha": "6db97345b20b96da4e3a25495beb04ed589909eb",
+            "bytes": 71959,
+            "sha256": "d3e5e126310157b2e6ba44ff39b3fc592e236bbed63c2b793b01b3edfb11902e"
+          }
+        },
+        "fixed": {
+          "utilities": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/apply_repair.py",
+            "blob_sha": "76045fb963d3a133a2174e4708dc5fe2e53624f8",
+            "bytes": 39144,
+            "sha256": "eb48cb372fdd15328de6d7eb66c46a49feb90e13d7e6b9f6981ac43bd47627f7"
+          },
+          "core_input": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/input.json",
+            "blob_sha": "459524f14b1990f97de1dcc1428c41c322a345f5",
+            "bytes": 50250,
+            "sha256": "62ee605117d35361338b75d1820f5f593c7dd7a36af0114e2338c0bccaccc53d"
+          },
+          "source_controls": {
+            "path": "continuation/bool_clone_canonical_successor_v1/source_controls.py",
+            "blob_sha": "a2232f5eff92fbde1cce153406a4f619b7b47a3b",
+            "bytes": 13846,
+            "sha256": "13df1b9c17ec1d34d16e988d7f66357c1056102b73ffd6a9e5862337a88c9a3d"
+          },
+          "cases": {
+            "path": "continuation/bool_clone_raw_preservation_v1/cases.py",
+            "blob_sha": "faef0b90c4e8ea4200e7d1af35dadb29f02ed330",
+            "bytes": 8373,
+            "sha256": "8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04"
+          },
+          "reference": {
+            "path": "continuation/bool_clone_canonical_successor_v1/reference_clone.py",
+            "blob_sha": "868c8c0c027327f93abbbcdfaace8eb106e1d883",
+            "bytes": 51711,
+            "sha256": "835eefd4f8ca502d15eb8e8a1609bce91b4b1fabe4c025ae984d8c0f59f0ef76"
+          },
+          "reference_input": {
+            "path": "continuation/bool_clone_canonical_successor_v1/clone-reference-input.json",
+            "blob_sha": "4b7e93dddb2522981ef6a3aa5ab4afc8cebdc410",
+            "bytes": 7484,
+            "sha256": "a01e3d193491f66f2cd0e686ad716fbc9ed8d51a48c6814b29d98657d9a747c2"
+          },
+          "public_support": {
+            "path": "continuation/i64_public_client_v1/native_public_worker.py",
+            "blob_sha": "2b375441f22c3449ac2974d8ca4d0eddd7bed6a8",
+            "bytes": 60959,
+            "sha256": "00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3"
+          },
+          "client_import": {
+            "path": "continuation/client14_canonical_import_v1/source_controls.py",
+            "blob_sha": "23b4d3f74af733b532ef3af165b53b3fb39f3a9d",
+            "bytes": 23993,
+            "sha256": "5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c"
+          },
+          "owner_client": {
+            "path": "tests/differentiable_view_native_review/owner_client.py",
+            "blob_sha": "be3c2f608bea3971be3e0bd72a1322f5f64f2106",
+            "bytes": 9780,
+            "sha256": "dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b"
+          },
+          "observer": {
+            "path": "tests/rankn_tensor/observer.py",
+            "blob_sha": "6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e",
+            "bytes": 6156,
+            "sha256": "59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547"
+          },
+          "wire": {
+            "path": "tests/differentiable_view_native_review/protocol.py",
+            "blob_sha": "89bae4e52991554e40824eb4abdafe2f6f9a29b7",
+            "bytes": 4215,
+            "sha256": "7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9"
+          },
+          "encoder": {
+            "path": "continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py",
+            "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+            "bytes": 18703,
+            "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+          },
+          "direct_worker": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/direct/native_clone.py",
+            "blob_sha": "20cc53e35a409385c7a35c523a454b323e72f13a",
+            "bytes": 50416,
+            "sha256": "de9cdf64bf2cf4be278aa8e157216acbbe88b62eba638033150e6106f27b34d7"
+          },
+          "direct_input": {
+            "path": "continuation/dtype_metadata_readonly_owner_v1/direct/native-input.json",
+            "blob_sha": "a70e95093303c6e3e9808663fbdae699ecffa35c",
+            "bytes": 4380,
+            "sha256": "be086fdec2fc53d6c749ddcdf6dec200703d66ef6337c18cc5deb9adb9e3b96f"
+          },
+          "public_apply": {
+            "path": "continuation/bool_clone_rankn_public_v1/apply_client.py",
+            "blob_sha": "4d27731682976fe472d8b5783d17c5dabfab3134",
+            "bytes": 9541,
+            "sha256": "1f2ff2498200f7e698840586e1273b4c9a92375cee80db34822c994d7395575a"
+          },
+          "public_input": {
+            "path": "continuation/bool_clone_rankn_public_v1/input.json",
+            "blob_sha": "238ddd2e0457d8c270bdd85664ff458ccad58e24",
+            "bytes": 7133,
+            "sha256": "b070e2fd3a3342c480430ee1d570c8468d7e14af3b414bef708e5f4e16763928"
+          },
+          "dtype_apply": {
+            "path": "continuation/dtype_to_public_v1/apply_client.py",
+            "blob_sha": "5994536900966940949919f9e7c28a839263f01d",
+            "bytes": 12859,
+            "sha256": "ec36a92a98da53432ae58aad322cdd4cb5daecafeeaa3ada9b2140fbc8dbe73f"
+          },
+          "dtype_input": {
+            "path": "continuation/dtype_to_public_v1/input.json",
+            "blob_sha": "ecc28f0147587633488a77ee1c8528f6b059850c",
+            "bytes": 4079,
+            "sha256": "d958dd78c5e0449b1642f1b7113cb0246b4d5983768bb461d302d9d6d4436057"
+          },
+          "dtype_cases": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+            "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+            "bytes": 14291,
+            "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+          },
+          "dtype_reference": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/reference_to.py",
+            "blob_sha": "1d783d44b8c572e6e0b16aa17b6865fe0f60324d",
+            "bytes": 58657,
+            "sha256": "c9cae032891cfdd9539edbaafd7ddb96f6a2fe4ef48916cdc8ae08971ae4249e"
+          },
+          "dtype_reference_input": {
+            "path": "continuation/dtype_preserve_layout_reference_v1/dtype-reference-input.json",
+            "blob_sha": "528a8cc6ed6d1351897ddca9d466043fad95ac7b",
+            "bytes": 10227,
+            "sha256": "65a608109e4974e82e201d011ebb2051d897ea54d06fe784c2b069107bcfbb89"
+          },
+          "kernel_contract": {
+            "path": "continuation/dtype_to_public_v1/original-hia-contract.json",
+            "blob_sha": "7f8fc2093d9d7cde5d5816f5f75ee4b24a3c7ebe",
+            "bytes": 63856,
+            "sha256": "f4490ef910750f160c2336efca922cba8654c37a1b2224e147b991068991277c"
+          }
+        },
+        "selected_ids": [
+          "dtype-float32-scalar-to-float32",
+          "dtype-float32-scalar-to-bool",
+          "dtype-float32-scalar-to-int64",
+          "dtype-float32-scalar-to-float64",
+          "dtype-float32-boundaries-to-float32",
+          "dtype-float32-boundaries-to-bool",
+          "dtype-float32-boundaries-to-int64",
+          "dtype-float32-boundaries-to-float64",
+          "dtype-float32-permuted-to-float32",
+          "dtype-float32-permuted-to-bool",
+          "dtype-float32-permuted-to-int64",
+          "dtype-float32-permuted-to-float64",
+          "dtype-float32-gapped-to-float32",
+          "dtype-float32-gapped-to-bool",
+          "dtype-float32-gapped-to-int64",
+          "dtype-float32-gapped-to-float64",
+          "dtype-float32-broadcast-to-float32",
+          "dtype-float32-broadcast-to-bool",
+          "dtype-float32-broadcast-to-int64",
+          "dtype-float32-broadcast-to-float64",
+          "dtype-float32-overlap-to-float32",
+          "dtype-float32-overlap-to-bool",
+          "dtype-float32-overlap-to-int64",
+          "dtype-float32-overlap-to-float64",
+          "dtype-float32-rank5-to-float32",
+          "dtype-float32-rank5-to-bool",
+          "dtype-float32-rank5-to-int64",
+          "dtype-float32-rank5-to-float64",
+          "dtype-float32-rank64-large-strides-to-float32",
+          "dtype-float32-rank64-large-strides-to-bool",
+          "dtype-float32-rank64-large-strides-to-int64",
+          "dtype-float32-rank64-large-strides-to-float64",
+          "dtype-float32-empty-to-float32",
+          "dtype-float32-empty-to-bool",
+          "dtype-float32-empty-to-int64",
+          "dtype-float32-empty-to-float64",
+          "dtype-float32-empty-overhang-to-float32",
+          "dtype-float32-empty-overhang-to-bool",
+          "dtype-float32-empty-overhang-to-int64",
+          "dtype-float32-empty-overhang-to-float64",
+          "dtype-bool-scalar-to-float32",
+          "dtype-bool-scalar-to-bool",
+          "dtype-bool-scalar-to-int64",
+          "dtype-bool-scalar-to-float64",
+          "dtype-bool-boundaries-to-float32",
+          "dtype-bool-boundaries-to-bool",
+          "dtype-bool-boundaries-to-int64",
+          "dtype-bool-boundaries-to-float64",
+          "dtype-bool-permuted-to-float32",
+          "dtype-bool-permuted-to-bool",
+          "dtype-bool-permuted-to-int64",
+          "dtype-bool-permuted-to-float64",
+          "dtype-bool-gapped-to-float32",
+          "dtype-bool-gapped-to-bool",
+          "dtype-bool-gapped-to-int64",
+          "dtype-bool-gapped-to-float64",
+          "dtype-bool-broadcast-to-float32",
+          "dtype-bool-broadcast-to-bool",
+          "dtype-bool-broadcast-to-int64",
+          "dtype-bool-broadcast-to-float64",
+          "dtype-bool-overlap-to-float32",
+          "dtype-bool-overlap-to-bool",
+          "dtype-bool-overlap-to-int64",
+          "dtype-bool-overlap-to-float64",
+          "dtype-bool-rank5-to-float32",
+          "dtype-bool-rank5-to-bool",
+          "dtype-bool-rank5-to-int64",
+          "dtype-bool-rank5-to-float64",
+          "dtype-bool-rank64-large-strides-to-float32",
+          "dtype-bool-rank64-large-strides-to-bool",
+          "dtype-bool-rank64-large-strides-to-int64",
+          "dtype-bool-rank64-large-strides-to-float64",
+          "dtype-bool-empty-to-float32",
+          "dtype-bool-empty-to-bool",
+          "dtype-bool-empty-to-int64",
+          "dtype-bool-empty-to-float64",
+          "dtype-bool-empty-overhang-to-float32",
+          "dtype-bool-empty-overhang-to-bool",
+          "dtype-bool-empty-overhang-to-int64",
+          "dtype-bool-empty-overhang-to-float64",
+          "dtype-int64-scalar-to-float32",
+          "dtype-int64-scalar-to-bool",
+          "dtype-int64-scalar-to-int64",
+          "dtype-int64-scalar-to-float64",
+          "dtype-int64-boundaries-to-float32",
+          "dtype-int64-boundaries-to-bool",
+          "dtype-int64-boundaries-to-int64",
+          "dtype-int64-boundaries-to-float64",
+          "dtype-int64-permuted-to-float32",
+          "dtype-int64-permuted-to-bool",
+          "dtype-int64-permuted-to-int64",
+          "dtype-int64-permuted-to-float64",
+          "dtype-int64-gapped-to-float32",
+          "dtype-int64-gapped-to-bool",
+          "dtype-int64-gapped-to-int64",
+          "dtype-int64-gapped-to-float64",
+          "dtype-int64-broadcast-to-float32",
+          "dtype-int64-broadcast-to-bool",
+          "dtype-int64-broadcast-to-int64",
+          "dtype-int64-broadcast-to-float64",
+          "dtype-int64-overlap-to-float32",
+          "dtype-int64-overlap-to-bool",
+          "dtype-int64-overlap-to-int64",
+          "dtype-int64-overlap-to-float64",
+          "dtype-int64-rank5-to-float32",
+          "dtype-int64-rank5-to-bool",
+          "dtype-int64-rank5-to-int64",
+          "dtype-int64-rank5-to-float64",
+          "dtype-int64-rank64-large-strides-to-float32",
+          "dtype-int64-rank64-large-strides-to-bool",
+          "dtype-int64-rank64-large-strides-to-int64",
+          "dtype-int64-rank64-large-strides-to-float64",
+          "dtype-int64-empty-to-float32",
+          "dtype-int64-empty-to-bool",
+          "dtype-int64-empty-to-int64",
+          "dtype-int64-empty-to-float64",
+          "dtype-int64-empty-overhang-to-float32",
+          "dtype-int64-empty-overhang-to-bool",
+          "dtype-int64-empty-overhang-to-int64",
+          "dtype-int64-empty-overhang-to-float64",
+          "dtype-float64-scalar-to-float32",
+          "dtype-float64-scalar-to-bool",
+          "dtype-float64-scalar-to-int64",
+          "dtype-float64-scalar-to-float64",
+          "dtype-float64-boundaries-to-float32",
+          "dtype-float64-boundaries-to-bool",
+          "dtype-float64-boundaries-to-int64",
+          "dtype-float64-boundaries-to-float64",
+          "dtype-float64-permuted-to-float32",
+          "dtype-float64-permuted-to-bool",
+          "dtype-float64-permuted-to-int64",
+          "dtype-float64-permuted-to-float64",
+          "dtype-float64-gapped-to-float32",
+          "dtype-float64-gapped-to-bool",
+          "dtype-float64-gapped-to-int64",
+          "dtype-float64-gapped-to-float64",
+          "dtype-float64-broadcast-to-float32",
+          "dtype-float64-broadcast-to-bool",
+          "dtype-float64-broadcast-to-int64",
+          "dtype-float64-broadcast-to-float64",
+          "dtype-float64-overlap-to-float32",
+          "dtype-float64-overlap-to-bool",
+          "dtype-float64-overlap-to-int64",
+          "dtype-float64-overlap-to-float64",
+          "dtype-float64-rank5-to-float32",
+          "dtype-float64-rank5-to-bool",
+          "dtype-float64-rank5-to-int64",
+          "dtype-float64-rank5-to-float64",
+          "dtype-float64-rank64-large-strides-to-float32",
+          "dtype-float64-rank64-large-strides-to-bool",
+          "dtype-float64-rank64-large-strides-to-int64",
+          "dtype-float64-rank64-large-strides-to-float64",
+          "dtype-float64-empty-to-float32",
+          "dtype-float64-empty-to-bool",
+          "dtype-float64-empty-to-int64",
+          "dtype-float64-empty-to-float64",
+          "dtype-float64-empty-overhang-to-float32",
+          "dtype-float64-empty-overhang-to-bool",
+          "dtype-float64-empty-overhang-to-int64",
+          "dtype-float64-empty-overhang-to-float64",
+          "dtype-float32-outside-i64-domain-to-float32",
+          "dtype-float32-outside-i64-domain-to-bool",
+          "dtype-float32-outside-i64-domain-to-int64",
+          "dtype-float32-outside-i64-domain-to-float64",
+          "dtype-float64-outside-i64-domain-to-float32",
+          "dtype-float64-outside-i64-domain-to-bool",
+          "dtype-float64-outside-i64-domain-to-int64",
+          "dtype-float64-outside-i64-domain-to-float64"
+        ],
+        "routes": [
+          "positional",
+          "keyword",
+          "convenience"
+        ],
+        "counts": {
+          "cases": 168,
+          "identity_calls": 42,
+          "cross_dtype_calls": 126,
+          "portable_numeric_domain_calls": 166,
+          "unqualified_float_to_i64_calls": 2,
+          "declared_calls": 925,
+          "actual_frames": 926,
+          "owner_observations": 1851
+        },
+        "cold_binary_derivation_proved_here": false,
+        "full_PyTorch_qualification": false
+      }
+    }
+  ],
+  "candidate_cases": {
+    "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+    "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+    "bytes": 14291,
+    "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+  },
+  "source_controls": {
+    "path": "continuation/dtype_preserve_layout_reference_v1/source_controls.py",
+    "blob_sha": "c5c5f20d8b392b32837934ed68dc29c197c8ceb6",
+    "bytes": 14892,
+    "sha256": "d4e0a5df86a2a0a3cf2c06e5c6a48afbb9f3db3e0f99b9f136d07cc15380629d"
+  },
+  "case_delta": {
+    "path": "continuation/dtype_preserve_layout_reference_v1/case-model-delta.json",
+    "blob_sha": "335801bd4fc8aa43b70f957ee216b01eb4cff9c3",
+    "bytes": 4079,
+    "sha256": "a6cdcc7d81c886a672c899fea14b1065c6ba95b010068d7763430b71acb29873"
+  },
+  "complete_current_hia_evidence": {
+    "path": "continuation/dtype_preserve_layout_reference_v1/current-hia-layout-evidence.json",
+    "blob_sha": "fcd1ccde350e11f5050c901ebf80bd36b76b89df",
+    "bytes": 36483,
+    "sha256": "66907a1b88579781496661f7c6f15d05c4671b66a8a3f0c012a4539a507c37e1"
+  },
+  "retained_original_actual_evidence": [
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-child-report.json",
+      "blob_sha": "9c0cf4a5f3c97ecc5e12b74e5f85044b30c93f7a",
+      "bytes": 122407,
+      "sha256": "58c78829b6f8e05a28ebf55e7886e94bad64de9fd17f0d7b95f6ad5c53327407"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-before-021.json",
+      "blob_sha": "2cc8f8151c8849704d6ba836a20420bb3606d937",
+      "bytes": 1046,
+      "sha256": "e0a6bc8a10601864666cb1584f35306b7a1772b9fdeac1d2af45474b4470c418"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v401/dtype-reference/reference-observed-021.json",
+      "blob_sha": "4be91cfa05a84eecba57c689bc245650df74a506",
+      "bytes": 846,
+      "sha256": "ff28a11d82b1a1a63f088ca49b42d8b6423fedca72f5689a4d1dc45f0bbc4e36"
+    }
+  ],
+  "population": {
+    "fixtures": 42,
+    "calls": 168,
+    "identity": 42,
+    "cross_dtype": 126,
+    "portable_domain": 166,
+    "unqualified_float_to_i64": 2,
+    "expected_layout_changes": 12,
+    "unchanged_layouts": 156
+  },
+  "source_controls_expected": {
+    "plans": 168,
+    "finite_layouts": 13,
+    "actual_original_observation_replays": 22,
+    "mutations": 6
+  },
+  "unchanged": {
+    "hia_function_bodies": true,
+    "canonical_91b7_runtime": true,
+    "metadata_owner_4d470": true,
+    "strict_check_case": true,
+    "private_process_guard": true,
+    "one_600_second_child": true,
+    "all_native_15_complete_functions": true,
+    "actual_native_168_population": true
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_Torch": false,
+    "actual_HIA": false,
+    "full_fixed_upstream_infer_dense_strides_read": false,
+    "source_equivalence": false,
+    "native": false
+  }
+}

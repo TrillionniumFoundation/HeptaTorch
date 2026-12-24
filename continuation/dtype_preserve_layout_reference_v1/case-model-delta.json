@@ -1,0 +1,33 @@
+{
+  "schema": "heptatorch.dtype-preserve-layout.case-model-delta.v1",
+  "before": {
+    "path": "continuation/dtype_to_public_v1/native-v1/cases.py",
+    "blob_sha": "4734b5433dec958f758723f313f7c616b43a1829",
+    "bytes": 12676,
+    "sha256": "087a995fa464fef2e22f7cb845163756ab7cd8adb67974497692a9ec53d74b53"
+  },
+  "after": {
+    "path": "continuation/dtype_preserve_layout_reference_v1/cases.py",
+    "blob_sha": "09d67c01a92240bb0e10ab4a80c26a7c7dcd6242",
+    "bytes": 14291,
+    "sha256": "fc4bc8e73fccda63074ecaae607c3c31086a05c279f4e2df93345606833b4d68"
+  },
+  "edits": [
+    {
+      "old": "def expected_output_geometry(plan):\n    validate_plan(plan)\n    row, target = plan[\"input\"], plan[\"target_dtype\"]\n    if target == row[\"dtype\"]:\n        return {key: value for key, value in expected_input(row).items()\n                if key not in (\"logical_hex\", \"physical_hex\")}\n    nondense = any(row[\"id\"].endswith(\"-\" + suffix) for suffix in (\"gapped\", \"broadcast\", \"overlap\"))\n    shape = list(row[\"shape\"])\n    return dict(dtype=target, width=WIDTHS[target], shape=shape,\n                strides=contiguous(shape) if nondense else list(row[\"strides\"]),\n                offset=0, storage_bytes=math.prod(shape) * WIDTHS[target], numel=math.prod(shape))\n\n\n",
+      "new": "def copy_is_non_overlapping_and_dense(shape, strides):\n    \"\"\"Bounded layout classifier matching the retained HIA dense-layout predicate.\"\"\"\n    if math.prod(shape) <= 1:\n        return True\n    expected = 1\n    for axis in sorted((axis for axis in range(len(shape)) if shape[axis] > 1),\n                       key=lambda axis: strides[axis]):\n        if strides[axis] != expected:\n            return False\n        expected *= shape[axis]\n    return True\n\n\ndef copy_preserve_strides(shape, strides):\n    \"\"\"Retain dense strides; otherwise infer dense order with the original tie rule.\n\n    This geometry candidate is bounded by the unchanged168 plans. Its full fixed\n    upstream infer_dense_strides source equivalence has not been established.\n    \"\"\"\n    if copy_is_non_overlapping_and_dense(shape, strides):\n        return list(strides)\n    order = list(reversed(range(len(shape))))\n    for position in range(1, len(order)):\n        cursor = position\n        for prior in range(position - 1, -1, -1):\n            first, second = order[prior], order[cursor]\n            if strides[first] == 0 or strides[second] == 0:\n                decision = 0\n            elif strides[first] < strides[second]:\n                decision = -1\n            elif strides[first] > strides[second] or shape[first] > shape[second]:\n                decision = 1\n            else:\n                decision = 0\n            if decision > 0:\n                order[prior], order[cursor] = order[cursor], order[prior]\n                cursor = prior\n            elif decision < 0:\n                break\n    result, stride = [0] * len(shape), 1\n    for axis in order:\n        result[axis] = stride\n        stride *= max(shape[axis], 1)\n    return result\n\n\ndef expected_output_geometry(plan):\n    validate_plan(plan)\n    row, target = plan[\"input\"], plan[\"target_dtype\"]\n    if target == row[\"dtype\"]:\n        return {key: value for key, value in expected_input(row).items()\n                if key not in (\"logical_hex\", \"physical_hex\")}\n    shape = list(row[\"shape\"])\n    return dict(dtype=target, width=WIDTHS[target], shape=shape,\n                strides=copy_preserve_strides(shape, row[\"strides\"]),\n                offset=0, storage_bytes=math.prod(shape) * WIDTHS[target], numel=math.prod(shape))\n\n\n",
+      "count": 1
+    }
+  ],
+  "unchanged_fixture_count": 42,
+  "unchanged_plan_count": 168,
+  "unchanged_same_dtype_count": 42,
+  "unchanged_portable_numeric_count": 166,
+  "unchanged_nonportable_float_to_i64_count": 2,
+  "geometry_changes": 12,
+  "hia_changes": [],
+  "actual_Torch_rerun": false,
+  "actual_HIA_executed": false,
+  "full_source_equivalence_claimed": false,
+  "qualification": false
+}
