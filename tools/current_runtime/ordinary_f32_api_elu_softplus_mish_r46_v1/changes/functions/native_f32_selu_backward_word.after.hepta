@@ -1,0 +1,28 @@
+fn native_f32_selu_backward_word(input:u64,incoming:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,incoming:u64,phase:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(input,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan positive(incoming) ordered(input,incoming,phase,magnitude)
+block ordered(x:u64,g:u64,p:u64,a:u64)
+  sign_mask:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(x,sign_mask)
+  zero:u64 = const() {"value":0}
+  positive_sign:bool = compare.eq(sign,zero)
+  nonzero:bool = compare.ne(a,zero)
+  strict_positive:bool = bool.and(positive_sign,nonzero)
+  branch strict_positive positive(g) negative(x,g,p)
+block positive(gp:u64)
+  scale:u64 = const() {"value":1065778527}
+  mode:u64 = const() {"value":0}
+  result:u64 = call(gp,scale,mode) {"function":"half_mul_f32"}
+  ret(result)
+block negative(xm:u64,gm:u64,pm:u64)
+  alpha:u64 = const() {"value":1071000957}
+  scale_m:u64 = const() {"value":1065778527}
+  mode_m:u64 = const() {"value":0}
+  coefficient:u64 = call(alpha,scale_m,mode_m) {"function":"half_mul_f32"}
+  value:u64 = call(xm,gm,coefficient,pm) {"function":"native_parameterized_elu_backward_word"}
+  ret(value)
+end
