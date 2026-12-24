@@ -1,0 +1,541 @@
+{
+  "schema": "heptatorch.bool-clone.explicit-cache.complete-successor.v1",
+  "programs": [
+    {
+      "role": "original-retained-diagnostic",
+      "before": {
+        "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+        "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+        "bytes": 38764,
+        "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+        "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+        "bytes": 44681,
+        "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+      },
+      "literals": [
+        {
+          "before": "PREFIX = \"continuation/bool_clone_raw_preservation_v1/\"",
+          "after": "PREFIX = \"continuation/bool_clone_private_identity_diagnostic_v1/\""
+        },
+        {
+          "before": "def child(args):\n",
+          "after": "def process_identity_differences(left,right,path=()):\n    \"\"\"Exact typed differences; complete inputs are separately retained unchanged.\"\"\"\n    if type(left) is not type(right):\n        return [dict(path=list(path),kind=\"type\",left_type=type(left).__name__,\n                     right_type=type(right).__name__,left=left,right=right)]\n    if type(left) is dict:\n        rows=[]\n        for key in sorted(set(left)|set(right)):\n            if key not in left or key not in right:\n                row=dict(path=list(path+(key,)),kind=\"presence\",\n                         left_present=key in left,right_present=key in right)\n                if key in left:row[\"left\"]=left[key]\n                if key in right:row[\"right\"]=right[key]\n                rows.append(row)\n            else:\n                rows.extend(process_identity_differences(left[key],right[key],path+(key,)))\n        return rows\n    if type(left) is list:\n        rows=[]\n        for index in range(max(len(left),len(right))):\n            if index>=len(left) or index>=len(right):\n                row=dict(path=list(path+(index,)),kind=\"presence\",\n                         left_present=index<len(left),right_present=index<len(right))\n                if index<len(left):row[\"left\"]=left[index]\n                if index<len(right):row[\"right\"]=right[index]\n                rows.append(row)\n            else:\n                rows.extend(process_identity_differences(left[index],right[index],path+(index,)))\n        return rows\n    if left!=right:\n        return [dict(path=list(path),kind=\"value\",left=left,right=right)]\n    return []\n\n\ndef process_identity_diagnostic(initial,receipt_actual,actual,updates):\n    expected=dict(initial,environment=dict(initial[\"environment\"],**updates))\n    return dict(initial_process=initial,receipt_actual_process=receipt_actual,\n                actual_process=actual,expected_process=expected,\n                explicit_environment_updates=updates,\n                receipt_matches_actual=receipt_actual==actual,\n                actual_matches_expected=actual==expected,\n                receipt_vs_actual=process_identity_differences(receipt_actual,actual),\n                actual_vs_expected=process_identity_differences(actual,expected),\n                initial_vs_actual=process_identity_differences(initial,actual))\n\n\ndef preserve_private_identity_failure(A,R,root,private,output,error):\n    \"\"\"Retain original failed begin-frame locals; never alter or bypass its rejection.\"\"\"\n    pin=R.FIXED[\"private_boundary\"]\n    A.need(pin[\"path\"]==\"tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py\"\n           and pin[\"blob_sha\"]==\"ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66\"\n           and private is not None\n           and Path(private.__file__).absolute()==root/pin[\"path\"],\n           \"diagnostic reads only the original complete private module\")\n    frames=[]\n    cursor=error.__traceback__\n    while cursor is not None:\n        if cursor.tb_frame.f_code is private.begin.__code__:\n            frames.append(cursor)\n        cursor=cursor.tb_next\n    report=dict(schema=\"heptatorch.private-reference.complete-process-identity-diagnostic.v1\",\n                status=\"ORIGINAL_PROCESS_IDENTITY_GUARD_NOT_REACHED\",\n                original_private_boundary=pin,original_error_type=type(error).__name__,\n                original_error_message=str(error),original_begin_returned=None,\n                traceback_begin_frame_count=len(frames),original_guard_relaxed=False,\n                numerical_reference_started=None,qualification=False)\n    if len(frames)==1:\n        report.update(original_begin_returned=False,numerical_reference_started=False)\n        trace=frames[0]\n        A.need(Path(trace.tb_frame.f_code.co_filename).absolute()==root/pin[\"path\"],\n               \"original immutable begin traceback code identity\")\n        local=trace.tb_frame.f_locals\n        report[\"original_frame\"]=dict(filename=trace.tb_frame.f_code.co_filename,\n                                     function=trace.tb_frame.f_code.co_name,line=trace.tb_lineno)\n        needed=(\"initial\",\"receipt\",\"actual\")\n        report[\"complete_identity_locals_present\"]={name:name in local for name in needed}\n        if (type(error) is ValueError\n                and str(error)==\"complete process identity and only explicit environment updates\"\n                and all(name in local for name in needed)):\n            updates=A.decode(A.encode(private.ENVIRONMENT_UPDATES))\n            A.need(A.same(updates,dict(ATEN_CPU_CAPABILITY=\"avx2\",OMP_NUM_THREADS=\"1\",\n                                      MKL_NUM_THREADS=\"1\",OPENBLAS_NUM_THREADS=\"1\")),\n                   \"original four environment updates remain byte-bound and exact\")\n            initial=A.decode(A.encode(local[\"initial\"]))\n            receipt_actual=A.decode(A.encode(local[\"receipt\"][\"actual_process\"]))\n            actual=A.decode(A.encode(local[\"actual\"]))\n            report.update(process_identity_diagnostic(initial,receipt_actual,actual,updates))\n            A.need(not (report[\"receipt_matches_actual\"] and report[\"actual_matches_expected\"]),\n                   \"retained diagnostic preserves the original rejecting predicate\")\n            report.update(status=\"ORIGINAL_COMPLETE_PROCESS_IDENTITY_GUARD_REJECTED\",\n                          complete_original_frame_values_retained=True,\n                          original_provenance=A.decode(A.encode(local[\"prov\"])))\n    return A.put(Path(output)/\"process-identity-diagnostic.json\",A.encode(report))\n\n\ndef child(args):\n"
+        },
+        {
+          "before": "    except BaseException as error:\n        primary = error\n        report[\"primary_failure\"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n    finally:\n        if state is not None:\n",
+          "after": "    except BaseException as error:\n        primary = error\n        report[\"primary_failure\"] = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n        try:\n            report[\"process_identity_failure_diagnostic\"] = preserve_private_identity_failure(\n                A, R, root, locals().get(\"private\"), output, error)\n        except BaseException as diagnostic_error:\n            report[\"retention_failures\"].append(dict(type=type(diagnostic_error).__name__,\n                message=str(diagnostic_error), traceback=traceback.format_exc()))\n    finally:\n        if state is not None:\n"
+        }
+      ],
+      "unchanged_functions_except": [
+        "child"
+      ],
+      "added_functions": [
+        "process_identity_differences",
+        "process_identity_diagnostic",
+        "preserve_private_identity_failure"
+      ]
+    },
+    {
+      "role": "cache-reference",
+      "before": {
+        "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+        "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+        "bytes": 44681,
+        "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+        "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+        "bytes": 44949,
+        "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+      },
+      "literals": [
+        {
+          "before": "PREFIX = \"continuation/bool_clone_private_identity_diagnostic_v1/\"",
+          "after": "PREFIX = \"continuation/bool_clone_private_cache_v1/\""
+        },
+        {
+          "before": "PARENT_REFERENCE = {\n    \"path\": \"continuation/i64_incremental_native_v1/reference.py\",\n    \"blob_sha\": \"f38788e16069e69142d6086589b51e72f4d55ae2\",\n    \"bytes\": 50386,\n    \"sha256\": \"190d9d65ea35ccdbafe2cd479d2af3b58d2706e9259799dacfb25c9173707903\"\n}",
+          "after": "PARENT_REFERENCE = {\n    \"path\": \"continuation/private_reference_cache_v1/reference.py\",\n    \"blob_sha\": \"7f2f6810236c63e16cf3a86b78c6b8b17e78e951\",\n    \"bytes\": 50378,\n    \"sha256\": \"4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc\"\n}"
+        },
+        {
+          "before": "pin[\"path\"]==\"tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py\"",
+          "after": "pin[\"path\"]==\"continuation/private_reference_cache_v1/private_reference.py\""
+        },
+        {
+          "before": "pin[\"blob_sha\"]==\"ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66\"",
+          "after": "pin[\"blob_sha\"]==\"ad322ccd68ea9a246f8b9c735e0cea3648f50fe8\""
+        },
+        {
+          "before": "            updates=A.decode(A.encode(private.ENVIRONMENT_UPDATES))\n            A.need(A.same(updates,dict(ATEN_CPU_CAPABILITY=\"avx2\",OMP_NUM_THREADS=\"1\",\n                                      MKL_NUM_THREADS=\"1\",OPENBLAS_NUM_THREADS=\"1\")),\n                   \"original four environment updates remain byte-bound and exact\")\n",
+          "after": "            original_updates=A.decode(A.encode(private.ENVIRONMENT_UPDATES))\n            updates=A.decode(A.encode(private.environment_updates(output)))\n            A.need(A.same(original_updates,dict(ATEN_CPU_CAPABILITY=\"avx2\",OMP_NUM_THREADS=\"1\",\n                                               MKL_NUM_THREADS=\"1\",OPENBLAS_NUM_THREADS=\"1\"))\n                   and A.same(updates,dict(original_updates,TORCHINDUCTOR_CACHE_DIR=\n                       str(Path(output).absolute()/\"private-torchinductor-cache\"))),\n                   \"original four updates and one exact per-output private cache remain fully bound\")\n"
+        }
+      ],
+      "unchanged_functions_except": [
+        "preserve_private_identity_failure"
+      ],
+      "added_functions": []
+    },
+    {
+      "role": "direct-reader",
+      "before": {
+        "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native_clone.py",
+        "blob_sha": "b0a2edd7883b7a4f5c86f535daa3001ed17177dd",
+        "bytes": 47865,
+        "sha256": "0e46f73ee2cb336a6a0587ccb8ab01f4b74b0f2182c404de11538eda077d3472"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/direct/native_clone.py",
+        "blob_sha": "c0e25a5f3e6f9ad35786ba4aad07ed3e28a17012",
+        "bytes": 47844,
+        "sha256": "0f929fc1ac55f9168588a9593b5acbf93a93c40c9ae390fdfa84711e7066bb30"
+      },
+      "literals": [
+        {
+          "before": "PREFIX = \"continuation/bool_clone_raw_preservation_v1/native-workflow-v1/\"",
+          "after": "PREFIX = \"continuation/bool_clone_private_cache_v1/direct/\""
+        },
+        {
+          "before": "FIXED = {\n    \"utilities\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/apply_repair.py\",\n        \"blob_sha\": \"efa1025abcc3941af57697aa740303236e771cad\",\n        \"bytes\": 20429,\n        \"sha256\": \"4a6a456ef845a47f358712cb7e05cf7761769b8ee06eb245f389225fec40bb56\"\n    },\n    \"core_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/input.json\",\n        \"blob_sha\": \"bfcd5915307bb639f8df24a310de60c8518ed9e0\",\n        \"bytes\": 9490,\n        \"sha256\": \"733fd52faa65b15c49fe4858b3220c4cad20dc884da741ef68971e7123ac5d8b\"\n    },\n    \"source_controls\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/source_controls.py\",\n        \"blob_sha\": \"05442f296179633e370182fa70feec874aa72a9b\",\n        \"bytes\": 13527,\n        \"sha256\": \"0ceb980ff2b5ff43fe6ddc66aad14153966c499ff1477368d951bdddb60a9869\"\n    },\n    \"cases\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/cases.py\",\n        \"blob_sha\": \"faef0b90c4e8ea4200e7d1af35dadb29f02ed330\",\n        \"bytes\": 8373,\n        \"sha256\": \"8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04\"\n    },\n    \"reference\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/reference_clone.py\",\n        \"blob_sha\": \"1c061fba900e1e94656909495e44b35f7e13a046\",\n        \"bytes\": 38764,\n        \"sha256\": \"fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550\"\n    },\n    \"reference_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/clone-reference-input.json\",\n        \"blob_sha\": \"2926fd6d0f122afecfd12b3dad26501030e06cb2\",\n        \"bytes\": 6526,\n        \"sha256\": \"e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229\"\n    },\n    \"public_support\": {\n        \"path\": \"continuation/i64_public_client_v1/native_public_worker.py\",\n        \"blob_sha\": \"2b375441f22c3449ac2974d8ca4d0eddd7bed6a8\",\n        \"bytes\": 60959,\n        \"sha256\": \"00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3\"\n    },\n    \"client_import\": {\n        \"path\": \"continuation/client14_canonical_import_v1/source_controls.py\",\n        \"blob_sha\": \"23b4d3f74af733b532ef3af165b53b3fb39f3a9d\",\n        \"bytes\": 23993,\n        \"sha256\": \"5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c\"\n    },\n    \"owner_client\": {\n        \"path\": \"tests/differentiable_view_native_review/owner_client.py\",\n        \"blob_sha\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n        \"bytes\": 9780,\n        \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"observer\": {\n        \"path\": \"tests/rankn_tensor/observer.py\",\n        \"blob_sha\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n        \"bytes\": 6156,\n        \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"wire\": {\n        \"path\": \"tests/differentiable_view_native_review/protocol.py\",\n        \"blob_sha\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n        \"bytes\": 4215,\n        \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"encoder\": {\n        \"path\": \"continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py\",\n        \"blob_sha\": \"bd3466576dd1a9c21560a59b6b921038dee86747\",\n        \"bytes\": 18703,\n        \"sha256\": \"ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b\"\n    }\n}",
+          "after": "FIXED = {\n    \"utilities\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/apply_repair.py\",\n        \"blob_sha\": \"efa1025abcc3941af57697aa740303236e771cad\",\n        \"bytes\": 20429,\n        \"sha256\": \"4a6a456ef845a47f358712cb7e05cf7761769b8ee06eb245f389225fec40bb56\"\n    },\n    \"core_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/input.json\",\n        \"blob_sha\": \"bfcd5915307bb639f8df24a310de60c8518ed9e0\",\n        \"bytes\": 9490,\n        \"sha256\": \"733fd52faa65b15c49fe4858b3220c4cad20dc884da741ef68971e7123ac5d8b\"\n    },\n    \"source_controls\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/source_controls.py\",\n        \"blob_sha\": \"05442f296179633e370182fa70feec874aa72a9b\",\n        \"bytes\": 13527,\n        \"sha256\": \"0ceb980ff2b5ff43fe6ddc66aad14153966c499ff1477368d951bdddb60a9869\"\n    },\n    \"cases\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/cases.py\",\n        \"blob_sha\": \"faef0b90c4e8ea4200e7d1af35dadb29f02ed330\",\n        \"bytes\": 8373,\n        \"sha256\": \"8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04\"\n    },\n    \"reference\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/reference_clone.py\",\n        \"blob_sha\": \"db2f85b303595d449e301f41fd15f360befb8ddc\",\n        \"bytes\": 44949,\n        \"sha256\": \"28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f\"\n    },\n    \"reference_input\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/clone-reference-input.json\",\n        \"blob_sha\": \"20460fdf2ffa28ff217f88278ed69e7b937e33ea\",\n        \"bytes\": 6516,\n        \"sha256\": \"37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6\"\n    },\n    \"public_support\": {\n        \"path\": \"continuation/i64_public_client_v1/native_public_worker.py\",\n        \"blob_sha\": \"2b375441f22c3449ac2974d8ca4d0eddd7bed6a8\",\n        \"bytes\": 60959,\n        \"sha256\": \"00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3\"\n    },\n    \"client_import\": {\n        \"path\": \"continuation/client14_canonical_import_v1/source_controls.py\",\n        \"blob_sha\": \"23b4d3f74af733b532ef3af165b53b3fb39f3a9d\",\n        \"bytes\": 23993,\n        \"sha256\": \"5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c\"\n    },\n    \"owner_client\": {\n        \"path\": \"tests/differentiable_view_native_review/owner_client.py\",\n        \"blob_sha\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n        \"bytes\": 9780,\n        \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"observer\": {\n        \"path\": \"tests/rankn_tensor/observer.py\",\n        \"blob_sha\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n        \"bytes\": 6156,\n        \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"wire\": {\n        \"path\": \"tests/differentiable_view_native_review/protocol.py\",\n        \"blob_sha\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n        \"bytes\": 4215,\n        \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"encoder\": {\n        \"path\": \"continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py\",\n        \"blob_sha\": \"bd3466576dd1a9c21560a59b6b921038dee86747\",\n        \"bytes\": 18703,\n        \"sha256\": \"ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b\"\n    }\n}"
+        }
+      ],
+      "unchanged_functions_except": [],
+      "added_functions": []
+    },
+    {
+      "role": "public-reader",
+      "before": {
+        "path": "continuation/bool_clone_rankn_public_v1/native-gate-v1/native_public_clone.py",
+        "blob_sha": "b4f1ecce537c5159cce8f7b7da35341b2dc961d2",
+        "bytes": 55355,
+        "sha256": "6ddea5abcbb402b45fd6e5d3836ce820dcac5f4336327ff8656e110a52900100"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/public/native_public_clone.py",
+        "blob_sha": "4b036b6fa7da8878e19c815660c9d6cd920cf20f",
+        "bytes": 55312,
+        "sha256": "b8983bd4cf70acd546d965651454e76452ed82798269ff69d344b8556d434b73"
+      },
+      "literals": [
+        {
+          "before": "PREFIX = \"continuation/bool_clone_rankn_public_v1/native-gate-v1/\"",
+          "after": "PREFIX = \"continuation/bool_clone_private_cache_v1/public/\""
+        },
+        {
+          "before": "FIXED = {\n    \"utilities\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/apply_repair.py\",\n        \"blob_sha\": \"efa1025abcc3941af57697aa740303236e771cad\",\n        \"bytes\": 20429,\n        \"sha256\": \"4a6a456ef845a47f358712cb7e05cf7761769b8ee06eb245f389225fec40bb56\"\n    },\n    \"core_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/input.json\",\n        \"blob_sha\": \"bfcd5915307bb639f8df24a310de60c8518ed9e0\",\n        \"bytes\": 9490,\n        \"sha256\": \"733fd52faa65b15c49fe4858b3220c4cad20dc884da741ef68971e7123ac5d8b\"\n    },\n    \"source_controls\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/source_controls.py\",\n        \"blob_sha\": \"05442f296179633e370182fa70feec874aa72a9b\",\n        \"bytes\": 13527,\n        \"sha256\": \"0ceb980ff2b5ff43fe6ddc66aad14153966c499ff1477368d951bdddb60a9869\"\n    },\n    \"cases\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/cases.py\",\n        \"blob_sha\": \"faef0b90c4e8ea4200e7d1af35dadb29f02ed330\",\n        \"bytes\": 8373,\n        \"sha256\": \"8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04\"\n    },\n    \"reference\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/reference_clone.py\",\n        \"blob_sha\": \"1c061fba900e1e94656909495e44b35f7e13a046\",\n        \"bytes\": 38764,\n        \"sha256\": \"fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550\"\n    },\n    \"reference_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/clone-reference-input.json\",\n        \"blob_sha\": \"2926fd6d0f122afecfd12b3dad26501030e06cb2\",\n        \"bytes\": 6526,\n        \"sha256\": \"e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229\"\n    },\n    \"public_support\": {\n        \"path\": \"continuation/i64_public_client_v1/native_public_worker.py\",\n        \"blob_sha\": \"2b375441f22c3449ac2974d8ca4d0eddd7bed6a8\",\n        \"bytes\": 60959,\n        \"sha256\": \"00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3\"\n    },\n    \"client_import\": {\n        \"path\": \"continuation/client14_canonical_import_v1/source_controls.py\",\n        \"blob_sha\": \"23b4d3f74af733b532ef3af165b53b3fb39f3a9d\",\n        \"bytes\": 23993,\n        \"sha256\": \"5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c\"\n    },\n    \"owner_client\": {\n        \"path\": \"tests/differentiable_view_native_review/owner_client.py\",\n        \"blob_sha\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n        \"bytes\": 9780,\n        \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"observer\": {\n        \"path\": \"tests/rankn_tensor/observer.py\",\n        \"blob_sha\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n        \"bytes\": 6156,\n        \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"wire\": {\n        \"path\": \"tests/differentiable_view_native_review/protocol.py\",\n        \"blob_sha\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n        \"bytes\": 4215,\n        \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"encoder\": {\n        \"path\": \"continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py\",\n        \"blob_sha\": \"bd3466576dd1a9c21560a59b6b921038dee86747\",\n        \"bytes\": 18703,\n        \"sha256\": \"ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b\"\n    },\n    \"direct_worker\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native_clone.py\",\n        \"blob_sha\": \"b0a2edd7883b7a4f5c86f535daa3001ed17177dd\",\n        \"bytes\": 47865,\n        \"sha256\": \"0e46f73ee2cb336a6a0587ccb8ab01f4b74b0f2182c404de11538eda077d3472\"\n    },\n    \"direct_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native-input.json\",\n        \"blob_sha\": \"9f143c5097d1126b5bfcde5179c400e768a9be55\",\n        \"bytes\": 4300,\n        \"sha256\": \"bf87145a7714dcbdebafe0ef388194ae71f8df191d2d7571c1f9bf624ff7c263\"\n    },\n    \"public_apply\": {\n        \"path\": \"continuation/bool_clone_rankn_public_v1/apply_client.py\",\n        \"blob_sha\": \"4d27731682976fe472d8b5783d17c5dabfab3134\",\n        \"bytes\": 9541,\n        \"sha256\": \"1f2ff2498200f7e698840586e1273b4c9a92375cee80db34822c994d7395575a\"\n    },\n    \"public_input\": {\n        \"path\": \"continuation/bool_clone_rankn_public_v1/input.json\",\n        \"blob_sha\": \"238ddd2e0457d8c270bdd85664ff458ccad58e24\",\n        \"bytes\": 7133,\n        \"sha256\": \"b070e2fd3a3342c480430ee1d570c8468d7e14af3b414bef708e5f4e16763928\"\n    }\n}",
+          "after": "FIXED = {\n    \"utilities\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/apply_repair.py\",\n        \"blob_sha\": \"efa1025abcc3941af57697aa740303236e771cad\",\n        \"bytes\": 20429,\n        \"sha256\": \"4a6a456ef845a47f358712cb7e05cf7761769b8ee06eb245f389225fec40bb56\"\n    },\n    \"core_input\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/input.json\",\n        \"blob_sha\": \"bfcd5915307bb639f8df24a310de60c8518ed9e0\",\n        \"bytes\": 9490,\n        \"sha256\": \"733fd52faa65b15c49fe4858b3220c4cad20dc884da741ef68971e7123ac5d8b\"\n    },\n    \"source_controls\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/source_controls.py\",\n        \"blob_sha\": \"05442f296179633e370182fa70feec874aa72a9b\",\n        \"bytes\": 13527,\n        \"sha256\": \"0ceb980ff2b5ff43fe6ddc66aad14153966c499ff1477368d951bdddb60a9869\"\n    },\n    \"cases\": {\n        \"path\": \"continuation/bool_clone_raw_preservation_v1/cases.py\",\n        \"blob_sha\": \"faef0b90c4e8ea4200e7d1af35dadb29f02ed330\",\n        \"bytes\": 8373,\n        \"sha256\": \"8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04\"\n    },\n    \"reference\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/reference_clone.py\",\n        \"blob_sha\": \"db2f85b303595d449e301f41fd15f360befb8ddc\",\n        \"bytes\": 44949,\n        \"sha256\": \"28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f\"\n    },\n    \"reference_input\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/clone-reference-input.json\",\n        \"blob_sha\": \"20460fdf2ffa28ff217f88278ed69e7b937e33ea\",\n        \"bytes\": 6516,\n        \"sha256\": \"37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6\"\n    },\n    \"public_support\": {\n        \"path\": \"continuation/i64_public_client_v1/native_public_worker.py\",\n        \"blob_sha\": \"2b375441f22c3449ac2974d8ca4d0eddd7bed6a8\",\n        \"bytes\": 60959,\n        \"sha256\": \"00c85fa39d2822730ccfd2830b21437820e375177fa72281d84d2917dbcb85a3\"\n    },\n    \"client_import\": {\n        \"path\": \"continuation/client14_canonical_import_v1/source_controls.py\",\n        \"blob_sha\": \"23b4d3f74af733b532ef3af165b53b3fb39f3a9d\",\n        \"bytes\": 23993,\n        \"sha256\": \"5b72f8db46bc8dd4f3c6c58e0021bb0b83f27e894023f1b3aac5ac58427f442c\"\n    },\n    \"owner_client\": {\n        \"path\": \"tests/differentiable_view_native_review/owner_client.py\",\n        \"blob_sha\": \"be3c2f608bea3971be3e0bd72a1322f5f64f2106\",\n        \"bytes\": 9780,\n        \"sha256\": \"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\"\n    },\n    \"observer\": {\n        \"path\": \"tests/rankn_tensor/observer.py\",\n        \"blob_sha\": \"6415e3e76c81a65e166edeacbcdbdfbeb94e8c1e\",\n        \"bytes\": 6156,\n        \"sha256\": \"59ef9fee5d6cede4f5a42c3bba69fd017d80c208f7037fdd6b4e4933dc244547\"\n    },\n    \"wire\": {\n        \"path\": \"tests/differentiable_view_native_review/protocol.py\",\n        \"blob_sha\": \"89bae4e52991554e40824eb4abdafe2f6f9a29b7\",\n        \"bytes\": 4215,\n        \"sha256\": \"7a30d7bca140e3a4cc9d63a3e6930b92d2ffd60ad4503895419d8a63e67c8bd9\"\n    },\n    \"encoder\": {\n        \"path\": \"continuation/retained_r46_hardsigmoid_source_v1/hosted-xz-readback-v1/client14/heptatorch/_native.py\",\n        \"blob_sha\": \"bd3466576dd1a9c21560a59b6b921038dee86747\",\n        \"bytes\": 18703,\n        \"sha256\": \"ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b\"\n    },\n    \"direct_worker\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/direct/native_clone.py\",\n        \"blob_sha\": \"c0e25a5f3e6f9ad35786ba4aad07ed3e28a17012\",\n        \"bytes\": 47844,\n        \"sha256\": \"0f929fc1ac55f9168588a9593b5acbf93a93c40c9ae390fdfa84711e7066bb30\"\n    },\n    \"direct_input\": {\n        \"path\": \"continuation/bool_clone_private_cache_v1/direct/native-input.json\",\n        \"blob_sha\": \"d189857eea132951f651cacf923d7ab68e48018c\",\n        \"bytes\": 4279,\n        \"sha256\": \"ea299e4588e2f6acbeea358c97330018fd9c56763f71f73b2fcee8c7c37c04f1\"\n    },\n    \"public_apply\": {\n        \"path\": \"continuation/bool_clone_rankn_public_v1/apply_client.py\",\n        \"blob_sha\": \"4d27731682976fe472d8b5783d17c5dabfab3134\",\n        \"bytes\": 9541,\n        \"sha256\": \"1f2ff2498200f7e698840586e1273b4c9a92375cee80db34822c994d7395575a\"\n    },\n    \"public_input\": {\n        \"path\": \"continuation/bool_clone_rankn_public_v1/input.json\",\n        \"blob_sha\": \"238ddd2e0457d8c270bdd85664ff458ccad58e24\",\n        \"bytes\": 7133,\n        \"sha256\": \"b070e2fd3a3342c480430ee1d570c8468d7e14af3b414bef708e5f4e16763928\"\n    }\n}"
+        }
+      ],
+      "unchanged_functions_except": [],
+      "added_functions": []
+    },
+    {
+      "role": "shared-parent-only-private-pin",
+      "before": {
+        "path": "continuation/i64_incremental_native_v1/reference.py",
+        "blob_sha": "f38788e16069e69142d6086589b51e72f4d55ae2",
+        "bytes": 50386,
+        "sha256": "190d9d65ea35ccdbafe2cd479d2af3b58d2706e9259799dacfb25c9173707903"
+      },
+      "after": {
+        "path": "continuation/private_reference_cache_v1/reference.py",
+        "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+        "bytes": 50378,
+        "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+      },
+      "literals": [
+        {
+          "before": "{\\\"path\\\":\\\"tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py\\\",\\\"blob_sha\\\":\\\"ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66\\\",\\\"bytes\\\":6860,\\\"sha256\\\":\\\"de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62\\\"}",
+          "after": "{\\\"path\\\":\\\"continuation/private_reference_cache_v1/private_reference.py\\\",\\\"blob_sha\\\":\\\"ad322ccd68ea9a246f8b9c735e0cea3648f50fe8\\\",\\\"bytes\\\":11370,\\\"sha256\\\":\\\"8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f\\\"}"
+        }
+      ],
+      "unchanged_functions_except": [],
+      "added_functions": []
+    }
+  ],
+  "inputs": [
+    {
+      "role": "original-retained-diagnostic-input",
+      "before": {
+        "path": "continuation/bool_clone_raw_preservation_v1/clone-reference-input.json",
+        "blob_sha": "2926fd6d0f122afecfd12b3dad26501030e06cb2",
+        "bytes": 6526,
+        "sha256": "e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_identity_diagnostic_v1/clone-reference-input.json",
+        "blob_sha": "c14749a520d235c36c7768ff47e793c03dadaf07",
+        "bytes": 6537,
+        "sha256": "26c5270d822f76fe4bb58c092a0725061fa22b14e7c6d562d179774bad818265"
+      },
+      "changes": [
+        {
+          "path": [
+            "programs",
+            "reference"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+            "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+            "bytes": 38764,
+            "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+            "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+            "bytes": 44681,
+            "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+          }
+        }
+      ]
+    },
+    {
+      "role": "ReferenceInput",
+      "before": {
+        "path": "continuation/bool_clone_private_identity_diagnostic_v1/clone-reference-input.json",
+        "blob_sha": "c14749a520d235c36c7768ff47e793c03dadaf07",
+        "bytes": 6537,
+        "sha256": "26c5270d822f76fe4bb58c092a0725061fa22b14e7c6d562d179774bad818265"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/clone-reference-input.json",
+        "blob_sha": "20460fdf2ffa28ff217f88278ed69e7b937e33ea",
+        "bytes": 6516,
+        "sha256": "37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6"
+      },
+      "changes": [
+        {
+          "path": [
+            "programs",
+            "reference"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_private_identity_diagnostic_v1/reference_clone.py",
+            "blob_sha": "77593da37fd7a63a3d2b087ebbba1540a8526981",
+            "bytes": 44681,
+            "sha256": "8a478f25bffe0dfb4fdcd8e9b5ec5afb0966425316650b1c2bd09d9e6e0ba55d"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+            "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+            "bytes": 44949,
+            "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+          }
+        },
+        {
+          "path": [
+            "parent_reference"
+          ],
+          "before": {
+            "path": "continuation/i64_incremental_native_v1/reference.py",
+            "blob_sha": "f38788e16069e69142d6086589b51e72f4d55ae2",
+            "bytes": 50386,
+            "sha256": "190d9d65ea35ccdbafe2cd479d2af3b58d2706e9259799dacfb25c9173707903"
+          },
+          "after": {
+            "path": "continuation/private_reference_cache_v1/reference.py",
+            "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+            "bytes": 50378,
+            "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+          }
+        },
+        {
+          "path": [
+            "dependencies",
+            "private_boundary"
+          ],
+          "before": {
+            "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/private_reference.py",
+            "blob_sha": "ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66",
+            "bytes": 6860,
+            "sha256": "de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62"
+          },
+          "after": {
+            "path": "continuation/private_reference_cache_v1/private_reference.py",
+            "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+            "bytes": 11370,
+            "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+          }
+        }
+      ]
+    },
+    {
+      "role": "DirectInput",
+      "before": {
+        "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native-input.json",
+        "blob_sha": "9f143c5097d1126b5bfcde5179c400e768a9be55",
+        "bytes": 4300,
+        "sha256": "bf87145a7714dcbdebafe0ef388194ae71f8df191d2d7571c1f9bf624ff7c263"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/direct/native-input.json",
+        "blob_sha": "d189857eea132951f651cacf923d7ab68e48018c",
+        "bytes": 4279,
+        "sha256": "ea299e4588e2f6acbeea358c97330018fd9c56763f71f73b2fcee8c7c37c04f1"
+      },
+      "changes": [
+        {
+          "path": [
+            "programs",
+            "worker"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native_clone.py",
+            "blob_sha": "b0a2edd7883b7a4f5c86f535daa3001ed17177dd",
+            "bytes": 47865,
+            "sha256": "0e46f73ee2cb336a6a0587ccb8ab01f4b74b0f2182c404de11538eda077d3472"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/direct/native_clone.py",
+            "blob_sha": "c0e25a5f3e6f9ad35786ba4aad07ed3e28a17012",
+            "bytes": 47844,
+            "sha256": "0f929fc1ac55f9168588a9593b5acbf93a93c40c9ae390fdfa84711e7066bb30"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "reference"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+            "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+            "bytes": 38764,
+            "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+            "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+            "bytes": 44949,
+            "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "reference_input"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/clone-reference-input.json",
+            "blob_sha": "2926fd6d0f122afecfd12b3dad26501030e06cb2",
+            "bytes": 6526,
+            "sha256": "e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/clone-reference-input.json",
+            "blob_sha": "20460fdf2ffa28ff217f88278ed69e7b937e33ea",
+            "bytes": 6516,
+            "sha256": "37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6"
+          }
+        }
+      ]
+    },
+    {
+      "role": "PublicInput",
+      "before": {
+        "path": "continuation/bool_clone_rankn_public_v1/native-gate-v1/native-input.json",
+        "blob_sha": "40b0c0b319ad106e8f5217b2520e92e973bf7a7d",
+        "bytes": 5172,
+        "sha256": "ec025625113819dca174d570b46b2fcd7a48e9ba3662bf56068a1e3e5a78e0e1"
+      },
+      "after": {
+        "path": "continuation/bool_clone_private_cache_v1/public/native-input.json",
+        "blob_sha": "d4a1e7e579a1285ce4d03421382c0c259e633a26",
+        "bytes": 5129,
+        "sha256": "e5cc81bb1547ff6ef45884437dfd685747863ee24655c08780af8bff42cf7044"
+      },
+      "changes": [
+        {
+          "path": [
+            "programs",
+            "worker"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_rankn_public_v1/native-gate-v1/native_public_clone.py",
+            "blob_sha": "b4f1ecce537c5159cce8f7b7da35341b2dc961d2",
+            "bytes": 55355,
+            "sha256": "6ddea5abcbb402b45fd6e5d3836ce820dcac5f4336327ff8656e110a52900100"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/public/native_public_clone.py",
+            "blob_sha": "4b036b6fa7da8878e19c815660c9d6cd920cf20f",
+            "bytes": 55312,
+            "sha256": "b8983bd4cf70acd546d965651454e76452ed82798269ff69d344b8556d434b73"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "reference"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/reference_clone.py",
+            "blob_sha": "1c061fba900e1e94656909495e44b35f7e13a046",
+            "bytes": 38764,
+            "sha256": "fa2b7f0be87a04f1b6599995410272a292f729842ae93a830885edc9ca87e550"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+            "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+            "bytes": 44949,
+            "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "reference_input"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/clone-reference-input.json",
+            "blob_sha": "2926fd6d0f122afecfd12b3dad26501030e06cb2",
+            "bytes": 6526,
+            "sha256": "e7e239dd88a22472c277f88f9f6edb2bd3133f8e6830c3b61b1fee409c6a8229"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/clone-reference-input.json",
+            "blob_sha": "20460fdf2ffa28ff217f88278ed69e7b937e33ea",
+            "bytes": 6516,
+            "sha256": "37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "direct_worker"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native_clone.py",
+            "blob_sha": "b0a2edd7883b7a4f5c86f535daa3001ed17177dd",
+            "bytes": 47865,
+            "sha256": "0e46f73ee2cb336a6a0587ccb8ab01f4b74b0f2182c404de11538eda077d3472"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/direct/native_clone.py",
+            "blob_sha": "c0e25a5f3e6f9ad35786ba4aad07ed3e28a17012",
+            "bytes": 47844,
+            "sha256": "0f929fc1ac55f9168588a9593b5acbf93a93c40c9ae390fdfa84711e7066bb30"
+          }
+        },
+        {
+          "path": [
+            "fixed",
+            "direct_input"
+          ],
+          "before": {
+            "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/native-input.json",
+            "blob_sha": "9f143c5097d1126b5bfcde5179c400e768a9be55",
+            "bytes": 4300,
+            "sha256": "bf87145a7714dcbdebafe0ef388194ae71f8df191d2d7571c1f9bf624ff7c263"
+          },
+          "after": {
+            "path": "continuation/bool_clone_private_cache_v1/direct/native-input.json",
+            "blob_sha": "d189857eea132951f651cacf923d7ab68e48018c",
+            "bytes": 4279,
+            "sha256": "ea299e4588e2f6acbeea358c97330018fd9c56763f71f73b2fcee8c7c37c04f1"
+          }
+        }
+      ]
+    }
+  ],
+  "shared_private": {
+    "path": "continuation/private_reference_cache_v1/private_reference.py",
+    "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+    "bytes": 11370,
+    "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+  },
+  "shared_source": {
+    "path": "continuation/private_reference_cache_v1/source_controls.py",
+    "blob_sha": "0d627cfb88a7768bb913af4c4ce4aeb905edf311",
+    "bytes": 14648,
+    "sha256": "9a34cf2eadffd441ebcd151f348bf533c3c0226a1720a10c1a4ea12c2f29ea3c"
+  },
+  "original_diagnostic_derivation": {
+    "path": "continuation/bool_clone_private_identity_diagnostic_v1/diagnostic-derivation.json",
+    "blob_sha": "90479ad34b8af9d627f9a995537886b0612c0574",
+    "bytes": 10425,
+    "sha256": "eb5d31cea2adebe6ce759f67d33d56621c3f0da6a76836a8f9cac6c17556f882"
+  },
+  "actual_failure_evidence": [
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v367/private-identity/private-process-identity-diagnostic.json",
+      "blob_sha": "545316e619962c83e5032fa2c222f55395224071",
+      "bytes": 19134,
+      "sha256": "956beab959f5735c9bc5649c1eb690c085944c7d016ea79bf2f71f08ad834bff"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v367/private-identity/private-complete-reference-inputs.json",
+      "blob_sha": "15dd7e8cb2141d059e32265b126562a3c9fdceef",
+      "bytes": 16792,
+      "sha256": "cc6d8de61b590173d5220d03e31e132f49aa9cf9b5fbf6f742478216492d0d4f"
+    }
+  ],
+  "payload_files": [
+    {
+      "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+      "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+      "bytes": 44949,
+      "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+    },
+    {
+      "path": "continuation/bool_clone_private_cache_v1/clone-reference-input.json",
+      "blob_sha": "20460fdf2ffa28ff217f88278ed69e7b937e33ea",
+      "bytes": 6516,
+      "sha256": "37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6"
+    },
+    {
+      "path": "continuation/bool_clone_private_cache_v1/direct/native_clone.py",
+      "blob_sha": "c0e25a5f3e6f9ad35786ba4aad07ed3e28a17012",
+      "bytes": 47844,
+      "sha256": "0f929fc1ac55f9168588a9593b5acbf93a93c40c9ae390fdfa84711e7066bb30"
+    },
+    {
+      "path": "continuation/bool_clone_private_cache_v1/direct/native-input.json",
+      "blob_sha": "d189857eea132951f651cacf923d7ab68e48018c",
+      "bytes": 4279,
+      "sha256": "ea299e4588e2f6acbeea358c97330018fd9c56763f71f73b2fcee8c7c37c04f1"
+    },
+    {
+      "path": "continuation/bool_clone_private_cache_v1/public/native_public_clone.py",
+      "blob_sha": "4b036b6fa7da8878e19c815660c9d6cd920cf20f",
+      "bytes": 55312,
+      "sha256": "b8983bd4cf70acd546d965651454e76452ed82798269ff69d344b8556d434b73"
+    },
+    {
+      "path": "continuation/bool_clone_private_cache_v1/public/native-input.json",
+      "blob_sha": "d4a1e7e579a1285ce4d03421382c0c259e633a26",
+      "bytes": 5129,
+      "sha256": "e5cc81bb1547ff6ef45884437dfd685747863ee24655c08780af8bff42cf7044"
+    }
+  ],
+  "unchanged_numeric_scope": {
+    "actual_reference_cases": 24,
+    "direct_images": 3,
+    "direct_cases_per_image": 24,
+    "direct_frames_per_image": 182,
+    "direct_Owner_observations_per_image": 363,
+    "public_candidate_images": 2,
+    "public_cases_per_image": 4,
+    "public_calls_per_image": 8,
+    "public_frames_per_image": 42,
+    "public_Owner_observations_per_image": 83
+  },
+  "policy": {
+    "initial_BASE3_unchanged": true,
+    "original_four_updates_unchanged": true,
+    "explicit_cache_name": "private-torchinductor-cache",
+    "environment_fields_excluded": [],
+    "complete_process_identity_required": true,
+    "original_eleven_provenance_checks_required": true,
+    "original_failure_remains_failure": true,
+    "numeric_functions_changed": false,
+    "actual_CPython": false,
+    "actual_Torch": false,
+    "actual_HIA": false,
+    "qualification": false
+  }
+}
