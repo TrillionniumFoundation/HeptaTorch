@@ -1,0 +1,86 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "frozen-pytorch-cpu-source-${{ github.ref }}"
+  },
+  "jobs": {
+    "frozen-pytorch-cpu-source": {
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Checkout the exact source-build producer and immutable input witnesses",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": "compatibility/pytorch-official-wheel-members.json\ncompatibility/pytorch-oracle-lock.json\ncompatibility/pytorch-reference-requirements.txt\ncompatibility/upstream-lock.json\ncontinuation/pytorch_frozen_source_oracle_v1/build-requirements.txt\ncontinuation/pytorch_frozen_source_oracle_v1/build_oracle.py\ncontinuation/pytorch_frozen_source_oracle_v1/probe_oracle.py\ncontinuation/pytorch_frozen_source_oracle_v1/source-evidence.json\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/.ci/docker/requirements-ci.txt\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/.gitmodules\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/CMakeLists.txt\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/README.md\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/cmake/Dependencies.cmake\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/cmake/EnvVarForwarding.cmake\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/cmake/Modules/FindMKL.cmake\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/pyproject.toml\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/tools/generate_torch_version.py\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/tools/metadata/_common.py\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/tools/metadata/dependencies.py\ncontinuation/pytorch_frozen_source_oracle_v1/upstream/version.txt\ncontinuation/pytorch_frozen_source_oracle_v1/workflow.py\ncontinuation/pytorch_frozen_source_oracle_v1/input.json\n.github/workflows/hia-pytorch-frozen-source-cpu.yml",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Create only this run and attempt transport directory",
+          "run": "set -euo pipefail\nORACLE_SCOPE=\"$RUNNER_TEMP/heptatorch-frozen-pytorch-cpu-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\nORACLE_TRANSPORT=\"$ORACLE_SCOPE-transport\"\ntest ! -e \"$ORACLE_SCOPE\"\ntest ! -e \"$ORACLE_TRANSPORT\"\nmkdir -m 700 \"$ORACLE_TRANSPORT\"\nprintf 'ORACLE_SCOPE=%s\\nORACLE_TRANSPORT=%s\\n' \"$ORACLE_SCOPE\" \"$ORACLE_TRANSPORT\" >> \"$GITHUB_ENV\"\n",
+          "shell": "bash",
+          "timeout-minutes": 1
+        },
+        {
+          "name": "Whole-read all fixed inputs and compile every Python file before execution",
+          "run": "set -euo pipefail\n/usr/bin/python3.12 -I -S -B - > \"$ORACLE_TRANSPORT/preflight.stdout\" 2> \"$ORACLE_TRANSPORT/preflight.stderr\" <<'PY'\nimport ast, hashlib, json, os, pathlib, stat, subprocess, sys, tomllib\nassert __debug__ and sys.version_info[:2] == (3, 12) and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nroot = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\nscope = pathlib.Path(os.environ[\"ORACLE_SCOPE\"])\ntransport = pathlib.Path(os.environ[\"ORACLE_TRANSPORT\"])\nassert scope == pathlib.Path(os.environ[\"RUNNER_TEMP\"]).resolve() / (\"heptatorch-frozen-pytorch-cpu-\" + os.environ[\"GITHUB_RUN_ID\"] + \"-\" + os.environ[\"GITHUB_RUN_ATTEMPT\"])\nassert not scope.exists() and transport == scope.parent / (scope.name + \"-transport\")\nassert os.environ[\"GITHUB_REPOSITORY\"] == \"TrillionniumFoundation/HeptaTorch\"\nassert os.environ[\"GITHUB_JOB\"] == \"frozen-pytorch-cpu-source\"\ndef pin(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw, usedforsecurity=False).hexdigest(), bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\ninput_path = root / \"continuation/pytorch_frozen_source_oracle_v1/input.json\"\nraw = input_path.read_bytes()\nassert hashlib.sha256(raw).hexdigest() == \"ef10756da1f0c3ba96d65c15b2a94ffc931d65e60ce7a9d12e8b0c9936593dc0\"\nvalue = json.loads(raw)\nassert value[\"schema\"] == \"heptatorch.frozen-pytorch-source.input.v1\"\nfacts = []\npython_count = 0\nnames = set()\nfor row in value[\"files\"]:\n    path = root / row[\"path\"]\n    assert path.resolve(strict=True) == path and not path.is_symlink()\n    before = path.stat()\n    assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n    body = path.read_bytes()\n    assert pin(body) == {key:row[key] for key in (\"blob_sha\",\"bytes\",\"sha256\")}\n    after = path.stat()\n    fields = (\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    assert all(getattr(before,key) == getattr(after,key) for key in fields)\n    assert row[\"path\"] not in names\n    names.add(row[\"path\"])\n    if row[\"path\"].endswith(\".py\"):\n        ast.parse(body, filename=str(path))\n        compile(body, str(path), \"exec\", dont_inherit=True, optimize=0)\n        python_count += 1\n    facts.append(dict(path=str(path), **pin(body), stat={key:getattr(after,key) for key in fields}))\nassert len(facts) == value[\"file_count\"] and sum(row[\"bytes\"] for row in facts) == value[\"file_bytes\"]\nassert python_count == value[\"python_files\"]\nproject = tomllib.loads((root / \"continuation/pytorch_frozen_source_oracle_v1/upstream/pyproject.toml\").read_text())\nassert project[\"build-system\"][\"build-backend\"] == \"scikit_build_core.build\"\nassert \"scikit-build-core>=1.0\" in project[\"build-system\"][\"requires\"]\nworkflow = json.loads((root / \".github/workflows/hia-pytorch-frozen-source-cpu.yml\").read_bytes())\nfor step in workflow[\"jobs\"][\"frozen-pytorch-cpu-source\"][\"steps\"]:\n    if \"run\" in step:\n        subprocess.run([\"/usr/bin/bash\",\"-n\"],input=step[\"run\"].encode(),check=True)\nreport = dict(schema=\"heptatorch.frozen-pytorch-source.preflight.v1\", status=\"PASS_COMPLETE_INPUTS_AND_REAL_CPYTHON_COMPILE\",\n              complete_files=facts, complete_file_count=len(facts), python_compile_count=python_count,\n              source_commit=value[\"source\"][\"commit\"], previous_wheel_commit=value[\"source\"][\"previous_wheel_commit\"],\n              actual_CPython=True, actual_source_acquisition=False, actual_CPU_compilation=False, actual_Torch_executed=False,\n              actual_HIA=False, native_numeric_qualification=False, full_PyTorch_qualification=False)\nbody = (json.dumps(report, sort_keys=True, indent=2) + \"\\n\").encode()\n(transport / \"preflight.json\").write_bytes(body)\nprint(json.dumps(dict(status=report[\"status\"], inputs=len(facts), compiled=python_count, report=pin(body)),sort_keys=True))\nPY\n",
+          "shell": "bash",
+          "timeout-minutes": 3
+        },
+        {
+          "name": "Fetch exact Git sources and recursive Gitlinks, build CPU wheel and read real identity",
+          "run": "set -uo pipefail\n/usr/bin/python3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/workflow.py\" run --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/input.json\" --input-sha256 ef10756da1f0c3ba96d65c15b2a94ffc931d65e60ce7a9d12e8b0c9936593dc0 --output \"$ORACLE_SCOPE\" > \"$ORACLE_TRANSPORT/driver-run.stdout\" 2> \"$ORACLE_TRANSPORT/driver-run.stderr\"\nTASK_EXIT=$?\nprintf '%s\\n' \"$TASK_EXIT\" > \"$ORACLE_TRANSPORT/driver-run.exit\"\nexit \"$TASK_EXIT\"\n",
+          "shell": "bash",
+          "timeout-minutes": 303
+        },
+        {
+          "if": "${{ always() && env.ORACLE_SCOPE != '' }}",
+          "name": "Read all stopped source, wheel, installed files and process originals",
+          "run": "set -uo pipefail\n/usr/bin/python3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/workflow.py\" read --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/input.json\" --input-sha256 ef10756da1f0c3ba96d65c15b2a94ffc931d65e60ce7a9d12e8b0c9936593dc0 --output \"$ORACLE_SCOPE\" > \"$ORACLE_TRANSPORT/driver-read.stdout\" 2> \"$ORACLE_TRANSPORT/driver-read.stderr\"\nTASK_EXIT=$?\nprintf '%s\\n' \"$TASK_EXIT\" > \"$ORACLE_TRANSPORT/driver-read.exit\"\nexit \"$TASK_EXIT\"\n",
+          "shell": "bash",
+          "timeout-minutes": 22
+        },
+        {
+          "if": "${{ always() && env.ORACLE_SCOPE != '' }}",
+          "name": "Emit complete failure originals and bounded source-build identity records",
+          "run": "set -euo pipefail\n/usr/bin/python3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/workflow.py\" emit --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/pytorch_frozen_source_oracle_v1/input.json\" --input-sha256 ef10756da1f0c3ba96d65c15b2a94ffc931d65e60ce7a9d12e8b0c9936593dc0 --output \"$ORACLE_SCOPE\"\n",
+          "shell": "bash",
+          "timeout-minutes": 5
+        },
+        {
+          "if": "${{ always() }}",
+          "name": "Retain full original sources, dependency wheels, built wheel, streams and failures",
+          "timeout-minutes": 20,
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 0,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "frozen-pytorch-cpu-source-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.ORACLE_SCOPE }}/**\n!${{ env.ORACLE_SCOPE }}/work/**\n${{ env.ORACLE_TRANSPORT }}/**",
+            "retention-days": 14
+          }
+        }
+      ],
+      "timeout-minutes": 360
+    }
+  },
+  "name": "Build exact frozen PyTorch CPU source oracle and read its identity",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "continuation/pytorch_frozen_source_oracle_v1/**",
+        ".github/workflows/hia-pytorch-frozen-source-cpu.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  }
+}
