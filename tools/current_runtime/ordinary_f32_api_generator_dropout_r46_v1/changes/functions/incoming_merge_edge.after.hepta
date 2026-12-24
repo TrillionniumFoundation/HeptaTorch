@@ -1,0 +1,128 @@
+fn incoming_merge_edge(pg_r43_partition_s:mutbuf,pg_r43_partition_child:u64,pg_r43_partition_target:u64,pg_r43_partition_edge:u64,pg_r43_partition_words:u64) -> (u64) effects(read,write,trap) entry(partition_gate)
+block partition_gate(pg_r43_partition_s:mutbuf,pg_r43_partition_child:u64,pg_r43_partition_target:u64,pg_r43_partition_edge:u64,pg_r43_partition_words:u64)
+  pg_r43_partition_pointer:u64 = call(pg_r43_partition_s,pg_r43_partition_target) {"function":"dptr"}
+  pg_r43_partition_graph_offset:u64 = const() {"value":40}
+  pg_r43_partition_graph_at:u64 = int.add.wrap(pg_r43_partition_pointer,pg_r43_partition_graph_offset)
+  pg_r43_partition_graph:u64 = call(pg_r43_partition_s,pg_r43_partition_graph_at) {"function":"r43_local_getw_scan3920v1_14"}
+  pg_r43_partition_tag:u64 = const() {"value":60135}
+  pg_r43_partition_group:bool = compare.eq(pg_r43_partition_graph,pg_r43_partition_tag)
+  pg_r43_partition_dtype_offset:u64 = const() {"value":576}
+  pg_r43_partition_dtype_at:u64 = int.add.wrap(pg_r43_partition_pointer,pg_r43_partition_dtype_offset)
+  pg_r43_partition_dtype:u64 = call(pg_r43_partition_s,pg_r43_partition_dtype_at) {"function":"r43_local_getw_scan3920v1_14"}
+  pg_r43_partition_f32:u64 = const() {"value":0}
+  pg_r43_partition_float:bool = compare.eq(pg_r43_partition_dtype,pg_r43_partition_f32)
+  pg_r43_partition_selected:bool = bool.and(pg_r43_partition_group,pg_r43_partition_float)
+  branch pg_r43_partition_selected partition_merge(pg_r43_partition_s,pg_r43_partition_child,pg_r43_partition_target,pg_r43_partition_edge,pg_r43_partition_words) silu_route(pg_r43_partition_s,pg_r43_partition_child,pg_r43_partition_target,pg_r43_partition_edge,pg_r43_partition_words)
+block partition_merge(pg_r43_ms:mutbuf,pg_r43_mp:u64,pg_r43_mt:u64,pg_r43_me:u64,pg_r43_mw:u64)
+  pg_r43_merged:u64 = call(pg_r43_ms,pg_r43_mp,pg_r43_mt,pg_r43_me,pg_r43_mw) {"function":"partition_group_merge_v1"}
+  ret(pg_r43_merged)
+block silu_route(gs:mutbuf,gparent:u64,gtarget:u64,gedge:u64,gwords:u64)
+  parent_descriptor:u64 = call(gs,gparent) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(parent_descriptor,operation_offset)
+  operation:u64 = call(gs,operation_at) {"function":"r43_local_getw_scan3920v1_14"}
+  silu_operation:u64 = const() {"value":69}
+  silu_selected:bool = compare.eq(operation,silu_operation)
+  mask_offset:u64 = const() {"value":56}
+  mask_at:u64 = int.add.wrap(parent_descriptor,mask_offset)
+  mask:u64 = call(gs,mask_at) {"function":"r43_local_getw_scan3920v1_14"}
+  route_zero:u64 = const() {"value":0}
+  has_mask:bool = compare.ne(mask,route_zero)
+  fill_operation:u64 = const() {"value":63322}
+  fill_selected:bool = compare.eq(operation,fill_operation)
+  hard_kind:u64 = const() {"value":64}
+  swish_pair_hard_selected_mask:u64 = const() {"value":18446744073709551614}
+  swish_pair_hard_selected_even:u64 = bit.and(operation,swish_pair_hard_selected_mask)
+  hard_selected:bool = compare.eq(swish_pair_hard_selected_even,hard_kind)
+  hard_or_silu:bool = bool.or(silu_selected,hard_selected)
+  mish_operation:u64 = const() {"value":74}
+  mish_selected:bool = compare.eq(operation,mish_operation)
+  mish_or_hard:bool = bool.or(hard_or_silu,mish_selected)
+  inplace_selected:bool = bool.or(mish_or_hard,fill_selected)
+  dropout_mul_kind:u64 = const() {"value":3}
+  dropout_is_mul:bool = compare.eq(operation,dropout_mul_kind)
+  dropout_provenance_field:u64 = const() {"value":176}
+  dropout_provenance_at:u64 = int.add.wrap(parent_descriptor,dropout_provenance_field)
+  dropout_provenance:u64 = call(gs,dropout_provenance_at) {"function":"r43_local_getw_scan3920v1_14"}
+  dropout_view_provenance:u64 = const() {"value":1146244945}
+  dropout_is_copy_slices:bool = compare.eq(dropout_provenance,dropout_view_provenance)
+  dropout_type_field:u64 = const() {"value":576}
+  dropout_type_at:u64 = int.add.wrap(parent_descriptor,dropout_type_field)
+  dropout_type:u64 = call(gs,dropout_type_at) {"function":"r43_local_getw_scan3920v1_14"}
+  dropout_f32:bool = compare.eq(dropout_type,route_zero)
+  dropout_rank:u64 = call(gs,parent_descriptor) {"function":"r43_local_getw_scan3920v1_14"}
+  dropout_four:u64 = const() {"value":4}
+  dropout_inline:bool = compare.le(dropout_rank,dropout_four)
+  dropout_operation:bool = bool.and(dropout_is_mul,dropout_is_copy_slices)
+  dropout_scope:bool = bool.and(dropout_f32,dropout_inline)
+  dropout_selected:bool = bool.and(dropout_operation,dropout_scope)
+  all_inplace_selected:bool = bool.or(inplace_selected,dropout_selected)
+  selected:bool = bool.and(all_inplace_selected,has_mask)
+  branch selected silu_first(gs,gparent,gtarget,gedge,gwords) previous(gs,gparent,gtarget,gedge,gwords)
+block previous(ps:mutbuf,pp:u64,pt:u64,pe:u64,pw:u64)
+  previous_result:u64 = call(ps,pp,pt,pe,pw) {"function":"silu_inplace_previous_incoming_merge_edge_v1"}
+  ret(previous_result)
+block silu_first(fs:mutbuf,fp:u64,ft:u64,fe:u64,fw:u64)
+  target_descriptor:u64 = call(fs,ft) {"function":"dptr"}
+  pending_offset:u64 = const() {"value":336}
+  pending_at:u64 = int.add.wrap(target_descriptor,pending_offset)
+  pending:u64 = call(fs,pending_at) {"function":"r43_local_getw_scan3920v1_14"}
+  first_zero:u64 = const() {"value":0}
+  first:bool = compare.eq(pending,first_zero)
+  branch first silu_merge(fs,fp,ft,fe,fw) previous(fs,fp,ft,fe,fw)
+block silu_merge(ms:mutbuf,mp:u64,mt:u64,me:u64,mw:u64)
+  merged:u64 = call(ms,mp,mt,me,mw) {"function":"silu_inplace_previous_incoming_merge_edge_v1"}
+  merge_zero:u64 = const() {"value":0}
+  merge_failed:bool = compare.eq(merged,merge_zero)
+  branch merge_failed failure() silu_owned(ms,mt)
+block silu_owned(os:mutbuf,ot:u64)
+  descriptor:u64 = call(os,ot) {"function":"dptr"}
+  kind_offset:u64 = const() {"value":472}
+  kind_at:u64 = int.add.wrap(descriptor,kind_offset)
+  kind:u64 = call(os,kind_at) {"function":"r43_local_getw_scan3920v1_14"}
+  owner_offset:u64 = const() {"value":488}
+  owner_at:u64 = int.add.wrap(descriptor,owner_offset)
+  owner:u64 = call(os,owner_at) {"function":"r43_local_getw_scan3920v1_14"}
+  version_offset:u64 = const() {"value":456}
+  version_at:u64 = int.add.wrap(descriptor,version_offset)
+  version:u64 = call(os,version_at) {"function":"r43_local_getw_scan3920v1_14"}
+  work_offset:u64 = const() {"value":480}
+  work_at:u64 = int.add.wrap(descriptor,work_offset)
+  work:u64 = call(os,work_at) {"function":"r43_local_getw_scan3920v1_14"}
+  preserve_offset:u64 = const() {"value":568}
+  preserve_at:u64 = int.add.wrap(descriptor,preserve_offset)
+  preserve:u64 = call(os,preserve_at) {"function":"r43_local_getw_scan3920v1_14"}
+  references_offset:u64 = const() {"value":528}
+  references_at:u64 = int.add.wrap(descriptor,references_offset)
+  references:u64 = call(os,references_at) {"function":"r43_local_getw_scan3920v1_14"}
+  owned_kind:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  kind_valid:bool = compare.eq(kind,owned_kind)
+  owner_valid:bool = compare.eq(owner,ot)
+  references_valid:bool = compare.eq(references,one)
+  version_live:bool = compare.ne(version,zero)
+  work_version:bool = compare.eq(version,work)
+  preserve_version:bool = compare.eq(version,preserve)
+  version_owned:bool = bool.or(work_version,preserve_version)
+  owned:bool = bool.and(kind_valid,owner_valid)
+  exclusive:bool = bool.and(owned,references_valid)
+  live_owned:bool = bool.and(version_live,version_owned)
+  valid:bool = bool.and(exclusive,live_owned)
+  branch valid copy_complete(os,version) corrupt(os)
+block copy_complete(cs:mutbuf,cv:u64)
+  copy_bump:u64 = call(cs,cv) {"function":"incoming_version_bump"}
+  copy_zero:u64 = const() {"value":0}
+  copy_failed:bool = compare.eq(copy_bump,copy_zero)
+  branch copy_failed failure() slice_complete(cs,cv)
+block slice_complete(ss:mutbuf,sv:u64)
+  slice_bump:u64 = call(ss,sv) {"function":"incoming_version_bump"}
+  ret(slice_bump)
+block corrupt(es:mutbuf)
+  code:u64 = const() {"value":9}
+  error:u64 = call(es,code) {"function":"terror"}
+  ret(error)
+block failure()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+end

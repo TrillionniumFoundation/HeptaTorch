@@ -1,0 +1,91 @@
+fn dropout_inplace_noise32_r46_v1(s:mutbuf,b:u64,x:u64,noise:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,b:u64,x:u64,noise:u64)
+  nv:u64 = call(s,noise) {"function":"valid"}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.ne(nv,zero)
+  branch good noise_contract(s,b,x,noise) failure()
+block failure()
+  no_result:u64 = const() {"value":0}
+  ret(no_result)
+block invalid(is:mutbuf)
+  invalid_code:u64 = const() {"value":9}
+  invalid_result:u64 = call(is,invalid_code) {"function":"terror"}
+  ret(invalid_result)
+block noise_contract(ns:mutbuf,nb:u64,nx:u64,nn:u64)
+  np:u64 = call(ns,nn) {"function":"dptr"}
+  xp:u64 = call(ns,nx) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  noise_count_at:u64 = int.add.wrap(np,count_field)
+  view_count_at:u64 = int.add.wrap(xp,count_field)
+  noise_count:u64 = call(ns,noise_count_at) {"function":"getw"}
+  view_count:u64 = call(ns,view_count_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  scalar_noise:bool = compare.eq(noise_count,one)
+  matching_noise:bool = compare.eq(noise_count,view_count)
+  count_good:bool = bool.or(scalar_noise,matching_noise)
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(np,dtype_field)
+  dtype:u64 = call(ns,dtype_at) {"function":"getw"}
+  requires_field:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(np,requires_field)
+  requires:u64 = call(ns,requires_at) {"function":"getw"}
+  not_float_or_grad:u64 = bit.or(dtype,requires)
+  contract_zero:u64 = const() {"value":0}
+  type_good:bool = compare.eq(not_float_or_grad,contract_zero)
+  noise_good:bool = bool.and(count_good,type_good)
+  branch noise_good allocate(ns,nb,nx,nn,noise_count,view_count) invalid(ns)
+block allocate(as:mutbuf,ab:u64,ax:u64,an:u64,anc:u64,axc:u64)
+  mask:u64 = call(as,ab,ax) {"function":"native_f32_silu_inplace_mask_v1"}
+  absent:u64 = const() {"value":0}
+  allocated:bool = compare.ne(mask,absent)
+  branch allocated initialize(as,ab,ax,an,anc,axc,mask) failure()
+block initialize(ins:mutbuf,inb:u64,inx:u64,inn:u64,innc:u64,inxc:u64,inm:u64)
+  bp:u64 = call(ins,inb) {"function":"dptr"}
+  bc_field:u64 = const() {"value":8}
+  bc_at:u64 = int.add.wrap(bp,bc_field)
+  bc:u64 = call(ins,bc_at) {"function":"getw"}
+  first:u64 = const() {"value":0}
+  jump fill(ins,inb,inx,inn,innc,inxc,inm,bc,first)
+block fill(fs:mutbuf,fb:u64,fx:u64,fn:u64,fnc:u64,fxc:u64,fm:u64,fbc:u64,fi:u64)
+  more:bool = compare.lt(fi,fbc)
+  branch more fill_one(fs,fb,fx,fn,fnc,fxc,fm,fbc,fi) begin_map(fs,fb,fx,fn,fnc,fxc,fm,fbc)
+block fill_one(os:mutbuf,ob:u64,ox:u64,on:u64,onc:u64,oxc:u64,om:u64,obc:u64,oi:u64)
+  address:u64 = call(os,om,oi) {"function":"taddr"}
+  float_one:u64 = const() {"value":1065353216}
+  stored:u64 = call(os,address,float_one) {"function":"put4"}
+  step:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(oi,step)
+  jump fill(os,ob,ox,on,onc,oxc,om,obc,next)
+block begin_map(bs:mutbuf,bb:u64,bx:u64,bn:u64,bnc:u64,bxc:u64,bm:u64,bbc:u64)
+  first_map:u64 = const() {"value":0}
+  base_address:u64 = call(bs,bb,first_map) {"function":"taddr"}
+  mask_address:u64 = call(bs,bm,first_map) {"function":"taddr"}
+  width:u64 = const() {"value":4}
+  extent:u64 = int.mul.wrap(bbc,width)
+  jump map(bs,bx,bn,bnc,bxc,bm,base_address,mask_address,extent,first_map)
+block map(ms:mutbuf,mx:u64,mn:u64,mnc:u64,mxc:u64,mm:u64,mba:u64,mma:u64,me:u64,mi:u64)
+  more_map:bool = compare.lt(mi,mxc)
+  branch more_map map_address(ms,mx,mn,mnc,mxc,mm,mba,mma,me,mi) result(mm)
+block map_address(qs:mutbuf,qx:u64,qn:u64,qnc:u64,qxc:u64,qm:u64,qba:u64,qma:u64,qe:u64,qi:u64)
+  view_address:u64 = call(qs,qx,qi) {"function":"taddr"}
+  delta:u64 = int.sub.wrap(view_address,qba)
+  inside:bool = compare.lt(delta,qe)
+  alignment_mask:u64 = const() {"value":3}
+  alignment:u64 = bit.and(delta,alignment_mask)
+  alignment_zero:u64 = const() {"value":0}
+  aligned:bool = compare.eq(alignment,alignment_zero)
+  location_good:bool = bool.and(inside,aligned)
+  branch location_good map_value(qs,qx,qn,qnc,qxc,qm,qba,qma,qe,qi,delta) invalid(qs)
+block map_value(ws:mutbuf,wx:u64,wn:u64,wnc:u64,wxc:u64,wm:u64,wba:u64,wma:u64,we:u64,wi:u64,wd:u64)
+  unit_count:u64 = const() {"value":1}
+  singleton:bool = compare.eq(wnc,unit_count)
+  zero_index:u64 = const() {"value":0}
+  noise_index:u64 = select(singleton,zero_index,wi)
+  noise_value:u64 = call(ws,wn,noise_index) {"function":"tget"}
+  destination:u64 = int.add.wrap(wma,wd)
+  noise_stored:u64 = call(ws,destination,noise_value) {"function":"put4"}
+  next_map:u64 = int.add.wrap(wi,unit_count)
+  jump map(ws,wx,wn,wnc,wxc,wm,wba,wma,we,next_map)
+block result(value:u64)
+  ret(value)
+end

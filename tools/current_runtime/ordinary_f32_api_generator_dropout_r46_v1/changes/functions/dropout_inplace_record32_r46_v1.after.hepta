@@ -1,0 +1,91 @@
+fn dropout_inplace_record32_r46_v1(s:mutbuf,x:u64,noise:u64,no_grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,noise:u64,no_grad:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  req_field:u64 = const() {"value":32}
+  req_at:u64 = int.add.wrap(p,req_field)
+  req:u64 = call(s,req_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  disabled:bool = compare.ne(no_grad,zero)
+  no_requirement:bool = compare.eq(req,zero)
+  untracked:bool = bool.or(disabled,no_requirement)
+  branch untracked result(x) domain(s,x,noise,p)
+block result(value:u64)
+  ret(value)
+block failure()
+  no_value:u64 = const() {"value":0}
+  ret(no_value)
+block unsupported(us:mutbuf)
+  old_ad_status:u64 = const() {"value":5}
+  unsupported_value:u64 = call(us,old_ad_status) {"function":"terror"}
+  ret(unsupported_value)
+block domain(ds:mutbuf,dx:u64,dn:u64,dp:u64)
+  dtype_field:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(dp,dtype_field)
+  dtype:u64 = call(ds,dtype_at) {"function":"getw"}
+  rank:u64 = call(ds,dp) {"function":"getw"}
+  f32:u64 = const() {"value":0}
+  limit:u64 = const() {"value":4}
+  float_domain:bool = compare.eq(dtype,f32)
+  inline_domain:bool = compare.le(rank,limit)
+  domain_good:bool = bool.and(float_domain,inline_domain)
+  branch domain_good guard(ds,dx,dn) unsupported(ds)
+block guard(gs:mutbuf,gx:u64,gn:u64)
+  true_f32:u64 = const() {"value":0}
+  guard_kind:u64 = call(gs,gx,true_f32) {"function":"hardsigmoid_inplace_guard_r46_v1"}
+  absent:u64 = const() {"value":0}
+  guard_good:bool = compare.ne(guard_kind,absent)
+  branch guard_good refresh(gs,gx,gn,guard_kind) failure()
+block refresh(rs:mutbuf,rx:u64,rn:u64,rk:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  refresh_zero:u64 = const() {"value":0}
+  refresh_good:bool = compare.ne(refreshed,refresh_zero)
+  branch refresh_good classify(rs,rx,rn,rk) failure()
+block classify(cs:mutbuf,cx:u64,cn:u64,ck:u64)
+  no_tracking:u64 = const() {"value":1}
+  untracked_kind:bool = compare.eq(ck,no_tracking)
+  branch untracked_kind result(cx) view_dispatch(cs,cx,cn,ck)
+block view_dispatch(vs:mutbuf,vx:u64,vn:u64,vk:u64)
+  view_kind:u64 = const() {"value":3}
+  view_selected:bool = compare.eq(vk,view_kind)
+  branch view_selected view(vs,vx,vn) owned_dispatch(vs,vx,vn,vk)
+block owned_dispatch(ods:mutbuf,odx:u64,odn:u64,odk:u64)
+  owned_kind:u64 = const() {"value":2}
+  owned_selected:bool = compare.eq(odk,owned_kind)
+  branch owned_selected owned(ods,odx,odn) unsupported(ods)
+block owned(os:mutbuf,ox:u64,on:u64)
+  owned_provenance:u64 = const() {"value":1146244944}
+  jump save(os,ox,ox,on,owned_provenance)
+block view(ts:mutbuf,tx:u64,tn:u64)
+  base:u64 = call(ts,tx) {"function":"to_view_base_node"}
+  zero_base:u64 = const() {"value":0}
+  base_good:bool = compare.ne(base,zero_base)
+  branch base_good view_noise(ts,tx,tn,base) failure()
+block view_noise(vns:mutbuf,vnx:u64,vnn:u64,vnb:u64)
+  complete_noise:u64 = call(vns,vnb,vnx,vnn) {"function":"dropout_inplace_noise32_r46_v1"}
+  noise_zero:u64 = const() {"value":0}
+  noise_good:bool = compare.ne(complete_noise,noise_zero)
+  view_provenance:u64 = const() {"value":1146244945}
+  branch noise_good save(vns,vnx,vnb,complete_noise,view_provenance) failure()
+block save(ss:mutbuf,sx:u64,st:u64,sn:u64,sp:u64)
+  saved_input:u64 = call(ss,st) {"function":"native_f32_silu_inplace_save_v1"}
+  save_zero:u64 = const() {"value":0}
+  save_good:bool = compare.ne(saved_input,save_zero)
+  branch save_good capture(ss,sx,st,sn,sp,saved_input) failure()
+block capture(hs:mutbuf,hx:u64,ht:u64,hn:u64,hp:u64,hi:u64)
+  history:u64 = call(hs,ht) {"function":"layernorm_inplace_capture32_r46_v1"}
+  history_zero:u64 = const() {"value":0}
+  history_good:bool = compare.ne(history,history_zero)
+  branch history_good record_graph(hs,hx,ht,hn,hp,hi) failure()
+block record_graph(ps:mutbuf,px:u64,pt:u64,pn:u64,pp:u64,pi:u64)
+  multiply:u64 = const() {"value":3}
+  recorded:u64 = call(ps,pt,multiply,pi,pn) {"function":"record"}
+  record_zero:u64 = const() {"value":0}
+  record_good:bool = compare.ne(recorded,record_zero)
+  branch record_good provenance(ps,px,pt,pp) failure()
+block provenance(fs:mutbuf,fx:u64,ft:u64,fp:u64)
+  target_pointer:u64 = call(fs,ft) {"function":"dptr"}
+  provenance_field:u64 = const() {"value":176}
+  provenance_at:u64 = int.add.wrap(target_pointer,provenance_field)
+  provenance_written:u64 = call(fs,provenance_at,fp) {"function":"putw"}
+  ret(fx)
+end
