@@ -1,0 +1,97 @@
+name: Truth Owner SOURCE complete original reports
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'continuation/truth_owner_source_artifact_readback_v1/read_source_originals.py'
+      - 'continuation/truth_owner_source_artifact_readback_v1/input.json'
+      - 'continuation/truth_owner_source_artifact_readback_v1/retained/read_original_reports.py'
+      - '.github/workflows/hia-truth-owner-source-artifact-readback.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  truth-source-originals:
+    name: Recover six exact SOURCE reports and whole-read immutable UTF8 parts
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout exact complete independent recovery sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .truth-source-originals-current
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/truth_owner_source_artifact_readback_v1/read_source_originals.py
+            /continuation/truth_owner_source_artifact_readback_v1/input.json
+            /continuation/truth_owner_source_artifact_readback_v1/retained/read_original_reports.py
+            /.github/workflows/hia-truth-owner-source-artifact-readback.yml
+      - name: Create fresh independent same-job scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          truth_source_scope="$RUNNER_TEMP/heptatorch-truth-source-originals-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$truth_source_scope"
+          echo "TRUTH_SOURCE_ORIGINALS_SCOPE=$truth_source_scope" >> "$GITHUB_ENV"
+      - name: Execute unchanged12 range and exact13 immutable-transfer SOURCE controls
+        timeout-minutes: 5
+        working-directory: .truth-source-originals-current
+        shell: bash
+        env:
+          GH_TOKEN: ''
+          GITHUB_TOKEN: ''
+        run: |
+          set -uo pipefail
+          set +e
+          python3.12 -I -S -B continuation/truth_owner_source_artifact_readback_v1/read_source_originals.py source \
+            --repository "$GITHUB_WORKSPACE/.truth-source-originals-current" \
+            --input "$GITHUB_WORKSPACE/.truth-source-originals-current/continuation/truth_owner_source_artifact_readback_v1/input.json" \
+            --input-sha256 72d22d1b5997549c9424df8903edba38d8386799e819354e93151c9dfe51f819 \
+            --output "$TRUTH_SOURCE_ORIGINALS_SCOPE/source" \
+            > "$TRUTH_SOURCE_ORIGINALS_SCOPE/source.stdout" \
+            2> "$TRUTH_SOURCE_ORIGINALS_SCOPE/source.stderr"
+          truth_source_code=$?
+          cat "$TRUTH_SOURCE_ORIGINALS_SCOPE/source.stdout"
+          cat "$TRUTH_SOURCE_ORIGINALS_SCOPE/source.stderr" >&2
+          exit "$truth_source_code"
+      - name: Recover only artifact17764527175 and POST GET only immutable blobs
+        timeout-minutes: 50
+        working-directory: .truth-source-originals-current
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          set +e
+          python3.12 -I -S -B continuation/truth_owner_source_artifact_readback_v1/read_source_originals.py capture \
+            --repository "$GITHUB_WORKSPACE/.truth-source-originals-current" \
+            --input "$GITHUB_WORKSPACE/.truth-source-originals-current/continuation/truth_owner_source_artifact_readback_v1/input.json" \
+            --input-sha256 72d22d1b5997549c9424df8903edba38d8386799e819354e93151c9dfe51f819 \
+            --source "$TRUTH_SOURCE_ORIGINALS_SCOPE/source" \
+            --output "$TRUTH_SOURCE_ORIGINALS_SCOPE/capture" \
+            > "$TRUTH_SOURCE_ORIGINALS_SCOPE/capture.stdout" \
+            2> "$TRUTH_SOURCE_ORIGINALS_SCOPE/capture.stderr"
+          truth_capture_code=$?
+          cat "$TRUTH_SOURCE_ORIGINALS_SCOPE/capture.stdout"
+          cat "$TRUTH_SOURCE_ORIGINALS_SCOPE/capture.stderr" >&2
+          exit "$truth_capture_code"
+      - name: Preserve every complete original report response control and failure
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: truth-owner-source-originals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TRUTH_SOURCE_ORIGINALS_SCOPE }}
+          if-no-files-found: warn
+          compression-level: 0
+          include-hidden-files: true
+          retention-days: 30

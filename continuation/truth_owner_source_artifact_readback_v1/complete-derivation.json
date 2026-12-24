@@ -1,0 +1,214 @@
+{
+  "schema": "heptatorch.truth-owner.source-originals.complete-source-derivation.v1",
+  "status": "REVIEWABLE_SOURCE_AND_ACTUAL_WORKFLOW_ENTRY_ONLY",
+  "original_parent": {
+    "path": "continuation/permute_gradient_version_artifact_readback_v1/read_original_reports.py",
+    "blob_sha": "a254e51aa880d3d8006ed30a72f6604119e09fa4",
+    "bytes": 36491,
+    "sha256": "831ba73e61edfd084570166969d611e9c61107b65465deb1a12678230c291562"
+  },
+  "frozen_parent": {
+    "path": "continuation/truth_owner_source_artifact_readback_v1/retained/read_original_reports.py",
+    "blob_sha": "a254e51aa880d3d8006ed30a72f6604119e09fa4",
+    "bytes": 36491,
+    "sha256": "831ba73e61edfd084570166969d611e9c61107b65465deb1a12678230c291562"
+  },
+  "whole_parent_body_identical": true,
+  "original_successful_wrapper": {
+    "path": "continuation/truth_owner_original_artifact_readback_v1/read_original_owners.py",
+    "blob_sha": "d5f16d998e33e0e317df11feff3ee3b2e456425c",
+    "bytes": 19217,
+    "sha256": "dcc0cf348f18b4f6c80d89e89913d6fcf82ccdfc15bef2a5216061eca2f11499"
+  },
+  "original_wrapper_input": {
+    "path": "continuation/truth_owner_original_artifact_readback_v1/input.json",
+    "blob_sha": "70286ff04eac4ae3640e612c492f074b5079d956",
+    "bytes": 2529,
+    "sha256": "235784cd3cec0872e56bba2fd565186e33697bc2754e2b6cd4f8ab18f4f183cb"
+  },
+  "copied_complete_helpers": {
+    "need": {
+      "identity": {
+        "blob_sha": "e82b0173d6435efe53e124c8a874faeae93df971",
+        "bytes": 74,
+        "sha256": "3d416cbc8e7eb925676816d22105f8889d29f9008c68e0baa51f0c6043d54be1"
+      },
+      "text": "def need(value, label):\n    if not value:\n        raise ValueError(label)\n"
+    },
+    "identity": {
+      "identity": {
+        "blob_sha": "d19548c9218a5be1061dce1ea31f38523339f764",
+        "bytes": 189,
+        "sha256": "e9410299489866a65b783a640c7329b3c744bd8d866d548f50de6516864d78c9"
+      },
+      "text": "def identity(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest(),\n            \"blob_sha\":hashlib.sha1(b\"blob \"+str(len(raw)).encode(\"ascii\")+b\"\\0\"+raw).hexdigest()}\n"
+    },
+    "check": {
+      "identity": {
+        "blob_sha": "693ff1e7fae670e74f46d03c6f09bf417d0e355b",
+        "bytes": 208,
+        "sha256": "d8af6e0cac8143f55b6d345c8d9f81910e7f210aa18787ef715346678d407d71"
+      },
+      "text": "def check(raw, pin, label):\n    got = identity(raw)\n    need(got[\"bytes\"] == pin[\"bytes\"] and got[\"sha256\"] == pin[\"sha256\"]\n         and (\"blob_sha\" not in pin or got[\"blob_sha\"] == pin[\"blob_sha\"]), label)\n"
+    },
+    "load_exact": {
+      "identity": {
+        "blob_sha": "9a516c5dc39ea896734b405ce99e07a1da083ae2",
+        "bytes": 345,
+        "sha256": "4e8136359b3d78ba05d32b787f883054ed8e61c95dcbe9bfd7c85eb4e0c200fb"
+      },
+      "text": "def load_exact(root, pin):\n    path = root / pin[\"path\"]\n    need(path.resolve(strict=True) == path and not path.is_symlink(), \"exact regular program path\")\n    raw = path.read_bytes()\n    need(set((\"blob_sha\",\"bytes\",\"sha256\")) <= set(pin), \"full source identity contract\")\n    check(raw, pin, \"complete original file identity\")\n    return raw\n"
+    },
+    "encode": {
+      "identity": {
+        "blob_sha": "0abe3eb0d41b87c124250e83ebc835dffb42f920",
+        "bytes": 133,
+        "sha256": "bb36f97538b9fe67c8e120245c5c46f43877c4086d295a6614ec2bbaa2660ab2"
+      },
+      "text": "def encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True, allow_nan=False)+\"\\n\").encode(\"ascii\")\n"
+    },
+    "save": {
+      "identity": {
+        "blob_sha": "737375877814f86f2fdb5c9d4070da167e4f46c5",
+        "bytes": 189,
+        "sha256": "932266e9112d6f1af0ee829d0e0bf48fd296b6e193e2e18b095e1cdc10b82df9"
+      },
+      "text": "def save(path, raw):\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    need(path.read_bytes() == raw, \"whole saved readback\")\n    return {\"path\":path.name, **identity(raw)}\n"
+    }
+  },
+  "metadata_admission_complete_before": "def metadata_admission(reader, config, token, directory):\n    outputs = {}\n    for role,relative in (\n        (\"original-run\",\"/actions/runs/\"+str(config[\"original_run\"])),\n        (\"original-job\",\"/actions/jobs/\"+str(config[\"original_job\"])),\n        (\"original-artifact\",\"/actions/artifacts/\"+str(config[\"original_artifact\"]))):\n        raw,value = reader.api_json(config[\"repository\"],relative,token)\n        save(directory/(role+\".json\"),raw)\n        outputs[role] = value\n    run,job,artifact = (outputs[k] for k in (\"original-run\",\"original-job\",\"original-artifact\"))\n    need(run[\"id\"] == config[\"original_run\"] and run[\"head_sha\"] == config[\"original_head\"]\n         and run[\"path\"] == config[\"original_workflow\"] and run[\"run_attempt\"] == 1\n         and run[\"status\"] == \"completed\" and run[\"conclusion\"] == config[\"original_conclusion\"]\n         and run[\"event\"] == \"push\" and run[\"head_branch\"] == \"hia/continuation-20261215\"\n         and run[\"repository\"][\"full_name\"] == config[\"repository\"]\n         and run[\"head_repository\"][\"full_name\"] == config[\"repository\"], \"exact original completed failure run\")\n    need(job[\"id\"] == config[\"original_job\"] and job[\"run_id\"] == config[\"original_run\"]\n         and job[\"head_sha\"] == config[\"original_head\"] and job[\"run_attempt\"] == 1\n         and job[\"status\"] == \"completed\" and job[\"conclusion\"] == config[\"original_conclusion\"],\n         \"exact original completed failure job\")\n    need(artifact[\"id\"] == config[\"original_artifact\"] and artifact[\"name\"] == config[\"original_artifact_name\"]\n         and artifact[\"size_in_bytes\"] == config[\"original_artifact_bytes\"] and artifact[\"expired\"] is False\n         and artifact[\"digest\"] == config[\"original_artifact_declared_digest\"]\n         and artifact[\"workflow_run\"][\"id\"] == config[\"original_run\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == config[\"original_head\"],\n         \"exact original unexpired artifact metadata\")\n    return {\"metadata_GETs\":3,\"original_run\":run[\"id\"],\"original_job\":job[\"id\"],\n            \"original_artifact\":artifact[\"id\"],\"original_head\":run[\"head_sha\"]}\n",
+  "metadata_admission_complete_after": "def metadata_admission(reader, config, token, directory):\n    values, originals = {}, {}\n    for role,relative in (\n        (\"original-run\",\"/actions/runs/\"+str(config[\"original_run\"])),\n        (\"original-job\",\"/actions/jobs/\"+str(config[\"original_job\"])),\n        (\"original-artifact\",\"/actions/artifacts/\"+str(config[\"original_artifact\"]))):\n        raw,value = reader.api_json(config[\"repository\"],relative,token)\n        save(directory/(role+\".json\"),raw)\n        values[role],originals[role] = value, {\"identity\":identity(raw),\"utf8\":raw.decode(\"utf-8\",\"strict\")}\n    run,job,artifact = (values[key] for key in (\"original-run\",\"original-job\",\"original-artifact\"))\n    need(run[\"id\"] == config[\"original_run\"] and run[\"head_sha\"] == config[\"original_head\"]\n         and run[\"path\"] == config[\"original_workflow\"] and run[\"run_attempt\"] == config[\"original_attempt\"]\n         and run[\"event\"] == \"push\" and run[\"head_branch\"] == \"hia/continuation-20261215\"\n         and run[\"repository\"][\"full_name\"] == config[\"repository\"]\n         and run[\"head_repository\"][\"full_name\"] == config[\"repository\"],\n         \"exact original run identity without an entire-run completion requirement\")\n    need(job[\"id\"] == config[\"original_job\"] and job[\"run_id\"] == config[\"original_run\"]\n         and job[\"head_sha\"] == config[\"original_head\"] and job[\"run_attempt\"] == config[\"original_attempt\"]\n         and job[\"name\"] == config[\"original_job_name\"] and job[\"status\"] == \"completed\"\n         and job[\"conclusion\"] == config[\"original_job_conclusion\"],\n         \"exact original completed successful SOURCE job\")\n    need(artifact[\"id\"] == config[\"original_artifact\"] and artifact[\"name\"] == config[\"original_artifact_name\"]\n         and artifact[\"size_in_bytes\"] == config[\"original_artifact_bytes\"] and artifact[\"expired\"] is False\n         and artifact[\"digest\"] == config[\"original_artifact_declared_digest\"]\n         and artifact[\"workflow_run\"][\"id\"] == config[\"original_run\"]\n         and artifact[\"workflow_run\"][\"head_sha\"] == config[\"original_head\"],\n         \"exact original unexpired SOURCE artifact metadata\")\n    return {\"metadata_GETs\":3,\"original_run\":run[\"id\"],\"original_job\":job[\"id\"],\n            \"original_artifact\":artifact[\"id\"],\"original_head\":run[\"head_sha\"],\n            \"observed_run_status\":run[\"status\"],\"observed_run_conclusion\":run[\"conclusion\"],\n            \"source_job_status\":job[\"status\"],\"source_job_conclusion\":job[\"conclusion\"],\n            \"entire_run_completion_required\":False,\"complete_original_metadata\":originals}\n",
+  "metadata_change": "The exact original SOURCE job must be completed/success. Its exact run identity must match but the entire run may still have a queued native job. No run status is reclassified.",
+  "original_limits": {
+    "max_single_range_bytes": 33554432,
+    "max_transferred_bytes": 134217728,
+    "max_requests": 256,
+    "cache_block_bytes": 1048576,
+    "max_cache_bytes": 12582912,
+    "max_archive_members": 200000,
+    "max_member_bytes": 16777216,
+    "max_selected_bytes": 67108864,
+    "max_console_stderr_bytes": 65536
+  },
+  "new_limits": {
+    "max_single_range_bytes": 33554432,
+    "max_transferred_bytes": 134217728,
+    "max_requests": 256,
+    "cache_block_bytes": 1048576,
+    "max_cache_bytes": 12582912,
+    "max_archive_members": 200000,
+    "max_member_bytes": 16777216,
+    "max_selected_bytes": 67108864,
+    "max_console_stderr_bytes": 65536
+  },
+  "complete_program": {
+    "path": "continuation/truth_owner_source_artifact_readback_v1/read_source_originals.py",
+    "blob_sha": "be13cbce196ebcc7f95087d18cd2b0da51a3fbbd",
+    "bytes": 37175,
+    "sha256": "5265abe5b5ec3614ff1d82f514449efd8a0eff57e1473353614b23e8b683ec9f"
+  },
+  "complete_input": {
+    "path": "continuation/truth_owner_source_artifact_readback_v1/input.json",
+    "blob_sha": "bbef79f62abcfe69d00f4a4d2afda88cf5b4cac4",
+    "bytes": 4026,
+    "sha256": "72d22d1b5997549c9424df8903edba38d8386799e819354e93151c9dfe51f819"
+  },
+  "complete_workflow": {
+    "path": ".github/workflows/hia-truth-owner-source-artifact-readback.yml",
+    "blob_sha": "2e70b6dfbb7cb5a394e8ef81012d7f0a1c4c7775",
+    "bytes": 4603,
+    "sha256": "c294a1201bd2c6c65938371c70c1b5e8befb31df4c2698937d2fb65a9c285f52"
+  },
+  "six_fixed_originals": [
+    {
+      "role": "source-workflow-report",
+      "suffix": "run/report.json",
+      "blob_sha": "ad7997fc05385d20bf94e3b8fd22f12284913b59",
+      "bytes": 5278225,
+      "sha256": "51042a6e9d09c789313fe52cb6b8b33996142fec955053a9c9fcb45bb5b308d5"
+    },
+    {
+      "role": "truth-source-report",
+      "suffix": "run/truth-source/report.json",
+      "blob_sha": "d0a32bdd406f84f72325f8030ae389431ed2692e",
+      "bytes": 772178,
+      "sha256": "21da872f51cf4b595a058638bca0f749cde293c74cf1b12405c401fe32a266e4"
+    },
+    {
+      "role": "owner-repair-report",
+      "suffix": "run/repair/REPORT.json",
+      "blob_sha": "a68404e851e16c5372ad9e600ac01c7e6b617447",
+      "bytes": 881466,
+      "sha256": "461238cce44303ad848e5a16cbdca1465042cd5ee60df451ea378f8bc40c7346"
+    },
+    {
+      "role": "truth-source-readback",
+      "suffix": "run/readbacks/truth-source.json",
+      "blob_sha": "da05192a826286ae5dd726d3ed6bfd10981f0fb5",
+      "bytes": 1218448,
+      "sha256": "966a0cfa5e1cd8a74b472ba132852ac74f985150a254eed83aac26e6da5ea044"
+    },
+    {
+      "role": "owner-repair-readback",
+      "suffix": "run/readbacks/repair.json",
+      "blob_sha": "688b3443c0b0775efcda9919d238bcd6f12918cd",
+      "bytes": 771178,
+      "sha256": "e95e0cab84cdcb5af3fa7c0469b3b441224422da54b92673889c0fdac25791b3"
+    },
+    {
+      "role": "complete-file-inventory",
+      "suffix": "complete-file-inventory.json",
+      "blob_sha": "4ab9961f4e009d6101f498568a8e568ee7846f5d",
+      "bytes": 5001203,
+      "sha256": "8ba5cb3c31565dea3a7e95dff2212b3b2fd57c66d1bf02f7c9a41d35f84686db"
+    }
+  ],
+  "selected_original_bytes": 13922698,
+  "UTF8_part_bytes": 400000,
+  "UTF8_parts": 38,
+  "manifest_blobs": 1,
+  "Git_POSTs_maximum": 39,
+  "Git_GETs_maximum": 39,
+  "Git_request_and_response_bytes": 2097152,
+  "Git_routes": [
+    "POST /repos/TrillionniumFoundation/HeptaTorch/git/blobs",
+    "GET /repos/TrillionniumFoundation/HeptaTorch/git/blobs/{sha}"
+  ],
+  "source_controls": {
+    "unchanged_original_range_controls": 12,
+    "new_same_function_transfer_controls": 13,
+    "total": 25,
+    "actual_HTTP": false,
+    "execution_pending": true
+  },
+  "pipeline": [
+    "token-free actual SOURCE25",
+    "repeat25 and whole-read same-job SOURCE report",
+    "three fixed metadata GETs",
+    "one artifact redirect",
+    "one original RangeFile session",
+    "whole six original identities before POST",
+    "38 strict UTF8 segments POST and whole GET",
+    "six full original reconstructions from Git readbacks",
+    "one complete small manifest POST and whole GET",
+    "single shared2MiB console manifest and always complete retained artifact"
+  ],
+  "source_only_runner": "ubuntu-24.04-arm",
+  "new_job_minutes": 60,
+  "new_SOURCE_minutes": 5,
+  "new_capture_minutes": 50,
+  "native_and_Torch_reexecution": false,
+  "original_source_status_unchanged": true,
+  "original_UTF8_JSON_reserialized": false,
+  "whole_archive_digest_verified": false,
+  "old_artifact_or_log_session_reopened": false,
+  "Git_refs_written": false,
+  "original_range_limits_loosened": false,
+  "original_API_response_limits_loosened": false,
+  "actual_CPython": false,
+  "actual_archive_range_HTTP": false,
+  "actual_immutable_member_transfer": false,
+  "actual_native": false,
+  "actual_Torch": false,
+  "qualification": false
+}
