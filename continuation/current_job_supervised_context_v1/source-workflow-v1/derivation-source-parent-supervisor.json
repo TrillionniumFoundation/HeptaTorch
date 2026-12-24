@@ -1,0 +1,68 @@
+{
+  "schema": "heptatorch.context-source.outer-supervisor-literal-route.v1",
+  "status": "SOURCE_ONLY_PARENT_ENVIRONMENT_DERIVATION",
+  "before": {
+    "path": "tests/current_runtime_process.py",
+    "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+    "bytes": 9586,
+    "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+  },
+  "after": {
+    "path": "continuation/current_job_supervised_context_v1/source-workflow-v1/source_parent_supervisor.py",
+    "blob_sha": "bd07b30738b4c810a1026eb6efbd23efe7c08f9d",
+    "bytes": 10418,
+    "sha256": "de21a0121957b862b3d2347d65aa185e4d7cfef3de753166e360aa99d048a2cf"
+  },
+  "replacements": [
+    {
+      "label": "new_SOURCE_parent_scope",
+      "before": "\"\"\"Run one focused suite, retaining both streams and nested-process cleanup.\"\"\"",
+      "after": "\"\"\"SOURCE-only parent supervision with actual public context; original children stay BASE3.\"\"\""
+    },
+    {
+      "label": "add_public_context_selection",
+      "before": "\n\ndef execute(command, directory, timeout_seconds, *, cwd, mirror_stderr=True):",
+      "after": "\n\nPUBLIC_CONTEXT_FIELDS = [\"GITHUB_ACTIONS\",\"GITHUB_REPOSITORY\",\"GITHUB_REF\",\"GITHUB_WORKFLOW\",\"GITHUB_JOB\",\"GITHUB_SHA\",\"GITHUB_RUN_ID\",\"GITHUB_RUN_ATTEMPT\",\"GITHUB_WORKSPACE\",\"RUNNER_TEMP\",\"HIA_CANONICAL_NATIVE_SOURCE_DIR\",\"UNION_SCOPE\",\"MSE4005_SCOPE\",\"HIA_COMMON_SOURCE_DIR\"]\n\n\ndef source_parent_environment():\n    \"\"\"Only the actual SOURCE producer inherits the fourteen public job fields.\"\"\"\n    selected = {}\n    for name in PUBLIC_CONTEXT_FIELDS:\n        if name not in os.environ:\n            raise ValueError(\"missing actual public SOURCE parent context\")\n        value = os.environ[name]\n        if type(value) is not str or not value or \"\\0\" in value:\n            raise ValueError(\"invalid actual public SOURCE parent context\")\n        selected[name] = value\n    return dict(PATH=os.defpath, LANG=\"C.UTF-8\", LC_ALL=\"C.UTF-8\", **selected)\n\n\ndef execute(command, directory, timeout_seconds, *, cwd, mirror_stderr=True):"
+    },
+    {
+      "label": "only_SOURCE_parent_environment",
+      "before": "env={'PATH': os.defpath, 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8'})",
+      "after": "env=source_parent_environment())"
+    }
+  ],
+  "complete_original_ProcessTree": {
+    "identity": {
+      "blob_sha": "f66d0d30d62e5c9dd1152f82e25b1fee26d137c6",
+      "bytes": 3547,
+      "sha256": "f24ae2332caa218d638f59f802e75af6520a263bb0f0416b3aefb5fbabed4698"
+    },
+    "source": "class ProcessTree:\n    \"\"\"Follow only the freshly spawned runner and its exact PID incarnations.\"\"\"\n    def __init__(self, pid):\n        self.root = pid\n        self.known = {}\n        self.root_initialized = False\n        self.cleanup_errors = []\n        self.terminated_groups = set()\n        self.track()\n\n    def track(self):\n        table = process_table()\n        root = table.get(self.root)\n        if root is not None and not self.root_initialized:\n            self.known[self.root] = root\n        self.root_initialized = True\n        alive = {pid for pid, row in self.known.items()\n                 if pid in table and table[pid]['start_ticks'] == row['start_ticks']}\n        while True:\n            # A numeric historical SID grants no authority. There must be a\n            # currently alive, exact-starttime owned member of that session.\n            sessions = {table[pid]['session'] for pid in alive\n                        if table[pid]['session'] != os.getsid(0)}\n            discovered = {pid for pid, row in table.items()\n                          if row['ppid'] in alive or row['session'] in sessions}\n            discovered -= alive\n            if not discovered:\n                break\n            added = False\n            for pid in discovered:\n                row = table[pid]\n                if pid in self.known and self.known[pid]['start_ticks'] != row['start_ticks']:\n                    continue\n                self.known[pid] = row\n                alive.add(pid)\n                added = True\n            if not added:\n                break\n        return {pid: table[pid] for pid in alive if pid in table}\n\n    def running(self):\n        return {pid: row for pid, row in self.track().items() if row['state'] not in ('Z', 'X')}\n\n    def signal_exact(self, pid, row, wanted):\n        if pid == os.getpid() or row['session'] == os.getsid(0):\n            self.cleanup_errors.append(dict(operation='refused-own-session-termination', pid=pid))\n            return False\n        descriptor = None\n        try:\n            descriptor = os.pidfd_open(pid)\n            # Bind after pidfd_open as well: reuse before opening must fail the\n            # start-time check; reuse after it cannot redirect this pidfd signal.\n            now = process_row(pid)\n            if now['start_ticks'] != row['start_ticks']:\n                return False\n            signal.pidfd_send_signal(descriptor, wanted)\n            return True\n        except (FileNotFoundError, ProcessLookupError):\n            return False\n        except OSError as error:\n            self.cleanup_errors.append(dict(operation=signal.Signals(wanted).name, pid=pid, error=repr(error)))\n            return False\n        finally:\n            if descriptor is not None:\n                os.close(descriptor)\n\n    def stop(self):\n        stopped = set()\n        # Freeze exact owned incarnations, including newly discovered nested\n        # sessions, before killing them. No numeric process-group signal is used.\n        for _ in range(4):\n            rows = self.running()\n            new = [(pid, row) for pid, row in rows.items()\n                   if (pid, row['start_ticks']) not in stopped]\n            for pid, row in new:\n                if self.signal_exact(pid, row, signal.SIGSTOP):\n                    stopped.add((pid, row['start_ticks']))\n            if not new:\n                break\n        for pid, row in self.running().items():\n            if self.signal_exact(pid, row, signal.SIGKILL):\n                self.terminated_groups.add(row['process_group'])\n\n"
+  },
+  "source_parent_environment_fields": [
+    "GITHUB_ACTIONS",
+    "GITHUB_REPOSITORY",
+    "GITHUB_REF",
+    "GITHUB_WORKFLOW",
+    "GITHUB_JOB",
+    "GITHUB_SHA",
+    "GITHUB_RUN_ID",
+    "GITHUB_RUN_ATTEMPT",
+    "GITHUB_WORKSPACE",
+    "RUNNER_TEMP",
+    "HIA_CANONICAL_NATIVE_SOURCE_DIR",
+    "UNION_SCOPE",
+    "MSE4005_SCOPE",
+    "HIA_COMMON_SOURCE_DIR"
+  ],
+  "original_inner_supervisor": {
+    "path": "tests/current_runtime_process.py",
+    "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+    "bytes": 9586,
+    "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+  },
+  "original_inner_three_key_environment_unchanged": true,
+  "source_parent_environment_has_only_base_three_plus_actual_fourteen": true,
+  "unselected_environment_and_tokens_not_forwarded": true,
+  "actual_source_execution_pending": true,
+  "actual_native": false
+}

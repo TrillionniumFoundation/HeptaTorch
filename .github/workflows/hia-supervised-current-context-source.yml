@@ -1,0 +1,103 @@
+name: HIA current job supervised context SOURCE
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - ".github/workflows/hia-supervised-current-context-source.yml"
+      - "continuation/current_job_supervised_context_v1/source-workflow-v1/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-supervised-context-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    name: Complete actual context bridge SOURCE controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HIA_COMMON_SOURCE_DIR: ${{ runner.temp }}/hia-context-independent-source-${{ github.run_id }}-${{ github.run_attempt }}
+      HIA_CANONICAL_NATIVE_SOURCE_DIR: ${{ runner.temp }}/hia-context-source-canonical-${{ github.run_id }}-${{ github.run_attempt }}
+      UNION_SCOPE: ${{ runner.temp }}/hia-context-source-union-${{ github.run_id }}-${{ github.run_attempt }}
+      MSE4005_SCOPE: ${{ runner.temp }}/hia-context-source-mse-${{ github.run_id }}-${{ github.run_attempt }}
+      CONTEXT_SOURCE_WRAPPER_DIR: ${{ runner.temp }}/hia-context-source-wrapper-${{ github.run_id }}-${{ github.run_attempt }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: .frontend
+    steps:
+      - name: Checkout exact complete SOURCE programs at the current detached commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .frontend
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            continuation/current_job_supervised_context_v1/source_controls.py
+            continuation/current_job_supervised_context_v1/source-input.json
+            continuation/current_job_supervised_context_v1/context_bridge.py
+            tests/current_runtime_process.py
+            tests/pinned_reference_custody.py
+            continuation/current_job_supervised_context_v1/source-workflow-v1/source_parent_supervisor.py
+            continuation/current_job_supervised_context_v1/read_stopped_source.py
+            continuation/current_job_supervised_context_v1/source-workflow-v1/source_gate.py
+            continuation/current_job_supervised_context_v1/source-workflow-v1/emit_source_outputs.py
+            continuation/f64_permute_gradient_layout_v1/owned-leaf-native-v1/emit_complete_outputs.py
+            continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json
+            .github/workflows/hia-supervised-current-context-source.yml
+
+      - name: Prepare isolated actual SOURCE scopes and check complete wrapper inputs
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -- "$HIA_COMMON_SOURCE_DIR" "$HIA_CANONICAL_NATIVE_SOURCE_DIR" "$UNION_SCOPE" "$MSE4005_SCOPE" "$CONTEXT_SOURCE_WRAPPER_DIR"
+          sha256sum -c <<'COMPLETE_SOURCE_INPUTS'
+          f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc  continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json
+          c3d417f1bb245a1a334c2fdcb1a23e730fdb3f592eabf52a68e92bcaae0e16c5  continuation/current_job_supervised_context_v1/source-workflow-v1/source_gate.py
+          33f8be4099f99cd11eb4fab3ea46835d667478b2868a4018685c114a619a2065  continuation/current_job_supervised_context_v1/source-workflow-v1/emit_source_outputs.py
+          COMPLETE_SOURCE_INPUTS
+
+      - name: Run 31 actual SOURCE controls through the stopped-parent wrapper
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/source_gate.py" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json" \
+            --input-sha256 "f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc" \
+            --output "$CONTEXT_SOURCE_WRAPPER_DIR/execution" \
+            >"$CONTEXT_SOURCE_WRAPPER_DIR/wrapper.stdout" 2>"$CONTEXT_SOURCE_WRAPPER_DIR/wrapper.stderr"
+          source_status=$?
+          set -e
+          printf '%s\n' "$source_status" >"$CONTEXT_SOURCE_WRAPPER_DIR/wrapper.exit"
+          exit "$source_status"
+
+      - name: Emit complete retained SOURCE files with one original 2 MiB frame budget
+        if: always()
+        run: |
+          set -euo pipefail
+          /usr/bin/python3.12 -I -S -B "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/emit_source_outputs.py" \
+            --repository "$GITHUB_WORKSPACE/.frontend" \
+            --input "$GITHUB_WORKSPACE/.frontend/continuation/current_job_supervised_context_v1/source-workflow-v1/workflow-input.json" \
+            --input-sha256 "f82fb732cd06c3e67307b0a04bd08a420f38ae8dd9a09f6c310327ff9564f7cc"
+
+      - name: Retain every complete original SOURCE output and stopped wrapper stream
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-supervised-context-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.HIA_COMMON_SOURCE_DIR }}
+            ${{ env.CONTEXT_SOURCE_WRAPPER_DIR }}
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 7

@@ -1,6 +1,14 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加完整停止后 SOURCE 核验器，按 `4bab8e02d72c2c3ec5a0706e0e69ff27e0988bae` 的完整 Git 树核验后发布；可复放证据入口为 [v45 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v45/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v45/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加独立上下文 SOURCE 工作流，按 `f02e3589d8634817b71d407ff8d6df7838803284` 的完整 Git 树核验后发布；可复放证据入口为 [v46 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v46/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v46/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+
+## 独立上下文 SOURCE 工作流
+
+当前发布 `.github/workflows/hia-supervised-current-context-source.yml`，实际 job 名为 `native`，用途为独立 SOURCE 控制。根复放全部 414 项 hosted 检查，完整读取 17 份／342,777 B，完整 89,925 B 结果与作者逐字相等；另逐项核对 20 个已发布依赖和 13 个新增路径。工作流检出当前提交的 12 个完整文件／9 个 Python 程序，保留原 bridge、原 31 项控制、原内层 supervisor、原 private custody 和已发布停止后 reader。
+
+外层 SOURCE supervisor 的完整 9,586→10,418 B 派生只有 3 组可逆文本变化；原 3,548 B ProcessTree 与进程清理保持全文不变，完整 execute 只改一行环境参数。外层父进程接收原 BASE3 加 14 个真实公共字段，900 秒有界执行；内部 30 个子进程仍执行原 supervisor 与原 15 秒上限。父进程完全停止后，gate 把 reader 中保存的 PID、父 PID、starttime、argv、cwd、程序、解释器与外层实际 receipt 逐项绑定，完整读取原 369 文件／124 目录。
+
+工作流按实际退出码失败或成功，随后总是保留双输出根和完整流。原 emitter 的 2 项控制及 13 个输出角色共用一个原 2 MiB 控制台预算；完整文件先落盘，过大的正文保持 INDEX，完整 artifact 保存所有文件。此发布仍等待首次实际 CPython 31 项执行，未据此授予原生数值资格。七组实际 native 作业当前通过前 57 步，观察到第 58 步正在执行；typed inventory 与固定失败归档 reader 仍排队。
 
 ## 完整停止后 SOURCE 核验
 
@@ -8,7 +16,7 @@
 
 核验器对 31 个控制的 369 个文件和 124 个目录做完整前后读取，重建 30 个真实子进程的命令、stdout／stderr、监督报告、原参数和精确拒绝原因。创建时文件状态与负控制清理后的状态分别核对；10 个整数改同值浮点数的 record 与 sidecar 全文保留。新的 reader 不代入自身 PID，不调用要求原父进程仍存活的验证接口。
 
-此发布尚未运行 CPython。独立工作流正在总装，必须将保存的 producer PID／starttime／argv／程序／解释器与实际外层监督 receipt 绑定，运行全部原 31 控制后才可关闭这一出口。七组原生运行 [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 的 native job 159119817955 已通过前 34 个步骤，当前观察为第 35 步；transport_source job 159110372428 已成功，其结果单独记录。固定失败归档读取 51491155873 与 typed inventory 51491155909 仍在排队。
+此发布尚未运行 CPython。独立工作流已完成总装并纳入当前发布；执行时必须将保存的 producer PID／starttime／argv／程序／解释器与实际外层监督 receipt 绑定，运行全部原 31 控制后才可关闭这一出口。七组原生运行 [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 的 native job 159119817955 已通过前 34 个步骤，当前观察为第 35 步；transport_source job 159110372428 已成功，其结果单独记录。固定失败归档读取 51491155873 与 typed inventory 51491155909 仍在排队。
 
 ## 当前执行
 
