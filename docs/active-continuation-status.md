@@ -1,6 +1,14 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加父子进程上下文桥与 31 项真实子进程控制程序，按 `07685094dd7e9a3be6be61e750e330feeaf083c0` 的完整 Git 树核验后发布；可复放证据入口为 [v44 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v44/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v44/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。当前追加完整停止后 SOURCE 核验器，按 `4bab8e02d72c2c3ec5a0706e0e69ff27e0988bae` 的完整 Git 树核验后发布；可复放证据入口为 [v45 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v45/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v45/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+
+## 完整停止后 SOURCE 核验
+
+本次发布 `current_job_supervised_context_v1/read_stopped_source.py` 及完整推导、审阅器和 READY。根独立复放 69 项检查，完整读取 12 份／347,508 B；完整 52,183 B 结果与作者逐字相等，并读完 51,345 B reader 的每种控制分支。8 个严格纯 helper 原函数不变；完整 5,250 B 原停止后 validator 只通过 5 处可逆字面量改为 5,316 B，即新增保存的原父 PID 参数并替换 4 处当前 PID 读取。
+
+核验器对 31 个控制的 369 个文件和 124 个目录做完整前后读取，重建 30 个真实子进程的命令、stdout／stderr、监督报告、原参数和精确拒绝原因。创建时文件状态与负控制清理后的状态分别核对；10 个整数改同值浮点数的 record 与 sidecar 全文保留。新的 reader 不代入自身 PID，不调用要求原父进程仍存活的验证接口。
+
+此发布尚未运行 CPython。独立工作流正在总装，必须将保存的 producer PID／starttime／argv／程序／解释器与实际外层监督 receipt 绑定，运行全部原 31 控制后才可关闭这一出口。七组原生运行 [51486147435](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51486147435) 的 native job 159119817955 已通过前 34 个步骤，当前观察为第 35 步；transport_source job 159110372428 已成功，其结果单独记录。固定失败归档读取 51491155873 与 typed inventory 51491155909 仍在排队。
 
 ## 当前执行
 
