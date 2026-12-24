@@ -33,7 +33,7 @@ Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout �
 
 两棵完整远端文件树、模式、大小和内容标识均已逐项核验。公开入口分别还原 8182 和 19000 个成员、重建 5 套和 11 套完整父源码／客户端树，重算原已存比较并核全部 Owner／wire 记录；独立冷构建的 65 个产物逐字节一致。两镜像均恰为 16,777,216 字节，原限制下余量为零。独立镜像资格继续按各自实际运行范围登记。
 
-[9687f04f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9687f04f75c20d71555ef689e3a6a49619f030a9) 已提交两项固定源码检查。[NLLLoss 51668406186](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406186) 和 [AvgPool2d 51668406102](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406102) 在本检查点仍排队。此前完整本地公开入口链已通过；本次工作流发布前检查核对了精确源码、入口参数和实际结果结构。托管成功待实际执行完成后登记。
+[9687f04f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9687f04f75c20d71555ef689e3a6a49619f030a9) 的两项托管源码检查现已实际成功：[NLLLoss 51668406186](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406186) 与 [AvgPool2d 51668406102](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51668406102)。每项六个步骤全部成功；根端完整读取解码日志，逐项核对源码恢复、源码验证、已存资格结果、隐私扫描和 65 产物冷构建五阶段，与此前绑定的本地公开入口输出完全一致。重建镜像哈希与发布镜像一致。产物 ID、字节数和 SHA-256 均与上传日志相符；归档本身未另行下载。此次托管运行核验源码与已存比较，不新增原生或 PyTorch 行为执行成绩。
 
 ### Adam 容量增量已发布
 
