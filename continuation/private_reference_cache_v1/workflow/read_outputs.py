@@ -27,6 +27,152 @@ def module(raw, path, name):
     return value
 
 
+REPORT_LIMIT_BYTES = 64 << 20
+REPORT_BOUND_STATUS = "PASS_ACTUAL_COMPLETE_REPORT_BOUND_SOURCE_ONLY"
+
+
+def put_report(A, path, raw, mode=0o600):
+    A.need(type(raw) is bytes and len(raw) <= REPORT_LIMIT_BYTES,
+           "complete report exceeds fixed 64MiB write bound")
+    path = Path(path)
+    A.no_links(path.parent)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as stream:
+        A.need(stream.write(raw) == len(raw), "short output write")
+        stream.flush()
+        os.fsync(stream.fileno())
+    check = A.Custody()
+    A.need(check.read(path, A.identity(raw), REPORT_LIMIT_BYTES) == raw,
+           "whole output write/readback")
+    return dict(path=str(path), **A.identity(raw))
+
+
+def report_bound_fixtures():
+    return (("empty.bin", 0, False), ("above-original.bin", (32 << 20) + 1, False),
+            ("at-limit.bin", REPORT_LIMIT_BYTES, False),
+            ("original-default.bin", (32 << 20) + 1, False),
+            ("last-byte.bin", (32 << 20) + 1, True))
+
+
+def report_bound_bytes(size, changed=False):
+    if changed:
+        return b"r" * (size - 1) + b"s"
+    return b"r" * size
+
+
+def report_bound_error(A, function, message):
+    try:
+        function()
+    except ValueError as error:
+        A.need(str(error) == message, "exact report boundary refusal")
+        return dict(type=type(error).__name__, message=str(error))
+    raise ValueError("report boundary control must refuse")
+
+
+def read_report_bound_source(A, custody, scope):
+    area = scope / "report-bound-source"
+    report_raw = custody.read(area / "report.json", limit=1 << 20)
+    report = A.decode(report_raw)
+    expected_names = sorted([name for name, _, _ in report_bound_fixtures()] + ["report.json"])
+    A.need(A.inventory(area) == expected_names, "exact complete report bound SOURCE roster")
+    physical = A.Custody()
+    files = {}
+    for name, size, changed in report_bound_fixtures():
+        raw = physical.read(area / name, limit=REPORT_LIMIT_BYTES)
+        A.need(len(raw) == size and raw == report_bound_bytes(size, changed),
+               "entire real report boundary fixture including final byte")
+        files[name] = dict(path=str(area / name), **A.identity(raw))
+    expected = []
+    for name in ("empty.bin", "above-original.bin", "at-limit.bin"):
+        expected.append(dict(name=name, outcome="whole-write-readback",
+                             returned=files[name]))
+    expected.append(dict(name="over-limit.bin", outcome="refused-before-create",
+        requested_bytes=REPORT_LIMIT_BYTES + 1,
+        error=dict(type="ValueError", message="complete report exceeds fixed 64MiB write bound")))
+    expected.append(dict(name="original-default.bin", outcome="original-32MiB-refusal-retained",
+        error=dict(type="ValueError", message="complete file exceeds fixed byte bound"),
+        complete_written_file=files["original-default.bin"]))
+    original_raw = report_bound_bytes((32 << 20) + 1)
+    expected.append(dict(name="last-byte.bin", outcome="whole-final-byte-mismatch-refused",
+        original_identity=A.identity(original_raw), complete_changed_file=files["last-byte.bin"],
+        error=dict(type="ValueError", message="whole file identity mismatch")))
+    wanted = dict(schema="heptatorch.i64-expanded-native.report-bound-source.v1",
+        status=REPORT_BOUND_STATUS, control_count=6, whole_write_controls=3, refusal_controls=3,
+        original_generic_writer_default_bytes=32 << 20,
+        report_writer_and_existing_reader_limit_bytes=REPORT_LIMIT_BYTES,
+        controls=expected, complete_fixture_files=files,
+        actual_CPython=True, actual_Torch=False, actual_HIA=False,
+        native_qualification=False, full_PyTorch_qualification=False)
+    A.need(A.same(report, wanted), "complete actual report SOURCE controls and original refusals")
+    A.need(not (area / "over-limit.bin").exists()
+           and A.inventory(area) == expected_names, "oversized report never created")
+    physical.stable()
+    return dict(report=dict(path=str(area / "report.json"), **A.identity(report_raw)),
+                value=report, complete_fixture_custody=A.decode(A.encode(physical.files)),
+                all_real_files_whole_read=True, original_generic_writer_unchanged=True)
+
+
+def run_report_bound_source(A, custody, scope):
+    area = scope / "report-bound-source"
+    A.no_links(area)
+    A.need(not area.exists(), "fresh actual report bound SOURCE directory")
+    area.mkdir(mode=0o700)
+    controls = []
+    for name, size, _ in report_bound_fixtures()[:3]:
+        raw = report_bound_bytes(size)
+        returned = put_report(A, area / name, raw)
+        controls.append(dict(name=name, outcome="whole-write-readback", returned=returned))
+    raw = report_bound_bytes(REPORT_LIMIT_BYTES + 1)
+    error = report_bound_error(A, lambda: put_report(A, area / "over-limit.bin", raw),
+                              "complete report exceeds fixed 64MiB write bound")
+    A.need(not (area / "over-limit.bin").exists(), "oversized report refused before creation")
+    controls.append(dict(name="over-limit.bin", outcome="refused-before-create",
+                         requested_bytes=len(raw), error=error))
+    raw = report_bound_bytes((32 << 20) + 1)
+    error = report_bound_error(A, lambda: A.put(area / "original-default.bin", raw),
+                              "complete file exceeds fixed byte bound")
+    retained = A.Custody().read(area / "original-default.bin", limit=REPORT_LIMIT_BYTES)
+    A.need(retained == raw, "entire original failed write remains available")
+    controls.append(dict(name="original-default.bin", outcome="original-32MiB-refusal-retained",
+        error=error, complete_written_file=dict(path=str(area / "original-default.bin"),
+                                                **A.identity(retained))))
+    original_identity = A.identity(raw)
+    put_report(A, area / "last-byte.bin", raw)
+    fd = os.open(area / "last-byte.bin", os.O_WRONLY | os.O_NOFOLLOW)
+    try:
+        A.need(os.lseek(fd, len(raw) - 1, os.SEEK_SET) == len(raw) - 1,
+               "exact last byte offset")
+        A.need(os.write(fd, b"s") == 1, "one last byte changed")
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    error = report_bound_error(A,
+        lambda: A.Custody().read(area / "last-byte.bin", original_identity, REPORT_LIMIT_BYTES),
+        "whole file identity mismatch")
+    changed = A.Custody().read(area / "last-byte.bin", limit=REPORT_LIMIT_BYTES)
+    A.need(changed == raw[:-1] + b"s", "only final fixture byte changed")
+    controls.append(dict(name="last-byte.bin", outcome="whole-final-byte-mismatch-refused",
+        original_identity=original_identity,
+        complete_changed_file=dict(path=str(area / "last-byte.bin"), **A.identity(changed)),
+        error=error))
+    files = {}
+    for name, size, changed in report_bound_fixtures():
+        expected = report_bound_bytes(size, changed)
+        actual = A.Custody().read(area / name, limit=REPORT_LIMIT_BYTES)
+        A.need(actual == expected, "complete generated report boundary file")
+        files[name] = dict(path=str(area / name), **A.identity(actual))
+    value = dict(schema="heptatorch.i64-expanded-native.report-bound-source.v1",
+        status=REPORT_BOUND_STATUS, control_count=6, whole_write_controls=3, refusal_controls=3,
+        original_generic_writer_default_bytes=32 << 20,
+        report_writer_and_existing_reader_limit_bytes=REPORT_LIMIT_BYTES,
+        controls=controls, complete_fixture_files=files,
+        actual_CPython=True, actual_Torch=False, actual_HIA=False,
+        native_qualification=False, full_PyTorch_qualification=False)
+    put_report(A, area / "report.json", A.encode(value))
+    return read_report_bound_source(A, custody, scope)
+
+
 def stopped(A, custody, S, directory, argv, seconds, returned, allowed, empty_stderr=True):
     raw = custody.read(directory / "runner.json", limit=4 << 20)
     value = A.decode(raw)
@@ -409,6 +555,7 @@ def read_import_source(A, custody, S, root, scope, W):
 
 
 def read_source(A, custody, S, root, scope, W, I):
+    report_bounds = read_report_bound_source(A, custody, scope)
     cache_source = load_fixed(A, custody, root, W["programs"]["private_cache_source"],
                               "_expanded_complete_private_cache_source")
     require(A.same(cache_source.PRIVATE, W["reference_fixed_dependencies"]["private_boundary"]),
@@ -445,6 +592,7 @@ def read_source(A, custody, S, root, scope, W, I):
     return dict(schema="heptatorch.i64-expanded-native.complete-source-readback.v1",
                 status="PASS_COMPLETE_CURRENT_EXPANDED_SOURCE_ONLY",
                 complete_canonical_import_SOURCE=imports, complete_private_cache_SOURCE=cache,
+                complete_report_bound_SOURCE=report_bounds,
                 complete_five_function_HIA_source=expected, original_source_report=source_pin,
                 complete_final_client_source=client, complete_reference_source=interfaces,
                 complete_native_format_source=formats, actual_HIA=False, actual_Torch=False,

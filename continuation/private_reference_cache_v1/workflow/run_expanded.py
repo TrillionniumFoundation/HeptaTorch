@@ -241,12 +241,13 @@ def main():
                   full_PyTorch_qualification=False, historical_qualification_transferred=False)
     complete, exit_code = {}, 1
     try:
+        report["complete_report_bound_SOURCE"] = R.run_report_bound_source(A, custody, scope)
         cache_source = R.load_fixed(A, custody, root, W["programs"]["private_cache_source"],
                                     "_expanded_explicit_private_cache_source")
         require(A.same(cache_source.PRIVATE, W["reference_fixed_dependencies"]["private_boundary"]),
                 "same explicit private cache module in SOURCE and every reference")
         cache_readback = cache_source.run_source(A, custody, root, scope / "private-cache-source")
-        report["complete_private_cache_source"] = A.put(
+        report["complete_private_cache_source"] = R.put_report(A, 
             scope / "complete-private-cache-source.json", A.encode(cache_readback))
         import_source = W["canonical_import_source"]
         argv = [str(exe), "-I", "-S", "-B", str(root / import_source["program"]["path"]),
@@ -294,7 +295,7 @@ def main():
                 report["source_family_failures"].append(failure(error, family))
         require(report["source_family_failures"] == [], "all four complete reference SOURCE entries")
         complete["source"] = R.read_source(A, custody, S, root, scope, W, I)
-        report["complete_same_job_SOURCE"] = A.put(scope / "complete-source-readback.json", A.encode(complete["source"]))
+        report["complete_same_job_SOURCE"] = R.put_report(A, scope / "complete-source-readback.json", A.encode(complete["source"]))
         report["complete_final_client_SOURCE"] = True
         if args.mode == "source":
             report["status"] = "PASS_ACTUAL_EXPANDED_I64_CLIENT_AND_REFERENCE_SOURCE_ONLY"
@@ -308,7 +309,7 @@ def main():
             report["phases"]["cold"] = run_phase(A, custody, S, R, W, root, argv,
                                                  scope / "cold-process", 2040, (0, 1))
             complete["cold"] = R.read_cold(A, custody, S, root, scope, W, I, report["phases"])
-            report["complete_two_cold_readback"] = A.put(scope / "complete-cold-readback.json",
+            report["complete_two_cold_readback"] = R.put_report(A, scope / "complete-cold-readback.json",
                                                          A.encode(complete["cold"]))
             report["both_actual_HIA_cold_builds_complete"] = True
             pin = W["programs"]["prepare_reference"]
@@ -333,7 +334,7 @@ def main():
                     require(report["phases"]["reference-" + family]["value"]["exit_code"] == 0,
                             "original private reference producer exits normally")
                     complete["references"][family] = R.read_reference(A, custody, root, scope, W, family)
-                    report["complete_reference_" + family] = A.put(
+                    report["complete_reference_" + family] = R.put_report(A, 
                         scope / ("complete-reference-" + family + ".json"),
                         A.encode(complete["references"][family]))
                 except BaseException as error:
@@ -373,7 +374,7 @@ def main():
                             "original supervised public native worker exits normally")
                     complete["native"][family] = R.read_bridge(A, custody, root, scope, W, family,
                         binary, final_client, complete["references"][family])
-                    report["complete_native_" + family] = A.put(
+                    report["complete_native_" + family] = R.put_report(A, 
                         scope / ("complete-native-" + family + ".json"), A.encode(complete["native"][family]))
                 except BaseException as error:
                     report["native_family_failures"].append(failure(error, family))
@@ -400,7 +401,7 @@ def main():
                 readback_pins["native-" + family] = report["complete_native_" + family]
         for pin in readback_pins.values():
             custody.read(Path(pin["path"]), pin, 64 << 20)
-        report["complete_stopped_readback"] = A.put(scope / "complete-stopped-readback.json",
+        report["complete_stopped_readback"] = R.put_report(A, scope / "complete-stopped-readback.json",
             A.encode(dict(schema="heptatorch.i64-expanded-native.complete-readback-index.v1",
                 execution_mode=args.mode, complete_readbacks=readback_pins,
                 all_indexed_files_whole_read=True, full_original_readbacks_retained_separately=True,
@@ -419,7 +420,7 @@ def main():
                                              traceback=traceback.format_exc())
             report["status"] = "FAIL_ACTUAL_EXPANDED_I64_WORKFLOW_CUSTODY_PRESERVED"
             exit_code = 1
-        pin = A.put(scope / "workflow-report.json", A.encode(report))
+        pin = R.put_report(A, scope / "workflow-report.json", A.encode(report))
         keys = ("execution_mode", "actual_Torch_reference", "both_actual_HIA_cold_builds_complete",
                 "complete_final_client_SOURCE", "all_required_Torch_observations_complete",
                 "all_required_native_families_complete", "finite_public_frontend_qualification",

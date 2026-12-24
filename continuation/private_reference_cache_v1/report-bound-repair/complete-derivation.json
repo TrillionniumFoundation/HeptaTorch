@@ -1,0 +1,242 @@
+{
+  "schema": "heptatorch.complete-expanded-report-bound.derivation.v1",
+  "scope": "Report writes use the existing 64MiB reader/tree cap; original generic utility and four workers remain unchanged.",
+  "actual_failure": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v375/four-family-report-bound/root-complete-readback.json",
+    "blob_sha": "d981807d798476c79d2544429af0e5a22296cb23",
+    "bytes": 30126,
+    "sha256": "2f09c5664716cadff19c3c11ffb1155d90bda50feb1871b6d94d0d54987092b4"
+  },
+  "original_generic_utility": {
+    "path": "continuation/i64_incremental_native_v1/apply_composition.py",
+    "blob_sha": "0091a90b0ff5c4d8b38ed9b50b091fdf45e1d4c1",
+    "bytes": 24553,
+    "sha256": "64e33a18a17607025d71fac8169def42442b9717555b834e7277c91c671aa00a"
+  },
+  "source_program_changes": [
+    {
+      "before": {
+        "path": "continuation/private_reference_cache_v1/workflow/read_outputs.py",
+        "blob_sha": "f366b034399acd9b9fb7863b0cb4b746df5d0739",
+        "bytes": 34901,
+        "sha256": "837281713fce8c2cd106519a9e3d0e9b22eae6e90cc8bfe48bdd7696602dbd48"
+      },
+      "after": {
+        "path": "continuation/private_reference_cache_v1/workflow/read_outputs.py",
+        "blob_sha": "77dae6a529c370e6787dc7bcc5a2604452bbab38",
+        "bytes": 42872,
+        "sha256": "66399c50bddf6d1317982f75b47c92615b3d063fcaf20cf0867b46e0fc326022"
+      },
+      "edits": [
+        {
+          "before": "def stopped(A, custody, S, directory, argv, seconds, returned, allowed, empty_stderr=True):",
+          "after": "REPORT_LIMIT_BYTES = 64 << 20\nREPORT_BOUND_STATUS = \"PASS_ACTUAL_COMPLETE_REPORT_BOUND_SOURCE_ONLY\"\n\n\ndef put_report(A, path, raw, mode=0o600):\n    A.need(type(raw) is bytes and len(raw) <= REPORT_LIMIT_BYTES,\n           \"complete report exceeds fixed 64MiB write bound\")\n    path = Path(path)\n    A.no_links(path.parent)\n    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)\n    with os.fdopen(fd, \"wb\") as stream:\n        A.need(stream.write(raw) == len(raw), \"short output write\")\n        stream.flush()\n        os.fsync(stream.fileno())\n    check = A.Custody()\n    A.need(check.read(path, A.identity(raw), REPORT_LIMIT_BYTES) == raw,\n           \"whole output write/readback\")\n    return dict(path=str(path), **A.identity(raw))\n\n\ndef report_bound_fixtures():\n    return ((\"empty.bin\", 0, False), (\"above-original.bin\", (32 << 20) + 1, False),\n            (\"at-limit.bin\", REPORT_LIMIT_BYTES, False),\n            (\"original-default.bin\", (32 << 20) + 1, False),\n            (\"last-byte.bin\", (32 << 20) + 1, True))\n\n\ndef report_bound_bytes(size, changed=False):\n    if changed:\n        return b\"r\" * (size - 1) + b\"s\"\n    return b\"r\" * size\n\n\ndef report_bound_error(A, function, message):\n    try:\n        function()\n    except ValueError as error:\n        A.need(str(error) == message, \"exact report boundary refusal\")\n        return dict(type=type(error).__name__, message=str(error))\n    raise ValueError(\"report boundary control must refuse\")\n\n\ndef read_report_bound_source(A, custody, scope):\n    area = scope / \"report-bound-source\"\n    report_raw = custody.read(area / \"report.json\", limit=1 << 20)\n    report = A.decode(report_raw)\n    expected_names = sorted([name for name, _, _ in report_bound_fixtures()] + [\"report.json\"])\n    A.need(A.inventory(area) == expected_names, \"exact complete report bound SOURCE roster\")\n    physical = A.Custody()\n    files = {}\n    for name, size, changed in report_bound_fixtures():\n        raw = physical.read(area / name, limit=REPORT_LIMIT_BYTES)\n        A.need(len(raw) == size and raw == report_bound_bytes(size, changed),\n               \"entire real report boundary fixture including final byte\")\n        files[name] = dict(path=str(area / name), **A.identity(raw))\n    expected = []\n    for name in (\"empty.bin\", \"above-original.bin\", \"at-limit.bin\"):\n        expected.append(dict(name=name, outcome=\"whole-write-readback\",\n                             returned=files[name]))\n    expected.append(dict(name=\"over-limit.bin\", outcome=\"refused-before-create\",\n        requested_bytes=REPORT_LIMIT_BYTES + 1,\n        error=dict(type=\"ValueError\", message=\"complete report exceeds fixed 64MiB write bound\")))\n    expected.append(dict(name=\"original-default.bin\", outcome=\"original-32MiB-refusal-retained\",\n        error=dict(type=\"ValueError\", message=\"complete file exceeds fixed byte bound\"),\n        complete_written_file=files[\"original-default.bin\"]))\n    original_raw = report_bound_bytes((32 << 20) + 1)\n    expected.append(dict(name=\"last-byte.bin\", outcome=\"whole-final-byte-mismatch-refused\",\n        original_identity=A.identity(original_raw), complete_changed_file=files[\"last-byte.bin\"],\n        error=dict(type=\"ValueError\", message=\"whole file identity mismatch\")))\n    wanted = dict(schema=\"heptatorch.i64-expanded-native.report-bound-source.v1\",\n        status=REPORT_BOUND_STATUS, control_count=6, whole_write_controls=3, refusal_controls=3,\n        original_generic_writer_default_bytes=32 << 20,\n        report_writer_and_existing_reader_limit_bytes=REPORT_LIMIT_BYTES,\n        controls=expected, complete_fixture_files=files,\n        actual_CPython=True, actual_Torch=False, actual_HIA=False,\n        native_qualification=False, full_PyTorch_qualification=False)\n    A.need(A.same(report, wanted), \"complete actual report SOURCE controls and original refusals\")\n    A.need(not (area / \"over-limit.bin\").exists()\n           and A.inventory(area) == expected_names, \"oversized report never created\")\n    physical.stable()\n    return dict(report=dict(path=str(area / \"report.json\"), **A.identity(report_raw)),\n                value=report, complete_fixture_custody=A.decode(A.encode(physical.files)),\n                all_real_files_whole_read=True, original_generic_writer_unchanged=True)\n\n\ndef run_report_bound_source(A, custody, scope):\n    area = scope / \"report-bound-source\"\n    A.no_links(area)\n    A.need(not area.exists(), \"fresh actual report bound SOURCE directory\")\n    area.mkdir(mode=0o700)\n    controls = []\n    for name, size, _ in report_bound_fixtures()[:3]:\n        raw = report_bound_bytes(size)\n        returned = put_report(A, area / name, raw)\n        controls.append(dict(name=name, outcome=\"whole-write-readback\", returned=returned))\n    raw = report_bound_bytes(REPORT_LIMIT_BYTES + 1)\n    error = report_bound_error(A, lambda: put_report(A, area / \"over-limit.bin\", raw),\n                              \"complete report exceeds fixed 64MiB write bound\")\n    A.need(not (area / \"over-limit.bin\").exists(), \"oversized report refused before creation\")\n    controls.append(dict(name=\"over-limit.bin\", outcome=\"refused-before-create\",\n                         requested_bytes=len(raw), error=error))\n    raw = report_bound_bytes((32 << 20) + 1)\n    error = report_bound_error(A, lambda: A.put(area / \"original-default.bin\", raw),\n                              \"complete file exceeds fixed byte bound\")\n    retained = A.Custody().read(area / \"original-default.bin\", limit=REPORT_LIMIT_BYTES)\n    A.need(retained == raw, \"entire original failed write remains available\")\n    controls.append(dict(name=\"original-default.bin\", outcome=\"original-32MiB-refusal-retained\",\n        error=error, complete_written_file=dict(path=str(area / \"original-default.bin\"),\n                                                **A.identity(retained))))\n    original_identity = A.identity(raw)\n    put_report(A, area / \"last-byte.bin\", raw)\n    fd = os.open(area / \"last-byte.bin\", os.O_WRONLY | os.O_NOFOLLOW)\n    try:\n        A.need(os.lseek(fd, len(raw) - 1, os.SEEK_SET) == len(raw) - 1,\n               \"exact last byte offset\")\n        A.need(os.write(fd, b\"s\") == 1, \"one last byte changed\")\n        os.fsync(fd)\n    finally:\n        os.close(fd)\n    error = report_bound_error(A,\n        lambda: A.Custody().read(area / \"last-byte.bin\", original_identity, REPORT_LIMIT_BYTES),\n        \"whole file identity mismatch\")\n    changed = A.Custody().read(area / \"last-byte.bin\", limit=REPORT_LIMIT_BYTES)\n    A.need(changed == raw[:-1] + b\"s\", \"only final fixture byte changed\")\n    controls.append(dict(name=\"last-byte.bin\", outcome=\"whole-final-byte-mismatch-refused\",\n        original_identity=original_identity,\n        complete_changed_file=dict(path=str(area / \"last-byte.bin\"), **A.identity(changed)),\n        error=error))\n    files = {}\n    for name, size, changed in report_bound_fixtures():\n        expected = report_bound_bytes(size, changed)\n        actual = A.Custody().read(area / name, limit=REPORT_LIMIT_BYTES)\n        A.need(actual == expected, \"complete generated report boundary file\")\n        files[name] = dict(path=str(area / name), **A.identity(actual))\n    value = dict(schema=\"heptatorch.i64-expanded-native.report-bound-source.v1\",\n        status=REPORT_BOUND_STATUS, control_count=6, whole_write_controls=3, refusal_controls=3,\n        original_generic_writer_default_bytes=32 << 20,\n        report_writer_and_existing_reader_limit_bytes=REPORT_LIMIT_BYTES,\n        controls=controls, complete_fixture_files=files,\n        actual_CPython=True, actual_Torch=False, actual_HIA=False,\n        native_qualification=False, full_PyTorch_qualification=False)\n    put_report(A, area / \"report.json\", A.encode(value))\n    return read_report_bound_source(A, custody, scope)\n\n\ndef stopped(A, custody, S, directory, argv, seconds, returned, allowed, empty_stderr=True):"
+        },
+        {
+          "before": "def read_source(A, custody, S, root, scope, W, I):\n    cache_source",
+          "after": "def read_source(A, custody, S, root, scope, W, I):\n    report_bounds = read_report_bound_source(A, custody, scope)\n    cache_source"
+        },
+        {
+          "before": "                complete_canonical_import_SOURCE=imports, complete_private_cache_SOURCE=cache,",
+          "after": "                complete_canonical_import_SOURCE=imports, complete_private_cache_SOURCE=cache,\n                complete_report_bound_SOURCE=report_bounds,"
+        }
+      ],
+      "whole_forward_and_inverse_equal": true
+    },
+    {
+      "before": {
+        "path": "continuation/client14_family_identity_v1/native/workflow/native_bridge.py",
+        "blob_sha": "4a48387710b8d8e78cdf2c96068ef456a966f157",
+        "bytes": 8172,
+        "sha256": "72e66b539065f7af331d01257b53b611e179adbf0d7257ced585b9b70cf44d13"
+      },
+      "after": {
+        "path": "continuation/private_reference_cache_v1/workflow/native_bridge.py",
+        "blob_sha": "9dc96805c2e290b64ed62801f7fd8c3cff90d1b8",
+        "bytes": 8204,
+        "sha256": "4bcaa7de6e6c71bb7178a4ab9d0bd977191fc18851be439c89bccc365f5cb761"
+      },
+      "edits": [
+        {
+          "before": "PREFIX = \"continuation/client14_family_identity_v1/native/workflow/\"",
+          "after": "PREFIX = \"continuation/private_reference_cache_v1/workflow/\""
+        },
+        {
+          "before": "A.put(area / ",
+          "after": "R.put_report(A, area / ",
+          "count": 4
+        }
+      ],
+      "whole_forward_and_inverse_equal": true
+    },
+    {
+      "before": {
+        "path": "continuation/private_reference_cache_v1/workflow/run_expanded.py",
+        "blob_sha": "9bdd4a5760f3f994a33d8595ef83b34577e30d26",
+        "bytes": 28251,
+        "sha256": "216571f9d7ea15e25296a4c0ccaef6b4444f7141be3305a9bd6fba63cdb6c253"
+      },
+      "after": {
+        "path": "continuation/private_reference_cache_v1/workflow/run_expanded.py",
+        "blob_sha": "0ac8702879fbb74a5a167fe983cac2d211bff95c",
+        "bytes": 28415,
+        "sha256": "363ba5d2599ce0543073c37d23e45fb9fcf3709348e4cb1b03ca2cac99d98319"
+      },
+      "edits": [
+        {
+          "before": "report[\"complete_private_cache_source\"] = A.put(",
+          "after": "report[\"complete_private_cache_source\"] = R.put_report(A, "
+        },
+        {
+          "before": "report[\"complete_same_job_SOURCE\"] = A.put(",
+          "after": "report[\"complete_same_job_SOURCE\"] = R.put_report(A, "
+        },
+        {
+          "before": "report[\"complete_two_cold_readback\"] = A.put(",
+          "after": "report[\"complete_two_cold_readback\"] = R.put_report(A, "
+        },
+        {
+          "before": "report[\"complete_reference_\" + family] = A.put(",
+          "after": "report[\"complete_reference_\" + family] = R.put_report(A, "
+        },
+        {
+          "before": "report[\"complete_native_\" + family] = A.put(",
+          "after": "report[\"complete_native_\" + family] = R.put_report(A, "
+        },
+        {
+          "before": "report[\"complete_stopped_readback\"] = A.put(",
+          "after": "report[\"complete_stopped_readback\"] = R.put_report(A, "
+        },
+        {
+          "before": "        pin = A.put(scope / \"workflow-report.json\", A.encode(report))",
+          "after": "        pin = R.put_report(A, scope / \"workflow-report.json\", A.encode(report))"
+        },
+        {
+          "before": "    try:\n        cache_source = ",
+          "after": "    try:\n        report[\"complete_report_bound_SOURCE\"] = R.run_report_bound_source(A, custody, scope)\n        cache_source = "
+        }
+      ],
+      "whole_forward_and_inverse_equal": true
+    }
+  ],
+  "workflow_input": {
+    "before": {
+      "path": "continuation/private_reference_cache_v1/workflow/workflow-input.json",
+      "blob_sha": "f17ba17162cb7e0d325fa004231cab240193e865",
+      "bytes": 133064,
+      "sha256": "e71f28c384326b5234f9adf37d253d62ac86e74bc3527f1b50d0ea11268264a2"
+    },
+    "after": {
+      "path": "continuation/private_reference_cache_v1/workflow/workflow-input.json",
+      "blob_sha": "d9f5b0dc52e294bb6ff639ee182e0d7591e07f0f",
+      "bytes": 133258,
+      "sha256": "780d19c0026de8640e28b0262c13cf006bbb5a263ca69e352be1038745d9b478"
+    },
+    "changed_programs": [
+      {
+        "before": {
+          "path": "continuation/private_reference_cache_v1/workflow/read_outputs.py",
+          "blob_sha": "f366b034399acd9b9fb7863b0cb4b746df5d0739",
+          "bytes": 34901,
+          "sha256": "837281713fce8c2cd106519a9e3d0e9b22eae6e90cc8bfe48bdd7696602dbd48"
+        },
+        "after": {
+          "path": "continuation/private_reference_cache_v1/workflow/read_outputs.py",
+          "blob_sha": "77dae6a529c370e6787dc7bcc5a2604452bbab38",
+          "bytes": 42872,
+          "sha256": "66399c50bddf6d1317982f75b47c92615b3d063fcaf20cf0867b46e0fc326022"
+        }
+      },
+      {
+        "before": {
+          "path": "continuation/client14_family_identity_v1/native/workflow/native_bridge.py",
+          "blob_sha": "4a48387710b8d8e78cdf2c96068ef456a966f157",
+          "bytes": 8172,
+          "sha256": "72e66b539065f7af331d01257b53b611e179adbf0d7257ced585b9b70cf44d13"
+        },
+        "after": {
+          "path": "continuation/private_reference_cache_v1/workflow/native_bridge.py",
+          "blob_sha": "9dc96805c2e290b64ed62801f7fd8c3cff90d1b8",
+          "bytes": 8204,
+          "sha256": "4bcaa7de6e6c71bb7178a4ab9d0bd977191fc18851be439c89bccc365f5cb761"
+        }
+      },
+      {
+        "before": {
+          "path": "continuation/private_reference_cache_v1/workflow/run_expanded.py",
+          "blob_sha": "9bdd4a5760f3f994a33d8595ef83b34577e30d26",
+          "bytes": 28251,
+          "sha256": "216571f9d7ea15e25296a4c0ccaef6b4444f7141be3305a9bd6fba63cdb6c253"
+        },
+        "after": {
+          "path": "continuation/private_reference_cache_v1/workflow/run_expanded.py",
+          "blob_sha": "0ac8702879fbb74a5a167fe983cac2d211bff95c",
+          "bytes": 28415,
+          "sha256": "363ba5d2599ce0543073c37d23e45fb9fcf3709348e4cb1b03ca2cac99d98319"
+        }
+      }
+    ],
+    "new_console_role": [
+      "report-bound-source-report",
+      "report-bound-source/report.json"
+    ],
+    "console_modes": [
+      "source",
+      "native"
+    ],
+    "file_count": 172,
+    "python_count": 108,
+    "full_file_bytes": 8767299,
+    "family_inputs_unchanged": true,
+    "reference_private_cache_controls_unchanged": 24,
+    "all_original_deadlines_unchanged": true
+  },
+  "workflow": {
+    "before": {
+      "path": ".github/workflows/hia-i64-expanded-canonical-import-native.yml",
+      "blob_sha": "aee14a83fd190b2a0872000adb3a31ba5cd7c04a",
+      "bytes": 48045,
+      "sha256": "aef28722fa291477afb45c5ada55640ced4f07eaa91d72919d146e50bc3ebce0"
+    },
+    "after": {
+      "path": ".github/workflows/hia-i64-expanded-canonical-import-native.yml",
+      "blob_sha": "79572151a25728e578764468f045fde1d721cb68",
+      "bytes": 48021,
+      "sha256": "18b52e5e8c0cfabf93905fea97b0929f6efe3985fdcb0e6680137db61e49f0d4"
+    },
+    "edits": [
+      {
+        "before": "e71f28c384326b5234f9adf37d253d62ac86e74bc3527f1b50d0ea11268264a2",
+        "after": "780d19c0026de8640e28b0262c13cf006bbb5a263ca69e352be1038745d9b478",
+        "count": 4
+      },
+      {
+        "before": "continuation/client14_family_identity_v1/native/workflow/native_bridge.py",
+        "after": "continuation/private_reference_cache_v1/workflow/native_bridge.py",
+        "count": 3
+      }
+    ],
+    "whole_forward_and_inverse_equal": true,
+    "job_names_runners_deadlines_permissions_unchanged": true
+  },
+  "new_SOURCE_controls": {
+    "count": 6,
+    "whole_write_controls": 3,
+    "refusals": 3,
+    "positive_bytes": [
+      0,
+      33554433,
+      67108864
+    ],
+    "oversized_write_refused_before_create": 67108865,
+    "original_default_bound_failure_retained": true,
+    "last_byte_corruption_refused": true,
+    "fixtures_all_retained": true,
+    "complete_original_readback_required": true
+  },
+  "no_native_or_Torch_operation_removed": true,
+  "actual_SOURCE_executed": false,
+  "actual_native_executed": false,
+  "native_qualification": false,
+  "full_PyTorch_qualification": false
+}
