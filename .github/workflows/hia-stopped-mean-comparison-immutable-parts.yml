@@ -1,0 +1,136 @@
+name: Exact stopped mean reader ten original files immutable parts
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/session-request.json'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: mean-reader515040-artifact17740057012-independent-v1
+  cancel-in-progress: false
+jobs:
+  fixed_artifact:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out exactly seven fixed source and workflow paths
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/read_complete_parts.py
+            /continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/source_controls.py
+            /continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json
+            /continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py
+            /.github/workflows/hia-stopped-seven-native-comparison-readback.yml
+            /continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/session-request.json
+            /.github/workflows/hia-stopped-mean-comparison-immutable-parts.yml
+      - name: Read all complete fixed source bytes and compile before any token
+        id: bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export HEPTA_MEAN_PARTS_SCOPE="$RUNNER_TEMP/mean-comparison-parts-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'HEPTA_MEAN_PARTS_SCOPE=%s\n' "$HEPTA_MEAN_PARTS_SCOPE" >> "$GITHUB_ENV"
+          /usr/bin/python3.12 -I -S -B - <<'PY'
+          import hashlib,json,os,pathlib,stat,sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          scope=pathlib.Path(os.environ["HEPTA_MEAN_PARTS_SCOPE"]).absolute()
+          assert sys.implementation.name=="cpython" and sys.version_info[:2]==(3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and __debug__
+          assert scope.resolve(strict=False)==scope and not scope.exists() and root not in scope.parents
+          scope.mkdir()
+          pins=json.loads(r'''[{"path":"continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/read_complete_parts.py","blob_sha":"246f063b110fb0f57b36bd426fcd4990235dd585","bytes":51881,"sha256":"c1a8beb97dbc99daa83669dcb41bb7bffdd0d09434bd434e516e4959a7715a5c"},{"path":"continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/source_controls.py","blob_sha":"d9d11d742370f9b17f38cebab0c7c9aad3c93b2c","bytes":30533,"sha256":"0a6a393994c1bd1fa46e919f55aa135cb1c63e7d33b260faa44bba1f4091f4e6"},{"path":"continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/readback-input.json","blob_sha":"637a545c5d127914e5d6c64702b99023b4578bce","bytes":4768,"sha256":"6857cd6f32afa2415985c3f3bcba10c3b6eee49d48a89d08abf31be8c41d43e2"},{"path":"continuation/actual_collector_terminal_recovery_v1/f64-probe-scheduled-native/0474cc56945840343ce6b40d37126d2cf7c31725/comparison-readback-v1/read_complete_comparisons.py","blob_sha":"42bfcef4dfbc741e8b355ce19439a5f4e4297510","bytes":16871,"sha256":"c84335f1c217ee2ca65876314edbdb9aaae155edb1e0621f6a5a7216e43576e8"},{"path":".github/workflows/hia-stopped-seven-native-comparison-readback.yml","blob_sha":"8d2be79e5ad5c7d242ac3c4f684b219f85ae5405","bytes":4224,"sha256":"f4d08e0e83681edbb8890240365bd8795e206519f2e3bef8b052399f41d53a93"},{"path":"continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/session-request.json","blob_sha":"cf5027f8ca7dfd71527806a79993a441f320a9e7","bytes":8567,"sha256":"8f64209d170c03eda735dd9c95f0f5121a37cc32c1e5b6f7be4b8296aff1b86b"}]''')
+          fields=("st_dev","st_ino","st_size","st_mode","st_nlink","st_mtime_ns","st_ctime_ns")
+          records=[]
+          for pin in pins:
+              path=root/pin["path"]
+              assert path.resolve(strict=True)==path
+              before=path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=1048576
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno());raw=stream.read(1048577);eof=stream.read(1);finished=os.fstat(stream.fileno())
+              after=path.lstat()
+              assert len(raw)==before.st_size and eof==b""
+              assert all(tuple(getattr(x,k) for k in fields)==tuple(getattr(before,k) for k in fields)
+                         for x in (opened,finished,after))
+              identity=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                            blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+              assert identity=={k:pin[k] for k in ("blob_sha","bytes","sha256")}
+              if pin["path"].endswith(".py"):
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+              records.append(dict(pin=pin,physical={k:getattr(after,k) for k in fields},whole_EOF=True))
+          report=dict(status="PASS_COMPLETE_FIXED_SOURCE_COMPILED",complete_inputs=records,archive_opened=False)
+          raw=(json.dumps(report,sort_keys=True,allow_nan=False)+"\n").encode()
+          with (scope/"bootstrap.json").open("xb") as stream:stream.write(raw)
+          assert (scope/"bootstrap.json").read_bytes()==raw
+          PY
+      - name: Run all32 actual offline SOURCE controls and complete stopped readback
+        id: source
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          code=0
+          timeout --signal=TERM --kill-after=30s 180s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/source_controls.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/session-request.json" \
+            --request-sha256 "8f64209d170c03eda735dd9c95f0f5121a37cc32c1e5b6f7be4b8296aff1b86b" \
+            --output "$HEPTA_MEAN_PARTS_SCOPE/source" \
+            > "$HEPTA_MEAN_PARTS_SCOPE/source.stdout" 2> "$HEPTA_MEAN_PARTS_SCOPE/source.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_MEAN_PARTS_SCOPE/source.exit"
+          /usr/bin/python3.12 -I -S -B - <<'PY'
+          import os,pathlib,sys
+          root=pathlib.Path(os.environ["HEPTA_MEAN_PARTS_SCOPE"])
+          out=(root/"source.stdout").read_bytes();err=(root/"source.stderr").read_bytes()
+          assert len(out)+len(err)<=65536,"complete SOURCE streams retained; console reserve exceeded"
+          sys.stdout.buffer.write(out);sys.stdout.buffer.flush()
+          sys.stderr.buffer.write(err);sys.stderr.buffer.flush()
+          PY
+          exit "$code"
+      - name: Read one fixed ZIP and verify all original immutable parts
+        if: steps.source.outcome == 'success'
+        id: capture
+        timeout-minutes: 18
+        shell: bash
+        env:
+          HEPTA_IMMUTABLE_PART_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(cat "$HEPTA_MEAN_PARTS_SCOPE/source.exit")" = "0"
+          test ! -s "$HEPTA_MEAN_PARTS_SCOPE/source.stderr"
+          code=0
+          timeout --signal=TERM --kill-after=30s 960s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/read_complete_parts.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/mean-comparison-reader-immutable-parts-v1/session-request.json" \
+            --request-sha256 "8f64209d170c03eda735dd9c95f0f5121a37cc32c1e5b6f7be4b8296aff1b86b" \
+            --source-report "$HEPTA_MEAN_PARTS_SCOPE/source/source-report.json" \
+            --output "$HEPTA_MEAN_PARTS_SCOPE/capture" \
+            > "$HEPTA_MEAN_PARTS_SCOPE/capture.stdout" 2> "$HEPTA_MEAN_PARTS_SCOPE/capture.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_MEAN_PARTS_SCOPE/capture.exit"
+          cat "$HEPTA_MEAN_PARTS_SCOPE/capture.stdout"
+          cat "$HEPTA_MEAN_PARTS_SCOPE/capture.stderr" >&2
+          exit "$code"
+      - name: Retain complete originals SOURCE evidence receipts and failure streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mean-comparison-ten-immutable-parts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mean-comparison-parts-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true

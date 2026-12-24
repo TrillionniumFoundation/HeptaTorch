@@ -1,0 +1,136 @@
+name: Exact stopped typed reader eleven original files immutable parts
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/session-request.json'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: typed-common-reader515066-artifact17738999231-independent-v1
+  cancel-in-progress: false
+jobs:
+  fixed_artifact:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out exactly seven fixed source and workflow paths
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/read_complete_parts.py
+            /continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/source_controls.py
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py
+            /.github/workflows/hia-stopped-typed-common-build-readback.yml
+            /continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/session-request.json
+            /.github/workflows/hia-stopped-typed-common-immutable-parts.yml
+      - name: Read all complete fixed source bytes and compile before any token
+        id: bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export HEPTA_TYPED_PARTS_SCOPE="$RUNNER_TEMP/typed-common-parts-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'HEPTA_TYPED_PARTS_SCOPE=%s\n' "$HEPTA_TYPED_PARTS_SCOPE" >> "$GITHUB_ENV"
+          /usr/bin/python3.12 -I -S -B - <<'PY'
+          import hashlib,json,os,pathlib,stat,sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          scope=pathlib.Path(os.environ["HEPTA_TYPED_PARTS_SCOPE"]).absolute()
+          assert sys.implementation.name=="cpython" and sys.version_info[:2]==(3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and __debug__
+          assert scope.resolve(strict=False)==scope and not scope.exists() and root not in scope.parents
+          scope.mkdir()
+          pins=json.loads(r'''[{"path":"continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/read_complete_parts.py","blob_sha":"0b6d00c02c3e06315819665525f94513dbb1ece4","bytes":52431,"sha256":"aed57444f032a94ba952028c513ce26ee175aa3f5ab4746001c4a2948269be2f"},{"path":"continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/source_controls.py","blob_sha":"11018a01626e856d7acd9f62760d37f17a573af4","bytes":30183,"sha256":"36d4b98305f67f9d124c49cfe130837780db7d03e90fd987ad865deb6a0864f3"},{"path":"continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json","blob_sha":"5d2ca784bddd4388944a7e0c7b1747b7635ee230","bytes":5736,"sha256":"f58dc0d6d101a02b28d31f4f77ecf7be184aa9bdff543fd7ca7f3e162e113775"},{"path":"continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py","blob_sha":"621801fb97c863a708d223520d622c26232da48e","bytes":16968,"sha256":"4fb6c4203cd6b093f6658bb9e7dfdbd6ba014f7ba1b220fbde9a16639bfc2153"},{"path":".github/workflows/hia-stopped-typed-common-build-readback.yml","blob_sha":"a271aecf13f368681987bef5b1e5b1c407247d05","bytes":4335,"sha256":"f56dfac66973067cd3726a4aa9276342ae8b476fcd9e1ac00f5af356e2966394"},{"path":"continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/session-request.json","blob_sha":"3cdae4b6f61ac526fd66282a27206e1d27f431fd","bytes":9243,"sha256":"000599176db46fa1a93a804dd9df722242ccbd5c303fcf7004c0e0bb96fcb8e3"}]''')
+          fields=("st_dev","st_ino","st_size","st_mode","st_nlink","st_mtime_ns","st_ctime_ns")
+          records=[]
+          for pin in pins:
+              path=root/pin["path"]
+              assert path.resolve(strict=True)==path
+              before=path.lstat()
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=1048576
+              with path.open("rb") as stream:
+                  opened=os.fstat(stream.fileno());raw=stream.read(1048577);eof=stream.read(1);finished=os.fstat(stream.fileno())
+              after=path.lstat()
+              assert len(raw)==before.st_size and eof==b""
+              assert all(tuple(getattr(x,k) for k in fields)==tuple(getattr(before,k) for k in fields)
+                         for x in (opened,finished,after))
+              identity=dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+                            blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+              assert identity=={k:pin[k] for k in ("blob_sha","bytes","sha256")}
+              if pin["path"].endswith(".py"):
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+              records.append(dict(pin=pin,physical={k:getattr(after,k) for k in fields},whole_EOF=True))
+          report=dict(status="PASS_COMPLETE_FIXED_SOURCE_COMPILED",complete_inputs=records,archive_opened=False)
+          raw=(json.dumps(report,sort_keys=True,allow_nan=False)+"\n").encode()
+          with (scope/"bootstrap.json").open("xb") as stream:stream.write(raw)
+          assert (scope/"bootstrap.json").read_bytes()==raw
+          PY
+      - name: Run all32 actual offline SOURCE controls and complete stopped readback
+        id: source
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          code=0
+          timeout --signal=TERM --kill-after=30s 180s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/source_controls.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/session-request.json" \
+            --request-sha256 "000599176db46fa1a93a804dd9df722242ccbd5c303fcf7004c0e0bb96fcb8e3" \
+            --output "$HEPTA_TYPED_PARTS_SCOPE/source" \
+            > "$HEPTA_TYPED_PARTS_SCOPE/source.stdout" 2> "$HEPTA_TYPED_PARTS_SCOPE/source.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_TYPED_PARTS_SCOPE/source.exit"
+          /usr/bin/python3.12 -I -S -B - <<'PY'
+          import os,pathlib,sys
+          root=pathlib.Path(os.environ["HEPTA_TYPED_PARTS_SCOPE"])
+          out=(root/"source.stdout").read_bytes();err=(root/"source.stderr").read_bytes()
+          assert len(out)+len(err)<=65536,"complete SOURCE streams retained; console reserve exceeded"
+          sys.stdout.buffer.write(out);sys.stdout.buffer.flush()
+          sys.stderr.buffer.write(err);sys.stderr.buffer.flush()
+          PY
+          exit "$code"
+      - name: Read one fixed ZIP and verify all original immutable parts
+        if: steps.source.outcome == 'success'
+        id: capture
+        timeout-minutes: 18
+        shell: bash
+        env:
+          HEPTA_IMMUTABLE_PART_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test "$(cat "$HEPTA_TYPED_PARTS_SCOPE/source.exit")" = "0"
+          test ! -s "$HEPTA_TYPED_PARTS_SCOPE/source.stderr"
+          code=0
+          timeout --signal=TERM --kill-after=30s 960s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/read_complete_parts.py" \
+            --repository "$GITHUB_WORKSPACE" \
+            --request "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/typed-common-reader-immutable-parts-v1/session-request.json" \
+            --request-sha256 "000599176db46fa1a93a804dd9df722242ccbd5c303fcf7004c0e0bb96fcb8e3" \
+            --source-report "$HEPTA_TYPED_PARTS_SCOPE/source/source-report.json" \
+            --output "$HEPTA_TYPED_PARTS_SCOPE/capture" \
+            > "$HEPTA_TYPED_PARTS_SCOPE/capture.stdout" 2> "$HEPTA_TYPED_PARTS_SCOPE/capture.stderr" || code=$?
+          printf '%s\n' "$code" > "$HEPTA_TYPED_PARTS_SCOPE/capture.exit"
+          cat "$HEPTA_TYPED_PARTS_SCOPE/capture.stdout"
+          cat "$HEPTA_TYPED_PARTS_SCOPE/capture.stderr" >&2
+          exit "$code"
+      - name: Retain complete originals SOURCE evidence receipts and failure streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: typed-common-eleven-immutable-parts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/typed-common-parts-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          include-hidden-files: true
