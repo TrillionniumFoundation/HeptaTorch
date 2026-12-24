@@ -1,6 +1,6 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。本次 logical any/all 当前 SOURCE/core 按 `719598ac85165c638f65c1e5b51ba4bf6dea9e99` 的完整 Git 树重新核验后发布；可复放证据入口为 [v40 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v40/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v40/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
+本页记录工作分支 `hia/continuation-20261215` 已发布实现与各固定作业实际观察到的结果。本次七组归约原生继任按 `5975148542fccd93741afceaaebda170d461bed3` 的完整 Git 树重新核验后发布；可复放证据入口为 [v41 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v41/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v41/recovery-delta.json)。完整源码审查、真实 SOURCE 执行和原生数值验收分别记录。
 
 ## 当前执行
 
@@ -18,6 +18,8 @@
 | canonical 完整方法／原 consumer SOURCE 继任 | 本次发布独立核心与 wrapper：862 个 core 输入／326 个 Python，实际目标为 322 方法、18 composition、7 JSON 边界、34 HELD 控制、3 路由检查、26／27／30 文件导入和完整原 f58 consumer 函数。根实际重跑核心 1,081 项及 wrapper 985 项，完整结果逐字一致；另执行 5,572 项完整派生核对和 958 项当前路径／执行契约检查，868 checkout 精确闭合（855 原路径＋13 新路径）。 | 新 workflow 使用 CPython3.12 `-I -B -S`、原 600＋30 秒 SOURCE／120＋30 秒 postgate、13 拒绝控制、单一 2 MiB emitter 和完整 artifact。[51472847814](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51472847814) 已在 `cabd61e` 实际成功：862 输入、326 Python、322 方法、18 composition、34 HELD 控制、7 JSON 边界、13 postgate 拒绝控制和原 f58 整个 consumer 函数通过。根唯一取回完整终端，保存 15 完整记录／1,464,700 B，完整 gate 与 consumer 已核对。3,563,833 B main 与 1,563,713 B tracked 主报告在根仍为 INDEX，未宣称已完整审读；同 job 新 Runtime SOURCE、common／两冷构建及原生数值准入继续推进。 |
 
 | logical any/all 当前 SOURCE 与 native 准入核心 | 本次发布 80 份实现、派生、审查和 peer 文件。根完整重跑 14,886 项／93 份源码／14,667,953 B，另独立重跑 1,472 项声明接口检查，两份完整结果均逐字一致；当前树 1,019 路径闭合。967 core 输入／362 Python，原八份数值计划保持，八组各 979 输入；SOURCE wrapper 精确覆盖 1,003 路径。 | 新工作流实际目标为 canonical 322 方法／18 composition／7 JSON／34 原 HELD／12 当前控制，以及 finite 原 55＋新 26 共 81 控制和独立 13＋8 后处理拒绝控制。当前尚待实际运行。原生整合发现原监督器清空 child 环境，与 common-build／logical 准入读取作业变量冲突；须用显式继任解决，同时在 canonical 根真实执行原 dtype 安装。原两冷构建及 1,680 reference／840 cold 比较仍未通过；静态接口结果不覆盖这些后来确认的问题。 |
+
+| 七组归约精确契约与 bounded2 原生继任 | 本次发布 59 份完整实现、READY 与独立 peer 文件。根实际重跑全部 5,754 项、45 条完整正逆路线／525 literal，整读 137 份／20,363,767 B；另重跑 1,103 项接口检查，两份完整结果均逐字一致。718 SOURCE 输入／289 Python；checkout 保留原 1,047 有序前缀，总计 1,115 文件／392 Python／6 shell，当前 1,117 路径全核对。 | 原 72 步顺序保持，新增 3 个强制 SOURCE 门，总计 75 步；七个原收集函数仅替换固定依赖，原 3,254 B bounded2 tail 保持。新工作流必须实际执行 public 精确 31,896 probe 修复、9 个调度 SOURCE 场景、完整当前绑定，以及全部原七组数值比较。待实际运行，旧 native130 失败保持。 |
 
 七组原生目标仍为 **1,320 比较、180 控制、74 空 Owner、14 native children、7 reference children、2 次 cold build**，保持原 600 秒 child、3,600 秒外层、30 秒清理及 60 秒封存。完整 Owner/CAS/journal/EOF、异常与数值谓词保持；成功 SOURCE 或已收取字节不构成原生数值通过。新工作流保留完整 PAX 和两条 fallback 的原始输出，完整 archive 请求集合包含所有旧路径与新输入。
 
