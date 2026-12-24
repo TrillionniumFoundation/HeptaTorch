@@ -1,0 +1,79 @@
+name: Recover fixed original SOURCE13 artifact
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - 'continuation/outer_process_source_focus_v1/artifact-recovery-v1/recover_original.py'
+      - 'continuation/outer_process_source_focus_v1/artifact-recovery-v1/input.json'
+      - '.github/workflows/hia-source13-original-artifact-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  recover-original-source13:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out fixed original reader and recovery program
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .source13-artifact-reader
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/outer_process_source_focus_v1/artifact-recovery-v1/recover_original.py
+            /continuation/outer_process_source_focus_v1/artifact-recovery-v1/input.json
+            /continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py
+      - name: Bind fresh recovery scope and verify original artifact metadata
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .source13-artifact-reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          scope="$RUNNER_TEMP/heptatorch-original-source13-artifact-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$scope"
+          printf 'RECOVERY_SCOPE=%s\n' "$scope" >> "$GITHUB_ENV"
+          sha256sum --check <<'PINS'
+          78a0b95eb01147c5cb57c28bd24a472d0969107822348bc188e8a8a031dfe4c1  continuation/outer_process_source_focus_v1/artifact-recovery-v1/recover_original.py
+          546a4fc4865051965a015b7153dd92ff977f1e3ebedd0917287199561f388524  continuation/outer_process_source_focus_v1/artifact-recovery-v1/input.json
+          337c3e7d3a3abf478b73aef1b91417fa8d243474f0e5489a9439eaa9f48c2e72  continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py
+          PINS
+          /usr/bin/python3.12 -I -S -B continuation/outer_process_source_focus_v1/artifact-recovery-v1/recover_original.py metadata \
+            --repository "$PWD" --scope "$scope" \
+            --input continuation/outer_process_source_focus_v1/artifact-recovery-v1/input.json --input-sha256 546a4fc4865051965a015b7153dd92ff977f1e3ebedd0917287199561f388524
+      - name: Download the one fixed completed original artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '17778733728'
+          run-id: '51614546130'
+          repository: TrillionniumFoundation/HeptaTorch
+          github-token: ${{ github.token }}
+          path: ${{ env.RECOVERY_SCOPE }}/received
+          merge-multiple: true
+      - name: Read every original file and emit complete failure records
+        timeout-minutes: 4
+        working-directory: .source13-artifact-reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/python3.12 -I -S -B continuation/outer_process_source_focus_v1/artifact-recovery-v1/recover_original.py emit \
+            --repository "$PWD" --scope "$RECOVERY_SCOPE" \
+            --input continuation/outer_process_source_focus_v1/artifact-recovery-v1/input.json --input-sha256 546a4fc4865051965a015b7153dd92ff977f1e3ebedd0917287199561f388524
+      - name: Keep all original files and the complete recovery record
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-source13-artifact-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.RECOVERY_SCOPE }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
