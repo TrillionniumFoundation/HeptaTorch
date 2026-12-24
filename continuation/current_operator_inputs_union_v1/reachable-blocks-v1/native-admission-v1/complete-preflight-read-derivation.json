@@ -1,0 +1,211 @@
+{
+  "schema": "heptatorch.unified-native-admission.complete-python-preflight-read.v1",
+  "original_program": {
+    "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/verify_python.py",
+    "blob_sha": "78ddd5aab24d613e990c6e95e7eb2a830ced4a6f",
+    "bytes": 14095,
+    "sha256": "54195428058081786d7cf0bafe0517f0b2f76f0e9e7be84463e6e970a7de4736"
+  },
+  "original_parent": {
+    "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/run_two_cold.py",
+    "blob_sha": "6e4d42f686de3333f759186c8758e452e77eb686",
+    "bytes": 66808,
+    "sha256": "f2f15e30c287cc0ce0f4694f3894165ea2785f3284ab8907908089fabff1e2a4"
+  },
+  "initial_admission": {
+    "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/native-admission-v1/admission.py",
+    "blob_sha": "2761aa2ec8b4b26ead634ba363b67cfb05ef0b1d",
+    "bytes": 40148,
+    "sha256": "25e05f7e9b806dc96281507eb430b3458ec34fc90120f6c9bca27de372e844b4"
+  },
+  "final_admission": {
+    "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/native-admission-v1/admission.py",
+    "blob_sha": "787c04c0a26a85942d933fe6b94f3bc72ccd7b1b",
+    "bytes": 46510,
+    "sha256": "2b8cf2abef6c6918af057cb1b5fdbc5b9f3ee25b5989626d1a67efb9bf39985f"
+  },
+  "whole_program_edits": [
+    {
+      "old": "\ndef read_original_parent(",
+      "new": "\ndef syntax_environment_bound(P, root, retained, scope, parent_environment):\n    P.need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated == sys.flags.no_site == sys.flags.dont_write_bytecode == 1\n         and sys.flags.optimize == 0 and os.uname().sysname == \"Linux\"\n         and os.uname().machine == \"x86_64\", \"actual isolated CPython3.12 x86 compile process\")\n    P.no_links(root)\n    P.no_links(retained)\n    P.no_links(scope)\n    P.need(root.is_dir() and retained.is_dir() and scope.is_dir() and root != retained and Path.cwd() == root,\n         \"actual repository cwd and existing fresh evidence directory\")\n    context = {name: parent_environment[name] for name in P.PUBLIC_FIELDS}\n    P.need(all(type(value) is str and value and \"\\0\" not in value for value in context.values()),\n         \"all original ten public job fields\")\n    P.need(context[\"GITHUB_ACTIONS\"] == \"true\"\n         and context[\"GITHUB_REPOSITORY\"] == \"TrillionniumFoundation/HeptaTorch\"\n         and context[\"GITHUB_REF\"] == \"refs/heads/hia/continuation-20261215\"\n         and context[\"GITHUB_JOB\"] == \"operator-inputs-union-cold\"\n         and root == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-current\"\n         and retained == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-retained\"\n         and scope.parent == Path(context[\"RUNNER_TEMP\"])\n         and scope.name == \"heptatorch-operator-inputs-union-cold-\" + context[\"GITHUB_RUN_ID\"]\n             + \"-\" + context[\"GITHUB_RUN_ATTEMPT\"]\n         and not scope.is_relative_to(Path(context[\"GITHUB_WORKSPACE\"])),\n         \"exact independent operator union SOURCE job and evidence paths\")\n    return context\n\n\n\ndef syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment):\n    context = syntax_environment_bound(P, root, retained, scope, parent_environment)\n    P.need(input_path == root / P.PREFIX / \"workflow-input.json\", \"fixed full input path\")\n    raw, fact = P.whole(input_path)\n    P.need(type(input_sha256) is str and P.identity(raw)[\"sha256\"] == input_sha256,\n         \"caller-bound whole workflow input\")\n    value = P.decode(raw)\n    P.need(value[\"schema\"] == \"heptatorch.current-operator-inputs-union.cold-workflow-input.v1\"\n         and type(value[\"files\"]) is list and type(value[\"file_count\"]) is int\n         and type(value[\"python_count\"]) is int and type(value[\"full_file_bytes\"]) is int,\n         \"typed complete workflow population\")\n    own = value[\"programs\"][\"syntax_preflight\"]\n    P.need(own[\"path\"] == P.PREFIX + \"verify_python.py\"\n         and Path(P.__file__).absolute() == root / own[\"path\"],\n         \"fixed independent preflight entry\")\n    P.whole(root / own[\"path\"], own)\n    P.need(P.whole(root / \".git/HEAD\")[0] == (context[\"GITHUB_SHA\"] + \"\\n\").encode()\n         and P.whole(retained / \".git/HEAD\")[0] == (value[\"retained_commit\"] + \"\\n\").encode(),\n         \"actual current and immutable retained detached checkout heads\")\n    return value, fact, context\n\n\n\ndef syntax_read_complete_bound(P, repository, retained_root, input_path, input_sha256, scope, parent_environment):\n    root, retained, input_path, scope = Path(repository), Path(retained_root), Path(input_path), Path(scope)\n    value, input_fact, context = syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment)\n    raw, unused = P.whole(scope / P.REPORT)\n    report = P.decode(raw)\n    fields = dict(**P.observe_files(root, value, False), **P.observe_retained(retained, value, False))\n    expected = dict(schema=P.SCHEMA, status=P.STATUS, complete_workflow_input=input_fact,\n                    actual_context=context, **fields,\n                    compile_mode=\"exec\", compile_dont_inherit=True, compile_optimize=0,\n                    project_module_imports=0, project_code_executed=False, pycache_written=False,\n                    actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                    numeric_qualification=False, full_PyTorch_qualification=False)\n    P.need(P.same(report, expected), \"complete stopped compile report and every original runtime file re-read\")\n    return dict(report=dict(path=str(scope / P.REPORT), **P.identity(raw)), value=report,\n                complete_runtime_roster_rechecked=True, recompiled_on_read=False,\n                actual_HIA=False, actual_Torch=False, numeric_qualification=False)\n\n\n\ndef read_python_child(A, custody, F, root, retained, scope, W, input_sha256, parent_environment):\n    pin = W[\"programs\"][\"syntax_preflight\"]\n    P = F.module(custody.read(root / pin[\"path\"], pin), root / pin[\"path\"],\n               \"union_complete_python_preflight\")\n    complete = syntax_read_complete_bound(P, root, retained, root / F.PREFIX / \"workflow-input.json\",\n                                          input_sha256, scope, parent_environment)\n    report = complete[\"value\"]\n    F.require(report[\"schema\"] == \"heptatorch.current-operator-inputs-union.python-preflight.v1\"\n            and report[\"status\"] == \"PASS_COMPLETE_FIXED_RUNTIME_PYTHON_COMPILE_ONLY\"\n            and report[\"actual_CPython_compilation\"] is True\n            and report[\"project_module_imports\"] == 0\n            and report[\"project_code_executed\"] is False and report[\"pycache_written\"] is False,\n            \"actual complete compilation before project imports\")\n    raw = custody.read(scope / \"python-compile-report.json\", complete[\"report\"], 64 << 20)\n    F.require(A.same(A.decode(raw), report)\n            and custody.read(scope / \"python-compile.exit\") == b\"0\\n\",\n            \"whole stopped Python compile report and successful original exit\")\n    stdout = A.decode(custody.read(scope / \"python-compile.stdout\", limit=64 << 20))\n    F.require(A.same(stdout, dict(status=report[\"status\"], report=complete[\"report\"],\n                actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                numeric_qualification=False))\n            and custody.read(scope / \"python-compile.stderr\", limit=64 << 20) == b\"\",\n            \"complete preflight stdout and empty original stderr\")\n    return complete\n\n\n\ndef read_original_parent(",
+      "count": 1
+    },
+    {
+      "old": "    syntax = F.read_python(A, custody, root, retained, scope, W, FIXED[\"workflow_input\"][\"sha256\"])\n",
+      "new": "    if child:\n        syntax = read_python_child(A, custody, F, root, retained, scope, W,\n                                   FIXED[\"workflow_input\"][\"sha256\"], environment)\n    else:\n        syntax = F.read_python(A, custody, root, retained, scope, W, FIXED[\"workflow_input\"][\"sha256\"])\n",
+      "count": 1
+    }
+  ],
+  "complete_functions": {
+    "sources": {
+      "environment": "def environment(root, retained, scope):\n    need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated == sys.flags.no_site == sys.flags.dont_write_bytecode == 1\n         and sys.flags.optimize == 0 and os.uname().sysname == \"Linux\"\n         and os.uname().machine == \"x86_64\", \"actual isolated CPython3.12 x86 compile process\")\n    no_links(root)\n    no_links(retained)\n    no_links(scope)\n    need(root.is_dir() and retained.is_dir() and scope.is_dir() and root != retained and Path.cwd() == root,\n         \"actual repository cwd and existing fresh evidence directory\")\n    context = {name: os.environ.get(name) for name in PUBLIC_FIELDS}\n    need(all(type(value) is str and value and \"\\0\" not in value for value in context.values()),\n         \"all original ten public job fields\")\n    need(context[\"GITHUB_ACTIONS\"] == \"true\"\n         and context[\"GITHUB_REPOSITORY\"] == \"TrillionniumFoundation/HeptaTorch\"\n         and context[\"GITHUB_REF\"] == \"refs/heads/hia/continuation-20261215\"\n         and context[\"GITHUB_JOB\"] == \"operator-inputs-union-cold\"\n         and root == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-current\"\n         and retained == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-retained\"\n         and scope.parent == Path(context[\"RUNNER_TEMP\"])\n         and scope.name == \"heptatorch-operator-inputs-union-cold-\" + context[\"GITHUB_RUN_ID\"]\n             + \"-\" + context[\"GITHUB_RUN_ATTEMPT\"]\n         and not scope.is_relative_to(Path(context[\"GITHUB_WORKSPACE\"])),\n         \"exact independent operator union SOURCE job and evidence paths\")\n    return context\n\n\n",
+      "contract": "def contract(root, retained, input_path, input_sha256, scope):\n    context = environment(root, retained, scope)\n    need(input_path == root / PREFIX / \"workflow-input.json\", \"fixed full input path\")\n    raw, fact = whole(input_path)\n    need(type(input_sha256) is str and identity(raw)[\"sha256\"] == input_sha256,\n         \"caller-bound whole workflow input\")\n    value = decode(raw)\n    need(value[\"schema\"] == \"heptatorch.current-operator-inputs-union.cold-workflow-input.v1\"\n         and type(value[\"files\"]) is list and type(value[\"file_count\"]) is int\n         and type(value[\"python_count\"]) is int and type(value[\"full_file_bytes\"]) is int,\n         \"typed complete workflow population\")\n    own = value[\"programs\"][\"syntax_preflight\"]\n    need(own[\"path\"] == PREFIX + \"verify_python.py\"\n         and Path(__file__).absolute() == root / own[\"path\"],\n         \"fixed independent preflight entry\")\n    whole(root / own[\"path\"], own)\n    need(whole(root / \".git/HEAD\")[0] == (context[\"GITHUB_SHA\"] + \"\\n\").encode()\n         and whole(retained / \".git/HEAD\")[0] == (value[\"retained_commit\"] + \"\\n\").encode(),\n         \"actual current and immutable retained detached checkout heads\")\n    return value, fact, context\n\n\n",
+      "read_complete": "def read_complete(repository, retained_root, input_path, input_sha256, scope):\n    root, retained, input_path, scope = Path(repository), Path(retained_root), Path(input_path), Path(scope)\n    value, input_fact, context = contract(root, retained, input_path, input_sha256, scope)\n    raw, unused = whole(scope / REPORT)\n    report = decode(raw)\n    fields = dict(**observe_files(root, value, False), **observe_retained(retained, value, False))\n    expected = dict(schema=SCHEMA, status=STATUS, complete_workflow_input=input_fact,\n                    actual_context=context, **fields,\n                    compile_mode=\"exec\", compile_dont_inherit=True, compile_optimize=0,\n                    project_module_imports=0, project_code_executed=False, pycache_written=False,\n                    actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                    numeric_qualification=False, full_PyTorch_qualification=False)\n    need(same(report, expected), \"complete stopped compile report and every original runtime file re-read\")\n    return dict(report=dict(path=str(scope / REPORT), **identity(raw)), value=report,\n                complete_runtime_roster_rechecked=True, recompiled_on_read=False,\n                actual_HIA=False, actual_Torch=False, numeric_qualification=False)\n\n\n",
+      "read_python": "def read_python(A, custody, root, retained, scope, W, input_sha256):\n    pin = W[\"programs\"][\"syntax_preflight\"]\n    P = module(custody.read(root / pin[\"path\"], pin), root / pin[\"path\"],\n               \"union_complete_python_preflight\")\n    complete = P.read_complete(root, retained, root / PREFIX / \"workflow-input.json\",\n                               input_sha256, scope)\n    report = complete[\"value\"]\n    require(report[\"schema\"] == \"heptatorch.current-operator-inputs-union.python-preflight.v1\"\n            and report[\"status\"] == \"PASS_COMPLETE_FIXED_RUNTIME_PYTHON_COMPILE_ONLY\"\n            and report[\"actual_CPython_compilation\"] is True\n            and report[\"project_module_imports\"] == 0\n            and report[\"project_code_executed\"] is False and report[\"pycache_written\"] is False,\n            \"actual complete compilation before project imports\")\n    raw = custody.read(scope / \"python-compile-report.json\", complete[\"report\"], 64 << 20)\n    require(A.same(A.decode(raw), report)\n            and custody.read(scope / \"python-compile.exit\") == b\"0\\n\",\n            \"whole stopped Python compile report and successful original exit\")\n    stdout = A.decode(custody.read(scope / \"python-compile.stdout\", limit=64 << 20))\n    require(A.same(stdout, dict(status=report[\"status\"], report=complete[\"report\"],\n                actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                numeric_qualification=False))\n            and custody.read(scope / \"python-compile.stderr\", limit=64 << 20) == b\"\",\n            \"complete preflight stdout and empty original stderr\")\n    return complete\n\n\n"
+    },
+    "edits": {
+      "environment": [
+        {
+          "old": "def environment(root, retained, scope):",
+          "new": "def syntax_environment_bound(P, root, retained, scope, parent_environment):",
+          "count": 1
+        },
+        {
+          "old": "    context = {name: os.environ.get(name) for name in PUBLIC_FIELDS}\n",
+          "new": "    context = {name: parent_environment[name] for name in P.PUBLIC_FIELDS}\n",
+          "count": 1
+        },
+        {
+          "old": "    need(",
+          "new": "    P.need(",
+          "count": 4
+        },
+        {
+          "old": "    no_links(",
+          "new": "    P.no_links(",
+          "count": 3
+        }
+      ],
+      "contract": [
+        {
+          "old": "def contract(root, retained, input_path, input_sha256, scope):",
+          "new": "def syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment):",
+          "count": 1
+        },
+        {
+          "old": "context = environment(root, retained, scope)",
+          "new": "context = syntax_environment_bound(P, root, retained, scope, parent_environment)",
+          "count": 1
+        },
+        {
+          "old": "    need(",
+          "new": "    P.need(",
+          "count": 5
+        },
+        {
+          "old": " / PREFIX / ",
+          "new": " / P.PREFIX / ",
+          "count": 1
+        },
+        {
+          "old": "== PREFIX + \"verify_python.py\"",
+          "new": "== P.PREFIX + \"verify_python.py\"",
+          "count": 1
+        },
+        {
+          "old": "Path(__file__).absolute()",
+          "new": "Path(P.__file__).absolute()",
+          "count": 1
+        },
+        {
+          "old": "whole(",
+          "new": "P.whole(",
+          "count": 4
+        },
+        {
+          "old": "identity(raw)",
+          "new": "P.identity(raw)",
+          "count": 1
+        },
+        {
+          "old": "value = decode(raw)",
+          "new": "value = P.decode(raw)",
+          "count": 1
+        }
+      ],
+      "read_complete": [
+        {
+          "old": "def read_complete(repository, retained_root, input_path, input_sha256, scope):",
+          "new": "def syntax_read_complete_bound(P, repository, retained_root, input_path, input_sha256, scope, parent_environment):",
+          "count": 1
+        },
+        {
+          "old": "contract(root, retained, input_path, input_sha256, scope)",
+          "new": "syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment)",
+          "count": 1
+        },
+        {
+          "old": "whole(scope / REPORT)",
+          "new": "P.whole(scope / P.REPORT)",
+          "count": 1
+        },
+        {
+          "old": "report = decode(raw)",
+          "new": "report = P.decode(raw)",
+          "count": 1
+        },
+        {
+          "old": "observe_files(",
+          "new": "P.observe_files(",
+          "count": 1
+        },
+        {
+          "old": "observe_retained(",
+          "new": "P.observe_retained(",
+          "count": 1
+        },
+        {
+          "old": "schema=SCHEMA, status=STATUS",
+          "new": "schema=P.SCHEMA, status=P.STATUS",
+          "count": 1
+        },
+        {
+          "old": "    need(same(",
+          "new": "    P.need(P.same(",
+          "count": 1
+        },
+        {
+          "old": "str(scope / REPORT), **identity(raw)",
+          "new": "str(scope / P.REPORT), **P.identity(raw)",
+          "count": 1
+        }
+      ],
+      "read_python": [
+        {
+          "old": "def read_python(A, custody, root, retained, scope, W, input_sha256):",
+          "new": "def read_python_child(A, custody, F, root, retained, scope, W, input_sha256, parent_environment):",
+          "count": 1
+        },
+        {
+          "old": "P = module(",
+          "new": "P = F.module(",
+          "count": 1
+        },
+        {
+          "old": "complete = P.read_complete(root, retained, root / PREFIX / \"workflow-input.json\",\n                               input_sha256, scope)",
+          "new": "complete = syntax_read_complete_bound(P, root, retained, root / F.PREFIX / \"workflow-input.json\",\n                                          input_sha256, scope, parent_environment)",
+          "count": 1
+        },
+        {
+          "old": "    require(",
+          "new": "    F.require(",
+          "count": 3
+        }
+      ]
+    },
+    "after": {
+      "environment": "def syntax_environment_bound(P, root, retained, scope, parent_environment):\n    P.need(__debug__ and sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated == sys.flags.no_site == sys.flags.dont_write_bytecode == 1\n         and sys.flags.optimize == 0 and os.uname().sysname == \"Linux\"\n         and os.uname().machine == \"x86_64\", \"actual isolated CPython3.12 x86 compile process\")\n    P.no_links(root)\n    P.no_links(retained)\n    P.no_links(scope)\n    P.need(root.is_dir() and retained.is_dir() and scope.is_dir() and root != retained and Path.cwd() == root,\n         \"actual repository cwd and existing fresh evidence directory\")\n    context = {name: parent_environment[name] for name in P.PUBLIC_FIELDS}\n    P.need(all(type(value) is str and value and \"\\0\" not in value for value in context.values()),\n         \"all original ten public job fields\")\n    P.need(context[\"GITHUB_ACTIONS\"] == \"true\"\n         and context[\"GITHUB_REPOSITORY\"] == \"TrillionniumFoundation/HeptaTorch\"\n         and context[\"GITHUB_REF\"] == \"refs/heads/hia/continuation-20261215\"\n         and context[\"GITHUB_JOB\"] == \"operator-inputs-union-cold\"\n         and root == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-current\"\n         and retained == Path(context[\"GITHUB_WORKSPACE\"]) / \".operator-inputs-union-cold-retained\"\n         and scope.parent == Path(context[\"RUNNER_TEMP\"])\n         and scope.name == \"heptatorch-operator-inputs-union-cold-\" + context[\"GITHUB_RUN_ID\"]\n             + \"-\" + context[\"GITHUB_RUN_ATTEMPT\"]\n         and not scope.is_relative_to(Path(context[\"GITHUB_WORKSPACE\"])),\n         \"exact independent operator union SOURCE job and evidence paths\")\n    return context\n\n\n",
+      "contract": "def syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment):\n    context = syntax_environment_bound(P, root, retained, scope, parent_environment)\n    P.need(input_path == root / P.PREFIX / \"workflow-input.json\", \"fixed full input path\")\n    raw, fact = P.whole(input_path)\n    P.need(type(input_sha256) is str and P.identity(raw)[\"sha256\"] == input_sha256,\n         \"caller-bound whole workflow input\")\n    value = P.decode(raw)\n    P.need(value[\"schema\"] == \"heptatorch.current-operator-inputs-union.cold-workflow-input.v1\"\n         and type(value[\"files\"]) is list and type(value[\"file_count\"]) is int\n         and type(value[\"python_count\"]) is int and type(value[\"full_file_bytes\"]) is int,\n         \"typed complete workflow population\")\n    own = value[\"programs\"][\"syntax_preflight\"]\n    P.need(own[\"path\"] == P.PREFIX + \"verify_python.py\"\n         and Path(P.__file__).absolute() == root / own[\"path\"],\n         \"fixed independent preflight entry\")\n    P.whole(root / own[\"path\"], own)\n    P.need(P.whole(root / \".git/HEAD\")[0] == (context[\"GITHUB_SHA\"] + \"\\n\").encode()\n         and P.whole(retained / \".git/HEAD\")[0] == (value[\"retained_commit\"] + \"\\n\").encode(),\n         \"actual current and immutable retained detached checkout heads\")\n    return value, fact, context\n\n\n",
+      "read_complete": "def syntax_read_complete_bound(P, repository, retained_root, input_path, input_sha256, scope, parent_environment):\n    root, retained, input_path, scope = Path(repository), Path(retained_root), Path(input_path), Path(scope)\n    value, input_fact, context = syntax_contract_bound(P, root, retained, input_path, input_sha256, scope, parent_environment)\n    raw, unused = P.whole(scope / P.REPORT)\n    report = P.decode(raw)\n    fields = dict(**P.observe_files(root, value, False), **P.observe_retained(retained, value, False))\n    expected = dict(schema=P.SCHEMA, status=P.STATUS, complete_workflow_input=input_fact,\n                    actual_context=context, **fields,\n                    compile_mode=\"exec\", compile_dont_inherit=True, compile_optimize=0,\n                    project_module_imports=0, project_code_executed=False, pycache_written=False,\n                    actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                    numeric_qualification=False, full_PyTorch_qualification=False)\n    P.need(P.same(report, expected), \"complete stopped compile report and every original runtime file re-read\")\n    return dict(report=dict(path=str(scope / P.REPORT), **P.identity(raw)), value=report,\n                complete_runtime_roster_rechecked=True, recompiled_on_read=False,\n                actual_HIA=False, actual_Torch=False, numeric_qualification=False)\n\n\n",
+      "read_python": "def read_python_child(A, custody, F, root, retained, scope, W, input_sha256, parent_environment):\n    pin = W[\"programs\"][\"syntax_preflight\"]\n    P = F.module(custody.read(root / pin[\"path\"], pin), root / pin[\"path\"],\n               \"union_complete_python_preflight\")\n    complete = syntax_read_complete_bound(P, root, retained, root / F.PREFIX / \"workflow-input.json\",\n                                          input_sha256, scope, parent_environment)\n    report = complete[\"value\"]\n    F.require(report[\"schema\"] == \"heptatorch.current-operator-inputs-union.python-preflight.v1\"\n            and report[\"status\"] == \"PASS_COMPLETE_FIXED_RUNTIME_PYTHON_COMPILE_ONLY\"\n            and report[\"actual_CPython_compilation\"] is True\n            and report[\"project_module_imports\"] == 0\n            and report[\"project_code_executed\"] is False and report[\"pycache_written\"] is False,\n            \"actual complete compilation before project imports\")\n    raw = custody.read(scope / \"python-compile-report.json\", complete[\"report\"], 64 << 20)\n    F.require(A.same(A.decode(raw), report)\n            and custody.read(scope / \"python-compile.exit\") == b\"0\\n\",\n            \"whole stopped Python compile report and successful original exit\")\n    stdout = A.decode(custody.read(scope / \"python-compile.stdout\", limit=64 << 20))\n    F.require(A.same(stdout, dict(status=report[\"status\"], report=complete[\"report\"],\n                actual_CPython_compilation=True, actual_HIA=False, actual_Torch=False,\n                numeric_qualification=False))\n            and custody.read(scope / \"python-compile.stderr\", limit=64 << 20) == b\"\",\n            \"complete preflight stdout and empty original stderr\")\n    return complete\n\n\n"
+    },
+    "original": {
+      "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/verify_python.py",
+      "blob_sha": "78ddd5aab24d613e990c6e95e7eb2a830ced4a6f",
+      "bytes": 14095,
+      "sha256": "54195428058081786d7cf0bafe0517f0b2f76f0e9e7be84463e6e970a7de4736"
+    },
+    "parent": {
+      "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/run_two_cold.py",
+      "blob_sha": "6e4d42f686de3333f759186c8758e452e77eb686",
+      "bytes": 66808,
+      "sha256": "f2f15e30c287cc0ce0f4694f3894165ea2785f3284ab8907908089fabff1e2a4"
+    }
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_HIA": false,
+    "actual_Torch": false,
+    "numeric": false
+  }
+}
