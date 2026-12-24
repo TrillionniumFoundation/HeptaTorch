@@ -1,0 +1,44 @@
+--- d9ff/heptatorch/_functional.py
++++ dropout/heptatorch/_functional.py
+@@ -865,3 +865,41 @@
+         if result.requires_grad:
+             session._requires_partial_backward = True
+         return result
++
++
++def dropout(input, p=0.5, training=True, inplace=False):
++    """Apply CPU dropout through the native generator and tensor graph."""
++    from ._tensor import _default_generator, float32
++    from ._native import NativeError, ProtocolError
++    from ._grad_mode import is_grad_enabled
++    import struct
++    if p < 0.0 or p > 1.0:
++        raise ValueError(f"dropout probability has to be between 0 and 1, but got {p}")
++    input = _input(input, "dropout")
++    if not isinstance(training, bool):
++        raise TypeError("dropout(): train must be bool")
++    probability = struct.unpack("<Q", struct.pack("<d", p))[0]
++    session = input._session
++    with session._gate:
++        if input.dtype is not float32:
++            raise TypeError("native dropout requires a float32 tensor")
++        generator = _default_generator(session)
++        try:
++            row = session.native.command(
++                84 if inplace else 83, session._handle(input),
++                generator._checked_handle(), probability, int(training),
++                int(not is_grad_enabled()))
++            if row.payload:
++                if not inplace or row.value != 0 or len(row.payload) != 24:
++                    raise ProtocolError("invalid native dropout application result")
++                marker, status, phase = struct.unpack("<3Q", row.payload)
++                if marker != 1146244946 or phase != 1 or status not in (64110, 64111):
++                    raise ProtocolError("invalid native dropout application failure")
++                raise NativeError(status)
++        except NativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
++        result = session._wrap(row)
++        session._requires_partial_backward = True
++        return result

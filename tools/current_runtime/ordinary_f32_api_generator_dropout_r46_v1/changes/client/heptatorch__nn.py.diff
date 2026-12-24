@@ -1,0 +1,39 @@
+--- d9ff/heptatorch/nn.py
++++ dropout/heptatorch/nn.py
+@@ -2094,3 +2094,36 @@
+ 
+ 
+ __all__.append("PReLU")
++
++
++class Dropout(Module):
++    """Apply native CPU dropout using the input tensor's explicit session."""
++
++    __constants__ = ["p", "inplace"]
++
++    def __init__(self, p=0.5, inplace=False, *, session=None):
++        super().__init__()
++        if p < 0 or p > 1:
++            raise ValueError(f"dropout probability has to be between 0 and 1, but got {p}")
++        if session is not None and not isinstance(session, TensorSession):
++            raise TypeError("session must be a TensorSession")
++        self.p = p
++        self.inplace = inplace
++        self._dropout_session = session
++
++    def forward(self, input):
++        if self._dropout_session is not None and isinstance(input, Tensor) and input._session is not self._dropout_session:
++            raise ValueError("Dropout input must belong to its TensorSession")
++        return functional.dropout(input, self.p, self.training, self.inplace)
++
++    def extra_repr(self):
++        return f"p={self.p}, inplace={self.inplace}"
++
++    def __repr__(self):
++        detail = self.extra_repr()
++        if not self._modules and "\n" not in detail:
++            return f"{self._get_name()}({detail})"
++        return super().__repr__()
++
++
++__all__ += ["Dropout"]

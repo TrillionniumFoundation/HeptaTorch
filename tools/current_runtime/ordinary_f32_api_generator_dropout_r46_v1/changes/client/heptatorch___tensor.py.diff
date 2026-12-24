@@ -1,0 +1,226 @@
+--- d9ff/heptatorch/_tensor.py
++++ dropout/heptatorch/_tensor.py
+@@ -77,10 +77,11 @@
+     float64 = 4
+     complex64 = 7
+     complex128 = 8
++    uint8 = 9
+ 
+     @property
+     def format(self):
+-        return {0: "f", 1: "?", 2: "q", 4: "d", 7: "ff", 8: "dd"}[self.value]
++        return {0: "f", 1: "?", 2: "q", 4: "d", 7: "ff", 8: "dd", 9: "B"}[self.value]
+ 
+     @property
+     def itemsize(self):
+@@ -681,8 +682,21 @@
+                 raise ProtocolError("native object audit did not succeed")
+             return True
+ 
++    def _release_generators(self):
++        for generator in list(getattr(self, "_rng_generators", {}).values()):
++            if not generator._released:
++                generator.release()
++        handle = getattr(self, "_nn_default_generator", None)
++        if handle is not None:
++            row = self.native.command(66, handle)
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native default generator release did not succeed")
++            del self._nn_default_generator
++
+     def close(self):
+         with self._gate:
++            if not self.closed:
++                self._release_generators()
+             self.native.close()
+ 
+     def __enter__(self):
+@@ -691,6 +705,8 @@
+ 
+     def __exit__(self, kind, error, traceback):
+         with self._gate:
++            if not self.closed:
++                self._release_generators()
+             return self.native.__exit__(kind, error, traceback)
+ 
+ 
+@@ -958,7 +974,7 @@
+         shape, expected, current, tag = words[:4], words[4], words[5], words[6]
+         typed_operations = {
+             3: "torch::autograd::CopyBackwards", 4: "Relu", 5: "AsStrided",
+-            6: None, 257: "Add", 258: "Sub", 259: "Mul", 260: "Div",
++            6: None, 257: "Add", 258: "Sub", 259: "Mul", 260: "Div", 515: "Mul",
+             262: "Neg", 263: "Sum", 264: "Mean", 273: "Clone",
+             274: "Sum1", 275: "Mean1", 276: "Softmax", 277: "LogSoftmax", 320: "Hardsigmoid", 576: "Hardsigmoid", 586: "Mish", 278: "NativeLayerNormBackward0", 321: "Hardswish", 577: "Hardswish",
+             281: "Mm", 307: "Pow",
+@@ -969,7 +985,7 @@
+         if tag in (1, 2):
+             dtype_name = "FloatTensor"
+             operation = "Fill2" if tag == 1 else "AsStrided"
+-        elif tag in (576, 577, 586):
++        elif tag in (576, 577, 586, 515):
+             if self.dtype is not float32:
+                 raise ProtocolError(f"invalid native {typed_operations[tag]} Saved failure dtype")
+             dtype_name = "FloatTensor"
+@@ -2371,3 +2387,161 @@
+ 
+ 
+ _GRAD_NODE_TYPES[38] = PreluKernelBackward0
++
++
++uint8 = DType.uint8
++
++
++class Generator:
++    """Own one native CPU random-number generator in an explicit session."""
++
++    def __init__(self, device="cpu", *, session=None):
++        if not isinstance(device, str):
++            raise TypeError("Generator(): device must be a CPU device string")
++        if device not in ("cpu", "cpu:0"):
++            raise RuntimeError("this native session exposes CPU generators")
++        if not isinstance(session, TensorSession):
++            raise TypeError("Generator requires an explicit TensorSession")
++        with session._gate:
++            row = session.native.command(60, 67280421310721)
++            if row.payload:
++                raise ProtocolError("native generator creation returned a payload")
++            self._adopt(session, row.value)
++
++    def _adopt(self, session, handle):
++        if not 0 < handle < 1 << 64 or not handle >> 32 or (handle >> 24) & 255 != 7:
++            raise ProtocolError("native operation did not return an owned generator")
++        if not hasattr(session, "_rng_generators"):
++            session._rng_generators = {}
++        if handle in session._rng_generators:
++            raise ProtocolError("native generator handle is already owned")
++        self._session = session
++        self._handle = handle
++        self._released = False
++        session._rng_generators[handle] = self
++
++    @classmethod
++    def _from_handle(cls, session, handle):
++        result = cls.__new__(cls)
++        result._adopt(session, handle)
++        return result
++
++    def _checked_handle(self):
++        if self._released or self._session.closed:
++            raise ProtocolError("Generator or its native session has been released")
++        return self._handle
++
++    @property
++    def device(self):
++        return "cpu"
++
++    def manual_seed(self, seed):
++        import operator
++        try:
++            value = operator.index(seed)
++        except TypeError:
++            raise RuntimeError("manual_seed expected a long, but got " + type(seed).__name__) from None
++        if not -(1 << 63) <= value < 1 << 64:
++            raise ValueError("Overflow when unpacking long long")
++        with self._session._gate:
++            row = self._session.native.command(61, self._checked_handle(), value & ((1 << 64) - 1))
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native generator reseed did not succeed")
++        return self
++
++    def initial_seed(self):
++        with self._session._gate:
++            row = self._session.native.command(62, self._checked_handle())
++            if row.payload or not 0 <= row.value < 1 << 64:
++                raise ProtocolError("invalid native initial seed")
++            return row.value
++
++    def get_state(self):
++        with self._session._gate:
++            row = self._session.native.command(63, self._checked_handle())
++            if row.value != 5056 or len(row.payload) != 5056:
++                raise ProtocolError("invalid native CPU generator state extent")
++            return self._session.from_bytes(row.payload, (5056,), dtype=uint8)
++
++    def set_state(self, new_state):
++        if not isinstance(new_state, Tensor):
++            raise TypeError("expected a Tensor for RNG state")
++        with new_state._session._gate:
++            metadata = new_state.metadata()
++            if metadata.dtype is not uint8:
++                raise TypeError("RNG state must be a torch.ByteTensor")
++            extent = math.prod(metadata.shape)
++            expected = 1
++            for size, stride in zip(reversed(metadata.shape), reversed(metadata.strides)):
++                if extent and size != 1 and stride != expected:
++                    raise RuntimeError("RNG state must be contiguous")
++                expected *= size
++            if extent != 5056:
++                raise RuntimeError("Expected a CPUGeneratorImplState of size 5056 but found the input RNG state size to be " + str(extent))
++            raw = new_state.to_bytes()
++        if len(raw) != 5056:
++            raise ProtocolError("native ByteTensor RNG state has an invalid extent")
++        with self._session._gate:
++            try:
++                row = self._session.native.command(64, self._checked_handle(), Payload(raw), len(raw))
++            except NativeError as error:
++                if error.status != 7:
++                    raise
++                translated = RuntimeError("Invalid mt19937 state")
++                translated.status = error.status
++                raise translated from error
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native generator state restore did not succeed")
++        return self
++
++    def clone_state(self):
++        with self._session._gate:
++            row = self._session.native.command(65, self._checked_handle())
++            if row.payload:
++                raise ProtocolError("native generator clone returned a payload")
++            return type(self)._from_handle(self._session, row.value)
++
++    def release(self):
++        with self._session._gate:
++            handle = self._checked_handle()
++            row = self._session.native.command(66, handle)
++            if row.value != 1 or row.payload:
++                raise ProtocolError("native generator release did not succeed")
++            self._released = True
++            del self._session._rng_generators[handle]
++            if getattr(self._session, "_default_generator_object", None) is self:
++                del self._session._default_generator_object
++            if getattr(self._session, "_nn_default_generator", None) == handle:
++                del self._session._nn_default_generator
++
++
++def _default_generator(session):
++    if not isinstance(session, TensorSession):
++        raise TypeError("RNG operations require an explicit TensorSession")
++    with session._gate:
++        existing = getattr(session, "_default_generator_object", None)
++        if existing is not None:
++            existing._checked_handle()
++            return existing
++        from .nn import _linear_native_generator
++        handle = _linear_native_generator(session)
++        found = getattr(session, "_rng_generators", {}).get(handle)
++        result = found if found is not None else Generator._from_handle(session, handle)
++        session._default_generator_object = result
++        return result
++
++
++def manual_seed(seed, *, session=None):
++    return _default_generator(session).manual_seed(int(seed))
++
++
++def initial_seed(*, session=None):
++    return _default_generator(session).initial_seed()
++
++
++def get_rng_state(*, session=None):
++    return _default_generator(session).get_state()
++
++
++def set_rng_state(new_state, *, session=None):
++    _default_generator(session).set_state(new_state)
