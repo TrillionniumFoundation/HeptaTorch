@@ -1,0 +1,43 @@
+{
+  "schema": "heptatorch.truth-owner.native-parser.complete-derivation.v1",
+  "original_suite": {
+    "path": "continuation/public_tensor_truth_value_v1/suite.py",
+    "blob_sha": "75be345d0fc7f4461945feb826428f286864553e",
+    "bytes": 13535,
+    "sha256": "60f0f8a5f4ac522e02f5de766755b0ccef5e9d4073656ff6cb77e128863fb91d"
+  },
+  "after": {
+    "path": "continuation/truth_owner_readonly_successor_v1/native-workflow-v1/suite.py",
+    "blob_sha": "7627f20daddc6306d5a34d7fe72dce6fca83dd4d",
+    "bytes": 14355,
+    "sha256": "1c068f57b969fc1226add9a74ae8608dafbbe52b02733353d6f375236bf61d9b"
+  },
+  "original_encoder": {
+    "path": "continuation/public_tensor_truth_value_v1/client/heptatorch/_native.py",
+    "blob_sha": "5347c71c0298d389b1269aa88e404a779cdfdc97",
+    "bytes": 18548,
+    "sha256": "9bb86fbb86b8bc40d57421192c6ee1eeffea1bd0e5d888db8a672bfd548fed2e"
+  },
+  "complete_original_prefix_bytes": 12735,
+  "unchanged_functions_before_parser": true,
+  "edits": [
+    {
+      "offset_bytes": 12735,
+      "before": "def parse_requests(raw):\n    frames = []\n    at = 0\n    while at < len(raw):\n        C.need(at + 16 <= len(raw), \"complete original request envelope\")\n        magic, length = struct.unpack_from(\"<8sQ\", raw, at)\n        C.need(magic == b\"HTOWNR01\" and 32 <= length <= 1048576\n               and at + 16 + length <= len(raw), \"complete native request extent\")\n        body = raw[at + 16:at + 16 + length]\n        signature, count, slots, pool = struct.unpack_from(\"<8s3Q\", body)\n        C.need(signature == b\"HTOSOBJ1\" and 32 + count * 64 <= len(body),\n               \"complete native command records\")\n        frames.append([struct.unpack_from(\"<Q\", body, 32 + i * 64)[0] for i in range(count)])\n        at += 16 + length\n    C.need(at == len(raw), \"entire framed request consumed\")\n    return frames\n",
+      "after": "def parse_requests(raw):\n    C.need(type(raw) is bytes, \"complete original request bytes\")\n    frames = []\n    at = 0\n    while at < len(raw):\n        C.need(at + 16 <= len(raw), \"complete original request envelope\")\n        magic, length = struct.unpack_from(\"<8sQ\", raw, at)\n        C.need(magic == b\"HTOWNR01\" and 32 <= length <= 1048576\n               and at + 16 + length <= len(raw), \"complete native request extent\")\n        body = raw[at + 16:at + 16 + length]\n        signature, count, total, reserved = struct.unpack_from(\"<8s3Q\", body)\n        C.need(total == len(body) and count <= (1048576 - 32) // 64\n               and 32 + count * 64 <= len(body) and (count > 0 or len(body) == 32),\n               \"complete native command records and exact body extent\")\n        commands = [struct.unpack_from(\"<8Q\", body, 32 + i * 64) for i in range(count)]\n        wide = any(row[0] in (71, 72, 79) for row in commands)\n        inspect = any(row[0] == 96 and row[2] in (2, 4, 5, 6) for row in commands)\n        storage = any(row[0] == 96 and row[2] == 3 for row in commands)\n        versioned = wide or inspect or storage\n        expected = (b\"HTOPT066\" if wide else b\"HTINSP01\" if inspect\n                    else b\"HTSTOR01\" if storage else b\"HTORCH03\")\n        C.need(signature == expected and reserved == int(versioned)\n               and (not versioned or count == 1),\n               \"exact fixed original encoder profile, version and command population\")\n        frames.append([row[0] for row in commands])\n        at += 16 + length\n    C.need(at == len(raw), \"entire framed request consumed\")\n    return frames\n"
+    }
+  ],
+  "whole_before": {
+    "blob_sha": "75be345d0fc7f4461945feb826428f286864553e",
+    "bytes": 13535,
+    "sha256": "60f0f8a5f4ac522e02f5de766755b0ccef5e9d4073656ff6cb77e128863fb91d"
+  },
+  "whole_after": {
+    "blob_sha": "7627f20daddc6306d5a34d7fe72dce6fca83dd4d",
+    "bytes": 14355,
+    "sha256": "1c068f57b969fc1226add9a74ae8608dafbbe52b02733353d6f375236bf61d9b"
+  },
+  "actual_CPython_executed": false,
+  "actual_HIA_executed": false,
+  "full_PyTorch_qualification": false
+}
