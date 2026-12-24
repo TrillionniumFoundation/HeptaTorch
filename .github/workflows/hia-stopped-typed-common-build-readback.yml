@@ -1,0 +1,67 @@
+name: HIA stopped typed common build evidence readback
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-stopped-typed-common-build-readback.yml
+      - "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py"
+      - "continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hia-stopped-typed-common-build-readback-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.ref == 'refs/heads/hia/continuation-20261215'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out the complete fixed readback program and input
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py
+            /continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json
+      - name: Download the exact immutable complete failed native artifact
+        timeout-minutes: 15
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: "17734596417"
+          merge-multiple: true
+          run-id: "51491155909"
+          repository: TrillionniumFoundation/HeptaTorch
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/typed-common-stopped-artifact-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify the complete PAX archive and return both build streams and five complete SOURCE reports
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check <<'PINS'
+          4fb6c4203cd6b093f6658bb9e7dfdbd6ba014f7ba1b220fbde9a16639bfc2153  continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py
+          f58dc0d6d101a02b28d31f4f77ecf7be184aa9bdff543fd7ca7f3e162e113775  continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json
+          PINS
+          timeout --signal=TERM --kill-after=30s 600s /usr/bin/python3.12 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/read_complete_common_build.py" \
+            --input "$GITHUB_WORKSPACE/continuation/actual_collector_terminal_recovery_v1/logical-tracked-common-typed-inventory/07685094dd7e9a3be6be61e750e330feeaf083c0/artifact-readback-v1/readback-input.json" --input-sha256 "f58dc0d6d101a02b28d31f4f77ecf7be184aa9bdff543fd7ca7f3e162e113775" \
+            --artifact-root "$RUNNER_TEMP/typed-common-stopped-artifact-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/typed-common-stopped-readback-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Preserve both original build streams and all five complete SOURCE reports
+        timeout-minutes: 5
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complete-stopped-typed-common-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/typed-common-stopped-readback-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          compression-level: 6
+          include-hidden-files: true
