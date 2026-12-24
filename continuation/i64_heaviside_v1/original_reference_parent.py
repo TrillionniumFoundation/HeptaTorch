@@ -137,7 +137,7 @@ def read_observation(A, custody, root, R, original, modules, bodies, prep,
     A.need(A.same(terminal, value["original_terminal"])
            and terminal["receipt"]["exit_code"] == 0
            and terminal["receipt"]["forced_cleanup"] is False
-           and not terminal["receipt"]["timed_out"]
+           and "timed_out" not in terminal["receipt"]
            and terminal["receipt"]["terminated_process_groups"] == [],
            "all original process receipts, both streams and full stop")
     env, private = R.original_boundary(A, custody, root, bodies)

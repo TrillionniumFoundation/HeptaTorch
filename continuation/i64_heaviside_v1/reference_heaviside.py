@@ -274,7 +274,7 @@ def run_one(A, custody, root, R, I, modules, bodies, prep, input_path, input_sha
         if type(returned.get("exit_code")) is int and returned["exit_code"] < 0:
             result["signal"] = -returned["exit_code"]
         A.need(returned.get("exit_code") == 0 and returned.get("forced_cleanup") is False
-               and not returned.get("timed_out") and returned.get("terminated_process_groups") == [],
+               and "timed_out" not in returned and returned.get("terminated_process_groups") == [],
                "normal reference child; a retained signal grants no qualification")
         env, P = R.original_boundary(A, custody, root, bodies)
         result["complete_private_readback"] = P.read(env, child_output, process, returned, argv, 600)
@@ -527,7 +527,9 @@ def read_complete_reference(repository, input_path, input_sha256, output):
             "--input-sha256", input_sha256, "--reference-root", prep["reference_root"],
             "--selection", chosen["id"], "--output", str(area / "output")]
     terminal = R.full_terminal(A, custody, area / "process", saved["original_terminal"]["receipt"], argv, 600)
-    A.need(A.same(terminal, saved["original_terminal"]), "all original process receipts and both complete streams")
+    A.need(A.same(terminal, saved["original_terminal"])
+           and "timed_out" not in terminal["receipt"],
+           "all original process receipts and both complete streams")
     env, private = R.original_boundary(A, custody, root, bodies)
     whole = private.read(env, area / "output", area / "process", terminal["receipt"], argv, 600)
     A.need(A.same(whole, saved["complete_private_readback"]), "all unchanged original private predicates replayed")

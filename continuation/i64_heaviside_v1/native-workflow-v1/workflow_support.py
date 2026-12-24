@@ -567,6 +567,174 @@ def read_original_reference_source(A, custody, R, root, E, directory):
                 actual_Torch=False, actual_HIA=False)
 
 
+def terminal_contract_source(A, custody, root, E):
+    """Evaluate all five exact production gates; no child or private execution."""
+    import ast
+    supervisor_pins = [pin for pin in E["files"] if pin["path"] == "tests/current_runtime_process.py"]
+    require(len(supervisor_pins) == 1
+            and supervisor_pins[0]["blob_sha"] == "d4341ebeaea9423433f92b1ea19807445a843724",
+            "the unchanged complete supervisor supplies this optional-field contract")
+    supervisor_pin = supervisor_pins[0]
+    supervisor_raw = custody.read(root / supervisor_pin["path"], supervisor_pin, 1 << 20)
+    tree = ast.parse(supervisor_raw)
+    executes = [node for node in tree.body
+                if isinstance(node, ast.FunctionDef) and node.name == "execute"]
+    require(len(executes) == 1, "one unchanged complete supervisor execute")
+    initial = [node.value for node in executes[0].body if isinstance(node, ast.Assign)
+               and any(isinstance(target, ast.Name) and target.id == "receipt" for target in node.targets)]
+    require(len(initial) == 1 and isinstance(initial[0], ast.Call)
+            and isinstance(initial[0].func, ast.Name) and initial[0].func.id == "dict"
+            and all(keyword.arg != "timed_out" for keyword in initial[0].keywords),
+            "normal receipt initializer does not create a timeout key")
+    writes = []
+    for node in ast.walk(executes[0]):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                        and target.value.id == "receipt" and isinstance(target.slice, ast.Constant)
+                        and target.slice.value == "timed_out"):
+                    writes.append(node)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == "receipt"
+                and node.func.attr == "update"):
+            require(all(keyword.arg != "timed_out" for keyword in node.keywords),
+                    "no hidden timeout-key update on the normal path")
+    require(len(writes) == 2 and all(isinstance(node.value, ast.Constant)
+            and node.value.value is True for node in writes),
+            "only the two original timeout paths create timed_out=True")
+    plans = (
+        ("original-reference-read", "original_reference_parent", "read_observation",
+         "all original process receipts, both streams and full stop",
+         'A.same(terminal, value["original_terminal"]) and terminal["receipt"]["exit_code"] == 0 and terminal["receipt"]["forced_cleanup"] is False and not terminal["receipt"]["timed_out"] and terminal["receipt"]["terminated_process_groups"] == []',
+         'not terminal["receipt"]["timed_out"]', '"timed_out" not in terminal["receipt"]', "KeyError"),
+        ("native-family-run", "native_pair", "run_native_pair",
+         "each original/native family stops normally within original600s",
+         'returned["exit_code"] == 0 and returned["forced_cleanup"] is False and not returned["timed_out"] and returned["terminated_process_groups"] == []',
+         'not returned["timed_out"]', '"timed_out" not in returned', "KeyError"),
+        ("native-family-read", "native_pair", "read_native_pair",
+         "all original family child processes stopped normally",
+         'receipt["exit_code"] == 0 and receipt["forced_cleanup"] is False and not receipt["timed_out"] and receipt["terminated_process_groups"] == []',
+         'not receipt["timed_out"]', '"timed_out" not in receipt', "KeyError"),
+        ("heaviside-reference-run", "heaviside_reference", "run_one",
+         "normal reference child; a retained signal grants no qualification",
+         'returned.get("exit_code") == 0 and returned.get("forced_cleanup") is False and not returned.get("timed_out") and returned.get("terminated_process_groups") == []',
+         'not returned.get("timed_out")', '"timed_out" not in returned', "accept"),
+        ("heaviside-reference-read", "heaviside_reference", "read_complete_reference",
+         "all original process receipts and both complete streams",
+         'A.same(terminal, saved["original_terminal"])',
+         'A.same(terminal, saved["original_terminal"])',
+         'A.same(terminal, saved["original_terminal"]) and "timed_out" not in terminal["receipt"]', "accept"),
+    )
+    synthetic = dict(started=True, exit_code=0, forced_cleanup=False, terminated_process_groups=[],
+        stdout_EOF=True, stderr_EOF=True, cleanup_errors=[], running_descendants_after_cleanup=[],
+        timeout_seconds=600)
+    original_synthetic = A.encode(synthetic)
+    variations = (
+        ("timeout-true", "timed_out", True, False),
+        ("timeout-false", "timed_out", False, False),
+        ("timeout-null", "timed_out", None, False),
+        ("timeout-integer-zero", "timed_out", 0, False),
+        ("nonzero-exit", "exit_code", 1, False),
+        ("signal-exit", "exit_code", -9, False),
+        ("forced-cleanup", "forced_cleanup", True, False),
+        ("integer-false-cleanup", "forced_cleanup", 0, False),
+        ("null-cleanup", "forced_cleanup", None, False),
+        ("terminated-group", "terminated_process_groups", [123], False),
+        ("null-terminated-groups", "terminated_process_groups", None, False),
+        ("missing-exit", "exit_code", None, True),
+        ("missing-forced-cleanup", "forced_cleanup", None, True),
+        ("missing-terminated-groups", "terminated_process_groups", None, True),
+    )
+    groups = []
+    for label, role, function, message, old_text, old_piece, new_piece, old_kind in plans:
+        pin = E["programs"][role]
+        body = custody.read(root / pin["path"], pin, 1 << 20)
+        module_tree = ast.parse(body)
+        definitions = [node for node in module_tree.body
+                       if isinstance(node, ast.FunctionDef) and node.name == function]
+        require(len(definitions) == 1, "one complete selected production function")
+        gates = [node for node in ast.walk(definitions[0]) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                 and node.func.value.id == "A" and node.func.attr == "need" and len(node.args) == 2
+                 and isinstance(node.args[1], ast.Constant) and node.args[1].value == message]
+        require(len(gates) == 1 and old_text.count(old_piece) == 1,
+                "one exact complete production gate and literal replacement")
+        current = gates[0].args[0]
+        old_ast = ast.parse(old_text, mode="eval").body
+        expected = ast.parse(old_text.replace(old_piece, new_piece), mode="eval").body
+        old_dump = ast.dump(old_ast, include_attributes=False)
+        current_dump = ast.dump(current, include_attributes=False)
+        require(current_dump == ast.dump(expected, include_attributes=False) and old_dump != current_dump,
+                "only exact timeout-key semantics differ in the complete production predicate")
+        old_gate = compile(ast.fix_missing_locations(ast.Expression(old_ast)),
+                           "<original-terminal-predicate>", "eval")
+        current_gate = compile(ast.fix_missing_locations(ast.Expression(current)),
+                               "<current-terminal-predicate>", "eval")
+        def evaluate(gate, receipt, mismatch=False):
+            terminal = dict(receipt=A.decode(A.encode(receipt)))
+            value = dict(original_terminal=A.decode(A.encode(terminal)))
+            saved = A.decode(A.encode(value))
+            if mismatch:
+                saved["original_terminal"]["receipt"]["exit_code"] = 1
+            return eval(gate, {"__builtins__": {}}, dict(
+                A=A, returned=receipt, receipt=receipt, terminal=terminal, value=value, saved=saved))
+        rows = []
+        try:
+            old_result = evaluate(old_gate, synthetic)
+        except KeyError as error:
+            require(old_kind == "KeyError" and error.args == ("timed_out",),
+                    "the original missing-field failure is reproduced exactly")
+            rows.append(dict(name="original-missing-key", kind="legacy-KeyError", field="timed_out"))
+        else:
+            require(old_kind == "accept" and old_result is True,
+                    "the unchanged original normal reference predicate is recorded accurately")
+            rows.append(dict(name="original-normal-acceptance", kind="legacy-accept"))
+        require(evaluate(current_gate, synthetic) is True, "normal absent-key receipt accepted")
+        rows.append(dict(name="normal-absent-key", kind="accept"))
+        selected = variations[:4] if label == "heaviside-reference-read" else variations
+        for name, field, supplied, remove in selected:
+            changed = A.decode(original_synthetic)
+            if remove:
+                del changed[field]
+            else:
+                changed[field] = supplied
+            error_type = None
+            try:
+                accepted = evaluate(current_gate, changed)
+            except KeyError as error:
+                require(remove and error.args == (field,), "only an exact required missing key may raise")
+                accepted, error_type = False, type(error).__name__
+            require(accepted is False, "production predicate rejects " + label + ":" + name)
+            rows.append(dict(name=name, kind="reject", field=field, field_removed=remove,
+                             supplied_value=None if remove else supplied, error_type=error_type))
+        if label == "heaviside-reference-read":
+            require(evaluate(current_gate, synthetic, mismatch=True) is False,
+                    "whole original saved-terminal equality remains required")
+            rows.append(dict(name="whole-terminal-mismatch", kind="reject"))
+        groups.append(dict(role=role, program=pin, function=function, predicate_message=message,
+            original_predicate_ast=old_dump, corrected_predicate_ast=current_dump, controls=rows))
+    rows = [row for group in groups for row in group["controls"]]
+    require(len(groups) == 5 and len(rows) == 71
+            and sum(row["kind"] == "accept" for row in rows) == 5
+            and sum(row["kind"] == "reject" for row in rows) == 61
+            and sum(row["kind"] == "legacy-KeyError" for row in rows) == 3
+            and sum(row["kind"] == "legacy-accept" for row in rows) == 2,
+            "all five exact normal-receipt gates and every planned SOURCE boundary")
+    require(A.encode(synthetic) == original_synthetic, "synthetic successful receipt never modified")
+    custody.stable()
+    return dict(schema="heptatorch.i64-heaviside.terminal-contract-source.v1",
+        status="PASS_COMPLETE_FIVE_TERMINAL_CONTRACT_SOURCE_ONLY",
+        total=71, positive=5, negative=61, reproduced_original_KeyError=3,
+        recorded_original_normal_acceptance=2, complete_groups=groups,
+        complete_supervisor=supervisor_pin,
+        original_normal_initializer_fields=[keyword.arg for keyword in initial[0].keywords],
+        original_timeout_write_count=2, complete_synthetic_normal_receipt=synthetic,
+        original_full_terminal_and_private_read_functions_unchanged=True,
+        actual_CPython_SOURCE=True, synthetic_receipts_only=True,
+        actual_supervisor_execution=False, actual_Torch=False, actual_HIA=False,
+        native_numeric_qualification=False, full_PyTorch_qualification=False)
+
+
 def run_execution_source(A, custody, R, root, E, output):
     require(dict(os.environ) == E["execution"]["original_reference_SOURCE_environment"],
             "original exact BASE3 SOURCE environment")
@@ -600,6 +768,8 @@ def run_execution_source(A, custody, R, root, E, output):
     reader_pin = put_report(A, output / "reader-source.json", A.encode(reader_controls))
     plan = new_reference_source(A, custody, root, E)
     plan_pin = put_report(A, output / "heaviside-reference-source.json", A.encode(plan))
+    terminal = terminal_contract_source(A, custody, root, E)
+    terminal_pin = put_report(A, output / "terminal-contract-source.json", A.encode(terminal))
     custody.stable()
     report = dict(schema="heptatorch.i64-heaviside.execution-source.v1",
         status="PASS_COMPLETE_HEAVISIDE_EXECUTION_SOURCE_ONLY",
@@ -607,6 +777,7 @@ def run_execution_source(A, custody, R, root, E, output):
         private_cache_report=cache["report"],
         private_cache_readback_identity=A.identity(A.encode(cache)),
         reader_controls=reader_pin, heaviside_reference_source=plan_pin,
+        complete_terminal_contract_source=terminal_pin,
         complete_input_custody=A.decode(A.encode(custody.files)),
         actual_CPython_SOURCE=True, actual_Torch=False, actual_HIA=False, qualification=False)
     put_report(A, output / "source-report.json", A.encode(report))
@@ -642,8 +813,12 @@ def read_execution_source(A, custody, R, root, E, output):
     plan = new_reference_source(A, custody, root, E)
     require(custody.read(output / "heaviside-reference-source.json", report["heaviside_reference_source"])
             == A.encode(plan), "whole new52 plan and fixed original dependencies")
+    terminal = terminal_contract_source(A, custody, root, E)
+    require(custody.read(output / "terminal-contract-source.json", report["complete_terminal_contract_source"])
+            == A.encode(terminal), "whole five-gate terminal SOURCE report independently rechecked")
     require({path.name for path in output.iterdir()} == {"source-report.json", "original-reference",
-        "original-reference.stdout", "private-cache", "reader-source.json", "heaviside-reference-source.json"},
+        "original-reference.stdout", "private-cache", "reader-source.json", "heaviside-reference-source.json",
+        "terminal-contract-source.json"},
         "complete execution SOURCE top-level closure")
     check_facts(A, custody, report["complete_input_custody"])
     custody.stable()
@@ -651,6 +826,7 @@ def read_execution_source(A, custody, R, root, E, output):
         status="PASS_COMPLETE_HEAVISIDE_EXECUTION_SOURCE_READBACK",
         complete_report=complete, original_reference=original, complete_private_source=cache,
         complete_reader_source=controls, complete_heaviside_reference_source=plan,
+        complete_terminal_contract_source=terminal,
         actual_Torch=False, actual_HIA=False, qualification=False)
 
 

@@ -206,7 +206,7 @@ def run_native_pair(A,custody,repository,binary,expected_binary_pin,reference_fi
                     returned=S.execute(argv,process,600,cwd=repository,mirror_stderr=False)
             terminal=full_terminal(A,custody,process,returned,argv,600)
             A.need(returned["exit_code"] == 0 and returned["forced_cleanup"] is False
-                   and not returned["timed_out"] and returned["terminated_process_groups"] == [],
+                   and "timed_out" not in returned and returned["terminated_process_groups"] == [],
                    "each original/native family stops normally within original600s")
             I,worker,reader=modules(A,custody,repository,role)
             report_path=directory / "report.json"
@@ -300,7 +300,7 @@ def read_native_pair(A,custody,repository,binary,expected_binary_pin,reference_f
         terminal=full_terminal(A,custody,process,saved["process"]["receipt"],argv,600)
         receipt=terminal["receipt"]
         A.need(receipt["exit_code"]==0 and receipt["forced_cleanup"] is False
-               and not receipt["timed_out"] and receipt["terminated_process_groups"]==[],
+               and "timed_out" not in receipt and receipt["terminated_process_groups"]==[],
                "all original family child processes stopped normally")
         mirror=custody.read(process / "parent-mirror.stdout",limit=32 << 20)
         A.need(mirror==custody.read(process / "runner.stdout",limit=32 << 20),
