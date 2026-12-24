@@ -1,6 +1,24 @@
 # HeptaTorch HIA 重写：当前已核验推进状态
 
-本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业实际结果。本次针对 `a66bffc5bc1b770ca328c87a47b34f7abb27e01d` 首次工作流在创建任何 job 前的失败，发布完整配置修复与原始 run/jobs 证据；入口为 [v47 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v47/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v47/recovery-delta.json)。下面此前阶段的静态结果不代表当前实际执行通过。
+本页记录工作分支 `hia/continuation-20261215` 的已发布实现与固定作业实际结果。本次在 `04cf29b1ad6b746411b1f580fcbe148c60f2398c` 上发布 common 只读父进程上下文实现；完整入口为 [v48 状态](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v48/status.json) 和 [恢复清单](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v48/recovery-delta.json)。实际 SOURCE、原生构建和数值验收继续分别记录。
+
+## 当前 common 只读上下文实现
+
+根实际完整复放 3,920 项检查，读取 36 份完整 immutable bodies／3,755,155 B；完整 818,795 B finding 与作者逐字相同。8 条完整正反向路线共 32 处字面量变化，56 个原函数全文保留。再按当前 Git 树逐项核对全部 886 个源依赖：876 个已发布路径与 10 个新增路径精确相符；25 个 payload、READY、根操作复核和发布复核均完整读取。
+
+父 gate 创建固定只读 record/request；原 BASE3 子进程通过四个明确 argv 参数读取并验证实际父子进程上下文，原监督器及 1800 秒预算不变。原两次 64-unit cold、130 个 compiler/linker 进程、两个 Owner 准备进程及原 ELF/stack 条件保留。稳定历史结果排除当前 reader PID，停止后的父子进程身份仍按原 receipt、starttime、argv、cwd、程序和解释器完整核验。
+
+原 64 项入口控制及 23 项 typed inventory 控制保留，另加 16 项上下文绑定控制（2 正例、14 拒绝例）。原 31 项共享 SOURCE 控制的 369 文件／124 目录单独整树核对。stdout 按真实程序重建 30 个 child summary 加最终 parent summary，比较整个原始字节流。archive 保留原六个 helper，补齐 canonical 和八组 finite 的完整证据根，并明确记录尚未产生的路径。
+
+本包包含原 24 个 common 步骤全文与 4 个原 Python heredoc 的集成契约；最终 `.github/workflows/hia-public-logical-tracked-canonical-native.yml` 由独立总装继续完成。本次尚未运行该集成的实际 CPython/HIA 构建，未记为 native 数值通过。
+
+## finite SOURCE 的确定跨包阻塞
+
+finite-return 候选 c324 的 3,254 项作者检查和 265 项 peer 检查已由根完整逐字复放；随后完整调用链复核发现其固定依赖中存在程序表冲突。实际读取路径为 finite615 → canonical fixture ddc8 → verifier d3efd → common fixture419b。verifier 严格要求完整 `programs` 表与固定三项相等，但被读取的 common 文件实际有六项，额外三项为 archive 及两个原归档 helper。因此该未发布候选已拦截，原检查结果仅保留在其声明范围。
+
+根另核对原 verifier 的 1,757 项完整 JSON 关系，唯一失败为上述整张程序表比较；其他选定的文件注册、common 继承字段和 component 绑定匹配。修复正在保持完整六项相等条件的前提下，重绑 verifier、Runtime、qualifier、component、八组 fixture 和 finite 输入。该确定静态问题未被称作旧失败运行的已读取 first primary；固定原报告的 artifact reader 仍排队。
+
+配置修复 [04cf29b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/04cf29b1ad6b746411b1f580fcbe148c60f2398c) 已创建 SOURCE run [51496716982](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51496716982)，实际 job 159145265010 当前排队。七组 native 51486147435/job159119817955 已通过 65 步，仍在第 66 步执行完整 collectors；typed inventory 与固定 artifact reader 也仍排队。正式验收继续 HOLD：native 0/2590、derivatives 0/688、subsystems 0/17。
 
 ## 当前配置修复与执行观察
 
