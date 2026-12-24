@@ -1,0 +1,89 @@
+name: Recover two original truth Owner failures
+
+on:
+  push:
+    branches:
+      - hia/continuation-20261215
+    paths:
+      - 'continuation/truth_owner_original_artifact_readback_v1/input.json'
+      - 'continuation/truth_owner_original_artifact_readback_v1/read_original_owners.py'
+      - 'continuation/permute_gradient_version_artifact_readback_v1/read_original_reports.py'
+      - '.github/workflows/hia-truth-owner-original-readback.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read-original:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch'
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    steps:
+      - name: Read fixed source files
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/truth_owner_original_artifact_readback_v1/input.json
+            /continuation/truth_owner_original_artifact_readback_v1/read_original_owners.py
+            /continuation/permute_gradient_version_artifact_readback_v1/read_original_reports.py
+            /.github/workflows/hia-truth-owner-original-readback.yml
+      - name: Verify whole Python sources before original artifact access
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          pins = json.loads(r'''[{"path":"continuation/truth_owner_original_artifact_readback_v1/input.json","blob_sha":"70286ff04eac4ae3640e612c492f074b5079d956","bytes":2529,"sha256":"235784cd3cec0872e56bba2fd565186e33697bc2754e2b6cd4f8ab18f4f183cb"},{"path":"continuation/truth_owner_original_artifact_readback_v1/read_original_owners.py","blob_sha":"d5f16d998e33e0e317df11feff3ee3b2e456425c","bytes":19217,"sha256":"dcc0cf348f18b4f6c80d89e89913d6fcf82ccdfc15bef2a5216061eca2f11499"},{"path":"continuation/permute_gradient_version_artifact_readback_v1/read_original_reports.py","blob_sha":"a254e51aa880d3d8006ed30a72f6604119e09fa4","bytes":36491,"sha256":"831ba73e61edfd084570166969d611e9c61107b65465deb1a12678230c291562"}]''')
+          for pin in pins:
+              path = root / pin["path"]
+              assert path.resolve(strict=True) == path and not path.is_symlink()
+              raw = path.read_bytes()
+              got = {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                     "blob_sha":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()}
+              assert got == {key:pin[key] for key in got}
+              if path.suffix == ".py":
+                  compile(raw,str(path),"exec",dont_inherit=True,optimize=0)
+          print("Complete fixed source identities and Python syntax verified.")
+          PY
+      - name: Recover exact original cases through bounded ranges
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TASK_OWNER_SCOPE="$RUNNER_TEMP/heptatorch-truth-owner-original-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir "$TASK_OWNER_SCOPE"
+          echo "TASK_OWNER_SCOPE=$TASK_OWNER_SCOPE" >> "$GITHUB_ENV"
+          set +e
+          timeout --signal=TERM --kill-after=30s 600s python3 -I -S -B \
+            "$GITHUB_WORKSPACE/continuation/truth_owner_original_artifact_readback_v1/read_original_owners.py" \
+            --output "$TASK_OWNER_SCOPE/readback" \
+            > "$TASK_OWNER_SCOPE/readback.stdout" 2> "$TASK_OWNER_SCOPE/readback.stderr"
+          TASK_OWNER_EXIT=$?
+          set -e
+          echo "$TASK_OWNER_EXIT" > "$TASK_OWNER_SCOPE/exit-code.txt"
+          if [ "$(wc -c < "$TASK_OWNER_SCOPE/readback.stdout")" -le 2097152 ]; then
+            cat "$TASK_OWNER_SCOPE/readback.stdout"
+          else
+            echo "Complete stdout exceeds fixed console bound; retained in artifact."
+          fi
+          if [ "$(wc -c < "$TASK_OWNER_SCOPE/readback.stderr")" -le 65536 ]; then
+            cat "$TASK_OWNER_SCOPE/readback.stderr"
+          else
+            echo "Complete stderr exceeds fixed console bound; retained in artifact."
+          fi
+          exit "$TASK_OWNER_EXIT"
+      - name: Preserve every original member and recovery result
+        if: always() && env.TASK_OWNER_SCOPE != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: truth-owner-original-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.TASK_OWNER_SCOPE }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6
