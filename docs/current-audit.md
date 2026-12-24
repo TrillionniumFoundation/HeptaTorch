@@ -2,20 +2,31 @@
 
 ## R46 已发布修复与统一镜像
 
-最新已发布的普通 F32 主线累计候选为 `fa36c81b`，完整源码已在 [5d8df0e0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5d8df0e05c6b1ab62f889910bfc29494302a4ff9) 发布：54 文件／24,272,076 字节，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件。还原 1300 个成员、750 个内容 blob，三套完整父版本逆变换及 65 项冷构建全部通过；16,728,064 字节镜像在原上限下剩余 49,152 字节。
+最新已发布的普通 F32 累计候选为 `4b2f88be`，源码在 [c2ed08bd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c2ed08bd0677c1ceb044f3640fbdd9a7b439f0b5) 发布：**70 文件／30,324,789 字节**，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件。还原 1722 个成员、974 个内容 blob，四套完整父版本逆变换及 65 项冷构建全部通过。16,764,928 字节镜像在原上限下剩余 12,288 字节。
 
-原 3050 项均已在这个镜像实际通过，包含 3022 次 fresh replay、2980 个普通 Owner 会话、messages42 的 168 项 Owner 审计及 28 项配置案例。14 个原比较器均重新计算。该累计群体保留既有跨 dtype 和有界 Saved 组，各组采用原有比较政策。[公开资格摘要](../tools/current_runtime/ordinary_f32_api_tanhshrink_elu_shrink_softsign_r46_v1/QUALIFICATION_SUMMARY.json)与源码包保留原参考、实际记录、比较器及失败历史。
+原 **3354/3354** 项已在这个镜像重新实际通过，包括新增 PReLU272 和单父 Saved32。另加的 Frac168 为 **89/168**，79 项梯度版本差异保持失败，因此当前完整观察群体为 **3443/3522**。记录包含 3494 次 fresh replay、3452 个普通 Owner 会话、messages42 的 168 项 Owner 审计及 28 项配置案例。[公开资格摘要](../tools/current_runtime/ordinary_f32_api_prelu_tanhshrink_capacity_r46_v1/QUALIFICATION_SUMMARY.json)和可还原源码包保留全部原参考、比较政策、实际记录与失败历史。
 
-Tanhshrink 修复四个完整 HIA 函数中的图节点查询、NaN 位模式及已有 FMA／精确减法封装；保留真实双父边与 Saved 绑定。相对上一累计镜像，客户端仅 nn.py 增加显式构造器，另外 13 文件逐字不变。原 owner、ABI、模块边及全部 14 上限保持。
+[3b0caeb1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b0caeb18ad34e0d57fdedd309fc2a93afd36344) 已发布[独立源码 CI](../tools/ci/ordinary_f32_prelu_tanhshrink_capacity_rebuild_r46_v1/README.md)。本地实际门已完整还原源码、核验四套父版本、重算 17 组原比较器，并冷编译出逐字节相同的镜像和全部 65 个产物。Frac 比较器的原失败退出码及 79 项未通过结果保持。[GitHub 托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51635107993)在本快照时仍排队，未宣称托管通过；[CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)明确区分已存结果复算、冷编译与新的行为执行。前序 fa36 等托管 CI 的已核验结果保留在各自镜像范围。
 
-对应[独立 CI](../tools/ci/ordinary_f32_tanhshrink_elu_shrink_softsign_rebuild_r46_v1/README.md)已在 [8fea1af0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8fea1af0e0f96e9ec63e2511a4d8a9f2e8b2dcd2) 发布，本地及 [GitHub 托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51614653354)均已从公开源码重建出完全一致的 fa36 镜像和 65 个冷构建产物。已核对完整 23,106 字符日志、六个成功步骤、源码锁、镜像和 artifact 元数据，详见[CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)。前序 3cfc、c92、共享 F32 及 Softplus／Mish 四套 CI 均已核实 GitHub 托管成功。
+### 正在集成的独立增量
 
-后续并发工作为 PReLU Saved 诊断、Adam 公共训练生命周期、Generator／Dropout，以及 2590 schema／688 导数声明的逐项实现义务映射。独立容量候选已通过冷构建并节省 8192 字节，其行为资格仍待合流后的实际执行。
+| 增量 | 对应镜像的实际结果 | 下一项工作 |
+| --- | --- | --- |
+| Conv2d · `365c5ddd` | **300/300**，Owner／replay 均 300；覆盖分组、空洞、无批次、非连续输入、反传、Saved 修改、释放、初始化及错误 | 完整源码／记录包发布，合流后重跑累计群体。 |
+| Adam · `6b28f8d9` | **96/96**，Owner／replay 均 96；完整训练及状态生命周期，逐字重读 124368 帧及对应响应 | 完整源码／记录包发布，解决合流镜像容量并重新执行。 |
+| Generator／Dropout · `0d813b56` | **304/326**，Owner／replay 均 326 | 8 项 Saved 诊断、8 项 CopySlices 梯度版本、6 项应用错误后的 RNG 状态。 |
+| 普通 F32 容量 · `d9ff145f` | 完整源码和 cold65 通过，较已发布 4b2f 实测减少 20480 字节 | 合流后的行为资格尚待实际执行。 |
+| Frac 修复 · `5323657c` | **168/168**，Owner／replay 均 168；真实 incoming-gradient 别名传递修复原 79 项梯度版本差异 | 在新镜像重跑原 3354 项，之后才能确认累计 3522/3522。 |
 
-全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。原完整准入条件和既有 F64 geometry／高 rank 停止范围保留。后文保留各自镜像范围内的历史实现记录。
+独立候选的分数保持绑定其实际镜像，未加到已发布累计分数中。
+
+[逐项实现义务映射](../tools/contract_obligations_r46_v1/README.md)已在 [7d2a19b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7d2a19b43647e24027c369b9a6934355e8d4ebcc) 发布，保留全部 2590 schema、688 导数声明、17 子系统身份。196 个原生名称匹配仅表示候选实现位置，不构成全量资格。
+
+全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。全部原完整准入条件和既有 F64 geometry／高 rank 停止范围保留。后文保留各自镜像范围内的历史实现记录。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
+| [PReLU／Tanhshrink／容量](../tools/current_runtime/ordinary_f32_api_prelu_tanhshrink_capacity_r46_v1/README.md) · [c2ed08bd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c2ed08bd0677c1ceb044f3640fbdd9a7b439f0b5) | 4352 / 64；`4b2f88be`；16764928 B | 原3354/3354通过；Frac89/168、79开放；完整70文件源码、四父逆及精确cold65。 |
 | [Tanhshrink 累计接口](../tools/current_runtime/ordinary_f32_api_tanhshrink_elu_shrink_softsign_r46_v1/README.md) · [5d8df0e0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5d8df0e05c6b1ab62f889910bfc29494302a4ff9) | 4352 / 64；`fa36c81b`；16728064 B | 3050/3050 同镜像实际通过；54 文件，source82/client14、3 父完整逆、cold65。 |
 | [ELU／Shrink／Softsign](../tools/current_runtime/ordinary_f32_api_elu_shrink_softsign_r46_v1/README.md) · [e92d75e4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e92d75e4d1677845eb68959e5640a108e5369c51) | 4352 / 64；`3cfc3353`；16723968 B | 2850/2850 同镜像实际通过；53 文件，source82/client14、4 父完整逆、cold65。 |
 | [ELU／Softplus／Mish](../tools/current_runtime/ordinary_f32_api_elu_softplus_mish_r46_v1/README.md) · [5104fb7e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5104fb7e27bc77994a3b0ef2424972bfdbcec08c) | 4352 / 64；`db21fc76`；16723968 B | 2258/2258 同镜像实际通过；47 文件，source82/client14、3 父完整逆、cold65。 |
