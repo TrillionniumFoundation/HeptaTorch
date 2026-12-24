@@ -145,6 +145,36 @@ def reject(action, *, message=None, kinds=(ValueError,)):
 
 
 
+def replay_literal_groups(original, before, after, edits, expected_groups):
+    """Translate exact old/new/count groups into the unchanged original replay API."""
+    need(type(before) is bytes and type(after) is bytes and before and after
+         and type(expected_groups) is int and expected_groups > 0
+         and type(edits) is list and len(edits) == expected_groups,
+         "complete literal group endpoints and exact group population")
+    current, translated = before, []
+    for edit in edits:
+        need(type(edit) is dict and set(edit) == {"old", "new", "count"}
+             and type(edit["old"]) is str and type(edit["new"]) is str
+             and edit["old"] and edit["new"] and edit["old"] != edit["new"]
+             and type(edit["count"]) is int and edit["count"] > 0,
+             "exact complete nonempty literal group schema and integer count")
+        old, new = edit["old"].encode("utf-8"), edit["new"].encode("utf-8")
+        need(current.count(old) == edit["count"], "every declared forward literal occurrence")
+        following = current.replace(old, new)
+        need(following.count(new) == edit["count"], "every declared inverse literal occurrence")
+        translated.append(dict(before=current.decode("utf-8", "strict"),
+                               after=following.decode("utf-8", "strict"), offset_bytes=0))
+        current = following
+    need(current == after, "complete grouped forward endpoint")
+    inverse = after
+    for edit in reversed(edits):
+        old, new = edit["old"].encode("utf-8"), edit["new"].encode("utf-8")
+        need(inverse.count(new) == edit["count"], "complete reversed literal group count")
+        inverse = inverse.replace(new, old)
+    need(inverse == before, "complete grouped inverse restores every original byte")
+    original.replay(before, after, translated, expected_groups)
+
+
 def verify_current_driver(read, proof, original):
     need(proof["schema"] == "heptatorch.public-logical.current-finite-driver-derivation.v1"
          and proof["all_original_suites_and_comparators_unmodified"] is True
@@ -152,9 +182,10 @@ def verify_current_driver(read, proof, original):
          and proof["original600_seconds_count_before"] == proof["original600_seconds_count_after"] == 5,
          "whole current driver derivation and all original budgets")
     before, after = read(proof["before"]), read(proof["after"])
-    need(proof["complete_literal_group_count"] == len(proof["edits"]) == 11,
+    need(type(proof["complete_literal_group_count"]) is int
+         and proof["complete_literal_group_count"] == len(proof["edits"]) == 11,
          "all four original and seven complete context successor literal routes")
-    original.replay(before, after, proof["edits"], 11)
+    replay_literal_groups(original, before, after, proof["edits"], 11)
     old, new = original.definitions(before), original.definitions(after)
     for row in proof["protected_complete_definitions"]:
         body = row["complete_body"].encode("utf-8")

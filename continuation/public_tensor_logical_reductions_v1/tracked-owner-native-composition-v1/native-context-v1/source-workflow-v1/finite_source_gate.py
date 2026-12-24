@@ -10,7 +10,7 @@ import stat
 import sys
 import traceback
 
-FIXED = json.loads(r'''{"finite_input":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/source-input.json","blob_sha":"aacc2cad6a095adb429155fbc73ce34d37211d06","bytes":381748,"sha256":"a31b9f2a41bd723220f758050ffa210255c59f31983773773672c04c6a4af810"},"finite_source":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/source_controls.py","blob_sha":"48b5cf7e5f778004e036e34ccfbe70ff441d1239","bytes":39996,"sha256":"eee3108162546dadb21de634e66a997c3beb64e5c53f070edf4a03c19f9c3a24"},"canonical_source":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source_controls.py","blob_sha":"a8da9f3ac0239cf6a4089006dca80ddb73f02645","bytes":96503,"sha256":"6edef86e0d37548f60348f952e6b8834919860e0853ea5aefbc9672dd77ab517"},"canonical_fixture":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/fixture-input.json","blob_sha":"7ce12e4cf259bc23a61ef57810f9630eaf7e7239","bytes":528705,"sha256":"a4439f98ce6d52d2ecb2344bcf496b6530c2f6cc16861132ee15ce2815313eb8"},"canonical_gate":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/source_gate.py","blob_sha":"f4126bdd0250f45d44a7f1e6902b8c980e888aec","bytes":35707,"sha256":"7e5fe93019f960cf735af0c05e5aa58c7c08fe8036d5a0ac1c734e3c8a805ade"},"physical":{"path":"tests/public_tensor_training_main3908_v1/common.py","blob_sha":"e0977580621dbc7eea905ad0e0aabde87f81ce84","bytes":5097,"sha256":"ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0"},"original_parser":{"path":"continuation/public_tensor_logical_reductions_v1/native-qualification-v1/public-parser-inputs.json","blob_sha":"23ed5d2353b80f80351b9ffed846397bbdd5a1a3","bytes":40262,"sha256":"2e933610aa5da1ed90d6b5a35e4cbf31cc89b87081c1ce9e90d7be2c87ad12c0"}}''')
+FIXED = json.loads(r'''{"finite_input":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/source-input.json","blob_sha":"47e1fbdd1f13e4ba09667aa88ba399a105cb0ee4","bytes":381748,"sha256":"8dfd4262d41b13002d862c1046c81aaeec0841f193c36c5cfbbab7d418ff4e5e"},"finite_source":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/finite/source_controls.py","blob_sha":"47b1156d51ba9f40e89c1a48da127a603e706184","bytes":41933,"sha256":"37a68097f250548cbf79a210b5511e4a24383e10da4c8249c3eb63bfea760fd2"},"canonical_source":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source_controls.py","blob_sha":"a8da9f3ac0239cf6a4089006dca80ddb73f02645","bytes":96503,"sha256":"6edef86e0d37548f60348f952e6b8834919860e0853ea5aefbc9672dd77ab517"},"canonical_fixture":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/fixture-input.json","blob_sha":"7ce12e4cf259bc23a61ef57810f9630eaf7e7239","bytes":528705,"sha256":"a4439f98ce6d52d2ecb2344bcf496b6530c2f6cc16861132ee15ce2815313eb8"},"canonical_gate":{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/source_gate.py","blob_sha":"06fc99a5e6f090f3ec25a2cc33d991d9afbcf898","bytes":35707,"sha256":"790848cacd45cde57928801974a5c73e574cedbcd8ab41c4a2c89b01bb9a4a03"},"physical":{"path":"tests/public_tensor_training_main3908_v1/common.py","blob_sha":"e0977580621dbc7eea905ad0e0aabde87f81ce84","bytes":5097,"sha256":"ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0"},"original_parser":{"path":"continuation/public_tensor_logical_reductions_v1/native-qualification-v1/public-parser-inputs.json","blob_sha":"23ed5d2353b80f80351b9ffed846397bbdd5a1a3","bytes":40262,"sha256":"2e933610aa5da1ed90d6b5a35e4cbf31cc89b87081c1ce9e90d7be2c87ad12c0"}}''')
 SELF_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/finite_source_gate.py"
 INPUT_PATH = "continuation/public_tensor_logical_reductions_v1/tracked-owner-native-composition-v1/native-context-v1/source-workflow-v1/workflow-input.json"
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
@@ -101,13 +101,13 @@ def validate_reports(report, old, I, old_input, facts, old_fact):
     compiled = [pin for pin in I["files"] if pin["path"].endswith(".py")]
     need(report["complete_file_count"] == I["complete_file_count"] == len(I["files"]) == 1059
          and report["complete_python_count"] == I["complete_python_count"] == len(compiled) == 390
-         and report["compiled"] == compiled, "all1025 inputs and371 complete compiled Python bodies")
+         and report["compiled"] == compiled, "all1059 inputs and390 complete compiled Python bodies")
     paths = {pin["path"] for pin in I["files"]} | {FIXED["finite_input"]["path"]}
     expected = {facts[path]["path"]:original_fact(facts[path]) for path in paths}
-    need(len(expected) == 1026 and report["complete_inputs_before"] == expected
+    need(len(expected) == 1060 and report["complete_inputs_before"] == expected
          and report["complete_original_inputs_after"] == expected
          and report["all_complete_inputs_unchanged"] is True,
-         "all1026 current full physical input receipts unchanged")
+         "all1060 current full physical input receipts unchanged")
     need(old["schema"] == "heptatorch.public-logical.finite-collector-source.v1"
          and old["status"] == "PASS_ACTUAL_CPYTHON_LOGICAL_COLLECTOR_SOURCE_ONLY"
          and old["fixture"] == I["original_source_input"]
@@ -146,9 +146,9 @@ def rejection_controls(report, old, I, old_input, facts, old_fact, exit_value):
     for name, mutation, fragment in (
         ("missing-current-control", lambda v:v["controls"].pop(), "all91"),
         ("false-native-qualification", lambda v:v.update(actual_native=True), "SOURCE cannot claim native"),
-        ("missing-current-compiled-body", lambda v:v["compiled"].pop(), "all1025"),
+        ("missing-current-compiled-body", lambda v:v["compiled"].pop(), "all1059"),
         ("missing-current-physical-input", lambda v:v["complete_inputs_before"].pop(
-            next(iter(v["complete_inputs_before"]))), "all1026"),
+            next(iter(v["complete_inputs_before"]))), "all1060"),
         ("inflated-admitted-composition", lambda v:v.update(complete_admitted_composition={}), "expected current"),
         ("changed-original55-detail", lambda v:v["complete_original55_report"]["value"].update(
             passed_controls=54), "entire separately retained original55"),
