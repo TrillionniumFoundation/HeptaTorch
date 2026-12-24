@@ -65,6 +65,17 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 [工厂功能交付](qualification/r46_current_native_snapshot_v1/FACTORY13_FUNCTIONAL_HANDOFF_V2.json)在18c和41d3各执行6个独立合法输入／7个原观察槽，共28个原生进程、28个完整回放、424帧和664次Owner读取。107个原控制文件保持字节一致；“factory13”表示13个源码roots。每个镜像的四个原源码门仍在旧3950函数身份处失败，功能输入通过与完整源码准入分别记录。[公开证据包](../tools/current_runtime/factory13_legal_inputs_r46_v1/README.md)已在[2577bc5](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2577bc54e7d4d7c12924280e0bc9d6763f702be5)发布：89文件／38,716,328字节，实际还原2,406文件／570,871,847字节及全部模式。八个原源码门失败、部分源码分析与停止边界完整保留；公开入口仅恢复证据字节，不执行原生／VM准入。
 
+
+## Checkpoint对象赋值：assign=True已发布
+
+[模块状态赋值包](../tools/current_runtime/module_state_assign_r46_v1/README.md)已在[c5fa815](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c5fa815d9756643da88a5c691f6559dabd60dd74)发布：70文件／5,545,569字节。仅修改 `Module.load_state_dict` 与 `Module._load_from_state_dict` 两个完整方法，调用原生Parameter detach、梯度标志及释放接口；source6镜像0a6a、4,195函数／49单元／67源文件保持不变，全部client14及两方法保留完整字节／模式逆向。
+
+普通checkpoint Tensor包装为共享Storage／Version的新Parameter，requires_grad采用目标参数值；现有Parameter和buffer保留checkpoint对象身份。递归加载保留strict错误聚合、此前成功键的效果、hooks、metadata及extra state。
+
+公开入口实际通过原**80项赋值（64预期返回＋16预期错误）＋4项所有权**，以及另行冻结的**8项赋值后backward／已有梯度保留与隔离**。原84项不因追加8项而修改。两群分别保留528／56次完整Owner读和50,899／7,640帧fresh replay，原0/80失败完整归档。[资格](../tools/current_runtime/module_state_assign_r46_v1/QUALIFICATION.json)、[源证明](../tools/current_runtime/module_state_assign_r46_v1/SOURCE_PROOF.json)与[交付](qualification/r46_current_native_snapshot_v1/MODULE_STATE_ASSIGN_HANDOFF.json)记录精确范围。
+
+该范围为现有显式Tensor.release／TensorSession.close生命周期内的普通CPU F32/F64场景；lazy／meta、设备转换、Tensor子类、swap模式和完整模块合同继续开放。
+
 ## 正在闭合的阻塞项
 
 1. **统一图原准入与完整35组。** 解决修正后完整source33中的四个失败、F64 geometry准入以及原35组／16,365项和原F64要求。原测试树、案例、CPU设置与数值／owner谓词保留；修正前后29/33报告和四个失败继续保留，默认profile等待整条准入链完成。
