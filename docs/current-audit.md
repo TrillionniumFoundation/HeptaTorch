@@ -2,7 +2,7 @@
 
 ## R46 已发布修复与统一镜像
 
-F64 高秩拒绝副作用、retained gradient、Saved 错误类型及限定 Complex 反向路径已有实际 HIA 修复，源码与完整可恢复交付已推送 main。归一化四个 nn 模块和非末轴数值修复也已发布。各镜像的验证范围分别登记；完整身份见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
+当前完整发布头为Hardsigmoid原生包7a25990b及客户端整合包f51de766，采用4,211函数的4f35983d镜像；原208和同镜像旧组已实测通过。此前F64、Complex、归一化、Saved兼容及状态赋值等交付继续保留各自源码与证据。各镜像的验证范围分别登记；完整身份见[机器可读记录](qualification/r46_current_native_progress_v1.json)。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
@@ -15,9 +15,9 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 归一化保留原494规则：有限数、无穷和有符号零按原字比较，NaN保留原双方均为NaN规则及完整原字。0/494基线、467/494首轮和494/494最终结果均保留。Copy36保留其原AVX2参考，归一化保留其固定AVX512参考。
 
-## 已发布统一图：18c，同镜像十组通过
+## 较早的统一图：18c，同镜像十组通过
 
-最新实际合流把 F64 修复、Complex AD 和归一化放进同一份源码。镜像为
+18c阶段的实际合流把 F64 修复、Complex AD 和归一化放进同一份源码。镜像为
 `18c2130be5bbe9b4411d7e5d1ccbbd42442d9c584f47d72a43c2384136130f7f`，
 15,917,056字节；4,171函数、46单元、64源文件、14客户端文件、21,568外部调用。相对 Complex v7 的8个整函数与3个客户端文件保留完整正逆；query与Tensor合并的两个应用顺序整字节一致，14项工具链限制保持原值。两次独立47进程冷构建得到同一镜像。
 
@@ -84,9 +84,21 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 私有和公开入口均实际通过同一固定**200/200**：1,536数值字段最大差为0，200项Owner清理与新进程完整帧重放全部通过。范围为连续CPU F32/F64、rank0..4、正负显式轴、同dtype或省略dtype、求导／no_grad／空维度及越界轴错误。原200项缺失方法基线和首次公开入口缺少Owner辅助模块的启动失败完整保留，启动失败未运行原生案例。公开证据实际还原13,948文件／52,677,191字节及原模式；见[源证明](../tools/current_runtime/tensor_normalization_methods_r46_v1/SOURCE_PROOF.json)、[实际资格](../tools/current_runtime/tensor_normalization_methods_r46_v1/QUALIFICATION.json)与[交付](qualification/r46_current_native_snapshot_v1/TENSOR_NORMALIZATION_METHODS_HANDOFF.json)。跨dtype、其他布局／设备／dtype、完整重载错误与高阶微分继续开放。
 
-## Hardsigmoid原地运算候选正在回归
+## Hardsigmoid原地运算完整包已发布
 
-独立原生镜像 `4f35983dd2950ea45eb3306043797018ad8e3d88cbe8e0092545560129668747` 已通过原**208/208**逐字比较，包含IEEE字、元数据、对象身份、错误与警告。根端读回[完整执行](qualification/r46_current_native_snapshot_v1/HARDSIGMOID208_EXECUTION.json)、[原208比较](qualification/r46_current_native_snapshot_v1/HARDSIGMOID208_COMPARISON.json)及真实完成进程。原有数值、训练与结构集合正在该同一镜像执行，随后接入公开交付及累计整合。当前执行记录的 `runtime_qualified` 仍为false，208通过不代替全运行时准入。
+[7a25990b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7a25990bcf7640738e9f4be90e95c6c9ee451e63)已完整发布[Hardsigmoid原生包](../tools/current_runtime/hardsigmoid_inplace_r46_v1/README.md)：**580文件／113,330,376字节**，完整远端Git树、文件对象、大小和模式均已核验。F32/F64的 `functional.hardsigmoid(..., inplace=True)`、`nn.Hardsigmoid(inplace=True)`、tracked backward、共享版本、Saved生命周期及固定leaf/view拒绝语义均在原208集合内验证。
+
+镜像 `4f35983dd2950ea45eb3306043797018ad8e3d88cbe8e0092545560129668747` 包含**4,211函数／52单元／70源文件／22,154外部调用**；15个既有整函数修改、16个新HIA辅助函数、完整67源／14客户端逆向、原owner／ABI及14项工具链限制均保留。公开入口已实际完整重建源码，53个全新冷进程复现同一镜像，原**208/208**比较及208项Owner清理／fresh完整线协议重放通过。
+
+同一镜像另实际通过原F32333、F32归一化494、F64归一化494＋228、Complex2／35／56、训练8、组合52、Saved204、messages42、F64338、原2130＋14、identity16与Copy36。各集合单独登记且存在重叠。完整[资格记录](../tools/current_runtime/hardsigmoid_inplace_r46_v1/QUALIFICATION.json)与[发布摘要](qualification/r46_current_native_snapshot_v1/HARDSIGMOID_PUBLIC_SUMMARY.json)保留所有原报告和进程权威。两个证据档案实际还原**108,670个记录文件／2,179,879,021字节**；0/208、95/208、各中间构建／行为失败和首次公开入口失败均保留。
+
+## Hardsigmoid、状态赋值和Tensor方法客户端已整合发布
+
+[f51de766](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f51de766c2f8be44533dc09a895e495e912f3406)发布[客户端整合包](../tools/current_runtime/hardsigmoid_client_integration_r46_v1/README.md)：**83文件／7,286,677字节**。它合并完整Hardsigmoid客户端、`Module.load_state_dict(assign=True)` 与 `Tensor.softmax/log_softmax`，使用同一4f35983d原生镜像。完整14客户端逆向和两个应用顺序逐字节一致，其他12个Hardsigmoid客户端文件不变。
+
+公开入口实际重跑固定**200项方法、80项赋值＋4项所有权、独立8项赋值后训练**，全部通过；另在这份完全相同的合并客户端上单独重跑原**Hardsigmoid208**，208项Owner与fresh完整重放全部通过。方法组比较1,536数值字段，最大差为0。[整合摘要](qualification/r46_current_native_snapshot_v1/HARDSIGMOID_CLIENT_INTEGRATION_PUBLIC_SUMMARY.json)分别记录公开入口各群及独立208实测；证据实际还原并核验**19,598文件／221,514,972字节**和原模式。
+
+完整合同账本仍为**HOLD：native 0/2,590、derivative 0/688、subsystem 0/17**。原完整35准入、Saved24的六个output-alias入口和默认运行时晋升仍开放；dtype转换、LayerNorm与Hardswish继续各自资格核验和累计整合。
 
 ## 正在闭合的阻塞项
 
