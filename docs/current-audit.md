@@ -6,6 +6,7 @@
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
+| [归一化与激活合并修复](../tools/current_runtime/normalization_activation_repair_r46_v1/README.md) · [df24dccf](https://github.com/TrillionniumFoundation/HeptaTorch/commit/df24dccf19353b57f374f8f641ff6ed089ddd2bd) | 95文件／6,403,367字节；4,316函数／63单元，`e4babb46`。 | 自包含源码、完整父版本／三供体逆、cold64；原160实际140/160，原32实际22/32，剩余20／10失败完整保留。 |
 | [归一化 dtype 转换](../tools/current_runtime/normalization_dtype_cast_r46_v1/README.md) · [a4426f3c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a4426f3c75a45b48bd74ec85e2839814c986aa86) | 392文件／107,497,568字节；4,233函数／52单元，`ab18f744`。 | 公开源码、cold53和原534通过；F32／F64归一化、训练8和组合52各保留原规则。Saved24为18/24，6个原alias入口仍开放。 |
 | [LayerNorm普通接口](../tools/current_runtime/layernorm_normal_api_r46_v1/README.md) · [36972c4e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/36972c4ebac399572981ac2b010ea73fe700afef) | 302文件／66,389,358字节；4,234函数／53单元，`a25ac905`。 | 公开源码、cold54和原180通过；保留原容差和241条原字差异。同镜像338、2130＋14、identity16、Copy36、训练8／组合52、Saved204／messages42通过。 |
 | [Hardswish原位实现](../tools/current_runtime/hardswish_inplace_r46_v1/README.md) · [11b22c95](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11b22c9573bc3beb04bed7e6303c5836d89584a6) | 634文件／117,510,512字节；4,219函数／54单元，`f6754852`。 | 公开源码、cold55和原208通过；精确IEEE原字、元数据、Owner与新进程回放规则保持，所声明的同镜像数值及结构回归全部实际通过。 |
@@ -20,13 +21,15 @@ F64 完整交付采用173个原 Git 路径，加37文件的独立分块 transpor
 
 ## 当前归一化与激活合流
 
-Hardsigmoid、dtype转换与LayerNorm的实际合流基线为 `ad4efa33649ca2a8bddd7e94620cb2151745037cfec02a96adbdfae84eeeb21b`：4,289函数、60单元、78源文件、61个冷进程。固定原160项组合实际**90/160**，固定原32项变更实际**4/32**；覆盖显式输出dtype、显式seed回传、input／weight／bias梯度、Saved错误、完整Owner与fresh replay。原F32、F64数值容差保持。Welford精度、cast反向和LayerNorm历史所有权修复正在合并，后继必须在一个完整冷构建镜像上重跑原集合。独立候选的通过数不相加。Hardswish目前单独发布，尚未取得四方合流资格。
+[合并修复源码](../tools/current_runtime/normalization_activation_repair_r46_v1/README.md)已发布：Welford累积、LayerNorm原位历史／Saved所有权和冻结cast v8反向整合。镜像 `e4babb46` 为4,316函数、63单元、81源文件，完整64个冷构建进程通过；9个完整旧函数修改、27个新增函数公开。原owner、ABI和14项编译限制保持。固定5片源码档案实际恢复178文件／35,258,114字节，重建依赖均在包内。
 
-同ad4镜像的原F64 regression72实际**0/72完整通过**：数值／布局差异为0，72次wire回放完整，但lifetime检查未通过。完整原报告及失败保持为开放项，没有将独立组件的338通过转移到此镜像。记录见[当前合流结果](qualification/r46_current_native_progress_v1.json)。
+同一镜像原160组合实际**140/160**，Owner与fresh replay同为140，比较5,130个数值字段；剩余20项为F32→F64 clone和LayerNorm梯度。原32变更实际**22/32**，32项Owner与fresh replay全部通过，10项跨dtype Saved错误行为仍开放。两个整体状态保持FAIL，原计划／参考／worker／容差／错误与资源判断不变。ad4前身的**90/160、4/32**保留，独立候选通过数不相加。
 
-三项新发布包逐文件核对远端Git对象、目录成员、模式和大小。证据档案实际还原：dtype包119,528文件／2,397,075,076字节，LayerNorm包45,058／1,509,385,094，Hardswish三个档案合计94,797文件出现次数／1,767,475,166字节。LayerNorm原180保留F32 atol=1e-5、rtol=1.3e-6和F64 atol=rtol=1e-7；241条原字差异完整保留，不能据此宣称逐位一致或更严后续F64误差预算通过。
+四方Hardswish基线 `768903b7` 已完整冷构建并运行原集合：4,297函数、62单元、80源文件、63冷进程，**90/160、4/32**。LayerNorm／精度／cast后继继续验证。原ad4的F64 regression72仍为**0/72完整通过**：数值／布局差异0、wire回放72，lifetime失败保持，未转移成新镜像通过。
 
-完整冻结合同登记继续为**native 0/2590、derivative 0/688、subsystem 0/17，HOLD**。默认运行时未晋升，全量PyTorch重写尚未完成。
+原镜像、对象和工具链路径后来出现缺失。固定源码档案恢复工具链后，实际全冷重建ad4的61个产物及四方的63个产物，每个object／native完整字节数与摘要均和原记录相同，源码及14限制保持。记录使用新物理身份，未声称恢复旧inode或重新执行旧测试。详见[当前记录](qualification/r46_current_native_progress_v1.json)、[合并交付](qualification/r46_current_native_snapshot_v1/COMBINED_NORMALIZATION_ACTIVATION_REPAIR_PUBLIC_SUMMARY.json)、[ad4恢复](qualification/r46_current_native_snapshot_v1/AD4_EXACT_NATIVE_RECOVERY.json)及[四方恢复](qualification/r46_current_native_snapshot_v1/FOURWAY_EXACT_NATIVE_RECOVERY.json)。
+
+完整冻结合同仍为**native 0/2590、derivative 0/688、subsystem 0/17，HOLD**。默认运行时未晋升，全量PyTorch重写尚未完成。
 
 ## 较早的统一图：18c，同镜像十组通过
 
