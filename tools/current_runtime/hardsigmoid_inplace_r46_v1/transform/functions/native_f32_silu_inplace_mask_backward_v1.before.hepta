@@ -1,0 +1,43 @@
+fn native_f32_silu_inplace_mask_backward_v1(s:mutbuf,y:u64,mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,mask:u64)
+  pointer:u64 = call(s,y) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(s,count_at) {"function":"r43_local_getw_scan3920v1_15"}
+  input_offset:u64 = const() {"value":48}
+  input_at:u64 = int.add.wrap(pointer,input_offset)
+  input:u64 = call(s,input_at) {"function":"r43_local_getw_scan3920v1_15"}
+  gradient_offset:u64 = const() {"value":160}
+  gradient_at:u64 = int.add.wrap(pointer,gradient_offset)
+  gradient:u64 = call(s,gradient_at) {"function":"r43_local_getw_scan3920v1_15"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,input,mask,gradient,count,zero)
+block loop(ls:mutbuf,lx:u64,lm:u64,lg:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lx,lm,lg,ln,li) finish(ls)
+block element(es:mutbuf,ex:u64,em:u64,eg:u64,en:u64,ei:u64)
+  width:u64 = const() {"value":4}
+  offset:u64 = int.mul.wrap(ei,width)
+  gradient_address:u64 = int.add.wrap(eg,offset)
+  incoming:u64 = call(es,gradient_address) {"function":"get4"}
+  marker:u64 = call(es,em,ei) {"function":"tget"}
+  marker_zero:u64 = const() {"value":0}
+  selected:bool = compare.ne(marker,marker_zero)
+  branch selected derivative(es,ex,em,eg,en,ei,incoming) accumulate(es,ex,em,eg,en,ei,incoming)
+block derivative(ds:mutbuf,dx:u64,dm:u64,dg:u64,dn:u64,di:u64,dv:u64)
+  input_word:u64 = call(ds,dx,di) {"function":"tget"}
+  derivative_value:u64 = call(input_word,dv) {"function":"native_f32_silu_backward_word"}
+  jump accumulate(ds,dx,dm,dg,dn,di,derivative_value)
+block accumulate(as:mutbuf,ax:u64,am:u64,ag:u64,an:u64,ai:u64,av:u64)
+  updated:u64 = call(as,ax,ai,av) {"function":"gadd"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ai,one)
+  jump loop(as,ax,am,ag,an,next)
+block finish(fs:mutbuf)
+  status_at:u64 = const() {"value":0}
+  status:u64 = call(fs,status_at) {"function":"r43_local_getw_scan3920v1_15"}
+  clean:bool = compare.eq(status,status_at)
+  success_value:u64 = const() {"value":1}
+  result:u64 = select(clean,success_value,status_at)
+  ret(result)
+end

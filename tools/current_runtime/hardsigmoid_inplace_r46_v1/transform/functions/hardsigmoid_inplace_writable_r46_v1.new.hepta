@@ -1,0 +1,40 @@
+fn hardsigmoid_inplace_writable_r46_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty good() geometry(s,node,pointer)
+block geometry(ge_s:mutbuf,ge_node:u64,ge_pointer:u64)
+  rank:u64 = call(ge_s,ge_pointer) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  shape:u64 = call(ge_s,ge_node) {"function":"rankn_shape_base"}
+  strides:u64 = call(ge_s,ge_node) {"function":"rankn_stride_base"}
+  first:u64 = const() {"value":0}
+  jump axes(ge_s,rank,shape,strides,first)
+block axes(ax_s:mutbuf,ax_rank:u64,ax_shape:u64,ax_strides:u64,ax_axis:u64)
+  more:bool = compare.lt(ax_axis,ax_rank)
+  branch more extent(ax_s,ax_rank,ax_shape,ax_strides,ax_axis) good()
+block extent(ex_s:mutbuf,ex_rank:u64,ex_shape:u64,ex_strides:u64,ex_axis:u64)
+  word:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ex_axis,word)
+  size_at:u64 = int.add.wrap(ex_shape,delta)
+  stride_at:u64 = int.add.wrap(ex_strides,delta)
+  size:u64 = call(ex_s,size_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  stride:u64 = call(ex_s,stride_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  one:u64 = const() {"value":1}
+  zero_stride:u64 = const() {"value":0}
+  varies:bool = compare.gt(size,one)
+  shared:bool = compare.eq(stride,zero_stride)
+  expanded:bool = bool.and(varies,shared)
+  next:u64 = int.add.wrap(ex_axis,one)
+  branch expanded unsupported(ex_s) axes(ex_s,ex_rank,ex_shape,ex_strides,next)
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block unsupported(un_s:mutbuf)
+  code:u64 = const() {"value":64114}
+  refused:u64 = call(un_s,code) {"function":"terror"}
+  ret(refused)
+end
