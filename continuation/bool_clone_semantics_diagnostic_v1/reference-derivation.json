@@ -1,0 +1,546 @@
+{
+  "schema": "heptatorch.bool-clone-semantics.complete-reference-derivation.v1",
+  "before": {
+    "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+    "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+    "bytes": 44949,
+    "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+  },
+  "after": {
+    "path": "continuation/bool_clone_semantics_diagnostic_v1/reference_clone.py",
+    "blob_sha": "10421beec28e1657bebecf19f5e96e73cd4fb758",
+    "bytes": 55789,
+    "sha256": "96b53ba1f401e3d134acc5345634d1099384d47361157ab90399c8f088e16ad9"
+  },
+  "edits": [
+    {
+      "label": "independent diagnostic namespace",
+      "before": "PREFIX = \"continuation/bool_clone_private_cache_v1/\"",
+      "after": "PREFIX = \"continuation/bool_clone_semantics_diagnostic_v1/\"",
+      "count": 1
+    },
+    {
+      "label": "distinct diagnostic input schema",
+      "before": "SCHEMA = \"heptatorch.raw-bool-clone.reference-input.v1\"",
+      "after": "SCHEMA = \"heptatorch.bool-clone-semantics.diagnostic-input.v1\"",
+      "count": 1
+    },
+    {
+      "label": "distinct diagnostic child schema",
+      "before": "CHILD_SCHEMA = \"heptatorch.raw-bool-clone.actual-reference-child.v1\"",
+      "after": "CHILD_SCHEMA = \"heptatorch.bool-clone-semantics.actual-observation-child.v1\"",
+      "count": 1
+    },
+    {
+      "label": "child completed observation status",
+      "before": "CHILD_PASS = \"PASS_ACTUAL_FIXED_TORCH_RAW_BOOL_CLONE24_CHILD\"",
+      "after": "CHILD_PASS = \"RECORDED_COMPLETE_FIXED_TORCH_CLONE24_UNQUALIFIED\"",
+      "count": 1
+    },
+    {
+      "label": "child actual failure status",
+      "before": "CHILD_FAIL = \"FAIL_ACTUAL_FIXED_TORCH_RAW_BOOL_CLONE24_CHILD\"",
+      "after": "CHILD_FAIL = \"FAIL_FIXED_TORCH_CLONE24_OBSERVATION\"",
+      "count": 1
+    },
+    {
+      "label": "parent diagnostic schema",
+      "before": "PARENT_SCHEMA = \"heptatorch.raw-bool-clone.complete-actual-reference.v1\"",
+      "after": "PARENT_SCHEMA = \"heptatorch.bool-clone-semantics.complete-observations.v1\"",
+      "count": 1
+    },
+    {
+      "label": "parent observation status",
+      "before": "PARENT_PASS = \"PASS_COMPLETE_ACTUAL_RAW_BOOL_CLONE24_TORCH_REFERENCE_ONLY\"",
+      "after": "PARENT_PASS = \"RECORDED_COMPLETE_STOPPED_FIXED_TORCH_CLONE24_UNQUALIFIED\"",
+      "count": 1
+    },
+    {
+      "label": "parent failure status",
+      "before": "PARENT_FAIL = \"FAIL_COMPLETE_ACTUAL_RAW_BOOL_CLONE24_TORCH_REFERENCE\"",
+      "after": "PARENT_FAIL = \"FAIL_COMPLETE_FIXED_TORCH_CLONE24_OBSERVATION\"",
+      "count": 1
+    },
+    {
+      "label": "retain original assertion outcomes without numeric qualification",
+      "before": "def observe_clone(A, module, torch, row, output, number):\n",
+      "after": "def diagnostic_contract_check(A, module, observed):\n    \"\"\"Execute the unchanged assertion; only its isolated byte mismatch is retained.\"\"\"\n    failure = None\n    try:\n        check_case(A, module, observed)\n    except ValueError as error:\n        A.need(type(error) is ValueError\n               and str(error) == \"fixed actual clone preserves every original logical byte\",\n               \"only the exact previously observed original byte assertion may be diagnosed\")\n        frames, current = [], error.__traceback__\n        while current is not None:\n            if current.tb_frame.f_code is check_case.__code__:\n                frames.append(current.tb_frame)\n            current = current.tb_next\n        A.need(len(frames) == 1 and frames[0].f_locals.get(\"observed\") is observed,\n               \"the exact complete original check_case produced the retained failure\")\n        source, out = observed[\"source\"], observed[\"result\"][\"default\"]\n        A.need(out[\"dtype\"] == source[\"dtype\"] and out[\"width\"] == source[\"width\"]\n               and out[\"shape\"] == source[\"shape\"] and out[\"offset\"] == 0\n               and out[\"storage_bytes\"] == out[\"numel\"] * out[\"width\"]\n               and out[\"logical_hex\"] != source[\"logical_hex\"],\n               \"all non-byte predicates in the original final assertion still hold\")\n        failure = dict(type=type(error).__name__, message=str(error), traceback=traceback.format_exc())\n    return dict(schema=\"heptatorch.bool-clone-semantics.original-contract-observation.v1\",\n                case_id=observed[\"input\"][\"id\"], original_contract_pass=failure is None,\n                original_assertion_executed=True, original_assertion_exception=failure,\n                complete_original_logical_hex=observed[\"source\"][\"logical_hex\"],\n                complete_observed_logical_hex=observed[\"result\"][\"default\"][\"logical_hex\"],\n                actual_native_HIA=False, numeric_qualification=False, full_PyTorch_qualification=False)\n\n\ndef check_saved_contract(A, module, observed, saved):\n    \"\"\"Re-evaluate the same original assertion, retaining the original child traceback.\"\"\"\n    actual = diagnostic_contract_check(A, module, observed)\n    A.need(type(saved) is dict and set(saved) == set(actual),\n           \"exact complete original contract observation fields\")\n    old_error, new_error = saved[\"original_assertion_exception\"], actual[\"original_assertion_exception\"]\n    if new_error is None:\n        A.need(old_error is None, \"same original contract success in stopped replay\")\n    else:\n        A.need(type(old_error) is dict and set(old_error) == {\"type\", \"message\", \"traceback\"}\n               and old_error[\"type\"] == new_error[\"type\"] and old_error[\"message\"] == new_error[\"message\"]\n               and type(old_error[\"traceback\"]) is str and old_error[\"traceback\"]\n               and \"check_case\" in old_error[\"traceback\"] and old_error[\"message\"] in old_error[\"traceback\"],\n               \"complete actual original assertion failure retained without replacing its traceback\")\n    A.need(all(A.same(saved[key], value) for key, value in actual.items()\n               if key != \"original_assertion_exception\"),\n           \"all non-traceback original contract facts exactly reproduced\")\n    return saved\n\n\ndef observe_clone(A, module, torch, row, output, number):\n",
+      "count": 1
+    },
+    {
+      "label": "record each unchanged original check after actual clone",
+      "before": "    observed = dict(input=row, source=before, result=result)\n    check_case(A, module, observed)\n    relation = dict(case_id=row[\"id\"], independent_storage=result[\"independent_storage\"],",
+      "after": "    observed = dict(input=row, source=before, result=result)\n    checked = diagnostic_contract_check(A, module, observed)\n    A.put(output / (\"contract-check-%03d.json\" % number), A.encode(checked))\n    relation = dict(case_id=row[\"id\"], independent_storage=result[\"independent_storage\"],",
+      "count": 1
+    },
+    {
+      "label": "child diagnostic fields",
+      "before": "                  complete_original_private_finish=False, target_source_qualification=False)\n",
+      "after": "                  complete_original_private_finish=False, target_source_qualification=False,\n                  contract_checks=[], all24_complete_observations=False,\n                  original_contract_all_pass=None, original_contract_failure_count=None,\n                  native_numeric_qualification=False, full_PyTorch_qualification=False)\n",
+      "count": 1
+    },
+    {
+      "label": "child retains all24 explicit original assertions",
+      "before": "            report[\"cases\"].append(case)\n            report[\"case_relations\"].append(relation)\n        A.need(len(report[\"cases\"]) == 24 and len(report[\"case_relations\"]) == 24,\n               \"all24 actual clone observations completed in the original private child\")\n",
+      "after": "            report[\"cases\"].append(case)\n            report[\"case_relations\"].append(relation)\n            check_path = output / (\"contract-check-%03d.json\" % number)\n            checked = A.decode(custody.read(check_path, limit=1 << 20))\n            A.need(checked[\"case_id\"] == case[\"input\"][\"id\"]\n                   and checked[\"original_assertion_executed\"] is True\n                   and type(checked[\"original_contract_pass\"]) is bool\n                   and checked[\"numeric_qualification\"] is False\n                   and checked[\"full_PyTorch_qualification\"] is False,\n                   \"whole saved per-case original assertion remains unqualified\")\n            report[\"contract_checks\"].append(checked)\n        A.need(len(report[\"cases\"]) == len(report[\"case_relations\"]) == len(report[\"contract_checks\"]) == 24,\n               \"all24 actual clones and unchanged original assertions completed\")\n        report[\"all24_complete_observations\"] = True\n        report[\"original_contract_failure_count\"] = sum(\n            not row[\"original_contract_pass\"] for row in report[\"contract_checks\"])\n        report[\"original_contract_all_pass\"] = report[\"original_contract_failure_count\"] == 0\n",
+      "count": 1
+    },
+    {
+      "label": "child stdout explicitly preserves unqualified failure outcome",
+      "before": "        print(json.dumps(dict(status=report[\"status\"], report=pin), sort_keys=True), flush=True)\n    if primary is not None:\n        raise primary\n    return report\n\ndef run_one(",
+      "after": "        print(json.dumps(dict(status=report[\"status\"], report=pin,\n                              original_contract_all_pass=report[\"original_contract_all_pass\"],\n                              original_contract_failure_count=report[\"original_contract_failure_count\"],\n                              native_numeric_qualification=False), sort_keys=True), flush=True)\n    if primary is not None:\n        raise primary\n    return report\n\ndef run_one(",
+      "count": 1
+    },
+    {
+      "label": "successful observation child still retains original failed assertions",
+      "before": "               and A.same(report[\"complete_preparation\"], R.preparation_binding(prep)),\n               \"complete actual child report and original finished custody\")\n",
+      "after": "               and A.same(report[\"complete_preparation\"], R.preparation_binding(prep))\n               and report[\"all24_complete_observations\"] is True\n               and type(report[\"original_contract_all_pass\"]) is bool\n               and type(report[\"original_contract_failure_count\"]) is int\n               and report[\"native_numeric_qualification\"] is False\n               and report[\"full_PyTorch_qualification\"] is False,\n               \"complete actual observation child and original finished custody; never numeric qualification\")\n",
+      "count": 1
+    },
+    {
+      "label": "full48 original observations plus all24 unchanged assertion outcomes",
+      "before": "def verify_observation_files(A, custody, R, module, selected, output, report):\n    originals = {row[\"id\"]: row for row in module.cases()}\n    A.need(type(report[\"cases\"]) is list and len(report[\"cases\"]) == 24\n           and type(report[\"case_relations\"]) is list and len(report[\"case_relations\"]) == 24,\n           \"all24 complete actual observations and relationships\")\n    facts = []\n    for number, (chosen, observed, relation) in enumerate(\n            zip(selected[\"selections\"], report[\"cases\"], report[\"case_relations\"])):\n        original = originals[chosen[\"case_id\"]]\n        A.need(A.same(observed[\"input\"], original) and A.same(chosen[\"actions\"], [1]),\n               \"complete fixed original copy input and one actual operation\")\n        check_case(A, module, observed)\n        result = observed[\"result\"]\n        expected_relation = dict(case_id=original[\"id\"], independent_storage=True,\n                                 input_version_before=result[\"source_version_before\"],\n                                 input_version_after=result[\"source_version_after\"],\n                                 output_version=result[\"result_version\"])\n        A.need(A.same(relation, expected_relation), \"actual copy storage/version relationships\")\n        path = output / (\"before-%03d-clone.json\" % number)\n        raw = custody.read(path, limit=1 << 20)\n        before = A.decode(raw)\n        A.need(set(before) == {\"schema\", \"case\", \"name\", \"source\", \"source_version\",\n                              \"actual_process_pid\", \"actual_python\"}\n               and before[\"schema\"] == \"heptatorch.raw-bool-clone.before-actual-call.v1\"\n               and A.same(before[\"case\"], original) and before[\"name\"] == \"clone\"\n               and A.same(before[\"source\"], observed[\"source\"])\n               and type(before[\"source_version\"]) is int\n               and before[\"source_version\"] == result[\"source_version_before\"]\n               and type(before[\"actual_process_pid\"]) is str and str(int(before[\"actual_process_pid\"]))\n                   == before[\"actual_process_pid\"] and int(before[\"actual_process_pid\"]) > 0\n               and before[\"actual_python\"] == report[\"torch_identity\"][\"python\"],\n               \"entire original before-call file and actual source bytes\")\n        facts.append(dict(path=str(path), **A.identity(raw)))\n        path = output / (\"observed-%03d-clone.json\" % number)\n        raw = custody.read(path, limit=1 << 20)\n        A.need(A.same(A.decode(raw), result), \"entire actual observed copy result\")\n        facts.append(dict(path=str(path), **A.identity(raw)))\n    A.need(len(facts) == 48, \"all24 before-call and24 actual observed result files\")\n    return dict(actual_before_and_after_files=facts, observations=24, cases=24,\n                all_complete_original_results_rebuilt=True)\n",
+      "after": "def verify_observation_files(A, custody, R, module, selected, output, report):\n    originals = {row[\"id\"]: row for row in module.cases()}\n    A.need(type(report[\"cases\"]) is list and len(report[\"cases\"]) == 24\n           and type(report[\"case_relations\"]) is list and len(report[\"case_relations\"]) == 24,\n           \"all24 complete actual observations and relationships\")\n    A.need(type(report[\"contract_checks\"]) is list and len(report[\"contract_checks\"]) == 24,\n           \"all24 retained original assertion outcomes\")\n    facts, contract_files = [], []\n    for number, (chosen, observed, relation) in enumerate(\n            zip(selected[\"selections\"], report[\"cases\"], report[\"case_relations\"])):\n        original = originals[chosen[\"case_id\"]]\n        A.need(A.same(observed[\"input\"], original) and A.same(chosen[\"actions\"], [1]),\n               \"complete fixed original copy input and one actual operation\")\n        check_saved_contract(A, module, observed, report[\"contract_checks\"][number])\n        result = observed[\"result\"]\n        expected_relation = dict(case_id=original[\"id\"], independent_storage=True,\n                                 input_version_before=result[\"source_version_before\"],\n                                 input_version_after=result[\"source_version_after\"],\n                                 output_version=result[\"result_version\"])\n        A.need(A.same(relation, expected_relation), \"actual copy storage/version relationships\")\n        path = output / (\"before-%03d-clone.json\" % number)\n        raw = custody.read(path, limit=1 << 20)\n        before = A.decode(raw)\n        A.need(set(before) == {\"schema\", \"case\", \"name\", \"source\", \"source_version\",\n                              \"actual_process_pid\", \"actual_python\"}\n               and before[\"schema\"] == \"heptatorch.raw-bool-clone.before-actual-call.v1\"\n               and A.same(before[\"case\"], original) and before[\"name\"] == \"clone\"\n               and A.same(before[\"source\"], observed[\"source\"])\n               and type(before[\"source_version\"]) is int\n               and before[\"source_version\"] == result[\"source_version_before\"]\n               and type(before[\"actual_process_pid\"]) is str and str(int(before[\"actual_process_pid\"]))\n                   == before[\"actual_process_pid\"] and int(before[\"actual_process_pid\"]) > 0\n               and before[\"actual_python\"] == report[\"torch_identity\"][\"python\"],\n               \"entire original before-call file and actual source bytes\")\n        facts.append(dict(path=str(path), **A.identity(raw)))\n        path = output / (\"observed-%03d-clone.json\" % number)\n        raw = custody.read(path, limit=1 << 20)\n        A.need(A.same(A.decode(raw), result), \"entire actual observed copy result\")\n        facts.append(dict(path=str(path), **A.identity(raw)))\n        path = output / (\"contract-check-%03d.json\" % number)\n        raw = custody.read(path, limit=1 << 20)\n        A.need(A.same(A.decode(raw), report[\"contract_checks\"][number]),\n               \"entire actual original assertion result and original traceback\")\n        contract_files.append(dict(path=str(path), **A.identity(raw)))\n    failed = sum(not row[\"original_contract_pass\"] for row in report[\"contract_checks\"])\n    A.need(len(facts) == 48 and len(contract_files) == 24\n           and type(report[\"original_contract_failure_count\"]) is int\n           and report[\"original_contract_failure_count\"] == failed\n           and report[\"original_contract_all_pass\"] is (failed == 0)\n           and report[\"all24_complete_observations\"] is True\n           and report[\"native_numeric_qualification\"] is False\n           and report[\"full_PyTorch_qualification\"] is False,\n           \"all48 original before/results plus24 original contract outcomes, without qualification\")\n    return dict(actual_before_and_after_files=facts, original_contract_files=contract_files,\n                observations=24, cases=24, original_contract_failure_count=failed,\n                all_complete_original_results_rebuilt=True, native_numeric_qualification=False,\n                full_PyTorch_qualification=False)\n",
+      "count": 1
+    },
+    {
+      "label": "replace qualified-family producer with explicit observation-only producer",
+      "before": "def family_report(A, R, I, module, observations, input_identity):\n    A.need(len(observations) == 1, \"one independently observed clone child\")\n    observation = observations[0]\n    A.need(observation[\"error\"] is None and observation[\"signal\"] is None\n           and observation[\"selection\"][\"id\"] == \"clone-byte-batch\"\n           and observation[\"child_report\"][\"status\"] == CHILD_PASS,\n           \"normal complete original-custody actual clone child\")\n    originals = module.cases()\n    report = observation[\"child_report\"]\n    ordered = report[\"cases\"]\n    A.need(len(ordered) == 24 and [row[\"input\"][\"id\"] for row in ordered] == list(EXPECTED_IDS),\n           \"all24 original inputs in complete fixed order\")\n    for original, observed in zip(originals, ordered):\n        A.need(A.same(observed[\"input\"], original), \"entire original case row\")\n        check_case(A, module, observed)\n    provenance = [dict(selection=observation[\"selection\"],\n                       child_report=observation[\"child_report_fact\"],\n                       complete_original_private_readback=observation[\"complete_private_readback\"],\n                       complete_original_terminal=observation[\"original_terminal\"],\n                       actual_observation_readback=observation[\"actual_observation_readback\"],\n                       torch_identity=report[\"torch_identity\"])]\n    return dict(schema=\"heptatorch.raw-bool-clone.actual-torch-reference.v1\",\n                status=\"PASS_FIXED_TORCH_RAW_BOOL_CLONE24_REFERENCE\",\n                upstream_commit=SOURCE_COMMIT, source_semantics_commit=SOURCE_COMMIT,\n                actual_oracle_build_commit=ORACLE_COMMIT, oracle_version=ORACLE_VERSION,\n                cases_source=CASES, source_selection=SELECTION,\n                reference_input=input_identity, reference_program=I[\"programs\"][\"reference\"],\n                declared_cases=24, observed_actions=24, boolean_cases=19, other_dtype_cases=5,\n                Torch_executed=True, native_HIA_executed=False,\n                cases=ordered, complete_actual_child_evidence=provenance,\n                payload_encoding=\"complete-little-endian-original-storage-bytes\",\n                original_JSON_layout_integers_retained_without_hosted_Number_conversion=True,\n                target_source_version_equivalence_independently_reproved=False,\n                target_source_qualification=False, full_PyTorch_qualification=False)\n",
+      "after": "def diagnostic_observation_report(A, module, child_report):\n    \"\"\"Complete observed values and original failures; no native-admissible family file.\"\"\"\n    cases = child_report[\"cases\"]\n    checks = child_report[\"contract_checks\"]\n    A.need(len(cases) == len(checks) == 24\n           and child_report[\"actual_Torch_executed\"] is True\n           and child_report[\"complete_original_private_finish\"] is True\n           and child_report[\"all24_complete_observations\"] is True,\n           \"complete actual observation process and all24 original assertions\")\n    for observed, checked in zip(cases, checks):\n        check_saved_contract(A, module, observed, checked)\n    failed = [row[\"case_id\"] for row in checks if not row[\"original_contract_pass\"]]\n    A.need(child_report[\"original_contract_all_pass\"] is (not failed)\n           and child_report[\"original_contract_failure_count\"] == len(failed),\n           \"exact retained original failure population\")\n    return dict(schema=\"heptatorch.bool-clone-semantics.complete-observed-values.v1\",\n                status=\"OBSERVED_ALL24_ORIGINAL_ASSERTIONS_WITHOUT_NUMERIC_QUALIFICATION\",\n                cases=cases, original_contract_checks=checks,\n                original_contract_failed_case_ids=failed, original_contract_all_pass=not failed,\n                source_semantics_commit=SOURCE_COMMIT, actual_oracle_build_commit=ORACLE_COMMIT,\n                original_selection=SELECTION, original_cases_source=CASES,\n                actual_Torch_executed=True, actual_native_HIA=False,\n                actual_reference_qualification=False, native_numeric_qualification=False,\n                full_PyTorch_qualification=False)\n",
+      "count": 1
+    },
+    {
+      "label": "parent report remains observation-only",
+      "before": "                  observations=[], family=None, primary_failure=None, retention_failures=[],\n                  actual_Torch_reference=False, actual_HIA=False,\n                  target_source_qualification=False, full_PyTorch_qualification=False)",
+      "after": "                  observations=[], family=None, observation_file=None,\n                  primary_failure=None, retention_failures=[],\n                  actual_Torch_reference=False, actual_Torch_observation=False, actual_HIA=False,\n                  target_source_qualification=False, native_numeric_qualification=False,\n                  full_PyTorch_qualification=False)",
+      "count": 1
+    },
+    {
+      "label": "write only unqualified complete observed values",
+      "before": "        input_identity = dict(path=PREFIX + \"clone-reference-input.json\",\n                              **custody.files[str(Path(args.input).absolute())][\"identity\"])\n        family = family_report(A, R, I, modules[\"clone_cases\"], report[\"observations\"], input_identity)\n        report[\"family\"] = A.put(output / \"clone-reference.json\", A.encode(family))\n        report[\"actual_Torch_reference\"] = True",
+      "after": "        observed = diagnostic_observation_report(A, modules[\"clone_cases\"], observation[\"child_report\"])\n        report[\"observation_file\"] = A.put(output / \"clone-observations.json\", A.encode(observed))\n        report[\"actual_Torch_observation\"] = True",
+      "count": 1
+    },
+    {
+      "label": "distinct stopped diagnostic entry",
+      "before": "def read_complete_reference(repository, input_path, input_sha256, output):\n",
+      "after": "def read_complete_diagnostic(repository, input_path, input_sha256, output):\n",
+      "count": 1
+    },
+    {
+      "label": "stopped report gate never promotes observation to reference qualification",
+      "before": "           and len(report[\"observations\"]) == 1 and report[\"actual_Torch_reference\"] is True\n",
+      "after": "           and len(report[\"observations\"]) == 1 and report[\"actual_Torch_reference\"] is False\n           and report[\"actual_Torch_observation\"] is True and report[\"family\"] is None\n           and report[\"native_numeric_qualification\"] is False\n",
+      "count": 1
+    },
+    {
+      "label": "rebuild whole diagnostic instead of a native family",
+      "before": "    input_identity = dict(path=PREFIX + \"clone-reference-input.json\",\n                          **custody.files[str(Path(input_path).absolute())][\"identity\"])\n    wanted = family_report(A, R, I, modules[\"clone_cases\"], report[\"observations\"], input_identity)\n    path, pin = output / \"clone-reference.json\", report[\"family\"]\n    A.need(pin[\"path\"] == str(path), \"exact independent reference family path\")\n    raw = custody.read(path, pin, 32 << 20)\n    A.need(raw == A.encode(wanted), \"entire clone family rebuilt from the independent24 actual observations\")\n    family = dict(pin=pin, fact=custody.files[str(path)], value=wanted)",
+      "after": "    wanted = diagnostic_observation_report(A, modules[\"clone_cases\"], child_report)\n    path, pin = output / \"clone-observations.json\", report[\"observation_file\"]\n    A.need(pin[\"path\"] == str(path), \"exact complete unqualified observation path\")\n    raw = custody.read(path, pin, 32 << 20)\n    A.need(raw == A.encode(wanted),\n           \"entire diagnostic rebuilt from all24 actual observations and unchanged original assertions\")\n    observed = dict(pin=pin, fact=custody.files[str(path)], value=wanted)",
+      "count": 1
+    },
+    {
+      "label": "stopped diagnostic schema and explicit false qualification",
+      "before": "    return dict(schema=\"heptatorch.raw-bool-clone.complete-reference-readback.v1\",\n                status=\"PASS_COMPLETE_STOPPED_RAW_BOOL_CLONE24_TORCH_REFERENCE_ONLY\",\n                report=dict(fact=custody.files[str(output / \"reference-report.json\")], value=report),\n                complete_family_file=family, complete_original_artifacts=pins,\n                complete_input_custody=custody.files,\n                actual_Torch_rerun=False, actual_HIA=False, target_source_qualification=False,\n                full_PyTorch_qualification=False)",
+      "after": "    return dict(schema=\"heptatorch.bool-clone-semantics.complete-stopped-diagnostic.v1\",\n                status=\"RECORDED_COMPLETE_STOPPED_CLONE24_UNQUALIFIED\",\n                report=dict(fact=custody.files[str(output / \"reference-report.json\")], value=report),\n                complete_observation_file=observed, complete_original_artifacts=pins,\n                complete_input_custody=custody.files,\n                actual_Torch_rerun=False, actual_HIA=False, target_source_qualification=False,\n                actual_reference_qualification=False, native_numeric_qualification=False,\n                full_PyTorch_qualification=False)",
+      "count": 1
+    },
+    {
+      "label": "SOURCE diagnostic label remains no execution",
+      "before": "        print(json.dumps(dict(schema=\"heptatorch.raw-bool-clone24.reference-source.v1\",\n                              status=\"PASS_COMPLETE_RAW_BOOL_CLONE24_REFERENCE_SOURCE_ONLY\",",
+      "after": "        print(json.dumps(dict(schema=\"heptatorch.bool-clone-semantics.diagnostic-source.v1\",\n                              status=\"PASS_COMPLETE_CLONE24_DIAGNOSTIC_SOURCE_ONLY\",",
+      "count": 1
+    },
+    {
+      "label": "CLI read returns observation file without a qualified family",
+      "before": "        result = read_complete_reference(args.repository, args.input, args.input_sha256, args.output)\n        print(json.dumps(dict(status=result[\"status\"], reference=result[\"complete_family_file\"][\"pin\"],\n                              actual_Torch_rerun=False, actual_HIA=False), sort_keys=True), flush=True)",
+      "after": "        result = read_complete_diagnostic(args.repository, args.input, args.input_sha256, args.output)\n        print(json.dumps(dict(status=result[\"status\"], observations=result[\"complete_observation_file\"][\"pin\"],\n                              actual_Torch_rerun=False, actual_HIA=False,\n                              actual_reference_qualification=False, native_numeric_qualification=False),\n                         sort_keys=True), flush=True)",
+      "count": 1
+    },
+    {
+      "label": "unknown original assertion failures remain the original exception",
+      "before": "        A.need(type(error) is ValueError\n               and str(error) == \"fixed actual clone preserves every original logical byte\",\n               \"only the exact previously observed original byte assertion may be diagnosed\")\n",
+      "after": "        if type(error) is not ValueError or str(error) != \"fixed actual clone preserves every original logical byte\":\n            raise\n",
+      "count": 1
+    },
+    {
+      "label": "mixed or non-byte final failures remain original failures",
+      "before": "        A.need(out[\"dtype\"] == source[\"dtype\"] and out[\"width\"] == source[\"width\"]\n               and out[\"shape\"] == source[\"shape\"] and out[\"offset\"] == 0\n               and out[\"storage_bytes\"] == out[\"numel\"] * out[\"width\"]\n               and out[\"logical_hex\"] != source[\"logical_hex\"],\n               \"all non-byte predicates in the original final assertion still hold\")\n",
+      "after": "        if not (out[\"dtype\"] == source[\"dtype\"] and out[\"width\"] == source[\"width\"]\n                and out[\"shape\"] == source[\"shape\"] and out[\"offset\"] == 0\n                and out[\"storage_bytes\"] == out[\"numel\"] * out[\"width\"]\n                and out[\"logical_hex\"] != source[\"logical_hex\"]):\n            raise\n",
+      "count": 1
+    },
+    {
+      "label": "finite actual SOURCE controls for preserved unknown failures",
+      "before": "def main():\n",
+      "after": "def diagnostic_source_controls(A, module):\n    \"\"\"Synthetic format/exception controls only; the original24 case selection is unchanged.\"\"\"\n    rows = {row[\"id\"]: row for row in module.cases()}\n    controls = []\n    def clone(value):\n        return A.decode(A.encode(value))\n    def observation(name, output_hex=None):\n        row = rows[name]\n        source = module.expected_input(row)\n        result = clone(source)\n        if output_hex is not None:\n            result[\"physical_hex\"] = result[\"logical_hex\"] = output_hex\n        return dict(input=row, source=source, result=dict(\n            name=\"clone\", status=\"success\", default=result, input_after=clone(source),\n            independent_storage=True, source_version_before=0, source_version_after=0, result_version=0))\n    examples = [(\"canonical-zero\", observation(\"bool-scalar-00\"), True),\n                (\"canonical-one\", observation(\"bool-scalar-01\"), True),\n                (\"raw-matching-is-not-assumed-normalized\", observation(\"bool-scalar-02\"), True),\n                (\"known-byte-mismatch-retained\", observation(\"bool-scalar-02\", \"01\"), False)]\n    for name, observed, expected in examples:\n        checked = diagnostic_contract_check(A, module, observed)\n        A.need(checked[\"original_contract_pass\"] is expected\n               and checked[\"numeric_qualification\"] is False,\n               \"synthetic exact unchanged original assertion classification\")\n        A.need(A.same(check_saved_contract(A, module, observed, checked), checked),\n               \"complete original failure/success stopped recheck\")\n        controls.append(dict(name=name, kind=\"positive\", expected_rejection=False,\n                             complete_observed_fixture=observed, complete_contract_result=checked))\n    original = observation(\"bool-scalar-02\", \"01\")\n    invalid = []\n    def add(name, mutate):\n        value = clone(original)\n        mutate(value)\n        invalid.append((name, value))\n    add(\"non-independent-output\", lambda value: value[\"result\"].update(independent_storage=False))\n    add(\"changed-input-version\", lambda value: value[\"result\"].update(source_version_after=1))\n    add(\"wrong-dtype\", lambda value: value[\"result\"][\"default\"].update(\n        dtype=0, width=4, storage_bytes=4, physical_hex=\"0000803f\", logical_hex=\"0000803f\"))\n    add(\"wrong-shape\", lambda value: value[\"result\"][\"default\"].update(shape=[1], strides=[1]))\n    add(\"nonzero-output-offset\", lambda value: value[\"result\"][\"default\"].update(\n        offset=1, storage_bytes=2, physical_hex=\"0001\"))\n    add(\"changed-input-bytes\", lambda value: value[\"result\"][\"input_after\"].update(\n        physical_hex=\"01\", logical_hex=\"01\"))\n    add(\"typed-numel\", lambda value: value[\"result\"][\"default\"].update(numel=True))\n    add(\"extra-result-field\", lambda value: value[\"result\"].update(extra=True))\n    for name, observed in invalid:\n        failures = []\n        for function in (check_case, diagnostic_contract_check):\n            try:\n                function(A, module, observed)\n            except BaseException as error:\n                failures.append(dict(type=type(error).__name__, message=str(error)))\n            else:\n                raise ValueError(\"unknown original failure was accepted: \" + name)\n        A.need(failures[0] == failures[1], \"unknown/non-byte failure preserves original type and message\")\n        controls.append(dict(name=name, kind=\"negative\", expected_rejection=True,\n                             original_failure=failures[0], diagnostic_failure=failures[1]))\n    good = diagnostic_contract_check(A, module, original)\n    for name in (\"altered-original-result\", \"missing-original-traceback\"):\n        bad = clone(good)\n        if name == \"altered-original-result\":\n            bad[\"original_contract_pass\"] = True\n        else:\n            bad[\"original_assertion_exception\"][\"traceback\"] = \"\"\n        try:\n            check_saved_contract(A, module, original, bad)\n        except ValueError as error:\n            controls.append(dict(name=name, kind=\"negative\", expected_rejection=True,\n                                 refusal=dict(type=type(error).__name__, message=str(error))))\n        else:\n            raise ValueError(\"bad retained assertion result was accepted: \" + name)\n    A.need(len(controls) == 14\n           and sum(row[\"kind\"] == \"positive\" for row in controls) == 4\n           and sum(row[\"kind\"] == \"negative\" for row in controls) == 10,\n           \"all14 diagnostic format controls\")\n    return dict(schema=\"heptatorch.bool-clone-semantics.diagnostic-source-controls.v1\",\n                status=\"PASS_COMPLETE_SYNTHETIC_DIAGNOSTIC_BOUNDARY_SOURCE_ONLY\",\n                controls=controls, total=14, positive=4, negative=10,\n                original_check_case_executed=True, synthetic_observations=True,\n                actual_Torch=False, actual_HIA=False, numeric_qualification=False,\n                full_PyTorch_qualification=False)\n\n\ndef main():\n",
+      "count": 1
+    },
+    {
+      "label": "execute diagnostic SOURCE controls before actual preparation",
+      "before": "                              actual_plan=plan, fixed_dependencies=I[\"dependencies\"],\n                              actual_CPython_source_execution=True, actual_Torch=False,\n",
+      "after": "                              actual_plan=plan, fixed_dependencies=I[\"dependencies\"],\n                              complete_diagnostic_controls=diagnostic_source_controls(A, modules[\"clone_cases\"]),\n                              actual_CPython_source_execution=True, actual_Torch=False,\n",
+      "count": 1
+    }
+  ],
+  "complete_forward_and_reverse_equal": true,
+  "input": {
+    "before": {
+      "path": "continuation/bool_clone_private_cache_v1/clone-reference-input.json",
+      "blob_sha": "20460fdf2ffa28ff217f88278ed69e7b937e33ea",
+      "bytes": 6516,
+      "sha256": "37a2034539a4c92728b551ebcb73b58bdc47913501b3a47ed700344d19dfd3f6"
+    },
+    "after": {
+      "path": "continuation/bool_clone_semantics_diagnostic_v1/clone-reference-input.json",
+      "blob_sha": "aec48bf44f122f47c7354e5e5d9508ceabc8ec24",
+      "bytes": 6530,
+      "sha256": "426a7fbe2ac57aa8e156a0647a42862b07dc8e2d97f2175c066cc66084e2e314"
+    },
+    "before_value": {
+      "schema": "heptatorch.raw-bool-clone.reference-input.v1",
+      "programs": {
+        "reference": {
+          "path": "continuation/bool_clone_private_cache_v1/reference_clone.py",
+          "blob_sha": "db2f85b303595d449e301f41fd15f360befb8ddc",
+          "bytes": 44949,
+          "sha256": "28cf3980df0648054755a30f1010abf41deeb132844ec9f6991b8ac89e3ce09f"
+        }
+      },
+      "parent_reference": {
+        "path": "continuation/private_reference_cache_v1/reference.py",
+        "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+        "bytes": 50378,
+        "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+      },
+      "selection": {
+        "path": "continuation/bool_clone_raw_preservation_v1/clone-selection.json",
+        "blob_sha": "df532b160c3c66e223d143bdac679c78f5b1457d",
+        "bytes": 2691,
+        "sha256": "84b17dfa198d031ee18b4f94e9bbf6636a62141f6d0b81e11c4fccefcfb41b0c"
+      },
+      "cases_source": {
+        "path": "continuation/bool_clone_raw_preservation_v1/cases.py",
+        "blob_sha": "faef0b90c4e8ea4200e7d1af35dadb29f02ed330",
+        "bytes": 8373,
+        "sha256": "8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04"
+      },
+      "dependencies": {
+        "utilities": {
+          "path": "continuation/source33_r45_geometry_postcondition_v1/apply_repair.py",
+          "blob_sha": "3d0f44437b30adc5f003eb1629a8df5137d9e7fd",
+          "bytes": 20321,
+          "sha256": "6ce2279c9ffd2d3307d391b63a6b5785f15494e82b9d84a2882da1f4ce194b7b"
+        },
+        "process_boundary": {
+          "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/common.py",
+          "blob_sha": "436d7e91f68eba887a4d08d98d54336997254819",
+          "bytes": 9931,
+          "sha256": "369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d"
+        },
+        "private_boundary": {
+          "path": "continuation/private_reference_cache_v1/private_reference.py",
+          "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+          "bytes": 11370,
+          "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+        },
+        "custody": {
+          "path": "tests/pinned_reference_custody.py",
+          "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+          "bytes": 52536,
+          "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+        },
+        "prepare": {
+          "path": "tools/strict_private_reference_v1/prepare.py",
+          "blob_sha": "7211fd2089361fd06c0f7219d7946a6b0c6a5b80",
+          "bytes": 8270,
+          "sha256": "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+        },
+        "dependencies": {
+          "path": "tools/strict_private_reference_v1/dependencies.py",
+          "blob_sha": "bb8705bb5b5fbe9c23c1da3e4653eae582a41eb7",
+          "bytes": 8480,
+          "sha256": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"
+        },
+        "private_environment": {
+          "path": "tests/rankn_float_copysign_v1/reference_environment.py",
+          "blob_sha": "3097ffe23e71e1dfc30e296f75d1fb546d8c9186",
+          "bytes": 7644,
+          "sha256": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+        },
+        "independent_prepare": {
+          "path": "tools/private_reference_single_link_v1/prepare.py",
+          "blob_sha": "36fa1289367fbb9a709c498f34883678dfa0d9e8",
+          "bytes": 13176,
+          "sha256": "a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599"
+        },
+        "independent_controls": {
+          "path": "tests/private_reference_single_link_v1/source_controls.py",
+          "blob_sha": "7000ff67a91ac5474f35dd321ba9d4e315f4a59d",
+          "bytes": 9778,
+          "sha256": "d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9"
+        },
+        "original_oracle": {
+          "path": "tests/pytorch_oracle.py",
+          "blob_sha": "14c26ef34b885b0e1ab3c7059effe0c6db1ca2b8",
+          "bytes": 61783,
+          "sha256": "ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae"
+        },
+        "oracle_lock": {
+          "path": "compatibility/pytorch-oracle-lock.json",
+          "blob_sha": "e6518f36fb7065145d6b2746e458b9d389b662ca",
+          "bytes": 5018,
+          "sha256": "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+        },
+        "inventory_lock": {
+          "path": "compatibility/upstream-lock.json",
+          "blob_sha": "8f4933f0e641d12eaaaefdfc72a2412d80296176",
+          "bytes": 2743,
+          "sha256": "d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49"
+        },
+        "requirements": {
+          "path": "compatibility/pytorch-reference-requirements.txt",
+          "blob_sha": "ca2a75b08583618df47b76febea18e00bf104e80",
+          "bytes": 447,
+          "sha256": "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"
+        },
+        "wheel_anchor": {
+          "path": "compatibility/pytorch-official-wheel-members.json",
+          "blob_sha": "6f9073c409a3d7abcbe2475635a7c4f4254ef1f9",
+          "bytes": 2227036,
+          "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+        },
+        "layout_oracle": {
+          "path": "tests/layout_extensions_v1/oracle.py",
+          "blob_sha": "f33e405739e7a40108c44bb6b5d64d151bd6aede",
+          "bytes": 4610,
+          "sha256": "d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566"
+        },
+        "shift_cases": {
+          "path": "continuation/i64_bitwise_shift_v1/cases.py",
+          "blob_sha": "77064343ae255ca8fe0604e070d25962f0a77586",
+          "bytes": 7418,
+          "sha256": "3613e1520a26382c7cb462be14d398571b40b32e2871f9edf88496f75837d053"
+        },
+        "divrem_cases": {
+          "path": "continuation/i64_signed_divrem_v1/cases.py",
+          "blob_sha": "55e9856d9141e62dc149687e7022645538f0ccda",
+          "bytes": 7563,
+          "sha256": "0d1d5512f1272d47b076dcf521da01d77a1193a651b1860bbe2b650796be0e3a"
+        },
+        "supervisor": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        },
+        "private_pth": {
+          "path": "tools/strict_private_reference_v1/private-site-packages.pth",
+          "blob_sha": "b735d8c7b8e5fb3739b9fd40cc45b2efbe0f1e04",
+          "bytes": 31,
+          "sha256": "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+        }
+      },
+      "source_semantics_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "actual_oracle_build_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "oracle_version": "2.15.0+cpu",
+      "declared_case_count": 24,
+      "actual_reference_attempts": 24,
+      "complete_reference_children": 1,
+      "child_deadline_seconds": 600,
+      "target_source_version_equivalence_independently_reproved": false,
+      "full_PyTorch_qualification": false
+    },
+    "after_value": {
+      "schema": "heptatorch.bool-clone-semantics.diagnostic-input.v1",
+      "programs": {
+        "reference": {
+          "path": "continuation/bool_clone_semantics_diagnostic_v1/reference_clone.py",
+          "blob_sha": "10421beec28e1657bebecf19f5e96e73cd4fb758",
+          "bytes": 55789,
+          "sha256": "96b53ba1f401e3d134acc5345634d1099384d47361157ab90399c8f088e16ad9"
+        }
+      },
+      "parent_reference": {
+        "path": "continuation/private_reference_cache_v1/reference.py",
+        "blob_sha": "7f2f6810236c63e16cf3a86b78c6b8b17e78e951",
+        "bytes": 50378,
+        "sha256": "4588d54983db4223c2c88701bd53d47ed31463f812bd1f4105f70992b14215dc"
+      },
+      "selection": {
+        "path": "continuation/bool_clone_raw_preservation_v1/clone-selection.json",
+        "blob_sha": "df532b160c3c66e223d143bdac679c78f5b1457d",
+        "bytes": 2691,
+        "sha256": "84b17dfa198d031ee18b4f94e9bbf6636a62141f6d0b81e11c4fccefcfb41b0c"
+      },
+      "cases_source": {
+        "path": "continuation/bool_clone_raw_preservation_v1/cases.py",
+        "blob_sha": "faef0b90c4e8ea4200e7d1af35dadb29f02ed330",
+        "bytes": 8373,
+        "sha256": "8d1fc673e10915bca905af453047c8b6d96163ceeff306b965601c09e55bbd04"
+      },
+      "dependencies": {
+        "utilities": {
+          "path": "continuation/source33_r45_geometry_postcondition_v1/apply_repair.py",
+          "blob_sha": "3d0f44437b30adc5f003eb1629a8df5137d9e7fd",
+          "bytes": 20321,
+          "sha256": "6ce2279c9ffd2d3307d391b63a6b5785f15494e82b9d84a2882da1f4ce194b7b"
+        },
+        "process_boundary": {
+          "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/common.py",
+          "blob_sha": "436d7e91f68eba887a4d08d98d54336997254819",
+          "bytes": 9931,
+          "sha256": "369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d"
+        },
+        "private_boundary": {
+          "path": "continuation/private_reference_cache_v1/private_reference.py",
+          "blob_sha": "ad322ccd68ea9a246f8b9c735e0cea3648f50fe8",
+          "bytes": 11370,
+          "sha256": "8f8bc97122579c0ae52155c775e8873d818ab040df1bbf16a4841321fc333e7f"
+        },
+        "custody": {
+          "path": "tests/pinned_reference_custody.py",
+          "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+          "bytes": 52536,
+          "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+        },
+        "prepare": {
+          "path": "tools/strict_private_reference_v1/prepare.py",
+          "blob_sha": "7211fd2089361fd06c0f7219d7946a6b0c6a5b80",
+          "bytes": 8270,
+          "sha256": "e70dc60dd3d210965db2f912f9a9fe653a844bc41ac28ab629acf94b354a292d"
+        },
+        "dependencies": {
+          "path": "tools/strict_private_reference_v1/dependencies.py",
+          "blob_sha": "bb8705bb5b5fbe9c23c1da3e4653eae582a41eb7",
+          "bytes": 8480,
+          "sha256": "e30f36a815b25bf96c54fee4b5cde19fc9151aa129c2b2c47388433471ba1e6c"
+        },
+        "private_environment": {
+          "path": "tests/rankn_float_copysign_v1/reference_environment.py",
+          "blob_sha": "3097ffe23e71e1dfc30e296f75d1fb546d8c9186",
+          "bytes": 7644,
+          "sha256": "04e5f8c06065128f8900708a37ad68c7b027632e937e6ed9b3a1b83541c9d5c1"
+        },
+        "independent_prepare": {
+          "path": "tools/private_reference_single_link_v1/prepare.py",
+          "blob_sha": "36fa1289367fbb9a709c498f34883678dfa0d9e8",
+          "bytes": 13176,
+          "sha256": "a745b82fbf4fae23689c160fbfe035b7f12c178932303fc9fcfb6961c4ae5599"
+        },
+        "independent_controls": {
+          "path": "tests/private_reference_single_link_v1/source_controls.py",
+          "blob_sha": "7000ff67a91ac5474f35dd321ba9d4e315f4a59d",
+          "bytes": 9778,
+          "sha256": "d9d4c17f6f321f266cc1110bc65b1b21d62af06d7f5eaf9c56c3703ba6b9fde9"
+        },
+        "original_oracle": {
+          "path": "tests/pytorch_oracle.py",
+          "blob_sha": "14c26ef34b885b0e1ab3c7059effe0c6db1ca2b8",
+          "bytes": 61783,
+          "sha256": "ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae"
+        },
+        "oracle_lock": {
+          "path": "compatibility/pytorch-oracle-lock.json",
+          "blob_sha": "e6518f36fb7065145d6b2746e458b9d389b662ca",
+          "bytes": 5018,
+          "sha256": "ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"
+        },
+        "inventory_lock": {
+          "path": "compatibility/upstream-lock.json",
+          "blob_sha": "8f4933f0e641d12eaaaefdfc72a2412d80296176",
+          "bytes": 2743,
+          "sha256": "d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49"
+        },
+        "requirements": {
+          "path": "compatibility/pytorch-reference-requirements.txt",
+          "blob_sha": "ca2a75b08583618df47b76febea18e00bf104e80",
+          "bytes": 447,
+          "sha256": "cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"
+        },
+        "wheel_anchor": {
+          "path": "compatibility/pytorch-official-wheel-members.json",
+          "blob_sha": "6f9073c409a3d7abcbe2475635a7c4f4254ef1f9",
+          "bytes": 2227036,
+          "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+        },
+        "layout_oracle": {
+          "path": "tests/layout_extensions_v1/oracle.py",
+          "blob_sha": "f33e405739e7a40108c44bb6b5d64d151bd6aede",
+          "bytes": 4610,
+          "sha256": "d6bc53798ee258018e752466a9567ae44aa804bcd38b1e0e5cec805c6a02c566"
+        },
+        "shift_cases": {
+          "path": "continuation/i64_bitwise_shift_v1/cases.py",
+          "blob_sha": "77064343ae255ca8fe0604e070d25962f0a77586",
+          "bytes": 7418,
+          "sha256": "3613e1520a26382c7cb462be14d398571b40b32e2871f9edf88496f75837d053"
+        },
+        "divrem_cases": {
+          "path": "continuation/i64_signed_divrem_v1/cases.py",
+          "blob_sha": "55e9856d9141e62dc149687e7022645538f0ccda",
+          "bytes": 7563,
+          "sha256": "0d1d5512f1272d47b076dcf521da01d77a1193a651b1860bbe2b650796be0e3a"
+        },
+        "supervisor": {
+          "path": "tests/current_runtime_process.py",
+          "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+          "bytes": 9586,
+          "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+        },
+        "private_pth": {
+          "path": "tools/strict_private_reference_v1/private-site-packages.pth",
+          "blob_sha": "b735d8c7b8e5fb3739b9fd40cc45b2efbe0f1e04",
+          "bytes": 31,
+          "sha256": "586e739fb2f30a054df7954e630ead1d21d902186fcabb58dfd02eb309dc0f5d"
+        }
+      },
+      "source_semantics_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+      "actual_oracle_build_commit": "d0f2af8b66b20da4baa50644c0cd3f887a2eae2e",
+      "oracle_version": "2.15.0+cpu",
+      "declared_case_count": 24,
+      "actual_reference_attempts": 24,
+      "complete_reference_children": 1,
+      "child_deadline_seconds": 600,
+      "target_source_version_equivalence_independently_reproved": false,
+      "full_PyTorch_qualification": false
+    },
+    "changed_fields": [
+      "schema",
+      "programs.reference"
+    ]
+  },
+  "protected": {
+    "check_case_complete_original": true,
+    "original24_case_plan_complete": true,
+    "original_private_begin_finish_read_unchanged": true,
+    "all_original11_checks_unchanged": true,
+    "whole_process_identity_guard_unchanged": true,
+    "original600_child2040_parent_not_reduced": true,
+    "qualification": false
+  },
+  "actual_failure_origins": [
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v375/bool-clone-reference/reference-child-report.json",
+      "blob_sha": "9d872d1e3b94c9bae42368f4ccb5820a6faa2d13",
+      "bytes": 48197,
+      "sha256": "151bf4a815133615665e0dbc0fd939c9d9503e7f5e5be937e1b4571d1b75cd8e"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v375/bool-clone-reference/reference-before-002.json",
+      "blob_sha": "c77c919135a21c4da3e51430d8f08cf97842a092",
+      "bytes": 667,
+      "sha256": "a3846fd1c9832074ba055c72dd4f5a1371f18c4ea5282d3893b86e0e869219ef"
+    },
+    {
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v375/bool-clone-reference/reference-observed-002.json",
+      "blob_sha": "1e3fa473a1e8269ae95045cf6c4c4c46a0afd99e",
+      "bytes": 552,
+      "sha256": "de26a63701ef4963bc7be4b0b63df0e01d3e91dc0d7f5ba2f00f6c40302277d3"
+    }
+  ],
+  "actual_CPython": false,
+  "actual_Torch": false,
+  "actual_HIA": false,
+  "native_numeric_qualification": false,
+  "full_PyTorch_qualification": false
+}
