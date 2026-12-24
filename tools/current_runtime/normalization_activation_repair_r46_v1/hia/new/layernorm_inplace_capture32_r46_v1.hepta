@@ -1,0 +1,74 @@
+fn layernorm_inplace_capture32_r46_v1(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  kind_off:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(p,kind_off)
+  kind:u64 = call(s,kind_at) {"function":"getw"}
+  main_kind:u64 = const() {"value":64161}
+  core_kind:u64 = const() {"value":64163}
+  main:bool = compare.eq(kind,main_kind)
+  core:bool = compare.eq(kind,core_kind)
+  layernorm:bool = bool.or(main,core)
+  branch layernorm owned(s,x) original(s,x)
+block owned(os:mutbuf,ox:u64)
+  oh:u64 = call(os,ox) {"function":"layernorm_inplace_history_capture32_r46_v1"}
+  jump captured(os,ox,oh)
+block original(ps:mutbuf,px:u64)
+  ph:u64 = call(ps,px) {"function":"history_capture"}
+  jump captured(ps,px,ph)
+block captured(lc_s:mutbuf,lc_x:u64,lc_history:u64)
+  lc_zero:u64 = const() {"value":0}
+  lc_success:bool = compare.ne(lc_history,lc_zero)
+  branch lc_success inspect(lc_s,lc_x,lc_history) failure()
+block failure()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block inspect(is:mutbuf,ix:u64,ih:u64)
+  history_pointer:u64 = call(is,ih) {"function":"dptr"}
+  target_pointer:u64 = call(is,ix) {"function":"dptr"}
+  flags_offset:u64 = const() {"value":608}
+  incarnation_offset:u64 = const() {"value":624}
+  history_flags_at:u64 = int.add.wrap(history_pointer,flags_offset)
+  history_incarnation_at:u64 = int.add.wrap(history_pointer,incarnation_offset)
+  history_flags:u64 = call(is,history_flags_at) {"function":"f64selection_low_state_word_r43_v1"}
+  history_incarnation:u64 = call(is,history_incarnation_at) {"function":"f64selection_low_state_word_r43_v1"}
+  no_flags:u64 = const() {"value":0}
+  unused:bool = compare.eq(history_flags,no_flags)
+  branch unused empty(is,ih,history_incarnation) validate(is,ix,ih,target_pointer,history_flags_at,history_incarnation_at,history_flags,history_incarnation)
+block empty(es:mutbuf,eh:u64,ei:u64)
+  empty_zero:u64 = const() {"value":0}
+  empty_valid:bool = compare.eq(ei,empty_zero)
+  branch empty_valid result(eh) invalid(es)
+block validate(vs:mutbuf,vx:u64,vh:u64,vp:u64,vfa:u64,via:u64,vf:u64,vi:u64)
+  retained_tag:u64 = const() {"value":65536}
+  expected_tag:u64 = bit.or(vx,retained_tag)
+  tag_valid:bool = compare.eq(vf,expected_tag)
+  incarnation_word:u64 = const() {"value":320}
+  expected_at:u64 = int.add.wrap(vp,incarnation_word)
+  expected_incarnation:u64 = call(vs,expected_at) {"function":"f64selection_low_state_word_r43_v1"}
+  incarnation_valid:bool = compare.eq(vi,expected_incarnation)
+  binding_valid:bool = bool.and(tag_valid,incarnation_valid)
+  branch binding_valid target(vs,vh,vp,vfa,via) invalid(vs)
+block target(ts:mutbuf,th:u64,tp:u64,tfa:u64,tia:u64)
+  target_flags_offset:u64 = const() {"value":608}
+  target_flags_at:u64 = int.add.wrap(tp,target_flags_offset)
+  target_flags:u64 = call(ts,target_flags_at) {"function":"f64selection_low_state_word_r43_v1"}
+  target_mask:u64 = const() {"value":65535}
+  accumulator:u64 = bit.and(target_flags,target_mask)
+  suppressed:u64 = const() {"value":131072}
+  expected_flags:u64 = bit.or(accumulator,suppressed)
+  suppression_valid:bool = compare.eq(target_flags,expected_flags)
+  branch suppression_valid restore(ts,th,tfa,tia,target_flags_at,accumulator) invalid(ts)
+block restore(rs:mutbuf,rh:u64,rfa:u64,ria:u64,rta:u64,ra:u64)
+  restore_zero:u64 = const() {"value":0}
+  cleared_flags:u64 = call(rs,rfa,restore_zero) {"function":"putw"}
+  cleared_incarnation:u64 = call(rs,ria,restore_zero) {"function":"putw"}
+  restored_target:u64 = call(rs,rta,ra) {"function":"putw"}
+  ret(rh)
+block invalid(fs:mutbuf)
+  internal_error:u64 = const() {"value":9}
+  refused:u64 = call(fs,internal_error) {"function":"terror"}
+  ret(refused)
+block result(value:u64)
+  ret(value)
+end
