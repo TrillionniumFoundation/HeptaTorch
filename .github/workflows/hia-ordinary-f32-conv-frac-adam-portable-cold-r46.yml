@@ -1,0 +1,61 @@
+name: HIA F32 Conv Frac Adam source, stored 3918 and exact cold build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-ordinary-f32-conv-frac-adam-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-ordinary-f32-conv-frac-adam-portable-cold-r46.yml'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-conv-frac-adam-portable-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the complete published source package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-conv-frac-adam-portable-cold-r46.yml
+      - name: Restore source, verify original records and reconstruct all 65 cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B -c 'import hashlib; from pathlib import Path; b=Path("tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json").read_bytes(); expected="24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"; assert len(b)==25338 and hashlib.sha256(b).hexdigest()==expected; print("NAMESPACE.json sha256="+expected)'
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-conv-frac-adam-portable-cold"
+          mkdir -p "$task_root/logs"
+          python3 -I -S -B tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/restore_source.py --output "$task_root/restored" > "$task_root/logs/restore.stdout" 2> "$task_root/logs/restore.stderr"
+          python3 -I -S -B tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/verify_source.py --package "$task_root/restored" --inverse-output "$task_root/source-inverses" > "$task_root/logs/source.stdout" 2> "$task_root/logs/source.stderr"
+          python3 -I -S -B tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/verify_qualifications.py --package "$task_root/restored" --output "$task_root/qualification" > "$task_root/logs/qualification.stdout" 2> "$task_root/logs/qualification.stderr"
+          python3 -I -S -B tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/REBUILD_SOURCE.py --package "$task_root/restored" --output "$task_root/cold" > "$task_root/logs/cold.stdout" 2> "$task_root/logs/cold.stderr"
+      - name: Preserve source inverses, comparisons and all cold process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-conv-frac-adam-portable-cold-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-conv-frac-adam-portable-cold/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-conv-frac-adam-portable-cold/source-inverses/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-conv-frac-adam-portable-cold/qualification/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-conv-frac-adam-portable-cold/cold/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-conv-frac-adam-portable-cold/restored/RESTORATION.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
