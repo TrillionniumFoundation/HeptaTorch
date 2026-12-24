@@ -2,31 +2,36 @@
 
 ## Current HIA implementation and published qualification
 
-HeptaTorch implements tensor arithmetic, differentiation, allocation and training updates in native HIA machine code. The Python client carries public API objects and protocol encoding. The published cumulative candidate is `4b2f88be`: all original **3,354 fixed cases passed on that exact image**. The additional Frac population has 89 passing cases out of 168, with 79 gradient-version failures preserved. The combined recorded result is **3,443/3,522**.
+HeptaTorch implements tensor arithmetic, differentiation, allocation and training updates in native HIA machine code. The Python client carries public API objects and protocol encoding. The latest published cumulative candidate is `92205736`: **all 3,822 fixed observations passed on this exact image**, comprising the original 3,354 observations, Frac 168 and Conv2d 300.
 
-### Current ordinary F32 API delivery
+### Current cumulative source and CI
 
-[c2ed08bd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c2ed08bd0677c1ceb044f3640fbdd9a7b439f0b5) publishes the complete [PReLU, Tanhshrink and capacity source](tools/current_runtime/ordinary_f32_api_prelu_tanhshrink_capacity_r46_v1/README.md): **70 files, 30,324,789 bytes**, 4,352 HIA functions in 64 units, all 82 source inputs and all 14 client files. Restoration verifies 1,722 members and 974 unique blobs. Four complete parent source/client trees are reconstructed, and all 65 cold products match the original image. Native SHA-256 is `4b2f88beb8316e5773921e5464b701aa6d69cce2b0c963abbdd2e0e6ea34eb8b`; the 16,764,928-byte image has 12,288 bytes of headroom under the original limits.
+[d3cc3b2f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d3cc3b2f1795a02c0d556d883f56ea853dc44849) publishes the complete [Conv2d, Frac and capacity source](tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/README.md): **121 files, 41,021,900 bytes**, all 82 source inputs and 14 client files, 4,364 HIA functions in 64 units. Restoration verifies 1,294 members and 606 unique content blobs. All four complete component parent source/client trees are reconstructed in both directions. The **16,756,736-byte** image leaves **20,480 bytes** under the unchanged 16,777,216-byte limit; its SHA-256 is `92205736850da46b66498565526833c6dab8a41975eac8ffb17e9e6bd68000d5`.
 
-This delivery adds the complete fixed PReLU272 and one-parent Saved32 populations to the previous 3,050 cases. All 3,354 were executed again on the published image. Across the complete 3,522 observations, the records contain 3,494 fresh replays, 3,452 ordinary Owner observations, 168 ownership audits in messages42 and 28 configuration cases. The [qualification summary](tools/current_runtime/ordinary_f32_api_prelu_tanhshrink_capacity_r46_v1/QUALIFICATION_SUMMARY.json) records every group and all 79 open Frac cases. Original references, comparers, policies, execution records and prior failures are reconstructible.
+The [qualification summary](tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/QUALIFICATION_SUMMARY.json) records all 18 groups, 3,794 fresh replays, 3,752 ordinary Owner sessions, 168 bounded-message ownership audits and 28 configuration cases. Each group retains its original comparison policy. Existing mixed-dtype and bounded Saved controls retain their original scopes. The old Frac 89/168 result and all 79 failures remain reconstructible; the repaired image closes these differences through actual incoming-gradient alias ownership.
 
-[3b0caeb1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b0caeb18ad34e0d57fdedd309fc2a93afd36344) publishes the [independent source CI](tools/ci/ordinary_f32_prelu_tanhshrink_capacity_rebuild_r46_v1/README.md). Its local run restored the entire source, reconstructed all four parent trees, recomputed all 17 frozen comparison groups and freshly compiled the exact image and all 65 products. The Frac comparison retains its expected failing exit code and 79 open cases. [GitHub run 51635107993](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51635107993) is queued at this checkpoint; hosted success is not yet claimed. The [CI record](docs/qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json) distinguishes comparison replay, cold compilation and fresh behavioral execution. Previous fa36, 3cfc, c92, shared F32 and Softplus/Mish hosted gates retain their verified results on their own source locks.
+[9f690934](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9f6909346615d422f0cd5e3c0f207811451d26aa) publishes the [independent source CI](tools/ci/ordinary_f32_conv_frac_capacity_rebuild_r46_v1/README.md). Its completed local run restored every member, reconstructed the four complete parent trees, recomputed all 18 frozen comparison groups and freshly compiled all **65 exact products**. It also independently reconstructed the full **24,071-relocation** linker request. The hosted run is tracked separately in the CI record; only verified completed runs are marked passed. These CI checks recompare existing observations and cold-build source; new runtime behavior is counted only from the separate actual execution records.
 
-### Independent increments being integrated
+### Other published image qualifications
 
-| Increment | Actual result on its own image | Remaining integration work |
-| --- | --- | --- |
-| Conv2d, `365c5ddd` | **300/300**, Owner 300, replay 300; grouped, dilated, unbatched and noncontiguous inputs; forward/backward, Saved mutation, release, initialization and errors | Publish the complete source/record package, merge and rerun cumulative populations. |
-| Adam, `6b28f8d9` | **96/96**, Owner 96, replay 96; public training/state lifecycle; 124,368 request frames and all responses re-read | Publish the complete source/record package; resolve cumulative image capacity and rerun after merging. |
-| Generator/Dropout, `0d813b56` | **304/326**, Owner 326, replay 326 | 8 Saved diagnostics, 8 CopySlices gradient-version observations and 6 RNG states after application errors. |
-| Ordinary F32 capacity, `d9ff145f` | Source and cold65 pass; measured 20,480-byte reduction against published 4b2f | Behavioral qualification on the integrated image remains pending. |
-| Frac repair, `5323657c` | **168/168**, Owner 168, replay 168; all 79 previous gradient-version differences repaired through incoming-gradient alias ownership | Rerun all original 3,354 cases on this new image before claiming a cumulative 3,522/3,522. |
+| Source package | Exact image | Actual result on that image | Source commit |
+| --- | --- | ---: | --- |
+| [Frac incoming ownership](tools/current_runtime/ordinary_f32_api_frac_incoming_r46_v1/README.md) | `5323657c` | **3,522/3,522** | [2e009a0f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2e009a0fee5f64a6bd5f58cbbf950a1b88ca7974) |
+| [Conv2d](tools/current_runtime/ordinary_f32_api_conv2d_r46_v1/README.md) | `365c5ddd` | **300/300** | [c9274e1f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c9274e1f20ad153ce5c4fe979efb7186d60641da) |
+| [Adam](tools/current_runtime/ordinary_f32_optim_adam_r46_v1/README.md) | `6b28f8d9` | **96/96** | [cfffcd30](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cfffcd303d722d6db678ab1e27c765126a12fd26) |
+| [Generator / Dropout](tools/current_runtime/ordinary_f32_api_generator_dropout_r46_v1/README.md) | `0574231f` | **326/326** | [c0056ed9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c0056ed92001747102dd6c5df97810c5b53d1472) |
 
-These scores stay attached to their exact images. They are not added to the cumulative published score.
+All four packages have published independent source CI with completed local validation. Adam and Conv2d also have verified successful hosted runs; the [CI ledger](docs/qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json) records each exact source lock, hosted result and artifact. The earlier 4b2f hosted gate is now verified successful with its original 79 expected Frac failures preserved.
 
-The [contract-obligation map](tools/contract_obligations_r46_v1/README.md), published at [7d2a19b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7d2a19b43647e24027c369b9a6934355e8d4ebcc), retains all 2,590 schemas, 688 derivative declarations and 17 subsystem identities. Its 196 native name matches identify implementation candidates, without granting qualified-contract status.
+Conv2d and Frac are integrated in the 3,822-case cumulative image. Adam and Generator/Dropout still require integration into that image and fresh execution of their full populations. Scores from distinct images are retained separately.
 
-Full-contract acceptance remains **HOLD**: native 0/2,590, derivative 0/688 and subsystem 0/17. The default runtime remains unpromoted. The [current progress ledger](docs/qualification/r46_current_native_progress_v1.json) retains all original admission requirements and the existing stop on F64 geometry/high-rank work. The sections below retain separately scoped implementation history.
+### Active implementation work
+
+NLLLoss has **214/252** passing observations on its recorded stage, with all 252 Owner and 252 replay checks passing. AvgPool2d has **232/256**, with all 256 Owner and 256 replay checks passing. Their remaining Saved, layout and gradient-lifecycle differences stay visible in the [progress ledger](docs/qualification/r46_current_native_progress_v1.json). Further capacity candidates require complete source proofs and measured cold builds before integration; behavior scores are never inherited from a parent.
+
+The [contract-obligation map](tools/contract_obligations_r46_v1/README.md), published at [7d2a19b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7d2a19b43647e24027c369b9a6934355e8d4ebcc), preserves all 2,590 schemas, 688 derivative declarations and 17 subsystem identities. Its 196 native-name matches identify candidate implementations.
+
+Full-contract acceptance remains **HOLD**: native **0/2,590**, derivative **0/688**, subsystem **0/17**. The default runtime remains unpromoted. All original admission requirements, unresolved Saved and dtype/device contracts, and the existing stop on F64 geometry/high-rank work remain in the ledger. The following sections retain separately scoped historical implementation records.
 
 ### Reconstructible increments on main
 

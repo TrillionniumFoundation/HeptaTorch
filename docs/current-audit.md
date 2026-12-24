@@ -1,28 +1,29 @@
 # 当前 HIA 重写审计
 
-## R46 已发布修复与统一镜像
+## R46 当前已发布累计镜像
 
-最新已发布的普通 F32 累计候选为 `4b2f88be`，源码在 [c2ed08bd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c2ed08bd0677c1ceb044f3640fbdd9a7b439f0b5) 发布：**70 文件／30,324,789 字节**，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件。还原 1722 个成员、974 个内容 blob，四套完整父版本逆变换及 65 项冷构建全部通过。16,764,928 字节镜像在原上限下剩余 12,288 字节。
+最新累计候选 `92205736` 已在 [d3cc3b2f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d3cc3b2f1795a02c0d556d883f56ea853dc44849) 发布完整[Conv2d、Frac 与容量合流源码](../tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/README.md)。**3822/3822 项已在这个确切镜像实际通过**，包括原 3354 项、Frac 168 项和 Conv2d 300 项。
 
-原 **3354/3354** 项已在这个镜像重新实际通过，包括新增 PReLU272 和单父 Saved32。另加的 Frac168 为 **89/168**，79 项梯度版本差异保持失败，因此当前完整观察群体为 **3443/3522**。记录包含 3494 次 fresh replay、3452 个普通 Owner 会话、messages42 的 168 项 Owner 审计及 28 项配置案例。[公开资格摘要](../tools/current_runtime/ordinary_f32_api_prelu_tanhshrink_capacity_r46_v1/QUALIFICATION_SUMMARY.json)和可还原源码包保留全部原参考、比较政策、实际记录与失败历史。
+公开包包含 **121 文件／41,021,900 字节**、完整 82 个源文件和 14 个客户端文件、4364 个 HIA 函数／64 单元。还原 1294 个成员、606 个独立内容 blob；四套完整组件父源码与客户端树均通过双向字节级逆变换。镜像 16,756,736 字节，原 16 MiB 上限下剩余 **20,480 字节**；全部 14 项资源限制保持。
 
-[3b0caeb1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3b0caeb18ad34e0d57fdedd309fc2a93afd36344) 已发布[独立源码 CI](../tools/ci/ordinary_f32_prelu_tanhshrink_capacity_rebuild_r46_v1/README.md)。本地实际门已完整还原源码、核验四套父版本、重算 17 组原比较器，并冷编译出逐字节相同的镜像和全部 65 个产物。Frac 比较器的原失败退出码及 79 项未通过结果保持。[GitHub 托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51635107993)在本快照时仍排队，未宣称托管通过；[CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)明确区分已存结果复算、冷编译与新的行为执行。前序 fa36 等托管 CI 的已核验结果保留在各自镜像范围。
+[资格摘要](../tools/current_runtime/ordinary_f32_api_conv_frac_capacity_r46_v1/QUALIFICATION_SUMMARY.json)保留全部 18 组原比较政策、3794 次 fresh replay、3752 个普通 Owner 会话、messages42 的 168 项 Owner 审计和 28 项配置案例。原有混合 dtype 与 Saved 消息群体保持原范围。旧 Frac 的 89/168 和 79 项失败仍可还原；新结果来自真实 incoming-gradient 别名所有权修复及新镜像实际重跑。
 
-### 正在集成的独立增量
+[9f690934](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9f6909346615d422f0cd5e3c0f207811451d26aa) 已发布[独立源码 CI](../tools/ci/ordinary_f32_conv_frac_capacity_rebuild_r46_v1/README.md)，本地完整还原、四套父版本核验、18 组已存比较结果复算及 **65 个精确冷构建产物**均已通过，完整 24071 个 relocation 的链接输入独立重建。托管执行状态单独记录，尚未核验的运行不计成功。CI 的源码重建和已存结果复算与新的原生行为执行分开记账。
 
-| 增量 | 对应镜像的实际结果 | 下一项工作 |
-| --- | --- | --- |
-| Conv2d · `365c5ddd` | **300/300**，Owner／replay 均 300；覆盖分组、空洞、无批次、非连续输入、反传、Saved 修改、释放、初始化及错误 | 完整源码／记录包发布，合流后重跑累计群体。 |
-| Adam · `6b28f8d9` | **96/96**，Owner／replay 均 96；完整训练及状态生命周期，逐字重读 124368 帧及对应响应 | 完整源码／记录包发布，解决合流镜像容量并重新执行。 |
-| Generator／Dropout · `0d813b56` | **304/326**，Owner／replay 均 326 | 8 项 Saved 诊断、8 项 CopySlices 梯度版本、6 项应用错误后的 RNG 状态。 |
-| 普通 F32 容量 · `d9ff145f` | 完整源码和 cold65 通过，较已发布 4b2f 实测减少 20480 字节 | 合流后的行为资格尚待实际执行。 |
-| Frac 修复 · `5323657c` | **168/168**，Owner／replay 均 168；真实 incoming-gradient 别名传递修复原 79 项梯度版本差异 | 在新镜像重跑原 3354 项，之后才能确认累计 3522/3522。 |
+### 已发布的其他完整增量
 
-独立候选的分数保持绑定其实际镜像，未加到已发布累计分数中。
+| 增量 | 对应镜像的实际结果 | 源码提交 |
+| --- | ---: | --- |
+| [Frac incoming ownership](../tools/current_runtime/ordinary_f32_api_frac_incoming_r46_v1/README.md) · `5323657c` | **3,522/3,522** | [2e009a0f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2e009a0fee5f64a6bd5f58cbbf950a1b88ca7974) |
+| [Conv2d](../tools/current_runtime/ordinary_f32_api_conv2d_r46_v1/README.md) · `365c5ddd` | **300/300** | [c9274e1f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c9274e1f20ad153ce5c4fe979efb7186d60641da) |
+| [Adam](../tools/current_runtime/ordinary_f32_optim_adam_r46_v1/README.md) · `6b28f8d9` | **96/96** | [cfffcd30](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cfffcd303d722d6db678ab1e27c765126a12fd26) |
+| [Generator / Dropout](../tools/current_runtime/ordinary_f32_api_generator_dropout_r46_v1/README.md) · `0574231f` | **326/326** | [c0056ed9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c0056ed92001747102dd6c5df97810c5b53d1472) |
 
-[逐项实现义务映射](../tools/contract_obligations_r46_v1/README.md)已在 [7d2a19b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7d2a19b43647e24027c369b9a6934355e8d4ebcc) 发布，保留全部 2590 schema、688 导数声明、17 子系统身份。196 个原生名称匹配仅表示候选实现位置，不构成全量资格。
+上述增量均有已通过本地验证的独立源码 CI。Adam 和 Conv2d 的 GitHub 托管执行已核验完整日志及产物记录；前序 4b2f 的托管门也已通过，保留原 79 项预期 Frac 失败。[CI 账本](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)逐个记录源码锁、运行与产物身份。
 
-全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。全部原完整准入条件和既有 F64 geometry／高 rank 停止范围保留。后文保留各自镜像范围内的历史实现记录。
+Conv2d 和 Frac 已合入当前 3822 项镜像。Adam 与 Generator／Dropout 的独立资格保持绑定各自镜像，下一步仍需合流和完整原群体重跑。NLLLoss 当前阶段 **214/252**、AvgPool2d **232/256**；两者的 Owner／replay 分别全部通过，剩余真实 Saved、布局和梯度生命周期问题持续修复。
+
+全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。原完整准入门、F64/Saved 失败和既有停止范围均保留。[逐项实现义务映射](../tools/contract_obligations_r46_v1/README.md)覆盖全部身份，名称匹配不授予资格。下表及后文保留各自镜像范围内的历史记录。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
