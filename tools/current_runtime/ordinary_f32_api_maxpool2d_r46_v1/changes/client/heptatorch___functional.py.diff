@@ -1,0 +1,85 @@
+--- dropout057/heptatorch/_functional.py
++++ maxpool2d/heptatorch/_functional.py
+@@ -966,3 +966,82 @@
+         if output.requires_grad:
+             session._requires_partial_backward = True
+         return output
++
++def _max_pool2d_pair(value, name, *, positive):
++    import operator
++    if isinstance(value, (tuple, list)):
++        if len(value) not in (1, 2):
++            raise RuntimeError(f"{name} must be a single int or a tuple of two ints")
++        values = tuple(value) * 2 if len(value) == 1 else tuple(value)
++    else:
++        values = (value, value)
++    try:
++        pair = tuple(operator.index(x) for x in values)
++    except TypeError:
++        raise TypeError(f"max_pool2d(): {name} must contain integers") from None
++    if any(x < (1 if positive else 0) or x > 262144 for x in pair):
++        raise RuntimeError(f"max_pool2d(): invalid {name}")
++    return (pair[0] << 32) | pair[1]
++
++
++def max_pool2d_with_indices(input, kernel_size, stride=None, padding=0,
++                            dilation=1, ceil_mode=False, return_indices=False):
++    """Pool through the native graph and return its real int64 indices."""
++    import struct
++    from ._native import NativeError, ProtocolError, Response
++    from ._tensor import float32, int64
++    from ._grad_mode import is_grad_enabled
++    input = _input(input, "max_pool2d_with_indices")
++    if not isinstance(ceil_mode, bool):
++        raise TypeError("max_pool2d_with_indices(): ceil_mode must be bool")
++    kernel = _max_pool2d_pair(kernel_size, "kernel_size", positive=True)
++    step = _max_pool2d_pair(kernel_size if stride is None or stride == [] else stride,
++                           "stride", positive=True)
++    pad = _max_pool2d_pair(padding, "padding", positive=False)
++    dil = _max_pool2d_pair(dilation, "dilation", positive=True)
++    session = input._session
++    with session._gate:
++        handle = session._handle(input)
++        if input.dtype is not float32:
++            raise TypeError("native max_pool2d requires a float32 tensor")
++        if len(input.shape) not in (3, 4):
++            raise RuntimeError("max_pool2d(): expected a 3D or 4D tensor")
++        flags = 8 | (int(ceil_mode) << 1) | (int(not is_grad_enabled()) << 2)
++        try:
++            row = session.native.command(23, 24, handle, kernel, step, pad, flags, dil)
++        except NativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
++        if not row.value or len(row.payload) != 8:
++            raise ProtocolError("invalid native max_pool2d pair response")
++        index_handle, = struct.unpack("<Q", row.payload)
++        if not index_handle or index_handle == row.value:
++            raise ProtocolError("invalid native max_pool2d indices handle")
++        output = session._wrap(Response(row.opcode, row.value, b""))
++        try:
++            indices = session._wrap(Response(row.opcode, index_handle, b""))
++            try:
++                if (indices.dtype is not int64 or indices.shape != output.shape
++                        or indices.requires_grad):
++                    raise ProtocolError("invalid native max_pool2d indices metadata")
++            except BaseException:
++                indices.release()
++                raise
++        except BaseException:
++            output.release()
++            raise
++        if output.requires_grad:
++            session._requires_partial_backward = True
++        return output, indices
++
++
++def max_pool2d(input, kernel_size, stride=None, padding=0, dilation=1,
++               ceil_mode=False, return_indices=False):
++    """Apply native CPU max pooling with optional genuine indices."""
++    output, indices = max_pool2d_with_indices(input, kernel_size, stride, padding,
++                                              dilation, ceil_mode, return_indices)
++    if return_indices:
++        return output, indices
++    indices.release()
++    return output
