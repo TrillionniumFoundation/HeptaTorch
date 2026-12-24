@@ -1,0 +1,41 @@
+fn avgpool2d_extent_r46_v1(size:u64,kernel:u64,stride:u64,pad:u64,flags:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(size:u64,kernel:u64,stride:u64,pad:u64,flags:u64)
+  zero:u64 = const() {"value":0}
+  zs:bool = compare.eq(size,zero)
+  zk:bool = compare.eq(kernel,zero)
+  zt:bool = compare.eq(stride,zero)
+  either:bool = bool.or(zs,zk)
+  invalid:bool = bool.or(either,zt)
+  branch invalid failed() total(size,kernel,stride,pad,flags)
+block failed()
+  none:u64 = const() {"value":0}
+  ret(none)
+block total(s:u64,k:u64,t:u64,p:u64,f:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  z:u64 = const() {"value":0}
+  ceil_bit:u64 = bit.and(f,two)
+  ceil_enabled:bool = compare.ne(ceil_bit,z)
+  delta:u64 = int.sub.wrap(t,one)
+  extra:u64 = select(ceil_enabled,delta,z)
+  padding:u64 = int.mul.wrap(p,two)
+  full:u64 = int.add.wrap(s,padding)
+  adjusted:u64 = int.add.wrap(full,extra)
+  too_small:bool = compare.lt(adjusted,k)
+  branch too_small failed() divide(s,k,t,p,adjusted,ceil_enabled)
+block divide(ds:u64,dk:u64,dt:u64,dp:u64,da:u64,dc:bool)
+  done:u64 = const() {"value":1}
+  dzero:u64 = const() {"value":0}
+  numerator:u64 = int.sub.wrap(da,dk)
+  quot:u64 = int.div.checked(numerator,dt)
+  output:u64 = int.add.wrap(quot,done)
+  last:u64 = int.mul.wrap(quot,dt)
+  last_limit:u64 = int.add.wrap(ds,dp)
+  outside:bool = compare.ge(last,last_limit)
+  skip:bool = bool.and(dc,outside)
+  corrected:u64 = select(skip,quot,output)
+  cap:u64 = const() {"value":262144}
+  overflow:bool = compare.gt(corrected,cap)
+  result:u64 = select(overflow,dzero,corrected)
+  ret(result)
+end

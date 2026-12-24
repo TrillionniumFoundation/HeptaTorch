@@ -1,0 +1,41 @@
+--- dropout057/heptatorch/nn.py
++++ avgpool2d/heptatorch/nn.py
+@@ -2127,3 +2127,38 @@
+ 
+ 
+ __all__ += ["Dropout"]
++
++class AvgPool2d(Module):
++    """Average pooling backed by the native CPU tensor graph."""
++
++    __constants__ = ["kernel_size", "stride", "padding", "ceil_mode",
++                     "count_include_pad", "divisor_override"]
++
++    def __init__(self, kernel_size, stride=None, padding=0, ceil_mode=False,
++                 count_include_pad=True, divisor_override=None, *, session=None):
++        super().__init__()
++        if session is not None and not isinstance(session, TensorSession):
++            raise TypeError("session must be a TensorSession")
++        self.kernel_size = kernel_size
++        self.stride = kernel_size if stride is None else stride
++        self.padding = padding
++        self.ceil_mode = ceil_mode
++        self.count_include_pad = count_include_pad
++        self.divisor_override = divisor_override
++        self._avg_pool2d_session = session
++
++    def forward(self, input):
++        if self._avg_pool2d_session is not None and isinstance(input, Tensor) and input._session is not self._avg_pool2d_session:
++            raise ValueError("AvgPool2d input must belong to its TensorSession")
++        return functional.avg_pool2d(input, self.kernel_size, self.stride,
++                                     self.padding, self.ceil_mode,
++                                     self.count_include_pad, self.divisor_override)
++
++    def extra_repr(self):
++        return f"kernel_size={self.kernel_size}, stride={self.stride}, padding={self.padding}"
++
++    def __repr__(self):
++        detail = self.extra_repr()
++        if not self._modules and "\n" not in detail:
++            return f"{self._get_name()}({detail})"
++        return super().__repr__()

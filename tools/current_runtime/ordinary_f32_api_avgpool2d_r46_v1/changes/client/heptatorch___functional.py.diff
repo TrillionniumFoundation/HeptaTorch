@@ -1,0 +1,69 @@
+--- dropout057/heptatorch/_functional.py
++++ avgpool2d/heptatorch/_functional.py
+@@ -903,3 +903,66 @@
+         result = session._wrap(row)
+         session._requires_partial_backward = True
+         return result
++
++def _avg_pool2d_pair(value, name, *, positive):
++    import operator
++    if isinstance(value, (tuple, list)):
++        if len(value) not in (1, 2):
++            raise RuntimeError(f"{name} must be a single int or a tuple of two ints")
++        values = tuple(value) * 2 if len(value) == 1 else tuple(value)
++    else:
++        values = (value, value)
++    try:
++        pair = tuple(operator.index(x) for x in values)
++    except TypeError:
++        raise TypeError(f"avg_pool2d(): {name} must contain integers") from None
++    if any(x < (1 if positive else 0) or x > 262144 for x in pair):
++        raise RuntimeError(f"avg_pool2d(): invalid {name}")
++    return (pair[0] << 32) | pair[1]
++
++
++def avg_pool2d(input, kernel_size, stride=None, padding=0, ceil_mode=False,
++               count_include_pad=True, divisor_override=None):
++    """Apply native CPU average pooling with its actual autograd node."""
++    from ._native import NativeError
++    from ._tensor import float32
++    from ._grad_mode import is_grad_enabled
++    import operator
++    input = _input(input, "avg_pool2d")
++    if not isinstance(ceil_mode, bool):
++        raise TypeError("avg_pool2d(): ceil_mode must be bool")
++    if not isinstance(count_include_pad, bool):
++        raise TypeError("avg_pool2d(): count_include_pad must be bool")
++    kernel = _avg_pool2d_pair(kernel_size, "kernel_size", positive=True)
++    step = _avg_pool2d_pair(kernel_size if stride is None else stride, "stride", positive=True)
++    pad = _avg_pool2d_pair(padding, "padding", positive=False)
++    divisor = 0
++    if divisor_override is not None:
++        try:
++            divisor = operator.index(divisor_override)
++        except TypeError:
++            raise TypeError("avg_pool2d(): divisor_override must be int") from None
++        if divisor == 0:
++            raise RuntimeError("divisor must be not zero")
++        if divisor < -(1 << 63) or divisor >= (1 << 63):
++            raise OverflowError("divisor_override is outside signed 64-bit range")
++    session = input._session
++    with session._gate:
++        handle = session._handle(input)
++        if input.dtype is not float32:
++            raise TypeError("native avg_pool2d requires a float32 tensor")
++        if len(input.shape) < 3:
++            raise IndexError("avg_pool2d(): input must have at least three dimensions")
++        if len(input.shape) != 3 and len(input.shape) != 4:
++            raise RuntimeError("avg_pool2d(): expected a 3D or 4D tensor")
++        flags = int(count_include_pad) | (int(ceil_mode) << 1) | (int(not is_grad_enabled()) << 2)
++        try:
++            row = session.native.command(23, 23, handle, kernel, step, pad, flags, divisor & ((1 << 64) - 1))
++        except NativeError as error:
++            translated = RuntimeError(str(error))
++            translated.status = error.status
++            raise translated from error
++        output = session._wrap(row)
++        if output.requires_grad:
++            session._requires_partial_backward = True
++        return output
