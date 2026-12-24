@@ -1,0 +1,637 @@
+#!/usr/bin/env python3
+"""Join complete common131 SOURCE with fresh same-job SOURCE before build tools."""
+import argparse
+import copy
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import traceback
+
+HERE = Path(__file__).resolve().parent
+PREFIX = "continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/"
+FIXED_INPUT = json.loads(r'''{"path":"continuation/public_tensor_logical_reductions_v1/tracked-owner-common-v1/native-active-v1/admission-input.json","blob_sha":"29afbab19b44729a9d302ad9115c9636eb20e9f7","bytes":278427,"sha256":"be7fa8fde5c1099d3f7a276820c9cdc3167838f7e7b6bc57b4fd96a29f3dba79"}''')
+PIN_FIELDS = {"path", "blob_sha", "bytes", "sha256"}
+AUTH_STATUS = "PASS_CURRENT_COMMON_BUILD_SOURCE_ADMISSION_ONLY"
+CONTROL_STATUS = "PASS_COMMON_BUILD_ENTRY_SOURCE_CONTROLS_ONLY"
+
+def need(ok,label):
+    if not ok:
+        raise AssertionError("F64 no-AD mean outer build gate: "+label)
+
+def identity(raw):
+    return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),
+        blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest())
+
+def decode(raw):
+    def object_pairs(pairs):
+        result={}
+        for key,value in pairs:
+            need(key not in result,"no duplicate JSON object key")
+            result[key]=value
+        return result
+    def nonfinite(value):
+        raise ValueError("non-finite JSON constant "+value)
+    return json.loads(raw,object_pairs_hook=object_pairs,parse_constant=nonfinite)
+
+def physical(path):
+    path=Path(path)
+    need(path.is_absolute() and path.resolve(strict=True)==path and path.is_file()
+        and not path.is_symlink(),"canonical complete regular file "+str(path))
+    def fact(info):
+        return dict(device=info.st_dev,inode=info.st_ino,mode=info.st_mode,
+                    links=info.st_nlink,size=info.st_size,
+                    mtime_ns=info.st_mtime_ns,ctime_ns=info.st_ctime_ns)
+    before=fact(path.stat())
+    raw=path.read_bytes()
+    need(fact(path.stat())==before and len(raw)==before["size"],"whole file stable during read "+str(path))
+    return raw,dict(path=str(path),identity=identity(raw),stat=before)
+
+def fixed(root,pin):
+    need(isinstance(pin,dict) and type(pin.get("path")) is str,"whole fixed source pin")
+    path=Path(pin["path"])
+    need(not path.is_absolute() and path.as_posix()==pin["path"] and path.parts and all(x not in (".","..") for x in path.parts),
+         "canonical repository relative input")
+    raw,fact=physical(root/path)
+    need(all(type(pin.get(k)) is type(fact["identity"][k]) and pin[k]==fact["identity"][k]
+             for k in ("bytes","sha256","blob_sha")),"whole source three identities "+pin["path"])
+    return raw,fact
+
+def module_from_raw(raw,path,name):
+    spec=importlib.util.spec_from_file_location(name,path)
+    need(spec is not None and spec.loader is not None,"original module spec")
+    module=importlib.util.module_from_spec(spec)
+    sys.modules[name]=module
+    exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),module.__dict__)
+    return module
+
+def error_record(error):
+    return dict(type=type(error).__name__,message=str(error),
+                traceback="".join(traceback.format_exception(error)))
+
+def save(path,value):
+    raw=(json.dumps(value,sort_keys=True,indent=2,ensure_ascii=False,allow_nan=False)+"\n").encode("utf-8")
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+    reread,fact=physical(path)
+    need(reread==raw and decode(reread)==value,"complete gate report write and readback")
+    return fact
+
+
+def wanted(pin):
+    return {key: pin[key] for key in ("blob_sha", "bytes", "sha256")}
+
+
+def strict_pin(pin):
+    need(type(pin) is dict and set(pin) == PIN_FIELDS
+         and type(pin["path"]) is str and type(pin["bytes"]) is int
+         and 0 <= pin["bytes"] <= 3 << 20
+         and re.fullmatch(r"[0-9a-f]{40}", pin["blob_sha"]) is not None
+         and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"]) is not None,
+         "one complete canonical source descriptor")
+    rel = Path(pin["path"])
+    need(not rel.is_absolute() and rel.parts and rel.as_posix() == pin["path"]
+         and all(part not in ("", ".", "..") for part in rel.parts),
+         "one normalized source path")
+    return pin
+
+
+def bounded(path, limit=1 << 26):
+    need(type(limit) is int and 0 <= limit <= 1 << 26, "fixed complete read bound")
+    need(Path(path).stat().st_size <= limit, "whole file is inside its original bound")
+    raw, fact = physical(path)
+    need(len(raw) <= limit, "complete bounded file")
+    return raw, fact
+
+
+def exact(root, pin):
+    strict_pin(pin)
+    return fixed(root, pin)
+
+
+def pure_context(environ, config):
+    need(environ.get("GITHUB_ACTIONS") == "true"
+         and environ.get("GITHUB_REPOSITORY") == config["repository"]
+         and environ.get("GITHUB_REF") == config["branch"]
+         and environ.get("GITHUB_WORKFLOW") == config["workflow_name"]
+         and environ.get("GITHUB_JOB") == config["job"],
+         "exact common build GitHub job context")
+    for key, pattern in (("GITHUB_SHA", r"[0-9a-f]{40}"),
+                         ("GITHUB_RUN_ID", r"[1-9][0-9]*"),
+                         ("GITHUB_RUN_ATTEMPT", r"[1-9][0-9]*")):
+        need(type(environ.get(key)) is str and re.fullmatch(pattern, environ[key]) is not None,
+             "complete current context field " + key)
+    return dict(repository=environ["GITHUB_REPOSITORY"], ref=environ["GITHUB_REF"],
+                workflow=environ["GITHUB_WORKFLOW"], job=environ["GITHUB_JOB"],
+                head=environ["GITHUB_SHA"], run_id=environ["GITHUB_RUN_ID"],
+                attempt=environ["GITHUB_RUN_ATTEMPT"])
+
+
+def configuration(fixture_raw, fixture, root, immutable):
+    need(decode(fixture_raw) == fixture and type(fixture) is dict
+         and fixture["status"] == "PENDING_ACTUAL_SOURCE_AND_NATIVE"
+         and fixture["native_execution_enabled"] is True and fixture["source_only"] is False
+         and fixture["current_build_activation"]["input"] == FIXED_INPUT
+         and fixture["current_build_activation"]["Runtime_admission_enabled"] is False
+         and fixture["current_build_activation"]["numerical_qualification_enabled"] is False
+         and fixture["numerical_bundle"] is None
+         and fixture["actual_tracked_common_build"] is None
+         and fixture["actual_native_admission"] is None
+         and fixture["actual_current_native_suite_binding"] is None,
+         "new build-only fixture, without native application qualification")
+    raw, unused = exact(immutable, FIXED_INPUT)
+    need(exact(root, FIXED_INPUT)[0] == raw, "both complete same-commit admission declarations")
+    config = decode(raw)
+    need(config["schema"] == "heptatorch.public-logical-reductions.tracked-common.current-build-source-admission-input.v1"
+         and config["namespace"] == PREFIX and config["same_job_required"] is True
+         and config["archive_evidence_grants_current_job_execution"] is False
+         and config["source_only_controls_before_HIA"] is True
+         and config["pending_actual_native_build"] is True
+         and config["Runtime_admission_enabled"] is config["numerical_qualification_enabled"] is False,
+         "exact current build prerequisite scope")
+    need(fixture["dependencies"]["current_build_source_gate"]["path"] == PREFIX + "require_build_source.py",
+         "fixed source admission program role")
+    for checkout in (root, immutable):
+        current, unused = bounded(checkout / PREFIX / "fixture-input.json", 1 << 20)
+        need(current == fixture_raw, "entire same-commit candidate fixture in both checkouts")
+        own, unused = exact(checkout, fixture["dependencies"]["current_build_source_gate"])
+        need(own == Path(__file__).read_bytes(), "whole actual current source gate in both checkouts")
+    return config
+
+
+def context(config, native_root, immutable_root):
+    ctx = pure_context(dict(os.environ), config)
+    workspace = Path(os.environ["GITHUB_WORKSPACE"])
+    temp = Path(os.environ["RUNNER_TEMP"])
+    need(workspace.is_absolute() and workspace.resolve(strict=True) == workspace
+         and temp.is_absolute() and temp.resolve(strict=True) == temp
+         and workspace.is_dir() and temp.is_dir(), "canonical original workspace and runner temp")
+    layout = config["checkout_layout"]
+    need(native_root == workspace / layout["active_relative"]
+         and immutable_root == workspace / layout["immutable_relative"]
+         and native_root.resolve(strict=True) == native_root
+         and immutable_root.resolve(strict=True) == immutable_root
+         and len({native_root, immutable_root, workspace, workspace / layout["upstream_relative"]}) == 4,
+         "distinct original canonical, active, immutable and toolchain roots")
+    heads = {}
+    for role, checkout, commit in (
+            ("legacy", workspace, layout["legacy_commit"]),
+            ("active", native_root, ctx["head"]),
+            ("immutable", immutable_root, ctx["head"]),
+            ("upstream", workspace / layout["upstream_relative"], layout["upstream_commit"])):
+        need(checkout.is_dir() and not checkout.is_symlink()
+             and (checkout / ".git").is_dir() and not (checkout / ".git").is_symlink(),
+             "complete real checkout " + role)
+        raw, fact = bounded(checkout / ".git/HEAD", 128)
+        need(raw == (commit + "\n").encode("ascii"), "exact detached checkout " + role)
+        heads[role] = fact
+    source = temp / ("heptatorch-logical-tracked-common-source-" + ctx["run_id"] + "-" + ctx["attempt"])
+    need(source.is_dir() and not source.is_symlink() and source.resolve(strict=True) == source
+         and os.environ.get("HIA_COMMON_SOURCE_DIR") == str(source)
+         and all(checkout not in source.parents for checkout in (workspace, native_root, immutable_root)),
+         "one fresh current run SOURCE directory outside every checkout")
+    ctx.update(workspace=str(workspace), runner_temp=str(temp), native_root=str(native_root),
+               immutable_root=str(immutable_root), source_directory=str(source), complete_detached_heads=heads)
+    return ctx, source
+
+
+def declared(config, fixture, fixture_raw):
+    rows = {}
+    def add(pin):
+        strict_pin(pin)
+        need(pin["path"] not in rows or rows[pin["path"]] == pin,
+             "no conflicting current source physical identity")
+        rows[pin["path"]] = pin
+    for pin in config["files"]:
+        add(pin)
+    need(len(rows) == config["complete_fixed_file_count"] == 854
+         and sum(path.endswith(".py") for path in rows) == config["complete_fixed_Python_file_count"] == 322,
+         "all current admission inputs and Python sources")
+    add(FIXED_INPUT)
+    for pin in fixture["programs"].values():
+        add(pin)
+    add(fixture["dependencies"]["current_build_source_gate"])
+    add(fixture["dependencies"]["current_build_source_controls"])
+    add(dict(path=PREFIX + "fixture-input.json", **identity(fixture_raw)))
+    return rows
+
+
+def complete_parts(parts, bound, expected, offset_key, expected_count):
+    need(type(parts) is list and len(parts) == expected_count, "every ordered complete part")
+    bodies = []
+    offset = 0
+    for ordinal, row in enumerate(parts):
+        need(row["ordinal"] == ordinal and row[offset_key] == offset
+             and 0 < row["pin"]["bytes"] <= 400000, "exact part ordinal, byte offset and bound")
+        raw = bound(row["pin"])
+        bodies.append(raw)
+        offset += len(raw)
+    whole = b"".join(bodies)
+    need(identity(whole) == expected and offset == expected["bytes"], "all original bytes and all three whole identities")
+    return whole
+
+
+def historical(config, bound):
+    gate = decode(bound(config["complete_prior_actual_SOURCE_gate"]))
+    need(gate == config["prior_gate_expected"]
+         and gate["status"] == "PASS_ACTUAL_COMMON131_COMPLETE_SOURCE_REPORTS_AND_SEMANTIC_RELATIONS_NATIVE_HELD"
+         and gate["complete_semantic_check_count"] == 16894
+         and gate["targeted_refusal_control_count"] == 30
+         and gate["current_SOURCE_prerequisite_met"] is True
+         and gate["current_native_activation_granted"] is gate["native_qualification_granted"]
+             is gate["numerical_qualification_granted"] is gate["full_PyTorch_qualification"] is False,
+         "whole reviewed prior SOURCE gate grants no current native result")
+    manifest = decode(bound(config["complete_prior_actual_SOURCE_reports"]))
+    need(manifest["source_head"] == gate["source_head"]
+         and manifest["source_run_id"] == gate["source_run"]
+         and manifest["source_job_id"] == gate["source_job"]
+         and len(manifest["reports"]) == 4,
+         "one closed exact four-report original source artifact")
+    reports = {}
+    pins = []
+    for row, expected in zip(manifest["reports"], config["prior_report_expected"]):
+        need(row["role"] == expected["role"] and row["member"] == expected["member"]
+             and row["identity"] == expected["identity"]
+             and row["part_count"] == expected["expected_parts"], "all four original report roles")
+        raw = complete_parts(row["parts"], bound, expected["identity"], "offset", expected["expected_parts"])
+        reports[row["role"]] = decode(raw)
+        pins.append(dict(role=row["role"], identity=identity(raw), parts=len(row["parts"])))
+    need(sum(row["identity"]["bytes"] for row in pins) == 11074369
+         and sum(row["parts"] for row in pins) == 29, "all original report bytes and all29 physical parts")
+    review_manifest = decode(bound(config["complete_prior_review_manifest"]))
+    raw = complete_parts(review_manifest["parts"], bound, gate["complete_semantic_review_identity"], "byte_offset", 9)
+    review = decode(raw)
+    need(review["status"] == "PASS_WHOLE_ACTUAL_COMMON131_FOUR_REPORT_SOURCE_RELATIONS_NATIVE_HELD"
+         and review["total_check_count"] == 16894 and review["complete_report_count"] == 4
+         and review["complete_original_report_bytes"] == 11074369
+         and review["source_only"] is True
+         and review["actual_HIA_compiler"] is review["actual_native"] is review["actual_Torch"] is False,
+         "complete prior semantic review and original integer-bearing JSON bytes")
+    need(reports["common"]["complete_fresh_logical_source_report"]["identity"] == pins[1]["identity"]
+         and reports["common"]["complete_fresh_owner_source_report"]["identity"] == pins[2]["identity"]
+         and reports["common"]["complete_source_readmission_outputs"]["complete-source-readmission.json"]["identity"] == pins[3]["identity"],
+         "all original common-to-logical/tracked/readmission complete identities")
+    return dict(gate=config["complete_prior_actual_SOURCE_gate"], reports=pins,
+                complete_review=identity(raw), complete_checks=16894, targeted_refusals=30,
+                archived_reports_used_as_same_job_results=False, numerical_qualification_granted=False)
+
+
+def original_reader(root, source_input, pipeline):
+    PIN_FIELDS = pipeline.PIN_FIELDS
+    need, physical, identity, wanted = pipeline.need, pipeline.physical, pipeline.identity, pipeline.wanted
+    registry = {pin["path"]: pin for pin in source_input["files"]}
+    facts, raws = {}, {}
+    def read(pin):
+        need(type(pin) is dict and set(pin) == set(PIN_FIELDS)
+             and registry.get(pin["path"]) == pin, "exact bound source input")
+        rel = Path(pin["path"])
+        need(not rel.is_absolute() and rel.as_posix() == pin["path"]
+             and all(part not in (".", "..", "") for part in rel.parts), "normalized source path")
+        raw, fact = physical(root / rel, 3 << 20)
+        need(identity(raw) == wanted(pin), "all three complete fixed source identities")
+        need(pin["path"] not in facts or facts[pin["path"]] == fact,
+             "every repeated source read is physically unchanged")
+        facts[pin["path"]], raws[pin["path"]] = fact, raw
+        return raw
+    return read, facts, raws
+
+
+def source_inventory(source):
+    names = []
+    for relative in ("logical-controls", "controls"):
+        directory = source / relative
+        need(directory.resolve(strict=True) == directory and directory.is_dir() and not directory.is_symlink(),
+             "complete original SOURCE output directory")
+        for parent, directories, files in os.walk(directory, followlinks=False):
+            for name in directories:
+                p = Path(parent) / name
+                need(p.is_dir() and not p.is_symlink() and p.resolve(strict=True) == p,
+                     "no aliased SOURCE directory")
+            for name in files:
+                p = Path(parent) / name
+                need(p.is_file() and not p.is_symlink() and p.resolve(strict=True) == p,
+                     "complete ordinary SOURCE output")
+                names.append(p.relative_to(source).as_posix())
+    names.extend(("compile-report.json", "compile-stdout.txt", "compile-stderr.txt", "compile-exit.txt",
+                  "logical-stdout.txt", "logical-stderr.txt", "logical-exit.txt",
+                  "stdout.txt", "stderr.txt", "common-exit.txt", "source-summary.json",
+                  "native-entry-source/report.json"))
+    need(len(names) == len(set(names)) and 30 <= len(names) <= 8192,
+         "complete finite SOURCE output inventory without duplicate paths")
+    return sorted(names)
+
+
+def fresh(config, immutable, source, bound):
+    checker_raw = bound(config["current_source"]["checker"])
+    need(Path.cwd().resolve(strict=True) == immutable,
+         "fresh common checker executes only in its fixed immutable checkout")
+    namespace = {"__name__": "common_build_exact_fresh_source_checker",
+                 "__file__": str(immutable / config["current_source"]["checker"]["path"])}
+    exec(compile(checker_raw, namespace["__file__"], "exec", dont_inherit=True, optimize=0), namespace)
+    current = config["current_source"]
+    pipeline_raw = bound(current["pipeline"])
+    pipeline = module_from_raw(pipeline_raw, immutable / current["pipeline"]["path"], "common_build_original_pipeline")
+    source_input = decode(bound(current["pipeline_input"]))
+    read, facts, raws = original_reader(immutable, source_input, pipeline)
+    need(len(source_input["files"]) == 767, "fixed767 current common inputs")
+    for pin in source_input["files"]:
+        read(pin)
+    report_raw, report_fact = bounded(source / "controls/source-report.json")
+    report = decode(report_raw)
+    need(report["complete_inputs"] == source_input["files"]
+         and report["complete_physical_readbacks"] == [facts[path] for path in sorted(facts)]
+         and report["complete_compiled_python"] == [p for p in source_input["files"] if p["path"].endswith(".py")],
+         "every common input is the actual unchanged same-job file")
+    logical_raw, logical_fact = bounded(source / "logical-controls/source-report.json")
+    logical = decode(logical_raw)
+    L = decode(bound(current["logical_input"]))
+    logical_program = module_from_raw(bound(current["logical_program"]),
+        immutable / current["logical_program"]["path"], "common_build_original_logical_source")
+    logical_program.validate_complete_report(logical, L, read, source / "logical-controls")
+    for pin in L["files"]:
+        read(pin)
+        unused, current_fact = logical_program.whole(immutable / pin["path"], pin)
+        expected = dict(pin=pin, fact=current_fact)
+        need(logical["complete_fixed_inputs_before"][str(immutable / pin["path"])] == expected
+             and logical["complete_fixed_inputs_after"][str(immutable / pin["path"])] == expected,
+             "all679 complete logical custody facts still bind this current checkout")
+    owner_raw, owner_fact = bounded(source / "logical-controls/tracked-owner-source/source-report.json")
+    owner = decode(owner_raw)
+    owner_summary = logical_program.validate_tracked_report(owner, decode(bound(current["tracked_input"])))
+    need(owner_summary == report["complete_fresh_owner_source_summary"],
+         "the complete tracked producer result has its exact current consumer summary")
+    for row in owner["complete_source_inputs"]:
+        read(row["pin"])
+        need(facts[row["pin"]["path"]]["physical"] == row["physical"],
+             "all144 complete tracked source physical inputs")
+    admission = module_from_raw(bound(current["admission"]),
+        immutable / current["admission"]["path"], "common_build_original_complete_readmission")
+    old_fixture = decode(read(current["fixture"]))
+    controls = admission.source_descriptor_controls(read)
+    need(controls == report["complete_ancestor_descriptor_controls"],
+         "all12 descriptor groups,73 positive and646 refusals re-executed with the original reader")
+    readmission_raw, readmission_fact = bounded(source / "controls/complete-source-readmission.json")
+    readmission = admission.verify_union(immutable, old_fixture["union_source_inputs"], read)
+    need(readmission == decode(readmission_raw),
+         "the complete original common admission is recomputed and equals every saved readmission field")
+    need(readmission["exact_ancestor_descriptor_readback"]["actual_decorated_request_count"] == 555
+         and len(readmission["complete_input_pins"]) == 426,
+         "all555 exact ancestor callbacks and426 complete readmission inputs")
+    need(report["complete_source_readmission_outputs"]["complete-source-readmission.json"]["identity"] == identity(readmission_raw),
+         "the common result binds the entire independently reconsumed readmission")
+    for name in ("compile-exit.txt", "logical-exit.txt", "common-exit.txt"):
+        need(bounded(source / name, 32)[0] == b"0\n", "complete original successful process exit " + name)
+    for name in ("compile-stderr.txt", "logical-stderr.txt", "stderr.txt"):
+        need(bounded(source / name)[0] == b"", "original SOURCE stderr is completely empty " + name)
+    control_raw, control_fact = bounded(source / config["source_controls_relative"], 1 << 20)
+    control_report = decode(control_raw)
+    need(control_report["status"] == CONTROL_STATUS
+         and control_report["actual_CPython"] is True
+         and control_report["actual_HIA_compiler"] is control_report["actual_native"] is control_report["actual_Torch"] is False
+         and control_report["all_controls_passed"] is True
+         and control_report["control_count"] == len(control_report["controls"]) == 64
+         and all(row["status"] == "PASS" for row in control_report["controls"])
+         and control_report["admission_input"] == FIXED_INPUT
+         and control_report["fixture"] == identity(bounded(immutable / PREFIX / "fixture-input.json", 1 << 20)[0]),
+         "new actual entry guards and fixed-current binding controls precede authorization")
+    workflow_path = immutable / ".github/workflows/hia-public-logical-tracked-common-native-build.yml"
+    workflow_raw, workflow_fact = bounded(workflow_path, 1 << 20)
+    active_workflow_raw, active_workflow_fact = bounded(Path(os.environ["GITHUB_WORKSPACE"]) / ".native-active" /
+        ".github/workflows/hia-public-logical-tracked-common-native-build.yml", 1 << 20)
+    need(workflow_raw == active_workflow_raw
+         and control_report["whole_current_workflow"] == workflow_fact
+         and control_report["complete_current_embedded_count"] == 4,
+         "both current workflow bodies equal the exact precompiled same-job workflow")
+    files = []
+    for name in source_inventory(source):
+        raw, fact = bounded(source / name)
+        files.append(dict(relative=name, fact=fact))
+    return dict(reports={role: identity(raw) for role, raw in (
+                    ("common", report_raw), ("logical", logical_raw), ("tracked", owner_raw), ("readmission", readmission_raw))},
+                complete_inputs=767, complete_Python=300, logical_inputs=679, tracked_inputs=144,
+                readmission_inputs=426, independently_recomputed_readmission=True,
+                descriptor_groups=12, descriptor_positive=73, descriptor_refusals=646, descriptor_callbacks=555,
+                original_SOURCE_control_status=report["status"], current_native_application_admitted=False,
+                current_Runtime_and_qualifier_remain_HELD=True, files=files,
+                complete_current_workflow=workflow_fact, complete_active_workflow=active_workflow_fact)
+
+
+def authorization_value(value, config, fixture_raw, ctx, required):
+    need(type(value) is dict and value.get("schema") == "heptatorch.tracked-common.current-build-source-authorization.v1"
+         and value.get("status") == AUTH_STATUS and value.get("context") == ctx
+         and value.get("admission_input") == FIXED_INPUT and value.get("fixture") == identity(fixture_raw)
+         and value.get("source_prerequisite_met") is True
+         and value.get("build_tools_permission_only") is True
+         and value.get("native_application_executed") is False
+         and value.get("native_qualification_granted") is False
+         and value.get("numeric_qualification") is False
+         and value.get("full_PyTorch_qualification") is False
+         and value.get("primary_present") is False
+         and value.get("complete_retention_errors") == [],
+         "whole current build-only SOURCE authorization")
+    need(value["historical"]["gate"] == config["complete_prior_actual_SOURCE_gate"]
+         and value["historical"]["complete_checks"] == 16894
+         and value["historical"]["archived_reports_used_as_same_job_results"] is False,
+         "reviewed historical evidence is distinct from fresh SOURCE")
+    fresh_value = value["fresh"]
+    need(fresh_value["complete_inputs"] == 767 and fresh_value["complete_Python"] == 300
+         and fresh_value["logical_inputs"] == 679 and fresh_value["tracked_inputs"] == 144
+         and fresh_value["readmission_inputs"] == 426
+         and fresh_value["independently_recomputed_readmission"] is True
+         and fresh_value["current_native_application_admitted"] is False
+         and fresh_value["current_Runtime_and_qualifier_remain_HELD"] is True,
+         "whole fresh source authorization counts and admission boundary")
+    need([row["pin"] for row in value["fixed_inputs"]] == [required[path] for path in sorted(required)],
+         "every fixed source pin in the exact current admission registry")
+    need(value["fixed_count"] == len(required) and value["complete_inputs_unchanged"] is True,
+         "complete current fixed-input population and unchanged readbacks")
+    expected_prior = [dict(role=row["role"], identity=row["identity"], parts=row["expected_parts"])
+                      for row in config["prior_report_expected"]]
+    need(value["historical"]["reports"] == expected_prior
+         and value["historical"]["complete_review"] == config["prior_gate_expected"]["complete_semantic_review_identity"]
+         and value["historical"]["targeted_refusals"] == 30
+         and value["historical"]["numerical_qualification_granted"] is False,
+         "all complete prior report and review identities remain bound")
+    source = Path(ctx["source_directory"])
+    output_facts = {}
+    for row in fresh_value["files"]:
+        need(set(row) == {"relative", "fact"} and type(row["relative"]) is str,
+             "complete current output descriptor")
+        rel = Path(row["relative"])
+        need(rel.parts and not rel.is_absolute() and rel.as_posix() == row["relative"]
+             and all(part not in ("", ".", "..") for part in rel.parts)
+             and row["relative"] not in output_facts
+             and row["fact"]["path"] == str(source / rel),
+             "unique exact current SOURCE output path")
+        output_facts[row["relative"]] = row["fact"]
+    members = dict(common="controls/source-report.json", logical="logical-controls/source-report.json",
+                   tracked="logical-controls/tracked-owner-source/source-report.json",
+                   readmission="controls/complete-source-readmission.json")
+    need(set(fresh_value["reports"]) == set(members)
+         and all(fresh_value["reports"][role] == output_facts[path]["identity"] for role,path in members.items()),
+         "all four fresh complete report identities equal their physical output receipts")
+
+
+def require_active_baseline(config, ctx, root, immutable):
+    pin = config["baseline"]["native_contract"]
+    before, unused = exact(immutable, pin)
+    active, fact = bounded(root / pin["path"], 1 << 20)
+    value = decode(active)
+    changed = {"native_execution_enabled", "status", "actual_source_qualification"}
+    original = decode(before)
+    need(set(value) == set(original)
+         and {k:v for k,v in value.items() if k not in changed} == {k:v for k,v in original.items() if k not in changed},
+         "only the original three baseline contract fields may differ")
+    activation_pin = config["baseline"]["activation_controller"]
+    raw, unused = exact(root, activation_pin)
+    activation = module_from_raw(raw, root / activation_pin["path"], "common_build_original_baseline_activation")
+    config_raw, unused = exact(root, config["baseline"]["workspace_config"])
+    original_config = decode(config_raw)
+    scope = root / ("build/unified4005-scalar-native/" + ctx["run_id"] + "-" + ctx["attempt"])
+    inputs = activation.C.Inputs()
+    current = activation.current_context(original_config, ctx["head"], scope, inputs)
+    qualification = value["actual_source_qualification"]
+    need(qualification["same_run"] == current and qualification["native_qualification_granted"] is False,
+         "same current run baseline activation and no candidate image qualification")
+    expected, qualified = activation.derive_active(before, pin, current, qualification["complete_source_report"])
+    need(expected == active and qualified == qualification,
+         "whole original baseline three-field forward/inverse with actual current SOURCE report")
+    inputs.bind(activation.C.relative(root, qualification["complete_source_report"]["path"]),
+                qualification["complete_source_report"])
+    prepared_raw = inputs.bind(scope / "pre-native-source-admission/result.json")
+    prepared = activation.C.decode(prepared_raw)
+    need(prepared["status"] == "PASS_ORIGINAL4005_SOURCE_ADMISSION_BEFORE_COMPILER"
+         and prepared["context"] == current and prepared["native_qualification_granted"] is False
+         and prepared["actual_compiler"] is prepared["actual_native"] is False
+         and prepared["complete_original_source_admission_return"] == qualification
+         and prepared["complete_inputs_after"] == prepared["complete_inputs"],
+         "unchanged original baseline whole SOURCE admission passed before any compiler")
+    need(inputs.recheck() == inputs.rows, "all original baseline activation inputs remain unchanged")
+    return fact
+
+
+def require_current_source(root, fixture, fixture_raw):
+    root = Path(root)
+    immutable = Path(os.environ["GITHUB_WORKSPACE"]) / ".frontend"
+    config = configuration(fixture_raw, fixture, root, immutable)
+    ctx, source = context(config, root, immutable)
+    required = declared(config, fixture, fixture_raw)
+    raw, authorization_fact = bounded(source / config["authorization_relative"])
+    value = decode(raw)
+    authorization_value(value, config, fixture_raw, ctx, required)
+    active_fact = require_active_baseline(config, ctx, root, immutable)
+    active_path = config["baseline"]["native_contract"]["path"]
+    for row in value["fixed_inputs"]:
+        pin = row["pin"]
+        unused, current = exact(immutable, pin)
+        need(current == row["immutable"], "whole immutable current input unchanged " + pin["path"])
+        if pin["path"] == active_path:
+            need(row["active"]["identity"] == wanted(pin)
+                 and active_fact["path"] == str(root / active_path),
+                 "sole exact originally inactive-to-active baseline contract")
+        else:
+            unused, current = exact(root, pin)
+            need(current == row["active"], "whole active checkout input unchanged " + pin["path"])
+    for role, checkout in (("complete_current_workflow", immutable), ("complete_active_workflow", root)):
+        unused, current = bounded(checkout / ".github/workflows/hia-public-logical-tracked-common-native-build.yml", 1 << 20)
+        need(current == value["fresh"][role], "the exact complete current workflow is unchanged " + role)
+    need(source_inventory(source) == [row["relative"] for row in value["fresh"]["files"]],
+         "no current original SOURCE output added, removed, renamed or replaced")
+    for row in value["fresh"]["files"]:
+        unused, current = bounded(source / row["relative"])
+        need(current == row["fact"], "entire same-job SOURCE output physically unchanged " + row["relative"])
+    need(bounded(source / config["authorization_relative"])[1] == authorization_fact,
+         "whole current authorization unchanged through independent readback")
+    return dict(status=AUTH_STATUS, authorization=authorization_fact, context=ctx,
+                complete_fixed_inputs=len(required), complete_current_reports=value["fresh"]["reports"],
+                complete_prior_actual_SOURCE_gate=config["complete_prior_actual_SOURCE_gate"],
+                sole_exact_original_three_field_active_contract=active_fact,
+                same_job_SOURCE_rechecked=True, build_tools_permission_only=True,
+                native_application_executed=False, native_qualification_granted=False,
+                numeric_qualification=False, full_PyTorch_qualification=False)
+
+
+def admit(fixture_raw, fixture, root, immutable, config, ctx, source):
+    required = declared(config, fixture, fixture_raw)
+    rows = []
+    for path in sorted(required):
+        pin = required[path]
+        raw, immutable_fact = exact(immutable, pin)
+        other, active_fact = exact(root, pin)
+        need(raw == other, "all source bytes identical before exact baseline activation")
+        if path.endswith(".py"):
+            compile(raw, path, "exec", dont_inherit=True, optimize=0)
+        rows.append(dict(pin=pin, immutable=immutable_fact, active=active_fact))
+    def bound(pin):
+        need(type(pin) is dict and set(pin) == PIN_FIELDS and required.get(pin["path"]) == pin,
+             "exact declared historical or current source dependency")
+        return exact(immutable, pin)[0]
+    prior = historical(config, bound)
+    current = fresh(config, immutable, source, bound)
+    for row in rows:
+        need(exact(immutable, row["pin"])[1] == row["immutable"]
+             and exact(root, row["pin"])[1] == row["active"],
+             "both complete checkout identities unchanged after SOURCE admission")
+    result = dict(schema="heptatorch.tracked-common.current-build-source-authorization.v1",
+        status=AUTH_STATUS, context=ctx, admission_input=FIXED_INPUT, fixture=identity(fixture_raw),
+        historical=prior, fresh=current, fixed_inputs=rows, fixed_count=len(required),
+        complete_inputs_unchanged=True, source_prerequisite_met=True, build_tools_permission_only=True,
+        native_application_executed=False, native_qualification_granted=False,
+        numeric_qualification=False, full_PyTorch_qualification=False,
+        primary_present=False, complete_retention_errors=[])
+    authorization_value(result, config, fixture_raw, ctx, required)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--phase", choices=("admit", "require"), required=True)
+    parser.add_argument("--fixture-sha256", required=True)
+    args = parser.parse_args()
+    need(__debug__ and sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+         and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,
+         "isolated CPython3.12 current SOURCE admission")
+    workspace = Path(os.environ["GITHUB_WORKSPACE"])
+    root, immutable = workspace / ".native-active", workspace / ".frontend"
+    fixture_raw, unused = bounded(immutable / PREFIX / "fixture-input.json", 1 << 20)
+    need(identity(fixture_raw)["sha256"] == args.fixture_sha256, "whole caller current build fixture")
+    fixture = decode(fixture_raw)
+    if args.phase == "require":
+        result = require_current_source(root, fixture, fixture_raw)
+        print(json.dumps(result, sort_keys=True))
+        return
+    config = configuration(fixture_raw, fixture, root, immutable)
+    ctx, source = context(config, root, immutable)
+    output = source / "native-build-admission"
+    need(output.parent.resolve(strict=True) == output.parent and not output.exists() and not output.is_symlink(),
+         "one fresh current build SOURCE admission output")
+    output.mkdir()
+    result = dict(schema="heptatorch.tracked-common.current-build-source-authorization.v1",
+        status="FAIL", context=ctx, primary_present=False, complete_retention_errors=[],
+        native_application_executed=False, native_qualification_granted=False,
+        numeric_qualification=False, full_PyTorch_qualification=False)
+    primary = None
+    try:
+        result = admit(fixture_raw, fixture, root, immutable, config, ctx, source)
+    except BaseException as error:
+        primary = error
+        result["primary_present"] = True
+        result["complete_primary"] = error_record(error)
+        raise
+    finally:
+        try:
+            fact = save(output / "authorization.json", result)
+        except BaseException as secondary:
+            if primary is not None:
+                primary.add_note("whole source authorization retention also failed: " + repr(secondary))
+                raise primary from secondary
+            raise
+    print(json.dumps(dict(status=result["status"], authorization=fact,
+        native_application_executed=False, native_qualification_granted=False), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
