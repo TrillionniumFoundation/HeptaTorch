@@ -2,14 +2,23 @@
 
 ## R46 已发布修复与统一镜像
 
-最新已发布的普通 F32 累计候选为 `c92e25e5`，完整源码在 [3d896cef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3d896cefb98bece5218c686d4706a8f955bbb142) 发布：58 文件／27,194,006 字节，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件，四套父版本完整逆变换和 65 项冷构建。原 1848 项均已在这同一个镜像实际通过，包含 1820 次重新执行、1778 项普通 Owner 检查、messages42 的 168 项 Owner 审计及 28 项配置检查。源码、整个链接请求和全部 23894 项外部重定位均已核验，镜像为 16,723,968 字节，保留原上限下的 53,248 字节余量。
+最新已发布的普通 F32 主线累计候选为 `fa36c81b`，完整源码已在 [5d8df0e0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5d8df0e05c6b1ab62f889910bfc29494302a4ff9) 发布：54 文件／24,272,076 字节，4352 个 HIA 函数／64 单元，完整 82 源文件与 14 客户端文件。还原 1300 个成员、750 个内容 blob，三套完整父版本逆变换及 65 项冷构建全部通过；16,728,064 字节镜像在原上限下剩余 49,152 字节。
 
-独立 ELU／CELU／SELU 源码已在 [b56f93b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b56f93b47c1c8f0ba57fc22b19bdade49be212a0) 发布：45 文件／20,896,805 字节，还原 732 个成员，三套完整父版本逆变换；其 `e4cdaecf` 镜像实际 410／410 通过。两种镜像分别保留各自原案例、客户端和完整资格，后续合流使用新的同镜像执行记录。
+原 3050 项均已在这个镜像实际通过，包含 3022 次 fresh replay、2980 个普通 Owner 会话、messages42 的 168 项 Owner 审计及 28 项配置案例。14 个原比较器均重新计算。该累计群体保留既有跨 dtype 和有界 Saved 组，各组采用原有比较政策。[公开资格摘要](../tools/current_runtime/ordinary_f32_api_tanhshrink_elu_shrink_softsign_r46_v1/QUALIFICATION_SUMMARY.json)与源码包保留原参考、实际记录、比较器及失败历史。
 
-[累计源 CI](../tools/ci/softplus_mish_shared_f32_rebuild_r46_v1/README.md) 已在 [5f300246](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5f3002461715a05616204e566ed4f69f8995b9a0) 发布，本地已从公开源码完整重建出逐字一致的 `c92e25e5` 镜像。GitHub 托管运行状态见[独立 CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)。前序 Softplus／Mish 和共享 F32 两套 CI 已分别完成托管冷构建和原生哈希核对。
+Tanhshrink 修复四个完整 HIA 函数中的图节点查询、NaN 位模式及已有 FMA／精确减法封装；保留真实双父边与 Saved 绑定。相对上一累计镜像，客户端仅 nn.py 增加显式构造器，另外 13 文件逐字不变。原 owner、ABI、模块边及全部 14 上限保持。
+
+对应[独立 CI](../tools/ci/ordinary_f32_tanhshrink_elu_shrink_softsign_rebuild_r46_v1/README.md)已在 [8fea1af0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8fea1af0e0f96e9ec63e2511a4d8a9f2e8b2dcd2) 发布，本地及 [GitHub 托管运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51614653354)均已从公开源码重建出完全一致的 fa36 镜像和 65 个冷构建产物。已核对完整 23,106 字符日志、六个成功步骤、源码锁、镜像和 artifact 元数据，详见[CI 记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)。前序 3cfc、c92、共享 F32 及 Softplus／Mish 四套 CI 均已核实 GitHub 托管成功。
+
+后续并发工作为 PReLU Saved 诊断、Adam 公共训练生命周期、Generator／Dropout，以及 2590 schema／688 导数声明的逐项实现义务映射。独立容量候选已通过冷构建并节省 8192 字节，其行为资格仍待合流后的实际执行。
+
+全量资格仍为 **0/2590 native、0/688 derivative、0/17 subsystem，HOLD**，默认运行时未晋升。原完整准入条件和既有 F64 geometry／高 rank 停止范围保留。后文保留各自镜像范围内的历史实现记录。
 
 | 已发布交付 | 原生实现与实际验证 | 范围与证据 |
 | --- | --- | --- |
+| [Tanhshrink 累计接口](../tools/current_runtime/ordinary_f32_api_tanhshrink_elu_shrink_softsign_r46_v1/README.md) · [5d8df0e0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5d8df0e05c6b1ab62f889910bfc29494302a4ff9) | 4352 / 64；`fa36c81b`；16728064 B | 3050/3050 同镜像实际通过；54 文件，source82/client14、3 父完整逆、cold65。 |
+| [ELU／Shrink／Softsign](../tools/current_runtime/ordinary_f32_api_elu_shrink_softsign_r46_v1/README.md) · [e92d75e4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e92d75e4d1677845eb68959e5640a108e5369c51) | 4352 / 64；`3cfc3353`；16723968 B | 2850/2850 同镜像实际通过；53 文件，source82/client14、4 父完整逆、cold65。 |
+| [ELU／Softplus／Mish](../tools/current_runtime/ordinary_f32_api_elu_softplus_mish_r46_v1/README.md) · [5104fb7e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5104fb7e27bc77994a3b0ef2424972bfdbcec08c) | 4352 / 64；`db21fc76`；16723968 B | 2258/2258 同镜像实际通过；47 文件，source82/client14、3 父完整逆、cold65。 |
 | [Softplus／Mish 共用 F32](../tools/current_runtime/softplus_mish_shared_fp_r46_v1/README.md), [3d896cef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3d896cefb98bece5218c686d4706a8f955bbb142) | 4352 / 64; `c92e25e5`; 16723968 B | 1848/1848 同镜像实际通过；58文件，source82/client14、4父完整逆、cold65。 |
 | [ELU／CELU／SELU](../tools/current_runtime/ordinary_f32_api_elu_r46_v1/README.md), [b56f93b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b56f93b47c1c8f0ba57fc22b19bdade49be212a0) | 4328 / 64; `e4cdaecf`; 16670720 B | 410/410 同镜像实际通过；45文件，source82/client14、3父完整逆、cold65。 |
 | [共用 F32 运算](../tools/current_runtime/ordinary_f32_api_shared_fp_r46_v1/README.md), [a441df3c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a441df3cfed09ddb6e744429ff8ff379b77b70a6) | 4348 / 64; `71eb3bda`; 16715776 B | 1648/1648 同镜像实际通过；57文件，source82/client14、4父完整逆、cold65。 |
