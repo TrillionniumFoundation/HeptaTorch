@@ -1,0 +1,29 @@
+{
+  "allow_detached_fallback": true,
+  "allow_job_network": true,
+  "args": [
+    "-I",
+    "-B",
+    "-S",
+    "-c",
+    "import ast,copy,hashlib,json,os,stat,struct,subprocess,sys,time,traceback,types\nfrom pathlib import Path\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,e=None):\n p=Path(p);assert p.is_absolute() and not any(x.is_symlink()for x in(p,*p.parents)),str(p)\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());assert stat.S_ISREG(st.st_mode)and st.st_nlink==1,str(p);ph={k:str(getattr(st,k))for k in F};b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F}\n assert ph=={k:str(getattr(p.lstat(),k))for k in F},str(p)\n if isinstance(e,str):assert pin(b)[\"sha256\"]==e,str(p)\n elif e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n v=dict(**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b\ndef put(p,b):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)==b;return dict(path=str(p),**pin(b))\ndef finish_watch():\n for p,v in list(watch.items()):read(p,v)\n\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);cp=put(O/\"CONTROLLER.py\",q[\"program\"].encode());qp=put(O/\"REQUEST.json\",enc({k:v for k,v in q.items()if k!=\"program\"}))\ndef j(e):return json.loads(read(e[\"path\"],e))\nH=j(q[\"handoff\"]);IR=j(H[\"original_intake\"]);D=j(H[\"full_delta\"]);P=j(H[\"base_plan\"]);VP=j(P[\"frozen_V8_plan\"]);IV=j(H[\"complete_double_parent_inverse\"])\nrows={}\nfor n,v in IR[\"rows\"].items():\n rows[n]={k:v[k]for k in(\"file\",\"owner\",\"ABI\",\"callees\")}\n rows[n][\"caller_count\"]=len(v[\"callers\"])\n if n in(\"half_neg_previous_unary\",\"native_softmin_protocol_nograd_neg\"):rows[n][\"callers\"]=v[\"callers\"]\ndef one(x):\n if isinstance(x,dict):return dict(type=\"dict\",keys=list(x),first_item={k:(dict(type=type(v).__name__,keys=list(v)if isinstance(v,dict)else None,length=len(v)if isinstance(v,(dict,list,str))else None))for k,v in list(x.items())[:2]})\n return dict(type=type(x).__name__,length=len(x)if isinstance(x,(list,str))else None)\nout=dict(rows=rows,stage={k:one(v)for k,v in D[\"stage\"].items()},frames=VP[\"original_framing_functions\"],common=P[\"actual_common4392\"],base_plan=q[\"handoff\"],inverse_framing={k:{s:one(v)for s,v in IV[k][\"full_framing\"].items()}for k in(\"actual_common4392\",\"frozen_V8_NLL4396\")})\nfinish_watch();ap=put(O/\"ALL_INPUTS.json\",enc(watch));out.update(controller=cp,request=qp,all_inputs=ap)\nrp=put(O/\"REPORT.json\",enc(out));print(json.dumps(dict(report=rp,summary=out),sort_keys=True),flush=True)\n"
+  ],
+  "cpu_quota_percent": null,
+  "cwd": null,
+  "default_cwd": "OPERATOR_HOME",
+  "env": {},
+  "executable": "/usr/bin/python3",
+  "execution_mode": "operator",
+  "job_dir": "DURABLE_JOBS/public-job-0009",
+  "job_id": "public-job-0009",
+  "launch_nonce": "public-nonce-0016",
+  "memory_max_bytes": 2147483648,
+  "nice": 0,
+  "platform": "linux",
+  "request_digest": "d82de486650c973eead4e48712827444355bb3e0745822bdc24b03e4bdb3704e",
+  "request_fingerprint": "d82de486650c973eead4e48712827444355bb3e0745822bdc24b03e4bdb3704e",
+  "stdin_path": "DURABLE_JOBS/public-job-0009/stdin.bin",
+  "terminal_publication_protocol": 1,
+  "timeout_seconds": 120,
+  "unit": "hepta-runtime-job-public-job-0009"
+}
