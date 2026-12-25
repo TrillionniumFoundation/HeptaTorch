@@ -1,0 +1,67 @@
+name: HIA ordinary F32 normalization affine tail local static replay
+# Frozen static code package: 874bfdef3a82e94deeca7a7986ff7494f48e71ae
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-normalization-affine-tail-local-static-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-normalization-affine-tail-local-static-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-normalization-affine-tail-local-static-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  local-symbolic-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the complete frozen static package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/
+            /.github/workflows/hia-ordinary-f32-normalization-affine-tail-local-static-r46.yml
+      - name: Replay the local transformation and symbolic effects
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-normalization-affine-tail-local-static"
+          mkdir -p "$task_root/logs"
+          run_step() {
+            task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_step pins python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/LOCK.json",55582,"9f2640d015149e1473662cdd7072fce8c2b5f773f086a025c1d51658a40a0a4a"],["tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/replay_local_static.py",23871,"dc01ccad3a703379796d828f17dcf29164f018247b61fe80d7a72ee82003a086"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==h) or (_ for _ in ()).throw(AssertionError(p)) for p,n,h in pins]; print("PASS_FIXED_STATIC_PACKAGE_LOCK_AND_ENTRY")'
+          run_step local-replay python3 -I -B -S tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/replay_local_static.py --output "$task_root/result"
+      - name: Preserve the complete local report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-normalization-affine-tail-local-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-normalization-affine-tail-local-static/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-normalization-affine-tail-local-static/result/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
