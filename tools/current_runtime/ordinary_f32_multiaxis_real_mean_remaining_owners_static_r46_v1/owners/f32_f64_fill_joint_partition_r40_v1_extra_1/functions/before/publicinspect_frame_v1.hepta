@@ -1,0 +1,89 @@
+fn publicinspect_frame_v1(v0:readbuf) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:readbuf)
+  v1:usize = buffer.len(v0)
+  v2:u64 = int.cast(v1) {"mode":"wrap"}
+  v3:u64 = const() {"value":32}
+  v4:bool = compare.lt(v2,v3)
+  branch v4 b2(v0,v4) b1(v0)
+block b1(v5:readbuf)
+  v9:usize = buffer.len(v5)
+  v10:u64 = int.cast(v9) {"mode":"wrap"}
+  v11:u64 = const() {"value":1048576}
+  v12:bool = compare.gt(v10,v11)
+  jump b2(v5,v12)
+block b2(v7:readbuf,v8:bool)
+  branch v8 b3(v7) b4(v7)
+block b3(v13:readbuf)
+  v15:u64 = const() {"value":100}
+  ret(v15)
+block b4(v14:readbuf)
+  v16:u64 = const() {"value":0}
+  v17:u64 = call(v14,v16) {"function":"getr"}
+  v18:u64 = const() {"value":3544421225466516552}
+  v19:bool = compare.ne(v17,v18)
+  branch v19 b6(v14,v19) b5(v14)
+block b5(v20:readbuf)
+  v24:u64 = const() {"value":16}
+  v25:u64 = call(v20,v24) {"function":"getr"}
+  v26:usize = buffer.len(v20)
+  v27:u64 = int.cast(v26) {"mode":"wrap"}
+  v28:bool = compare.ne(v25,v27)
+  jump b6(v20,v28)
+block b6(v22:readbuf,v23:bool)
+  branch v23 b8(v22,v23) b7(v22)
+block b7(v29:readbuf)
+  v33:u64 = const() {"value":24}
+  v34:u64 = call(v29,v33) {"function":"getr"}
+  v35:u64 = const() {"value":1}
+  v36:bool = compare.ne(v34,v35)
+  jump b8(v29,v36)
+block b8(v31:readbuf,v32:bool)
+  branch v32 b9(v31) b10(v31)
+block b9(v37:readbuf)
+  v39:u64 = const() {"value":100}
+  ret(v39)
+block b10(v38:readbuf)
+  v40:u64 = const() {"value":8}
+  v41:u64 = call(v38,v40) {"function":"getr"}
+  v42:usize = buffer.len(v38)
+  v43:u64 = int.cast(v42) {"mode":"wrap"}
+  v44:u64 = const() {"value":32}
+  v45:u64 = int.sub.wrap(v43,v44)
+  v46:u64 = const() {"value":64}
+  v47:u64 = int.div.checked(v45,v46)
+  v48:bool = compare.gt(v41,v47)
+  v49:u64 = const() {"value":100}
+  v50:u64 = const() {"value":0}
+  v51:u64 = select(v48,v49,v50)
+  branch v48 b9(v38) inspection_count(v38,v41,v43)
+block inspection_count(ic_r:readbuf,ic_count:u64,ic_size:u64)
+  ic_one:u64 = const() {"value":1}
+  ic_size_expected:u64 = const() {"value":96}
+  ic_single:bool = compare.eq(ic_count,ic_one)
+  ic_exact:bool = compare.eq(ic_size,ic_size_expected)
+  ic_valid:bool = bool.and(ic_single,ic_exact)
+  branch ic_valid inspection_operation(ic_r) b9(ic_r)
+block inspection_operation(io_r:readbuf)
+  io_record:u64 = const() {"value":32}
+  io_mode_at:u64 = const() {"value":48}
+  io_opcode:u64 = call(io_r,io_record) {"function":"getr"}
+  io_mode:u64 = call(io_r,io_mode_at) {"function":"getr"}
+  io_metadata:u64 = const() {"value":96}
+  io_view_mode:u64 = const() {"value":2}
+  io_opcode_valid:bool = compare.eq(io_opcode,io_metadata)
+  io_view_selected:bool = compare.eq(io_mode,io_view_mode)
+  io_version_mode:u64 = const() {"value":4}
+  io_version_selected:bool = compare.eq(io_mode,io_version_mode)
+  io_previous_modes:bool = bool.or(io_view_selected,io_version_selected)
+  io_gradfn_mode:u64 = const() {"value":5}
+  io_gradfn_selected:bool = compare.eq(io_mode,io_gradfn_mode)
+  io_prior_inspection:bool = bool.or(io_previous_modes,io_gradfn_selected)
+  io_physical_mode:u64 = const() {"value":6}
+  io_physical_selected:bool = compare.eq(io_mode,io_physical_mode)
+  io_mode_valid:bool = bool.or(io_prior_inspection,io_physical_selected)
+  io_valid:bool = bool.and(io_opcode_valid,io_mode_valid)
+  io_zero:u64 = const() {"value":0}
+  io_error:u64 = const() {"value":7}
+  io_status:u64 = select(io_valid,io_zero,io_error)
+  ret(io_status)
+end
