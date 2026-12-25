@@ -1,40 +1,67 @@
-# HeptaTorch HIA continuation — current checkpoint
+# HeptaTorch 持续 HIA 重写：当前实际状态
 
-Branch: `hia/continuation-20261215`. Latest implementation head: `40f2149f166d653d218a561c9e951d52a6edf0d9`.
+## 当前出口
 
-**Full acceptance remains HOLD: 0/17 complete gates; 2,590 native and 688 derivative declarations.** The complete source and public-client producer now includes AdamW: 4,394 HIA functions in the original 64 compilation units and one complete 14-file client. The 4,395-function fourteen-forward successor has a completely reconstructed source seed; its executable composition layer is being completed. These function counts are source censuses, not percentages of PyTorch compatibility.
+续作分支为 `hia/continuation-20261215`。本次记录之前的分支提交为 [ebfe453](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ebfe453416bc94db9d9d159af62735e422cf20e5)。**全量 PyTorch 重写仍未完成；完整验收仍为 HOLD，17 个子系统门没有任何一个被标为 PASS。** 函数数目和局部有限案例通过数不作为全量兼容完成率。
 
-## Published implementation and actual execution
+已经把 Conv 共享体接入 4395 源码，完整生产器产生 **4396 函数／44831 块／208993 指令／64 单元／24247 外调**。源码聚合为 `1ec5b466f2402fe890af10ad500acdb5b7522af8`，15,389,545 字节，SHA-256 `cbca1d930663e183908b3fa9fd71ceab08311ea9b1f3e40907fc004fa34481fd`。根回读完成 48,816 项检查，覆盖 407 个完整对象、73,727,970 字节。只有两个既有函数改变并增加一个私有 helper；其余 4393 个旧函数体、全部旧 ABI、其他 63 单元与 14 个客户端均完整保留。该结果是源码接入结果，尚无这一聚合的实际编译、链接和数值资格。
 
-| Change | Commit / run | Verified scope |
+## 已推送增量
+
+| 提交 | 交付及实际结论 |
+| --- | --- |
+| [93df292](https://github.com/TrillionniumFoundation/HeptaTorch/commit/93df29251d9b73f8f7f43591db3a755884da1fcb) | 修复 lazy Adam 启动时旧编译身份与诊断留存接线，保留原案例和原编译器。新作业待执行。 |
+| [8d207f8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8d207f8eea11115badace485cc77c0af2abd9400) | 完整十四前向 SOURCE 生产器：4394→4395；根侧完整复放 44,162 检查／359 对象／71,332,572 字节。 |
+| [00b24cc](https://github.com/TrillionniumFoundation/HeptaTorch/commit/00b24ccd870e590253b7f9268f33efa49e1f9752) | 固定 4396 Conv 源码种子与完整逆变换。 |
+| [8ad288a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8ad288ac05d29f7c1cdbeec7d6898007cc1f9308) | 保留 exact31a CPU 实际失败：源码 wheel 已构建并执行 Torch 导入，私有导入来源检查失败；未取得完整 selection 资格。 |
+| [c08a210](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c08a210c8ebaad49aa8c4bbfd4393b758b94cbad) | 集成86 Heaviside 原52例实际 CI 通过；根侧核对保留完整的43例、三个既有安装反向例，保留9例只有索引的边界。 |
+| [1f09187](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1f0918731eb957a970efb22e9d58900ce719aad5) | exact31a 私有导入来源修复：精确识别 torch.classes／torch.ops 两个上游虚拟模块，真实磁盘模块仍核对私有 wheel 来源。新作业待执行。 |
+| [6870c55](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6870c5542755258700a547c5334ea8d6660ea5d8) | 完整 4395 两次冷构建入口；根侧 6099 检查／455 对象／91,327,613 字节。原14项限制和完整64单元保留。 |
+| [641ef44](https://github.com/TrillionniumFoundation/HeptaTorch/commit/641ef446bb3f65d458290cb4c8104a1bb7608bef) | 集成86 F64 原28例／每侧46次反向调用的实际成功终态，完整保留一次抓取及预算。 |
+| [3db1950](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3db195023e5138d377e80f0363c3b337e03d0dd3) | 完整 4396 Conv 生产器及全部输入落到分支，58个文件。 |
+| [ebfe453](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ebfe453416bc94db9d9d159af62735e422cf20e5) | 集成86 F64 完整可见记录复核：5944检查／16个Git对象／2,505,578字节。 |
+
+## 已执行的集成86镜像
+
+原运行 [51734103577](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51734103577) 的两个作业均为 success：
+
+- `f64-leaf-version`：原28例／每个冷镜像46次反向调用、两个原 before-None 拒绝，由原执行器报告通过。
+- `public-heaviside-profile`：原52例，由原执行器报告通过。
+
+两作业分别重建并报告相同的集成86镜像：4230函数／53单元；源码 SHA-256 `a6db68ebca65cdb42885885a1c56202950eebe3ef5c8f215fd11990d36dc6c12`；镜像16,236,544字节，SHA-256 `108730aa4f4e899e5c0f3c610976f0e44ed6d0e217c634da9b77120c765bad15`。
+
+F64 终端完整保留200份UTF-8内容和6份二进制内容，另有117个只有索引的角色及17个缺失角色。独立回读比较了32份完整 native case 与11份完整 comparison，去重后每侧17个实际案例全部等于完整参考记录。case14实际梯度为4且版本为1；case27完整comparison的x梯度4、z梯度2，两个版本均为0。三个原安装示例及其111帧完整请求／响应身份均核对。原28例全量 native 报告、原 Owner 内存与只有索引的内容没有重构。
+
+Heaviside 根侧回读覆盖43个完整案例的元数据／逻辑值、四次shape拒绝、恢复及记录中的清理状态；剩余9例只有索引。以上资格均绑定上述具体集成86镜像，不能移用于4393／4394／4395／4396新源码。实际参考 wheel 的构建提交仍为 `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`，与语义固定源 `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` 分别记账。
+
+## exact31a CPU 导入失败与修复
+
+原作业 [51718288865](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51718288865) 构建出 `torch-2.15.0+cpu.frozen31a77fc9-cp312-cp312-linux_x86_64.whl`，161,415,753字节；实际导入Torch后，在“all imported Torch files installed privately”检查失败。原失败未列出触发模块，完整wheel与部分报告只有索引，不能据此声称全CPU选择通过。
+
+完整读取固定上游的 `torch/_classes.py`、`torch/_ops.py` 和 `torch/__init__.py` 后，修复限定两个确切的上游虚拟模块：验证实例、owner导出、精确class、class中的相对文件哨兵和三个私有上游文件的完整身份；其他真磁盘模块继续核对私有wheel清单。新增的失败记录会保留具体模块位置。根／同行静态复核已通过，新实际作业 [51753297089](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51753297089) 尚在排队，动态结论待执行。
+
+## 当前固定作业与下一出口
+
+以下是本记录所保留的最新只读元数据快照，后续状态可继续变化：
+
+| 运行 | 固定作业 | 快照状态 |
 | --- | --- | --- |
-| Main/current HIA composition | [1d2bf9a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1d2bf9a6ac3ba0fd6e28f9fd0930c03ba869ca65) | 4,393 functions /44,939 blocks /209,423 instructions /64 units /24,362 external calls. Prior root whole-source replay remains sealed. |
-| Unified public client | [ea1fd98](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea1fd9867278840a4914d6076c753a5c5188cdec) | All 14 complete modules; current backward/integer interfaces combined with main layers and optimizers. |
-| Complete AdamW composition | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Root replay: 43,917 checks, 310 whole inputs, 69,511,712 bytes. 4,394 functions /44,920 blocks /209,319 instructions /24,330 external calls. Original 934-byte AdamW append; other 13 clients unchanged. |
-| Complete branch input closure | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Publication review found 49 required AdamW capsule files absent from this branch. All 49 exact original bodies were added at the producer's fixed paths. The corrected READY has 254 pre-existing inputs and 62 payload files. |
-| Fourteen-forward source seed | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Independently reconstructed 15,401,478-byte aggregate: 4,395 functions /44,885 blocks /209,214 instructions /24,285 external calls. Whole aggregate, unit and manifest inverses verified. |
-| Actual main-source two-cold workflow | [40f2149](https://github.com/TrillionniumFoundation/HeptaTorch/commit/40f2149f166d653d218a561c9e951d52a6edf0d9) / [51747926549](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51747926549) | Root static replay: 2,256 checks, 322 whole inputs, 84,944,225 bytes. Actual job 159973869031 is queued. It builds the frozen 4,393-function source, not the later AdamW or capacity candidates. |
-| Original branch result retention | [bac5192](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bac51922c74ce4879c766481654f7c5498cba4d6) | Two original 4,005-function F64/MSE jobs succeeded; one original lazy Adam job failed during compile admission. Complete original terminals are retained. |
+| 51730739643 | 原 combined native | 运行中，进入五个非零／空view独立观察步骤 |
+| 51742658390 | 普通安装后 isolated reader | queued |
+| 51747926549 | 4393 两次冷构建 | queued |
+| 51749285212 | lazy Adam 启动修复 | queued |
+| 51753297089 | exact31a CPU 私有导入修复 | queued |
+| 51754334443 | 4395 两次冷构建 | queued |
 
-The AdamW producer calls the complete parent client reader, both original source-admission passes, the original forward transform, and the original typed reduce/control-flow check. Its seven changed functions and one new helper preserve the prior 4,393 interfaces and 4,386 other complete function bodies. The small F32 reduction path intentionally changes summation order; numerical qualification is still required.
+正在闭合的工作包括：4396两次冷构建入口的精确profile／父收据时限接线；其独立完整接口复核；在4396上组合剩余九个原透明CFG改写。剩余九项只使用已存在的固定变换和原作用域门。4396冷入口首次同行审阅发现的两个旧字段均须修正后方能发布，旧候选未激活。
 
-The fourteen-forward source replaces the earlier six-forward helper, so isolated capsule image savings must not be added together. Relative to the 4,394 source it changes ten existing bodies and adds one helper while preserving 4,384 other bodies, the complete AdamW reduce unit, and all 14 client files. The affected unit has 170 definitions plus 86 imports, exactly 256 signatures, 1,557 blocks and 5,996 instructions. All call targets remain declared; the maximum block-parameter count is 13. Removing the SiLU-word import preserves the existing module dependency because its owner still has 34 retained imports. The complete aggregate is SHA256 `c02f840a0384d41b9d17100c33c362658c70f4f2eb7397737d53dd7bb04372a2`.
+新读取的 main 为 [405d8a3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/405d8a3fac1789a16840ffc3b80d2ce6d41237ea)，比此前审计的b8b2前进10个提交／219个文件。其当前验收文件仍为HOLD、17门无PASS。新增Conv mode、post-mode、Dropout／IndexedAdd和旧rank-4 F32 Pool容量包单独定位；它们尚未自动并入续作源码，独立候选的镜像节省量不相加。main文档中另一个共同候选的84KiB缺口也不当作当前4396的实测缺口。
 
-## Observed runtime results
+## 恢复与抓取预算
 
-The previously retained original F64 root-seed job 51728858613 succeeded on its own 4,230-function profile. Its original reports cover 28 cases and 46 backward attempts per cold image; root independently recomputed 14 complete comparison bodies. Case 14 reports gradient version 1 in both images. The actual reference was PyTorch 2.15.0+cpu at `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`, distinct from the frozen source-semantics target `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`.
+当前已关闭 **106个job日志预算、156个旧run预算**，固定规格120份，完整抓取37份。所有新的日志抓取继续逐项执行，每个固定job最多一次；已关闭日志与artifact不重取。根侧是唯一分支ref写入者，发布采用预期head校验。完整恢复材料位于 [v126 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v126/INDEX.json)，所有源码、执行记录和派生结果通过不可变Git blob身份定位。已完成的根侧完整回读保留原结果，恢复后不重复执行。
 
-New original jobs 51730739684 and 51730739663 succeeded. Their complete logs report two cold images each, 55 state-copy native cases per image, 17 original owned-entry processes and 82 common reference comparisons. The image sizes are 14,848,000 and 14,901,248 bytes respectively. The individual full comparison rows were not independently re-read from these console summaries, and these historical profiles do not qualify the new 4,393/4,394/4,395 source.
-
-Original lazy Adam job 51730739750 failed at the compile-admission step before native execution. Its first compile stderr was not emitted in full. The later archive step raised `KeyError: PHASE_INPUT_BYTES`; 48 declared runtime roles were absent, while the complete post-stop emitter-control body was retained. The startup and failure-output repair is in progress, with the existing test populations and limits preserved.
-
-## Remaining execution gates
-
-The two-cold workflow must observe 65 successful compiler/linker process records, 68 complete products, 24,362 physical external relocations and two identical whole builds. It preserves the original 14 limits, including the 16 MiB image ceiling. It retains 25 original whole-object comparison domains and performs full original-source admission. The missing `elf_header` binding found in its draft was repaired before publication.
-
-The canonical CPU job 51718288865 remains in progress; no exact frozen-31a CPU artifact selection exists. Integrated F64/Heaviside run 51734103577 and ordinary installed-reader run 51742658390 are queued. Original combined run 51730739643 is in progress. The capacity successor still needs its complete executable materializer and explicit actual build lineage; no independent capsule image result is transferred to it.
-
-Collector state: 103 closed job log budgets, 156 closed legacy run budgets, 117 fixed job specifications and 34 complete captures. All new captures were sequential. Closed logs and artifacts are not fetched again. No hourly or recurring continuation task has been installed.
+本记录没有把源码检查冒充CPython执行、编译器执行或原生数值资格；没有宣称已经连续执行40小时或已经关闭全量重写所有blocker。仍然开放的完整dtype／layout／device、视图／变更、各阶微分、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据管道与平台集成门，继续以原完整验收文件为准。
 
 ## Earlier detailed implementation snapshot
 
