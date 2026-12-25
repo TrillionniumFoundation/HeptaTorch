@@ -1,0 +1,1323 @@
+{
+  "budgets": {
+    "all_explicit_step_caps_minutes": 148,
+    "controller_kill_after_seconds": 30,
+    "controller_seconds": 6600,
+    "controller_step_minutes": 112,
+    "job_minutes": 150,
+    "new_stage_seconds": {
+      "build": 4200,
+      "functional": 600,
+      "install": 600,
+      "python-source": 300,
+      "read": 600
+    },
+    "one_console_budget_bytes": 2097152,
+    "original_inner": {
+      "cold_seconds": 330,
+      "output_tree_bytes": 1073741824,
+      "physical_file_bytes": 67108864,
+      "recovery_driver_seconds": 900,
+      "recovery_parent_seconds": 2040,
+      "report_bytes": 67108864,
+      "source_seconds": 600,
+      "tool_seconds": 120
+    },
+    "stage_total_seconds": 6300
+  },
+  "compare_builds": {
+    "after": "def compare_builds(A, custody, C, builds):\n    A.need(len(builds) == 2 and [row[\"label\"] for row in builds] == list(STAGES),\n           \"both fresh independent current union cold groups\")\n    left, right = [row[\"complete_build\"] for row in builds]\n    A.need(left[\"unchanged_object_count\"] == right[\"unchanged_object_count\"] == 45\n           and set(left[\"products\"]) == set(right[\"products\"])\n           and len(left[\"products\"]) == 57\n           and len([name for name in left[\"products\"] if name.endswith(\".o\")]) == 53,\n           \"all45 unchanged original objects and both complete57-product rosters\")\n    for name in left[\"products\"]:\n        a, b = left[\"products\"][name], right[\"products\"][name]\n        A.need(custody.read(Path(a[\"path\"]), a) == custody.read(Path(b[\"path\"]), b),\n               \"all57 entire products identical across independent backward inputs cold builds\")\n    A.need(A.same(left[\"stack\"], right[\"stack\"])\n           and left[\"current_counts\"][\"external_calls\"] == right[\"current_counts\"][\"external_calls\"] == 22463\n           and A.same(left[\"limits\"], C[\"limits\"]) and A.same(right[\"limits\"], C[\"limits\"]),\n           \"same complete stack analyses, exact physical22463 relocations and all original limits\")\n    return {row[\"label\"]: row[\"complete_build\"][\"products\"][\"heptatorch\"] for row in builds}\n\n",
+    "before": "def compare_builds(A, custody, C, builds):\n    A.need(len(builds) == 2 and [row[\"label\"] for row in builds] == list(STAGES),\n           \"both fresh independent current union cold groups\")\n    left, right = [row[\"complete_build\"] for row in builds]\n    A.need(left[\"unchanged_object_count\"] == right[\"unchanged_object_count\"] == 46\n           and set(left[\"products\"]) == set(right[\"products\"])\n           and len(left[\"products\"]) == 57\n           and len([name for name in left[\"products\"] if name.endswith(\".o\")]) == 53,\n           \"all46 unchanged original objects and both complete57-product rosters\")\n    for name in left[\"products\"]:\n        a, b = left[\"products\"][name], right[\"products\"][name]\n        A.need(custody.read(Path(a[\"path\"]), a) == custody.read(Path(b[\"path\"]), b),\n               \"all57 entire products identical across independent backward inputs cold builds\")\n    A.need(A.same(left[\"stack\"], right[\"stack\"])\n           and left[\"current_counts\"][\"external_calls\"] == right[\"current_counts\"][\"external_calls\"] == 22398\n           and A.same(left[\"limits\"], C[\"limits\"]) and A.same(right[\"limits\"], C[\"limits\"]),\n           \"same complete stack analyses, exact physical22398 relocations and all original limits\")\n    return {row[\"label\"]: row[\"complete_build\"][\"products\"][\"heptatorch\"] for row in builds}\n\n"
+  },
+  "default_build_source": {
+    "builder": {
+      "blob_sha": "106d213559e790b619a54801f45b61a06d8cb7da",
+      "bytes": 18770,
+      "path": "tools/current_runtime/build.py",
+      "sha256": "9c93f8ff3fcfda8358e51a4c12efb3b0e0962abed9b5a750ca32d5a5568ac14d"
+    },
+    "manifest": {
+      "blob_sha": "6477398519abf30333bdeeb140ff619ae6c78a80",
+      "bytes": 4429,
+      "path": "tools/current_runtime/source/manifest.json",
+      "sha256": "a5cf09f191db4887b4452001e0b72e75fffb2147f2476544cc3be49d8ffa2c85"
+    }
+  },
+  "emitter_priority": {
+    "after": "def emit_priority(E,directory,roles,output,priorities):\n    need(type(priorities) is list and len(set(priorities)) == len(priorities)\n         and set(priorities) <= {role for role,name in roles}, \"fixed priority roles\")\n    entries=[]\n    for role,name in roles:\n        path=directory/name\n        if not path.exists() and not path.is_symlink():\n            line=E.packet(\"MISSING\",dict(role=role,path=str(path),complete_file_retained=False))\n            entries.append(dict(role=role,mode=\"missing\",fact=None,index=line,complete=None,selected=line))\n            continue\n        raw,fact=E.read_complete(path)\n        index=E.packet(\"INDEX_ONLY\",dict(role=role,fact=fact,\n            complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,\n            reason=\"complete file retained; full console payload exceeds the available bounded budget\",\n            console_bytes_limit=E.LIMIT))\n        complete=None\n        if raw is not None:\n            parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b\"\"]\n            lines=[E.packet(\"COMPLETE\",dict(role=role,identity=fact[\"identity\"],parts=len(parts)))]\n            for ordinal,part in enumerate(parts):\n                lines.append(E.packet(\"PART\",dict(role=role,index=ordinal,bytes=len(part),\n                    sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode(\"ascii\"))))\n            complete=b\"\".join(lines)\n        entries.append(dict(role=role,mode=\"index-only\",fact=fact,index=index,\n                            complete=complete,selected=index))\n    used=sum(len(row[\"index\"]) for row in entries)\n    assert used<=E.LIMIT\n    # Reserve every complete index first; smaller complete reports get payload priority.\n    candidates=sorted((row for row in entries if row[\"complete\"] is not None),\n                      key=lambda row:(0 if row[\"role\"] in priorities else 1,\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))\n    for row in candidates:\n        extra=len(row[\"complete\"])-len(row[\"index\"])\n        if used+extra<=E.LIMIT:\n            used+=extra\n            row[\"mode\"]=\"complete\"\n            row[\"selected\"]=row[\"complete\"]\n    actual=0\n    for row in entries:\n        actual+=len(row[\"selected\"])\n        assert actual<=E.LIMIT\n        assert output.write(row[\"selected\"])==len(row[\"selected\"])\n    output.flush()\n    assert actual==used\n    return dict(schema=\"heptatorch.public4019-reductions.bounded-full-file-console-index.v1\",\n        status=\"COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE\",console_bytes_limit=E.LIMIT,\n        actual_console_bytes=actual,partial_JSON_payload_emitted=False,\n        entries=[dict(role=row[\"role\"],mode=row[\"mode\"],complete_file_fact=row[\"fact\"])\n                 for row in entries])\n",
+    "before": "def emit_complete_or_index(directory,roles,output):\n    entries=[]\n    for role,name in roles:\n        path=directory/name\n        if not path.exists() and not path.is_symlink():\n            line=packet(\"MISSING\",dict(role=role,path=str(path),complete_file_retained=False))\n            entries.append(dict(role=role,mode=\"missing\",fact=None,index=line,complete=None,selected=line))\n            continue\n        raw,fact=read_complete(path)\n        index=packet(\"INDEX_ONLY\",dict(role=role,fact=fact,\n            complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,\n            reason=\"complete file retained; full console payload exceeds the available bounded budget\",\n            console_bytes_limit=LIMIT))\n        complete=None\n        if raw is not None:\n            parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b\"\"]\n            lines=[packet(\"COMPLETE\",dict(role=role,identity=fact[\"identity\"],parts=len(parts)))]\n            for ordinal,part in enumerate(parts):\n                lines.append(packet(\"PART\",dict(role=role,index=ordinal,bytes=len(part),\n                    sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode(\"ascii\"))))\n            complete=b\"\".join(lines)\n        entries.append(dict(role=role,mode=\"index-only\",fact=fact,index=index,\n                            complete=complete,selected=index))\n    used=sum(len(row[\"index\"]) for row in entries)\n    assert used<=LIMIT\n    # Reserve every complete index first; smaller complete reports get payload priority.\n    candidates=sorted((row for row in entries if row[\"complete\"] is not None),\n                      key=lambda row:(len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))\n    for row in candidates:\n        extra=len(row[\"complete\"])-len(row[\"index\"])\n        if used+extra<=LIMIT:\n            used+=extra\n            row[\"mode\"]=\"complete\"\n            row[\"selected\"]=row[\"complete\"]\n    actual=0\n    for row in entries:\n        actual+=len(row[\"selected\"])\n        assert actual<=LIMIT\n        assert output.write(row[\"selected\"])==len(row[\"selected\"])\n    output.flush()\n    assert actual==used\n    return dict(schema=\"heptatorch.public4019-reductions.bounded-full-file-console-index.v1\",\n        status=\"COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE\",console_bytes_limit=LIMIT,\n        actual_console_bytes=actual,partial_JSON_payload_emitted=False,\n        entries=[dict(role=row[\"role\"],mode=row[\"mode\"],complete_file_fact=row[\"fact\"])\n                 for row in entries])\n",
+    "edits": [
+      {
+        "after": "def emit_priority(E,directory,roles,output,priorities):\n    need(type(priorities) is list and len(set(priorities)) == len(priorities)\n         and set(priorities) <= {role for role,name in roles}, \"fixed priority roles\")",
+        "before": "def emit_complete_or_index(directory,roles,output):",
+        "count": 1
+      },
+      {
+        "after": "E.read_complete(path)",
+        "before": "read_complete(path)",
+        "count": 1
+      },
+      {
+        "after": "E.packet(",
+        "before": "packet(",
+        "count": 4
+      },
+      {
+        "after": "E.LIMIT",
+        "before": "LIMIT",
+        "count": 5
+      },
+      {
+        "after": "key=lambda row:(0 if row[\"role\"] in priorities else 1,\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))",
+        "before": "key=lambda row:(len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))",
+        "count": 1
+      }
+    ]
+  },
+  "exact_current_checkout": [
+    ".github/workflows/hia-current-operator-profile.yml",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/__init__.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_binary.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_complex.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_ops.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_partition.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_selection.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_grad_mode.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_hooks.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_native.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/_rankn.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/nn.py",
+    "continuation/bool_clone_rankn_public_v1/original/heptatorch/optim.py",
+    "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/retained-i64-expanded-native-v1/read_outputs.py",
+    "continuation/client14_canonical_import_v1/source_controls.py",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/parts.json",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0000.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0001.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0002.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0003.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0004.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0005.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0006.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0007.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0008.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0009.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0010.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0011.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0012.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0013.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0014.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0015.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0016.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0017.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0018.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0019.txt",
+    "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0020.txt",
+    "continuation/current_core_joint_repairs_v1/source70/tools/current_runtime/source/units/scan3920v1_01.hepta",
+    "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/after/manifest.json",
+    "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/apply_repair.py",
+    "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/input.json",
+    "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/qualify_two_cold.py",
+    "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/complete-composition-derivation.json",
+    "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_08.hepta",
+    "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_13.hepta",
+    "continuation/dtype_metadata_readonly_owner_v1/after/build.py",
+    "continuation/dtype_metadata_readonly_owner_v1/after/owners.hepta",
+    "continuation/f64_normalization_saved24_output_alias_v1/original/CONTRACT.current4211.json",
+    "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_14.hepta",
+    "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_22.hepta",
+    "continuation/public_backward_inputs_v1/ordered-targets-v1/after/heptatorch/_tensor.py",
+    "continuation/public_backward_inputs_v1/reachable-blocks-v1/after/public_backward_inputs_v1.hepta",
+    "continuation/public_backward_inputs_v1/reachable-blocks-v1/complete-functions.json",
+    "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/HANDOFF.json",
+    "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/scan3920v1_28.hepta",
+    "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/ua2019_entry.hepta",
+    "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/before/ua2019_entry.hepta",
+    "continuation/retained_r46_hardsigmoid_source_v1/emit_source.py",
+    "continuation/retained_r46_hardsigmoid_source_v1/helpers/current_runtime_process.py",
+    "continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py",
+    "continuation/retained_r46_hardsigmoid_source_v1/recover_source.py",
+    "continuation/retained_r46_hardsigmoid_source_v1/recovery-input.json",
+    "continuation/retained_r46_hardsigmoid_source_v1/run_recovery.py",
+    "tests/current_operator_profile_v1/functional_smoke.py",
+    "tests/current_runtime_process.py",
+    "tools/current_operator_profile_v1/build.py",
+    "tools/current_operator_profile_v1/input.json",
+    "tools/current_operator_profile_v1/install_python.py",
+    "tools/current_operator_profile_v1/preflight.py",
+    "tools/current_operator_profile_v1/python/heptatorch_profiles/__init__.py",
+    "tools/current_operator_profile_v1/python/heptatorch_profiles/_client.py",
+    "tools/current_operator_profile_v1/python/heptatorch_profiles/_profile.py",
+    "tools/current_operator_profile_v1/python_source_controls.py",
+    "tools/current_operator_profile_v1/workflow-input.json",
+    "tools/current_operator_profile_v1/workflow.py"
+  ],
+  "exact_retained_checkout": [
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/restore.py",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/CONTRACT.json",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/INDEX.json",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00000.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00001.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00002.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00003.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00004.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00005.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00006.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00007.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00008.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00009.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00010.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00011.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00012.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00013.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00014.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00015.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00016.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00017.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00018.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00019.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00020.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00021.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00022.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00023.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00024.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00025.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00026.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00027.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00028.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00029.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00030.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00031.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00032.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00033.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00034.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00035.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00036.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00037.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00038.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00039.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00040.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00041.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00042.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00043.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00044.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00045.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00046.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00047.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00048.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00049.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00050.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00051.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00052.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00053.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00054.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00055.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00056.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00057.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00058.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00059.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00060.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00061.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00062.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00063.b64",
+    "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00064.b64"
+  ],
+  "execution": {
+    "build": {
+      "blob_sha": "1780d83d7855702f71e535f7e8c2e06c32ff7c90",
+      "bytes": 61384,
+      "path": "tools/current_operator_profile_v1/build.py",
+      "sha256": "4deb594d226a2ddd2396e1a7edc0030e26310acc39f47c2ef19d112e13cd56c3"
+    },
+    "functional": {
+      "blob_sha": "c18e40703a8a331b4a4d8c23648527d176ffb752",
+      "bytes": 11998,
+      "path": "tests/current_operator_profile_v1/functional_smoke.py",
+      "sha256": "d8232115ecdc3c93fc0d1083069aa447d78e25ceaa99d76652e4ad998c49d6a5"
+    },
+    "input": {
+      "blob_sha": "e2b89f096a695093e5debce1f51de414647b1eac",
+      "bytes": 98843,
+      "path": "tools/current_operator_profile_v1/input.json",
+      "sha256": "c95c05001e3100f75a4d7c8ed902862737b7569b2f9e88a1a60b5b3d86cf30f2"
+    },
+    "preflight": {
+      "blob_sha": "3af628340aa7a55f2814902b9b6b190723051f0b",
+      "bytes": 7472,
+      "path": "tools/current_operator_profile_v1/preflight.py",
+      "sha256": "4db77e2daf61b6ef0e0dba0611eac9a11e74fc9f9ed005a3c0f272f8a0c151ad"
+    },
+    "python_ready": {
+      "blob_sha": "7d7c4a3c6635d34218aeaaeb8499e9358ce5cbd0",
+      "bytes": 31446,
+      "path": "continuation/current_operator_profile_v1/READY-python-installation.json",
+      "sha256": "db1866704843509b349a1a5560977fc944f500f73195007ac09b95592afbdfc8"
+    },
+    "workflow": {
+      "blob_sha": "04d8c458f6de2ba2481d7a2c1b1f770ea1b4160e",
+      "bytes": 21565,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "01d5b926bea1c47deaf9a11082beaac55d6ad753f3db17a56722a912f139bc19"
+    },
+    "workflow_input": {
+      "blob_sha": "b6eac9d3bdceee2827e06f02cf179cb76b20ff14",
+      "bytes": 53106,
+      "path": "tools/current_operator_profile_v1/workflow-input.json",
+      "sha256": "8bf4632697f45cd20f995820e261d00dad6458cd47162af3d8fab658282bc12c"
+    },
+    "workflow_yaml": {
+      "blob_sha": "c28ab8aff183845023f948921a64d98546db4061",
+      "bytes": 26900,
+      "path": ".github/workflows/hia-current-operator-profile.yml",
+      "sha256": "ccf5a1fa0cd6269f38f3b6887cd03cea8e1e5c686ceaa7fcb659b783c3a5b6f4"
+    }
+  },
+  "experimental_behavior_changes": [
+    "Object statistics nextnode-minus-one becomes zero after eligible reclamation.",
+    "The first implicit zero-boundary reset adds one to the reset counter compared with an old execution that has not reset.",
+    "Certain dead positive reset requests change from error6 to error7; existing nonzero-boundary states are not reclaimed.",
+    "Fresh-node raw IDs differ after reclamation; public handle generations and creation counter120 are preserved."
+  ],
+  "makefile": {
+    "after": {
+      "blob_sha": "4cfa62253e72a6ee3476f4a95311731a0b29465a",
+      "bytes": 84107,
+      "path": "Makefile",
+      "sha256": "f104a0dcaddb39aab99656c9445f3183cad77c161b6e7346641c0734440387cd"
+    },
+    "appendix": "\n# Explicit optional profile. The existing default all/current-runtime targets remain unchanged.\nOPERATOR775_RETAINED_ROOT ?=\nOPERATOR775_OUTPUT ?= $(abspath ../heptatorch-operator775-build)\nOPERATOR775_INSTALL ?= $(abspath ../heptatorch-operator775-python)\nOPERATOR775_FUNCTIONAL_OUTPUT ?= $(abspath ../heptatorch-operator775-functional)\nOPERATOR775_PYTHON_SOURCE_OUTPUT ?= $(abspath ../heptatorch-operator775-python-source)\nOPERATOR775_INPUT_SHA256 := c95c05001e3100f75a4d7c8ed902862737b7569b2f9e88a1a60b5b3d86cf30f2\n\n.PHONY: operator775-build operator775-read operator775-install operator775-functional operator775-python-source\noperator775-build:\n\ttest -n \"$(OPERATOR775_RETAINED_ROOT)\"\n\t/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/build.py \\\n\t\t--mode build --profile operator-inputs-gc-775ed --repository \"$(CURDIR)\" \\\n\t\t--input \"$(CURDIR)/tools/current_operator_profile_v1/input.json\" \\\n\t\t--input-sha256 \"$(OPERATOR775_INPUT_SHA256)\" \\\n\t\t--retained-root \"$(OPERATOR775_RETAINED_ROOT)\" --output \"$(OPERATOR775_OUTPUT)\"\n\noperator775-read:\n\t/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/build.py \\\n\t\t--mode read --profile operator-inputs-gc-775ed --repository \"$(CURDIR)\" \\\n\t\t--input \"$(CURDIR)/tools/current_operator_profile_v1/input.json\" \\\n\t\t--input-sha256 \"$(OPERATOR775_INPUT_SHA256)\" --output \"$(OPERATOR775_OUTPUT)\"\n\noperator775-install:\n\t/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/install_python.py \\\n\t\t--repository \"$(CURDIR)\" --profile-root \"$(OPERATOR775_OUTPUT)\" \\\n\t\t--output \"$(OPERATOR775_INSTALL)\" --profile operator-inputs-gc-775ed\n\noperator775-functional:\n\t/usr/bin/python3.12 -I -B tests/current_operator_profile_v1/functional_smoke.py \\\n\t\t--installation \"$(OPERATOR775_INSTALL)\" --output \"$(OPERATOR775_FUNCTIONAL_OUTPUT)\"\n\noperator775-python-source:\n\t/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/python_source_controls.py \\\n\t\t--repository \"$(CURDIR)\" --output \"$(OPERATOR775_PYTHON_SOURCE_OUTPUT)\"\n",
+    "before": {
+      "blob_sha": "b146c1faa9f53f3ef6069d358e90a12f9f34f299",
+      "bytes": 82112,
+      "path": "Makefile",
+      "sha256": "a8eadb482f02363eb28d3b7fd31c02dc1b80e21b376451513b47dc22b6dc2bf6"
+    }
+  },
+  "new_readme": {
+    "blob_sha": "79ca56eddb3f69379b606c5d4fe307ec0fbb757c",
+    "bytes": 10398,
+    "path": "tools/current_operator_profile_v1/README.md",
+    "sha256": "0140ba824d77b8d7554b28660fba124fe63de24cc5f9eeeb44948adeadf3f77c"
+  },
+  "preserved_original_functions": {
+    "cold_names": [
+      "run_process",
+      "elf_header",
+      "verify_cold"
+    ],
+    "originals": {
+      "cold": {
+        "blob_sha": "e6bea9af043c487e48c3b3d8828053aab92fc6c9",
+        "bytes": 40845,
+        "path": "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/qualify_two_cold.py",
+        "sha256": "a0a2580162dd03e15c446ba117e44380417cab3547f6681ea7b9e50fe66f8c5f"
+      },
+      "gc": {
+        "blob_sha": "86436db258a3a0a7a86503168a3e22ece181ea72",
+        "bytes": 49094,
+        "path": "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/apply_repair.py",
+        "sha256": "deef727011aa15ee0d4d9e2fe46c0960c7069a944975f834aaf6590660f13534"
+      },
+      "phase_reader": {
+        "blob_sha": "24adb1695d6ca572f656b653a8ade5be802614e8",
+        "bytes": 30234,
+        "path": "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/retained-i64-expanded-native-v1/read_outputs.py",
+        "sha256": "cf087afb4ef2bb1de7a459f07266bed98fc8225ecc7ddf1d73289ca48cd97685"
+      }
+    },
+    "utility_names": [
+      "need",
+      "encode",
+      "identity",
+      "unique",
+      "decode",
+      "same",
+      "relative",
+      "no_links",
+      "fields",
+      "inventory",
+      "whole_tree",
+      "put",
+      "load_module",
+      "external_calls",
+      "unit_records",
+      "put_report",
+      "Custody"
+    ]
+  },
+  "profile": "operator-inputs-gc-775ed",
+  "qualification": {
+    "actual_CPython": false,
+    "actual_HIA": false,
+    "actual_Torch": false,
+    "actual_installation": false,
+    "all_existing_workloads_remain_separate": true,
+    "full_PyTorch_qualification": false,
+    "native_numeric_qualification": false,
+    "old506_functional_source_not_reexecuted": true
+  },
+  "root_readme": {
+    "after": {
+      "blob_sha": "5782ff73889a6b820547137faa1be16ec1714cfa",
+      "bytes": 284207,
+      "path": "README.md",
+      "sha256": "20e4491872f8f101afcd1c132d762a68a526d4cd4078473ee851d6228bb85b75"
+    },
+    "after_literal": "The separate `operator-inputs-gc-775ed` runtime now has an [explicit build, installation and Python entry](tools/current_operator_profile_v1/README.md). It retains the default current800 profile and records fresh build and finite functional results without changing the full-acceptance ledger.\n\n## Current continuation: HIA runtime and public PyTorch behavior\n",
+    "before": {
+      "blob_sha": "18484929ec2823cebe8536c77d78646913b600bb",
+      "bytes": 283912,
+      "path": "README.md",
+      "sha256": "1461ab7354c9cb966f15bd0aa18cafedb0ce2df81dd92b1dddb7d51e3b2fc4db"
+    },
+    "before_literal": "## Current continuation: HIA runtime and public PyTorch behavior\n"
+  },
+  "schema": "heptatorch.operator-profile.complete-integration-derivation.v1",
+  "scope": "Explicit optional build/install entry; defaults remain unchanged and actual execution is pending.",
+  "source": {
+    "actual_source_physical_read_pending": true,
+    "all14_limits": {
+      "blocks": 2560,
+      "blocks_per_function": 256,
+      "functions": 256,
+      "image_bytes": 16777216,
+      "instructions": 8192,
+      "link_bytes": 33554432,
+      "object_bytes": 1048576,
+      "objects": 64,
+      "parameters": 16,
+      "results": 3,
+      "source_bytes": 1048576,
+      "stack_bytes": 8388608,
+      "stack_path_bytes": 8384512,
+      "stack_reserve_bytes": 4096
+    },
+    "client14": {
+      "heptatorch/__init__.py": {
+        "blob_sha": "9be4e4c75a02140dd109ce1f84aab654a870d86c",
+        "bytes": 2901,
+        "sha256": "ae13e1b9a96fd3f2a455108b335023be26f0616cb34d83e4a0368401970a4b48"
+      },
+      "heptatorch/_functional.py": {
+        "blob_sha": "df7f870f28cce8ab072b0f9da2e503a61827a28f",
+        "bytes": 26059,
+        "sha256": "c6ca8c4d77a85b2c25e63ce3e6a2c2a436018ef449dc3f51c217b93aa7b2b808"
+      },
+      "heptatorch/_functional_binary.py": {
+        "blob_sha": "433cf493e2ba3eb70817ef29518ece3471dd3b6e",
+        "bytes": 10401,
+        "sha256": "7dd0ff0317d31ad56ffc1538603441227829da4a6b8c027090a711242d4f9a2d"
+      },
+      "heptatorch/_functional_complex.py": {
+        "blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "heptatorch/_functional_ops.py": {
+        "blob_sha": "9e5ef46c7ecfb26fadbed4af88571104e045ccc4",
+        "bytes": 2555,
+        "sha256": "6547e2d5f48723dd3477b53b2dba2806e986dc46ac1e068aebfa3ed646d0b596"
+      },
+      "heptatorch/_functional_partition.py": {
+        "blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+        "bytes": 9086,
+        "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+      },
+      "heptatorch/_functional_selection.py": {
+        "blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "heptatorch/_grad_mode.py": {
+        "blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "heptatorch/_hooks.py": {
+        "blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "heptatorch/_native.py": {
+        "blob_sha": "bd3466576dd1a9c21560a59b6b921038dee86747",
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "heptatorch/_rankn.py": {
+        "blob_sha": "d43de76314d811e90ee8cd112bb307d76c476314",
+        "bytes": 6836,
+        "sha256": "a898c511701c600de05c141974bc6386c42543faf6866fd1b2e3b557b7ead1df"
+      },
+      "heptatorch/_tensor.py": {
+        "blob_sha": "9bf8c8b49c9621e6855e2de42f6259f15ef261e7",
+        "bytes": 115591,
+        "sha256": "618f42f1259d30902344fbbcb25e11e900e9d85ab78567a9eacf19e8e7c6e538"
+      },
+      "heptatorch/nn.py": {
+        "blob_sha": "0be2614fd937a8e7e8a0db0b4f0607d44687d975",
+        "bytes": 66100,
+        "sha256": "d122cd65a82c3768fa5ed08bb90af889934dd70cb68de7fe58fb163c1d17e34d"
+      },
+      "heptatorch/optim.py": {
+        "blob_sha": "5c777e5190e4a192703359b38607cef0645eccf2",
+        "bytes": 20596,
+        "sha256": "18e07fed7172cd4596c1025eb478b6fbf32e48ecadd9ee3ee485953c7e45f81e"
+      }
+    },
+    "complete_original_parts": {
+      "archive_GETs": 0,
+      "complete_forward_inverse_verified": true,
+      "concatenation": "ordered complete original UTF8 bytes without separators",
+      "logical_original": {
+        "blob_sha": "6fa07727fc7e885894116b6521361646363eee58",
+        "bytes": 14593108,
+        "path": "continuation/current_core_joint_repairs_v1/source70/tools/current_runtime/source/runtime.hepta",
+        "sha256": "fb2ebdcbb20c661ef14749d835cd3b27fcbbf852f3f8ff297baac1fcd7852dbb"
+      },
+      "partial_content": false,
+      "parts": [
+        {
+          "byte_offset": 0,
+          "ordinal": 0,
+          "pin": {
+            "blob_sha": "aa6f47ea80908e470cf4a1d9e0a27454e97b0a91",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0000.txt",
+            "sha256": "2633ac264caab60f2f471c2019334576f70cf74caaf6051ce8db73903b280872"
+          }
+        },
+        {
+          "byte_offset": 700000,
+          "ordinal": 1,
+          "pin": {
+            "blob_sha": "af6437979267f554a7288939a179dc98e1b82ada",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0001.txt",
+            "sha256": "023cdbab3152e27a3fbf416b09b980514370e54600475e0806e3b6eb2adcdcbb"
+          }
+        },
+        {
+          "byte_offset": 1400000,
+          "ordinal": 2,
+          "pin": {
+            "blob_sha": "21ad4189b68c5b92d29ce666812fa3a3594b938e",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0002.txt",
+            "sha256": "fc31f3f058a9014fe7497441696b9876b633b4e7a7b5525aceaacfa8a50f27d9"
+          }
+        },
+        {
+          "byte_offset": 2100000,
+          "ordinal": 3,
+          "pin": {
+            "blob_sha": "134c6c0e860b9a508ad6bd36551280097350607a",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0003.txt",
+            "sha256": "715510cceca083ba555005a1a6a02f77816a79edd74fe042c7f4440fc27af1d1"
+          }
+        },
+        {
+          "byte_offset": 2800000,
+          "ordinal": 4,
+          "pin": {
+            "blob_sha": "8d19f97aa764bee638c2acb4e3535ef98dc0e08b",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0004.txt",
+            "sha256": "65696bbccc6e201cbcfe45b3f6eb25f8bfe43230adc27a7de703495515b49066"
+          }
+        },
+        {
+          "byte_offset": 3500000,
+          "ordinal": 5,
+          "pin": {
+            "blob_sha": "a07f18051418ff02b6fddeb969632a7e86c19406",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0005.txt",
+            "sha256": "f7a9572e8e2524dfaf7e9f61c4af26ce5dd3c6c5c06c5e18197d9d322ebab6fd"
+          }
+        },
+        {
+          "byte_offset": 4200000,
+          "ordinal": 6,
+          "pin": {
+            "blob_sha": "1f83cdf370a7822be8de289736ee3ca6218a467b",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0006.txt",
+            "sha256": "d5a074ea1ef2b45516a7bc3f71b5ff851618f7f03823f5e8ee3773eb99fb8de3"
+          }
+        },
+        {
+          "byte_offset": 4900000,
+          "ordinal": 7,
+          "pin": {
+            "blob_sha": "90639c80b55250a3812e6736289a4c372ad18aa6",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0007.txt",
+            "sha256": "e3e252a6a05cdcbd4a28605493afbe6e869c25fb53aecb41e93bd9d7e67bd20a"
+          }
+        },
+        {
+          "byte_offset": 5600000,
+          "ordinal": 8,
+          "pin": {
+            "blob_sha": "ed86dc9df6a0e4176ccada7eddce8ae45d823c5c",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0008.txt",
+            "sha256": "aba72c00688d9e55e63c02d6796c3b14d7db86ee88ad70a87e6855f6515e64e2"
+          }
+        },
+        {
+          "byte_offset": 6300000,
+          "ordinal": 9,
+          "pin": {
+            "blob_sha": "2e52de968207c6230c0fdb5679e043f4a50ab1eb",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0009.txt",
+            "sha256": "241aa389c1a8aee60b29c7ae5524b5995a6fe6f9c19b2aa15b5200a7a788bed3"
+          }
+        },
+        {
+          "byte_offset": 7000000,
+          "ordinal": 10,
+          "pin": {
+            "blob_sha": "ebb9d1a1f0a66f2244a2899ea563315c94f09997",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0010.txt",
+            "sha256": "41fb87f8b29c7429be8b0033c831197e884047a96ed2931e0c1a5892f89f0353"
+          }
+        },
+        {
+          "byte_offset": 7700000,
+          "ordinal": 11,
+          "pin": {
+            "blob_sha": "3b25f4af3b1c9eb63f2bed2c2d7086eb77c487bc",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0011.txt",
+            "sha256": "9a7b0e94c9d537be26160daa2b897a74418bd3df9a148ae37889220909acc03d"
+          }
+        },
+        {
+          "byte_offset": 8400000,
+          "ordinal": 12,
+          "pin": {
+            "blob_sha": "70e117546fded74ac4c6e0d2d602f97ca41460c8",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0012.txt",
+            "sha256": "2e19fa795c4446b667719a285c8cba2c94c31ca3de2da9c95353839072110d91"
+          }
+        },
+        {
+          "byte_offset": 9100000,
+          "ordinal": 13,
+          "pin": {
+            "blob_sha": "8bf2f0ee771cd3eaa66783b609711fc50a252744",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0013.txt",
+            "sha256": "dbfe21aedb90b0c62fa0a36decdddb9625d69703c461b398737b0dd59018796a"
+          }
+        },
+        {
+          "byte_offset": 9800000,
+          "ordinal": 14,
+          "pin": {
+            "blob_sha": "edd1dad5104770bb8498dea687b2cbda19058b80",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0014.txt",
+            "sha256": "5aabb65efd60933fc03ac6bc76b7cfd3b5b6a5c892728982a733bfc298472c8f"
+          }
+        },
+        {
+          "byte_offset": 10500000,
+          "ordinal": 15,
+          "pin": {
+            "blob_sha": "67cb70023ba1822f1778a20667f05a8b8d89d513",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0015.txt",
+            "sha256": "c44d0328ea8ff325a7a5865c8dd9bffd109cf9dd9dbeb053fda30c3cb76ad669"
+          }
+        },
+        {
+          "byte_offset": 11200000,
+          "ordinal": 16,
+          "pin": {
+            "blob_sha": "9b8bdb27daec9d862a216defc9e301422e25128a",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0016.txt",
+            "sha256": "8d081d20b03b5cec3d646269f91c7327ff579b88272f59502045e397ab3a6439"
+          }
+        },
+        {
+          "byte_offset": 11900000,
+          "ordinal": 17,
+          "pin": {
+            "blob_sha": "2d5a317ea33279bf7f2354dc0fea6c88f243c23f",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0017.txt",
+            "sha256": "1ef517e68c75b8d85a6244b081686740571479fa2e4bb3ed528c2e900100b08e"
+          }
+        },
+        {
+          "byte_offset": 12600000,
+          "ordinal": 18,
+          "pin": {
+            "blob_sha": "2ec991cb6e19b8315a0822ecb845aab935410b2e",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0018.txt",
+            "sha256": "448f1e7b3644820ad7379fdb1fe659ba3c4e1e70ea54412b9f2c9634d13deec5"
+          }
+        },
+        {
+          "byte_offset": 13300000,
+          "ordinal": 19,
+          "pin": {
+            "blob_sha": "ce5064d650384b1b4688069909a84733e6b3af90",
+            "bytes": 700000,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0019.txt",
+            "sha256": "b41fc56df526922e2cff48110ca1310bf4906e0481c20bd918c65c343e535793"
+          }
+        },
+        {
+          "byte_offset": 14000000,
+          "ordinal": 20,
+          "pin": {
+            "blob_sha": "4731346e788051dccec0032b2ae83e96a3b29a97",
+            "bytes": 593108,
+            "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0020.txt",
+            "sha256": "7ef3e71d4e0308898a9592fcd18943aec55985df02223e127c95a8a21578a352"
+          }
+        }
+      ],
+      "parts_count": 21,
+      "schema": "heptatorch.complete-fixed-current-runtime.parts.v1",
+      "source_derivation": {
+        "blob_sha": "db997855fb45e03dbd15203e44d239eebcc7ab99",
+        "bytes": 51675,
+        "path": "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/complete-original-to-current-derivation.json",
+        "sha256": "59e15fccd95eda38dc84606f781f68f716bde1ec9a824ae766d50b6480213eca"
+      },
+      "whole_existing_current_identity_verified": true
+    },
+    "external_calls22463": 22463,
+    "files71": {
+      "CLIENT_INPUTS.json": {
+        "bytes": 1649,
+        "sha256": "e9bf5ed0b194d750fa9114e96cc3cf22e51e22aa77c1d59d788f4cf17b19c777"
+      },
+      "client/heptatorch/__init__.py": {
+        "bytes": 2299,
+        "sha256": "2ebe02d082e2f1d76424b258a44df6da2c0344d7af2f3e5e5b8f0aa200c51dd8"
+      },
+      "client/heptatorch/_functional.py": {
+        "bytes": 23714,
+        "sha256": "45d07233f7707ecef4d3a27b78ad33ef84126ea5026c0f4bd59c4ad462211708"
+      },
+      "client/heptatorch/_functional_binary.py": {
+        "bytes": 7133,
+        "sha256": "794827aa111fa932f48210f18fb82828744ff52bfbee166db720e64ce52136ff"
+      },
+      "client/heptatorch/_functional_complex.py": {
+        "bytes": 268,
+        "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+      },
+      "client/heptatorch/_functional_ops.py": {
+        "bytes": 2265,
+        "sha256": "fef6bbed2d2817d3fe29ce49a82a3bc33b4c364055e0dd6787e2bb3eb88728ea"
+      },
+      "client/heptatorch/_functional_selection.py": {
+        "bytes": 733,
+        "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+      },
+      "client/heptatorch/_grad_mode.py": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      },
+      "client/heptatorch/_hooks.py": {
+        "bytes": 1834,
+        "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+      },
+      "client/heptatorch/_native.py": {
+        "bytes": 18703,
+        "sha256": "ce15c2ea99a847073e6b3d9cc8e65c1daee95043403c83298591c3149ea00b2b"
+      },
+      "client/heptatorch/_rankn.py": {
+        "bytes": 6554,
+        "sha256": "4de2c21e65e7da1b2250c93378e7f784a6f8419cf447d48e17e8e6f2865ff158"
+      },
+      "client/heptatorch/_tensor.py": {
+        "bytes": 89189,
+        "sha256": "96f66d1da824872739d1c97bfc14fc50d773f13db5814aac34792841c664414a"
+      },
+      "client/heptatorch/nn.py": {
+        "bytes": 63457,
+        "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+      },
+      "client/heptatorch/optim.py": {
+        "bytes": 12637,
+        "sha256": "d8106781f0ebe5d71d7d271242d57ab7f9c9575be12468060e9461d02e03803f"
+      },
+      "tools/current_runtime/build.py": {
+        "blob_sha": "75f3101e540c4ea23386a9810b0a5f86e5a6b61a",
+        "bytes": 18797,
+        "sha256": "9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"
+      },
+      "tools/current_runtime/source/manifest.json": {
+        "blob_sha": "38b173d9081f4a8845d870c2ff443168c3914383",
+        "bytes": 10325,
+        "sha256": "a9acf426c6e288227175bbe9e28884e9f37eb21e1a7c4ce3dda871197aa90cb9"
+      },
+      "tools/current_runtime/source/runtime.hepta": {
+        "blob_sha": "775ed658a4e089c07c87319302018fee264f2f42",
+        "bytes": 14696970,
+        "sha256": "7b72a21b16ac1bb7b762280b35a8b0605b85f2d124fdaa6beca463596e771e7c"
+      },
+      "tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta": {
+        "bytes": 432733,
+        "sha256": "4af62856e0c510c2748cbba4d19e3d1bcc25f174396b36d55f6fe9caf0a75379"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1.hepta": {
+        "bytes": 95936,
+        "sha256": "ebf4e6fbad8f112473aad0fc1ce5d1f1c2cac380d5337fe4a4bc58ab4fa7aa60"
+      },
+      "tools/current_runtime/source/units/alpha_view_partition_r40_v1_extra_1.hepta": {
+        "bytes": 41301,
+        "sha256": "f73b78a6f27abcc1eb4f0ab3e52657076e6797ffbed6ad9a28a62c0cc9c67aa5"
+      },
+      "tools/current_runtime/source/units/complex_ad_high_r46_v1.hepta": {
+        "bytes": 28596,
+        "sha256": "96eb43599da3b7dd2222132fe7585d7339ce10266112e96c23c57570c1faee7e"
+      },
+      "tools/current_runtime/source/units/complex_ad_low_r46_v1.hepta": {
+        "bytes": 84059,
+        "sha256": "51fdade54b992bf8fdbfce880b6e84085d3bcc4ca72b440e723de310aeddcc31"
+      },
+      "tools/current_runtime/source/units/complex_sum_r46_v1.hepta": {
+        "bytes": 14850,
+        "sha256": "484a8aa780e4c9405c53798f214bbf2b4986f451eb33c86303bee118fd84699d"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1.hepta": {
+        "bytes": 134683,
+        "sha256": "0a7fe44a2a5ea7bca4357e6d3af5fc64cf7a53a5e61fe964e2c0feb17e926b51"
+      },
+      "tools/current_runtime/source/units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta": {
+        "bytes": 568530,
+        "sha256": "b1c9cd0383efb83cb9268d16bb0dc307e1f0e3ff49ccb6f6ace222c436bc647e"
+      },
+      "tools/current_runtime/source/units/f64_bcast_union_r38_v1.hepta": {
+        "bytes": 592057,
+        "sha256": "45aa1dbbc5deda4fd8da6d3bd85b7a2bc9738c89e1c5c0f2e997214fea291103"
+      },
+      "tools/current_runtime/source/units/f64_normalization_kernel_r46_v1.hepta": {
+        "bytes": 51673,
+        "sha256": "3fdf15709c82116348f396c115e531216fbc1214395e0a125d1e3b19fb871445"
+      },
+      "tools/current_runtime/source/units/f64_normalization_low_r46_v1.hepta": {
+        "bytes": 33454,
+        "sha256": "c24b43d13d606f2ddc63b615b9009ba8f05ceb7ac6f0ae8c166d106878394dac"
+      },
+      "tools/current_runtime/source/units/f64_normalization_math_r46_v1.hepta": {
+        "bytes": 12978,
+        "sha256": "5e767750233066e660d77ca28df9b3f5fd988cb4af3a169277f209dc64ee5409"
+      },
+      "tools/current_runtime/source/units/f64_view_dag_low_v1.hepta": {
+        "bytes": 51122,
+        "sha256": "4c6b06cd3f716d102322fe3c33501019ba95c86479c87317e9b6f031ac2644e9"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_f64_low_r46_v1.hepta": {
+        "bytes": 26542,
+        "sha256": "312b1c18295b9943931e3c81c502e072ee4fef1ee00ba625f470e48fc2db5839"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_history_low_r46_v1.hepta": {
+        "bytes": 6553,
+        "sha256": "3e1920ec34db46ac2b014a600c9341d37ee85e92766270386b27029f7944ef95"
+      },
+      "tools/current_runtime/source/units/hardsigmoid_inplace_r46_v1.hepta": {
+        "bytes": 51410,
+        "sha256": "0bccedec113e4f9521f85466602e6630dab26e1715aa9e77c284b3e76bef3e3e"
+      },
+      "tools/current_runtime/source/units/integration3941_partition_r40_v1.hepta": {
+        "bytes": 249080,
+        "sha256": "53064740ef38da9e5bdefbac3746d7696c13cc523977a24f2fff79baeda68160"
+      },
+      "tools/current_runtime/source/units/numeric_capacity_partition_r40_v1.hepta": {
+        "bytes": 94080,
+        "sha256": "37bb6cacb4669b8a8fd55e74506d1b527203ed1927bb2641d5b2ff8e58864578"
+      },
+      "tools/current_runtime/source/units/owners.hepta": {
+        "blob_sha": "4d470df15d2276783455ff8dea48e2d51d3073fd",
+        "bytes": 49807,
+        "sha256": "292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81"
+      },
+      "tools/current_runtime/source/units/public_backward_inputs_v1.hepta": {
+        "blob_sha": "ad040783fb3eb86f0220010b04ec34005506af9d",
+        "bytes": 68047,
+        "sha256": "5fb4e4c789cf4cd2831b4ac401c618ce4cfcfe53ebe399bed273f37efcfcf71b"
+      },
+      "tools/current_runtime/source/units/rankn_mul_pair_r41_v1.hepta": {
+        "bytes": 140252,
+        "sha256": "f07fd78c5a4df3c4cf9ffdf7ba1b542c205ca5ae20220a2d5ca7cb1ba5a2bca4"
+      },
+      "tools/current_runtime/source/units/resize_inplace_storage_v1.hepta": {
+        "bytes": 31890,
+        "sha256": "b6a457e7f50a5ab6f86aa3c661c0f95383d13a93922f27004efbe851310923d5"
+      },
+      "tools/current_runtime/source/units/rng03.hepta": {
+        "bytes": 23515,
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "tools/current_runtime/source/units/scan3920v1_00.hepta": {
+        "bytes": 472282,
+        "sha256": "7199ae2339c6253bd1a7a1c4a7482ef41e7cf8f332a3a5f1706840abfefddc24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_01.hepta": {
+        "blob_sha": "c569a70b24ca4103f10a1dc9cc175b93c468d3c8",
+        "bytes": 525611,
+        "sha256": "dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_02.hepta": {
+        "bytes": 517862,
+        "sha256": "d7b9a46b2e857a026b6bd6f46ea7c42703f0f50cf01b73a13eccbb53f56f9c00"
+      },
+      "tools/current_runtime/source/units/scan3920v1_03.hepta": {
+        "bytes": 502962,
+        "sha256": "e1110740b466ae292ebd1143ddf26af542b6873dc354d765b0725126a6de604c"
+      },
+      "tools/current_runtime/source/units/scan3920v1_04.hepta": {
+        "bytes": 519863,
+        "sha256": "27d45e96ecbf2400618a2b6173c7c4587baa9a98b3e79b907fe7a442b6260101"
+      },
+      "tools/current_runtime/source/units/scan3920v1_05.hepta": {
+        "bytes": 574336,
+        "sha256": "4bc99a98ef29e1d246528d9063205d60effc638b04eceb3f787297928896dc6d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_06.hepta": {
+        "bytes": 304664,
+        "sha256": "c50d5045f8822a0d463cd64725bfb2c5e88d963f860bcfcd120df5bd45bb59cf"
+      },
+      "tools/current_runtime/source/units/scan3920v1_07.hepta": {
+        "bytes": 293910,
+        "sha256": "98b400375d9f48375c2a9012368a7dbe6917a1d1a81f779ca0805a70ab02804f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_08.hepta": {
+        "blob_sha": "37d38cda85b06762f11881d863a0a4fc93534c32",
+        "bytes": 468714,
+        "sha256": "38c7c1eb20bec7dbd664187da70a9d0d64061be368082eebabacafffc6fe2e50"
+      },
+      "tools/current_runtime/source/units/scan3920v1_09.hepta": {
+        "bytes": 415651,
+        "sha256": "e6b82c9175ec31b58c8a5ea4923e8d5bf9c2b3231d6b8d3e1aaefc7c84b5b88d"
+      },
+      "tools/current_runtime/source/units/scan3920v1_10.hepta": {
+        "bytes": 67990,
+        "sha256": "3861f9c0de3c7d50fd7d9844cb3e0fe6058204aa35890676d888d491983c4480"
+      },
+      "tools/current_runtime/source/units/scan3920v1_11.hepta": {
+        "bytes": 434900,
+        "sha256": "067962c8132bbd6502bb06f13cdab9a745bc4bedd9e9f133fab159e4c0aeb4b9"
+      },
+      "tools/current_runtime/source/units/scan3920v1_12.hepta": {
+        "bytes": 529955,
+        "sha256": "a4ada51a4863fb672f43267ebc7840d1a84201e8e71af326c56f75e2e0d5b366"
+      },
+      "tools/current_runtime/source/units/scan3920v1_13.hepta": {
+        "blob_sha": "b09c6fb0d97b415e205bd2d8842995b95ce7bb68",
+        "bytes": 285942,
+        "sha256": "3fd1973c76fc8bb8f98286f6565657425a3a22325ecf9aeb2ec8d1c9d5a7cd3f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_14.hepta": {
+        "blob_sha": "1573a0b052408e30032c6a14d5e7043a7af6e250",
+        "bytes": 202680,
+        "sha256": "0a77a4377565054bff09f6bafdca4f32f43e2fb3bbb1a35214d7893778aac327"
+      },
+      "tools/current_runtime/source/units/scan3920v1_15.hepta": {
+        "bytes": 444287,
+        "sha256": "26996586c1f8767bbe368ca34b1e5cb699bd93aaeaf61aa827887e5912ac6ee2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_16.hepta": {
+        "bytes": 346744,
+        "sha256": "c3e424e60c68878b55b906cfb6120ca8e9b4750d52a4f38238f23ac91f50cc4f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_17.hepta": {
+        "bytes": 361286,
+        "sha256": "2176c0ff44c45a78e495af7a72da07f091c1291e280ed218c253e68608e037fa"
+      },
+      "tools/current_runtime/source/units/scan3920v1_18.hepta": {
+        "bytes": 586382,
+        "sha256": "682cbff1604280c8f95ed4a47e3fc9f3d3f13da01e0294e937454c92e453ced0"
+      },
+      "tools/current_runtime/source/units/scan3920v1_19.hepta": {
+        "bytes": 417325,
+        "sha256": "cacae8779fdcc67abb726fdda863ff542b34821f9b5d23ae28d4f1845c76141e"
+      },
+      "tools/current_runtime/source/units/scan3920v1_20.hepta": {
+        "bytes": 493012,
+        "sha256": "6fe1fdbcfd1bbc3eaa6c949c0049ab27db24e32ca9e88f15d1604d3313459a09"
+      },
+      "tools/current_runtime/source/units/scan3920v1_21.hepta": {
+        "bytes": 422179,
+        "sha256": "4b41d287d7ac34fba5630b803cfdd905fddd7bdf433fb532e45d693bcba5e512"
+      },
+      "tools/current_runtime/source/units/scan3920v1_22.hepta": {
+        "blob_sha": "4d498b54ac5714e93239bf192b5dcd82cda7e84f",
+        "bytes": 261301,
+        "sha256": "1370a21b2ca0f26f929c621955c433090e19423361810b2398aa21a7a030a2fc"
+      },
+      "tools/current_runtime/source/units/scan3920v1_23.hepta": {
+        "bytes": 272668,
+        "sha256": "9db8f80ad4b2913ac09a0ac8cf19871a753e9d6a8102a545d82850c98da7de24"
+      },
+      "tools/current_runtime/source/units/scan3920v1_24.hepta": {
+        "bytes": 117612,
+        "sha256": "4ff60f1146a6e7836751fb4e8ceb1a4c6eaf4fdac79a27fc9857a6862bab790f"
+      },
+      "tools/current_runtime/source/units/scan3920v1_25.hepta": {
+        "bytes": 490811,
+        "sha256": "6c9c61a635a1161c6e311aa7c56d0ad87481653b30c38a4038af85d9e0a994f1"
+      },
+      "tools/current_runtime/source/units/scan3920v1_26.hepta": {
+        "bytes": 454275,
+        "sha256": "a6daba61f5e00eed092d4331b4cd6357ed7e41c5fe8d91f4007a96aeae6ee4f2"
+      },
+      "tools/current_runtime/source/units/scan3920v1_27.hepta": {
+        "bytes": 512912,
+        "sha256": "7381a561045b872d715e0db064ff44a2198449865ae2a680e722d29ce39e2388"
+      },
+      "tools/current_runtime/source/units/scan3920v1_28.hepta": {
+        "blob_sha": "666693f12657a24b8d443d77b5b0d0ecb01de22a",
+        "bytes": 562480,
+        "sha256": "60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd"
+      },
+      "tools/current_runtime/source/units/silu_inplace_f32_forward_v1.hepta": {
+        "bytes": 463959,
+        "sha256": "028ac5e57f2bbb42378f4cd8b1847d8fa87e224cf70d77f414a65b632e26cb70"
+      },
+      "tools/stack_budget/inspect_stack.py": {
+        "bytes": 4962,
+        "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"
+      }
+    },
+    "final_counts": {
+      "blocks": 43453,
+      "functions": 4230,
+      "instructions": 199759
+    },
+    "final_runtime": {
+      "blob_sha": "775ed658a4e089c07c87319302018fee264f2f42",
+      "bytes": 14696970,
+      "sha256": "7b72a21b16ac1bb7b762280b35a8b0605b85f2d124fdaa6beca463596e771e7c"
+    },
+    "hosted_original70_not_claimed_read_as_physical_tree": true,
+    "source_overlays": [
+      {
+        "carrier": {
+          "blob_sha": "75f3101e540c4ea23386a9810b0a5f86e5a6b61a",
+          "bytes": 18797,
+          "path": "continuation/dtype_metadata_readonly_owner_v1/after/build.py",
+          "sha256": "9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"
+        },
+        "name": "tools/current_runtime/build.py"
+      },
+      {
+        "carrier": {
+          "blob_sha": "38b173d9081f4a8845d870c2ff443168c3914383",
+          "bytes": 10325,
+          "path": "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/after/manifest.json",
+          "sha256": "a9acf426c6e288227175bbe9e28884e9f37eb21e1a7c4ce3dda871197aa90cb9"
+        },
+        "name": "tools/current_runtime/source/manifest.json"
+      },
+      {
+        "carrier": {
+          "blob_sha": "4d470df15d2276783455ff8dea48e2d51d3073fd",
+          "bytes": 49807,
+          "path": "continuation/dtype_metadata_readonly_owner_v1/after/owners.hepta",
+          "sha256": "292ffed9d814c28608c994e2be456cc9b883014fc21b18f2055f23c35dfd6c81"
+        },
+        "name": "tools/current_runtime/source/units/owners.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "ad040783fb3eb86f0220010b04ec34005506af9d",
+          "bytes": 68047,
+          "path": "continuation/public_backward_inputs_v1/reachable-blocks-v1/after/public_backward_inputs_v1.hepta",
+          "sha256": "5fb4e4c789cf4cd2831b4ac401c618ce4cfcfe53ebe399bed273f37efcfcf71b"
+        },
+        "name": "tools/current_runtime/source/units/public_backward_inputs_v1.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "c569a70b24ca4103f10a1dc9cc175b93c468d3c8",
+          "bytes": 525611,
+          "path": "continuation/current_core_joint_repairs_v1/source70/tools/current_runtime/source/units/scan3920v1_01.hepta",
+          "sha256": "dbc6996693ad08c2fbe07a44e626347c2b3ca6c263692da961b437d9d184373d"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_01.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "37d38cda85b06762f11881d863a0a4fc93534c32",
+          "bytes": 468714,
+          "path": "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_08.hepta",
+          "sha256": "38c7c1eb20bec7dbd664187da70a9d0d64061be368082eebabacafffc6fe2e50"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_08.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "b09c6fb0d97b415e205bd2d8842995b95ce7bb68",
+          "bytes": 285942,
+          "path": "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_13.hepta",
+          "sha256": "3fd1973c76fc8bb8f98286f6565657425a3a22325ecf9aeb2ec8d1c9d5a7cd3f"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_13.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "1573a0b052408e30032c6a14d5e7043a7af6e250",
+          "bytes": 202680,
+          "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_14.hepta",
+          "sha256": "0a77a4377565054bff09f6bafdca4f32f43e2fb3bbb1a35214d7893778aac327"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_14.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "4d498b54ac5714e93239bf192b5dcd82cda7e84f",
+          "bytes": 261301,
+          "path": "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_22.hepta",
+          "sha256": "1370a21b2ca0f26f929c621955c433090e19423361810b2398aa21a7a030a2fc"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_22.hepta"
+      },
+      {
+        "carrier": {
+          "blob_sha": "666693f12657a24b8d443d77b5b0d0ecb01de22a",
+          "bytes": 562480,
+          "path": "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/scan3920v1_28.hepta",
+          "sha256": "60f26290c7676da793bb78b386bbd7ee9563e22876ea14864bfe0987e72495dd"
+        },
+        "name": "tools/current_runtime/source/units/scan3920v1_28.hepta"
+      }
+    ],
+    "unchanged_objects45": {
+      "alpha_f64_partition_r39_v1.o": {
+        "bytes": 393040,
+        "sha256": "dcaf022629ec27d41dd8ccc1aa6a1be192d3655a1d882a820d8b4498250222a3"
+      },
+      "alpha_view_partition_r40_v1.o": {
+        "bytes": 95496,
+        "sha256": "cdfccf7591dfabf10eee1de47e59865522864272c7172d87e334a0d2a644877e"
+      },
+      "alpha_view_partition_r40_v1_extra_1.o": {
+        "bytes": 53808,
+        "sha256": "bb40b57fcf81b224a9a1b5b1a1960a8a97689c3f42c40d4acdba47a169906d69"
+      },
+      "complex_ad_high_r46_v1.o": {
+        "bytes": 50848,
+        "sha256": "95427bfae3b028442dae034c282a16d560e1d07f174947f0b14ba829938881d7"
+      },
+      "complex_ad_low_r46_v1.o": {
+        "bytes": 99280,
+        "sha256": "c2a9b8cae2d78f9cc1a513a292275c63a40c5abc885a43b38eb5aa67e679959f"
+      },
+      "complex_sum_r46_v1.o": {
+        "bytes": 22704,
+        "sha256": "b6ba01dac573d43bdb3189558f1d7bf9d0697c63dfff09a186173a7dfacfdb9b"
+      },
+      "f32_f64_fill_joint_partition_r40_v1.o": {
+        "bytes": 106376,
+        "sha256": "4966004c3ee9d784bf018a0cd842fde99d3b961c3cb44dd1d6bee27244e34412"
+      },
+      "f32_f64_fill_joint_partition_r40_v1_extra_1.o": {
+        "bytes": 812720,
+        "sha256": "55c9db426c549e9771d20ac01764cad5b7a93a54701cf6639ff30bcb4e4f9cd1"
+      },
+      "f64_bcast_union_r38_v1.o": {
+        "bytes": 761544,
+        "sha256": "68c8ebfde0e821e8e002c486f8249e8ecf06fb223cdbc827b8d6c0a3471a85b2"
+      },
+      "f64_normalization_kernel_r46_v1.o": {
+        "bytes": 78192,
+        "sha256": "dcc5b9fbedf818d6ff4c0b66b7228c5fbe31a2b852b047936a7735c4453eac16"
+      },
+      "f64_normalization_low_r46_v1.o": {
+        "bytes": 37216,
+        "sha256": "a8391d77f849eb0229799e98302a0c0ff6b8e6397c4dd878a13172fdb9a4ba58"
+      },
+      "f64_normalization_math_r46_v1.o": {
+        "bytes": 17232,
+        "sha256": "da494328ab050f88d5647ddfceb47e30e270316d3ddfe2ec872881612b00e027"
+      },
+      "f64_view_dag_low_v1.o": {
+        "bytes": 58080,
+        "sha256": "7e42193e713f1434c918e408634c34e1263d7b8e00c1c2196efd83ceea6fd13e"
+      },
+      "hardsigmoid_inplace_f64_low_r46_v1.o": {
+        "bytes": 30616,
+        "sha256": "59518115fb0dc8e1354162e46a7d420d90179a851c5d0f884894f278a5c53124"
+      },
+      "hardsigmoid_inplace_history_low_r46_v1.o": {
+        "bytes": 8464,
+        "sha256": "d5b6fc898c28b005cee6f1f862dd29fc1cfab321b6d183247a967c9e284a8980"
+      },
+      "hardsigmoid_inplace_r46_v1.o": {
+        "bytes": 73544,
+        "sha256": "afb3b5a8438de3418857ebd86836da170dfe8c6eb09af663d26bda34a6ad4b14"
+      },
+      "integration3941_partition_r40_v1.o": {
+        "bytes": 363016,
+        "sha256": "4fa3d29cf4dae86d47896d08e8236be99024acd407ce3c085bccc38094aa9115"
+      },
+      "numeric_capacity_partition_r40_v1.o": {
+        "bytes": 96560,
+        "sha256": "1cfbcbc3183f15f48032897cdae9afe3145c531880a70db0d54e39cc86b5f475"
+      },
+      "rankn_mul_pair_r41_v1.o": {
+        "bytes": 171032,
+        "sha256": "8311e31ed3c93e17ee11f02b873e79079dfe28247f7d59a661679c632b2d55b7"
+      },
+      "resize_inplace_storage_v1.o": {
+        "bytes": 45168,
+        "sha256": "0736d55257f89c3e4127c05cd26e698254fc15400751796781c668e4b4782e18"
+      },
+      "rng03.o": {
+        "bytes": 29384,
+        "sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1"
+      },
+      "scan3920v1_00.o": {
+        "bytes": 487280,
+        "sha256": "73078a526e891278f66f79829ff2aef7d63c82466b40c30cbebdbe25844f0a4c"
+      },
+      "scan3920v1_02.o": {
+        "bytes": 670208,
+        "sha256": "cbef17a784fbc112c35a8ef1bf78037d2738bc36fd9517ea0488c7ab9223f8bd"
+      },
+      "scan3920v1_03.o": {
+        "bytes": 559712,
+        "sha256": "b23a03e282058e40d94759ce78f11e62308d463b27215e3cfdbda02c2eea61b6"
+      },
+      "scan3920v1_04.o": {
+        "bytes": 646024,
+        "sha256": "1f8c3e69c5aa187fc8ea4ee7eed259f126788264fff9b20ba394eef2790b391b"
+      },
+      "scan3920v1_05.o": {
+        "bytes": 557136,
+        "sha256": "75ae2c859f8d1e10911e39b10d4f219574d4f67d57663dfc1fb01cf01e67c64e"
+      },
+      "scan3920v1_06.o": {
+        "bytes": 207728,
+        "sha256": "9557ab7061d62f55a3603740c62dcf96f976a4a7bd6d15a3f90bae12a692482c"
+      },
+      "scan3920v1_07.o": {
+        "bytes": 372000,
+        "sha256": "767ed163c2c43a30931c384a1bdf6456968506032c6c168b3e8a59d8defdaa5e"
+      },
+      "scan3920v1_09.o": {
+        "bytes": 524664,
+        "sha256": "630b0eb9d3f63a5b91b4e4de976a17fb5dfc9d33209f2b86481390153769a57a"
+      },
+      "scan3920v1_10.o": {
+        "bytes": 97128,
+        "sha256": "f90001b4bd673f9fc4378209870427cebbbe742bd3a4c8739a1147ded79e2b37"
+      },
+      "scan3920v1_11.o": {
+        "bytes": 559656,
+        "sha256": "e977cd9578de0206b1e442bfe7be83920d32d01fe4783bf42f87fb05f12cc79c"
+      },
+      "scan3920v1_12.o": {
+        "bytes": 610240,
+        "sha256": "e05431ae06dba739abe62c3c4d7af65e64716587df5074c7a1163844824bd86f"
+      },
+      "scan3920v1_15.o": {
+        "bytes": 676928,
+        "sha256": "8912b2f7242c69c4046199f6bbe16867659e0a21c07a5b83f89f48dc39b2b5b9"
+      },
+      "scan3920v1_16.o": {
+        "bytes": 477600,
+        "sha256": "1e1909d4591c7e34b4fd2ed4c1c2cc5a86d3ea18f337f96237cd2c3a5468c644"
+      },
+      "scan3920v1_17.o": {
+        "bytes": 564480,
+        "sha256": "f442b02f00454d7f6eb8f4bca8da64ecd7ac89449b0bc7ce0786868f466c5f63"
+      },
+      "scan3920v1_18.o": {
+        "bytes": 697080,
+        "sha256": "f3224d4b28b5e3bb663c952f1eda7945f2bbf9ddb88dd3dc74cad3819f85cb93"
+      },
+      "scan3920v1_19.o": {
+        "bytes": 595872,
+        "sha256": "ee27e204eb6e70a76a181420152d4cf91324d1c823fbc1a5b7a12b9c65f0ff6e"
+      },
+      "scan3920v1_20.o": {
+        "bytes": 669072,
+        "sha256": "57805e6cbcefadd826cc57bb075ccbfbb121146656be72739d53b610f1d5e06e"
+      },
+      "scan3920v1_21.o": {
+        "bytes": 577400,
+        "sha256": "565c969651bea034efbcf50cb235afc7e4bead0dddc3e386f5c21f863ea2ff65"
+      },
+      "scan3920v1_23.o": {
+        "bytes": 434728,
+        "sha256": "b674c17e01e6ff6959112f4698e7c7e775a4140d42af09cacd3624b38f2232ea"
+      },
+      "scan3920v1_24.o": {
+        "bytes": 148200,
+        "sha256": "59b6fd961358901bae35ebafca819be1110389f0c57311731e4d274fef183477"
+      },
+      "scan3920v1_25.o": {
+        "bytes": 813312,
+        "sha256": "9710c73f119a5d4fea09a7dc51d7824b606ec15deb7305bf204def379b26c86c"
+      },
+      "scan3920v1_26.o": {
+        "bytes": 654176,
+        "sha256": "167941f0c4ca0ae872f6789a94a8f938e49c04ff2041cb2957c73d46f1cae7ce"
+      },
+      "scan3920v1_27.o": {
+        "bytes": 865536,
+        "sha256": "3d4a5021d33c373ec0dddd1f5cd1ee23d7ae327fcd4fb2c61a01894b5bae79a0"
+      },
+      "silu_inplace_f32_forward_v1.o": {
+        "bytes": 597320,
+        "sha256": "0f95808b68aa62d4543a20edd890ab31c796894ae222e12bb6de7479c9db1986"
+      }
+    }
+  },
+  "source_and_workflow_census": {
+    "priorities": [
+      "workflow-summary",
+      "original-failure-fields",
+      "functional-report",
+      "f32_square_sum_default_backward-case",
+      "f32_square_sum_default_backward-transport",
+      "f64_square_sum_default_backward-case",
+      "f64_square_sum_default_backward-transport",
+      "f32_square_sum_selected_leaf_backward-case",
+      "f32_square_sum_selected_leaf_backward-transport",
+      "stage-read-runner.stdout",
+      "stage-install-runner.stdout"
+    ],
+    "profile_bytes": 18452758,
+    "profile_files": 64,
+    "profile_python": 25,
+    "roles": 82,
+    "workflow_bytes": 18667149,
+    "workflow_files": 74,
+    "workflow_python": 34
+  },
+  "workflow_hashlib_repair": {
+    "after": {
+      "blob_sha": "04d8c458f6de2ba2481d7a2c1b1f770ea1b4160e",
+      "bytes": 21565,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "01d5b926bea1c47deaf9a11082beaac55d6ad753f3db17a56722a912f139bc19"
+    },
+    "after_literal": "import copy\nimport hashlib\n",
+    "before": {
+      "blob_sha": "04f12019c4e271f9d3d523d80de1e8dbaa67784a",
+      "bytes": 21550,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "395178fd7b6c1c8addeef42c235eea0f456952f3c6272bf3811f62ab2e25b0f0"
+    },
+    "before_literal": "import copy\n"
+  },
+  "workflow_template": "name: Explicit operator775 profile build install and public examples\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-current-operator-profile.yml'\n      - 'tools/current_operator_profile_v1/**'\n      - 'tests/current_operator_profile_v1/**'\n      - 'Makefile'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-current-operator-profile-@GH@ github.ref }}\n  cancel-in-progress: false\njobs:\n  operator-profile:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 150\n    steps:\n      - name: Checkout complete fixed optional profile inputs\n        id: current\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: @GH@ github.sha }}\n          path: .operator-profile-current\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__CURRENT_PATHS__\n      - name: Checkout original detached retained source carrier\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: fbacd3681ba12533e41ee1aba2cfc664490a526b\n          path: .operator-profile-retained\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__RETAINED_PATHS__\n      - name: Create independent actual run and attempt output\n        timeout-minutes: 1\n        shell: bash\n        run: |\n          set -euo pipefail\n          OPERATOR_PROFILE_SCOPE=\"$GITHUB_WORKSPACE/operator-profile-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\n          mkdir -- \"$OPERATOR_PROFILE_SCOPE\"\n          printf 'OPERATOR_PROFILE_SCOPE=%s\\n' \"$OPERATOR_PROFILE_SCOPE\" >> \"$GITHUB_ENV\"\n      - name: Read all fixed inputs and compile all complete Python files\n        id: preflight\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B - \\\n            \"$PWD\" \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \"__W_SHA__\" \"$OPERATOR_PROFILE_SCOPE\" \\\n            > \"$OPERATOR_PROFILE_SCOPE/preflight.stdout\" 2> \"$OPERATOR_PROFILE_SCOPE/preflight.stderr\" <<'PROFILE_PREFLIGHT'\n__PREFLIGHT_BODY__\n          PROFILE_PREFLIGHT\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/preflight.exit\"\n          exit \"$status\"\n      - name: Build twice read install and run three ordinary public examples\n        timeout-minutes: 112\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 6600s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_profile_v1/workflow.py --mode run \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_PROFILE_SCOPE\" \\\n            > \"$OPERATOR_PROFILE_SCOPE/workflow.stdout\" 2> \"$OPERATOR_PROFILE_SCOPE/workflow.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/workflow.exit\"\n          exit \"$status\"\n      - name: Emit complete priority functional evidence with one shared budget\n        if: @GH@ always() && steps.current.outcome == 'success' && env.OPERATOR_PROFILE_SCOPE != '' }}\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_profile_v1/workflow.py --mode emit \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_PROFILE_SCOPE\" \\\n            2> \"$OPERATOR_PROFILE_SCOPE/emitter.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/emitter.exit\"\n          exit \"$status\"\n      - name: Retain all complete source product process and failure files\n        if: @GH@ always() && env.OPERATOR_PROFILE_SCOPE != '' }}\n        timeout-minutes: 5\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: operator-profile-@GH@ github.run_id }}-@GH@ github.run_attempt }}\n          path: @GH@ env.OPERATOR_PROFILE_SCOPE }}\n          include-hidden-files: true\n          if-no-files-found: error\n          compression-level: 0\n          retention-days: 30\n"
+}

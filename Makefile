@@ -1061,3 +1061,39 @@ test-differentiable-view-r4-input4: differentiable-view-r4-scalar07b $(DIFFERENT
 	  --support-reader "tests/differentiable_view_native_review/replay_direct_view14.py" \
 	  --expected-reference-sha256 "f4abe6a750ecc791b3a7bc7aa507b4c77eb0a2fcccf45b0c6a828db0e01490d3"
 
+
+# Explicit optional profile. The existing default all/current-runtime targets remain unchanged.
+OPERATOR775_RETAINED_ROOT ?=
+OPERATOR775_OUTPUT ?= $(abspath ../heptatorch-operator775-build)
+OPERATOR775_INSTALL ?= $(abspath ../heptatorch-operator775-python)
+OPERATOR775_FUNCTIONAL_OUTPUT ?= $(abspath ../heptatorch-operator775-functional)
+OPERATOR775_PYTHON_SOURCE_OUTPUT ?= $(abspath ../heptatorch-operator775-python-source)
+OPERATOR775_INPUT_SHA256 := c95c05001e3100f75a4d7c8ed902862737b7569b2f9e88a1a60b5b3d86cf30f2
+
+.PHONY: operator775-build operator775-read operator775-install operator775-functional operator775-python-source
+operator775-build:
+	test -n "$(OPERATOR775_RETAINED_ROOT)"
+	/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/build.py \
+		--mode build --profile operator-inputs-gc-775ed --repository "$(CURDIR)" \
+		--input "$(CURDIR)/tools/current_operator_profile_v1/input.json" \
+		--input-sha256 "$(OPERATOR775_INPUT_SHA256)" \
+		--retained-root "$(OPERATOR775_RETAINED_ROOT)" --output "$(OPERATOR775_OUTPUT)"
+
+operator775-read:
+	/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/build.py \
+		--mode read --profile operator-inputs-gc-775ed --repository "$(CURDIR)" \
+		--input "$(CURDIR)/tools/current_operator_profile_v1/input.json" \
+		--input-sha256 "$(OPERATOR775_INPUT_SHA256)" --output "$(OPERATOR775_OUTPUT)"
+
+operator775-install:
+	/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/install_python.py \
+		--repository "$(CURDIR)" --profile-root "$(OPERATOR775_OUTPUT)" \
+		--output "$(OPERATOR775_INSTALL)" --profile operator-inputs-gc-775ed
+
+operator775-functional:
+	/usr/bin/python3.12 -I -B tests/current_operator_profile_v1/functional_smoke.py \
+		--installation "$(OPERATOR775_INSTALL)" --output "$(OPERATOR775_FUNCTIONAL_OUTPUT)"
+
+operator775-python-source:
+	/usr/bin/python3.12 -I -S -B tools/current_operator_profile_v1/python_source_controls.py \
+		--repository "$(CURDIR)" --output "$(OPERATOR775_PYTHON_SOURCE_OUTPUT)"
