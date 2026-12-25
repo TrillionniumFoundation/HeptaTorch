@@ -1,79 +1,55 @@
 # 当前 HIA 重写审计
 
-## R46 当前已发布累计镜像：3918 项原检查
+## R46 revision26：AdamW 与同镜像原3918项已发布
 
-完整累计源码已在 [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) 发布：[Conv2d、Frac 与 Adam 合流包](../tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/README.md)，**144 文件／69,301,949 字节，4374 个 HIA 函数／64 单元，完整82源／14客户端**。原3354项、Frac168、Conv2d300、Adam96已在 `3e37724f` 这个确切候选上实际取得 **3918/3918**。
+最新已发布的已验证候选是 `ee6cebe7`。[AdamW 完整源码与原始记录包](../tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md)已在 [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79) 推至 main：**74文件／8,201,708字节，4375个HIA函数／64单元，完整82源／14客户端**。
 
-[原始资格摘要](../tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/QUALIFICATION_SUMMARY.json)保留19组原比较规则、**3848个普通Owner会话、168项消息Owner审计、3890次fresh replay及28项配置检查**。九套完整父源／客户端树均可正逆还原；2113个还原成员、879个独立blob保存原始源码、控制和历史失败。25组完整控制字段正逆核对保持case、数值和策略。全部65冷产物及24053个relocation的完整链接输入已核对。
+这一个确切镜像实际通过 **原AdamW 124/124**，并另外通过 **原19组3918/3918**。根侧已独立核查两组完整执行、原比较器、输入输出、控制逆变换、Owner和wire记录。两组分别记账，没有把两项通过数直接当作4042个互不重复的完整PyTorch契约。
 
-镜像 **16,777,216字节**，SHA-256为 `3e37724f2177ac83ffc66906804d98a7b6471cab836352fd853ac98eab404753`；原16MiB限制下**剩余0字节**，全部14项限制保持。
+### 源码、原始记录与构建产物
 
-### 已发布组件及其确切口径
+镜像为 **16,773,120字节**，SHA-256 `ee6cebe7d85ef07fb9815dd44752a33933fd22f7309290d1f27b1ef0b8fca0af`，原16MiB限制下剩余 **4096字节**。全部65个冷构建产物、24021个relocation及完整顺序链接请求已核对；原14项限制保持。
 
-| 组件 | 对应镜像原检查 | 原始记录口径 | 完整源码 |
-| --- | ---: | --- | --- |
-| 累计 Conv2d／Frac／Adam | **3918/3918** | 3848普通Owner、168消息审计、3890重放、28配置 | [35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) |
-| CrossEntropy | **674/674** | 674 Owner／674重放；152670个F32字段、390个原始位差异符合原容差 | [2dc860d8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2dc860d8e4b2bd58c7e3d39a65210d22387a22a1) |
-| MaxPool及保留群体 | **1394/1394** | 1352普通Owner、168消息审计、1394重放 | [649bd83e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/649bd83ef5ca073507f4adc9a8cbf768028363f8) |
-| NLL | **252/252** | 原固定252项、原Owner与重放 | [2b1e3b15](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2b1e3b1537ce8421947ad7ec2dbccef74ac4ddb0) |
-| AvgPool／Dropout／消息 | **624/624** | Pool256、Dropout326、messages42 | [f5348752](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f534875284255c6e7c847566ad8ea47924542ceb) |
+客户端改动是原始934字节AdamW追加，另外13个客户端及旧Adam/SGD源码前缀完整保留。HIA侧限定普通F32小规模scalar sum分派，并共享六个完整F32前向函数。当前三套完整82源／14客户端逆变换与固定父包九套完整逆变换均已通过。
 
-Max1394由MaxPool360、AvgPool256、Dropout326、messages42及ELU410组成。它与累计3918有**452项同控制重叠**，已逐字节核实为ELU410及messages42；独立群体分别记账。
+发布包保留原四组124项数据，包含 **0/124基线、122/124中间候选、124/124最终候选**，原始比较策略和数值没有放宽。原比较器、八张Owner表及每一字节请求／响应重放均保持。公开记录包还原10855个逻辑文件／545,220,089字节，使用3630个独立blob。
 
-### 当前共同源码与未闭合门槛
+同镜像原3918项包括 **3848个普通Owner会话、168项有界消息Owner审计、3890次fresh replay、28项配置检查**。本次AdamW包公开其摘要和完整控制／作业记录；3918项完整原case树由独立中央复核绑定，未重复塞入本包。[机器可读摘要](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_PUBLIC_SUMMARY.json)分别标明公开材料与完整独立复核。
 
-后续顺序共同组合已通过独立完整源码计划审查：**4392函数、26个旧函数改动、4个helper、9个受影响单元**。按固定顺序组合八个已通过冷构建的供体，再执行完整元数据共享特化；1477个输入覆盖两处重叠函数历史、typed import变化、原模块图和14项限制。实际共同source controller现正执行 **全部九套原父准入**，预期24319个外部调用。新的共同源码门、实际冷链接和原同镜像行为群体仍需各自通过。独立元数据候选4391函数、十四前向候选4376函数均已通过各自原完整源码门，原冷构建正在运行。MaxPool独立13次头读取复用保持逐次读取顺序与任意u64拒绝谓词，未混入这一冻结共同组合。
+[35c164a7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/35c164a75f5e97e9920a5a6d2776e875879300bc) 的3e累计包继续作为固定重建父源，其144成员、2113个还原文件、原3918资格和历史失败记录保持原样。
 
-工作区4388个HIA函数／64单元的共同候选已通过完整源码门及根侧独立复核：七套完整82源／14客户端父树逆变换、旧ABI／函数归属／模块依赖、四处函数合成和三处客户端合成都已核对。首轮unit28的258签名超过原256上限仍保留。source-v2实际完成全部64个对象编译，原链接器退出2，stdout／stderr均为空，未生成镜像。按原分配规则检查实际对象，对齐镜像需要 **16,883,712字节，较16MiB上限超出106,496字节（104KiB）**。这属于原规则的静态布局核对，不推定后续符号／重定位检查成功。共同镜像与新的原行为资格仍未闭合。
+### 已发布容量增量
 
-AdamW修复候选 `ee6cebe7` 已在**同一实际镜像**取得 **原124/124**，以及 **原19组累计比较全部通过、3918/3918**。AdamW保留Owner124／fresh replay124；累计组保留3848普通Owner、168消息Owner审计、3890重放及28配置检查。根侧独立复核完整AdamW actual／reference、全部八张Owner表、每项wire，并用原比较器只读复算得到逐字相同结果。累计组最终完整性汇总与可移植源码／客户端／控制包仍在封装；当前已发布的完整累计包仍是上文的 `3e37724f`。
+| 独立候选 | 实际代码段变化 | 实际镜像变化 | 源码提交 |
+| --- | ---: | ---: | --- |
+| 十四个F32前向函数 | −11746字节 | −12288字节 | [4745384](https://github.com/TrillionniumFoundation/HeptaTorch/commit/474538439e74921eedf8d7ed5cc44b1c6b2d825e) |
+| Linear F32控制流 | −778字节 | 0 | [687bcef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/687bcefbde52d0ac02e2a48e5dc87f39fb7267e2) |
+| Leaf bitmap及顺序CFG | −4755字节 | −4096字节 | [eb7d47b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/eb7d47ba28f41edc0599e12f9d7f3c1264885301) |
+| Closed F32 CFG | −140字节 | 0 | [b46e6a4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b46e6a4b9c4d89598da2cd32791f7a81ba3bac9e) |
 
-原122/124和两项训练闭包的1 ULP失败完整保留。八份原始product观察的原字、shape、stride、version一致；固定PyTorch源码与安装头文件定位到AVX2 sum回退和 **count < 8** 的原标量路径。修复与六前向容量供体组合后为 **4375函数／64单元、24021外部调用、三套完整82源／14客户端双逆**，实际镜像 **16,773,120字节**、余 **4096字节**，实测.text减少 **4018字节**。源码与冷构建独立复核保持全部65产物和62个其余对象逐字一致。完整优化器与PyTorch契约仍待实现及验收。
+十四增量共56文件／1,301,749字节、4376函数／23973relocation，完整核对原父源与旧六前向两套82/14逆变换和65个实际产物。它显式替代旧六前向，不能把两次独立镜像节省相加。Linear保留21个F64／shared块逐字相同，所有原操作与顺序保持，实际镜像仍占满16MiB。两项都只有源码和冷构建资格，没有继承父镜像3918项行为资格。
 
-[ec5e141](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ec5e14106422a7c45ee7398f9415996f4913e666) 已发布[两项独立F32容量源码](../tools/current_runtime/ordinary_f32_capacity_pure_shared_forward_r46_v1/README.md)，**44文件／866,906字节**。根侧独立复核每项完整82源／14客户端、整树双逆、全函数效应与65个原冷产物，并实际执行可移植源码重建入口。[90c6958](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90c69589926078b52c6e5622f66dbc74b0c01e4d) 随后发布[Pool／Dropout CFG包](../tools/current_runtime/ordinary_f32_capacity_pool_dropout_cfg_r46_v1/README.md)，**21文件／2,170,348字节**；[7e284a3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7e284a3e30c3be9065a764477f95cab70673788c) 发布[NLL五函数纯表达式包](../tools/current_runtime/ordinary_f32_nll_private_pure_capacity_r46_v1/README.md)，**44文件／1,099,278字节**。两包均完成独立源码／65冷产物审查和公开入口的实际源码还原后才发布。
+新独立组件已完成实际构建：BatchNorm为 **−2260代码段／0镜像**，Shrink为 **−600／0**，Gather／Concat为 **−6220／−4096**；其发布和组装复核分别跟踪。Pool配置原循环候选实际代码段 **增加8806字节并链接失败**，窄状态helper候选 **增加2822字节、镜像增加4096字节**，两条均按容量退化保留记录，不纳入共同方案。
 
-[43a56c42](https://github.com/TrillionniumFoundation/HeptaTorch/commit/43a56c42f2446c761483a2cfaad1737d1e7b46ad) 已发布[NLL字段、角色与CFG顺序合成包](../tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/README.md)：**125文件／3,088,300字节**。独立源码／冷构建与可移植审查核对4368个旧ABI和归属、五个改动函数、两个同归属helper、全部82源／14客户端、八套完整CE父树逆变换及 **93条完整历史投影与失败记录**。实际重新还原源码逐字等于 `c9258033` 候选；65个原冷产物和24143个relocation均相对固定CE父版本核验，容量变化来自这次实际顺序合成。
+### 共同源码仍未闭合的门槛
 
-[eb7d47ba](https://github.com/TrillionniumFoundation/HeptaTorch/commit/eb7d47ba28f41edc0599e12f9d7f3c1264885301) 已发布[叶头bitmap与顺序CFG细化](../tools/current_runtime/ordinary_f32_leaf_bitmap_cfg_capacity_r46_v1/README.md)：**86文件／2,107,063字节**。独立实际可移植还原核对2113个固定父payload成员、九套完整父树逆变换、60条完整历史逆变换以及两套共130个原冷产物。顺序CFG镜像 `4b2e6125` 为 **16,773,120字节**；相对bitmap实测.text减少 **2444字节**，相对原父版本减少 **4755字节**，其余63对象逐字一致。
+| 真实执行过的共同候选 | 原对象编译 | 原链接结果 | 原规则布局剩余缺口 |
+| --- | ---: | --- | ---: |
+| 原4388函数共同候选 | 64/64 | exit 2，无镜像 | 106496字节／104KiB |
+| 元数据共享4391函数 | 64/64 | exit 2，无镜像 | 102400字节／100KiB |
+| c925＋CFG3＋Max头复用4390函数 | 64/64 | exit 2，无镜像 | 98304字节／96KiB |
 
-[b46e6a4b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b46e6a4b9c4d89598da2cd32791f7a81ba3bac9e) 已发布[封闭普通F32 CFG包](../tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/README.md)：**24文件／2,004,259字节**，四个改动函数、11份完整效应证明、4374函数／24053外部调用。独立可移植与冷产物审查绑定实际 `61b61f2a` 镜像：**.text减少140字节、镜像大小不变**。原可移植审查失败保留；继承审计标识仅依据已公开固定父历史的精确字段分类，原隐私检查规则保持。
+这些数值来自实际对象和原链接分配规则；首次容量拒绝之后的布局只是整数预算核对，不代表已生成共同镜像或通过后续链接检查。元数据候选的原失败与100KiB布局已通过根侧完整独立复核；Max候选已封完整失败交接，根侧最终冷产物／布局复核仍分列。代码段减少与镜像按页对齐的变化分别记录。
 
-| 独立候选 | 实测机器码变化 | 实测镜像变化 | 镜像剩余空间 |
-| --- | ---: | ---: | ---: |
-| 四个F32纯表达式函数 | -394 B | 0 B | 0 B |
-| 六个F32前向函数及共享helper | -6034 B | -4096 B | 4096 B |
-| 三个Pool／Dropout CFG函数 | -5473 B | -4096 B | 4096 B |
-| 五个NLL纯表达式函数 | -1104 B | 0 B | 0 B |
-| NLL字段／角色／CFG顺序合成 | -3078 B | -4096 B | 4096 B |
-| 已发布叶头bitmap | -2311 B | 0 B | 0 B |
-| 已发布bitmap后接CFG，相对原父版本 | -4755 B | -4096 B | 4096 B |
-| 已发布封闭普通F32 CFG | -140 B | 0 B | 0 B |
+原4392函数共同作业继续执行全部九套原父准入，最近观察到第六套。后继只读计划已按完整前体显式以十四替换六前向，再按原重叠顺序加入Max13，得到 **4393函数／24262relocation**。这份计划只有完整源码顺序重放和逆变换证明，新的共同源码准入、实际构建及同镜像原行为群体仍需各自完成。Linear、Gather、BatchNorm及Shrink的后续组合继续核对完整函数前体、共享helper交叠和每阶段完整逆变换。
 
-以上容量候选保持旧ABI、归属、DAG及14项限制。各隔离候选仍需新的原行为资格与实际共同合流。原4388函数共同冷链接超出上限104KiB的结果保留；独立镜像节省量不相加作为共同镜像结果。
+### CI与全量目标状态
 
-原300秒准入超时及139896次读取完整保留。冻结的 **v5三路只读准入实验已通过完整比较**：原无包装、仅记录和memo三路保持请求／结果联合别名图、完整独特节点义务、全部15103个原冻结文件身份及九项元数据。仅一个明确登记的实验节点：记录模式完整执行16次，memo模式执行1次并实际复用15次。比较重新核对3022个实时metadata查询、14个完整目录清单、742成员、70组直接子成员及1255个false谓词；三路完整读事件分别为531126／548368／517063。并发实测门耗时1058.181／1023.474／846.745秒，仅记录测量值。原approved registry仍为空，**没有候选源码门使用memo**；既有观测器和绑定失败均保留。
+[618f7d4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/618f7d40c4526607ec01d5f266b436c76ff1ca5e) 已发布AdamW及十四增量的固定源码／记录／冷产物CI。YAML、完整shell、公开入口哈希及执行范围均已验证；两个首次GitHub运行和Linear运行目前排队，未记为hosted通过。此前Pool／Dropout CFG、NLL pure、pure与六前向的四个hosted job已完成，所有步骤与完整控制台日志已读回。artifact元数据与压缩包实际下载验证分别记账。
 
-完整PyTorch资格仍为 **native 0/2590、derivative 0/688、subsystem 0/17，HOLD**；默认runtime尚未提升。原ad4 F64 regression72、Saved204在原52项中的50/52失败历史、四项source33准入失败、original35及强制F64要求均保留。Saved24六项输出别名缺口属于已有停止记录的F64几何范围；此前自动审批停止的geometry／高秩／rank5／rank64／VM路线继续保持。完整dtype/layout/device、AD、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据及平台门槛保持开放。
+默认运行时尚未提升。完整production registry保持 **HOLD：native 0/2590、derivative 0/688、subsystem 0/17**。这是完整契约准入数，不是已实现函数数或已通过有界检查数。F64原72、Saved204失败阶段、原source准入及最终同镜像原35等门槛保持开放；dtype／layout／device、view／mutation、反向／前向／高阶微分、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据管线及最终打包仍有完整义务。
 
-### 已发布源码 CI
-
-| 增量 | 工作流提交 | 最近直接核对的托管状态 |
-| --- | --- | --- |
-| 累计3918 | [1280471d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1280471dd32d28451ebf2f7bff1fa761f5295780) | [51687006738](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51687006738)：**success，完整console与六个成功步骤已核对** |
-| CrossEntropy674 | [4dcfbe27](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4dcfbe27e14b1bf177399443ed061e433a257a18) | [51685033679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51685033679)：**success，完整console与六个成功步骤已核对** |
-| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740)：**success，完整console与六个成功步骤已核对** |
-| Forward／Clone容量源码 | [8f402c2d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f402c2db1baff331ceaf70d5567ecbba4df98fe) | [51677896362](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51677896362)：**success，完整日志与130冷产物核对通过** |
-| Round／Sign容量源码 | [bc1e29ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1e29ec16b1f92faab2b00c9ce67a2d577b09f7) | [51679024606](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51679024606)：**success，完整日志与65冷产物核对通过** |
-
-累计3918、CrossEntropy674与MaxPool1394的托管任务均按固定namespace完成各原源码／已存记录校验及65个冷产物重建。根侧已核对完整console、全部六个成功步骤与artifact元数据；细节JSON重定向保存于artifact，归档未独立下载。
-
-[6ba0b60](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6ba0b6004f041c4de0c7970bbda444d0199bf002) 已接入两项独立容量候选的矩阵CI，每项重新还原固定源码并精确重建65产物。[51695990845](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51695990845) 本次仍观察为queued。[43155ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/43155ecba9f7b15d7dcaf930640cdc1939fc9c6a) 又接入Pool／Dropout CFG与NLL各自的工作流，执行前检查固定父包／候选包lock和入口摘要，再重建精确65产物。[Pool／Dropout 51701015449](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51701015449)及[NLL 51701015471](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51701015471)已观察到queued，均尚未记作托管通过。
-
-[751a9cb2](https://github.com/TrillionniumFoundation/HeptaTorch/commit/751a9cb294d3d8989cd5244f51fb336dab4dbef3) 又接入已发布NLL字段／角色／CFG组合的精确冷构建。预检核对125个候选文件及140个父成员，实际执行固定清单／入口摘要检查并验证完整shell命令。[51707113721](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51707113721) 已观察为 **queued**，尚未记作托管成功或新的行为结果。
-
-这些工作流完整还原源码、验证父源逆变换、复算已存原比较并重建精确产物。容量源码保持source-only口径；独立Round／Sign镜像 `92fe9913` 的49152字节余量需在共同版本重新实测。RReLU两wrapper的隔离冷构建仅减少20字节.text，镜像大小未变，容量阻塞继续开放。
-
-[e452f251](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e452f2518b743c202ee12d4f073f7a7b7aef8cf6) 接入bitmap／CFG两候选矩阵工作流，[8544d27e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8544d27ec7dba7270253747fe28189ea1b8016b8) 接入封闭F32 CFG重建。预检逐一核对86／24个候选成员及144个固定父成员，实际执行namespace／入口摘要检查并验证完整shell命令。[叶头51712423485](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51712423485)及[封闭CFG 51715388597](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51715388597) 已观察为queued，尚未记作托管成功或新行为资格。
+[完整进度表](qualification/r46_current_native_progress_v1.json)和[CI记录](qualification/r46_current_native_snapshot_v1/ORDINARY_F32_API_SOURCE_CI.json)保留各候选原失败、来源、计数、实际产物及发布状态。当前增量不构成全量PyTorch替换完成。
 
 ## R46 revision19 历史快照
 
