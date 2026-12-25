@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Run the eight frozen SOURCE stages in order under one bounded process.
+
+UNBOUND INTERFACE DRAFT. The last two STAGE_ROWS entries are None.
+No executable profile exists until the actual BatchNorm and seven-function
+producer identities and the full runtime census are sealed and reviewed.
+All original bind, run_source, and read_source implementations remain unchanged.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import os
+import signal
+import stat
+import sys
+import time
+import traceback
+import types
+from pathlib import Path
+
+PREFIX = "continuation/main64_final_source_cold_v1/source-cascade-v1"
+SCHEMA = "heptatorch.main64-final-source-cascade.input.v1"
+PROFILE = "main64-existing-eight-source-stages-v1"
+READ_STATUS = "PASS_COMPLETE_STOPPED_EIGHT_SOURCE_STAGES"
+SAVED_STATUS = "PASS_SAVED_EIGHT_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ"
+BASE_DIRS = ("main-recovery", "source", "client", "adamw", "fourteen", "conv")
+NAMES = ("remaining", "parameters", "pool", "dropout", "gather",
+         "pure-shrink", "batchnorm", "closed-round")
+STAGE_ROWS = (
+    {"name":"remaining","program":{"path":"continuation/main_f32_current86_remaining_cfg_v1/apply_source.py","blob_sha":"eabcb25c676c03535db91400e45ac8ea2a32974b","bytes":26626,"sha256":"1244168f052cc2ddb675bfabebb748d73614a2d215eacc897c2723333cda213c"},"input":{"path":"continuation/main_f32_current86_remaining_cfg_v1/input.json","blob_sha":"3c4e59b2ab46ae818df1dabb2390182c11b3c6c0","bytes":156111,"sha256":"96caaa3adf87f58716359f64017ff759672db311709c734269f776dcc1ef36f1"},"ready":{"blob_sha":"fc4c81c5f37ceab6896659ae4ed8615d889f68c3","bytes":344558,"path":"continuation/main_f32_current86_remaining_cfg_v1/READY-source.json","sha256":"7c9ee1f6e141b75bf6fc56c2c2549de744922b0cfdc7154356bd3c38cf7cd34f"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_REMAINING_CFG_PUBLIC_SOURCE_READBACK"},
+    {"name":"parameters","program":{"path":"continuation/main_f32_current86_conv_parameters_v1/apply_source.py","blob_sha":"627df7bc715cf43a6cfef098e65c0136b440b842","bytes":34773,"sha256":"883f6e957b9ecce418ae666a14af530f491b280eaaf613bc2acc22b661424a35"},"input":{"path":"continuation/main_f32_current86_conv_parameters_v1/input.json","blob_sha":"a18ec8c5267a73e1429869783f2bbb9c76ab1955","bytes":170364,"sha256":"4fb70539cc5242fd172455e9d6e78ae06c293f106717fc61e51280bd17b89808"},"ready":{"blob_sha":"e2721883a533a7c0657c8d3c9e2fc24b5174b64a","bytes":134186,"path":"continuation/main_f32_current86_conv_parameters_v1/READY-source.json","sha256":"2621411b8c01d3fd7918b98bb8568adf96ebda1e0fd3a1fe4dd4c30156ae2819"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-parameters-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_CONV_PARAMETERS_PUBLIC_SOURCE_READBACK"},
+    {"name":"pool","program":{"path":"continuation/main_f32_current86_pool_rank4_v1/apply_source.py","blob_sha":"b900406b0847ab4f51cd2900111c79051903d7d3","bytes":32309,"sha256":"d64f789f789c23dd0e1e46576226f9fa0426d12f77805067d48092953d8e3688"},"input":{"path":"continuation/main_f32_current86_pool_rank4_v1/input.json","blob_sha":"c69aa8b9d53cd3925867ffa8ce5bb47ec3d063f3","bytes":180025,"sha256":"41107169f664e6539db01165aff77f2d1f7842895c85288dad08ec8d22f13fc0"},"ready":{"path":"continuation/main_f32_current86_pool_rank4_v1/READY-source.json","blob_sha":"495ffad52bbd6201bbc77d133fc14e1f95f11e7b","bytes":243164,"sha256":"df707a7a22b432793413dc16d3552c89ae6333116657a400da684b668c630d5f"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-parameters-pool-rank4-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_POOL_RANK4_PUBLIC_SOURCE_READBACK"},
+    {"name":"dropout","program":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/apply_source.py","blob_sha":"ae8517d995305ec0594ce6b7765e437d5de08fc5","bytes":34561,"sha256":"cb052b981700143ec10b03aa9550f7b4fd4c280dfc3289cdd17f808d74edc79b"},"input":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/input.json","blob_sha":"64fce8f744c6ac36ccfafdf43939fac3334717f7","bytes":190363,"sha256":"cabff6472327ab775cbfcdc36fc1df7bb351eb28a14fc3f44234f1cbca5694e7"},"ready":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/READY-source.json","blob_sha":"f05faa4e1c09da82f1eebf1053b5101490e0cf82","bytes":68378,"sha256":"ae610be19c33fc63c9755ba37f8a778e7dd1af192a2ecc74582b5d5481ba9b38"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-parameters-pool-rank4-dropout-indexedadd-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_DROPOUT_INDEXEDADD_CFG_PUBLIC_SOURCE_READBACK"},
+    {"name":"gather","program":{"path":"continuation/main_f32_current86_gather_concat_v1/apply_source.py","blob_sha":"31883bf7bfcdb71136472f6a556fd78068712080","bytes":35859,"sha256":"4010363bb9402bff76e6e5e41bad07ee6fbe402270e73cdec81c0610de28e1bc"},"input":{"path":"continuation/main_f32_current86_gather_concat_v1/input.json","blob_sha":"95fec72c3f9d854caca8d6d8f67ff0749b5fe967","bytes":204678,"sha256":"8548b421f9b146fea6c423b14ccf3e180bbe1aa070c90653e3c2cf0b1bb67ad3"},"ready":{"path":"continuation/main_f32_current86_gather_concat_v1/READY-source.json","blob_sha":"c5e1ab72fd111825caae2ec3c41517856e598072","bytes":224649,"sha256":"c35982c0208b3a7bfca9ca152e2144d230f47ef4857c106ce614468f461628fd"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-parameters-pool-rank4-dropout-indexedadd-gather-concat-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_GATHER_CONCAT_PUBLIC_SOURCE_READBACK"},
+    {"name":"pure-shrink","program":{"path":"continuation/main_f32_current86_pure_shrink_v1/apply_source.py","blob_sha":"1110a4c6e16eab3b5c9a04fd8f0321432ae4273e","bytes":42033,"sha256":"62c7aede5e7df4124ca2c1796fb46e81a744719f357ce3af5cf596e1d5013a59"},"input":{"path":"continuation/main_f32_current86_pure_shrink_v1/input.json","blob_sha":"bc85bd451e699190d423ef1395f67794583f6adb","bytes":233940,"sha256":"43a258c922b2474cae35eb317d38b7cf3e49977aff8704eb6984729938c2680d"},"ready":{"path":"continuation/main_f32_current86_pure_shrink_v1/READY-source.json","blob_sha":"79eb874d22733eb8e16394a21afd961b22ba9f90","bytes":262201,"sha256":"edfebafc135c2a617421038c4fa89ec8d6e5ead226ad7d3bf717eb9730c2addf"},"profile":"main-f32-current86-adamw-fourteen-conv-remaining-cfg9-parameters-pool-rank4-dropout-indexedadd-gather-concat-pure-shrink-public-source-v1","read_status":"PASS_COMPLETE_STOPPED_PURE_SHRINK_PUBLIC_SOURCE_READBACK"},
+    None,
+    None,
+)
+BASE_CONV = {"program":{"path":"continuation/main_f32_current86_conv_pair_v1/apply_source.py","blob_sha":"9dea68c5feca74221d97c73ff7fb2b1a7965de8f","bytes":33106,"sha256":"5dce70cbdb64ce0af56028d17129611a8c2abda543e902a6201a3ef387a5dd39"},"input":{"path":"continuation/main_f32_current86_conv_pair_v1/input.json","blob_sha":"94dcf6ee8bb0e09692a4560fb4c069ad2f94d410","bytes":140447,"sha256":"0739604b411e0e2d2c0e9b93403347794df7c35775feab19843046e785ef527b"},"ready":{"path":"continuation/main_f32_current86_conv_pair_v1/READY-source.json","blob_sha":"be977fedbd582d609342e8533aadf14b12efaf96","bytes":296305,"sha256":"a5c819fc2efdeab7ce7407990038044e5a6364e29ad3ef575555307ced29d799"}}
+ORIGINAL_LIMITS = {"blocks":2560,"blocks_per_function":256,"functions":256,"image_bytes":16777216,"instructions":8192,"link_bytes":33554432,"object_bytes":1048576,"objects":64,"parameters":16,"results":3,"source_bytes":1048576,"stack_bytes":8388608,"stack_path_bytes":8384512,"stack_reserve_bytes":4096}
+CAP_SECONDS = 600
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode()
+                                    + b"\0" + raw).hexdigest(),
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+def initial_read(path, pin):
+    require(not path.is_symlink() and path.is_file(), "regular initial file")
+    with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        raw = stream.read()
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size",
+              "st_mtime_ns", "st_ctime_ns")
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and all(getattr(before, k) == getattr(after, k)
+                    == getattr(path.lstat(), k) for k in fields),
+            "initial complete file remained fixed")
+    require(identity(raw) == {k: pin[k] for k in ("blob_sha", "bytes", "sha256")},
+            "complete fixed initial program identity")
+    return raw
+
+def module(raw, path, name):
+    result = types.ModuleType(name)
+    result.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), result.__dict__)
+    return result
+
+
+def require_bound():
+    require(len(STAGE_ROWS) == 8 and all(isinstance(row, dict) for row in STAGE_ROWS),
+            "actual sealed BN and seven-function producer rows are required")
+    require(tuple(row["name"] for row in STAGE_ROWS) == NAMES,
+            "fixed ordered eight-stage SOURCE domain")
+    for row in (*STAGE_ROWS, BASE_CONV):
+        for name in ("program", "input", "ready"):
+            pin = row[name]
+            require(isinstance(pin, dict)
+                    and set(pin) == {"path", "blob_sha", "bytes", "sha256"}
+                    and type(pin["bytes"]) is int and pin["bytes"] > 0,
+                    "complete fixed program/input/READY identities")
+
+
+def deadline():
+    old_handler = signal.getsignal(signal.SIGALRM)
+    old_timer = signal.getitimer(signal.ITIMER_REAL)
+    require(old_timer == (0.0, 0.0), "no existing timer may be displaced")
+    began = time.monotonic()
+    expired = False
+
+    def alarm_expired(signum, frame):
+        nonlocal expired
+        expired = True
+        raise TimeoutError("complete SOURCE batch exceeded its 600-second process cap")
+
+    signal.signal(signal.SIGALRM, alarm_expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, CAP_SECONDS)
+        yield
+        if expired or time.monotonic() - began >= CAP_SECONDS:
+            raise TimeoutError("SOURCE deadline remains failed after any caught alarm")
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0.0)
+        signal.signal(signal.SIGALRM, old_handler)
+        signal.setitimer(signal.ITIMER_REAL, *old_timer)
+
+
+def bind(repository, input_path, input_sha256):
+    require_bound()
+    require(sys.version_info[:2] == (3, 12) and sys.flags.isolated
+            and sys.flags.no_site and sys.dont_write_bytecode
+            and not sys.flags.optimize,
+            "actual CPython3.12 -I -S -B with assertions enabled")
+    root = Path(repository).resolve(strict=True)
+    last = STAGE_ROWS[-1]
+    path = root / last["program"]["path"]
+    S = module(initial_read(path, last["program"]), path, "final_seven_SOURCE")
+    final_binding = S.bind(root, root / last["input"]["path"], last["input"]["sha256"])
+    require(len(final_binding) == 6 and final_binding[0] == root,
+            "complete original six-slot final SOURCE binding")
+    R = final_binding[2]
+    require(R.same(R.LIMITS, ORIGINAL_LIMITS) and len(R.LIMITS) == 14,
+            "all original fourteen limits")
+    path = Path(input_path).resolve(strict=True)
+    require(path == R.relative(root, PREFIX + "/input.json"), "fixed complete batch input")
+    raw, input_fact = R.complete(path)
+    require(identity(raw)["sha256"] == input_sha256, "whole batch input SHA")
+    I = R.decode(raw)
+    require(set(I) == {"schema", "profile", "program", "files", "file_count",
+                       "python_count", "full_file_bytes", "stage_rows", "base_conv",
+                       "original14_limits", "process_seconds", "qualification"},
+            "exact fixed SOURCE batch input fields")
+    require(I["schema"] == SCHEMA and I["profile"] == PROFILE
+            and R.same(I["stage_rows"], list(STAGE_ROWS))
+            and R.same(I["base_conv"], BASE_CONV)
+            and R.same(I["original14_limits"], ORIGINAL_LIMITS)
+            and I["process_seconds"] == CAP_SECONDS,
+            "whole fixed ordered stages, base SOURCE, limits and process cap")
+    require(R.same(I["qualification"], {
+                "actual_batch_runtime_measured": False,
+                "cold_build_executed": False, "native_executed": False,
+                "Torch_executed": False, "numerical_qualification": False,
+                "compatibility_qualification": False, "qualification_transferred": False}),
+            "SOURCE-only design qualification")
+    stages = []
+    current_binding = final_binding
+    for index in range(7, -1, -1):
+        row = STAGE_ROWS[index]
+        require(len(current_binding) == 6 and current_binding[0] == root
+                and current_binding[2] is R
+                and R.same(current_binding[4]["program"], row["program"])
+                and Path(S.__file__).resolve(strict=True) == root / row["program"]["path"],
+                "every original bound SOURCE module and complete input")
+        R.complete(root / row["program"]["path"], row["program"])
+        _, fact = R.complete(root / row["input"]["path"], row["input"])
+        require(R.same(fact, current_binding[5]), "original complete stage input custody")
+        R.complete(root / row["ready"]["path"], row["ready"])
+        parent = BASE_CONV if index == 0 else STAGE_ROWS[index - 1]
+        require(R.same(S.PARENT, parent["program"])
+                and R.same(S.PARENT_INPUT, parent["input"])
+                and S.PROFILE == row["profile"],
+                "exact original adjacent SOURCE stage")
+        stages.append((row, S, current_binding))
+        S, current_binding = current_binding[1], current_binding[3]
+    stages.reverse()
+    require(len(current_binding) == 6 and current_binding[0] == root
+            and R.same(current_binding[4]["program"], BASE_CONV["program"]),
+            "the original Conv SOURCE is the unchanged batch parent")
+    R.complete(root / BASE_CONV["program"]["path"], BASE_CONV["program"])
+    _, base_input_fact = R.complete(root / BASE_CONV["input"]["path"], BASE_CONV["input"])
+    require(R.same(base_input_fact, current_binding[5]), "whole original Conv input custody")
+    R.complete(root / BASE_CONV["ready"]["path"], BASE_CONV["ready"])
+    expected = {}
+
+    def add(pin):
+        prior = expected.get(pin["path"])
+        require(prior is None or R.same(prior, pin), "single whole runtime identity per path")
+        expected[pin["path"]] = pin
+
+    for pin in final_binding[4]["files"]:
+        add(pin)
+    for row in (*STAGE_ROWS, BASE_CONV):
+        for name in ("program", "input", "ready"):
+            add(row[name])
+    add(I["program"])
+    require([pin["path"] for pin in I["files"]] == sorted(expected)
+            and all(R.same(pin, expected[pin["path"]]) for pin in I["files"])
+            and len(I["files"]) == I["file_count"]
+            and sum(pin["bytes"] for pin in I["files"]) == I["full_file_bytes"],
+            "complete fixed final-runtime and all original SOURCE-input union")
+    compiled = 0
+    for pin in I["files"]:
+        path = R.relative(root, pin["path"])
+        raw, _ = R.complete(path, pin)
+        if pin["path"].endswith(".py"):
+            compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+            compiled += 1
+    require(compiled == I["python_count"], "every whole declared Python file compiled")
+    require(R.relative(root, I["program"]["path"]) == Path(__file__).resolve(strict=True),
+            "fixed executing whole SOURCE batch")
+    return root, R, I, input_fact, tuple(stages)
+
+
+def scope_paths(bound, scope, output):
+    root, R = bound[:2]
+    require(scope.is_dir() and not scope.is_symlink()
+            and scope == scope.resolve(strict=True)
+            and scope != root and scope not in root.parents and root not in scope.parents,
+            "independent physical cold scope")
+    require(output == scope / "source-cascade" and not output.is_symlink(),
+            "one fixed independent batch-report directory")
+    names = BASE_DIRS + NAMES + ("source-cascade",)
+    paths = {name: R.relative(scope, name) for name in names}
+    require(len(set(paths.values())) == len(names), "all SOURCE roots are distinct")
+    for name in BASE_DIRS:
+        path = paths[name]
+        require(path.is_dir() and not path.is_symlink()
+                and path == path.resolve(strict=True),
+                "complete physical original parent directory: " + name)
+    return paths
+
+
+def stage_arguments(bound, scope, output, index):
+    paths = scope_paths(bound, scope, output)
+    previous = [paths[name] for name in BASE_DIRS + NAMES[:index]]
+    for path in previous:
+        require(path.is_dir() and not path.is_symlink()
+                and path == path.resolve(strict=True), "actual physical stage predecessor")
+    return (*bound[4][index][2], *previous, paths[NAMES[index]])
+
+
+def checked_read(bound, scope, output, index):
+    root, R, I, input_fact, stages = bound
+    row, S, stage_binding = stages[index]
+    result = S.read_source(*stage_arguments(bound, scope, output, index))
+    require(result["status"] == row["read_status"]
+            and result["profile"] == row["profile"]
+            and result["public_source_merge_complete"] is True
+            and all(result[key] is False for key in (
+                "native_executed", "Torch_executed", "numerical_qualification",
+                "compatibility_qualification", "qualification_transferred")),
+            "complete original stopped SOURCE readback with no transferred qualification")
+    report = result["report"]
+    require(set(report) == {"fact", "value"}, "complete original report fact and value")
+    path = scope / row["name"] / "REPORT.json"
+    raw, fact = R.complete(path)
+    require(R.same(fact, report["fact"]) and raw == R.encode(report["value"])
+            and R.same(R.decode(raw), report["value"]),
+            "every original whole report bytes, complete value and custody")
+    require(report["value"]["cold_build_executed"] is False
+            and report["value"]["source82_count"] == 82
+            and report["value"]["client14_count"] == 14,
+            "all original physical 82-source and 14-client domains")
+    return result
+
+
+def report_row(row, result):
+    return dict(name=row["name"], program=row["program"], input=row["input"],
+                ready=row["ready"], profile=row["profile"], status=result["status"],
+                complete_original_report=result["report"]["fact"],
+                original_full_value_recomputed=True,
+                native_executed=False, Torch_executed=False,
+                numerical_qualification=False, compatibility_qualification=False,
+                qualification_transferred=False)
+
+
+def assemble_value(bound, scope, complete):
+    input_fact = bound[3]
+    require(len(complete) == 8 and [row["name"] for row in complete] == list(NAMES),
+            "all eight complete original readbacks in the fixed order")
+    return dict(schema="heptatorch.main64-final-source-cascade.report.v1",
+                profile=PROFILE, status="PASS_COMPLETE_EIGHT_ORIGINAL_SOURCE_STAGES",
+                input=input_fact, stage_order=list(NAMES),
+                stages=complete, original14_limits=ORIGINAL_LIMITS,
+                original_stage_implementations_modified=False,
+                every_original_full_report_recomputed=True,
+                every_original_physical_source82_client14_read=True,
+                final_source_root=str(scope / NAMES[-1] / "source82"),
+                final_client_root=str(scope / NAMES[-1] / "client14"),
+                cold_build_executed=False, native_executed=False,
+                Torch_executed=False, numerical_qualification=False,
+                compatibility_qualification=False, qualification_transferred=False)
+
+
+def calculate(bound, scope, output):
+    root, R, I, input_fact, stages = bound
+    scope_paths(bound, scope, output)
+    require(output.is_dir() and not output.is_symlink()
+            and R.inventory(output) == ["REPORT.json"],
+            "exact complete saved batch-report directory")
+    complete = []
+    for index, (row, S, stage_binding) in enumerate(stages):
+        result = checked_read(bound, scope, output, index)
+        complete.append(report_row(row, result))
+    return assemble_value(bound, scope, complete)
+
+
+def read_source(bound, scope, output):
+    R = bound[1]
+    value = calculate(bound, scope, output)
+    raw, fact = R.complete(output / "REPORT.json")
+    require(raw == R.encode(value) and R.same(R.decode(raw), value),
+            "whole independent batch report bytes and complete value")
+    return dict(status=READ_STATUS, profile=PROFILE, report=dict(fact=fact, value=value),
+                independent_batch_report_recomputed=True,
+                native_executed=False, Torch_executed=False,
+                numerical_qualification=False, compatibility_qualification=False,
+                qualification_transferred=False)
+
+
+def run_source(bound, scope, output):
+    root, R, I, input_fact, stages = bound
+    paths = scope_paths(bound, scope, output)
+    require(not output.exists() and not output.is_symlink()
+            and all(not paths[name].exists() and not paths[name].is_symlink()
+                    for name in NAMES), "fresh independent roots for every SOURCE stage")
+    output.mkdir(mode=0o700)
+    phase = "initial"
+    complete = []
+    try:
+        for index, (row, S, stage_binding) in enumerate(stages):
+            phase = row["name"] + "-run"
+            produced = S.run_source(*stage_arguments(bound, scope, output, index))
+            phase = row["name"] + "-independent-read"
+            readback = checked_read(bound, scope, output, index)
+            require(R.same(produced, readback),
+                    "entire original run result and independent readback agree")
+            complete.append(report_row(row, readback))
+        phase = "save-complete-stage-readbacks"
+        value = assemble_value(bound, scope, complete)
+        R.write_new(output / "REPORT.json", R.encode(value))
+        saved, fact = R.complete(output / "REPORT.json")
+        require(saved == R.encode(value) and R.same(R.decode(saved), value),
+                "whole saved batch report; independent batch reader is still required")
+        return dict(status=SAVED_STATUS, profile=PROFILE,
+                    report=dict(fact=fact, value=value),
+                    independent_batch_report_recomputed=False,
+                    native_executed=False, Torch_executed=False,
+                    numerical_qualification=False, compatibility_qualification=False,
+                    qualification_transferred=False)
+    except BaseException as error:
+        failure = dict(schema="heptatorch.main64-final-source-cascade.failure.v1",
+                       status="FAIL", phase=phase, type=type(error).__name__,
+                       message=str(error), traceback=traceback.format_exc(),
+                       cold_build_executed=False, native_executed=False,
+                       numerical_qualification=False, qualification_transferred=False)
+        try:
+            R.write_new(output / "FAILURE.json", R.encode(failure))
+        except BaseException as secondary:
+            if hasattr(error, "add_note"):
+                error.add_note("Original failure preservation also failed: " + repr(secondary))
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
+    parser.add_argument("--mode", choices=("run", "read"), required=True)
+    for name in ("repository", "input", "input-sha256", "scope", "output"):
+        parser.add_argument("--" + name, required=True)
+    args = parser.parse_args()
+    with deadline():
+        bound = bind(args.repository, args.input, args.input_sha256)
+        scope = Path(args.scope).resolve(strict=True)
+        output = Path(args.output).resolve()
+        result = (run_source if args.mode == "run" else read_source)(bound, scope, output)
+    # Success is emitted only after the permanent global deadline gate has completed.
+    sys.stdout.buffer.write(bound[1].encode(dict(status=result["status"],
+        profile=PROFILE, report=result["report"]["fact"],
+        independent_batch_report_recomputed=result["independent_batch_report_recomputed"],
+        native_executed=False, numerical_qualification=False)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
