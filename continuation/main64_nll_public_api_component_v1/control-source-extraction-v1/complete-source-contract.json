@@ -1,0 +1,1266 @@
+{
+  "schema": "heptatorch.nll252.control-source-extractor.complete-source-contract.v1",
+  "status": "NEW_SOURCE_ONLY_TOOL_NOT_EXECUTED",
+  "program": {
+    "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py",
+    "blob_sha": "7d8be693095585784894cda865c7fc4c21c0e504",
+    "bytes": 44978,
+    "sha256": "fc120a07151f8c7ca75a5e3087c62e70b91fff8302e03731cce02151f6d5d8a7"
+  },
+  "input": {
+    "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json",
+    "blob_sha": "b8deba55ba24f9116b17a9ef786a6c7baf81e40a",
+    "bytes": 20357,
+    "sha256": "37ba6e8b0cef38fc8261762d2b0b340b0c17bfb3ce9ac120668eb941681351a9"
+  },
+  "readme": {
+    "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/README.md",
+    "blob_sha": "39e996cd3aacdd51d3e4486bf1e00b8db9510916",
+    "bytes": 8594,
+    "sha256": "e8b7ead7b1385daa02fdd5e89e9cd5b3514066d31b0e0c73c6d921009ff66954"
+  },
+  "static_review": {
+    "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/SOURCE_REVIEW.json",
+    "blob_sha": "b4ac2aebfa1d0e9f1da747b0fa52a5c36da55416",
+    "bytes": 30753,
+    "sha256": "03cd4ceb5820daa2b75ed00fa35d38450ed8fee784d750febd9e97b0fe7388f7"
+  },
+  "design": {
+    "path": "continuation/main64_nll_public_api_component_v1/acceptance-binding-preparation-v1/control-source-locator-and-extraction-plan.json",
+    "blob_sha": "e3c260fa9bd326434ee9e04bf4dfdb5558da3a27",
+    "bytes": 52904,
+    "sha256": "45577fc9ddd8d3352a9a4306c9820571f429c2f292a940f51ebf08418e092d93"
+  },
+  "exact_old_sources": {
+    "restorer": {
+      "pin": {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/restore_source.py",
+        "blob_sha": "28b0f097968ce383d29c25f876b9b56b624d7808",
+        "bytes": 3944,
+        "sha256": "56b4b1fbb069d6016545ca697dd79db7c545b44947b1cac954deeaf77eded3e8"
+      },
+      "whole_text": "import sys\nif sys.flags.optimize:raise RuntimeError('Python assertions must remain enabled')\n\"\"\"Restore the exact content-addressed source bundle into a fresh directory.\"\"\"\nimport argparse,base64,hashlib,json,lzma,os,re,stat\nfrom pathlib import Path,PurePosixPath\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef obj(pairs):\n d={}\n for k,v in pairs:\n  if k in d:raise ValueError(\"duplicate JSON key\")\n  d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=obj)\ndef safe(name):\n p=PurePosixPath(name)\n assert isinstance(name,str)and name and not p.is_absolute()and p.as_posix()==name and all(x not in(\"\",\".\",\"..\")for x in p.parts)and \"\\\\\"not in name and \"\\x00\"not in name\n return p\ndef read(p):\n p=Path(p);assert not any(x.is_symlink()for x in(p,*p.parents))\n fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;s=tuple(getattr(a,k)for k in fields);b=f.read();assert s==tuple(getattr(os.fstat(f.fileno()),k)for k in fields)\n assert s==tuple(getattr(p.stat(),k)for k in fields);return b\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--output\",required=True);a=ap.parse_args();N=Path(__file__).resolve().parent;O=Path(a.output).absolute()\n assert not O.exists()and not any(x.is_symlink()for x in O.parents)\n lock=parse(read(N/\"NAMESPACE.json\"));expected=lock[\"files\"]\n assert {p.relative_to(N).as_posix()for p in N.rglob(\"*\")if p.is_file()}==set(expected)|{\"NAMESPACE.json\"}\n for name,e in expected.items():\n  safe(name);assert pin(read(N/name))=={k:e[k]for k in(\"bytes\",\"sha256\")}and stat.S_IMODE((N/name).stat().st_mode)==e[\"mode\"]\n index_raw=read(N/\"SOURCE_BUNDLE.json\");index=parse(index_raw);compressed=[]\n for i,e in enumerate(index[\"shards\"]):\n  safe(e[\"name\"]);b=read(N/e[\"name\"]);assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")}\n  q=parse(b);assert q[\"index\"]==i\n  chunk=base64.b64decode(q[\"data\"],validate=True);assert pin(chunk)==q[\"decoded\"];compressed.append(chunk)\n compressed=b\"\".join(compressed);assert pin(compressed)==index[\"compressed\"]\n z=lzma.LZMADecompressor();raw=z.decompress(compressed,max_length=index[\"uncompressed\"][\"bytes\"]+1)\n assert z.eof and not z.unused_data and pin(raw)==index[\"uncompressed\"]\n payload=parse(raw);files=payload[\"files\"];blobs={}\n assert len(files)==index[\"file_count\"]and len(payload[\"blobs\"])==index[\"blob_count\"]\n for digest,e in payload[\"blobs\"].items():\n  assert re.fullmatch(\"[0-9a-f]{64}\",digest)\n  b=base64.b64decode(e[\"data\"],validate=True);assert pin(b)=={\"bytes\":e[\"bytes\"],\"sha256\":digest};blobs[digest]=b\n assert {v[\"sha256\"]for v in files.values()}==set(blobs)\n for name,e in files.items():\n  safe(name);assert type(e[\"mode\"])is int and e[\"mode\"]in(0o600,0o644,0o700,0o755)\n  assert pin(blobs[e[\"sha256\"]])=={k:e[k]for k in(\"bytes\",\"sha256\")}\n O.mkdir(parents=True,mode=0o700)\n for name,e in sorted(files.items()):\n  p=O/name;p.parent.mkdir(parents=True,exist_ok=True,mode=0o700);b=blobs[e[\"sha256\"]]\n  with p.open(\"xb\")as f:f.write(b);os.fchmod(f.fileno(),e[\"mode\"]);f.flush();os.fsync(f.fileno())\n  assert pin(read(p))=={k:e[k]for k in(\"bytes\",\"sha256\")}and stat.S_IMODE(p.stat().st_mode)==e[\"mode\"]\n assert {p.relative_to(O).as_posix()for p in O.rglob(\"*\")if p.is_file()}==set(files)\n report={\"schema\":\"heptatorch.source-restoration.r46.v1\",\"status\":\"PASS_EXACT_MEMBERS_BYTES_MODES\",\"bundle\":pin(index_raw),\"files\":files,\"count\":len(files),\"bytes\":sum(v[\"bytes\"]for v in files.values()),\"native_or_worker_executed\":False}\n b=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\n with (O/\"RESTORATION.json\").open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n print(json.dumps({\"status\":report[\"status\"],\"count\":report[\"count\"],\"bytes\":report[\"bytes\"],\"restoration\":pin(b)},sort_keys=True))\nif __name__==\"__main__\":main()\n"
+    },
+    "qualification_verifier": {
+      "pin": {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/verify_qualifications.py",
+        "blob_sha": "330eac94f1d0492971bb234e496d45baeb709caf",
+        "bytes": 6137,
+        "sha256": "3266dc7a325e4a2f5d43a1bc5807080e826e04f88346f27320cd3fe7f08b40fd"
+      },
+      "whole_text": "import sys\nif sys.flags.optimize:raise RuntimeError(\"Python assertions must remain enabled\")\n\"\"\"Recompare frozen NLLLoss records and reread complete Owner and wire replay evidence.\"\"\"\nimport argparse,hashlib,json,os,stat,struct,subprocess\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef main():\n ap=argparse.ArgumentParser();ap.add_argument(\"--package\",required=True);ap.add_argument(\"--output\",required=True);a=ap.parse_args();R=Path(a.package).absolute();O=Path(a.output).absolute();assert not O.exists();O.mkdir(parents=True)\n inventory=json.loads((R/\"RESTORATION.json\").read_bytes())[\"files\"];watched={}\n def raw(e):\n  p=R/e[\"path\"];assert not any(x.is_symlink()for x in(p,*p.parents));fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n  with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n   st=os.fstat(f.fileno());s=tuple(getattr(st,k)for k in fields);assert stat.S_ISREG(st.st_mode)and st.st_nlink==1;b=f.read();assert s==tuple(getattr(os.fstat(f.fileno()),k)for k in fields)\n  assert s==tuple(getattr(p.stat(),k)for k in fields)and stat.S_IMODE(st.st_mode)==inventory[e[\"path\"]][\"mode\"]\n  assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")}and pin(b)=={k:inventory[e[\"path\"]][k]for k in(\"bytes\",\"sha256\")};assert e[\"path\"]not in watched or watched[e[\"path\"]]==s;watched[e[\"path\"]]=s;return b\n def obj(e):return json.loads(raw(e))\n Q=obj(dict(path=\"PACKAGE.json\",**inventory[\"PACKAGE.json\"]));I=obj(dict(path=\"QUALIFICATION_INDEX.json\",**inventory[\"QUALIFICATION_INDEX.json\"]))\n assert Q[\"cases\"]==Q[\"passed\"]==Q[\"owner\"]==Q[\"replay\"]==252 and Q[\"prior_image_qualifications_inherited\"]is False\n P=obj(I[\"plan\"]);E=obj(I[\"reference\"]);A=obj(I[\"actual\"]);C=obj(I[\"comparison\"])\n assert len(P[\"cases\"])==252 and [r[\"id\"]for r in P[\"cases\"]]==[r[\"id\"]for r in E[\"cases\"]]==[r[\"id\"]for r in A[\"cases\"]]\n assert E[\"plan_sha256\"]==A[\"plan_sha256\"]==I[\"plan\"][\"sha256\"]\n for key in(\"worker\",\"comparator\"):assert pin(raw(I[key]))==I[\"original_controls\"][key]\n lock=obj(I[\"control_semantic_lock\"]);assert P[\"cases\"]==lock[\"cases\"]and P[\"comparison_policy\"]==lock[\"comparison_policy\"]\n evidence=obj(I[\"evidence_index\"]);assert len(evidence)==Q[\"evidence_files\"]\n for e in evidence.values():raw(e)\n previous=set();history=[]\n for label in I[\"history_order\"]:\n  item=I[\"history_qualifications\"][label]\n  r=obj(item[\"reference\"]);actual=obj(item[\"actual\"]);expected=obj(item[\"comparison\"]);assert actual[\"plan_sha256\"]==r[\"plan_sha256\"]==I[\"plan\"][\"sha256\"]\n  target=O/(label+\".COMPARISON.json\");argv=[sys.executable,\"-I\",\"-B\",\"-S\",str(R/I[\"comparator\"][\"path\"]),\"--plan\",str(R/I[\"plan\"][\"path\"]),\"--reference\",str(R/item[\"reference\"][\"path\"]),\"--actual\",str(R/item[\"actual\"][\"path\"]),\"--output\",str(target)]\n  p=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env={\"PATH\":\"\"},timeout=300)\n  (O/(label+\".stdout\")).write_bytes(p.stdout);(O/(label+\".stderr\")).write_bytes(p.stderr);assert p.returncode==0 and not p.stderr\n  got=json.loads(target.read_bytes());assert got==expected and got[\"passed\"]==item[\"expected_passed\"]and got[\"owner_passed\"]==got[\"replay_passed\"]==252\n  current={x[\"id\"]for x in got[\"results\"]if x[\"status\"]==\"PASS\"};assert previous<=current;history.append(got[\"passed\"]);previous=current\n  for n in actual[\"cases\"]:\n   key=item[\"result_prefix\"]+\"/\"+n[\"id\"]+\"/RESULT.json\";assert obj(evidence[key])==n\n assert history==[0,40,214,252]\n assert C[\"cases\"]==C[\"passed\"]==C[\"owner_passed\"]==C[\"replay_passed\"]==252 and C[\"failed\"]==C[\"raw_word_differences\"]==0 and C[\"f32_fields_compared\"]==42465\n total=owner_reads=0\n for n,e in zip(A[\"cases\"],E[\"cases\"]):\n  cid=n[\"id\"];assert obj(evidence[\"actual/\"+cid+\"/RESULT.json\"])==n and obj(evidence[\"reference/\"+cid+\"/RESULT.json\"])==e\n  assert n[\"status\"]==e[\"status\"]==\"CAPTURED\"and n[\"semantic\"]==e[\"semantic\"]\n  assert n[\"owner\"][\"all_eight_tables_checked\"]and n[\"owner\"][\"only_descriptor_pages_remain\"]and n[\"replay\"][\"all_wire_bytes_equal\"]\n  for filename in(\"requests.frames.bin\",\"responses.frames.bin\"):assert raw(evidence[\"actual/\"+cid+\"/native/\"+filename])==raw(evidence[\"actual/\"+cid+\"/replay/\"+filename])\n  replay=obj(evidence[\"actual/\"+cid+\"/replay/full-owner-replay.json\"]);assert replay[\"status\"]==\"PASS\"and replay[\"reads\"]==n[\"replay\"][\"owner_reads\"];owner_reads+=replay[\"reads\"]\n  b=raw(evidence[\"actual/\"+cid+\"/native/requests.frames.bin\"]);pos=count=0\n  while pos<len(b):\n   assert pos+16<=len(b);magic,size=struct.unpack_from(\"<8sQ\",b,pos);assert magic==b\"HTOWNR01\"and pos+16+size<=len(b);pos+=16+size;count+=1\n  assert count==n[\"replay\"][\"frames\"];total+=count\n assert total==Q[\"wire_frames\"]and owner_reads==Q[\"owner_reads\"]\n auth=obj(I[\"authority_index\"]);assert len(auth)==Q[\"authority_count\"]\n for entry in auth:\n  status=obj(entry[\"authority\"]);assert status[\"launch_nonce\"]and status[\"output_complete\"]and status[\"output_durable\"]and status[\"terminal_publication_confirmed\"]and not status.get(\"cancelled\")and not status.get(\"timed_out\")\n  for stream in(\"stdout\",\"stderr\"):\n   raw(entry[stream]);original=entry[\"original_streams\"][stream];assert original[\"bytes\"]==status[\"log_bytes\"][stream][\"stored\"]==status[\"log_bytes\"][stream][\"seen\"]and not status[\"log_truncated\"][stream]and status[\"log_synced\"][stream]\n for relative in list(watched):raw(dict(path=relative,**inventory[relative]))\n report=dict(status=\"PASS_FROZEN_NLLLOSS252_STORED_COMPARISON_AND_WIRE\",native=Q[\"native\"],cases=252,passed=252,owner=252,replay=252,wire_frames=total,owner_reads=owner_reads,evidence_files=len(evidence),all_original_comparison_rows_equal=True,original_worker_comparer_bytes_unchanged=True,original_case_policy_unchanged=True,only_top_level_plan_sha256_rebound_to_projected_PLAN=True,prior_qualifications_not_inherited=True,original_history_pass_counts=history,native_or_Torch_executed=False,full_pytorch_rewrite_complete=False)\n (O/\"REPORT.json\").write_bytes(enc(report));print(json.dumps(report,sort_keys=True))\nif __name__==\"__main__\":main()\n"
+    }
+  },
+  "authority_chain": {
+    "immutable_fixed_donor": {
+      "repository": "TrillionniumFoundation/HeptaTorch",
+      "commit": "e0665e245d971ba0679c5ddbdf6fe70c8f0c3801",
+      "tree": "2fa02297e562fb2b6d1e9453eda2057abee9a3a7",
+      "namespace_tree": "07ad827d6a2a9f8c17c62b49da61056d35a71d67",
+      "shard_tree": "e91729af2e2fafc46daa5db69cb201bac505dfa5"
+    },
+    "namespace": {
+      "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/NAMESPACE.json",
+      "blob_sha": "e6a09dda4484fd238b58bfc26508292dbb962f2b",
+      "bytes": 13383,
+      "sha256": "d5e07da22161e2b6a364fa80d2bad1aff25032d5ee5dafa32fcfe8f0433bff81",
+      "mode": 420
+    },
+    "bundle": {
+      "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/SOURCE_BUNDLE.json",
+      "blob_sha": "ff858e104121b93e82792b9ce0b46ed0d70d096a",
+      "bytes": 9658,
+      "sha256": "e847840e0bd02cc935357c85214949fb165a2b5274cf3f95d9aea17f6666b2fa",
+      "mode": 420
+    },
+    "fixed_physical_shards": [
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0000.json",
+        "blob_sha": "ead127acebf1854f05fa0cabfd60402a2df7a010",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "d92c2e40ce97f34bec33ff7404b903bbcc9d494ee7187b1ba336edebaf6f68a8"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0001.json",
+        "blob_sha": "28b2fadfbfbfb91fd865dbab363ae77e27081961",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "0dc48fa2b3ae53ed6226ae2198416856d5700d2f06c651428a1003b22d76feed"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0002.json",
+        "blob_sha": "93f0b5b1b847f3305924b0162b3646364e107a41",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "b9c0ebc026de985b51f03fae6cdce57e4641b9bd53c7427af14cbe9199cb2e2c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0003.json",
+        "blob_sha": "ff03ae5f2867f0e6649e690f1d1caeb1be72cbd9",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "28eaeaf34544ba20ea885ba6abe17ff670ff9d65d709f18904976928111ef864"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0004.json",
+        "blob_sha": "cce59d151bbc68e7116077b76372b143943515cf",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "9fb543855d1da96af01f76fd76bf8febe9dc1b2804998f603a8a54168816f4bc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0005.json",
+        "blob_sha": "bffb441f076f73f1c66491763d173713869ce6be",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "f997ec7570d0de34dbdedabd4c9b2404ab388c9f9e969b69bd49dfceac84accc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0006.json",
+        "blob_sha": "697d6ad1ca44b53a1626af2dfc04cde3efee5ea7",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "59f4d121ba01464db8650c2f25cb2281228f0c868376d414d6b973fbdaf6615d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0007.json",
+        "blob_sha": "dd5bb7438d58ee6cb6920985818aaf288416f756",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "7da8a9d3f167ac15a16788fb0d295f8549098b55a1cb2eb0b3c9a0438cee066d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0008.json",
+        "blob_sha": "0330a31ee6cf7429b0a6dd2a4f51c5bd793a67da",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "dec55a2e30e8bb79806f38f3e8cd7c3f48e128d18eef3c105e03898d0e1c1b0b"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0009.json",
+        "blob_sha": "cfc49100a6cb10a01781ddee9a176856500f87fc",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "89dc9854399b3c349bb872f63f17ad97df7e7995961238229f9d5952ffec4984"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0010.json",
+        "blob_sha": "953e3b7ffcc399ca465a4f54ac5fca0f8b0e1a27",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "2b739c8ce23a926fa5bafd7f657580da0d2570644469f18de0845971c9db85ff"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0011.json",
+        "blob_sha": "609fa6251872a8765c2b10ab8efd0ecfa1f365d6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "fb2c3c0a4f5b3a5b0cd310572c230bb2b596e5dd67f2120a9f355bffdc381555"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0012.json",
+        "blob_sha": "50dfdfee5774954f9bfce6baea8c15e5c4860e4f",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "f5673fd652aad46fbc1696284db9844a2ca21f5fa0c50b6c3e9587b2e2168d0c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0013.json",
+        "blob_sha": "a9d6aaf4e9e34c8dcfdea5e335ce30dda3edd4c8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "9dce6d441ab138dcc70d9cd0c291d41ac3a86c827788eee101aa9f4d880edfc9"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0014.json",
+        "blob_sha": "04894931bd13187c785881ebd8bef40ae94d99c6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "01c714f8a5739b4aa4faeabaa7645d8fbf3bcb44e5cbc1c6a42a76af3be837cd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0015.json",
+        "blob_sha": "1b8ee59b6bac1d2d50bf3105eca498a0dc88583c",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6b08656e9e08411a49620d7e3a609caab67dec3e13f235be8b1cbc5e8d0037c8"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0016.json",
+        "blob_sha": "c1cce66a2ba864dcd0afa9b4ee6b3b98c69de0c3",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c7f21a3c6b4217538097bafa4978cbdb32492a306f6caa4e6d6d0c48c629d0da"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0017.json",
+        "blob_sha": "cc0fc0f68ed67b116558e1f86be4d4a4c1aa1998",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6dbe361ae07271e3db9a4c7fd190fc9d4c663823f6a681f4af2988785690264c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0018.json",
+        "blob_sha": "d2f505149df95c8d41e8f7599c32cdcb30664983",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "bb092536158a2c8d5c97a3c5b6410fb02babfd6c25da7e5be01f4ede4a5d637d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0019.json",
+        "blob_sha": "3535ae99a4a83fab323628f634551fa74f7611ea",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "8db60c873fe3629317071c9a0c9b850dee6b4d85a2824bff56903b3541c9f08d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0020.json",
+        "blob_sha": "a92eb0cf0f4466ef2e9099a0da60fbc01e476f1a",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "541f806db4d915a4f85d9a105232b625f17e8ac2c34c236e94b174fbad21e2ef"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0021.json",
+        "blob_sha": "143efa63bbdee5ac3bf9d27453e7b9eafc4a0a28",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "20cb0abc7793e2c72913850723afd37aa9f5a450780a885d58071d0352f5dc38"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0022.json",
+        "blob_sha": "ac778d6c371718c06ccd9337361b80939c96062e",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c31ce2ad3a98387b4e1c146b15522e6962cda5e4cd6936dfabaa1c153182bc9f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0023.json",
+        "blob_sha": "85e41dc3124dedecf6bdc95d3670997501542a5d",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "36cfc9d28fa63c03fd48a107d379dbfbe7d194f30ab35786fc6e33fb063e3460"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0024.json",
+        "blob_sha": "8149bebba28f82ccdb190c4e05659c01c15079eb",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "01574a50c34a53847cba5077619a5db9cf7b53ab8f5b8c602b2381893e3d4dcd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0025.json",
+        "blob_sha": "d79f15e62baaed3d002e8f28d239266c6be2fd7b",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "7d335a22fc6268937494fc382e29da18524e5e4bfc9433bbf69c8071755c409d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0026.json",
+        "blob_sha": "80eb0c97e92aafdad7c73746fe0090d22c2440aa",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "bf7a21cd48aceae6b39be576237ebc76803904b840b48888109a8c224774015e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0027.json",
+        "blob_sha": "97f2ec97e776a62d665d046cc3c953d955ca38e4",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "2787d14ffbaf8e85ab6735226ed99618973d0bef6f57db029c409d0c00f60ebf"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0028.json",
+        "blob_sha": "8352293166ebfc8c8ca16049b1e399da08b58f0b",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "8167408620fb79b2a5bc8d8b1a99cacc0665eb6f3e38519591d97634cdda47cd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0029.json",
+        "blob_sha": "3dce4eab89a1879d00f19af2bba9b5059dfe9671",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "5cb49f8977afa1b9e04c18166c0e9a3b18d5b410ce903423b36f7289be7174b1"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0030.json",
+        "blob_sha": "e6507797fce83e9c0894db85737f322b4fad4389",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "b66e9e7867e89d5096a3dba845c18f8ddff149c010687c3db31218d77ca3ae84"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0031.json",
+        "blob_sha": "c1133cc6802d2fd1ec419569cee83036df804c66",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "ff75a69a044d69f391c0c1a9939d6ac157d8ac06df10eb46a2fbccb26de58b76"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0032.json",
+        "blob_sha": "45fb050ce97b6799e38451904724c04cfc05f67c",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "cebc411d43ece10d42b3a28de605f6c1c9242dc0b330c94e4bafebbb35abc498"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0033.json",
+        "blob_sha": "aeaf88fba46a89651d73b6075228792830b98592",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6a1a88c3a334b007a2fa9c2365051c8d6f796b94985bf94c8faf7fff4aacbd8b"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0034.json",
+        "blob_sha": "52653702ca8495216ae9d483741a821769d34831",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "94110f47064a721ba27fac96ed89d110a0d37a7e63f207189c71a9f4d658f8df"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0035.json",
+        "blob_sha": "5d9a991e2c0c0730ccadaf6d4dcba7ddacf54f13",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "7e9ec8f1b437727101222b62468ffca53b58fd37ffef66d4e629ac9bd5374d04"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0036.json",
+        "blob_sha": "408f03ddb69ba5e4d8eff5918b2eba86cbc1f9c5",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "3337e9956920009a772024a7ccd66af3fb6960d356990924419569bd72d42cd4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0037.json",
+        "blob_sha": "681fef08794aabe67e12834db0a77a5bdb17f93a",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "13be370d75d82778a65e34eb3c33735237bcb74c789255a8e15793e70d450d7e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0038.json",
+        "blob_sha": "d70251706bacdc62793fbdc90ad8136981348760",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "0f79b051d441097a5c7cb67ec51d359dab16cc3fe7cf27a93cfaa09226105a1f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0039.json",
+        "blob_sha": "a15e0fbf87e8a2b389705342f2f4355d76fb828e",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "4e1e69bc02a96c3850af1133d8f06379ac394b9168cd872fb6bd6c6f2425a814"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0040.json",
+        "blob_sha": "b07208190814f1b8bde0f9bf5d50942c075ffdd9",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "0bbc9abdcfff23b6ef0bf4396169b3b58c42fe69c0712efdfb470c263a4d5846"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0041.json",
+        "blob_sha": "bc45b3e954582533bff887ebe44ca71ec3b74caa",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "96e71fae88df41b0a4b65da3c6dc8a6882742fd73295478c90d5213e23267a5c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0042.json",
+        "blob_sha": "f80bd42822098e4968ea8f6dd05d97b542f075e8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "dab2e39a8e5a8fb8ae725e014e23773174d9fcb7643f6d2da171e2abb288b679"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0043.json",
+        "blob_sha": "9a576db778608408e13fba01ea25c88d26e84834",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "d3dc9e26f85eece91ccbe6e8f8f7380c4d75c6eb3c687628b17228908f978ffc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0044.json",
+        "blob_sha": "0eb0072f7783a46876fee78b0ce754b80deb3665",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "046fa7a794c5f98b9029e53eb039457004acbc5fe5b276b24ed3c333b4fb6f61"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0045.json",
+        "blob_sha": "8c31740346c5105dd072d8f1139563fb6a6cc3bc",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "f99151904bc39c383d02b16498f7eec70fe6bc1e7cbe5dd6451ecbf68f6da98e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0046.json",
+        "blob_sha": "87976eb4ad7f145c5c038d74b2e0d38d4628aba8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6d71cc4db8011c6bdd8639651583fd1a2ff57b15fc22a0575affc377b9b08ee4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0047.json",
+        "blob_sha": "d676f782ec861d04ae1a1615bf6ae25ea8c64775",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6e49a281b72947a66c7dde115efa11fd89b7cb6084e89d0528b52165bdd77a23"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0048.json",
+        "blob_sha": "bf854fff84a4847263387e011569db9c41ad6bee",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "05c3840bfb1364d5f7d5eb4b020dd3d5f0a4e4581f9716286587f8eeee14259d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0049.json",
+        "blob_sha": "878a7c962e288256b93b757137ba31d6a051535d",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "651d4e2ad89889e9668acfd269f85a578280c2677de6a24ece2b44c7ad1fb19f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0050.json",
+        "blob_sha": "f8fcfc4f3a2a209d75a391ae9f8ed46363b1cbc6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "ae3e9eb938a2174000acba983d27ce00d125c8ce10b059b972735b5808608ce4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0051.json",
+        "blob_sha": "1d5bf62166c70a9094fc996042946cdf0c7178b7",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c12588812032e53852d2a9bf03e2e6cd6004697b6e7f7f1d3bb3d7ef11e5bfb6"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0052.json",
+        "blob_sha": "8810c0a5ea30d9349723fd2aa638cc6a702227d2",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "3a83575fe106addf974f749c99f47da9656a6c8357cb8a4d7b6fd469dfe04250"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0053.json",
+        "blob_sha": "77569849bde38ccc0a8ab47b2da777030e16bfdc",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "03d733825113629842dd2175d18593f81c70e7035af58887ecc8d640be31dd89"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0054.json",
+        "blob_sha": "0c8fe7035142adc21f7573a3c1d45dd65c54aef7",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6711abc2d6f800773532f2119198182668b84fe5c480954914304f6fe998b631"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0055.json",
+        "blob_sha": "39babef13ea92eb83ba877c9f1ee50bb78960106",
+        "bytes": 444858,
+        "mode": 420,
+        "sha256": "48500f7a58b5dec0cce5289dcb82beabe5462a39817d3dd137d651b2eb3ea9f0"
+      }
+    ],
+    "complete_compressed": {
+      "bytes": 29169368,
+      "sha256": "f9e86e3d592b740f6551058e219aa396468c64a48422534c8604d1af7fd24826"
+    },
+    "complete_decoded": {
+      "bytes": 358070821,
+      "sha256": "bbf8af084a20c03b89a426b165078ab84667de19a910db58142073e5f10bb1a9"
+    },
+    "original_qualification_index": {
+      "path": "QUALIFICATION_INDEX.json",
+      "bytes": null,
+      "sha256": null,
+      "blob_sha": null,
+      "identity_source": "Complete admitted payload.files table; then selected raw source verification."
+    },
+    "four_roles": [
+      {
+        "role": "plan",
+        "output_alias": "controls/PLAN.json",
+        "original_path": null,
+        "bytes": null,
+        "sha256": null,
+        "blob_sha": null,
+        "identity_source": "Complete original QUALIFICATION_INDEX role descriptor, whole files table and original_controls where applicable."
+      },
+      {
+        "role": "worker",
+        "output_alias": "controls/worker.py",
+        "original_path": null,
+        "bytes": null,
+        "sha256": null,
+        "blob_sha": null,
+        "identity_source": "Complete original QUALIFICATION_INDEX role descriptor, whole files table and original_controls where applicable."
+      },
+      {
+        "role": "comparator",
+        "output_alias": "controls/comparator.py",
+        "original_path": null,
+        "bytes": null,
+        "sha256": null,
+        "blob_sha": null,
+        "identity_source": "Complete original QUALIFICATION_INDEX role descriptor, whole files table and original_controls where applicable."
+      },
+      {
+        "role": "control_semantic_lock",
+        "output_alias": "controls/CONTROL_SEMANTIC_LOCK.json",
+        "original_path": null,
+        "bytes": null,
+        "sha256": null,
+        "blob_sha": null,
+        "identity_source": "Complete original QUALIFICATION_INDEX role descriptor, whole files table and original_controls where applicable."
+      }
+    ]
+  },
+  "exact_source_scope": {
+    "old_entry_unchanged": true,
+    "old_entry_not_called": true,
+    "standalone_tool_not_drop_in_old_qualifier": true,
+    "original_14_toolchain_limits_unchanged": true,
+    "original_case_population_not_modified": true,
+    "old_4364_24149_native_products_not_used_as_new_results": true,
+    "current_4403_SOURCE_and_real_new_native_image_remain_prerequisites": true
+  },
+  "old_to_new_contract": [
+    {
+      "old": "restore_source.main namespace/index/shard inputs",
+      "new": "read_config, admit_authorities, admit_compressed_spool",
+      "preserved": "Fixed NAMESPACE and SOURCE_BUNDLE identities; all 56 physical Git source shards, JSON ordinals, decoded chunk identity, complete compressed identity.",
+      "scope_difference": "Other plain namespace members retain exact inventory membership; only the four declared plain source authorities and shard bodies receive full reads. No claim of old 78-body verifier execution."
+    },
+    {
+      "old": "LZMADecompressor whole returned raw and json.loads(payload)",
+      "new": "XZStream.chunks and JSONStream",
+      "preserved": "Single EOF, no unused/trailing compressed data, exact full decoded bytes and hash, strict complete JSON with duplicate-key rejection.",
+      "scope_difference": "Three bounded full-stream passes, no complete decoded payload array, no whole restored tree."
+    },
+    {
+      "old": "payload.files metadata and payload.blobs metadata",
+      "new": "scan_container metadata branch",
+      "preserved": "Complete files/blob keys, exact counts, safe paths/modes, byte references and restored descriptor byte total.",
+      "scope_difference": "Nonselected data values are only JSON token streams; they are not base64-decoded, raw-hashed or exported."
+    },
+    {
+      "old": "base64.b64decode for every payload blob",
+      "new": "Base64Member only under if digest in selected",
+      "preserved": "Strict decoding and complete bytes/SHA256/Git identity/physical readback for each selected source member.",
+      "scope_difference": "All historical evidence members remain unselected. The old per-evidence-member validation result is not asserted."
+    },
+    {
+      "old": "QUALIFICATION_INDEX plan/worker/comparator/control_semantic_lock roles",
+      "new": "index_roles",
+      "preserved": "Actual safe inner paths, exact file-table identity, worker/comparator original_controls commitments.",
+      "scope_difference": "No guessed inner path or substituted source. PLAN/lock are preserved as raw bytes rather than interpreted."
+    },
+    {
+      "old": "Old comparator/history/reference/actual/Owner/wire processing",
+      "new": "No corresponding execution route",
+      "preserved": "No original source body or population is edited.",
+      "scope_difference": "Explicitly excluded: those are later acceptance tasks on new physical SOURCE/native authorities."
+    }
+  ],
+  "executable_data_flow": [
+    {
+      "function": "read_config",
+      "input": "Whole externally hash-bound small input + exact current program",
+      "output": "Frozen values and input identity",
+      "checks": [
+        "strict schema/field set",
+        "fixed donor/source bundle/56 paths/limits/4 output roles",
+        "program self-identity",
+        "isolated no-site no-bytecode main"
+      ]
+    },
+    {
+      "function": "admit_authorities",
+      "input": "Exact donor root",
+      "output": "Original NAMESPACE/BUNDLE objects",
+      "checks": [
+        "four whole authority identities",
+        "original schema/counts/namespace membership",
+        "every shard descriptor equal in all three inventories"
+      ]
+    },
+    {
+      "function": "admit_compressed_spool",
+      "input": "56 whole source shards",
+      "output": "One private exact 29169368-byte spool",
+      "checks": [
+        "file physical stability before/after",
+        "3ID",
+        "strict shard shape/ordinal",
+        "strict base64 compressed chunk",
+        "decoded chunk hash",
+        "ordered complete spool hash"
+      ]
+    },
+    {
+      "function": "scan_container pass 1",
+      "input": "Spool; selected={}",
+      "output": "Complete source metadata only",
+      "checks": [
+        "entire compressed/decoded identities",
+        "complete grammar/EOF",
+        "8182/4319 member counts",
+        "all safe paths/modes/references/bytes",
+        "retained metadata bounds"
+      ]
+    },
+    {
+      "function": "scan_container pass 2",
+      "input": "Same spool; exact original index digest",
+      "output": "Original complete index bytes",
+      "checks": [
+        "same whole stream and metadata",
+        "index 1MiB bound",
+        "index raw 3ID/readback",
+        "no other selected member"
+      ]
+    },
+    {
+      "function": "index_roles",
+      "input": "Whole admitted index + files map",
+      "output": "Four actual descriptors, deduplicated digest allowlist",
+      "checks": [
+        "four known role fields",
+        "exact path/table/bytes/SHA256",
+        "original worker/comparator commitments",
+        "each16MiB,total32MiB"
+      ]
+    },
+    {
+      "function": "scan_container pass 3",
+      "input": "Same spool; four-role digest allowlist",
+      "output": "Only original four control source byte sequences",
+      "checks": [
+        "same whole stream and metadata",
+        "strict selected base64",
+        "whole raw SHA256 and Git identity",
+        "complete selected readback",
+        "no semantic interpretation/rewriting"
+      ]
+    },
+    {
+      "function": "verify_current_inputs and final admit_authorities",
+      "input": "Two distinct physical roots",
+      "output": "Complete final input read records",
+      "checks": [
+        "all62 whole runtime inputs reread",
+        "original physical identities unchanged",
+        "namespace exact names still same"
+      ]
+    },
+    {
+      "function": "publish_selected / extract",
+      "input": "Verified selected raw sources",
+      "output": "Six source/metadata outputs plus final receipt",
+      "checks": [
+        "fresh external output",
+        "fixed output aliases/original path records",
+        "whole output identity/readback",
+        "work removal",
+        "exact output population",
+        "no success stdout on failure"
+      ]
+    }
+  ],
+  "selected_output_contract": {
+    "qualification_index": "QUALIFICATION_INDEX.json",
+    "control_aliases": {
+      "plan": "controls/PLAN.json",
+      "worker": "controls/worker.py",
+      "comparator": "controls/comparator.py",
+      "control_semantic_lock": "controls/CONTROL_SEMANTIC_LOCK.json"
+    },
+    "metadata": "SOURCE_METADATA.json",
+    "receipt": "EXTRACTION.json",
+    "require_successful_process_and_stdout_receipt": true,
+    "mode": "Original selected member mode; metadata/receipt0600.",
+    "no_internal_path_placeholders_written": true,
+    "no_full_evidence_readback_claim": true,
+    "no_PLAN_or_lock_JSON_roundtrip": true
+  },
+  "limits": {
+    "input_bytes": 524288,
+    "authority_bytes": 1048576,
+    "encoded_shard_bytes": 699206,
+    "decoded_shard_bytes": 524288,
+    "compressed_spool_bytes": 29169368,
+    "decoder_memlimit_bytes": 134217728,
+    "stream_chunk_bytes": 65536,
+    "metadata_bytes": 16777216,
+    "metadata_nodes": 262144,
+    "metadata_string_bytes": 1048576,
+    "json_depth": 64,
+    "json_number_bytes": 128,
+    "path_bytes": 4096,
+    "qualification_index_bytes": 1048576,
+    "control_member_bytes": 16777216,
+    "control_total_bytes": 33554432
+  },
+  "resource_boundaries": [
+    "Each XZ pass hashes all358070821 bytes. Bounded streaming does not mean partial-container authentication.",
+    "Three complete passes process1074212463 decoded stream bytes. This is a static exact work volume, not elapsed time.",
+    "The XZ decoder has a128MiB memlimit. Metadata/raw source limits are finite representation limits, not a measured whole-process RSS ceiling.",
+    "The complete first metadata map remains while each later map is compared and released. No decoded historical member is held.",
+    "The selected index and four raw source members use a private temporary work tree. Only metadata and exact chosen sources enter the final output.",
+    "An unsupported format or exhausted bound fails; no automatic widening, truncated output or hash-only substitute."
+  ],
+  "static_author_checks": {
+    "checks": 256,
+    "source_text_whole_verified": true,
+    "frozen_56_tree_and_namespace_mapping_verified": true,
+    "Python_compilation": false,
+    "Python_execution": false,
+    "fixture_execution": false,
+    "decompression": false
+  },
+  "pending": [
+    "Independent finite source-code review of this new tool.",
+    "First actual source-only extraction under root-controlled execution.",
+    "Exact inner four-control paths and identities, available only after the authenticated index pass.",
+    "Whole source and dependency review of the recovered original controls before new behavior binding.",
+    "New4403 physical SOURCE/native qualification under the original cases and limits."
+  ],
+  "publication": {
+    "new_payload_now": [
+      {
+        "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py",
+        "blob_sha": "7d8be693095585784894cda865c7fc4c21c0e504",
+        "bytes": 44978,
+        "sha256": "fc120a07151f8c7ca75a5e3087c62e70b91fff8302e03731cce02151f6d5d8a7"
+      },
+      {
+        "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json",
+        "blob_sha": "b8deba55ba24f9116b17a9ef786a6c7baf81e40a",
+        "bytes": 20357,
+        "sha256": "37ba6e8b0cef38fc8261762d2b0b340b0c17bfb3ce9ac120668eb941681351a9"
+      },
+      {
+        "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/SOURCE_REVIEW.json",
+        "blob_sha": "b4ac2aebfa1d0e9f1da747b0fa52a5c36da55416",
+        "bytes": 30753,
+        "sha256": "03cd4ceb5820daa2b75ed00fa35d38450ed8fee784d750febd9e97b0fe7388f7"
+      },
+      {
+        "path": "continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/README.md",
+        "blob_sha": "39e996cd3aacdd51d3e4486bf1e00b8db9510916",
+        "bytes": 8594,
+        "sha256": "e8b7ead7b1385daa02fdd5e89e9cd5b3514066d31b0e0c73c6d921009ff66954"
+      }
+    ],
+    "required_fixed_donor_whole_inputs": [
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/NAMESPACE.json",
+        "blob_sha": "e6a09dda4484fd238b58bfc26508292dbb962f2b",
+        "bytes": 13383,
+        "sha256": "d5e07da22161e2b6a364fa80d2bad1aff25032d5ee5dafa32fcfe8f0433bff81",
+        "mode": 420
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/SOURCE_BUNDLE.json",
+        "blob_sha": "ff858e104121b93e82792b9ce0b46ed0d70d096a",
+        "bytes": 9658,
+        "sha256": "e847840e0bd02cc935357c85214949fb165a2b5274cf3f95d9aea17f6666b2fa",
+        "mode": 420
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/restore_source.py",
+        "blob_sha": "28b0f097968ce383d29c25f876b9b56b624d7808",
+        "bytes": 3944,
+        "sha256": "56b4b1fbb069d6016545ca697dd79db7c545b44947b1cac954deeaf77eded3e8",
+        "mode": 420
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/verify_qualifications.py",
+        "blob_sha": "330eac94f1d0492971bb234e496d45baeb709caf",
+        "bytes": 6137,
+        "sha256": "3266dc7a325e4a2f5d43a1bc5807080e826e04f88346f27320cd3fe7f08b40fd",
+        "mode": 420
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0000.json",
+        "blob_sha": "ead127acebf1854f05fa0cabfd60402a2df7a010",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "d92c2e40ce97f34bec33ff7404b903bbcc9d494ee7187b1ba336edebaf6f68a8"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0001.json",
+        "blob_sha": "28b2fadfbfbfb91fd865dbab363ae77e27081961",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "0dc48fa2b3ae53ed6226ae2198416856d5700d2f06c651428a1003b22d76feed"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0002.json",
+        "blob_sha": "93f0b5b1b847f3305924b0162b3646364e107a41",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "b9c0ebc026de985b51f03fae6cdce57e4641b9bd53c7427af14cbe9199cb2e2c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0003.json",
+        "blob_sha": "ff03ae5f2867f0e6649e690f1d1caeb1be72cbd9",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "28eaeaf34544ba20ea885ba6abe17ff670ff9d65d709f18904976928111ef864"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0004.json",
+        "blob_sha": "cce59d151bbc68e7116077b76372b143943515cf",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "9fb543855d1da96af01f76fd76bf8febe9dc1b2804998f603a8a54168816f4bc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0005.json",
+        "blob_sha": "bffb441f076f73f1c66491763d173713869ce6be",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "f997ec7570d0de34dbdedabd4c9b2404ab388c9f9e969b69bd49dfceac84accc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0006.json",
+        "blob_sha": "697d6ad1ca44b53a1626af2dfc04cde3efee5ea7",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "59f4d121ba01464db8650c2f25cb2281228f0c868376d414d6b973fbdaf6615d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0007.json",
+        "blob_sha": "dd5bb7438d58ee6cb6920985818aaf288416f756",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "7da8a9d3f167ac15a16788fb0d295f8549098b55a1cb2eb0b3c9a0438cee066d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0008.json",
+        "blob_sha": "0330a31ee6cf7429b0a6dd2a4f51c5bd793a67da",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "dec55a2e30e8bb79806f38f3e8cd7c3f48e128d18eef3c105e03898d0e1c1b0b"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0009.json",
+        "blob_sha": "cfc49100a6cb10a01781ddee9a176856500f87fc",
+        "bytes": 699205,
+        "mode": 420,
+        "sha256": "89dc9854399b3c349bb872f63f17ad97df7e7995961238229f9d5952ffec4984"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0010.json",
+        "blob_sha": "953e3b7ffcc399ca465a4f54ac5fca0f8b0e1a27",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "2b739c8ce23a926fa5bafd7f657580da0d2570644469f18de0845971c9db85ff"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0011.json",
+        "blob_sha": "609fa6251872a8765c2b10ab8efd0ecfa1f365d6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "fb2c3c0a4f5b3a5b0cd310572c230bb2b596e5dd67f2120a9f355bffdc381555"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0012.json",
+        "blob_sha": "50dfdfee5774954f9bfce6baea8c15e5c4860e4f",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "f5673fd652aad46fbc1696284db9844a2ca21f5fa0c50b6c3e9587b2e2168d0c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0013.json",
+        "blob_sha": "a9d6aaf4e9e34c8dcfdea5e335ce30dda3edd4c8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "9dce6d441ab138dcc70d9cd0c291d41ac3a86c827788eee101aa9f4d880edfc9"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0014.json",
+        "blob_sha": "04894931bd13187c785881ebd8bef40ae94d99c6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "01c714f8a5739b4aa4faeabaa7645d8fbf3bcb44e5cbc1c6a42a76af3be837cd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0015.json",
+        "blob_sha": "1b8ee59b6bac1d2d50bf3105eca498a0dc88583c",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6b08656e9e08411a49620d7e3a609caab67dec3e13f235be8b1cbc5e8d0037c8"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0016.json",
+        "blob_sha": "c1cce66a2ba864dcd0afa9b4ee6b3b98c69de0c3",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c7f21a3c6b4217538097bafa4978cbdb32492a306f6caa4e6d6d0c48c629d0da"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0017.json",
+        "blob_sha": "cc0fc0f68ed67b116558e1f86be4d4a4c1aa1998",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6dbe361ae07271e3db9a4c7fd190fc9d4c663823f6a681f4af2988785690264c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0018.json",
+        "blob_sha": "d2f505149df95c8d41e8f7599c32cdcb30664983",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "bb092536158a2c8d5c97a3c5b6410fb02babfd6c25da7e5be01f4ede4a5d637d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0019.json",
+        "blob_sha": "3535ae99a4a83fab323628f634551fa74f7611ea",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "8db60c873fe3629317071c9a0c9b850dee6b4d85a2824bff56903b3541c9f08d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0020.json",
+        "blob_sha": "a92eb0cf0f4466ef2e9099a0da60fbc01e476f1a",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "541f806db4d915a4f85d9a105232b625f17e8ac2c34c236e94b174fbad21e2ef"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0021.json",
+        "blob_sha": "143efa63bbdee5ac3bf9d27453e7b9eafc4a0a28",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "20cb0abc7793e2c72913850723afd37aa9f5a450780a885d58071d0352f5dc38"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0022.json",
+        "blob_sha": "ac778d6c371718c06ccd9337361b80939c96062e",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c31ce2ad3a98387b4e1c146b15522e6962cda5e4cd6936dfabaa1c153182bc9f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0023.json",
+        "blob_sha": "85e41dc3124dedecf6bdc95d3670997501542a5d",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "36cfc9d28fa63c03fd48a107d379dbfbe7d194f30ab35786fc6e33fb063e3460"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0024.json",
+        "blob_sha": "8149bebba28f82ccdb190c4e05659c01c15079eb",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "01574a50c34a53847cba5077619a5db9cf7b53ab8f5b8c602b2381893e3d4dcd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0025.json",
+        "blob_sha": "d79f15e62baaed3d002e8f28d239266c6be2fd7b",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "7d335a22fc6268937494fc382e29da18524e5e4bfc9433bbf69c8071755c409d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0026.json",
+        "blob_sha": "80eb0c97e92aafdad7c73746fe0090d22c2440aa",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "bf7a21cd48aceae6b39be576237ebc76803904b840b48888109a8c224774015e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0027.json",
+        "blob_sha": "97f2ec97e776a62d665d046cc3c953d955ca38e4",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "2787d14ffbaf8e85ab6735226ed99618973d0bef6f57db029c409d0c00f60ebf"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0028.json",
+        "blob_sha": "8352293166ebfc8c8ca16049b1e399da08b58f0b",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "8167408620fb79b2a5bc8d8b1a99cacc0665eb6f3e38519591d97634cdda47cd"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0029.json",
+        "blob_sha": "3dce4eab89a1879d00f19af2bba9b5059dfe9671",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "5cb49f8977afa1b9e04c18166c0e9a3b18d5b410ce903423b36f7289be7174b1"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0030.json",
+        "blob_sha": "e6507797fce83e9c0894db85737f322b4fad4389",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "b66e9e7867e89d5096a3dba845c18f8ddff149c010687c3db31218d77ca3ae84"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0031.json",
+        "blob_sha": "c1133cc6802d2fd1ec419569cee83036df804c66",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "ff75a69a044d69f391c0c1a9939d6ac157d8ac06df10eb46a2fbccb26de58b76"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0032.json",
+        "blob_sha": "45fb050ce97b6799e38451904724c04cfc05f67c",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "cebc411d43ece10d42b3a28de605f6c1c9242dc0b330c94e4bafebbb35abc498"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0033.json",
+        "blob_sha": "aeaf88fba46a89651d73b6075228792830b98592",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6a1a88c3a334b007a2fa9c2365051c8d6f796b94985bf94c8faf7fff4aacbd8b"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0034.json",
+        "blob_sha": "52653702ca8495216ae9d483741a821769d34831",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "94110f47064a721ba27fac96ed89d110a0d37a7e63f207189c71a9f4d658f8df"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0035.json",
+        "blob_sha": "5d9a991e2c0c0730ccadaf6d4dcba7ddacf54f13",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "7e9ec8f1b437727101222b62468ffca53b58fd37ffef66d4e629ac9bd5374d04"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0036.json",
+        "blob_sha": "408f03ddb69ba5e4d8eff5918b2eba86cbc1f9c5",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "3337e9956920009a772024a7ccd66af3fb6960d356990924419569bd72d42cd4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0037.json",
+        "blob_sha": "681fef08794aabe67e12834db0a77a5bdb17f93a",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "13be370d75d82778a65e34eb3c33735237bcb74c789255a8e15793e70d450d7e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0038.json",
+        "blob_sha": "d70251706bacdc62793fbdc90ad8136981348760",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "0f79b051d441097a5c7cb67ec51d359dab16cc3fe7cf27a93cfaa09226105a1f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0039.json",
+        "blob_sha": "a15e0fbf87e8a2b389705342f2f4355d76fb828e",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "4e1e69bc02a96c3850af1133d8f06379ac394b9168cd872fb6bd6c6f2425a814"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0040.json",
+        "blob_sha": "b07208190814f1b8bde0f9bf5d50942c075ffdd9",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "0bbc9abdcfff23b6ef0bf4396169b3b58c42fe69c0712efdfb470c263a4d5846"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0041.json",
+        "blob_sha": "bc45b3e954582533bff887ebe44ca71ec3b74caa",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "96e71fae88df41b0a4b65da3c6dc8a6882742fd73295478c90d5213e23267a5c"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0042.json",
+        "blob_sha": "f80bd42822098e4968ea8f6dd05d97b542f075e8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "dab2e39a8e5a8fb8ae725e014e23773174d9fcb7643f6d2da171e2abb288b679"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0043.json",
+        "blob_sha": "9a576db778608408e13fba01ea25c88d26e84834",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "d3dc9e26f85eece91ccbe6e8f8f7380c4d75c6eb3c687628b17228908f978ffc"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0044.json",
+        "blob_sha": "0eb0072f7783a46876fee78b0ce754b80deb3665",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "046fa7a794c5f98b9029e53eb039457004acbc5fe5b276b24ed3c333b4fb6f61"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0045.json",
+        "blob_sha": "8c31740346c5105dd072d8f1139563fb6a6cc3bc",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "f99151904bc39c383d02b16498f7eec70fe6bc1e7cbe5dd6451ecbf68f6da98e"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0046.json",
+        "blob_sha": "87976eb4ad7f145c5c038d74b2e0d38d4628aba8",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6d71cc4db8011c6bdd8639651583fd1a2ff57b15fc22a0575affc377b9b08ee4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0047.json",
+        "blob_sha": "d676f782ec861d04ae1a1615bf6ae25ea8c64775",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6e49a281b72947a66c7dde115efa11fd89b7cb6084e89d0528b52165bdd77a23"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0048.json",
+        "blob_sha": "bf854fff84a4847263387e011569db9c41ad6bee",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "05c3840bfb1364d5f7d5eb4b020dd3d5f0a4e4581f9716286587f8eeee14259d"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0049.json",
+        "blob_sha": "878a7c962e288256b93b757137ba31d6a051535d",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "651d4e2ad89889e9668acfd269f85a578280c2677de6a24ece2b44c7ad1fb19f"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0050.json",
+        "blob_sha": "f8fcfc4f3a2a209d75a391ae9f8ed46363b1cbc6",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "ae3e9eb938a2174000acba983d27ce00d125c8ce10b059b972735b5808608ce4"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0051.json",
+        "blob_sha": "1d5bf62166c70a9094fc996042946cdf0c7178b7",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "c12588812032e53852d2a9bf03e2e6cd6004697b6e7f7f1d3bb3d7ef11e5bfb6"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0052.json",
+        "blob_sha": "8810c0a5ea30d9349723fd2aa638cc6a702227d2",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "3a83575fe106addf974f749c99f47da9656a6c8357cb8a4d7b6fd469dfe04250"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0053.json",
+        "blob_sha": "77569849bde38ccc0a8ab47b2da777030e16bfdc",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "03d733825113629842dd2175d18593f81c70e7035af58887ecc8d640be31dd89"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0054.json",
+        "blob_sha": "0c8fe7035142adc21f7573a3c1d45dd65c54aef7",
+        "bytes": 699206,
+        "mode": 420,
+        "sha256": "6711abc2d6f800773532f2119198182668b84fe5c480954914304f6fe998b631"
+      },
+      {
+        "path": "tools/current_runtime/ordinary_f32_nllloss_r46_v1/source-shards/part-0055.json",
+        "blob_sha": "39babef13ea92eb83ba877c9f1ee50bb78960106",
+        "bytes": 444858,
+        "mode": 420,
+        "sha256": "48500f7a58b5dec0cce5289dcb82beabe5462a39817d3dd137d651b2eb3ea9f0"
+      }
+    ],
+    "required_donor_namespace_membership": [
+      "NAMESPACE.json",
+      "PRIVACY_SCAN.json",
+      "QUALIFICATION_SUMMARY.json",
+      "README.md",
+      "REBUILD_SOURCE.py",
+      "SOURCE_BUNDLE.json",
+      "changes/client/_functional.py.diff",
+      "changes/client/_tensor.py.diff",
+      "changes/client/nn.py.diff",
+      "changes/nll/classnll3410_backward_check.after.hepta",
+      "changes/nll/classnll3410_backward_check.before.hepta",
+      "changes/nll/layernorm_dispatch_saved_failure_r46_v1.after.hepta",
+      "changes/nll/layernorm_dispatch_saved_failure_r46_v1.before.hepta",
+      "changes/nll/nll_saved_failure_owner32_r46_v1.new.hepta",
+      "changes/nll/nll_saved_metadata32_r46_v1.new.hepta",
+      "changes/nll/nll_saved_weight_metadata32_r46_v1.new.hepta",
+      "changes/nll/publicinspect_typed_body_v1.after.hepta",
+      "changes/nll/publicinspect_typed_body_v1.before.hepta",
+      "restore_source.py",
+      "source-shards/part-0000.json",
+      "source-shards/part-0001.json",
+      "source-shards/part-0002.json",
+      "source-shards/part-0003.json",
+      "source-shards/part-0004.json",
+      "source-shards/part-0005.json",
+      "source-shards/part-0006.json",
+      "source-shards/part-0007.json",
+      "source-shards/part-0008.json",
+      "source-shards/part-0009.json",
+      "source-shards/part-0010.json",
+      "source-shards/part-0011.json",
+      "source-shards/part-0012.json",
+      "source-shards/part-0013.json",
+      "source-shards/part-0014.json",
+      "source-shards/part-0015.json",
+      "source-shards/part-0016.json",
+      "source-shards/part-0017.json",
+      "source-shards/part-0018.json",
+      "source-shards/part-0019.json",
+      "source-shards/part-0020.json",
+      "source-shards/part-0021.json",
+      "source-shards/part-0022.json",
+      "source-shards/part-0023.json",
+      "source-shards/part-0024.json",
+      "source-shards/part-0025.json",
+      "source-shards/part-0026.json",
+      "source-shards/part-0027.json",
+      "source-shards/part-0028.json",
+      "source-shards/part-0029.json",
+      "source-shards/part-0030.json",
+      "source-shards/part-0031.json",
+      "source-shards/part-0032.json",
+      "source-shards/part-0033.json",
+      "source-shards/part-0034.json",
+      "source-shards/part-0035.json",
+      "source-shards/part-0036.json",
+      "source-shards/part-0037.json",
+      "source-shards/part-0038.json",
+      "source-shards/part-0039.json",
+      "source-shards/part-0040.json",
+      "source-shards/part-0041.json",
+      "source-shards/part-0042.json",
+      "source-shards/part-0043.json",
+      "source-shards/part-0044.json",
+      "source-shards/part-0045.json",
+      "source-shards/part-0046.json",
+      "source-shards/part-0047.json",
+      "source-shards/part-0048.json",
+      "source-shards/part-0049.json",
+      "source-shards/part-0050.json",
+      "source-shards/part-0051.json",
+      "source-shards/part-0052.json",
+      "source-shards/part-0053.json",
+      "source-shards/part-0054.json",
+      "source-shards/part-0055.json",
+      "verify_privacy.py",
+      "verify_qualifications.py",
+      "verify_source.py"
+    ],
+    "current_branch_presence_of_donor_paths_not_assumed": true,
+    "no_workflow_or_ref_change": true
+  }
+}
