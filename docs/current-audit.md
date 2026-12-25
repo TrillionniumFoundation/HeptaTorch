@@ -1,6 +1,6 @@
 # 当前 HIA 重写审计
 
-## R46 revision43：NaN／PReLU远端静态重放通过，4402源码链完成前三个父验收
+## R46 revision44：AvgPool增量已发布，六套远端静态重放通过，4402源码链进入追加父验收
 
 最新已发布的已验证候选是 `ee6cebe7`。[AdamW 完整源码与原始记录包](../tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md)已在 [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79) 推至 main：**74文件／8,201,708字节，4375个HIA函数／64单元，完整82源／14客户端**。
 
@@ -56,13 +56,15 @@
 
 私有封存记录的原字段错误完整保留，另有通过独立核对的单字段勘误。两处I/O替换均从原完整代码重算正逆；公开包及原证明字节保持不变。
 
-**BatchNorm／LayerNorm仿射尾部包已在 [874bfdef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/874bfdef3a82e94deeca7a7986ff7494f48e71ae) 发布**：**320文件／29,951,070字节**，[完整HIA源码及局部重放入口](../tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/README.md)保留284项原始元数据、完整变换与效果证明、原14限制及全部失败。独立与根复核核对全部原字节、Git blob与52组有界传输。固定runner逐字复现9个原输出，覆盖10切点、11共享块、14守卫分区及8个vector边界。对应CI已在 [03839b55](https://github.com/TrillionniumFoundation/HeptaTorch/commit/03839b558cb6e70fa4355975711b6636a6b50dde) 发布，[运行51807819908](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51807819908)排队中。六套静态包累计 **2423文件／158,753,684字节**；此次发布不增加实际source、cold镜像或行为资格。
+**AvgPool rank／extent 读取共享增量已在 [bc755d9f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc755d9f149387afbf346a3966891222075b371c) 发布**：**41文件／3,050,875字节**。[完整owner19源码及局部重放](../tools/current_runtime/ordinary_f32_avgpool_rank_word_static_r46_v1/README.md)包含五处精确替换、43个typed块的完整有序opaque效果、全函数与全单元正逆、两份已测ELF对象。本地重放通过；实际独立text段减少 **380字节**，对象增加 **32字节**，787项外部重定位保持。固定CI已在 [47ecadc1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/47ecadc1f5e1fdd4ee4a2f39976421da89673378) 发布，[运行51818446120](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51818446120)排队中。七套静态包累计 **2464文件／161,804,559字节**。共同镜像尚未重新测量。
+
+**BatchNorm／LayerNorm仿射尾部包已在 [874bfdef](https://github.com/TrillionniumFoundation/HeptaTorch/commit/874bfdef3a82e94deeca7a7986ff7494f48e71ae) 发布**：**320文件／29,951,070字节**，[完整HIA源码及局部重放入口](../tools/current_runtime/ordinary_f32_normalization_affine_tail_static_r46_v1/README.md)保留284项原始元数据、完整变换与效果证明、原14限制及全部失败。独立与根复核核对全部原字节、Git blob与52组有界传输。固定runner逐字复现9个原输出，覆盖10切点、11共享块、14守卫分区及8个vector边界。对应CI已在 [03839b55](https://github.com/TrillionniumFoundation/HeptaTorch/commit/03839b558cb6e70fa4355975711b6636a6b50dde) 发布，[运行51807819908](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51807819908)六个作业步骤全部通过；完整26896字节日志重现原4500字节报告哈希，上传日志与API artifact元数据一致。先前六套包均已有完整日志核验的远端局部重放结果；实际source、cold镜像及行为资格仍按原范围验收。
 
 两个顺序组合均已通过独立及根静态复核：NaN／PReLU接到Gather后为 **4401函数／64单元／24129外调**；再加入归一化尾部为 **4402函数／64单元／24128外调**。每阶段完整保留25条历史标签／24个父源，最终树另有7个直接父逆与两条独立donor旁支逆。根记录分别为80145字节／`2e135142df7bf7eccbb8f65516403ffb2785c5daf63cf387a9ab3e1378d8f417`及91271字节／`b6e9073b2e5f46826576973a3ac8b770138a0fbb1792850e77b877003c97f938`。
 
 组合owner19为 **225／256签名、4820／8192指令、1029块、419478字节源码**，其余63单元相对前一组合逐字不变。共同镜像容量仍待最终实际构建。
 
-**final4402完整源码链已实际启动**。实际completed V7父、V8入口和最终组合入口均通过独立及根接受，原绑定器以exit 0完成全部13项显式绑定，三个原非空静态收据保持原值，完整请求正反还原通过。唯一启动输入为 **153646字节**，沿用原21600秒预算与原资源配置；已观察到十一条进度记录：bitmap、bitmap-cfg、c925三个原父验收完成，进入九项原父准入的第四项。4402函数／24128外部调用仍是待完整源码链验证的目标值。后续冷构建保留64次编译与一次链接、全部14限制、14400秒外层预算且不加MemoryMax、330秒子构建；原3918整套控制、额外五组与分立AdamW124仍须在新实际镜像验证。实际源码完成、新共同镜像与行为结果尚待取得。
+**final4402完整源码链已实际启动**。实际completed V7父、V8入口和最终组合入口均通过独立及根接受，原绑定器以exit 0完成全部13项显式绑定，三个原非空静态收据保持原值，完整请求正反还原通过。唯一启动输入为 **153646字节**，沿用原21600秒预算与原资源配置；已观察到25条进度记录：九项原父准入及完整九父正逆均已完成，进入追加六项原父准入中的第一项。4402函数／24128外部调用仍是待完整源码链验证的目标值。后续冷构建保留64次编译与一次链接、全部14限制、14400秒外层预算且不加MemoryMax、330秒子构建；原3918整套控制、额外五组与分立AdamW124仍须在新实际镜像验证。实际源码完成、新共同镜像与行为结果尚待取得。
 
 ### 共同源码与当前真实执行状态
 
