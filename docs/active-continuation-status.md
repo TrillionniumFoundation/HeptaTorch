@@ -1,49 +1,24 @@
-# Active HIA continuation — checkpoint v137
+# Active HIA continuation — checkpoint v138
 
-Branch: `hia/continuation-20261215`. Latest source component: [b72aa99c3ad3b0ab7164e3112c3036b6aabedbc1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b72aa99c3ad3b0ab7164e3112c3036b6aabedbc1). Complete source and native integration are in progress.
+Branch: `hia/continuation-20261215`.
 
-## Published shared-entry component
+Complete SOURCE4397/44504 blocks/207471 instructions/64 units/24068 external calls is published at a2c126aa49f7b48e4db514e3fa5a398ca203d94a. All119 paths equal the original planned tree176d1f717dad015f86d8ab224fbedd99375f159d. Root SOURCE112330 checks is CLOSED; Batch/M/O/Q/outer bindings are published at312e3aabef1f3ad6589f0a533011c96a3dcc0eff and all new author/peer reviews are CLOSED.
 
-Six original UA entries preserve their u32 ABI and all four buffers, each selecting one mode in a new internal HIA helper. Unit28 changes from 94 to 95 definitions, 1,427 to 1,192 blocks, 6,654 to 5,307 instructions, and 534,988 to 443,967 source bytes. One unused external declaration is removed; signatures remain 256. All88 other whole functions and the original94 exports and their order are preserved. The added internal export follows the unchanged builder requirement.
+## Current runtime blocker
 
-Root author review is closed at338 checks/18 whole files/2,428,288 bytes. Independent peer review is closed at56,788/13/1,520,602. Both returned complete findings exactly equal to sealed originals. These entries are not replayed during recovery.
+Final-seven run51792683849/job160117497156 at a568b017 failed in source-batch after600.056888638s, exit-9, timeout/forced cleanup. All12 earlier child phases passed; M/O, two colds, compilation, linking and numerical execution were not reached. Remaining report is whole/PASS; later through pure-shrink are INDEX-only; BatchNorm/closed-round are missing. Exact internal death stage remains unknown. Root actual readback4513 checks/19 inputs is CLOSED; all534 roles are accounted for. Findings are published at9d711d7a6c690bf63e00f97142f61037687ef51e.
 
-Complete64-unit integration, the unpruned global call graph/SCC check, actual manifest/object domain, native compilation/link, original stack inspection and two independent cold builds remain required. Expected integrated counts are4,397 functions/44,504 blocks/207,471 instructions/64 units/24,068 external calls; no complete combination result has returned yet. Static template savings are not measured machine-code savings.
+Prepared YAMLbbf1cd/derivation7eeaa passed6735-check root peer review and is published as a held copy at6913bc7fdea4a678b7d4ad55298ccdce33cfa07a. Runnable YAML remains original1553c6. Work targets bounded exact pure unit parsing; fresh physical reads, three identities, parent/independent readers and all original600s/14 limits remain mandatory. No actual fit is established.
 
-A separate nine-function F32 scalar cleanup was published at [fb66cb5c98249d5d6aeddb683779e3feb6091d4d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/fb66cb5c98249d5d6aeddb683779e3feb6091d4d). Its closed root entry checked1,099 conditions over8 whole files/3,100,266 bytes. It removes600 source bytes,11 assignments,13 unused scalar block parameters and15 incoming scalar arguments; calls, branches, returns and buffer parameters stay unchanged. It is not mixed into the initial unit28 integration.
+## Power success and remaining evidence
 
-## Existing SOURCE and actual pending jobs
-
-The final-seven SOURCE is published at4,396 functions/44,739 blocks/208,818 instructions/64 units. Its closed root SOURCE review has76,668 checks,870 whole files and126,554,997 bytes. The Batch/materializer/cold/outer workflow was activated at a568b0177024bcdc4e8347d92558da99a3df55b5.
-
-| Actual run | Exact job | Head | Last observation |
-|---|---|---|---|
-| 51792683849 | 160117497156; main4396-source-cold | a568b0177024bcdc4e8347d92558da99a3df55b5 | queued; runner0; no steps; no log GET |
-| 51796478080 | 160129559641; portable-pytorch-source-oracle | 925abe07557abfe4e9829b0860a51eafcccce428 | queued; runner0; no steps; no log GET |
-
-The portable I64 Power workflow uses actual frozen CPU producer51753297089/159990972074 and artifact17850008853. That producer's successful CPU build,755 physical imports and original owners are preserved. Portable consumer and final source/workflow reviews are closed. A reference-wheel build and queue admission do not confer HIA numerical qualification.
-
-## Actual linker capacity finding
-
-Older observing run51779585307/job160075660243/head adb23972e74da7c25ab10e46732772e202634c75 compiled all64 units with exit0, then linked with exit2 and empty output. It used4,396/44,831/208,993 SOURCE, not final-seven or shared-entry SOURCE. ColdB was not reached.
-
-The exact terminal capture is closed at ec5f7257b46d1a3b129be58bb82317ffca18aafd. Complete diagnosis is published at8aaf69bf23245f0b2121708abf9c9f5548408187. All508 roles are accounted for:171 whole UTF-8,33 whole binary,86 INDEX-only and218 missing. The actual report includes64 ELF layouts. Root read the33 complete emitted objects,2,579,504 bytes and297 section headers with8,679 checks. The other31 objects are not claimed as whole-read.
-
-The unchanged linker starts executable allocation at4,096. Object62 ends16,702,894. Object63 aligns to16,702,896, has132,068 bytes and exceeds the16,777,216-byte image limit by57,748. The complete layout projects to16,874,851,97,635 beyond the bound. This layout cannot fit. Earlier INDEX-only bytes prevent uniquely identifying the first executed refusal. The separate33,554,432-byte input cap is unchanged; no capacity is increased.
+Power run51796478080/job160129559641 at925abe07557abfe4e9829b0860a51eafcccce428 completed successfully. Its entire terminal is retained atceb732d1a6c63b501bd6b9a631b15c6c4450c7fc. Full evidence review remains pending:37/111 reported calls must be distinguished from28 whole projections. Exact new artifact17857324446 has5913947156B and digest471e0528d7715829eb7856915127b456964abaf08c4944b8ec328d777dc97a62; its body has not been downloaded. Missing full reports/Owner carriers must be recovered before complete finite qualification. The fixed86c827/53-unit/14-client profile and frozen31a77 CPU reference do not transfer qualification to4397.
 
 ## Durable continuation
 
-A hosted-runtime reset interrupted the first shared-entry combination. No result returned and no PASS is recorded. External ref b72aa99c3ad3b0ab7164e3112c3036b6aabedbc1, v136 state and the two later ROOT_REVIEW records were recovered without repeating closed entries or terminal/archive reads.
+117 exact jobs/156 legacy runs are CLOSED;125 specs/48 captures retained. Both formerly pending jobs are CLOSED. No current job is capture-eligible. Never reopen closed logs/artifacts or review entries. Root alone writes refs. Source33 owns parse reuse, activation its independent peer, held actual Power evidence review.
 
-Capture ledger:115 closed exact jobs,156 closed legacy runs,125 registered specs and46 captures; two current jobs remain pending. Any new terminal capture must match original run/job/head/workflow/attempt and have an unused budget. Root is the sole ref writer.
-
-The parallel owners cover complete shared SOURCE, Batch/materializer/object-domain, and Q/outer/preflight. Root owns final YAML and capture. Immutable authoring algorithms/contracts are saved before the next large computation; they do not activate a runnable workflow or represent passed validation.
-
-Integration preserves other63 units,82 source products,14 clients,11 capsules,68 retained files and all original compiler/linker/stack/time/wire limits. Mode specialization is only an equivalence technique; global static call graph/SCC analysis may not prune mode edges.
-
-## Formal completion
-
-Branch acceptance remains155985affed67989754433a69c7c62c9378ba62f/26,430 bytes/SHA25644793c893ae7a9924b7af996f6f7c004d1b1e77ab68a0e4b2c49226ff9ca5697: HOLD0/17. Separate main at a1cfa0ecaed2aa71d8c932fd995bec94beec351f also remains HOLD0/17; its109,328-byte acceptance is not copied onto this branch. The2,590 contracts/688 derivatives are declarations, not completed public coverage. No native image, numerical result, default promotion, full rewrite or requested elapsed duration is asserted here.
+Acceptance remains HOLD0/17:10 IN_PROGRESS/7 OPEN.2590 native/688 derivative declarations are not completed qualified contracts. No full rewrite, default promotion or requested elapsed duration is claimed. See root-hosted-recovery-v138/INDEX.json and complete overlay for exact records. The remaining text is an unchanged historical snapshot.
 
 ## Earlier detailed implementation snapshot
 
