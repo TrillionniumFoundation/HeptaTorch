@@ -61,16 +61,16 @@ KNOWN = {
 }
 BATCH = {
     "program": {
-        "path": "continuation/main64_shared_ua_source_cold_v1/source-cascade-v1/batch_source.py",
-        "blob_sha": "e0c0cd9acce87d4dd5070616f6aefafe863fa0c9",
-        "bytes": 27193,
-        "sha256": "5faa1a3e85f8ca023ed207a2837098a70c84b43c190ce77b65fc17db69efd531"
+        "path": "continuation/main64_source_batch_parse_reuse_v1/batch_source.py",
+        "blob_sha": "cb9ab1adb76a2c315ab4596ff8c679c7254434ee",
+        "bytes": 29531,
+        "sha256": "6f877dbd3d78930e99f98474ea2a2d74c0a8c8499f27ffc26fec2dc0da00504c"
     },
     "input": {
-        "path": "continuation/main64_shared_ua_source_cold_v1/source-cascade-v1/input.json",
-        "blob_sha": "6e3b2bc039ce93ee5eb96e2c17c305e561bb6ff0",
-        "bytes": 258400,
-        "sha256": "68fd75d9129d473d6dd678eec714d406deb9dbf3b83867300508ff59470198b1"
+        "path": "continuation/main64_source_batch_parse_reuse_v1/input.json",
+        "blob_sha": "68b5c1fbcc8aca414a596d86804907db53388e1e",
+        "bytes": 258634,
+        "sha256": "7085d58f4be897a55e292af0d2ad77f9dabb393bbad3bef307c81ae5d835385f"
     }
 }
 FINAL_SOURCE = {
