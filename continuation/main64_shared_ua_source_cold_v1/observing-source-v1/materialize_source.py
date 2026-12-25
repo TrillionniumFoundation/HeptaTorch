@@ -61,16 +61,16 @@ KNOWN = {
 }
 BATCH = {
     "program": {
-        "path": "continuation/main64_source_batch_parse_reuse_v1/batch_source.py",
-        "blob_sha": "cb9ab1adb76a2c315ab4596ff8c679c7254434ee",
-        "bytes": 29531,
-        "sha256": "6f877dbd3d78930e99f98474ea2a2d74c0a8c8499f27ffc26fec2dc0da00504c"
+        "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/batch_source.py",
+        "blob_sha": "2d7b9881586897a0f231ad757ca77d2bcb5c5522",
+        "bytes": 30032,
+        "sha256": "968e528c3aefe38be452bfa43caf55d615acb545218959b95090e8573ed86ca9"
     },
     "input": {
-        "path": "continuation/main64_source_batch_parse_reuse_v1/input.json",
-        "blob_sha": "68b5c1fbcc8aca414a596d86804907db53388e1e",
-        "bytes": 258634,
-        "sha256": "7085d58f4be897a55e292af0d2ad77f9dabb393bbad3bef307c81ae5d835385f"
+        "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/input.json",
+        "blob_sha": "8610dd32837f59db43c0138b90f0cc86ef85d89e",
+        "bytes": 258664,
+        "sha256": "5a5827310691b08909a0140c2930cea9ab45bea297f61255e69a782d80d07b91"
     }
 }
 FINAL_SOURCE = {
