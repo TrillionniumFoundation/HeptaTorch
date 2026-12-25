@@ -7,7 +7,7 @@ function deriveSharedUAWorkflow(original, oldOuter, oldPreflight, successor, suc
   const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
   const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
   const verify=(record)=>{need(record&&typeof record.raw==="string"&&record.pin,"complete body record required");need(equal(H.identity(record.raw),id(record.pin)),"whole body 3ID "+record.pin.path);return record.raw;};
-  const validPin=p=>need(p&&typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.includes("\\")&&p.path.split("/").every(c=>c&&c!=="."&&c!=="..")&&/^[a-f0-9]{40}$/.test(p.blob_sha)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>0,"complete relative immutable pin");
+  const validPin=p=>need(p&&typeof p.path==="string"&&!p.path.startsWith("/")&&!p.path.includes("\\")&&p.path.split("/").every(c=>c&&c!=="."&&c!=="..")&&/^[a-f0-9]{40}$/.test(p.blob_sha)&&/^[a-f0-9]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0&&(p.bytes>0||equal(id(p),H.identity(""))),"complete relative immutable pin");
   for(const r of [original,oldOuter,oldPreflight,successor,successorPreflight]){validPin(r.pin);verify(r);}
   need(original.pin.path===WF_PATH&&original.pin.blob_sha==="1553c6b48098277c0f3ae25afb999b0fdb5902f6"&&original.pin.bytes===214124&&original.pin.sha256==="2a01b1ce4e866361a7ea29f6a8832d71a3521991647192af512862282d2dfda8","fixed original workflow");
   need(oldOuter.pin.blob_sha==="ce40f9e37944883156245feaf2baf07e26260354"&&oldPreflight.pin.blob_sha==="3fc5fde97f54e6109542377ab410fba294888d43","fixed original W and preflight");
