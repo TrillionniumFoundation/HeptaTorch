@@ -1,46 +1,40 @@
 # HeptaTorch HIA continuation — current checkpoint
 
-Branch: `hia/continuation-20261215`. Implementation head: `ea1fd9867278840a4914d6076c753a5c5188cdec`.
+Branch: `hia/continuation-20261215`. Latest implementation head: `40f2149f166d653d218a561c9e951d52a6edf0d9`.
 
-**Full acceptance remains HOLD: 0/17 complete gates; 2,590 native and 688 derivative declarations.** The published base now combines4,393 HIA functions in the original64 modules with one complete14-file Python client. The4,394-function AdamW successor has an exact source delta; its complete materializer is in progress.
+**Full acceptance remains HOLD: 0/17 complete gates; 2,590 native and 688 derivative declarations.** The complete source and public-client producer now includes AdamW: 4,394 HIA functions in the original 64 compilation units and one complete 14-file client. The 4,395-function fourteen-forward successor has a completely reconstructed source seed; its executable composition layer is being completed. These function counts are source censuses, not percentages of PyTorch compatibility.
 
-## Published implementation
+## Published implementation and actual execution
 
-| Change | Commit | Result |
+| Change | Commit / run | Verified scope |
 | --- | --- | --- |
-| Complete main source recovery | [5b2da4b](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5b2da4b8cf7772f47c78bd661b9fed2d24a3f8ef) | 82 source files +14 client files /31,675,941 bytes. Root replay13,646 checks /156 whole inputs. |
-| Main/current HIA composition | [1d2bf9a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1d2bf9a6ac3ba0fd6e28f9fd0930c03ba869ca65) | 4,393 functions /44,939 blocks /209,423 instructions /64 units /24,362 external calls. Root replay35,533 checks /252 whole inputs. All4,374 old main ABIs/owners remain fixed and4,365 main bodies remain exact. |
-| Unified public client14 | [ea1fd98](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea1fd9867278840a4914d6076c753a5c5188cdec) | All eight file differences composed into14 files /343,773 bytes. Root replay708 checks /247 whole inputs /66,878,763 bytes. Actual CPython compilation/import and native execution remain pending. |
-| Independent source peer and AdamW delta | [1b2137c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1b2137ca636d403be133afc5918a206576cf697d) | Retains the independent30,735-check source peer and historical export-order inputs. AdamW changes7 complete functions, adds1 helper and preserves4,386 other bodies. Successor:4,394 functions /44,920 blocks /209,319 instructions /64 units /24,330 external calls. |
-| Ordinary Python reader workflow | [9b576fb](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9b576fb707955371b647234eee2fdd2e8955f951) | Root replay698 checks /169 whole inputs /26,377,957 bytes. Original21 SOURCE controls, two cold builds and three public examples. [Run51742658390](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51742658390), job159956958235, queued. |
+| Main/current HIA composition | [1d2bf9a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1d2bf9a6ac3ba0fd6e28f9fd0930c03ba869ca65) | 4,393 functions /44,939 blocks /209,423 instructions /64 units /24,362 external calls. Prior root whole-source replay remains sealed. |
+| Unified public client | [ea1fd98](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea1fd9867278840a4914d6076c753a5c5188cdec) | All 14 complete modules; current backward/integer interfaces combined with main layers and optimizers. |
+| Complete AdamW composition | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Root replay: 43,917 checks, 310 whole inputs, 69,511,712 bytes. 4,394 functions /44,920 blocks /209,319 instructions /24,330 external calls. Original 934-byte AdamW append; other 13 clients unchanged. |
+| Complete branch input closure | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Publication review found 49 required AdamW capsule files absent from this branch. All 49 exact original bodies were added at the producer's fixed paths. The corrected READY has 254 pre-existing inputs and 62 payload files. |
+| Fourteen-forward source seed | [cc02405](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cc02405d82de6d739cf1d7533dc871ac56e42e68) | Independently reconstructed 15,401,478-byte aggregate: 4,395 functions /44,885 blocks /209,214 instructions /24,285 external calls. Whole aggregate, unit and manifest inverses verified. |
+| Actual main-source two-cold workflow | [40f2149](https://github.com/TrillionniumFoundation/HeptaTorch/commit/40f2149f166d653d218a561c9e951d52a6edf0d9) / [51747926549](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51747926549) | Root static replay: 2,256 checks, 322 whole inputs, 84,944,225 bytes. Actual job 159973869031 is queued. It builds the frozen 4,393-function source, not the later AdamW or capacity candidates. |
+| Original branch result retention | [bac5192](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bac51922c74ce4879c766481654f7c5498cba4d6) | Two original 4,005-function F64/MSE jobs succeeded; one original lazy Adam job failed during compile admission. Complete original terminals are retained. |
 
-The unified client preserves current I64/Bool/clone/comparison/Power/Heaviside/targeted-backward paths and main modules, Adam, Saved-error and normalization behavior. The whole Tensor inverse restores main. AdamW remains a separate934-byte addition over the fixed38,177-byte optimizer.
+The AdamW producer calls the complete parent client reader, both original source-admission passes, the original forward transform, and the original typed reduce/control-flow check. Its seven changed functions and one new helper preserve the prior 4,393 interfaces and 4,386 other complete function bodies. The small F32 reduction path intentionally changes summation order; numerical qualification is still required.
 
-## Actual F64 regression result
+The fourteen-forward source replaces the earlier six-forward helper, so isolated capsule image savings must not be added together. Relative to the 4,394 source it changes ten existing bodies and adds one helper while preserving 4,384 other bodies, the complete AdamW reduce unit, and all 14 client files. The affected unit has 170 definitions plus 86 imports, exactly 256 signatures, 1,557 blocks and 5,996 instructions. All call targets remain declared; the maximum block-parameter count is 13. Removing the SiLU-word import preserves the existing module dependency because its owner still has 34 retained imports. The complete aggregate is SHA256 `c02f840a0384d41b9d17100c33c362658c70f4f2eb7397737d53dd7bb04372a2`.
 
-[Run51728858613](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51728858613), job159912886432, succeeded. The complete workflow report records all nine phases passing and **28 cases /46 backward attempts for each of two freshly built images**. Evidence is published in [e4a3c0a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e4a3c0ad2400a7a2e7e00cb95dd0b299cfbd59c1).
+## Observed runtime results
 
-Both cold-build stdout records identify4,230 functions /53 units and native SHA256 `6ae31789c608e2e9f3461e03e99a41fe1a85ac7a5e615863848131286d0af23e`,16,232,448 bytes. Case14 `float64/implicit-default` now has gradient version1 on both images, equal to the full reference comparison. Root independently recomputed all14 complete comparison rows available in the terminal.
+The previously retained original F64 root-seed job 51728858613 succeeded on its own 4,230-function profile. Its original reports cover 28 cases and 46 backward attempts per cold image; root independently recomputed 14 complete comparison bodies. Case 14 reports gradient version 1 in both images. The actual reference was PyTorch 2.15.0+cpu at `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`, distinct from the frozen source-semantics target `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`.
 
-The terminal retains167 complete UTF-8 rows,98 index-only rows and13 absent failure-only roles. Larger index-only build/native bodies have not been reconstructed. The actual reference is PyTorch2.15.0+cpu build `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`; its source-semantics pin is `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. This result belongs to the standalone4,230-function profile and that actual reference.
+New original jobs 51730739684 and 51730739663 succeeded. Their complete logs report two cold images each, 55 state-copy native cases per image, 17 original owned-entry processes and 82 common reference comparisons. The image sizes are 14,848,000 and 14,901,248 bytes respectively. The individual full comparison rows were not independently re-read from these console summaries, and these historical profiles do not qualify the new 4,393/4,394/4,395 source.
 
-## Active execution and remaining gates
+Original lazy Adam job 51730739750 failed at the compile-admission step before native execution. Its first compile stderr was not emitted in full. The later archive step raised `KeyError: PHASE_INPUT_BYTES`; 48 declared runtime roles were absent, while the complete post-stop emitter-control body was retained. The startup and failure-output repair is in progress, with the existing test populations and limits preserved.
 
-The exact31a CPU producer [51718288865](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51718288865), job159878519153, remains in progress at materialization/build. A successful exact-source artifact selection is absent; the original Power37×3 consumer still waits for it.
+## Remaining execution gates
 
-Integrated F64/Heaviside [51734103577](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51734103577) remain queued. Existing broadcast, view44 and dependent-lazy-Adam jobs have begun their original source/checkout phases. The legacy combined job remains queued.
+The two-cold workflow must observe 65 successful compiler/linker process records, 68 complete products, 24,362 physical external relocations and two identical whole builds. It preserves the original 14 limits, including the 16 MiB image ceiling. It retains 25 original whole-object comparison domains and performs full original-source admission. The missing `elf_header` binding found in its draft was repaired before publication.
 
-The main64 cold workflow is being prepared using the original compiler/linker and14 limits,64 actual object builds, complete physical relocations/link-request checks, and two independent product sets. Twenty-five unchanged unit bodies retain exact older object origins; the other39 require new products. Builder330-second and tool120-second ceilings remain fixed, with additional source stages explicitly accounted in the new outer envelope.
+The canonical CPU job 51718288865 remains in progress; no exact frozen-31a CPU artifact selection exists. Integrated F64/Heaviside run 51734103577 and ordinary installed-reader run 51742658390 are queued. Original combined run 51730739643 is in progress. The capacity successor still needs its complete executable materializer and explicit actual build lineage; no independent capsule image result is transferred to it.
 
-The combined image still requires a successful link under16MiB. Separate main v6/v7 capacity plans, isolated capsule gains and the standalone F64 image do not qualify this candidate.
-
-The ordinary reader workflow preserves all five original complete reads and their copies. It compresses one common body only after exact byte equality and requires49 full reader roles within the original shared2MiB console budget. Actual three-read/two-read timing inside each original600-second phase remains pending.
-
-## Durable recovery
-
-The [v124 recovery entry](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v124/README.md) restores **100 closed job budgets,156 closed legacy runs,116 fixed specifications and31 captures**. Install the pinned `dd7ee6` capture helper after bootstrap; future captures remain sequential. Recovery reads retained Git bodies and keeps closed Actions logs/artifacts closed.
-
-The detailed records below are an earlier snapshot. This opening and v124 supersede their pending-stage descriptions.
+Collector state: 103 closed job log budgets, 156 closed legacy run budgets, 117 fixed job specifications and 34 complete captures. All new captures were sequential. Closed logs and artifacts are not fetched again. No hourly or recurring continuation task has been installed.
 
 ## Earlier detailed implementation snapshot
 
