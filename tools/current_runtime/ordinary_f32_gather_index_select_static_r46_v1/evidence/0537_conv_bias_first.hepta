@@ -1,0 +1,69 @@
+fn conv_bias_first(a:mutbuf,xpub:u64,wpub:u64,bpub:u64,st:u64,pad:u64,dil:u64,groups:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(a:mutbuf,xpub:u64,wpub:u64,bpub:u64,st:u64,pad:u64,dil:u64,groups:u64)
+  x:u64 = call(a,xpub) {"function":"public_f32"}
+  w:u64 = call(a,wpub) {"function":"public_f32"}
+  b:u64 = call(a,bpub) {"function":"public_f32"}
+  any_zero:u64 = const() {"value":0}
+  ax:bool = compare.eq(x,any_zero)
+  aw:bool = compare.eq(w,any_zero)
+  ab:bool = compare.eq(b,any_zero)
+  axw:bool = bool.or(ax,aw)
+  invalid:bool = bool.or(axw,ab)
+  branch invalid b1() b2(a,x,w,b,st,pad,dil,groups)
+block b1()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block b2(ar:mutbuf,ix:u64,iw:u64,ib:u64,s:u64,p:u64,d:u64,g:u64)
+  dx:u64 = call(ar,ix) {"function":"dptr"}
+  dw:u64 = call(ar,iw) {"function":"dptr"}
+  db:u64 = call(ar,ib) {"function":"dptr"}
+  c0:u64 = const() {"value":0}
+  c1:u64 = const() {"value":1}
+  c4:u64 = const() {"value":4}
+  ad:u64 = const() {"value":32}
+  dim:u64 = const() {"value":96}
+  lx:u64 = call(ar,ix) {"function":"is_contiguous"}
+  lw:u64 = call(ar,iw) {"function":"is_contiguous"}
+  lb:u64 = call(ar,ib) {"function":"is_contiguous"}
+  lxy:u64 = bit.and(lx,lw)
+  lall:u64 = bit.and(lxy,lb)
+  layout_bad:bool = compare.ne(lall,c1)
+  rx:u64 = call(ar,dx) {"function":"r43_local_getw_scan3920v1_19"}
+  rw:u64 = call(ar,dw) {"function":"r43_local_getw_scan3920v1_19"}
+  rb:u64 = call(ar,db) {"function":"r43_local_getw_scan3920v1_19"}
+  rx_bad:bool = compare.ne(rx,c4)
+  rw_bad:bool = compare.ne(rw,c4)
+  rb_bad:bool = compare.ne(rb,c1)
+  rxy_bad:bool = bool.or(rx_bad,rw_bad)
+  rank_bad:bool = bool.or(rxy_bad,rb_bad)
+  wd:u64 = int.add.wrap(dw,dim)
+  bd:u64 = int.add.wrap(db,dim)
+  channels:u64 = call(ar,wd) {"function":"r43_local_getw_scan3920v1_19"}
+  length:u64 = call(ar,bd) {"function":"r43_local_getw_scan3920v1_19"}
+  bad_length:bool = compare.ne(channels,length)
+  bad_shape:bool = bool.or(rank_bad,bad_length)
+  bad_structure:bool = bool.or(bad_shape,layout_bad)
+  gx_p:u64 = int.add.wrap(dx,ad)
+  gw_p:u64 = int.add.wrap(dw,ad)
+  gb_p:u64 = int.add.wrap(db,ad)
+  gx:u64 = call(ar,gx_p) {"function":"r43_local_getw_scan3920v1_19"}
+  gw:u64 = call(ar,gw_p) {"function":"r43_local_getw_scan3920v1_19"}
+  gb:u64 = call(ar,gb_p) {"function":"r43_local_getw_scan3920v1_19"}
+  gxw:u64 = bit.or(gx,gw)
+  allgrad:u64 = bit.or(gxw,gb)
+  grad:bool = compare.ne(allgrad,c0)
+  branch bad_structure b3(ar) b4(ar,ix,iw,ib,s,p,d,g,grad)
+block b3(sa:mutbuf)
+  badshape:u64 = const() {"value":2}
+  errshape:u64 = call(sa,badshape) {"function":"terror"}
+  ret(errshape)
+block b4(ga:mutbuf,gx2:u64,gw2:u64,gb2:u64,gs:u64,gp:u64,gd:u64,gg:u64,needgrad:bool)
+  branch needgrad b5(ga) b6(ga,gx2,gw2,gb2,gs,gp,gd,gg)
+block b5(ea:mutbuf)
+  badgrad:u64 = const() {"value":7}
+  errgrad:u64 = call(ea,badgrad) {"function":"terror"}
+  ret(errgrad)
+block b6(ca:mutbuf,cx:u64,cw:u64,cb:u64,cs:u64,cp:u64,cd:u64,cg:u64)
+  seeded_out:u64 = call(ca,cx,cw,cs,cp,cd,cg,cb) {"function":"conv_first_geometry"}
+  ret(seeded_out)
+end

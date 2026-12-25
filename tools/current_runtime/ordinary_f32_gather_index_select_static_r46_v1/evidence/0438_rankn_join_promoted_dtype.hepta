@@ -1,0 +1,26 @@
+fn rankn_join_promoted_dtype(r:readbuf,s:mutbuf,list:u64,count:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,s:mutbuf,list:u64,count:u64)
+  zero:u64 = const() {"value":0}
+  first:u64 = call(r,s,list,zero) {"function":"rankn_join_get"}
+  first_dtype:u64 = call(s,first) {"function":"tensor_dtype"}
+  one:u64 = const() {"value":1}
+  jump loop(r,s,list,count,one,first_dtype,first_dtype,zero)
+block loop(lo_r:readbuf,lo_s:mutbuf,lo_list:u64,lo_count:u64,lo_index:u64,lo_first:u64,lo_dtype:u64,lo_mixed:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more item(lo_r,lo_s,lo_list,lo_count,lo_index,lo_first,lo_dtype,lo_mixed) done(lo_dtype,lo_mixed)
+block item(it_r:readbuf,it_s:mutbuf,it_list:u64,it_count:u64,it_index:u64,it_first:u64,it_dtype:u64,it_mixed:u64)
+  node:u64 = call(it_r,it_s,it_list,it_index) {"function":"rankn_join_get"}
+  dtype:u64 = call(it_s,node) {"function":"tensor_dtype"}
+  promoted:u64 = call(it_dtype,dtype) {"function":"rankn_join_promoted_pair_dtype"}
+  differs:bool = compare.ne(dtype,it_first)
+  mixed_flag:u64 = const() {"value":256}
+  mixed:u64 = select(differs,mixed_flag,it_mixed)
+  it_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(it_index,it_one)
+  jump loop(it_r,it_s,it_list,it_count,next,it_first,promoted,mixed)
+block done(do_dtype:u64,do_mixed:u64)
+  do_one:u64 = const() {"value":1}
+  encoded:u64 = int.add.wrap(do_dtype,do_one)
+  result:u64 = bit.or(encoded,do_mixed)
+  ret(result)
+end

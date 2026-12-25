@@ -1,0 +1,77 @@
+fn triangle60011_context_valid(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"r43_local_getw_scan3920v1_17"}
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  two:u64 = const() {"value":2}
+  four:u64 = const() {"value":4}
+  float:bool = compare.eq(dtype,zero)
+  rank_low:bool = compare.ge(rank,two)
+  rank_high:bool = compare.le(rank,four)
+  rank_ok:bool = bool.and(rank_low,rank_high)
+  valid:bool = bool.and(float,rank_ok)
+  branch valid header(s,p,rank) no()
+block header(he_s:mutbuf,he_p:u64,he_rank:u64)
+  action_field:u64 = const() {"value":176}
+  action_at:u64 = int.add.wrap(he_p,action_field)
+  action:u64 = call(he_s,action_at) {"function":"r43_local_getw_scan3920v1_17"}
+  one:u64 = const() {"value":1}
+  two_action:u64 = const() {"value":2}
+  lower:bool = compare.eq(action,one)
+  upper:bool = compare.eq(action,two_action)
+  action_ok:bool = bool.or(lower,upper)
+  parent_field:u64 = const() {"value":48}
+  parent_at:u64 = int.add.wrap(he_p,parent_field)
+  parent:u64 = call(he_s,parent_at) {"function":"r43_local_getw_scan3920v1_17"}
+  second_field:u64 = const() {"value":56}
+  second_at:u64 = int.add.wrap(he_p,second_field)
+  second:u64 = call(he_s,second_at) {"function":"r43_local_getw_scan3920v1_17"}
+  header_zero:u64 = const() {"value":0}
+  unary:bool = compare.eq(second,header_zero)
+  header_ok:bool = bool.and(action_ok,unary)
+  branch header_ok parent(he_s,he_p,he_rank,parent) no()
+block parent(pa_s:mutbuf,pa_p:u64,pa_rank:u64,pa_parent:u64)
+  parent_valid:u64 = call(pa_s,pa_parent) {"function":"rankn_previous_valid"}
+  parent_one:u64 = const() {"value":1}
+  parent_ok:bool = compare.eq(parent_valid,parent_one)
+  branch parent_ok metadata(pa_s,pa_p,pa_rank,pa_parent) no()
+block metadata(me_s:mutbuf,me_p:u64,me_rank:u64,me_parent:u64)
+  parent_p:u64 = call(me_s,me_parent) {"function":"dptr"}
+  parent_rank:u64 = call(me_s,parent_p) {"function":"r43_local_getw_scan3920v1_17"}
+  ranks_equal:bool = compare.eq(parent_rank,me_rank)
+  parent_dtype:u64 = call(me_s,me_parent) {"function":"tensor_dtype"}
+  metadata_zero:u64 = const() {"value":0}
+  dtype_equal:bool = compare.eq(parent_dtype,metadata_zero)
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(me_p,count_field)
+  parent_count_at:u64 = int.add.wrap(parent_p,count_field)
+  count:u64 = call(me_s,count_at) {"function":"r43_local_getw_scan3920v1_17"}
+  parent_count:u64 = call(me_s,parent_count_at) {"function":"r43_local_getw_scan3920v1_17"}
+  counts_equal:bool = compare.eq(count,parent_count)
+  same_type_rank:bool = bool.and(ranks_equal,dtype_equal)
+  same:bool = bool.and(same_type_rank,counts_equal)
+  branch same geometry(me_s,me_p,parent_p,me_rank,metadata_zero) no()
+block geometry(ge_s:mutbuf,ge_p:u64,ge_parent_p:u64,ge_rank:u64,ge_axis:u64)
+  more:bool = compare.lt(ge_axis,ge_rank)
+  branch more axis(ge_s,ge_p,ge_parent_p,ge_rank,ge_axis) yes()
+block axis(ax_s:mutbuf,ax_p:u64,ax_parent_p:u64,ax_rank:u64,ax_axis:u64)
+  shape_field:u64 = const() {"value":96}
+  axis_width:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(ax_axis,axis_width)
+  shape_delta:u64 = int.add.wrap(shape_field,delta)
+  shape_at:u64 = int.add.wrap(ax_p,shape_delta)
+  parent_shape_at:u64 = int.add.wrap(ax_parent_p,shape_delta)
+  extent:u64 = call(ax_s,shape_at) {"function":"r43_local_getw_scan3920v1_17"}
+  parent_extent:u64 = call(ax_s,parent_shape_at) {"function":"r43_local_getw_scan3920v1_17"}
+  equal:bool = compare.eq(extent,parent_extent)
+  next_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ax_axis,next_one)
+  branch equal geometry(ax_s,ax_p,ax_parent_p,ax_rank,next) no()
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block no()
+  refused:u64 = const() {"value":0}
+  ret(refused)
+end

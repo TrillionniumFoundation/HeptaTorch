@@ -1,0 +1,36 @@
+fn half_addsub_element(s:mutbuf,operation:u64,result:u64,left:u64,right:u64,index:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,operation:u64,result:u64,left:u64,right:u64,index:u64,inner:u64)
+  li:u64 = call(s,result,left,index) {"function":"bindex"}
+  ri:u64 = call(s,result,right,index) {"function":"bindex"}
+  lv:u64 = call(s,left,li) {"function":"tget"}
+  rv:u64 = call(s,right,ri) {"function":"tget"}
+  dtype:u64 = call(s,result) {"function":"tensor_dtype"}
+  nan_word:u64 = call(s,result,index,inner) {"function":"half_mul_nan_word"}
+  half:u64 = const() {"value":5}
+  not_half:bool = compare.ne(dtype,half)
+  vector_nan:u64 = const() {"value":65535}
+  vector:bool = compare.eq(nan_word,vector_nan)
+  choose_right:bool = bool.or(not_half,vector)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  priority:u64 = select(choose_right,one,zero)
+  four:u64 = const() {"value":4}
+  double:bool = compare.eq(dtype,four)
+  branch double double_value(s,operation,result,index,lv,rv,priority) float_value(s,operation,result,index,lv,rv,dtype,nan_word,priority)
+block double_value(s1:mutbuf,o1:u64,y1:u64,i1:u64,l1:u64,r1:u64,p1:u64)
+  value1:u64 = call(l1,r1,o1,p1) {"function":"half_addsub_f64"}
+  width1:u64 = const() {"value":8}
+  jump store(s1,y1,i1,value1,width1)
+block float_value(s2:mutbuf,o2:u64,y2:u64,i2:u64,l2:u64,r2:u64,d2:u64,n2:u64,p2:u64)
+  left2:u64 = call(l2,d2) {"function":"half_mul_to_f32"}
+  right2:u64 = call(r2,d2) {"function":"half_mul_to_f32"}
+  sum2:u64 = call(left2,right2,o2,p2) {"function":"half_addsub_f32"}
+  zero2:u64 = const() {"value":0}
+  value2:u64 = call(sum2,zero2,d2,n2) {"function":"half_mul_cast"}
+  width2:u64 = call(d2) {"function":"dtype_width"}
+  jump store(s2,y2,i2,value2,width2)
+block store(s3:mutbuf,y3:u64,i3:u64,v3:u64,w3:u64)
+  address3:u64 = call(s3,y3,i3) {"function":"taddr"}
+  stored3:u64 = call(s3,address3,w3,v3) {"function":"typed_store"}
+  ret(stored3)
+end

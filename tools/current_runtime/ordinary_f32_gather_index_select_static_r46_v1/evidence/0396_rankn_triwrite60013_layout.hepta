@@ -1,0 +1,103 @@
+fn rankn_triwrite60013_layout(s:mutbuf,source:u64,target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,target:u64)
+  source_pointer:u64 = call(s,source) {"function":"dptr"}
+  target_pointer:u64 = call(s,target) {"function":"dptr"}
+  source_rank:u64 = call(s,source_pointer) {"function":"r43_local_getw_scan3920v1_08"}
+  target_rank:u64 = call(s,target_pointer) {"function":"r43_local_getw_scan3920v1_08"}
+  minimum:u64 = const() {"value":2}
+  maximum:u64 = const() {"value":64}
+  minimum_ok:bool = compare.ge(source_rank,minimum)
+  maximum_ok:bool = compare.le(source_rank,maximum)
+  rank_range:bool = bool.and(minimum_ok,maximum_ok)
+  same_rank:bool = compare.eq(source_rank,target_rank)
+  ranks_ok:bool = bool.and(rank_range,same_rank)
+  branch ranks_ok dtype(s,source,target,source_rank,source_pointer,target_pointer) shape_error(s)
+block dtype(dt_s:mutbuf,dt_source:u64,dt_target:u64,dt_rank:u64,dt_source_pointer:u64,dt_target_pointer:u64)
+  source_dtype:u64 = call(dt_s,dt_source) {"function":"tensor_dtype"}
+  target_dtype:u64 = call(dt_s,dt_target) {"function":"tensor_dtype"}
+  same_dtype:bool = compare.eq(source_dtype,target_dtype)
+  branch same_dtype geometry(dt_s,dt_source,dt_target,dt_rank,dt_source_pointer,dt_target_pointer) dtype_error(dt_s)
+block geometry(ge_s:mutbuf,ge_source:u64,ge_target:u64,ge_rank:u64,ge_source_pointer:u64,ge_target_pointer:u64)
+  source_shape:u64 = call(ge_s,ge_source) {"function":"rankn_shape_base"}
+  target_shape:u64 = call(ge_s,ge_target) {"function":"rankn_shape_base"}
+  first:u64 = const() {"value":0}
+  jump shapes(ge_s,ge_source,ge_target,ge_rank,ge_source_pointer,ge_target_pointer,source_shape,target_shape,first)
+block shapes(sh_s:mutbuf,sh_source:u64,sh_target:u64,sh_rank:u64,sh_source_pointer:u64,sh_target_pointer:u64,sh_source_shape:u64,sh_target_shape:u64,sh_axis:u64)
+  more_shapes:bool = compare.lt(sh_axis,sh_rank)
+  branch more_shapes extent(sh_s,sh_source,sh_target,sh_rank,sh_source_pointer,sh_target_pointer,sh_source_shape,sh_target_shape,sh_axis) storage(sh_s,sh_source,sh_target,sh_rank,sh_source_pointer,sh_target_pointer,sh_source_shape)
+block extent(ex_s:mutbuf,ex_source:u64,ex_target:u64,ex_rank:u64,ex_source_pointer:u64,ex_target_pointer:u64,ex_source_shape:u64,ex_target_shape:u64,ex_axis:u64)
+  shape_word:u64 = const() {"value":8}
+  shape_delta:u64 = int.mul.wrap(ex_axis,shape_word)
+  source_size_at:u64 = int.add.wrap(ex_source_shape,shape_delta)
+  target_size_at:u64 = int.add.wrap(ex_target_shape,shape_delta)
+  source_size:u64 = call(ex_s,source_size_at) {"function":"r43_local_getw_scan3920v1_08"}
+  target_size:u64 = call(ex_s,target_size_at) {"function":"r43_local_getw_scan3920v1_08"}
+  same_size:bool = compare.eq(source_size,target_size)
+  shape_one:u64 = const() {"value":1}
+  next_shape:u64 = int.add.wrap(ex_axis,shape_one)
+  branch same_size shapes(ex_s,ex_source,ex_target,ex_rank,ex_source_pointer,ex_target_pointer,ex_source_shape,ex_target_shape,next_shape) shape_error(ex_s)
+block storage(st_s:mutbuf,st_source:u64,st_target:u64,st_rank:u64,st_source_pointer:u64,st_target_pointer:u64,st_shape:u64)
+  storage_field:u64 = const() {"value":216}
+  source_storage_at:u64 = int.add.wrap(st_source_pointer,storage_field)
+  target_storage_at:u64 = int.add.wrap(st_target_pointer,storage_field)
+  source_storage:u64 = call(st_s,source_storage_at) {"function":"r43_local_getw_scan3920v1_08"}
+  target_storage:u64 = call(st_s,target_storage_at) {"function":"r43_local_getw_scan3920v1_08"}
+  separate:bool = compare.ne(source_storage,target_storage)
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(st_source_pointer,count_field)
+  count:u64 = call(st_s,count_at) {"function":"r43_local_getw_scan3920v1_08"}
+  count_zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,count_zero)
+  independent:bool = bool.or(separate,empty)
+  branch independent good() offsets(st_s,st_source,st_target,st_rank,st_source_pointer,st_target_pointer,st_shape)
+block offsets(of_s:mutbuf,of_source:u64,of_target:u64,of_rank:u64,of_source_pointer:u64,of_target_pointer:u64,of_shape:u64)
+  offset_field:u64 = const() {"value":232}
+  source_offset_at:u64 = int.add.wrap(of_source_pointer,offset_field)
+  target_offset_at:u64 = int.add.wrap(of_target_pointer,offset_field)
+  source_offset:u64 = call(of_s,source_offset_at) {"function":"r43_local_getw_scan3920v1_08"}
+  target_offset:u64 = call(of_s,target_offset_at) {"function":"r43_local_getw_scan3920v1_08"}
+  same_offset:bool = compare.eq(source_offset,target_offset)
+  branch same_offset stride_bases(of_s,of_source,of_target,of_rank,of_shape) unsupported(of_s)
+block stride_bases(sb_s:mutbuf,sb_source:u64,sb_target:u64,sb_rank:u64,sb_shape:u64)
+  source_strides:u64 = call(sb_s,sb_source) {"function":"rankn_stride_base"}
+  target_strides:u64 = call(sb_s,sb_target) {"function":"rankn_stride_base"}
+  stride_first:u64 = const() {"value":0}
+  jump strides(sb_s,sb_rank,sb_shape,source_strides,target_strides,stride_first)
+block strides(sr_s:mutbuf,sr_rank:u64,sr_shape:u64,sr_source_strides:u64,sr_target_strides:u64,sr_axis:u64)
+  more_strides:bool = compare.lt(sr_axis,sr_rank)
+  branch more_strides varying(sr_s,sr_rank,sr_shape,sr_source_strides,sr_target_strides,sr_axis) good()
+block varying(va_s:mutbuf,va_rank:u64,va_shape:u64,va_source_strides:u64,va_target_strides:u64,va_axis:u64)
+  stride_word:u64 = const() {"value":8}
+  stride_delta:u64 = int.mul.wrap(va_axis,stride_word)
+  extent_at:u64 = int.add.wrap(va_shape,stride_delta)
+  extent_value:u64 = call(va_s,extent_at) {"function":"r43_local_getw_scan3920v1_08"}
+  extent_one:u64 = const() {"value":1}
+  axis_varies:bool = compare.gt(extent_value,extent_one)
+  branch axis_varies compare_stride(va_s,va_rank,va_shape,va_source_strides,va_target_strides,va_axis,stride_delta) next_stride(va_s,va_rank,va_shape,va_source_strides,va_target_strides,va_axis)
+block compare_stride(cs_s:mutbuf,cs_rank:u64,cs_shape:u64,cs_source_strides:u64,cs_target_strides:u64,cs_axis:u64,cs_delta:u64)
+  source_stride_at:u64 = int.add.wrap(cs_source_strides,cs_delta)
+  target_stride_at:u64 = int.add.wrap(cs_target_strides,cs_delta)
+  source_stride:u64 = call(cs_s,source_stride_at) {"function":"r43_local_getw_scan3920v1_08"}
+  target_stride:u64 = call(cs_s,target_stride_at) {"function":"r43_local_getw_scan3920v1_08"}
+  same_stride:bool = compare.eq(source_stride,target_stride)
+  branch same_stride next_stride(cs_s,cs_rank,cs_shape,cs_source_strides,cs_target_strides,cs_axis) unsupported(cs_s)
+block next_stride(ns_s:mutbuf,ns_rank:u64,ns_shape:u64,ns_source_strides:u64,ns_target_strides:u64,ns_axis:u64)
+  stride_one:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(ns_axis,stride_one)
+  jump strides(ns_s,ns_rank,ns_shape,ns_source_strides,ns_target_strides,next_axis)
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block shape_error(se_s:mutbuf)
+  shape_status:u64 = const() {"value":2}
+  shape_result:u64 = call(se_s,shape_status) {"function":"terror"}
+  ret(shape_result)
+block dtype_error(de_s:mutbuf)
+  dtype_status:u64 = const() {"value":5}
+  dtype_result:u64 = call(de_s,dtype_status) {"function":"terror"}
+  ret(dtype_result)
+block unsupported(un_s:mutbuf)
+  unsupported_status:u64 = const() {"value":7}
+  unsupported_result:u64 = call(un_s,unsupported_status) {"function":"terror"}
+  ret(unsupported_result)
+end

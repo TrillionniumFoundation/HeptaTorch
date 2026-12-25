@@ -1,0 +1,63 @@
+fn matmul(start_s:mutbuf,start_a:u64,start_b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_a:u64,start_b:u64)
+  v1:u64 = call(start_s,start_a) {"function":"rankn_previous_valid"}
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 dtype(start_s,start_a,start_b) zero()
+block dtype(dtype_s:mutbuf,dtype_a:u64,dtype_b:u64)
+  v4:u64 = call(dtype_s,dtype_a) {"function":"tensor_dtype"}
+  v5:u64 = call(v4) {"function":"ranknmm_restore_v1_dtype"}
+  v6:u64 = const() {"value":1}
+  v7:bool = compare.eq(v5,v6)
+  branch v7 right(dtype_s,dtype_a,dtype_b) previous(dtype_s,dtype_a,dtype_b)
+block right(right_s:mutbuf,right_a:u64,right_b:u64)
+  v8:u64 = call(right_s,right_b) {"function":"rankn_previous_valid"}
+  v9:u64 = const() {"value":1}
+  v10:bool = compare.eq(v8,v9)
+  branch v10 dirty_matmul(right_s,right_a,right_b) zero()
+block rank(rank_s:mutbuf,rank_a:u64,rank_b:u64)
+  v11:u64 = call(rank_s,rank_a) {"function":"dptr"}
+  v12:u64 = call(rank_s,v11) {"function":"r43_local_getw_scan3920v1_20"}
+  v13:u64 = call(rank_s,rank_b) {"function":"dptr"}
+  v14:u64 = call(rank_s,v13) {"function":"r43_local_getw_scan3920v1_20"}
+  v15:u64 = const() {"value":4}
+  v16:bool = compare.gt(v12,v15)
+  v17:u64 = const() {"value":4}
+  v18:bool = compare.gt(v14,v17)
+  v19:bool = bool.or(v16,v18)
+  branch v19 generic(rank_s,rank_a,rank_b) previous(rank_s,rank_a,rank_b)
+block generic(generic_s:mutbuf,generic_a:u64,generic_b:u64)
+  v20:u64 = call(generic_s,generic_a,generic_b) {"function":"ranknmmad3128_matmul_dispatch"}
+  ret(v20)
+block previous(previous_s:mutbuf,previous_a:u64,previous_b:u64)
+  v21:u64 = call(previous_s,previous_a,previous_b) {"function":"ranknmm_restore_v1_previous_matmul"}
+  ret(v21)
+block zero()
+  v22:u64 = const() {"value":0}
+  ret(v22)
+block dirty_matmul(dirty_matmul_entry_s:mutbuf,dirty_matmul_entry_left:u64,dirty_matmul_entry_right:u64)
+  dirty_matmul_dtype_0_p:u64 = call(dirty_matmul_entry_s,dirty_matmul_entry_left) {"function":"dptr"}
+  dirty_matmul_dtype_0_offset:u64 = const() {"value":576}
+  dirty_matmul_dtype_0_at:u64 = int.add.wrap(dirty_matmul_dtype_0_p,dirty_matmul_dtype_0_offset)
+  dirty_matmul_dtype_0_value:u64 = call(dirty_matmul_entry_s,dirty_matmul_dtype_0_at) {"function":"r43_local_getw_scan3920v1_20"}
+  dirty_matmul_dtype_0_four:u64 = const() {"value":4}
+  dirty_matmul_dtype_0_selected:bool = compare.eq(dirty_matmul_dtype_0_value,dirty_matmul_dtype_0_four)
+  dirty_matmul_dtype_1_p:u64 = call(dirty_matmul_entry_s,dirty_matmul_entry_right) {"function":"dptr"}
+  dirty_matmul_dtype_1_offset:u64 = const() {"value":576}
+  dirty_matmul_dtype_1_at:u64 = int.add.wrap(dirty_matmul_dtype_1_p,dirty_matmul_dtype_1_offset)
+  dirty_matmul_dtype_1_value:u64 = call(dirty_matmul_entry_s,dirty_matmul_dtype_1_at) {"function":"r43_local_getw_scan3920v1_20"}
+  dirty_matmul_dtype_1_four:u64 = const() {"value":4}
+  dirty_matmul_dtype_1_selected:bool = compare.eq(dirty_matmul_dtype_1_value,dirty_matmul_dtype_1_four)
+  dirty_matmul_both:bool = bool.and(dirty_matmul_dtype_0_selected,dirty_matmul_dtype_1_selected)
+  branch dirty_matmul_both dirty_matmul_refresh0(dirty_matmul_entry_s,dirty_matmul_entry_left,dirty_matmul_entry_right) rank(dirty_matmul_entry_s,dirty_matmul_entry_left,dirty_matmul_entry_right)
+block dirty_matmul_refresh0(dirty_matmul_r0_s:mutbuf,dirty_matmul_r0_left:u64,dirty_matmul_r0_right:u64)
+  dirty_matmul_call0_result:u64 = call(dirty_matmul_r0_s,dirty_matmul_r0_left) {"function":"to_view_refresh"}
+  dirty_matmul_call0_one:u64 = const() {"value":1}
+  dirty_matmul_call0_ok:bool = compare.eq(dirty_matmul_call0_result,dirty_matmul_call0_one)
+  branch dirty_matmul_call0_ok dirty_matmul_refresh1(dirty_matmul_r0_s,dirty_matmul_r0_left,dirty_matmul_r0_right) zero()
+block dirty_matmul_refresh1(dirty_matmul_r1_s:mutbuf,dirty_matmul_r1_left:u64,dirty_matmul_r1_right:u64)
+  dirty_matmul_call1_result:u64 = call(dirty_matmul_r1_s,dirty_matmul_r1_right) {"function":"to_view_refresh"}
+  dirty_matmul_call1_one:u64 = const() {"value":1}
+  dirty_matmul_call1_ok:bool = compare.eq(dirty_matmul_call1_result,dirty_matmul_call1_one)
+  branch dirty_matmul_call1_ok rank(dirty_matmul_r1_s,dirty_matmul_r1_left,dirty_matmul_r1_right) zero()
+end

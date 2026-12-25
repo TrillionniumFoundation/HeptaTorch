@@ -1,0 +1,23 @@
+fn prelu_previous_parameterized_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65554}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"glu_previous_parameterized_unary"}
+  ret(old)
+block admit(ra:readbuf,sa:mutbuf,aa:u64,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() parameter(ra,sa,aa,xa)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block parameter(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  dim_offset:u64 = const() {"value":24}
+  dim_at:u64 = int.add.wrap(ad,dim_offset)
+  dim:u64 = call(rd,dim_at) {"function":"getr"}
+  result:u64 = call(sd,xd,dim) {"function":"native_f32_glu"}
+  ret(result)
+end

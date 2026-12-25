@@ -1,0 +1,21 @@
+fn half_mul_nan_word(s:mutbuf,result:u64,index:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,result:u64,index:u64,inner:u64)
+  address:u64 = call(s,result,index) {"function":"taddr"}
+  descriptor:u64 = call(s,result) {"function":"dptr"}
+  offset:u64 = const() {"value":16}
+  base_at:u64 = int.add.wrap(descriptor,offset)
+  base:u64 = call(s,base_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  bytes:u64 = int.sub.wrap(address,base)
+  dtype:u64 = call(s,result) {"function":"tensor_dtype"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  position:u64 = int.div.checked(bytes,width)
+  lane:u64 = int.rem.checked(position,inner)
+  vector_size:u64 = const() {"value":32}
+  vectors:u64 = int.div.checked(inner,vector_size)
+  extent:u64 = int.mul.wrap(vectors,vector_size)
+  vector:bool = compare.lt(lane,extent)
+  vector_nan:u64 = const() {"value":65535}
+  scalar_nan:u64 = const() {"value":32704}
+  result_word:u64 = select(vector,vector_nan,scalar_nan)
+  ret(result_word)
+end

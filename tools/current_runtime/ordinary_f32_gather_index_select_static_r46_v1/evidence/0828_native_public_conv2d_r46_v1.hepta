@@ -1,0 +1,64 @@
+fn native_public_conv2d_r46_v1(s:mutbuf,xh:u64,wh:u64,bh:u64,st:u64,pad:u64,dil:u64,groups:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,xh:u64,wh:u64,bh:u64,st:u64,pad:u64,dil:u64,groups:u64)
+  x:u64 = call(s,xh) {"function":"public_f32"}
+  zero:u64 = const() {"value":0}
+  ok:bool = compare.ne(x,zero)
+  branch ok weight(s,x,wh,bh,st,pad,dil,groups) failed()
+block failed()
+  none:u64 = const() {"value":0}
+  ret(none)
+block weight(ws:mutbuf,wx:u64,whandle:u64,bhandle:u64,wst:u64,wpad:u64,wdil:u64,wgroups:u64)
+  w:u64 = call(ws,whandle) {"function":"public_f32"}
+  wz:u64 = const() {"value":0}
+  wok:bool = compare.ne(w,wz)
+  branch wok optional_bias(ws,wx,w,bhandle,wst,wpad,wdil,wgroups) failed()
+block optional_bias(bs:mutbuf,bx:u64,bw:u64,bh0:u64,bst:u64,bpad:u64,bdil:u64,bgroups:u64)
+  bz:u64 = const() {"value":0}
+  absent:bool = compare.eq(bh0,bz)
+  branch absent no_bias(bs,bx,bw,bst,bpad,bdil,bgroups) bias(bs,bx,bw,bh0,bst,bpad,bdil,bgroups)
+block no_bias(ns:mutbuf,nx:u64,nw:u64,nst:u64,npad:u64,ndil:u64,ngroups:u64)
+  ny:u64 = call(ns,nx,nw,nst,npad,ndil,ngroups) {"function":"conv2d"}
+  ret(ny)
+block bias(vs:mutbuf,vx:u64,vw:u64,vbh:u64,vst:u64,vpad:u64,vdil:u64,vgroups:u64)
+  vb:u64 = call(vs,vbh) {"function":"public_f32"}
+  vz:u64 = const() {"value":0}
+  valid:bool = compare.ne(vb,vz)
+  branch valid bias_shape(vs,vx,vw,vb,vst,vpad,vdil,vgroups) failed()
+block bias_shape(cs:mutbuf,cx:u64,cw:u64,cb:u64,cst:u64,cpad:u64,cdil:u64,cgroups:u64)
+  wp:u64 = call(cs,cw) {"function":"dptr"}
+  channels_offset:u64 = const() {"value":96}
+  channels_at:u64 = int.add.wrap(wp,channels_offset)
+  channels:u64 = call(cs,channels_at) {"function":"r43_local_getw_scan3920v1_19"}
+  valid_bias:u64 = call(cs,cb,channels) {"function":"vector_shape"}
+  cz:u64 = const() {"value":0}
+  shape_ok:bool = compare.ne(valid_bias,cz)
+  branch shape_ok tracking(cs,cx,cw,cb,cst,cpad,cdil,cgroups) failed()
+block tracking(ts:mutbuf,tx:u64,tw:u64,tb:u64,tst:u64,tpad:u64,tdil:u64,tgroups:u64)
+  bp:u64 = call(ts,tb) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(bp,requires_offset)
+  force:u64 = call(ts,requires_at) {"function":"r43_local_getw_scan3920v1_19"}
+  ty:u64 = call(ts,tx,tw,tst,tpad,tdil,tgroups,force) {"function":"conv2d_tracking_core_r46_v1"}
+  tz:u64 = const() {"value":0}
+  tensor_ok:bool = compare.ne(ty,tz)
+  branch tensor_ok bias_view(ts,ty,tb) failed()
+block bias_view(vs2:mutbuf,vy2:u64,vb2:u64)
+  rank4:u64 = const() {"value":4}
+  reshaped:u64 = call(vs2,vb2,rank4) {"function":"channel_view"}
+  vz2:u64 = const() {"value":0}
+  view_ok:bool = compare.ne(reshaped,vz2)
+  branch view_ok add_bias(vs2,vy2,reshaped) failed()
+block add_bias(as2:mutbuf,ay2:u64,ab2:u64)
+  add:u64 = const() {"value":1}
+  result:u64 = call(as2,add,ay2,ab2) {"function":"binary"}
+  az2:u64 = const() {"value":0}
+  add_ok:bool = compare.ne(result,az2)
+  branch add_ok provenance(as2,result) failed()
+block provenance(ps:mutbuf,py:u64)
+  pointer:u64 = call(ps,py) {"function":"dptr"}
+  origin_offset:u64 = const() {"value":184}
+  origin_at:u64 = int.add.wrap(pointer,origin_offset)
+  conv_origin:u64 = const() {"value":65580}
+  stored:u64 = call(ps,origin_at,conv_origin) {"function":"putw"}
+  ret(py)
+end

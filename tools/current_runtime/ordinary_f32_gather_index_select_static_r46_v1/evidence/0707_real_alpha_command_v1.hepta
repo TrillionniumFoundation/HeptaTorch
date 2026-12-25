@@ -1,0 +1,136 @@
+fn real_alpha_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,floor:u64)
+  capacity_size:usize = buffer.len(o)
+  capacity:u64 = int.cast(capacity_size) {"mode":"wrap"}
+  in_range:bool = compare.le(at,capacity)
+  branch in_range capacity_check(r,o,s,rec,at,capacity) no_capacity(s,at)
+block capacity_check(cr:readbuf,co:mutbuf,cs:mutbuf,crec:u64,cat:u64,cap:u64)
+  available:u64 = int.sub.wrap(cap,cat)
+  header_bytes:u64 = const() {"value":32}
+  enough:bool = compare.ge(available,header_bytes)
+  branch enough begin(cr,co,cs,crec,cat) no_capacity(cs,cat)
+block no_capacity(ncs:mutbuf,ncat:u64)
+  capacity_error:u64 = const() {"value":3}
+  capacity_failed:u64 = call(ncs,capacity_error) {"function":"terror"}
+  ret(ncat)
+block begin(br:readbuf,bo:mutbuf,bs:mutbuf,brec:u64,bat:u64)
+  count_offset:u64 = const() {"value":8}
+  snapshot:u64 = call(bs,count_offset) {"function":"getw"}
+  snapshot_offset:u64 = const() {"value":88}
+  snapshot_saved:u64 = call(bs,snapshot_offset,snapshot) {"function":"putw"}
+  operation_address:u64 = int.add.wrap(brec,count_offset)
+  operation:u64 = call(br,operation_address) {"function":"getr"}
+  left_offset:u64 = const() {"value":16}
+  left_address:u64 = int.add.wrap(brec,left_offset)
+  left:u64 = call(br,left_address) {"function":"getr"}
+  right_offset:u64 = const() {"value":24}
+  right_address:u64 = int.add.wrap(brec,right_offset)
+  right:u64 = call(br,right_address) {"function":"getr"}
+  alpha_offset:u64 = const() {"value":32}
+  alpha_address:u64 = int.add.wrap(brec,alpha_offset)
+  alpha:u64 = call(br,alpha_address) {"function":"getr"}
+  reserved_start:u64 = const() {"value":40}
+  reserved_zero:u64 = const() {"value":0}
+  jump reserved(br,bo,bs,brec,bat,operation,left,right,alpha,snapshot,reserved_start,reserved_zero)
+block reserved(rr:readbuf,ro:mutbuf,rs:mutbuf,rrec:u64,rat:u64,rop:u64,rl:u64,rright:u64,ra:u64,rsnap:u64,ri:u64,rjoined:u64)
+  record_bytes:u64 = const() {"value":64}
+  more:bool = compare.lt(ri,record_bytes)
+  branch more reserved_word(rr,ro,rs,rrec,rat,rop,rl,rright,ra,rsnap,ri,rjoined) reserved_done(ro,rs,rat,rop,rl,rright,ra,rsnap,rjoined)
+block reserved_word(wr:readbuf,wo:mutbuf,ws:mutbuf,wrec:u64,wat:u64,wop:u64,wl:u64,wright:u64,wa:u64,wsnap:u64,wi:u64,wjoined:u64)
+  word_address:u64 = int.add.wrap(wrec,wi)
+  reserved_value:u64 = call(wr,word_address) {"function":"getr"}
+  joined:u64 = bit.or(wjoined,reserved_value)
+  eight_w:u64 = const() {"value":8}
+  next_w:u64 = int.add.wrap(wi,eight_w)
+  jump reserved(wr,wo,ws,wrec,wat,wop,wl,wright,wa,wsnap,next_w,joined)
+block reserved_done(do:mutbuf,ds:mutbuf,dat:u64,dop:u64,dl:u64,dright:u64,da:u64,dsnap:u64,djoined:u64)
+  zero_d:u64 = const() {"value":0}
+  one_d:u64 = const() {"value":1}
+  two_d:u64 = const() {"value":2}
+  clean:bool = compare.eq(djoined,zero_d)
+  lower:bool = compare.ge(dop,one_d)
+  upper:bool = compare.le(dop,two_d)
+  operation_valid:bool = bool.and(lower,upper)
+  request_valid:bool = bool.and(clean,operation_valid)
+  branch request_valid resolve(do,ds,dat,dop,dl,dright,da,dsnap) invalid(do,ds,dat,dsnap)
+block resolve(qo:mutbuf,qs:mutbuf,qat:u64,qop:u64,ql:u64,qright:u64,qa:u64,qsnap:u64)
+  ordinary_binary:u64 = const() {"value":2}
+  right_position:u64 = const() {"value":3}
+  left_node:u64 = call(qs,ordinary_binary,ordinary_binary,ql) {"function":"command_argument"}
+  right_node:u64 = call(qs,ordinary_binary,right_position,qright) {"function":"command_argument"}
+  zero_q:u64 = const() {"value":0}
+  resolution_error:u64 = call(qs,zero_q) {"function":"getw"}
+  resolved:bool = compare.eq(resolution_error,zero_q)
+  branch resolved dtype(qo,qs,qat,qop,left_node,right_node,qa,qsnap) cleanup(qo,qs,qat,qsnap,zero_q)
+block dtype(to:mutbuf,ts:mutbuf,tat:u64,top:u64,tl:u64,tr:u64,ta:u64,tsnap:u64)
+  left_dtype:u64 = call(ts,tl) {"function":"tensor_dtype"}
+  right_dtype:u64 = call(ts,tr) {"function":"tensor_dtype"}
+  zero_t:u64 = const() {"value":0}
+  four_t:u64 = const() {"value":4}
+  f32:bool = compare.eq(left_dtype,zero_t)
+  f64:bool = compare.eq(left_dtype,four_t)
+  real:bool = bool.or(f32,f64)
+  matching:bool = compare.eq(left_dtype,right_dtype)
+  maximum_f32_word:u64 = const() {"value":4294967295}
+  f32_alpha:bool = compare.le(ta,maximum_f32_word)
+  valid_alpha:bool = bool.or(f64,f32_alpha)
+  pair_valid:bool = bool.and(real,matching)
+  supported:bool = bool.and(pair_valid,valid_alpha)
+  branch supported evaluate(to,ts,tat,top,tl,tr,ta,tsnap,left_dtype) invalid(to,ts,tat,tsnap)
+block evaluate(eo:mutbuf,es:mutbuf,eat:u64,eop:u64,el:u64,er:u64,ea:u64,esnap:u64,ed:u64)
+  result:u64 = call(es,eop,el,er,ea,ed) {"function":"real_alpha_binary_v1"}
+  zero_e:u64 = const() {"value":0}
+  evaluation_error:u64 = call(es,zero_e) {"function":"getw"}
+  evaluated:bool = compare.eq(evaluation_error,zero_e)
+  branch evaluated publish(eo,es,eat,esnap,result) cleanup(eo,es,eat,esnap,zero_e)
+block publish(po:mutbuf,ps:mutbuf,pat:u64,psnap:u64,presult:u64)
+  original_opcode:u64 = const() {"value":2}
+  handle:u64 = call(ps,presult,original_opcode) {"function":"int64mm2962_publish"}
+  jump cleanup(po,ps,pat,psnap,handle)
+block invalid(io:mutbuf,is:mutbuf,iat:u64,isnap:u64)
+  unsupported:u64 = const() {"value":7}
+  rejected:u64 = call(is,unsupported) {"function":"terror"}
+  invalid_zero:u64 = const() {"value":0}
+  jump cleanup(io,is,iat,isnap,invalid_zero)
+block cleanup(fo:mutbuf,fs:mutbuf,fat:u64,fsnap:u64,fvalue:u64)
+  eight_f:u64 = const() {"value":8}
+  count_f:u64 = call(fs,eight_f) {"function":"getw"}
+  allocated:bool = compare.ne(count_f,fsnap)
+  branch allocated collect(fo,fs,fat,fsnap,fvalue) response(fo,fs,fat,fvalue)
+block collect(go:mutbuf,gs:mutbuf,gat:u64,gsnap:u64,gvalue:u64)
+  finished:u64 = call(gs,gsnap) {"function":"finish_command"}
+  jump response(go,gs,gat,gvalue)
+block response(ho:mutbuf,hs:mutbuf,hat:u64,hvalue:u64)
+  zero_h:u64 = const() {"value":0}
+  snapshot_offset_h:u64 = const() {"value":88}
+  snapshot_cleared:u64 = call(hs,snapshot_offset_h,zero_h) {"function":"putw"}
+  status:u64 = call(hs,zero_h) {"function":"getw"}
+  accepted:bool = compare.eq(status,zero_h)
+  value:u64 = select(accepted,hvalue,zero_h)
+  jump header(ho,hat,status,value,zero_h)
+block header(oo:mutbuf,oat:u64,ostatus:u64,ovalue:u64,oi:u64)
+  four_o:u64 = const() {"value":4}
+  header_more:bool = compare.lt(oi,four_o)
+  branch header_more header_word(oo,oat,ostatus,ovalue,oi) done(oat)
+block header_word(xo:mutbuf,xat:u64,xstatus:u64,xvalue:u64,xi:u64)
+  zero_x:u64 = const() {"value":0}
+  one_x:u64 = const() {"value":1}
+  two_x:u64 = const() {"value":2}
+  code:u64 = const() {"value":60134}
+  is_code:bool = compare.eq(xi,zero_x)
+  is_status:bool = compare.eq(xi,one_x)
+  is_value:bool = compare.eq(xi,two_x)
+  maybe_value:u64 = select(is_value,xvalue,zero_x)
+  maybe_status:u64 = select(is_status,xstatus,maybe_value)
+  header_value:u64 = select(is_code,code,maybe_status)
+  eight_x:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(xi,eight_x)
+  output_address:u64 = int.add.wrap(xat,delta)
+  written:u64 = call(xo,output_address,header_value) {"function":"putw"}
+  next_x:u64 = int.add.wrap(xi,one_x)
+  jump header(xo,xat,xstatus,xvalue,next_x)
+block done(end_at:u64)
+  bytes:u64 = const() {"value":32}
+  end:u64 = int.add.wrap(end_at,bytes)
+  ret(end)
+end

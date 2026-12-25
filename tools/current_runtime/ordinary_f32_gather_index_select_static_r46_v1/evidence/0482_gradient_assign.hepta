@@ -1,0 +1,71 @@
+fn gradient_assign(r41_s:mutbuf,r41_node:u64,r41_gradient:u64) -> (u64) effects(read,write,trap) entry(r41_gradient_none_entry)
+block r41_gradient_none_entry(r41_s:mutbuf,r41_node:u64,r41_gradient:u64)
+  r41_pointer:u64 = call(r41_s,r41_node) {"function":"dptr"}
+  r41_rank:u64 = call(r41_s,r41_pointer) {"function":"r43_local_getw_scan3920v1_17"}
+  r41_dtype:u64 = call(r41_s,r41_node) {"function":"tensor_dtype"}
+  r41_four:u64 = const() {"value":4}
+  r41_zero:u64 = const() {"value":0}
+  r41_high:bool = compare.gt(r41_rank,r41_four)
+  r41_double:bool = compare.eq(r41_dtype,r41_four)
+  r41_absent:bool = compare.eq(r41_gradient,r41_zero)
+  r41_scope:bool = bool.and(r41_high,r41_double)
+  r41_selected:bool = bool.and(r41_scope,r41_absent)
+  branch r41_selected r41_gradient_none_target(r41_s,r41_node,r41_gradient) start(r41_s,r41_node,r41_gradient)
+block r41_gradient_none_target(r41_ts:mutbuf,r41_tn:u64,r41_tg:u64)
+  r41_target:u64 = call(r41_ts,r41_tn) {"function":"stridedretain60025_target_valid"}
+  r41_one:u64 = const() {"value":1}
+  r41_valid:bool = compare.eq(r41_target,r41_one)
+  branch r41_valid r41_gradient_none_clear(r41_ts,r41_tn) r41_gradient_none_selfmul(r41_ts,r41_tn,r41_tg)
+block r41_gradient_none_selfmul(r41_ms:mutbuf,r41_mn:u64,r41_mg:u64)
+  r41_mul_valid:u64 = call(r41_ms,r41_mn) {"function":"r41_selfmul_valid"}
+  r41_mul_one:u64 = const() {"value":1}
+  r41_mul_ok:bool = compare.eq(r41_mul_valid,r41_mul_one)
+  branch r41_mul_ok r41_gradient_none_clear(r41_ms,r41_mn) start(r41_ms,r41_mn,r41_mg)
+block r41_gradient_none_clear(r41_cs:mutbuf,r41_cn:u64)
+  r41_cleared:u64 = call(r41_cs,r41_cn) {"function":"tb220_clear_grad"}
+  ret(r41_cleared)
+block start(s:mutbuf,node:u64,gradient:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,pointer) {"function":"r43_local_getw_scan3920v1_17"}
+  four:u64 = const() {"value":4}
+  high:bool = compare.gt(rank,four)
+  branch high leaf_check(s,node,gradient,pointer) previous(s,node,gradient)
+block leaf_check(ls:mutbuf,ln:u64,lg:u64,lp:u64)
+  leaf:u64 = call(ls,ln) {"function":"ranknmmad3128_leaf"}
+  one:u64 = const() {"value":1}
+  valid_leaf:bool = compare.eq(leaf,one)
+  branch valid_leaf old(ls,ln,lg,lp) previous(ls,ln,lg)
+block old(os:mutbuf,on:u64,og:u64,op:u64)
+  binding_offset:u64 = const() {"value":384}
+  binding_at:u64 = int.add.wrap(op,binding_offset)
+  prior:u64 = call(os,binding_at) {"function":"r43_local_getw_scan3920v1_17"}
+  old_census:u64 = call(os,prior) {"function":"ranknshared3230_census"}
+  old_one:u64 = const() {"value":1}
+  old_valid:bool = compare.eq(old_census,old_one)
+  branch old_valid candidate(os,on,og,prior) corrupt(os)
+block candidate(cs:mutbuf,cn:u64,cg:u64,cprior:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(cg,zero)
+  branch absent execute(cs,cn,cg,cprior) gradient(cs,cn,cg,cprior)
+block gradient(gs:mutbuf,gn:u64,gg:u64,gprior:u64)
+  scratch:u64 = const() {"value":0}
+  local:u64 = call(gs,gg,scratch) {"function":"ranknmmad3128_gradient"}
+  local_one:u64 = const() {"value":1}
+  local_valid:bool = compare.eq(local,local_one)
+  branch local_valid fresh(gs,gn,gg,gprior) execute(gs,gn,gg,gprior)
+block fresh(fs:mutbuf,fnode:u64,fg:u64,fprior:u64)
+  fresh_census:u64 = call(fs,fg) {"function":"ranknshared3230_census"}
+  fresh_one:u64 = const() {"value":1}
+  fresh_valid:bool = compare.eq(fresh_census,fresh_one)
+  branch fresh_valid execute(fs,fnode,fg,fprior) corrupt(fs)
+block execute(xs:mutbuf,xn:u64,xg:u64,xprior:u64)
+  result:u64 = call(xs,xn,xg) {"function":"ranknshared3230_previous_gradient_assign"}
+  ret(result)
+block previous(ps:mutbuf,pn:u64,pg:u64)
+  inherited:u64 = call(ps,pn,pg) {"function":"ranknshared3230_previous_gradient_assign"}
+  ret(inherited)
+block corrupt(es:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  refused:u64 = call(es,corrupt_code) {"function":"terror"}
+  ret(refused)
+end

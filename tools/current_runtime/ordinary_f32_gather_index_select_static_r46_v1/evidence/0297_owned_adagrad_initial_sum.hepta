@@ -1,0 +1,33 @@
+fn owned_adagrad_initial_sum(s:mutbuf,parameter:u64,initial64:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,initial64:u64)
+  node:u64 = call(s,parameter) {"function":"owned_rmsprop_parameter_moment"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(node,zero)
+  branch present setup(s,node,initial64) failed()
+block setup(ss:mutbuf,sn:u64,sv:u64)
+  dtype:u64 = call(ss,sn) {"function":"tensor_dtype"}
+  value:u64 = call(dtype,sv) {"function":"owned_adagrad_scalar"}
+  pointer:u64 = call(ss,sn) {"function":"dptr"}
+  c8:u64 = const() {"value":8}
+  count:u64 = call(ss,pointer,c8) {"function":"owned_rmsprop_get_field"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  width:u64 = select(wide,c8,f64)
+  first:u64 = const() {"value":0}
+  jump loop(ss,sn,value,width,count,first)
+block loop(ls:mutbuf,ln:u64,lv:u64,lw:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more fill(ls,ln,lv,lw,lc,li) done(ln)
+block fill(fs:mutbuf,fn:u64,fv:u64,fw:u64,fc:u64,fi:u64)
+  at:u64 = call(fs,fn,fi) {"function":"owned_adagrad_address"}
+  actual:u64 = call(fs,at) {"function":"object_address"}
+  written:u64 = call(fs,actual,fv,fw) {"function":"rmsprop_math_store_le"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(fi,one)
+  jump loop(fs,fn,fv,fw,fc,next)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block done(result:u64)
+  ret(result)
+end

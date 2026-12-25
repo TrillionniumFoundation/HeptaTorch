@@ -1,0 +1,90 @@
+fn f64binaryad_add_tensor(s:mutbuf,operation:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,operation:u64,left:u64,right:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  add:bool = compare.eq(operation,one)
+  sub:bool = compare.eq(operation,two)
+  supported:bool = bool.or(add,sub)
+  branch supported bool_check(s,operation,left,right,sub) unsupported(s)
+block unsupported(s1:mutbuf)
+  code1:u64 = const() {"value":7}
+  error1:u64 = call(s1,code1) {"function":"terror"}
+  ret(error1)
+block bool_check(sb:mutbuf,ob:u64,lb:u64,rb:u64,subb:bool)
+  ldb:u64 = call(sb,lb) {"function":"tensor_dtype"}
+  rdb:u64 = call(sb,rb) {"function":"tensor_dtype"}
+  boolb:u64 = const() {"value":1}
+  left_boolb:bool = compare.eq(ldb,boolb)
+  right_boolb:bool = compare.eq(rdb,boolb)
+  any_boolb:bool = bool.or(left_boolb,right_boolb)
+  refusedb:bool = bool.and(subb,any_boolb)
+  branch refusedb unsupported(sb) admit(sb,ob,lb,rb)
+block admit(s2:mutbuf,o2:u64,l2:u64,r2:u64)
+  lp2:u64 = call(s2,l2) {"function":"dptr"}
+  rp2:u64 = call(s2,r2) {"function":"dptr"}
+  grad_offset2:u64 = const() {"value":32}
+  lgp2:u64 = int.add.wrap(lp2,grad_offset2)
+  rgp2:u64 = int.add.wrap(rp2,grad_offset2)
+  lg2:u64 = call(s2,lgp2) {"function":"getw"}
+  rg2:u64 = call(s2,rgp2) {"function":"getw"}
+  grad2:u64 = bit.or(lg2,rg2)
+  zero2:u64 = const() {"value":0}
+  f64binaryad_limit:u64 = const() {"value":1}
+  needs_grad2:bool = compare.gt(grad2,f64binaryad_limit)
+  branch needs_grad2 no_ad(s2) shape(s2,o2,l2,r2)
+block no_ad(s3:mutbuf)
+  code3:u64 = const() {"value":5}
+  error3:u64 = call(s3,code3) {"function":"terror"}
+  ret(error3)
+block shape(s4:mutbuf,o4:u64,l4:u64,r4:u64)
+  shape4:u64 = call(s4,l4,r4) {"function":"bshape"}
+  zero4:u64 = const() {"value":0}
+  error4:u64 = call(s4,zero4) {"function":"getw"}
+  failed4:bool = compare.ne(error4,zero4)
+  branch failed4 failure() promote_left(s4,o4,l4,r4)
+block failure()
+  zero5:u64 = const() {"value":0}
+  ret(zero5)
+block promote_left(s6:mutbuf,o6:u64,l6:u64,r6:u64)
+  dtype6:u64 = call(s6,l6,r6) {"function":"half_mul_result_dtype"}
+  left6:u64 = call(s6,l6,dtype6) {"function":"half_mul_promote"}
+  zero6:u64 = const() {"value":0}
+  failed6:bool = compare.eq(left6,zero6)
+  branch failed6 failure() promote_right(s6,o6,r6,dtype6,left6)
+block promote_right(s7:mutbuf,o7:u64,r7:u64,d7:u64,l7:u64)
+  right7:u64 = call(s7,r7,d7) {"function":"half_mul_promote"}
+  zero7:u64 = const() {"value":0}
+  failed7:bool = compare.eq(right7,zero7)
+  branch failed7 failure() allocate(s7,o7,d7,l7,right7)
+block allocate(s8:mutbuf,o8:u64,d8:u64,l8:u64,r8:u64)
+  rank8:u64 = call(s8,l8,r8) {"function":"bshape"}
+  shape8:u64 = const() {"value":128}
+  zero8:u64 = const() {"value":0}
+  one8:u64 = const() {"value":1}
+  result8:u64 = call(s8,rank8,shape8,zero8,one8,d8) {"function":"typed_descriptor"}
+  failed8:bool = compare.eq(result8,zero8)
+  branch failed8 failure() layout(s8,o8,l8,r8,result8)
+block layout(s9:mutbuf,o9:u64,l9:u64,r9:u64,y9:u64)
+  layout9:u64 = call(s9,y9,l9,r9) {"function":"integer_pointwise_layout"}
+  zero9:u64 = const() {"value":0}
+  failed9:bool = compare.eq(layout9,zero9)
+  branch failed9 failure() ready(s9,o9,l9,r9,y9)
+block ready(s10:mutbuf,o10:u64,l10:u64,r10:u64,y10:u64)
+  p10:u64 = call(s10,y10) {"function":"dptr"}
+  eight10:u64 = const() {"value":8}
+  cp10:u64 = int.add.wrap(p10,eight10)
+  count10:u64 = call(s10,cp10) {"function":"getw"}
+  zero10:u64 = const() {"value":0}
+  inner10:u64 = call(s10,y10,l10,r10,zero10) {"function":"half_mul_inner_extent"}
+  jump loop(s10,o10,l10,r10,y10,count10,inner10,zero10)
+block loop(s11:mutbuf,o11:u64,l11:u64,r11:u64,y11:u64,count11:u64,inner11:u64,index11:u64)
+  more11:bool = compare.lt(index11,count11)
+  branch more11 element(s11,o11,l11,r11,y11,count11,inner11,index11) done(y11)
+block element(s12:mutbuf,o12:u64,l12:u64,r12:u64,y12:u64,count12:u64,inner12:u64,index12:u64)
+  value12:u64 = call(s12,o12,y12,l12,r12,index12,inner12) {"function":"half_addsub_element"}
+  one12:u64 = const() {"value":1}
+  next12:u64 = int.add.wrap(index12,one12)
+  jump loop(s12,o12,l12,r12,y12,count12,inner12,next12)
+block done(y13:u64)
+  ret(y13)
+end

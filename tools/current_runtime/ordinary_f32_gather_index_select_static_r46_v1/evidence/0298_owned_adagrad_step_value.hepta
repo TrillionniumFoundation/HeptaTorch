@@ -1,0 +1,22 @@
+fn owned_adagrad_step_value(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  eight:u64 = const() {"value":8}
+  width:u64 = select(wide,eight,f64)
+  flag:u64 = select(wide,one,zero)
+  at:u64 = call(s,node,zero) {"function":"taddr"}
+  actual:u64 = call(s,at) {"function":"object_address"}
+  old:u64 = call(s,actual,width) {"function":"rmsprop_math_load_le"}
+  updated:u64 = call(old,one,flag) {"function":"rmsprop_math_step_word"}
+  written:u64 = call(s,actual,updated,width) {"function":"rmsprop_math_store_le"}
+  branch wide double(updated) single(updated)
+block double(dv:u64)
+  ret(dv)
+block single(fv:u64)
+  scalar:u64 = call(fv) {"function":"widen32"}
+  ret(scalar)
+end

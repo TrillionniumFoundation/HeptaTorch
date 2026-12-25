@@ -1,0 +1,19 @@
+fn owned_adagrad_element(s:mutbuf,parameter:u64,sum:u64,index:u64,cfg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,sum:u64,index:u64,cfg:u64)
+  parameter_at:u64 = call(s,parameter,index) {"function":"owned_adagrad_address"}
+  sum_at:u64 = call(s,sum,index) {"function":"owned_adagrad_address"}
+  paddr:u64 = call(s,parameter_at) {"function":"object_address"}
+  sumaddr:u64 = call(s,sum_at) {"function":"object_address"}
+  dtype:u64 = call(s,parameter) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  wide:bool = compare.eq(dtype,f64)
+  branch wide double(s,parameter,index,cfg,paddr,sumaddr) single(s,parameter,index,cfg,paddr,sumaddr)
+block double(ds:mutbuf,dp:u64,di:u64,dc:u64,da:u64,dv:u64)
+  dgradient:u64 = call(ds,dp,di) {"function":"owned_rmsprop_f64_gradient_value"}
+  double_result:u64 = call(ds,da,dgradient,dv,dc) {"function":"owned_adagrad_f64_value"}
+  ret(double_result)
+block single(fs:mutbuf,fp:u64,fi:u64,fc:u64,fa:u64,fv:u64)
+  fgradient:u64 = call(fs,fp,fi) {"function":"owned_rankn_adam_gradient_value"}
+  single_result:u64 = call(fs,fa,fgradient,fv,fc) {"function":"owned_adagrad_f32_value"}
+  ret(single_result)
+end

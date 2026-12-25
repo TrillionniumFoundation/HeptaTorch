@@ -1,0 +1,42 @@
+fn rankn_inplace_logical_float_visit(s:mutbuf,node:u64,action:u64,write:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,action:u64,write:u64)
+  pointer:u64 = call(s,node) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_field)
+  count:u64 = call(s,count_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  width:u64 = call(dtype) {"function":"dtype_width"}
+  first:u64 = const() {"value":0}
+  jump loop(s,node,action,write,dtype,width,count,first)
+block loop(lo_s:mutbuf,lo_node:u64,lo_action:u64,lo_write:u64,lo_dtype:u64,lo_width:u64,lo_count:u64,lo_index:u64)
+  more:bool = compare.lt(lo_index,lo_count)
+  branch more address(lo_s,lo_node,lo_action,lo_write,lo_dtype,lo_width,lo_count,lo_index) good()
+block address(ad_s:mutbuf,ad_node:u64,ad_action:u64,ad_write:u64,ad_dtype:u64,ad_width:u64,ad_count:u64,ad_index:u64)
+  address_value:u64 = call(ad_s,ad_node,ad_index) {"function":"u1524_rankn_fill_address"}
+  state_at:u64 = const() {"value":0}
+  state:u64 = call(ad_s,state_at) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  address_valid:bool = compare.eq(state,state_at)
+  branch address_valid write_gate(ad_s,ad_node,ad_action,ad_write,ad_dtype,ad_width,ad_count,ad_index,address_value) failed()
+block write_gate(wg_s:mutbuf,wg_node:u64,wg_action:u64,wg_write:u64,wg_dtype:u64,wg_width:u64,wg_count:u64,wg_index:u64,wg_address:u64)
+  write_one:u64 = const() {"value":1}
+  writing:bool = compare.eq(wg_write,write_one)
+  branch writing load(wg_s,wg_node,wg_action,wg_write,wg_dtype,wg_width,wg_count,wg_index,wg_address) advance(wg_s,wg_node,wg_action,wg_write,wg_dtype,wg_width,wg_count,wg_index)
+block load(ld_s:mutbuf,ld_node:u64,ld_action:u64,ld_write:u64,ld_dtype:u64,ld_width:u64,ld_count:u64,ld_index:u64,ld_address:u64)
+  word:u64 = call(ld_s,ld_address,ld_width) {"function":"typed_load"}
+  zero_word:u64 = const() {"value":0}
+  result:u64 = call(word,ld_dtype) {"function":"rankn_inplace_logical_float_value"}
+  stored:u64 = call(ld_s,ld_address,ld_width,result) {"function":"typed_store"}
+  current_state:u64 = call(ld_s,zero_word) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  stored_ok:bool = compare.eq(current_state,zero_word)
+  branch stored_ok advance(ld_s,ld_node,ld_action,ld_write,ld_dtype,ld_width,ld_count,ld_index) failed()
+block advance(av_s:mutbuf,av_node:u64,av_action:u64,av_write:u64,av_dtype:u64,av_width:u64,av_count:u64,av_index:u64)
+  advance_one:u64 = const() {"value":1}
+  next_index:u64 = int.add.wrap(av_index,advance_one)
+  jump loop(av_s,av_node,av_action,av_write,av_dtype,av_width,av_count,next_index)
+block good()
+  success:u64 = const() {"value":1}
+  ret(success)
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+end

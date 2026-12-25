@@ -1,0 +1,23 @@
+fn softplus_previous_parameterized_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  code:u64 = const() {"value":65545}
+  selected:bool = compare.eq(operation,code)
+  branch selected admit(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"native_parameterized_threshold_unary"}
+  ret(old)
+block admit(ra:readbuf,sa:mutbuf,aa:u64,xa:u64)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(valid,zero)
+  branch failed failure() parameters(ra,sa,aa,xa)
+block failure()
+  result:u64 = const() {"value":0}
+  ret(result)
+block parameters(rr:readbuf,sr:mutbuf,ar:u64,xr:u64)
+  slope_offset:u64 = const() {"value":24}
+  slope_address:u64 = int.add.wrap(ar,slope_offset)
+  slope:u64 = call(rr,slope_address) {"function":"getr"}
+  output:u64 = call(sr,xr,slope) {"function":"native_parameterized_elu"}
+  ret(output)
+end

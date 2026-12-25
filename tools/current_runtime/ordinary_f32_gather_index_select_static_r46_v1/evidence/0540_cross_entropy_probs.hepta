@@ -1,0 +1,37 @@
+fn cross_entropy_probs(start_s:mutbuf,start_logits:u64,start_target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_logits:u64,start_target:u64)
+  v1:u64 = call(start_s,start_logits) {"function":"valid_f32"}
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.ne(v1,v2)
+  branch v3 target(start_s,start_logits,start_target) zero()
+block target(target_s:mutbuf,target_logits:u64,target_target:u64)
+  v4:u64 = call(target_s,target_target) {"function":"valid"}
+  v5:u64 = const() {"value":0}
+  v6:bool = compare.ne(v4,v5)
+  branch v6 dtype(target_s,target_logits,target_target) zero()
+block dtype(dtype_s:mutbuf,dtype_logits:u64,dtype_target:u64)
+  v7:u64 = call(dtype_s,dtype_target) {"function":"tensor_dtype"}
+  v8:u64 = const() {"value":2}
+  v9:bool = compare.eq(v7,v8)
+  branch v9 classes(dtype_s,dtype_logits,dtype_target) previous(dtype_s,dtype_logits,dtype_target)
+block classes(classes_s:mutbuf,classes_logits:u64,classes_target:u64)
+  v10:u64 = const() {"value":1}
+  v11:u64 = const() {"value":18446744073709551516}
+  v12:u64 = call(classes_s,classes_logits,classes_target,v10,v11) {"function":"classnll3410_cross_entropy"}
+  ret(v12)
+block previous(previous_s:mutbuf,previous_logits:u64,previous_target:u64)
+  v13:u64 = call(previous_s,previous_logits) {"function":"dptr"}
+  v14:u64 = call(previous_s,v13) {"function":"r43_local_getw_scan3920v1_19"}
+  v15:u64 = const() {"value":1}
+  v16:bool = compare.eq(v14,v15)
+  branch v16 rank1(previous_s,previous_logits,previous_target) rank2_previous(previous_s,previous_logits,previous_target)
+block rank1(rank1_s:mutbuf,rank1_logits:u64,rank1_target:u64)
+  v17:u64 = call(rank1_s,rank1_logits,rank1_target) {"function":"classnll3410_probability_rank1"}
+  ret(v17)
+block rank2_previous(rank2_previous_s:mutbuf,rank2_previous_logits:u64,rank2_previous_target:u64)
+  v18:u64 = call(rank2_previous_s,rank2_previous_logits,rank2_previous_target) {"function":"classnll3410_previous_cross_entropy_probs"}
+  ret(v18)
+block zero()
+  v19:u64 = const() {"value":0}
+  ret(v19)
+end

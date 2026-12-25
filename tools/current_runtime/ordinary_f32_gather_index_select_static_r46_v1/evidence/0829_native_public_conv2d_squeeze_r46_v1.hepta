@@ -1,0 +1,50 @@
+fn native_public_conv2d_squeeze_r46_v1(s:mutbuf,xh:u64,r1:u64,r2:u64,r3:u64,r4:u64,r5:u64,r6:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,xh:u64,r1:u64,r2:u64,r3:u64,r4:u64,r5:u64,r6:u64)
+  a:u64 = bit.or(r1,r2)
+  b:u64 = bit.or(r3,r4)
+  c:u64 = bit.or(r5,r6)
+  d:u64 = bit.or(a,b)
+  reserved:u64 = bit.or(d,c)
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.eq(reserved,zero)
+  branch valid input(s,xh) invalid(s)
+block input(is:mutbuf,ih:u64)
+  x:u64 = call(is,ih) {"function":"public_f32"}
+  iz:u64 = const() {"value":0}
+  live:bool = compare.ne(x,iz)
+  branch live shape(is,x) failed()
+block shape(ss:mutbuf,sx:u64)
+  p:u64 = call(ss,sx) {"function":"dptr"}
+  rank:u64 = call(ss,p) {"function":"r43_local_getw_scan3920v1_19"}
+  dims:u64 = const() {"value":96}
+  first_at:u64 = int.add.wrap(p,dims)
+  batch:u64 = call(ss,first_at) {"function":"r43_local_getw_scan3920v1_19"}
+  four:u64 = const() {"value":4}
+  one:u64 = const() {"value":1}
+  rank_ok:bool = compare.eq(rank,four)
+  batch_ok:bool = compare.eq(batch,one)
+  accepted:bool = bool.and(rank_ok,batch_ok)
+  branch accepted view(ss,sx,p) invalid(ss)
+block view(vs:mutbuf,vx:u64,vp:u64)
+  channels_offset:u64 = const() {"value":104}
+  shape_at:u64 = int.add.wrap(vp,channels_offset)
+  three:u64 = const() {"value":3}
+  y:u64 = call(vs,vx,three,shape_at) {"function":"view"}
+  vz:u64 = const() {"value":0}
+  created:bool = compare.ne(y,vz)
+  branch created provenance(vs,y) failed()
+block provenance(ps:mutbuf,py:u64)
+  pp:u64 = call(ps,py) {"function":"dptr"}
+  origin_offset:u64 = const() {"value":184}
+  origin_at:u64 = int.add.wrap(pp,origin_offset)
+  origin:u64 = const() {"value":65581}
+  stored:u64 = call(ps,origin_at,origin) {"function":"putw"}
+  ret(py)
+block invalid(es:mutbuf)
+  code:u64 = const() {"value":7}
+  error:u64 = call(es,code) {"function":"terror"}
+  ret(error)
+block failed()
+  none:u64 = const() {"value":0}
+  ret(none)
+end

@@ -1,0 +1,47 @@
+fn native_parameterized_threshold_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  hard_code:u64 = const() {"value":65546}
+  soft_code:u64 = const() {"value":65547}
+  hard:bool = compare.eq(operation,hard_code)
+  soft:bool = compare.eq(operation,soft_code)
+  selected:bool = bool.or(hard,soft)
+  branch selected admit(request,s,record_offset,input,soft) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  old:u64 = call(rp,sp,ap,op,xp) {"function":"shrink_previous_parameterized_unary"}
+  ret(old)
+block admit(ra:readbuf,sa:mutbuf,aa:u64,xa:u64,soft_a:bool)
+  valid:u64 = call(sa,xa) {"function":"valid_f32"}
+  zero_a:u64 = const() {"value":0}
+  invalid:bool = compare.eq(valid,zero_a)
+  branch invalid failure() parameters(ra,sa,aa,xa,soft_a)
+block failure()
+  failed:u64 = const() {"value":0}
+  ret(failed)
+block parameters(rr:readbuf,sr:mutbuf,ar:u64,xr:u64,soft_r:bool)
+  lambda_offset:u64 = const() {"value":24}
+  lambda_address:u64 = int.add.wrap(ar,lambda_offset)
+  lambda_raw:u64 = call(rr,lambda_address) {"function":"getr"}
+  zero_r:u64 = const() {"value":0}
+  branch soft_r soft_meta(sr,xr,lambda_raw) execute(sr,xr,lambda_raw,zero_r)
+block soft_meta(sm:mutbuf,xm:u64,lm:u64)
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  f32_max_as_f64:u64 = const() {"value":5183643170566569984}
+  zero_m:u64 = const() {"value":0}
+  one_m:u64 = const() {"value":1}
+  magnitude:u64 = bit.and(lm,magnitude_mask)
+  sign:u64 = bit.and(lm,sign_mask)
+  has_sign:bool = compare.ne(sign,zero_m)
+  nonzero:bool = compare.ne(magnitude,zero_m)
+  negative:bool = bool.and(has_sign,nonzero)
+  too_large:bool = compare.gt(magnitude,f32_max_as_f64)
+  rejected:bool = bool.or(negative,too_large)
+  branch rejected reject(sm) execute(sm,xm,lm,one_m)
+block reject(sj:mutbuf)
+  invalid_parameter:u64 = const() {"value":1}
+  error_result:u64 = call(sj,invalid_parameter) {"function":"terror"}
+  ret(error_result)
+block execute(se:mutbuf,xe:u64,le:u64,ke:u64)
+  output:u64 = call(se,xe,ke,le) {"function":"native_f32_shrink"}
+  ret(output)
+end

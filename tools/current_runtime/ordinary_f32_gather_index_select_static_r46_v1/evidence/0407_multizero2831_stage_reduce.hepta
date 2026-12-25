@@ -1,0 +1,82 @@
+fn multizero2831_stage_reduce(s:mutbuf,seed:u64,output:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,seed:u64,output:u64,axis:u64)
+  seed_pointer:u64 = call(s,seed) {"function":"dptr"}
+  rank:u64 = call(s,seed_pointer) {"function":"r43_local_getw_scan3920v1_09"}
+  shape:u64 = call(s,seed) {"function":"rankn_shape_base"}
+  word:u64 = const() {"value":8}
+  axis_delta:u64 = int.mul.wrap(axis,word)
+  extent_at:u64 = int.add.wrap(shape,axis_delta)
+  extent:u64 = call(s,extent_at) {"function":"r43_local_getw_scan3920v1_09"}
+  output_pointer:u64 = call(s,output) {"function":"dptr"}
+  count_at:u64 = int.add.wrap(output_pointer,word)
+  count:u64 = call(s,count_at) {"function":"r43_local_getw_scan3920v1_09"}
+  data_field:u64 = const() {"value":16}
+  data_at:u64 = int.add.wrap(output_pointer,data_field)
+  data:u64 = call(s,data_at) {"function":"r43_local_getw_scan3920v1_09"}
+  dtype:u64 = call(s,output) {"function":"tensor_dtype"}
+  one:u64 = const() {"value":1}
+  after_axis:u64 = int.add.wrap(axis,one)
+  jump tail(s,seed,output,data,dtype,count,shape,rank,after_axis,one,extent)
+block tail(ts:mutbuf,tg:u64,to:u64,td:u64,tt:u64,tc:u64,th:u64,tr:u64,ti:u64,tp:u64,te:u64)
+  more_axes:bool = compare.lt(ti,tr)
+  branch more_axes multiply(ts,tg,to,td,tt,tc,th,tr,ti,tp,te) begin(ts,tg,to,td,tt,tc,tp,te)
+block multiply(ms:mutbuf,mg:u64,mo:u64,md:u64,mt:u64,mc:u64,mh:u64,mr:u64,mi:u64,mp:u64,me:u64)
+  mword:u64 = const() {"value":8}
+  delta:u64 = int.mul.wrap(mi,mword)
+  at:u64 = int.add.wrap(mh,delta)
+  next_extent:u64 = call(ms,at) {"function":"r43_local_getw_scan3920v1_09"}
+  next_product:u64 = int.mul.wrap(mp,next_extent)
+  mone:u64 = const() {"value":1}
+  next_axis:u64 = int.add.wrap(mi,mone)
+  jump tail(ms,mg,mo,md,mt,mc,mh,mr,next_axis,next_product,me)
+block begin(bs:mutbuf,bg:u64,bo:u64,bd:u64,bt:u64,bc:u64,bp:u64,be:u64)
+  initial:u64 = const() {"value":0}
+  jump loop(bs,bg,bo,bd,bt,bc,bp,be,initial)
+block loop(ls:mutbuf,lg:u64,lo:u64,ld:u64,lt:u64,lc:u64,lp:u64,le:u64,li:u64)
+  more_values:bool = compare.lt(li,lc)
+  branch more_values reduce(ls,lg,lo,ld,lt,lc,lp,le,li) validate(ls,lo)
+block reduce(rs:mutbuf,rg:u64,ro:u64,rd:u64,rt:u64,rc:u64,rp:u64,re:u64,ri:u64)
+  outer:u64 = int.div.checked(ri,rp)
+  inner:u64 = int.rem.checked(ri,rp)
+  group:u64 = int.mul.wrap(rp,re)
+  outer_first:u64 = int.mul.wrap(outer,group)
+  first:u64 = int.add.wrap(outer_first,inner)
+  rounded_sum:u64 = call(rs,rg,rt,first,rp,re) {"function":"inlinezero2794_sum_axis"}
+  rzero:u64 = const() {"value":0}
+  sum_error:u64 = call(rs,rzero) {"function":"r43_local_getw_scan3920v1_09"}
+  sum_ok:bool = compare.eq(sum_error,rzero)
+  branch sum_ok store(rs,rg,ro,rd,rt,rc,rp,re,ri,rounded_sum) zero()
+block store(ws:mutbuf,wg:u64,wo:u64,wd:u64,wt:u64,wc:u64,wp:u64,we:u64,wi:u64,wv:u64)
+  width:u64 = const() {"value":2}
+  byte_offset:u64 = int.mul.wrap(wi,width)
+  destination:u64 = int.add.wrap(wd,byte_offset)
+  written:u64 = call(ws,destination,width,wv) {"function":"typed_store"}
+  wone:u64 = const() {"value":1}
+  stored:bool = compare.eq(written,wone)
+  next_index:u64 = int.add.wrap(wi,wone)
+  branch stored loop(ws,wg,wo,wd,wt,wc,wp,we,next_index) failed(ws)
+block validate(vs:mutbuf,vo:u64)
+  descriptor_valid:u64 = call(vs,vo) {"function":"u1555_rankn_descriptor_valid"}
+  vone:u64 = const() {"value":1}
+  vzero:u64 = const() {"value":0}
+  final_error:u64 = call(vs,vzero) {"function":"r43_local_getw_scan3920v1_09"}
+  full_valid:bool = compare.eq(descriptor_valid,vone)
+  clean:bool = compare.eq(final_error,vzero)
+  complete:bool = bool.and(full_valid,clean)
+  branch complete done() failed(vs)
+block done()
+  yes:u64 = const() {"value":1}
+  ret(yes)
+block failed(fs:mutbuf)
+  fzero:u64 = const() {"value":0}
+  failure_error:u64 = call(fs,fzero) {"function":"r43_local_getw_scan3920v1_09"}
+  unreported:bool = compare.eq(failure_error,fzero)
+  branch unreported corrupt(fs) zero()
+block corrupt(cs:mutbuf)
+  corrupt_code:u64 = const() {"value":9}
+  corrupt_result:u64 = call(cs,corrupt_code) {"function":"terror"}
+  ret(corrupt_result)
+block zero()
+  failed_result:u64 = const() {"value":0}
+  ret(failed_result)
+end

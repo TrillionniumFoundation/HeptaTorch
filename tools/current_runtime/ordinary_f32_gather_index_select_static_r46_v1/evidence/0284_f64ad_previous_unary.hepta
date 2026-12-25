@@ -1,0 +1,28 @@
+fn f64ad_previous_unary(s:mutbuf,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,operation:u64,input:u64)
+  first:u64 = const() {"value":12}
+  last:u64 = const() {"value":15}
+  low:bool = compare.ge(operation,first)
+  high:bool = compare.le(operation,last)
+  selected:bool = bool.and(low,high)
+  branch selected validate(s,operation,input) previous(s,operation,input)
+block validate(sv:mutbuf,ov:u64,xv:u64)
+  admitted:u64 = call(sv,xv) {"function":"valid"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(admitted,zero)
+  branch failed failure() dtype(sv,ov,xv)
+block dtype(sd:mutbuf,od:u64,xd:u64)
+  actual:u64 = call(sd,xd) {"function":"tensor_dtype"}
+  f64:u64 = const() {"value":4}
+  selected_dtype:bool = compare.eq(actual,f64)
+  branch selected_dtype execute(sd,od,xd) previous(sd,od,xd)
+block execute(se:mutbuf,oe:u64,xe:u64)
+  result:u64 = call(se,xe,oe) {"function":"trans64_2448_tensor"}
+  ret(result)
+block previous(sp:mutbuf,op:u64,xp:u64)
+  previous_result:u64 = call(sp,op,xp) {"function":"trans64_2448_previous_unary"}
+  ret(previous_result)
+block failure()
+  failed_result:u64 = const() {"value":0}
+  ret(failed_result)
+end

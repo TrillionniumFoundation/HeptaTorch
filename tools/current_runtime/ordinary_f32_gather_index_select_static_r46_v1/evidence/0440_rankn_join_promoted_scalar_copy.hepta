@@ -1,0 +1,51 @@
+fn rankn_join_promoted_scalar_copy(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,output:u64,source_index:u64,output_index:u64,normalize:u64)
+  source_p:u64 = call(s,source) {"function":"dptr"}
+  source_dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  source_width:u64 = call(source_dtype) {"function":"dtype_width"}
+  available:u64 = call(s,source,source_width) {"function":"rankn_index_select_available"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(available,zero)
+  branch live offset(s,source,output,source_index,output_index,source_p,source_width,available,normalize) corrupt(s)
+block offset(of_s:mutbuf,of_source:u64,of_output:u64,of_source_index:u64,of_output_index:u64,of_p:u64,of_width:u64,of_available:u64,of_normalize:u64)
+  rank:u64 = call(of_s,of_p) {"function":"r43_local_getw_scan3920v1_13"}
+  shape:u64 = call(of_s,of_source) {"function":"rankn_shape_base"}
+  strides:u64 = call(of_s,of_source) {"function":"rankn_stride_base"}
+  encoded:u64 = call(of_s,rank,shape,strides,of_source_index,of_available) {"function":"rankn_checked_linear_offset"}
+  of_zero:u64 = const() {"value":0}
+  bounded:bool = compare.ne(encoded,of_zero)
+  branch bounded destination(of_s,of_source,of_output,of_source_index,of_output_index,of_p,of_width,encoded,of_normalize) corrupt(of_s)
+block destination(de_s:mutbuf,de_source:u64,de_output:u64,de_source_index:u64,de_index:u64,de_source_p:u64,de_width:u64,de_encoded:u64,de_normalize:u64)
+  output_p:u64 = call(de_s,de_output) {"function":"dptr"}
+  count_field:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(output_p,count_field)
+  count:u64 = call(de_s,count_at) {"function":"r43_local_getw_scan3920v1_13"}
+  inside:bool = compare.lt(de_index,count)
+  branch inside copy(de_s,de_source,de_output,de_source_index,de_index,de_source_p,output_p,de_width,de_encoded,de_normalize) corrupt(de_s)
+block copy(co_s:mutbuf,co_source:u64,co_output:u64,co_source_index:u64,co_index:u64,co_source_p:u64,co_output_p:u64,co_width:u64,co_encoded:u64,co_normalize:u64)
+  one:u64 = const() {"value":1}
+  relative:u64 = int.sub.wrap(co_encoded,one)
+  input_delta:u64 = int.mul.wrap(relative,co_width)
+  input_dtype:u64 = call(co_s,co_source) {"function":"tensor_dtype"}
+  output_dtype:u64 = call(co_s,co_output) {"function":"tensor_dtype"}
+  output_width:u64 = call(output_dtype) {"function":"dtype_width"}
+  output_delta:u64 = int.mul.wrap(co_index,output_width)
+  data_field:u64 = const() {"value":16}
+  input_data_at:u64 = int.add.wrap(co_source_p,data_field)
+  output_data_at:u64 = int.add.wrap(co_output_p,data_field)
+  input_data:u64 = call(co_s,input_data_at) {"function":"r43_local_getw_scan3920v1_13"}
+  output_data:u64 = call(co_s,output_data_at) {"function":"r43_local_getw_scan3920v1_13"}
+  input_address:u64 = int.add.wrap(input_data,input_delta)
+  output_address:u64 = int.add.wrap(output_data,output_delta)
+  source_count_field:u64 = const() {"value":8}
+  source_count_at:u64 = int.add.wrap(co_source_p,source_count_field)
+  source_count:u64 = call(co_s,source_count_at) {"function":"r43_local_getw_scan3920v1_13"}
+  word:u64 = call(co_s,input_address,co_width) {"function":"typed_load"}
+  converted:u64 = call(word,input_dtype,output_dtype,co_normalize,co_source_index,source_count) {"function":"rankn_join_promoted_value"}
+  stored:u64 = call(co_s,output_address,output_width,converted) {"function":"typed_store"}
+  ret(stored)
+block corrupt(cr_s:mutbuf)
+  code:u64 = const() {"value":9}
+  refusal:u64 = call(cr_s,code) {"function":"terror"}
+  ret(refusal)
+end

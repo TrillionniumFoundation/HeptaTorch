@@ -1,0 +1,32 @@
+fn owned_adagrad_config(s:mutbuf,group:u64,step:u64,parameter:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,group:u64,step:u64,parameter:u64)
+  step64:u64 = call(s,step) {"function":"owned_adagrad_step_value"}
+  zero:u64 = const() {"value":0}
+  c8:u64 = const() {"value":8}
+  c16:u64 = const() {"value":16}
+  c24:u64 = const() {"value":24}
+  c32:u64 = const() {"value":32}
+  c40:u64 = const() {"value":40}
+  lr64:u64 = call(s,group,zero) {"function":"owned_rmsprop_get_field"}
+  decay64:u64 = call(s,group,c8) {"function":"owned_rmsprop_get_field"}
+  wd64:u64 = call(s,group,c16) {"function":"owned_rmsprop_get_field"}
+  eps64:u64 = call(s,group,c32) {"function":"owned_rmsprop_get_field"}
+  maximize:u64 = call(s,group,c40) {"function":"owned_rmsprop_get_field"}
+  effective_lr:u64 = call(lr64,decay64,step64) {"function":"owned_adagrad_learning_rate"}
+  dtype:u64 = call(s,parameter) {"function":"tensor_dtype"}
+  lr:u64 = call(dtype,effective_lr) {"function":"owned_adagrad_scalar"}
+  wd:u64 = call(dtype,wd64) {"function":"owned_adagrad_scalar"}
+  eps:u64 = call(dtype,eps64) {"function":"owned_adagrad_scalar"}
+  magnitude_mask:u64 = const() {"value":9223372036854775807}
+  magnitude:u64 = bit.and(wd64,magnitude_mask)
+  has_decay:bool = compare.ne(magnitude,zero)
+  one:u64 = const() {"value":1}
+  decay_enabled:u64 = select(has_decay,one,zero)
+  scratch:u64 = const() {"value":2080}
+  saved_lr:u64 = call(s,scratch,zero,lr) {"function":"owned_rmsprop_put_field"}
+  saved_wd:u64 = call(s,scratch,c8,wd) {"function":"owned_rmsprop_put_field"}
+  saved_eps:u64 = call(s,scratch,c16,eps) {"function":"owned_rmsprop_put_field"}
+  saved_maximize:u64 = call(s,scratch,c24,maximize) {"function":"owned_rmsprop_put_field"}
+  saved_decay:u64 = call(s,scratch,c32,decay_enabled) {"function":"owned_rmsprop_put_field"}
+  ret(scratch)
+end

@@ -1,0 +1,81 @@
+fn layernorm_forward_r46_v1(s:mutbuf,x:u64,w:u64,b:u64,k:u64,eps:u64,track:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,w:u64,b:u64,k:u64,eps:u64,track:u64)
+  r1:u64 = call(s,x,w,b,k,eps,track) {"function":"layernorm_guard_r46_v1"}
+  r2:u64 = const() {"value":1}
+  r3:bool = compare.eq(r1,r2)
+  branch r3 refresh(s,x,w,b,k,eps,track) bad(s)
+block refresh(refresh_s:mutbuf,refresh_x:u64,refresh_w:u64,refresh_b:u64,refresh_k:u64,refresh_eps:u64,refresh_track:u64)
+  r4:u64 = call(refresh_s,refresh_x) {"function":"to_view_refresh"}
+  r5:u64 = call(refresh_s,refresh_w) {"function":"to_view_refresh"}
+  r6:u64 = call(refresh_s,refresh_b) {"function":"to_view_refresh"}
+  r7:u64 = const() {"value":0}
+  r8:bool = compare.ne(r4,r7)
+  r9:u64 = const() {"value":0}
+  r10:bool = compare.ne(r5,r9)
+  r11:u64 = const() {"value":0}
+  r12:bool = compare.ne(r6,r11)
+  r13:bool = bool.and(r8,r10)
+  r14:bool = bool.and(r13,r12)
+  branch r14 tracking(refresh_s,refresh_x,refresh_w,refresh_b,refresh_k,refresh_eps,refresh_track) zero()
+block tracking(tracking_s:mutbuf,tracking_x:u64,tracking_w:u64,tracking_b:u64,tracking_k:u64,tracking_eps:u64,tracking_track:u64)
+  r15:u64 = call(tracking_s,tracking_x) {"function":"layernorm_requires_r46_v1"}
+  r16:u64 = call(tracking_s,tracking_w) {"function":"layernorm_requires_r46_v1"}
+  r17:u64 = call(tracking_s,tracking_b) {"function":"layernorm_requires_r46_v1"}
+  r18:u64 = bit.or(r16,r17)
+  r19:u64 = bit.or(r15,r18)
+  r20:u64 = const() {"value":4080}
+  r21:u64 = call(tracking_s,r20) {"function":"getw"}
+  r22:u64 = const() {"value":0}
+  r23:bool = compare.eq(r21,r22)
+  r24:u64 = bit.and(r19,tracking_track)
+  r25:u64 = const() {"value":0}
+  r26:u64 = select(r23,r24,r25)
+  r27:u64 = const() {"value":0}
+  r28:bool = compare.eq(r26,r27)
+  branch r28 plain(tracking_s,tracking_x,tracking_w,tracking_b,tracking_k,tracking_eps,tracking_track) core(tracking_s,tracking_x,tracking_w,tracking_b,tracking_k,tracking_eps,tracking_track)
+block plain(plain_s:mutbuf,plain_x:u64,plain_w:u64,plain_b:u64,plain_k:u64,plain_eps:u64,plain_track:u64)
+  r29:u64 = const() {"value":0}
+  r30:u64 = const() {"value":64161}
+  r31:u64 = const() {"value":0}
+  r32:u64 = call(plain_s,plain_x,r29,r30,plain_k,plain_eps,r31) {"function":"layernorm_node_r46_v1"}
+  r33:u64 = const() {"value":0}
+  r34:bool = compare.ne(r32,r33)
+  branch r34 plain_fill(plain_s,plain_x,plain_w,plain_b,plain_k,plain_eps,plain_track,r32) zero()
+block plain_fill(plain_fill_s:mutbuf,plain_fill_x:u64,plain_fill_w:u64,plain_fill_b:u64,plain_fill_k:u64,plain_fill_eps:u64,plain_fill_track:u64,plain_fill_y:u64)
+  r35:u64 = call(plain_fill_s,plain_fill_x,plain_fill_w,plain_fill_b,plain_fill_y,plain_fill_k,plain_fill_eps) {"function":"layernorm_fill_r46_v1"}
+  ret(plain_fill_y)
+block core(core_s:mutbuf,core_x:u64,core_w:u64,core_b:u64,core_k:u64,core_eps:u64,core_track:u64)
+  r36:u64 = const() {"value":64163}
+  r37:u64 = const() {"value":1}
+  r38:u64 = call(core_s,core_x,core_w,r36,core_k,core_eps,r37) {"function":"layernorm_node_r46_v1"}
+  r39:u64 = const() {"value":0}
+  r40:bool = compare.ne(r38,r39)
+  branch r40 core_fill(core_s,core_x,core_w,core_b,core_k,core_eps,core_track,r38) zero()
+block core_fill(core_fill_s:mutbuf,core_fill_x:u64,core_fill_w:u64,core_fill_b:u64,core_fill_k:u64,core_fill_eps:u64,core_fill_track:u64,core_fill_core:u64)
+  r41:u64 = const() {"value":0}
+  r42:u64 = call(core_fill_s,core_fill_x,core_fill_w,r41,core_fill_core,core_fill_k,core_fill_eps) {"function":"layernorm_fill_r46_v1"}
+  r43:u64 = const() {"value":64161}
+  r44:u64 = const() {"value":1}
+  r45:u64 = call(core_fill_s,core_fill_core,core_fill_b,r43,core_fill_k,core_fill_eps,r44) {"function":"layernorm_node_r46_v1"}
+  r46:u64 = const() {"value":0}
+  r47:bool = compare.ne(r45,r46)
+  branch r47 finish(core_fill_s,core_fill_x,core_fill_w,core_fill_core,core_fill_b,r45,core_fill_k,core_fill_eps) zero()
+block finish(finish_s:mutbuf,finish_x:u64,finish_w:u64,finish_core:u64,finish_b:u64,finish_y:u64,finish_k:u64,finish_eps:u64)
+  finish_dtype:u64 = call(finish_s,finish_x) {"function":"tensor_dtype"}
+  finish_f32:u64 = const() {"value":0}
+  finish_is_f32:bool = compare.eq(finish_dtype,finish_f32)
+  branch finish_is_f32 finish32(finish_s,finish_x,finish_w,finish_b,finish_y,finish_k,finish_eps) finish64(finish_s,finish_core,finish_b,finish_y,finish_k)
+block finish32(finish32_s:mutbuf,finish32_x:u64,finish32_w:u64,finish32_b:u64,finish32_y:u64,finish32_k:u64,finish32_eps:u64)
+  finish32_filled:u64 = call(finish32_s,finish32_x,finish32_w,finish32_b,finish32_y,finish32_k,finish32_eps) {"function":"layernorm_fill_r46_v1"}
+  ret(finish32_y)
+block finish64(finish64_s:mutbuf,finish64_core:u64,finish64_b:u64,finish64_y:u64,finish64_k:u64)
+  r48:u64 = call(finish64_s,finish64_core,finish64_b,finish64_y,finish64_k) {"function":"layernorm_affine_copy_r46_v1"}
+  ret(finish64_y)
+block bad(bad_s:mutbuf)
+  r49:u64 = const() {"value":2}
+  r50:u64 = call(bad_s,r49) {"function":"terror"}
+  ret(r50)
+block zero()
+  r51:u64 = const() {"value":0}
+  ret(r51)
+end

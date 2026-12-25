@@ -1,0 +1,123 @@
+fn publicinspect_lookup_v1(rvc_s:mutbuf,rvc_handle:u64,rvc_opcode:u64,rvc_mode:u64) -> (u64) effects(read,write,trap) entry(resize_value_check)
+block resize_value_check(rvc_s:mutbuf,rvc_handle:u64,rvc_opcode:u64,rvc_mode:u64)
+  rvc_getter:u64 = const() {"value":98}
+  rvc_selected:bool = compare.eq(rvc_opcode,rvc_getter)
+  branch rvc_selected resize_value_node(rvc_s,rvc_handle) start(rvc_s,rvc_handle,rvc_opcode,rvc_mode)
+block resize_value_node(rvn_s:mutbuf,rvn_handle:u64)
+  rvn_node:u64 = call(rvn_s,rvn_handle) {"function":"public_node"}
+  rvn_zero:u64 = const() {"value":0}
+  rvn_live:bool = compare.ne(rvn_node,rvn_zero)
+  branch rvn_live resize_value_admit(rvn_s,rvn_node) resize_value_zero()
+block resize_value_admit(rva_s:mutbuf,rva_node:u64)
+  rva_valid:u64 = call(rva_s,rva_node) {"function":"valid"}
+  rva_zero:u64 = const() {"value":0}
+  rva_good:bool = compare.ne(rva_valid,rva_zero)
+  rva_result:u64 = select(rva_good,rva_node,rva_zero)
+  ret(rva_result)
+block resize_value_zero()
+  rvz_zero:u64 = const() {"value":0}
+  ret(rvz_zero)
+block start(s:mutbuf,handle:u64,opcode:u64,mode:u64)
+  metadata:u64 = const() {"value":96}
+  zero:u64 = const() {"value":0}
+  same_opcode:bool = compare.eq(opcode,metadata)
+  metadata_mode_two:u64 = const() {"value":2}
+  metadata_mode_zero:bool = compare.eq(mode,zero)
+  metadata_mode_extended:bool = compare.eq(mode,metadata_mode_two)
+  metadata_mode_visible:bool = bool.or(metadata_mode_zero,metadata_mode_extended)
+  version_mode_four:u64 = const() {"value":4}
+  metadata_mode_version:bool = compare.eq(mode,version_mode_four)
+  previous_metadata_modes:bool = bool.or(metadata_mode_visible,metadata_mode_version)
+  gradfn_mode_five:u64 = const() {"value":5}
+  metadata_mode_gradfn:bool = compare.eq(mode,gradfn_mode_five)
+  physical_lookup_existing:bool = bool.or(previous_metadata_modes,metadata_mode_gradfn)
+  physical_lookup_six:u64 = const() {"value":6}
+  physical_lookup_selected:bool = compare.eq(mode,physical_lookup_six)
+  same_mode:bool = bool.or(physical_lookup_existing,physical_lookup_selected)
+  selected:bool = bool.and(same_opcode,same_mode)
+  branch selected extended(s,handle,mode) previous(s,handle)
+block extended(es:mutbuf,eh:u64,em:u64)
+  result:u64 = call(es,eh) {"function":"publicmetadata3604_node"}
+  version_lookup_four:u64 = const() {"value":4}
+  version_lookup_selected:bool = compare.eq(em,version_lookup_four)
+  physical_lookup_defer_six:u64 = const() {"value":6}
+  physical_lookup_defer_selected:bool = compare.eq(em,physical_lookup_defer_six)
+  physical_lookup_no_refresh:bool = bool.or(version_lookup_selected,physical_lookup_defer_selected)
+  branch physical_lookup_no_refresh dirty_lookup_done(result) gradfn_mode_check(es,result,em)
+block metadata_history(history_s:mutbuf,history_node:u64)
+  dirty_lookup_zero:u64 = const() {"value":0}
+  dirty_lookup_live:bool = compare.ne(history_node,dirty_lookup_zero)
+  branch dirty_lookup_live r46_metadata_creation(history_s,history_node) dirty_lookup_done(history_node)
+block r46_metadata_creation(r46_mcs:mutbuf,r46_mcn:u64)
+  r46_mcvalid:u64 = call(r46_mcs,r46_mcn) {"function":"r46_nograd_metadata_valid"}
+  r46_mcone:u64 = const() {"value":1}
+  r46_mcsafe:bool = compare.eq(r46_mcvalid,r46_mcone)
+  branch r46_mcsafe dirty_lookup_done(r46_mcn) dirty_lookup(r46_mcs,r46_mcn)
+block previous(ps:mutbuf,ph:u64)
+  inherited:u64 = call(ps,ph) {"function":"public_node"}
+  ret(inherited)
+block dirty_lookup(dirty_lookup_entry_s:mutbuf,dirty_lookup_entry_node:u64)
+  dirty_lookup_dtype_0_p:u64 = call(dirty_lookup_entry_s,dirty_lookup_entry_node) {"function":"dptr"}
+  dirty_lookup_dtype_0_offset:u64 = const() {"value":576}
+  dirty_lookup_dtype_0_at:u64 = int.add.wrap(dirty_lookup_dtype_0_p,dirty_lookup_dtype_0_offset)
+  dirty_lookup_dtype_0_value:u64 = call(dirty_lookup_entry_s,dirty_lookup_dtype_0_at) {"function":"r43_local_getw_scan3920v1_27"}
+  dirty_lookup_dtype_0_four:u64 = const() {"value":4}
+  dirty_lookup_dtype_0_selected:bool = compare.eq(dirty_lookup_dtype_0_value,dirty_lookup_dtype_0_four)
+  branch dirty_lookup_dtype_0_selected dirty_lookup_refresh0(dirty_lookup_entry_s,dirty_lookup_entry_node) dirty_lookup_done(dirty_lookup_entry_node)
+block dirty_lookup_refresh0(dirty_lookup_r0_s:mutbuf,dirty_lookup_r0_node:u64)
+  dirty_lookup_call0_result:u64 = call(dirty_lookup_r0_s,dirty_lookup_r0_node) {"function":"to_view_refresh"}
+  dirty_lookup_call0_one:u64 = const() {"value":1}
+  dirty_lookup_call0_ok:bool = compare.eq(dirty_lookup_call0_result,dirty_lookup_call0_one)
+  branch dirty_lookup_call0_ok dirty_lookup_done(dirty_lookup_r0_node) dirty_lookup_failed()
+block dirty_lookup_done(dirty_lookup_result:u64)
+  ret(dirty_lookup_result)
+block dirty_lookup_failed()
+  dirty_lookup_failure:u64 = const() {"value":0}
+  ret(dirty_lookup_failure)
+block gradfn_mode_check(gmc_s:mutbuf,gmc_node:u64,gmc_mode:u64)
+  gmc_five:u64 = const() {"value":5}
+  gmc_selected:bool = compare.eq(gmc_mode,gmc_five)
+  branch gmc_selected gradfn_public_live(gmc_s,gmc_node) metadata_history(gmc_s,gmc_node)
+block gradfn_public_live(gpl_s:mutbuf,gpl_node:u64)
+  gpl_zero:u64 = const() {"value":0}
+  gpl_live:bool = compare.ne(gpl_node,gpl_zero)
+  branch gpl_live gradfn_creation(gpl_s,gpl_node) dirty_lookup_done(gpl_node)
+block gradfn_creation(gc_s:mutbuf,gc_node:u64)
+  gc_pointer:u64 = call(gc_s,gc_node) {"function":"dptr"}
+  gc_flags_offset:u64 = const() {"value":664}
+  gc_flags_at:u64 = int.add.wrap(gc_pointer,gc_flags_offset)
+  gc_flags:u64 = call(gc_s,gc_flags_at) {"function":"r43_local_getw_scan3920v1_27"}
+  gc_requires_offset:u64 = const() {"value":32}
+  gc_requires_at:u64 = int.add.wrap(gc_pointer,gc_requires_offset)
+  gc_requires:u64 = call(gc_s,gc_requires_at) {"function":"r43_local_getw_scan3920v1_27"}
+  gc_bit:u64 = const() {"value":8}
+  gc_marked:u64 = bit.and(gc_flags,gc_bit)
+  gc_created:bool = compare.eq(gc_marked,gc_bit)
+  gc_one:u64 = const() {"value":1}
+  gc_tracked:bool = compare.eq(gc_requires,gc_one)
+  gc_check:bool = bool.and(gc_created,gc_tracked)
+  branch gc_check r45_creation_leaf(gc_s,gc_node,gc_pointer) dirty_lookup_refresh0(gc_s,gc_node)
+block r45_creation_leaf(r45_cls:mutbuf,r45_cln:u64,r45_clp:u64)
+  r45_clmode:u64 = const() {"value":2}
+  r45_clroot:u64 = call(r45_cls,r45_cln,r45_clmode) {"function":"r45_leaf_view_route"}
+  r45_clzero:u64 = const() {"value":0}
+  r45_clvalid:bool = compare.gt(r45_clroot,r45_clzero)
+  branch r45_clvalid dirty_lookup_done(r45_cln) gradfn_independent_creation(r45_cls,r45_cln,r45_clp)
+block gradfn_independent_creation(gic_s:mutbuf,gic_node:u64,gic_pointer:u64)
+  gic_valid:u64 = call(gic_s,gic_node) {"function":"r45_f64_no_grad_untracked_root"}
+  gic_one:u64 = const() {"value":1}
+  gic_ok:bool = compare.eq(gic_valid,gic_one)
+  branch gic_ok dirty_lookup_refresh0(gic_s,gic_node) gradfn_creation_version(gic_s,gic_node,gic_pointer)
+block gradfn_creation_version(gcv_s:mutbuf,gcv_node:u64,gcv_pointer:u64)
+  gcv_snapshot_offset:u64 = const() {"value":656}
+  gcv_snapshot_at:u64 = int.add.wrap(gcv_pointer,gcv_snapshot_offset)
+  gcv_snapshot:u64 = call(gcv_s,gcv_snapshot_at) {"function":"r43_local_getw_scan3920v1_27"}
+  gcv_current:u64 = call(gcv_s,gcv_node) {"function":"tversion"}
+  gcv_changed:bool = compare.ne(gcv_snapshot,gcv_current)
+  branch gcv_changed gradfn_creation_stale(gcv_s) dirty_lookup_refresh0(gcv_s,gcv_node)
+block gradfn_creation_stale(gcs_s:mutbuf)
+  gcs_status:u64 = const() {"value":64115}
+  gcs_set:u64 = call(gcs_s,gcs_status) {"function":"terror"}
+  gcs_zero:u64 = const() {"value":0}
+  ret(gcs_zero)
+end

@@ -1,0 +1,46 @@
+fn half_mul_promote(s:mutbuf,source:u64,target:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,source:u64,target:u64)
+  dtype:u64 = call(s,source) {"function":"tensor_dtype"}
+  same:bool = compare.eq(dtype,target)
+  branch same unchanged(source) prepare(s,source,target,dtype)
+block unchanged(x1:u64)
+  ret(x1)
+block prepare(s2:mutbuf,x2:u64,t2:u64,d2:u64)
+  descriptor2:u64 = call(s2,x2) {"function":"dptr"}
+  rank2:u64 = call(s2,descriptor2) {"function":"getw"}
+  shape_offset2:u64 = const() {"value":96}
+  shape2:u64 = int.add.wrap(descriptor2,shape_offset2)
+  zero2:u64 = const() {"value":0}
+  one2:u64 = const() {"value":1}
+  result2:u64 = call(s2,rank2,shape2,zero2,one2,t2) {"function":"typed_descriptor"}
+  failed2:bool = compare.eq(result2,zero2)
+  branch failed2 failed() layout(s2,x2,t2,d2,descriptor2,result2)
+block failed()
+  zero3:u64 = const() {"value":0}
+  ret(zero3)
+block layout(s4:mutbuf,x4:u64,t4:u64,d4:u64,p4:u64,y4:u64)
+  one4:u64 = const() {"value":1}
+  ok4:u64 = call(s4,y4,x4,one4) {"function":"dist_dense_layout"}
+  zero4:u64 = const() {"value":0}
+  failed4:bool = compare.eq(ok4,zero4)
+  branch failed4 failed() ready(s4,x4,t4,d4,p4,y4)
+block ready(s5:mutbuf,x5:u64,t5:u64,d5:u64,p5:u64,y5:u64)
+  resultp5:u64 = call(s5,y5) {"function":"dptr"}
+  nan5:u64 = call(s5,p5,resultp5) {"function":"half_bf16_nan_word"}
+  eight5:u64 = const() {"value":8}
+  countp5:u64 = int.add.wrap(p5,eight5)
+  count5:u64 = call(s5,countp5) {"function":"getw"}
+  width5:u64 = call(t5) {"function":"dtype_width"}
+  zero5:u64 = const() {"value":0}
+  jump loop(s5,x5,t5,d5,y5,nan5,count5,width5,zero5)
+block loop(s6:mutbuf,x6:u64,t6:u64,d6:u64,y6:u64,n6:u64,count6:u64,width6:u64,i6:u64)
+  more6:bool = compare.lt(i6,count6)
+  branch more6 element(s6,x6,t6,d6,y6,n6,count6,width6,i6) unchanged(y6)
+block element(s7:mutbuf,x7:u64,t7:u64,d7:u64,y7:u64,n7:u64,count7:u64,width7:u64,i7:u64)
+  value7:u64 = call(s7,x7,y7,i7,d7,t7,n7) {"function":"half_mul_copy_value"}
+  address7:u64 = call(s7,y7,i7) {"function":"taddr"}
+  stored7:u64 = call(s7,address7,width7,value7) {"function":"typed_store"}
+  one7:u64 = const() {"value":1}
+  next7:u64 = int.add.wrap(i7,one7)
+  jump loop(s7,x7,t7,d7,y7,n7,count7,width7,next7)
+end

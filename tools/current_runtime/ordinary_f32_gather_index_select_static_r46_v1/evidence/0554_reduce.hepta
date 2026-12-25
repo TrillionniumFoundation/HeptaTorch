@@ -1,0 +1,164 @@
+fn reduce(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64,v2:u64)
+  sum_valid:u64 = call(v0,v2) {"function":"valid"}
+  sum_zero:u64 = const() {"value":0}
+  sum_alive:bool = compare.ne(sum_valid,sum_zero)
+  branch sum_alive sum_classify(v0,v1,v2) b1(v0)
+block sum_classify(sum_s:mutbuf,sum_op:u64,sum_x:u64)
+  sum_dtype:u64 = call(sum_s,sum_x) {"function":"tensor_dtype"}
+  sum_dtype_tag:u64 = const() {"value":4}
+  sum_is_f64:bool = compare.eq(sum_dtype,sum_dtype_tag)
+  sum_op_tag:u64 = const() {"value":7}
+  sum_is_sum:bool = compare.eq(sum_op,sum_op_tag)
+  mean_op_tag:u64 = const() {"value":8}
+  mean_is_mean:bool = compare.eq(sum_op,mean_op_tag)
+  mean_reduction:bool = bool.or(sum_is_sum,mean_is_mean)
+  sum_selected:bool = bool.and(sum_is_f64,mean_reduction)
+  branch sum_selected mean_bound_select(sum_s,sum_op,sum_x,mean_is_mean) sum_legacy(sum_s,sum_op,sum_x)
+block mean_bound_select(mean_bs:mutbuf,mean_bop:u64,mean_bx:u64,mean_selected:bool)
+  branch mean_selected mean_bound(mean_bs,mean_bop,mean_bx) dirty_sum(mean_bs,mean_bop,mean_bx)
+block mean_bound(mean_s:mutbuf,mean_op:u64,mean_x:u64)
+  mean_p:u64 = call(mean_s,mean_x) {"function":"dptr"}
+  mean_rank:u64 = call(mean_s,mean_p) {"function":"r43_local_getw_scan3920v1_19"}
+  mean_rank_limit:u64 = const() {"value":4}
+  mean_rank_ok:bool = compare.le(mean_rank,mean_rank_limit)
+  mean_count_offset:u64 = const() {"value":8}
+  mean_count_at:u64 = int.add.wrap(mean_p,mean_count_offset)
+  mean_count:u64 = call(mean_s,mean_count_at) {"function":"r43_local_getw_scan3920v1_19"}
+  mean_count_limit:u64 = const() {"value":256}
+  mean_count_ok:bool = compare.le(mean_count,mean_count_limit)
+  mean_bounds_ok:bool = bool.and(mean_rank_ok,mean_count_ok)
+  branch mean_bounds_ok dirty_sum(mean_s,mean_op,mean_x) sum_unsupported(mean_s)
+block sum_admit(sum_as:mutbuf,sum_aop:u64,sum_ax:u64)
+  sum_source_valid:u64 = call(sum_as,sum_ax) {"function":"f64ad_node_valid"}
+  sum_one:u64 = const() {"value":1}
+  sum_source_ok:bool = compare.eq(sum_source_valid,sum_one)
+  branch sum_source_ok sum_allocate(sum_as,sum_aop,sum_ax) sum_unsupported(sum_as)
+block sum_allocate(sum_alloc_s:mutbuf,sum_alloc_op:u64,sum_alloc_x:u64)
+  sum_source_p:u64 = call(sum_alloc_s,sum_alloc_x) {"function":"dptr"}
+  sum_requires_offset:u64 = const() {"value":32}
+  sum_requires_at:u64 = int.add.wrap(sum_source_p,sum_requires_offset)
+  sum_requires:u64 = call(sum_alloc_s,sum_requires_at) {"function":"r43_local_getw_scan3920v1_19"}
+  sum_scalar:u64 = const() {"value":0}
+  sum_shape:u64 = const() {"value":128}
+  sum_owner:u64 = const() {"value":1}
+  sum_f64:u64 = const() {"value":4}
+  sum_result:u64 = call(sum_alloc_s,sum_scalar,sum_shape,sum_requires,sum_owner,sum_f64) {"function":"typed_descriptor"}
+  sum_allocated:bool = compare.ne(sum_result,sum_scalar)
+  branch sum_allocated sum_count(sum_alloc_s,sum_alloc_op,sum_alloc_x,sum_source_p,sum_result) b1(sum_alloc_s)
+block sum_count(sum_cs:mutbuf,sum_cop:u64,sum_cx:u64,sum_cp:u64,sum_cy:u64)
+  sum_count_offset:u64 = const() {"value":8}
+  sum_count_at:u64 = int.add.wrap(sum_cp,sum_count_offset)
+  sum_elements:u64 = call(sum_cs,sum_count_at) {"function":"r43_local_getw_scan3920v1_19"}
+  sum_start:u64 = const() {"value":0}
+  jump sum_loop(sum_cs,sum_cop,sum_cx,sum_cy,sum_elements,sum_start,sum_start)
+block sum_loop(sum_ls:mutbuf,sum_lop:u64,sum_lx:u64,sum_ly:u64,sum_ln:u64,sum_li:u64,sum_acc:u64)
+  sum_more:bool = compare.lt(sum_li,sum_ln)
+  branch sum_more sum_element(sum_ls,sum_lop,sum_lx,sum_ly,sum_ln,sum_li,sum_acc) mean_finish(sum_ls,sum_lop,sum_lx,sum_ly,sum_ln,sum_acc)
+block sum_element(sum_es:mutbuf,sum_eop:u64,sum_ex:u64,sum_ey:u64,sum_en:u64,sum_ei:u64,sum_eacc:u64)
+  sum_word:u64 = call(sum_es,sum_ex,sum_ei) {"function":"tget"}
+  sum_add:u64 = const() {"value":1}
+  sum_left_first:u64 = const() {"value":0}
+  sum_next_acc:u64 = call(sum_eacc,sum_word,sum_add,sum_left_first) {"function":"half_addsub_f64"}
+  sum_next_index:u64 = int.add.wrap(sum_ei,sum_add)
+  jump sum_loop(sum_es,sum_eop,sum_ex,sum_ey,sum_en,sum_next_index,sum_next_acc)
+block mean_finish(mean_fs:mutbuf,mean_fop:u64,mean_fx:u64,mean_fy:u64,mean_fn:u64,mean_acc:u64)
+  mean_tag:u64 = const() {"value":8}
+  mean_divide:bool = compare.eq(mean_fop,mean_tag)
+  branch mean_divide mean_average(mean_fs,mean_fop,mean_fx,mean_fy,mean_fn,mean_acc) sum_store(mean_fs,mean_fop,mean_fx,mean_fy,mean_acc)
+block mean_average(mean_as:mutbuf,mean_aop:u64,mean_ax:u64,mean_ay:u64,mean_an:u64,mean_aa:u64)
+  mean_denominator:u64 = call(mean_an) {"function":"integer_i64_to_f64"}
+  mean_value:u64 = call(mean_aa,mean_denominator) {"function":"half_div_f64"}
+  jump sum_store(mean_as,mean_aop,mean_ax,mean_ay,mean_value)
+block sum_store(sum_ss:mutbuf,sum_sop:u64,sum_sx:u64,sum_sy:u64,sum_value:u64)
+  sum_index:u64 = const() {"value":0}
+  sum_address:u64 = call(sum_ss,sum_sy,sum_index) {"function":"taddr"}
+  sum_width:u64 = const() {"value":8}
+  sum_stored:u64 = call(sum_ss,sum_address,sum_width,sum_value) {"function":"typed_store"}
+  sum_recorded:u64 = call(sum_ss,sum_sy,sum_sop,sum_sx,sum_index) {"function":"record"}
+  ret(sum_recorded)
+block sum_unsupported(sum_us:mutbuf)
+  sum_code:u64 = const() {"value":7}
+  sum_error:u64 = call(sum_us,sum_code) {"function":"terror"}
+  ret(sum_error)
+block sum_legacy(sum_legacy_s:mutbuf,sum_legacy_op:u64,sum_legacy_x:u64)
+  v3:u64 = call(sum_legacy_s,sum_legacy_x) {"function":"valid_f32"}
+  v4:u64 = const() {"value":0}
+  v5:bool = compare.eq(v3,v4)
+  branch v5 b1(sum_legacy_s) b2(sum_legacy_s,sum_legacy_op,sum_legacy_x)
+block b1(v6:mutbuf)
+  v12:u64 = const() {"value":0}
+  ret(v12)
+block b2(v9:mutbuf,v10:u64,v11:u64)
+  v13:u64 = const() {"value":7}
+  v14:bool = compare.ne(v10,v13)
+  v15:u64 = const() {"value":8}
+  v16:bool = compare.ne(v10,v15)
+  v17:bool = bool.and(v14,v16)
+  branch v17 b3(v9) r43_f32_refresh_mode(v9,v10,v11)
+block r43_f32_refresh_mode(r43_rms:mutbuf,r43_rmo:u64,r43_rmx:u64)
+  r43_mode_at:u64 = const() {"value":4080}
+  r43_mode:u64 = call(r43_rms,r43_mode_at) {"function":"r43_local_getw_scan3920v1_19"}
+  r43_enabled:u64 = const() {"value":0}
+  r43_tracking:bool = compare.eq(r43_mode,r43_enabled)
+  branch r43_tracking r43_f32_refresh(r43_rms,r43_rmo,r43_rmx) b4(r43_rms,r43_rmo,r43_rmx)
+block r43_f32_refresh(r43_rfs:mutbuf,r43_rfo:u64,r43_rfx:u64)
+  r43_refreshed:u64 = call(r43_rfs,r43_rfx) {"function":"to_view_refresh"}
+  r43_refresh_one:u64 = const() {"value":1}
+  r43_refresh_ok:bool = compare.eq(r43_refreshed,r43_refresh_one)
+  branch r43_refresh_ok b4(r43_rfs,r43_rfo,r43_rfx) b1(r43_rfs)
+block b3(v18:mutbuf)
+  v24:u64 = const() {"value":4}
+  v25:u64 = call(v18,v24) {"function":"terror"}
+  ret(v25)
+block b4(v21:mutbuf,v22:u64,v23:u64)
+  v26:u64 = call(v21,v23) {"function":"dptr"}
+  v27:u64 = const() {"value":0}
+  v28:u64 = const() {"value":128}
+  v29:u64 = const() {"value":32}
+  v30:u64 = int.add.wrap(v26,v29)
+  v31:u64 = call(v21,v30) {"function":"r43_local_getw_scan3920v1_19"}
+  v32:u64 = call(v21,v27,v28,v31) {"function":"tnew"}
+  v33:bool = compare.eq(v32,v27)
+  branch v33 b5(v21) b6(v21,v22,v23,v26,v32)
+block b5(v34:mutbuf)
+  v44:u64 = const() {"value":0}
+  ret(v44)
+block b6(v39:mutbuf,v40:u64,v41:u64,v42:u64,v43:u64)
+  v45:u64 = const() {"value":8}
+  v46:u64 = int.add.wrap(v42,v45)
+  v47:u64 = call(v39,v46) {"function":"r43_local_getw_scan3920v1_19"}
+  v48:u64 = const() {"value":0}
+  jump b7(v39,v40,v41,v43,v47,v48,v48)
+block b7(v49:mutbuf,v50:u64,v51:u64,v53:u64,v54:u64,v55:u64,v56:u64)
+  v57:bool = compare.lt(v56,v54)
+  branch v57 b8(v49,v50,v51,v53,v54,v55,v56) b9(v49,v50,v51,v53,v54,v55)
+block b8(v58:mutbuf,v59:u64,v60:u64,v62:u64,v63:u64,v64:u64,v65:u64)
+  v74:u64 = call(v58,v60,v65) {"function":"tget"}
+  v75:u64 = call(v64,v74) {"function":"addf"}
+  v76:u64 = const() {"value":1}
+  v77:u64 = int.add.wrap(v65,v76)
+  jump b7(v58,v59,v60,v62,v63,v75,v77)
+block b9(v66:mutbuf,v67:u64,v68:u64,v70:u64,v71:u64,v72:u64)
+  v78:u64 = const() {"value":8}
+  v79:bool = compare.eq(v67,v78)
+  branch v79 b10(v66,v67,v68,v70,v71,v72) b12(v66,v67,v68,v70,v72)
+block b10(v80:mutbuf,v81:u64,v82:u64,v84:u64,v85:u64,v86:u64)
+  v96:u64 = call(v85) {"function":"fromu"}
+  v97:u64 = call(v86,v96) {"function":"divf"}
+  jump b12(v80,v81,v82,v84,v97)
+block b12(v98:mutbuf,v99:u64,v100:u64,v102:u64,v104:u64)
+  v106:u64 = call(v98,v102) {"function":"dptr"}
+  v107:u64 = const() {"value":16}
+  v108:u64 = int.add.wrap(v106,v107)
+  v109:u64 = call(v98,v108) {"function":"r43_local_getw_scan3920v1_19"}
+  v110:u64 = call(v98,v109,v104) {"function":"put4"}
+  v111:u64 = const() {"value":0}
+  v112:u64 = call(v98,v102,v99,v100,v111) {"function":"record"}
+  ret(v112)
+block dirty_sum(dirty_sum_r0_s:mutbuf,dirty_sum_op:u64,dirty_sum_r0_node:u64)
+  dirty_sum_call0_result:u64 = call(dirty_sum_r0_s,dirty_sum_r0_node) {"function":"to_view_refresh"}
+  dirty_sum_call0_one:u64 = const() {"value":1}
+  dirty_sum_call0_ok:bool = compare.eq(dirty_sum_call0_result,dirty_sum_call0_one)
+  branch dirty_sum_call0_ok sum_admit(dirty_sum_r0_s,dirty_sum_op,dirty_sum_r0_node) b1(dirty_sum_r0_s)
+end

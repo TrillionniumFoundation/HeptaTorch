@@ -1,0 +1,96 @@
+fn conv_fma_explicit(a:mutbuf,xpub:u64,wpub:u64,bpub:u64,st:u64,pad:u64,dil:u64,mode:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(a:mutbuf,xpub:u64,wpub:u64,bpub:u64,st:u64,pad:u64,dil:u64,mode:u64)
+  one_pair:u64 = const() {"value":4294967297}
+  z:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  st_ok:bool = compare.eq(st,one_pair)
+  pp_ok:bool = compare.eq(pad,z)
+  dil_ok:bool = compare.eq(dil,one_pair)
+  mode_ok:bool = compare.le(mode,one)
+  sd:bool = bool.and(st_ok,dil_ok)
+  sp:bool = bool.and(pp_ok,mode_ok)
+  config:bool = bool.and(sd,sp)
+  branch config b1(a,xpub,wpub,bpub,mode) b2(a)
+block b1(va:mutbuf,vi:u64,vw:u64,vb:u64,vm:u64)
+  x:u64 = call(va,vi) {"function":"public_f32"}
+  w:u64 = call(va,vw) {"function":"public_f32"}
+  b:u64 = call(va,vb) {"function":"public_f32"}
+  z1:u64 = const() {"value":0}
+  x_ok:bool = compare.ne(x,z1)
+  w_ok:bool = compare.ne(w,z1)
+  b_ok:bool = compare.ne(b,z1)
+  xw_ok:bool = bool.and(x_ok,w_ok)
+  handles:bool = bool.and(xw_ok,b_ok)
+  branch handles b3(va,x,w,b,vm) b4()
+block b2(ea:mutbuf)
+  unsupported:u64 = const() {"value":10}
+  refused:u64 = call(ea,unsupported) {"function":"terror"}
+  ret(refused)
+block b3(ga:mutbuf,gx:u64,gw:u64,gb:u64,gm:u64)
+  batch:u64 = call(ga,gx,gw,gb) {"function":"conv_cpu_route_shape"}
+  two:u64 = const() {"value":2}
+  enough:bool = compare.ge(batch,two)
+  branch enough b5(ga,gx,gw,gb,batch,gm) b2(ga)
+block b4()
+  bad_h:u64 = const() {"value":0}
+  ret(bad_h)
+block b5(la:mutbuf,lx:u64,lw:u64,lb:u64,ln:u64,lm:u64)
+  cx:u64 = call(la,lx) {"function":"is_contiguous"}
+  cw:u64 = call(la,lw) {"function":"is_contiguous"}
+  cb:u64 = call(la,lb) {"function":"is_contiguous"}
+  c1:u64 = const() {"value":1}
+  c0:u64 = const() {"value":0}
+  l_1:u64 = bit.and(cx,cw)
+  l_2:u64 = bit.and(l_1,cb)
+  contiguous:bool = compare.eq(l_2,c1)
+  dx:u64 = call(la,lx) {"function":"dptr"}
+  dw:u64 = call(la,lw) {"function":"dptr"}
+  db:u64 = call(la,lb) {"function":"dptr"}
+  grad_off:u64 = const() {"value":32}
+  gx_addr:u64 = int.add.wrap(dx,grad_off)
+  gw_addr:u64 = int.add.wrap(dw,grad_off)
+  gb_addr:u64 = int.add.wrap(db,grad_off)
+  gx_bit:u64 = call(la,gx_addr) {"function":"r43_local_getw_scan3920v1_14"}
+  gw_bit:u64 = call(la,gw_addr) {"function":"r43_local_getw_scan3920v1_14"}
+  gb_bit:u64 = call(la,gb_addr) {"function":"r43_local_getw_scan3920v1_14"}
+  xw_grad:u64 = bit.or(gx_bit,gw_bit)
+  all_grad:u64 = bit.or(xw_grad,gb_bit)
+  forward:bool = compare.eq(all_grad,c0)
+  metadata:bool = bool.and(contiguous,forward)
+  branch metadata b6(la,lx,lw,lb,ln,lm) b7(la)
+block b6(ma:mutbuf,mx:u64,mw:u64,mb:u64,mn:u64,mm:u64)
+  plane:u64 = const() {"value":32}
+  weight_count:u64 = const() {"value":36}
+  bias_count:u64 = const() {"value":2}
+  input_count:u64 = int.mul.wrap(mn,plane)
+  x_domain:u64 = call(ma,mx,input_count) {"function":"conv_fma_gate_words"}
+  w_domain:u64 = call(ma,mw,weight_count) {"function":"conv_fma_gate_words"}
+  b_domain:u64 = call(ma,mb,bias_count) {"function":"conv_fma_gate_words"}
+  domain1:u64 = bit.and(x_domain,w_domain)
+  domain2:u64 = bit.and(domain1,b_domain)
+  wanted:u64 = const() {"value":1}
+  domain:bool = compare.eq(domain2,wanted)
+  branch domain b8(ma,mx,mw,mb,mn,mm) b2(ma)
+block b7(na:mutbuf)
+  err:u64 = const() {"value":7}
+  domain_err:u64 = call(na,err) {"function":"terror"}
+  ret(domain_err)
+block b8(wa:mutbuf,wx:u64,ww:u64,wb:u64,wn:u64,wm:u64)
+  d0:u64 = const() {"value":128}
+  d1:u64 = const() {"value":136}
+  d2:u64 = const() {"value":144}
+  d3:u64 = const() {"value":152}
+  size:u64 = const() {"value":2}
+  rank:u64 = const() {"value":4}
+  zero:u64 = const() {"value":0}
+  p0:u64 = call(wa,d0,wn) {"function":"putw"}
+  p1:u64 = call(wa,d1,size) {"function":"putw"}
+  p2:u64 = call(wa,d2,size) {"function":"putw"}
+  p3:u64 = call(wa,d3,size) {"function":"putw"}
+  out:u64 = call(wa,rank,d0,zero) {"function":"tnew"}
+  allocated:bool = compare.ne(out,zero)
+  branch allocated b9(wa,wx,ww,wb,wn,wm,out) b4()
+block b9(fa:mutbuf,fx:u64,fw:u64,fb:u64,fn_:u64,fm:u64,fo:u64)
+  result:u64 = call(fa,fo,fx,fw,fb,fn_,fm) {"function":"conv_fma_fill"}
+  ret(result)
+end

@@ -1,0 +1,64 @@
+fn native_f32_mul_same_shape_operand(s:mutbuf,node:u64,target:u64,edge:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(s:mutbuf,node:u64,target:u64,edge:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(p,operation_offset)
+  operation:u64 = call(s,operation_at) {"function":"r43_local_getw_scan3920v1_02"}
+  multiply:u64 = const() {"value":3}
+  selected:bool = compare.eq(operation,multiply)
+  dtype:u64 = call(s,node) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  is_f32:bool = compare.eq(dtype,zero)
+  two:u64 = const() {"value":2}
+  supported_edge:bool = compare.lt(edge,two)
+  selected_f32:bool = bool.and(selected,is_f32)
+  supported:bool = bool.and(selected_f32,supported_edge)
+  branch supported operands(s,node,target,edge,p) miss(s)
+block operands(os:mutbuf,on:u64,ot:u64,oe:u64,op:u64)
+  left_offset:u64 = const() {"value":48}
+  right_offset:u64 = const() {"value":56}
+  left_at:u64 = int.add.wrap(op,left_offset)
+  right_at:u64 = int.add.wrap(op,right_offset)
+  left:u64 = call(os,left_at) {"function":"r43_local_getw_scan3920v1_02"}
+  right:u64 = call(os,right_at) {"function":"r43_local_getw_scan3920v1_02"}
+  edge_zero:u64 = const() {"value":0}
+  first:bool = compare.eq(oe,edge_zero)
+  other:u64 = select(first,right,left)
+  absent:bool = compare.eq(other,edge_zero)
+  branch absent miss(os) types(os,on,ot,other)
+block types(ts:mutbuf,tn:u64,tt:u64,to:u64)
+  other_type:u64 = call(ts,to) {"function":"tensor_dtype"}
+  target_type:u64 = call(ts,tt) {"function":"tensor_dtype"}
+  f32_type:u64 = const() {"value":0}
+  other_f32:bool = compare.eq(other_type,f32_type)
+  target_f32:bool = compare.eq(target_type,f32_type)
+  both_f32:bool = bool.and(other_f32,target_f32)
+  branch both_f32 target_shape(ts,tn,tt,to) miss(ts)
+block target_shape(tss:mutbuf,tsn:u64,tst:u64,tso:u64)
+  target_matches:u64 = call(tss,tsn,tst) {"function":"incoming_same_shape"}
+  target_zero:u64 = const() {"value":0}
+  same_target:bool = compare.ne(target_matches,target_zero)
+  branch same_target other_shape(tss,tsn,tso) miss(tss)
+block other_shape(oss:mutbuf,osn:u64,oso:u64)
+  other_matches:u64 = call(oss,osn,oso) {"function":"incoming_same_shape"}
+  other_zero:u64 = const() {"value":0}
+  same_other:bool = compare.ne(other_matches,other_zero)
+  branch same_other found(oss,oso) scalar_other(oss,oso)
+block scalar_other(sos:mutbuf,soo:u64)
+  scalar_pointer:u64 = call(sos,soo) {"function":"dptr"}
+  scalar_rank:u64 = call(sos,scalar_pointer) {"function":"r43_local_getw_scan3920v1_02"}
+  scalar_zero:u64 = const() {"value":0}
+  scalar_rank_zero:bool = compare.eq(scalar_rank,scalar_zero)
+  scalar_count_offset:u64 = const() {"value":8}
+  scalar_count_at:u64 = int.add.wrap(scalar_pointer,scalar_count_offset)
+  scalar_count:u64 = call(sos,scalar_count_at) {"function":"r43_local_getw_scan3920v1_02"}
+  scalar_one:u64 = const() {"value":1}
+  scalar_count_one:bool = compare.eq(scalar_count,scalar_one)
+  scalar_operand:bool = bool.and(scalar_rank_zero,scalar_count_one)
+  branch scalar_operand found(sos,soo) miss(sos)
+block found(fs:mutbuf,fo:u64)
+  ret(fo)
+block miss(ms:mutbuf)
+  missing:u64 = const() {"value":0}
+  ret(missing)
+end
