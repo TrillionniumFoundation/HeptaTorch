@@ -1,0 +1,31 @@
+fn normalization_output_layout(v0:mutbuf,v1:u64,v2:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(v0:mutbuf,v1:u64,v2:u64)
+  v3:u64 = const() {"value":0}
+  v4:bool = compare.eq(v1,v3)
+  branch v4 b1(v1) b2(v0,v1,v2)
+block b1(v5:u64)
+  ret(v5)
+block b2(v6:mutbuf,v7:u64,v8:u64)
+  v9:u64 = call(v6,v7) {"function":"is_contiguous"}
+  v10:u64 = const() {"value":0}
+  v11:bool = compare.ne(v9,v10)
+  branch v11 canonical(v6,v7) b3(v6,v7,v8)
+block canonical(layout_state:mutbuf,layout_output:u64)
+  layout_descriptor:u64 = call(layout_state,layout_output) {"function":"dptr"}
+  layout_stride_offset:u64 = const() {"value":128}
+  layout_strides:u64 = int.add.wrap(layout_descriptor,layout_stride_offset)
+  layout_written:u64 = call(layout_state,layout_output,layout_strides) {"function":"incoming_contiguous_layout"}
+  ret(layout_output)
+block b3(v12:mutbuf,v13:u64,v14:u64)
+  v15:u64 = const() {"value":0}
+  v16:bool = compare.ne(v14,v15)
+  branch v16 b4(v12,v13) b5(v12,v13)
+block b4(v17:mutbuf,v18:u64)
+  v19:u64 = call(v17,v18) {"function":"pointwise_channels_last"}
+  v20:u64 = const() {"value":0}
+  v21:bool = compare.ne(v19,v20)
+  branch v21 b1(v18) b5(v17,v18)
+block b5(v22:mutbuf,v23:u64)
+  v24:u64 = call(v22,v23) {"function":"shape_clone_contiguous"}
+  ret(v24)
+end
