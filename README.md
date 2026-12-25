@@ -24,7 +24,11 @@ CrossEntropy preserves 674 Owner observations and 674 replays. Its 152,670 F32 f
 
 ### Common integration and remaining gates
 
-The next common source contains **4,388 HIA functions** and combines seven complete parent trees. Four native-function conflicts and three client-file conflicts have complete composition proofs. Its first source attempt retained two unused imports and reached 258 signatures in unit28 against the original 256 limit; the next source attempt removes those declarations and rechecks the complete source. Actual common cold65 and new behavior results remain pending. The original CE674, NLL252, Max1394 and cumulative3918 controls are prepared with fixed cases, references, comparison policies, Owner dependencies and replay checks.
+The worktree common source contains **4,388 HIA functions** across 64 units. Its complete source gate and independent root review have passed: seven full parent source/client inverses, all previous typed interfaces and owners, original module dependencies, four function compositions and three client-file compositions were checked. There are 27 changed functions, 14 added functions and four changed client files. The first source attempt's 258-versus-256 unit28 signature failure is retained; source-v2 removes only the two proven unused import declarations. **Actual common cold65 and new behavior results remain pending**, and this worktree source is not yet published as a qualified common image. CE674, NLL252, Max1394 and cumulative3918 retain their original fixed controls.
+
+The separate public AdamW client candidate has completed its first frozen 124-case comparison: **122/124, Owner124 and fresh replay124**. The two matrix/transpose training closures differ by one F32 ULP in the second closure's returned sum (`b17fc03f` reference versus `b07fc03f` candidate); all other compared fields match. The exact comparer remains unchanged and this candidate remains unqualified. Its 934-byte client append preserves all previous Adam/SGD bytes and the original `3e37724f` HIA image. Native reduction repair is in progress.
+
+Two additional capacity candidates have passed complete source gates: four F32 functions with 21 repeated pure instructions removed, and six F32 forward functions using one shared native helper. Their original interfaces, owners, source/client inverses, dependency graph and limits remain fixed. Their actual image-size results are pending.
 
 The full PyTorch registry remains **HOLD: native 0/2590, derivative 0/688, subsystem 0/17**. Default-runtime promotion remains pending all original admission gates, including the retained F64/Saved requirements. The original ad4 regression72, Saved204 failure and six Saved24 output-alias gaps retain their existing status and execution stops. Complete dtype/layout/device, differentiation, modules/optimizers/RNG/serialization, accelerator/distributed/compiler/data and platform requirements remain in the [current audit](docs/current-audit.md).
 
@@ -32,13 +36,15 @@ The full PyTorch registry remains **HOLD: native 0/2590, derivative 0/688, subsy
 
 The pinned source workflows restore complete packages, verify full source inverses, recompute stored comparisons and rebuild all 65 exact cold products. Their source checks preserve the original behavior records.
 
-| Workflow | Publication | Hosted observation at revision 20 |
+| Workflow | Publication | Hosted observation at revision 21 |
 | --- | --- | --- |
 | Cumulative3918 | [1280471d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1280471dd32d28451ebf2f7bff1fa761f5295780) | [51687006738](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51687006738): queued |
 | CrossEntropy674 | [4dcfbe27](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4dcfbe27e14b1bf177399443ed061e433a257a18) | [51685033679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51685033679): queued |
-| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740): queued |
+| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740): **success; full console and six successful steps checked** |
 | Forward/Clone capacity source | [8f402c2d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f402c2db1baff331ceaf70d5567ecbba4df98fe) | [51677896362](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51677896362): **success; full log and 130 cold products verified** |
 | Round/Sign capacity source | [bc1e29ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1e29ec16b1f92faab2b00c9ce67a2d577b09f7) | [51679024606](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51679024606): **success; full log and 65 cold products verified** |
+
+MaxPool's successful job ran the original five package gates under the fixed namespace lock. Detailed source, comparison and cold reports were uploaded as an artifact; the root review checked the complete console and artifact metadata, without independently downloading that artifact.
 
 The capacity increments remain source-only qualifications. The separate Round/Sign image `92fe9913` has 49,152 bytes of headroom; common-image capacity must be measured after integration.
 

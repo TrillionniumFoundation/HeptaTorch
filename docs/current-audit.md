@@ -22,21 +22,25 @@ Max1394由MaxPool360、AvgPool256、Dropout326、messages42及ELU410组成。它
 
 ### 当前共同源码与未闭合门槛
 
-下一共同候选包含4388个HIA函数、七套完整父树。四个原生函数冲突和三个客户端文件冲突已有完整合成证明。首轮源码门在unit28因258个签名超过原256上限而拒绝，尚未编译；第二轮只移除两条实际无调用的旧导入，保留全部函数正文、ABI、Owner及原模块边后重跑源码门。**共同冷65和新行为资格尚待完成。**
+工作区4388个HIA函数／64单元的共同候选已通过完整源码门及根侧独立复核：七套完整82源／14客户端父树可正逆还原，所有旧typed ABI、函数归属和原模块依赖保持，四处函数合成与三处客户端合成已完整重放。当前变更27个旧函数、新增14个函数，实际改变4个客户端文件。首轮unit28的258签名超过原256上限失败仍保留；source-v2仅去掉两条实际无调用的旧导入。**真实共同冷65和新行为资格仍待完成；这一工作区候选尚未作为合格共同镜像发布。**
 
-CE674、NLL252、Max1394和累计3918的原控制接入已准备，PLAN、参考、比较器、容差、Owner依赖、重放及完整字段逆保持。新镜像必须先通过真实源码准入、冷65和根侧审查，再执行这些固定群体。
+CE674、NLL252、Max1394和累计3918继续保留固定PLAN、参考、比较器、容差、Owner与重放。单独AdamW公共接口候选首次124项严格比较得到 **122/124，Owner124、fresh replay124**。matrix及transpose两项训练闭包的第二次返回sum相差1个F32 ULP：reference `b17fc03f`、candidate `b07fc03f`；其他被比较字段一致。原比较器保持，候选未取得完整资格，正在定位并修复原生归约。934字节客户端追加保留此前Adam／SGD的完整原文，HIA仍是原 `3e37724f`。
+
+两条容量候选也通过完整源码门：四个F32函数去除21条重复纯指令；六个F32前向函数共用一个新HIA辅助函数。旧ABI、函数归属、完整源和客户端逆、DAG及14项限制保持，实际ELF收益仍待冷构建实测。
 
 完整PyTorch资格仍为 **native 0/2590、derivative 0/688、subsystem 0/17，HOLD**；默认runtime尚未提升。原ad4 F64 regression72、Saved204在原52项中的50/52失败历史、四项source33准入失败、original35及强制F64要求均保留。Saved24六项输出别名缺口属于已有停止记录的F64几何范围；此前自动审批停止的geometry／高秩／rank5／rank64／VM路线继续保持。完整dtype/layout/device、AD、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据及平台门槛保持开放。
 
 ### 已发布源码 CI
 
-| 增量 | 工作流提交 | revision20观察到的托管状态 |
+| 增量 | 工作流提交 | revision21观察到的托管状态 |
 | --- | --- | --- |
 | 累计3918 | [1280471d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1280471dd32d28451ebf2f7bff1fa761f5295780) | [51687006738](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51687006738)：queued |
 | CrossEntropy674 | [4dcfbe27](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4dcfbe27e14b1bf177399443ed061e433a257a18) | [51685033679](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51685033679)：queued |
-| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740)：queued |
+| MaxPool1394 | [90f6a259](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90f6a259eb25b3651c188014807338cbd72faa35) | [51682628740](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51682628740)：**success，完整console与六个成功步骤已核对** |
 | Forward／Clone容量源码 | [8f402c2d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f402c2db1baff331ceaf70d5567ecbba4df98fe) | [51677896362](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51677896362)：**success，完整日志与130冷产物核对通过** |
 | Round／Sign容量源码 | [bc1e29ec](https://github.com/TrillionniumFoundation/HeptaTorch/commit/bc1e29ec16b1f92faab2b00c9ce67a2d577b09f7) | [51679024606](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51679024606)：**success，完整日志与65冷产物核对通过** |
+
+MaxPool成功任务按固定namespace依次完成五个原入口。细节源码／比较／冷构建报告被重定向保存于上传artifact；根侧已核对完整console及artifact元数据，未独立下载artifact内容。
 
 这些工作流完整还原源码、验证父源逆变换、复算已存原比较并重建精确产物。容量源码保持source-only口径；独立Round／Sign镜像 `92fe9913` 的49152字节余量需在共同版本重新实测。RReLU两wrapper的隔离冷构建仅减少20字节.text，镜像大小未变，容量阻塞继续开放。
 
