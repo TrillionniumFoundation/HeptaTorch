@@ -1,0 +1,16 @@
+return async function replayCompleteDropoutIndexedAddSource(IO,H) {
+  const REVIEWER = {"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/review_source.js","blob_sha":"629457d95bbd8e073987f93cf715ba0a5adeca2d","bytes":30991,"sha256":"507633d5d79e7f837a7fe168b18ea693fc74cb16807bedc1dadd282e7c222f65"};
+  const FINDING = {"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/complete-source-review.json","blob_sha":"b2a5ed1dd53678e15f9a65990a37f63189ea514d","bytes":331362,"sha256":"00b0c366ecb255b2db1220b1bf5d3f16435b6145c3dcfeaa0966c1230635fe9f"};
+  const PACK = {"input":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/input.json","blob_sha":"64fce8f744c6ac36ccfafdf43939fac3334717f7","bytes":190363,"sha256":"cabff6472327ab775cbfcdc36fc1df7bb351eb28a14fc3f44234f1cbca5694e7"},"production_derivation":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/complete-production-derivation.json","blob_sha":"d29aa5a312f13dfc2182c243a22d2bcfe853d168","bytes":950750,"sha256":"2206484ec5214bd354f08015435cbf2930fe274bd0e18dba305fbf0440de8cfc"},"projection_review":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/review_original_projection.js","blob_sha":"5748857617a8256c90e89581c50306e925c3e1b4","bytes":25298,"sha256":"93b2cf17287f97db64fd8a26ca3b754c8c4c696455096f1a4b0a560ed86eb3bb"},"integer_codec":{"path":"continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js","blob_sha":"d71afe3c33ec76534d196951a98409513fd7d636","bytes":9309,"sha256":"be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c"},"parent_reviewer":{"path":"continuation/main_f32_current86_pool_rank4_v1/review_source.js","blob_sha":"89b4c0281376a77a4e8b98659b19db34934304fe","bytes":34127,"sha256":"4c539251f3aff11a06e3d015cfa78d268d16473e8b37e1c756b0cf83a9253ec2"},"parent_finding":{"path":"continuation/main_f32_current86_pool_rank4_v1/complete-source-review.json","blob_sha":"f4e8eb3841c9bef3bf4b553e6b517f4a5b25c46b","bytes":243336,"sha256":"89c2c8d749c5fcf0b997a7639c2e125348caf035b25feca3f1040d8f8d7b5440"},"runtime_parts":{"path":"continuation/main_f32_current86_dropout_indexedadd_cfg_v1/after/runtime.parts.json","blob_sha":"511b359421f4748607eaea8f65dcfa8a3e8d1b3f","bytes":8637,"sha256":"d815fc454bf2a5b8f267d14a53d3988c7152b266038a506064fa2ac2afd5b237"}};
+  const canon = v => v === null || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(canon) : Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])]));
+  const same = (a,b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+  const three = p => ({blob_sha:p.blob_sha,bytes:p.bytes,sha256:p.sha256});
+  const raw = await IO.read(REVIEWER);
+  if (!same(H.identity(raw),three(REVIEWER))) throw Error('complete fixed review program identity');
+  const run = Function(raw + ';return reviewDropoutIndexedAddSource')();
+  const result = await run(IO,H,PACK);
+  const sealed = await IO.read(FINDING);
+  if (!same(H.identity(sealed),three(FINDING))) throw Error('complete fixed finding identity');
+  if (JSON.stringify(canon(result),null,2)+'\n' !== sealed) throw Error('complete sealed review replay differs');
+  return result;
+};
