@@ -1,13 +1,30 @@
-# HeptaTorch HIA continuation — current verified state
+# HeptaTorch HIA continuation — current checkpoint
 
-Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `2e5ddd4c508a6c4515be7bc849603777b5dafe83`.
+Branch: `hia/continuation-20261215`. Implementation head: `e4f366caa3f06d6dd33e33ac8b9e8d54f368bfb0`.
+
+**Full acceptance remains HOLD: 0/17 complete gates; 2,590 native and 688 derivative declarations.** Complete PyTorch coverage is not inferred from the 4,230 HIA functions.
+
+Unified SOURCE is published at77d371e, its complete producer at169082e, and original F64/Heaviside adapters ate4f366c. Root replays passed respectively250,013,839 and2,175 static checks; the adapter also has an independent1,265-check interface peer. New273f/86 native results remain pending.
+
+Actual old integrated run51713476124 has now failed in both jobs. Complete original captures and ten whole records are published atfce44ccc. F64 both images differ from Torch only at case14 gradient version0 versus1. Heaviside passed two cold builds/read/install, then its standard-library three-example smoke failed because its caller used-I-B while complete SOURCE reading requires-I-S-B. True Torch52 had not begun. The minimum caller correction preserves the SOURCE assertion, examples and separate Torch reference environment; its new two-job workflow is being finalized. Arbitrary site-enabled public-API support is a separate open scope.
+
+The new standalone F64 root-seed, corrected CPU wheel and exact main F32 export jobs remain queued at the last bounded read. No exact-source CPU artifact selection exists. Explicit86 portable Power functional/controller work continues with the original37×3 workload and original limits.
+
+The [v121 checkpoint](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v121/overlay.json) restores98 closed job budgets,156 closed legacy runs,112 fixed specifications and29 captures. All future capture mutations are sequential; never re-fetch either closed terminal or artifact. Detailed original records follow as an earlier implementation snapshot; the current statuses in this opening section and v121 supersede its pending-stage descriptions.
+
+## Earlier detailed implementation snapshot
+
+
+Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `8812648aa82c594cd7b40044734fc4c21b5e5039`.
 
 **Full acceptance remains HOLD: 0 of 17 complete gates is closed.** The unchanged [ledger](../compatibility/full-acceptance.json) covers 2,590 native and 688 derivative declarations; no complete native declaration is qualified. Frozen source: `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`, version `2.15.0`. HIA function counts below are separate from complete PyTorch declaration coverage.
 
-## Latest published implementation and execution
+## Earlier published implementation and execution
 
 | Commit | Implemented change | Verification and execution |
 | --- | --- | --- |
+| [8812648](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8812648aa82c594cd7b40044734fc4c21b5e5039) | Three original native workflow trigger-path closures | Root 6,188 checks/691 complete path versions/641 distinct bodies; complete jobs and budgets unchanged. Fresh 1,037-path dependency coverage verified by six unchanged root subtrees and 77 individual paths |
+| [77d371e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/77d371e0d8e636b0a62890f9bcb9d2a0c3946a79) | Integrated HIA root-seed ownership and existing I64 operators | Root 250,013 static checks/70 whole blobs/30,485,241 bytes; independent496-check SOURCE peer; aggregate86c827,4,230 functions. Actual compilation/native qualification pending |
 | [2e5ddd4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/2e5ddd4c508a6c4515be7bc849603777b5dafe83) | Original nine-phase F64 regression on the root-seed repair | Root1,165 checks/140 whole inputs/27,460,318 bytes; independent293-check interface review;129 current+68 retained. [Run51728858613](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51728858613), job159912886432 queued; original28/46 and all gates unchanged |
 | [cac41b8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/cac41b8de3f210b35b53468d0c888f16db677bd7) | Complete actual pow SOURCE success and stopped readback retained | Independent entry and root replay6,012 checks/25 complete inputs/2,730,762 bytes; all71 source+14 client outputs and original437 SOURCE observations checked. HIA/native/Torch qualification remains false |
 | [098b10a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/098b10aad1bdd761286b14053404622c3a5433c0) | Complete explicit F64 root-seed producer | Root604 checks/110 whole inputs/36,501,405 bytes;70 current+68 retained. Original14 limits and28/46 workload preserved |
@@ -20,7 +37,7 @@ Branch: `hia/continuation-20261215`. Implementation head before this evidence ch
 | [1031cc3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1031cc33a92618c3e619018aa541dfd853e51751) | Fix the exact-source CPU builder's top-level wheel distribution metadata selector; retain complete actual dependency-stage failure | Whole29-file inverse review and independent peer; [run51718288865](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51718288865), job159878519153 queued |
 | [e7d05bc](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e7d05bc3afe03ac4c5354b1bce0cb50b60510f94) | Complete portable integrated power parent and native component | Root1,099 parent checks/175 whole inputs plus267 native checks/10 selected whole inputs;159 runtime files. Actual oracle artifact and execution still pending |
 | [e2822e9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e2822e90ff873ea52653c683637fc5a1bd0bcf67) | Complete portable exact31a producer-artifact admission, fresh offline CPU oracle installation and stopped readback | Root304 checks/41 whole physical inputs;29 runtime files/11 Python/2,934,830 bytes. Actual successful producer artifact is pending |
-| [11d3efe](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11d3efe610c1c6584f2e31ac846cc951d878b03a) | Actual two-job integrated F64 and public Heaviside workflow | Root1,331 checks/238 whole inputs; [run51713476124](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51713476124), jobs159862916392 and159862915832 queued at latest recorded metadata |
+| [11d3efe](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11d3efe610c1c6584f2e31ac846cc951d878b03a) | Actual two-job integrated F64 and public Heaviside workflow | Root1,331 checks/238 whole inputs; [run51713476124](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51713476124), jobs159862916392 and159862915832 in progress at latest recorded metadata, in their original build and functional phases |
 | [6182314](https://github.com/TrillionniumFoundation/HeptaTorch/commit/618231484dd3a36e48e0a12520f6005c4c24bf6c) | Complete F64, Heaviside and shared Python installation adapters over the integrated source | Root1,476 checks/211 whole inputs; original28/46 and52/104+4 workloads preserved |
 | [917afeb](https://github.com/TrillionniumFoundation/HeptaTorch/commit/917afebe4054c6007feb48f3fc0ab4edf94fee3c) | Original37 recipes by three public pow forms with exact31a reference/native observation and stopped parent readback | Root710 checks/140 whole inputs. The portable integrated successor is published ate7d05bc; both packages remain parameterized and have no actual power workflow |
 | [ed14079](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ed14079bc788848e78267026158138acb9a8f233) | Single integrated53-unit HIA source containing F64 leaf fix, public I64 Heaviside and tensor power | Root16,277 checks/114 whole inputs; sourcea2bc,4,230 functions/43,460 blocks/199,784 instructions,44 original objects |
@@ -244,9 +261,19 @@ Evidence: [v422](../continuation/actual_collector_terminal_recovery_v1/actual-re
 
 ## Recovery and evidence
 
-The [v120 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v120/overlay.json) retains96 closed completed-job budgets,156 closed legacy runs,109 fixed job specifications and all27 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. The current reset was recovered from immutable blobs and the actual branch ref without any repeated closed log or artifact GET. Read the current ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
+The [v121 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v121/overlay.json) retains96 closed completed-job budgets,156 closed legacy runs,112 fixed job specifications and all27 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. The current reset was recovered from immutable blobs and the actual branch ref without any repeated closed log or artifact GET. Read the current ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
 
 Original terminal and tool-wrapper streams are retained through complete immutable parts. Exact metadata preserves original JSON and decimal integer lexemes; unsafe nanosecond values must not be inferred from the older ordinary-JSON index decoder. Closed logs and artifacts must not be requested again. No periodic continuation automation is used.
+
+## Integrated root-seed source and original workflow paths
+
+The complete [integrated SOURCE package](../continuation/integrated_root_seed_source_v1/READY.json) is published at 77d371e. Its 86c827 aggregate combines the corrected root-seed ownership path with the existing I64 power/Heaviside source, preserving 4,230 functions, 43,460 blocks and 199,786 instructions. The entire 21-part aggregate, unit18 and manifest reconstruct exactly. Both complete predecessor inverses, all source mapping shapes, client14 identities and original builder limits remain explicit. Root's 250,013-check replay equals the sealed finding. The separate 496-check peer confirms the two changed F64 functions relative to the old integrated source; one internal call is restored to the four-argument ownership-aware path. No runtime qualification transfers from earlier source images.
+
+The [legacy trigger-only package](../continuation/legacy_native_workflow_paths_v1/READY-trigger-only.json) is published at 8812648. Only three on.push.paths lists change. Root fully replayed 6,188 checks over 691 complete path versions/641 distinct bodies, and compared the current source graph against a338: six complete root subtrees and 77 specific paths are unchanged, covering 1,037 declared dependency paths. All original jobs, steps, branches, workflow_dispatch, concurrency, time limits and acceptance conditions remain byte-identical. Self-path triggers stay enabled. No cancellation API was called; original server concurrency behavior remains in effect.
+
+The publication registered original broadcast run 51730739684/job 159918925463, view44 run 51730739663/job 159918925123 and dependent lazy-Adam run 51730739750/job 159918925520, all queued at the recorded read. The combined 51730739643 run is pending with no job yet. These are ordinary existing jobs, not new test populations. The old integrated 51713476124 jobs are now in progress. The new standalone F64 root-seed 51728858613, corrected CPU 51718288865 and main F32 export 51719462207 remain queued at the same recorded read.
+
+The explicit 86c827 producer is being finalized with 118 runtime files/48 Python/24,697,305 bytes, retaining every original 111 runtime input and 68 retained descriptors. Its 839-check limited independent interface review is complete. Root has already replayed the two original functional adapters: 2,175 checks/239 whole inputs/48,188,819 bytes, equal to the sealed finding, with the original F64 28 cases/46 attempts and Heaviside 52 cases/104 attempts unchanged. Producer and adapter final publication and their two-job workflow remain pending; no CPython, HIA, Torch or native execution for 86c827 is claimed by these hosted reviews.
 
 ## Exact frozen CPU oracle integration budget
 
