@@ -1,0 +1,113 @@
+fn capacity_f32_pointwise_forward_r46_v1(s0:mutbuf,x0:u64,shared_kind_refresh:u64) -> (u64) effects(read,write,trap) entry(refresh)
+block refresh(s0:mutbuf,x0:u64,shared_kind_refresh:u64)
+  refreshed:u64 = call(s0,x0) {"function":"to_view_refresh"}
+  refresh_zero:u64 = const() {"value":0}
+  refresh_failed:bool = compare.eq(refreshed,refresh_zero)
+  branch refresh_failed failure() start(s0,x0,shared_kind_refresh)
+block start(s:mutbuf,x:u64,shared_kind_start:u64)
+  p:u64 = call(s,x) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(p,shape_offset)
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(p,grad_offset)
+  requires:u64 = call(s,grad_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(p,count_offset)
+  count:u64 = call(s,count_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  y:u64 = call(s,rank,shape,requires) {"function":"tnew"}
+  zero:u64 = const() {"value":0}
+  failed:bool = compare.eq(y,zero)
+  branch failed failure() layout(s,x,y,requires,count,shared_kind_start)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block layout(sl:mutbuf,xl:u64,yl:u64,gl:u64,nl:u64,shared_kind_layout:u64)
+  layout_silu_tag:u64 = const() {"value":69}
+  layout_is_silu:bool = compare.eq(shared_kind_layout,layout_silu_tag)
+  branch layout_is_silu layout_silu(sl,xl,yl,gl,nl,shared_kind_layout) layout_check_softsign(sl,xl,yl,gl,nl,shared_kind_layout)
+block layout_check_softsign(lc_s:mutbuf,lc_x:u64,lc_y:u64,lc_g:u64,lc_n:u64,lc_k:u64)
+  lc_softsign_tag:u64 = const() {"value":72}
+  lc_is_softsign:bool = compare.eq(lc_k,lc_softsign_tag)
+  branch lc_is_softsign layout_softsign(lc_s,lc_x,lc_y,lc_g,lc_n,lc_k) layout_integer(lc_s,lc_x,lc_y,lc_g,lc_n,lc_k)
+block layout_silu(ls_s:mutbuf,ls_x:u64,ls_y:u64,ls_g:u64,ls_n:u64,ls_k:u64)
+  ls_ready:u64 = call(ls_s,ls_y,ls_x) {"function":"native_hard_activation_output_layout"}
+  jump layout_ready(ls_s,ls_x,ls_y,ls_g,ls_n,ls_k,ls_ready)
+block layout_softsign(lt_s:mutbuf,lt_x:u64,lt_y:u64,lt_g:u64,lt_n:u64,lt_k:u64)
+  lt_ready:u64 = call(lt_s,lt_y,lt_x) {"function":"native_f32_softsign_layout"}
+  jump layout_ready(lt_s,lt_x,lt_y,lt_g,lt_n,lt_k,lt_ready)
+block layout_integer(li_s:mutbuf,li_x:u64,li_y:u64,li_g:u64,li_n:u64,li_k:u64)
+  li_ready:u64 = call(li_s,li_y,li_x,li_x) {"function":"integer_pointwise_layout"}
+  jump layout_ready(li_s,li_x,li_y,li_g,li_n,li_k,li_ready)
+block layout_ready(lr_s:mutbuf,lr_x:u64,lr_y:u64,lr_g:u64,lr_n:u64,lr_k:u64,ready:u64)
+  zero_l:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(ready,zero_l)
+  branch layout_failed failure() loop(lr_s,lr_x,lr_y,lr_g,lr_n,zero_l,lr_k)
+block loop(si:mutbuf,xi:u64,yi:u64,gi:u64,ni:u64,ii:u64,shared_kind_loop:u64)
+  more:bool = compare.lt(ii,ni)
+  branch more element(si,xi,yi,gi,ni,ii,shared_kind_loop) complete(si,xi,yi,gi,shared_kind_loop)
+block element(se:mutbuf,xe:u64,ye:u64,ge:u64,ne:u64,ie:u64,shared_kind_element:u64)
+  word:u64 = call(se,xe,ie) {"function":"tget"}
+  jump element_select_6(se,xe,ye,ge,ne,ie,shared_kind_element,word)
+block element_select_6(ec6_s:mutbuf,ec6_x:u64,ec6_y:u64,ec6_g:u64,ec6_n:u64,ec6_i:u64,ec6_k:u64,ec6_word:u64)
+  ec6_tag:u64 = const() {"value":6}
+  ec6_match:bool = compare.eq(ec6_k,ec6_tag)
+  branch ec6_match element_math_6(ec6_s,ec6_x,ec6_y,ec6_g,ec6_n,ec6_i,ec6_k,ec6_word) element_select_69(ec6_s,ec6_x,ec6_y,ec6_g,ec6_n,ec6_i,ec6_k,ec6_word)
+block element_select_69(ec69_s:mutbuf,ec69_x:u64,ec69_y:u64,ec69_g:u64,ec69_n:u64,ec69_i:u64,ec69_k:u64,ec69_word:u64)
+  ec69_tag:u64 = const() {"value":69}
+  ec69_match:bool = compare.eq(ec69_k,ec69_tag)
+  branch ec69_match element_math_69(ec69_s,ec69_x,ec69_y,ec69_g,ec69_n,ec69_i,ec69_k,ec69_word) element_select_72(ec69_s,ec69_x,ec69_y,ec69_g,ec69_n,ec69_i,ec69_k,ec69_word)
+block element_select_72(ec72_s:mutbuf,ec72_x:u64,ec72_y:u64,ec72_g:u64,ec72_n:u64,ec72_i:u64,ec72_k:u64,ec72_word:u64)
+  ec72_tag:u64 = const() {"value":72}
+  ec72_match:bool = compare.eq(ec72_k,ec72_tag)
+  branch ec72_match element_math_72(ec72_s,ec72_x,ec72_y,ec72_g,ec72_n,ec72_i,ec72_k,ec72_word) element_select_76(ec72_s,ec72_x,ec72_y,ec72_g,ec72_n,ec72_i,ec72_k,ec72_word)
+block element_select_76(ec76_s:mutbuf,ec76_x:u64,ec76_y:u64,ec76_g:u64,ec76_n:u64,ec76_i:u64,ec76_k:u64,ec76_word:u64)
+  ec76_tag:u64 = const() {"value":76}
+  ec76_match:bool = compare.eq(ec76_k,ec76_tag)
+  branch ec76_match element_math_76(ec76_s,ec76_x,ec76_y,ec76_g,ec76_n,ec76_i,ec76_k,ec76_word) element_select_82(ec76_s,ec76_x,ec76_y,ec76_g,ec76_n,ec76_i,ec76_k,ec76_word)
+block element_select_82(ec82_s:mutbuf,ec82_x:u64,ec82_y:u64,ec82_g:u64,ec82_n:u64,ec82_i:u64,ec82_k:u64,ec82_word:u64)
+  ec82_tag:u64 = const() {"value":82}
+  ec82_match:bool = compare.eq(ec82_k,ec82_tag)
+  branch ec82_match element_math_82(ec82_s,ec82_x,ec82_y,ec82_g,ec82_n,ec82_i,ec82_k,ec82_word) element_math_83(ec82_s,ec82_x,ec82_y,ec82_g,ec82_n,ec82_i,ec82_k,ec82_word)
+block element_math_6(em6_s:mutbuf,em6_x:u64,em6_y:u64,em6_g:u64,em6_n:u64,em6_i:u64,em6_k:u64,em6_word:u64)
+  em6_negative_sign_mask:u64 = const() {"value":2147483648}
+  em6_value:u64 = bit.xor(em6_word,em6_negative_sign_mask)
+  jump element_store(em6_s,em6_x,em6_y,em6_g,em6_n,em6_i,em6_k,em6_value)
+block element_math_69(em69_s:mutbuf,em69_x:u64,em69_y:u64,em69_g:u64,em69_n:u64,em69_i:u64,em69_k:u64,em69_word:u64)
+  em69_value:u64 = call(em69_word) {"function":"native_f32_silu_word"}
+  jump element_store(em69_s,em69_x,em69_y,em69_g,em69_n,em69_i,em69_k,em69_value)
+block element_math_72(em72_s:mutbuf,em72_x:u64,em72_y:u64,em72_g:u64,em72_n:u64,em72_i:u64,em72_k:u64,em72_word:u64)
+  em72_value:u64 = call(em72_word) {"function":"native_f32_softsign_word"}
+  jump element_store(em72_s,em72_x,em72_y,em72_g,em72_n,em72_i,em72_k,em72_value)
+block element_math_76(em76_s:mutbuf,em76_x:u64,em76_y:u64,em76_g:u64,em76_n:u64,em76_i:u64,em76_k:u64,em76_word:u64)
+  em76_input_descriptor:u64 = call(em76_s,em76_x) {"function":"dptr"}
+  em76_strides_offset:u64 = const() {"value":128}
+  em76_input_strides:u64 = int.add.wrap(em76_input_descriptor,em76_strides_offset)
+  em76_phase:u64 = call(em76_s,em76_input_descriptor,em76_i,em76_input_strides,em76_input_strides) {"function":"native_parameterized_leaky_phase"}
+  em76_value:u64 = call(em76_word,em76_phase) {"function":"native_f32_selu_word"}
+  jump element_store(em76_s,em76_x,em76_y,em76_g,em76_n,em76_i,em76_k,em76_value)
+block element_math_82(em82_s:mutbuf,em82_x:u64,em82_y:u64,em82_g:u64,em82_n:u64,em82_i:u64,em82_k:u64,em82_word:u64)
+  em82_value:u64 = call(em82_word) {"function":"native_expm1_word"}
+  jump element_store(em82_s,em82_x,em82_y,em82_g,em82_n,em82_i,em82_k,em82_value)
+block element_math_83(em83_s:mutbuf,em83_x:u64,em83_y:u64,em83_g:u64,em83_n:u64,em83_i:u64,em83_k:u64,em83_word:u64)
+  em83_value:u64 = call(em83_word) {"function":"native_rsqrt_word"}
+  jump element_store(em83_s,em83_x,em83_y,em83_g,em83_n,em83_i,em83_k,em83_value)
+block element_store(es_s:mutbuf,es_x:u64,es_y:u64,es_g:u64,es_n:u64,es_i:u64,es_k:u64,es_value:u64)
+  address:u64 = call(es_s,es_y,es_i) {"function":"taddr"}
+  stored:u64 = call(es_s,address,es_value) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(es_i,one)
+  jump loop(es_s,es_x,es_y,es_g,es_n,next,es_k)
+block complete(sc:mutbuf,xc:u64,yc:u64,gc:u64,shared_kind_complete:u64)
+  zero_c:u64 = const() {"value":0}
+  no_grad:bool = compare.eq(gc,zero_c)
+  branch no_grad result(yc) record_node(sc,xc,yc,zero_c,shared_kind_complete)
+block result(yr:u64)
+  ret(yr)
+block record_node(sr:mutbuf,xr:u64,yr2:u64,zr:u64,shared_kind_record_node:u64)
+  shared_softsign_tag:u64 = const() {"value":72}
+  shared_second_parent:bool = compare.eq(shared_kind_record_node,shared_softsign_tag)
+  shared_parent:u64 = select(shared_second_parent,xr,zr)
+  recorded:u64 = call(sr,yr2,shared_kind_record_node,xr,shared_parent) {"function":"record"}
+  ret(recorded)
+end
