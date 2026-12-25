@@ -1,0 +1,49 @@
+fn capacity_f32_normalization_affine_tail_r46_v1(normalize_s:mutbuf,normalize_x:u64,normalize_v:u64,normalize_eps:u64,normalize_w:u64,normalize_b:u64,normalize_r:u64,normalize_m:u64) -> (u64) effects(read,write,trap) entry(normalize)
+block normalize(normalize_s:mutbuf,normalize_x:u64,normalize_v:u64,normalize_eps:u64,normalize_w:u64,normalize_b:u64,normalize_r:u64,normalize_m:u64)
+  normalize_eps_tensor:u64 = call(normalize_s,normalize_eps) {"function":"constant_tensor"}
+  normalize_one:u64 = const() {"value":1}
+  normalize_shifted:u64 = call(normalize_s,normalize_one,normalize_v,normalize_eps_tensor) {"function":"binary"}
+  normalize_sqrt:u64 = const() {"value":11}
+  normalize_denominator:u64 = call(normalize_s,normalize_sqrt,normalize_shifted) {"function":"unary"}
+  normalize_divide:u64 = const() {"value":4}
+  normalize_out:u64 = call(normalize_s,normalize_divide,normalize_x,normalize_denominator) {"function":"binary"}
+  normalize_zero:u64 = const() {"value":0}
+  normalize_weighted:bool = compare.ne(normalize_w,normalize_zero)
+  branch normalize_weighted weight_mode(normalize_s,normalize_out,normalize_w,normalize_b,normalize_r,normalize_m) bias_test(normalize_s,normalize_out,normalize_b,normalize_r,normalize_m)
+block weight_mode(weight_mode_s:mutbuf,weight_mode_x:u64,weight_mode_w:u64,weight_mode_b:u64,weight_mode_r:u64,weight_mode_m:u64)
+  weight_mode_zero:u64 = const() {"value":0}
+  weight_mode_direct:bool = compare.eq(weight_mode_m,weight_mode_zero)
+  branch weight_mode_direct multiply(weight_mode_s,weight_mode_x,weight_mode_w,weight_mode_b,weight_mode_r,weight_mode_m) weight_view(weight_mode_s,weight_mode_x,weight_mode_w,weight_mode_b,weight_mode_r,weight_mode_m)
+block weight_view(weight_view_s:mutbuf,weight_view_x:u64,weight_view_w:u64,weight_view_b:u64,weight_view_r:u64,weight_view_m:u64)
+  weight_view_view:u64 = call(weight_view_s,weight_view_w,weight_view_r) {"function":"channel_view"}
+  jump multiply(weight_view_s,weight_view_x,weight_view_view,weight_view_b,weight_view_r,weight_view_m)
+block multiply(multiply_s:mutbuf,multiply_x:u64,multiply_w:u64,multiply_b:u64,multiply_r:u64,multiply_m:u64)
+  multiply_operation:u64 = const() {"value":3}
+  multiply_out:u64 = call(multiply_s,multiply_operation,multiply_x,multiply_w) {"function":"binary"}
+  jump bias_test(multiply_s,multiply_out,multiply_b,multiply_r,multiply_m)
+block bias_test(bias_test_s:mutbuf,bias_test_x:u64,bias_test_b:u64,bias_test_r:u64,bias_test_m:u64)
+  bias_test_zero:u64 = const() {"value":0}
+  bias_test_biased:bool = compare.ne(bias_test_b,bias_test_zero)
+  branch bias_test_biased bias_mode(bias_test_s,bias_test_x,bias_test_b,bias_test_r,bias_test_m) layout_mode(bias_test_s,bias_test_x,bias_test_m)
+block bias_mode(bias_mode_s:mutbuf,bias_mode_x:u64,bias_mode_b:u64,bias_mode_r:u64,bias_mode_m:u64)
+  bias_mode_zero:u64 = const() {"value":0}
+  bias_mode_direct:bool = compare.eq(bias_mode_m,bias_mode_zero)
+  branch bias_mode_direct add(bias_mode_s,bias_mode_x,bias_mode_b,bias_mode_m) bias_view(bias_mode_s,bias_mode_x,bias_mode_b,bias_mode_r,bias_mode_m)
+block bias_view(bias_view_s:mutbuf,bias_view_x:u64,bias_view_b:u64,bias_view_r:u64,bias_view_m:u64)
+  bias_view_view:u64 = call(bias_view_s,bias_view_b,bias_view_r) {"function":"channel_view"}
+  jump add(bias_view_s,bias_view_x,bias_view_view,bias_view_m)
+block add(add_s:mutbuf,add_x:u64,add_b:u64,add_m:u64)
+  add_operation:u64 = const() {"value":1}
+  add_out:u64 = call(add_s,add_operation,add_x,add_b) {"function":"binary"}
+  jump layout_mode(add_s,add_out,add_m)
+block layout_mode(layout_mode_s:mutbuf,layout_mode_x:u64,layout_mode_m:u64)
+  layout_mode_zero:u64 = const() {"value":0}
+  layout_mode_direct:bool = compare.eq(layout_mode_m,layout_mode_zero)
+  branch layout_mode_direct layout(layout_mode_s,layout_mode_x,layout_mode_zero) batch_layout(layout_mode_s,layout_mode_x)
+block batch_layout(batch_layout_s:mutbuf,batch_layout_x:u64)
+  batch_layout_one:u64 = const() {"value":1}
+  jump layout(batch_layout_s,batch_layout_x,batch_layout_one)
+block layout(layout_s:mutbuf,layout_x:u64,layout_l:u64)
+  layout_out:u64 = call(layout_s,layout_x,layout_l) {"function":"normalization_output_layout"}
+  ret(layout_out)
+end

@@ -1,0 +1,101 @@
+{
+  "base_plan": {
+    "bytes": 15218703,
+    "path": "WORKSPACE/r46-v8-nll-ordered-static-composition-cast-v1/preview-v3/STAGES_AND_ALL_PARENT_INVERSES.json",
+    "sha256": "5bba5e0cc4534f189edb437536444a7cb238bcb3f694dc6d537c7c60fdfd47dd"
+  },
+  "base_report": {
+    "bytes": 49720,
+    "path": "WORKSPACE/r46-v8-nll-ordered-static-composition-cast-v1/preview-v3/REPORT.json",
+    "sha256": "f8d4e7ca474c53f1a8b9f44fc56b713ddddd1e0cda154af07742ebf29e81135b"
+  },
+  "builder": {
+    "bytes": 18797,
+    "sha256": "7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46"
+  },
+  "expected": {
+    "batchnorm_eval": {
+      "bytes": 6333,
+      "sha256": "7d1ca7b6b4230e0137c706ef4622cfa8a6265554be7dd156251184539ec99b3b"
+    },
+    "layernorm": {
+      "bytes": 4411,
+      "sha256": "969d314e08a2e6e6e72fc0ea103be2b869da2b887bc165942ad730b02a264632"
+    }
+  },
+  "expected_owners": {
+    "batchnorm_eval": "scan3920v1_19",
+    "layernorm": "scan3920v1_19"
+  },
+  "guard_names": [
+    "valid_f32",
+    "valid",
+    "terror",
+    "r43_local_getw_scan3920v1_19",
+    "vector_shape"
+  ],
+  "limits": {
+    "blocks": 2560,
+    "blocks_per_function": 256,
+    "functions": 256,
+    "image_bytes": 16777216,
+    "instructions": 8192,
+    "link_bytes": 33554432,
+    "object_bytes": 1048576,
+    "objects": 64,
+    "parameters": 16,
+    "results": 3,
+    "source_bytes": 1048576,
+    "stack_bytes": 8388608,
+    "stack_path_bytes": 8384512,
+    "stack_reserve_bytes": 4096
+  },
+  "output": "WORKSPACE/r46-f32-normalization-affine-tail-sharing-cast-v1/intake-v1",
+  "program": "import ast,copy,hashlib,json,os,stat,struct,subprocess,sys,time,traceback,types\nfrom pathlib import Path\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,e=None):\n p=Path(p);assert p.is_absolute() and not any(x.is_symlink()for x in(p,*p.parents)),str(p)\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());assert stat.S_ISREG(st.st_mode)and st.st_nlink==1,str(p);ph={k:str(getattr(st,k))for k in F};b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F}\n assert ph=={k:str(getattr(p.lstat(),k))for k in F},str(p)\n if isinstance(e,str):assert pin(b)[\"sha256\"]==e,str(p)\n elif e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n v=dict(**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b\ndef put(p,b):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)==b;return dict(path=str(p),**pin(b))\ndef finish_watch():\n for p,v in list(watch.items()):read(p,v)\nimport collections,re\nq=json.load(sys.stdin);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False);directory_watch={}\ncp=put(O/\"CONTROLLER.py\",q[\"program\"].encode());qp=put(O/\"REQUEST.json\",enc({k:v for k,v in q.items()if k!=\"program\"}))\ndef audit(event,args):\n if event.startswith((\"subprocess.\",\"socket.\",\"os.exec\",\"os.spawn\"))or event in(\"os.system\",\"os.fork\",\"os.forkpty\"):raise AssertionError((\"readonly-intake\",event))\n if event==\"open\":\n  p,m,f=args;w=isinstance(f,int)and bool(f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND))or isinstance(m,str)and any(c in m for c in\"wax+\")\n  if w:assert isinstance(p,(str,bytes,os.PathLike))and Path(os.fsdecode(p)).absolute().is_relative_to(O)\nsys.addaudithook(audit)\nRR=\"tools/current_runtime/source/runtime.hepta\";MR=\"tools/current_runtime/source/manifest.json\";PRE=\"tools/current_runtime/source/\";BR=\"tools/current_runtime/build.py\"\ndef j(e):return json.loads(read(e[\"path\"],e))\ntry:\n src=read(q[\"utility\"][\"path\"],q[\"utility\"]).decode();astsrc=ast.parse(src)\n names={\"members\",\"own\",\"calls\",\"source_bytes\",\"checkmem\",\"unit_callers\",\"unit_records\",\"count_caps\"}\n fns={n.name:ast.get_source_segment(src,n)+\"\\n\"for n in astsrc.body if isinstance(n,ast.FunctionDef)and n.name in names}\n assert set(fns)==names\n for text in fns.values():exec(compile(text,\"frozen-readonly-utilities\",\"exec\"),globals())\n P=j(q[\"base_plan\"]);PR=j(q[\"base_report\"]);VP=j(P[\"frozen_V8_plan\"])\n frame=read(VP[\"original_framing_functions\"][\"path\"],VP[\"original_framing_functions\"]);ft=ast.parse(frame)\n assert all(isinstance(n,ast.FunctionDef)for n in ft.body)and {n.name for n in ft.body}=={\"frame\",\"render\",\"source_frames\",\"mapped_forward\",\"mapped_inverse\"}\n exec(compile(frame,\"frozen-whole-framing\",\"exec\"),globals())\n CS,common,clients=source_bytes(P[\"actual_common4392\"]);assert pin(common[BR])==q[\"builder\"]\n M=types.ModuleType(\"frozen_parser\");M.__file__=str(Path(CS[\"candidate\"])/BR);exec(compile(common[BR],M.__file__,\"exec\"),M.__dict__)\n base,bc,defs=mapped_forward(M,common,clients,P[\"whole_actual_common_to_final_inverse\"],RR,PRE)\n assert bc==clients and {r:pin(b)for r,b in base.items()}==P[\"final82\"]and {r:pin(b)for r,b in bc.items()}==P[\"clients14\"]\n back,backc,backdefs=mapped_inverse(M,base,bc,P[\"whole_actual_common_to_final_inverse\"],RR,PRE);assert back==common and backc==clients\n BP,BU,BS,BO=checkmem(M,base,\"fixed4396-readonly\");assert BP[\"functions\"]==4396 and calls(M,BU)==24165 and defs==BP[\"definitions\"]\n assert M.LIMITS==q[\"limits\"]and len(M.LIMITS)==14\n units=unit_records(BU);selected={};callers={};guards={};support={};providers={}\n for owner,(entry,raw,parsed)in units.items():\n  if owner in M.SUPPORT:assert pin(raw)[\"sha256\"]==M.SUPPORT[owner]\n  for target in parsed[\"exports\"]:\n   assert target not in providers\n   providers[target]=(owner,parsed[\"definitions\"][target],parsed[\"signatures\"][target])\n assert all(providers[n][0]==BO[n]and providers[n][1]==b and providers[n][2]==BP[\"signatures\"][n]for n,b in BP[\"definitions\"].items())\n template=q[\"template\"];oldc=read(template[\"controller\"][\"path\"],template[\"controller\"]).decode();oldq=read(template[\"request\"][\"path\"],template[\"request\"])\n revised=oldc\n for a,b in template[\"exact_controller_edits\"]:assert revised.count(a)==1;revised=revised.replace(a,b,1)\n assert revised==q[\"program\"]\n for a,b in reversed(template[\"exact_controller_edits\"]):assert revised.count(b)==1;revised=revised.replace(b,a,1)\n assert revised==oldc\n history=put(O/\"INTAKE_TEMPLATE_COMPLETE_INVERSE.json\",enc(dict(template=template,whole_controller_before=oldc,whole_controller_after=q[\"program\"],whole_request_before=oldq.decode(),whole_request_after=enc({k:v for k,v in q.items()if k!=\"program\"}).decode(),all_HIA_unchanged=True)))\n for n in q[\"selected\"]:\n  b=BP[\"definitions\"][n];assert pin(b)==q[\"expected\"][n]and BO[n]==q[\"expected_owners\"][n]\n  direct_f32_guard=b'\"function\":\"valid_f32\"'in b\n  f=put(O/\"functions\"/\"selected\"/(n+\".hepta\"),b)\n  cr=unit_callers(M,BU,n)\n  for key,r in cr.items():\n   owner,fn=key.split(\"::\",1);bd=units[owner][2][\"definitions\"][fn]\n   assert pin(bd)==r[\"whole\"]\n   if key not in callers:callers[key]=dict(r,file=put(O/\"functions\"/\"callers\"/(owner+\"--\"+fn+\".hepta\"),bd),owner=owner,name=fn,whole_body=bd.decode(),not_changed_or_executed=True)\n  actual=M.parse_source(common[RR])[\"definitions\"][n];ctx=P[\"whole_actual_common_to_final_inverse\"][\"changed_functions\"].get(n)\n  if actual==b:assert ctx is None\n  else:assert ctx[\"whole_before\"].encode()==actual and ctx[\"whole_after\"].encode()==b\n  opaque={}\n  for target in sorted(set(x.decode()for x in M.CALL.findall(b))):\n   ownunit=units[BO[n]][2]\n   assert target in ownunit[\"signatures\"],(n,target,\"undeclared in actual caller unit\")\n   if target in ownunit[\"definitions\"]:\n    provider_owner=BO[n];body=ownunit[\"definitions\"][target];abi=ownunit[\"signatures\"][target];resolution=\"same_unit_definition\"\n   else:\n    assert target in ownunit[\"imports\"]and target in providers,(n,target,\"missing exact imported export\")\n    provider_owner,body,abi=providers[target];resolution=\"exact_imported_export\"\n    assert provider_owner!=BO[n]and abi==ownunit[\"imports\"][target]\n   assert abi==ownunit[\"signatures\"][target]\n   if target in BP[\"definitions\"]:\n    assert provider_owner==BO[target]and body==BP[\"definitions\"][target]and abi==BP[\"signatures\"][target]\n   else:\n    assert provider_owner in M.SUPPORT,(n,target,provider_owner,\"not fixed support export\")\n    key=provider_owner+\"::\"+target\n    if key not in support:support[key]=dict(file=put(O/\"functions\"/\"support\"/(provider_owner+\"--\"+target+\".hepta\"),body),whole_body=body.decode(),provider_unit=pin(units[provider_owner][1]),owner=provider_owner,ABI=repr(abi),not_changed_or_executed=True)\n   opaque[target]=dict(owner=provider_owner,ABI=repr(abi),pin=pin(body),resolution=resolution,aggregate_definition=target in BP[\"definitions\"],opaque_not_expanded=True)\n  selected[n]=dict(file=f,whole_body=b.decode(),owner=BO[n],ABI=repr(BP[\"signatures\"][n]),actual_callers=cr,opaque_callees=opaque,existing_context=ctx,direct_valid_f32_call_present=direct_f32_guard,scope_still_unproven=True)\n for n in q[\"guard_names\"]:\n  b=BP[\"definitions\"][n];guards[n]=dict(file=put(O/\"functions\"/\"guards\"/(n+\".hepta\"),b),owner=BO[n],ABI=repr(BP[\"signatures\"][n]),whole_body=b.decode())\n scope=put(O/\"WHOLE_CURRENT_FUNCTIONS_CALLERS_AND_GUARDS.json\",enc(dict(selected=selected,callers=callers,guards=guards,exact_support_exports=support)))\n boundary=put(O/\"COMPLETE82_CLIENT14_PARENT_ROUNDTRIP.json\",enc(dict(actual_common=P[\"actual_common4392\"],frozen4396=q[\"base_plan\"],\n  original82={r:pin(b)for r,b in common.items()},frozen82={r:pin(b)for r,b in base.items()},client14={r:pin(b)for r,b in clients.items()},\n  original_complete_map=P[\"whole_actual_common_to_final_inverse\"],whole_forward_and_inverse_replayed=True,source_summary=BS,unit_caps=count_caps(BU),no_source_admission_or_cold=True)))\n for root,rows in list(directory_watch.items()):members(root,{r for r,v in rows.items()if stat.S_ISREG(int(v[\"st_mode\"]))})\n finish_watch();ap=put(O/\"ALL_INPUTS.json\",enc(watch))\n report=dict(status=\"READONLY_CURRENT_BATCHNORM_LAYERNORM_AFFINE_TAIL_INTAKE\",controller=cp,request=qp,base_report=q[\"base_report\"],base_plan=q[\"base_plan\"],\n  scope=scope,whole_source_boundary=boundary,repair_history=history,selected={n:{k:v for k,v in r.items()if k in(\"file\",\"owner\",\"ABI\",\"actual_callers\")}for n,r in selected.items()},\n  all_inputs=ap,source_files=82,clients=14,functions=4396,external_calls=24165,\n  no_candidate_no_transform_no_new_helper=True,no_source_cold_native_Torch=True,no_scope_or_gain_claim=True)\n rp=put(O/\"REPORT.json\",enc(report));print(json.dumps(dict(report=rp,scope=scope,source_boundary=boundary,selected=report[\"selected\"]),sort_keys=True),flush=True)\nexcept Exception as e:\n fp=put(O/\"FAILURE.json\",enc(dict(status=\"FAIL_READONLY_BATCHNORM_LAYERNORM_INTAKE\",error_type=type(e).__name__,error=str(e),traceback=traceback.format_exc(),no_source_cold_native_Torch=True)))\n put(O/\"FAILURE_INPUTS.json\",enc(watch));print(json.dumps(dict(failure=fp),sort_keys=True),file=sys.stderr,flush=True);raise\n",
+  "scope": {
+    "actual_common4392_whole_inverse": true,
+    "no_candidate_or_helper": true,
+    "no_source_cold_native_Torch_or_V7": true,
+    "normalization_float_math_opaque_unchanged": true,
+    "read_only_current_4396": true
+  },
+  "selected": [
+    "batchnorm_eval",
+    "layernorm"
+  ],
+  "template": {
+    "controller": {
+      "bytes": 9604,
+      "path": "WORKSPACE/r46-f32-rrelu-uniform-dropout-tail-screen-cast-v1/intake-v2/CONTROLLER.py",
+      "sha256": "516ff3fecc59f636f58c2b64f6b20b0f80e23146a97d1ba8baa1f2aa8945dbdf"
+    },
+    "exact_controller_edits": [
+      [
+        " repair=q[\"repair\"];oldc=read(repair[\"controller\"][\"path\"]).decode();oldq=read(repair[\"request\"][\"path\"])\n assert oldc==repair[\"whole_before\"]and oldq==enc(repair[\"original_request\"])\n revised=oldc\n for a,b in repair[\"exact_edits\"]:assert revised.count(a)==1;revised=revised.replace(a,b,1)\n assert revised==q[\"program\"]\n restored=revised\n for a,b in reversed(repair[\"exact_edits\"]):assert restored.count(b)==1;restored=restored.replace(b,a,1)\n assert restored==oldc\n failed=json.loads(read(repair[\"failure\"][\"path\"],repair[\"failure\"]))\n assert failed[\"status\"]==\"FAIL_READONLY_RRELU_UNIFORM_DROPOUT_INTAKE\"and failed[\"error_type\"]==\"AssertionError\"\n history=put(O/\"INTAKE_ADAPTER_COMPLETE_INVERSE_AND_FAILURE.json\",enc(dict(repair=repair,controller_before=pin(oldc.encode()),controller_after=pin(revised.encode()),whole_after=revised,request_before=pin(oldq),request_after=qp,failure=failed,all_native_source_bytes_unmodified=True)))\n",
+        " template=q[\"template\"];oldc=read(template[\"controller\"][\"path\"],template[\"controller\"]).decode();oldq=read(template[\"request\"][\"path\"],template[\"request\"])\n revised=oldc\n for a,b in template[\"exact_controller_edits\"]:assert revised.count(a)==1;revised=revised.replace(a,b,1)\n assert revised==q[\"program\"]\n for a,b in reversed(template[\"exact_controller_edits\"]):assert revised.count(b)==1;revised=revised.replace(b,a,1)\n assert revised==oldc\n history=put(O/\"INTAKE_TEMPLATE_COMPLETE_INVERSE.json\",enc(dict(template=template,whole_controller_before=oldc,whole_controller_after=q[\"program\"],whole_request_before=oldq.decode(),whole_request_after=enc({k:v for k,v in q.items()if k!=\"program\"}).decode(),all_HIA_unchanged=True)))\n"
+      ],
+      [
+        "assert pin(b)==q[\"expected\"][n]and BO[n]==\"scan3920v1_27\"",
+        "assert pin(b)==q[\"expected\"][n]and BO[n]==q[\"expected_owners\"][n]"
+      ],
+      [
+        "status=\"READONLY_CURRENT_RRELU_UNIFORM_DROPOUT_GATE_INTAKE\"",
+        "status=\"READONLY_CURRENT_BATCHNORM_LAYERNORM_AFFINE_TAIL_INTAKE\""
+      ],
+      [
+        "status=\"FAIL_READONLY_RRELU_UNIFORM_DROPOUT_INTAKE\"",
+        "status=\"FAIL_READONLY_BATCHNORM_LAYERNORM_INTAKE\""
+      ]
+    ],
+    "request": {
+      "bytes": 51098,
+      "path": "WORKSPACE/r46-f32-rrelu-uniform-dropout-tail-screen-cast-v1/intake-v2/REQUEST.json",
+      "sha256": "40ba2ac64a44291c23afd432709271c87e23943a41d75ce7c788e2c12951ce05"
+    }
+  },
+  "utility": {
+    "bytes": 40182,
+    "path": "WORKSPACE/r46-v8-nll-ordered-static-composition-cast-v1/preview-v3/CONTROLLER.py",
+    "sha256": "a7b4d07af2f6d7c69edae5a4c9323a4e36acbe3cb262500d1a8e77470e1079de"
+  }
+}
