@@ -1,0 +1,105 @@
+fn capacity_f32_elu_celu_gelu_forward_r46_v1(start_s:mutbuf,start_x:u64,start_raw:u64,start_kind:u64) -> (u64) effects(read,write,trap) entry(cap_start)
+block cap_start(start_s:mutbuf,start_x:u64,start_raw:u64,start_kind:u64)
+  start_p:u64 = call(start_s,start_x) {"function":"dptr"}
+  start_rank:u64 = call(start_s,start_p) {"function":"r43_local_getw_scan3920v1_16"}
+  start_shape_offset:u64 = const() {"value":96}
+  start_shape:u64 = int.add.wrap(start_p,start_shape_offset)
+  start_grad_offset:u64 = const() {"value":32}
+  start_grad_address:u64 = int.add.wrap(start_p,start_grad_offset)
+  start_requires:u64 = call(start_s,start_grad_address) {"function":"r43_local_getw_scan3920v1_16"}
+  start_count_offset:u64 = const() {"value":8}
+  start_count_address:u64 = int.add.wrap(start_p,start_count_offset)
+  start_count:u64 = call(start_s,start_count_address) {"function":"r43_local_getw_scan3920v1_16"}
+  start_y:u64 = call(start_s,start_rank,start_shape,start_requires) {"function":"tnew"}
+  start_zero:u64 = const() {"value":0}
+  start_failed:bool = compare.eq(start_y,start_zero)
+  branch start_failed cap_failure() cap_layout(start_s,start_x,start_raw,start_y,start_requires,start_count,start_p,start_kind)
+block cap_failure()
+  failure_zero:u64 = const() {"value":0}
+  ret(failure_zero)
+block cap_layout(route_layout_s:mutbuf,route_layout_x:u64,route_layout_raw:u64,route_layout_y:u64,route_layout_req:u64,route_layout_count:u64,route_layout_p:u64,route_layout_kind:u64)
+  route_shrink_base:u64 = const() {"value":67}
+  route_shrink_one:u64 = const() {"value":1}
+  route_shrink_delta:u64 = int.sub.wrap(route_layout_kind,route_shrink_base)
+  route_shrink_selected:bool = compare.le(route_shrink_delta,route_shrink_one)
+  branch route_shrink_selected cap_shrink_layout(route_layout_s,route_layout_x,route_layout_raw,route_layout_y,route_layout_req,route_layout_count,route_layout_p,route_layout_kind) cap_normal_layout(route_layout_s,route_layout_x,route_layout_raw,route_layout_y,route_layout_req,route_layout_count,route_layout_p,route_layout_kind)
+block cap_normal_layout(layout_s:mutbuf,layout_x:u64,layout_raw:u64,layout_y:u64,layout_req:u64,layout_count:u64,layout_p:u64,layout_kind:u64)
+  layout_ready:u64 = call(layout_s,layout_y,layout_x,layout_x) {"function":"integer_pointwise_layout"}
+  layout_zero:u64 = const() {"value":0}
+  layout_failed:bool = compare.eq(layout_ready,layout_zero)
+  branch layout_failed cap_failure() cap_convert(layout_s,layout_x,layout_raw,layout_y,layout_req,layout_count,layout_p,layout_kind)
+block cap_shrink_layout(shl_layout_s:mutbuf,shl_layout_x:u64,shl_layout_raw:u64,shl_layout_y:u64,shl_layout_req:u64,shl_layout_count:u64,shl_layout_p:u64,shl_layout_kind:u64)
+  shl_layout_ready:u64 = call(shl_layout_s,shl_layout_y,shl_layout_x) {"function":"native_shrink_output_layout"}
+  shl_layout_zero:u64 = const() {"value":0}
+  shl_layout_failed:bool = compare.eq(shl_layout_ready,shl_layout_zero)
+  branch shl_layout_failed cap_failure() cap_convert(shl_layout_s,shl_layout_x,shl_layout_raw,shl_layout_y,shl_layout_req,shl_layout_count,shl_layout_p,shl_layout_kind)
+block cap_convert(convert_s:mutbuf,convert_x:u64,convert_raw:u64,convert_y:u64,convert_req:u64,convert_count:u64,convert_p:u64,convert_kind:u64)
+  convert_gelu_code:u64 = const() {"value":80}
+  convert_is_gelu:bool = compare.eq(convert_kind,convert_gelu_code)
+  branch convert_is_gelu cap_gelu_convert(convert_s,convert_x,convert_raw,convert_y,convert_req,convert_count,convert_p,convert_kind) cap_bound_convert(convert_s,convert_x,convert_raw,convert_y,convert_req,convert_count,convert_p,convert_kind)
+block cap_gelu_convert(gelu_convert_s:mutbuf,gelu_convert_x:u64,gelu_convert_raw:u64,gelu_convert_y:u64,gelu_convert_req:u64,gelu_convert_count:u64,gelu_convert_p:u64,gelu_convert_kind:u64)
+  gelu_convert_zero:u64 = const() {"value":0}
+  gelu_convert_alpha:u64 = bit.or(gelu_convert_raw,gelu_convert_zero)
+  jump cap_convert_done(gelu_convert_s,gelu_convert_x,gelu_convert_raw,gelu_convert_y,gelu_convert_req,gelu_convert_count,gelu_convert_p,gelu_convert_kind,gelu_convert_alpha,gelu_convert_zero)
+block cap_bound_convert(bound_convert_s:mutbuf,bound_convert_x:u64,bound_convert_raw:u64,bound_convert_y:u64,bound_convert_req:u64,bound_convert_count:u64,bound_convert_p:u64,bound_convert_kind:u64)
+  bound_convert_alpha:u64 = call(bound_convert_s,bound_convert_raw) {"function":"native_hardtanh_bound_convert"}
+  bound_convert_celu_code:u64 = const() {"value":79}
+  bound_convert_is_celu:bool = compare.eq(bound_convert_kind,bound_convert_celu_code)
+  branch bound_convert_is_celu cap_celu_inverse(bound_convert_s,bound_convert_x,bound_convert_raw,bound_convert_y,bound_convert_req,bound_convert_count,bound_convert_p,bound_convert_kind,bound_convert_alpha) cap_elu_inverse(bound_convert_s,bound_convert_x,bound_convert_raw,bound_convert_y,bound_convert_req,bound_convert_count,bound_convert_p,bound_convert_kind,bound_convert_alpha)
+block cap_celu_inverse(celu_inverse_s:mutbuf,celu_inverse_x:u64,celu_inverse_raw:u64,celu_inverse_y:u64,celu_inverse_req:u64,celu_inverse_count:u64,celu_inverse_p:u64,celu_inverse_kind:u64,celu_inverse_alpha:u64)
+  celu_inverse_inverse:u64 = call(celu_inverse_s,celu_inverse_raw) {"function":"native_celu_forward_inverse"}
+  jump cap_convert_done(celu_inverse_s,celu_inverse_x,celu_inverse_raw,celu_inverse_y,celu_inverse_req,celu_inverse_count,celu_inverse_p,celu_inverse_kind,celu_inverse_alpha,celu_inverse_inverse)
+block cap_elu_inverse(elu_inverse_s:mutbuf,elu_inverse_x:u64,elu_inverse_raw:u64,elu_inverse_y:u64,elu_inverse_req:u64,elu_inverse_count:u64,elu_inverse_p:u64,elu_inverse_kind:u64,elu_inverse_alpha:u64)
+  elu_inverse_inverse:u64 = const() {"value":0}
+  jump cap_convert_done(elu_inverse_s,elu_inverse_x,elu_inverse_raw,elu_inverse_y,elu_inverse_req,elu_inverse_count,elu_inverse_p,elu_inverse_kind,elu_inverse_alpha,elu_inverse_inverse)
+block cap_convert_done(convert_done_s:mutbuf,convert_done_x:u64,convert_done_raw:u64,convert_done_y:u64,convert_done_req:u64,convert_done_count:u64,convert_done_p:u64,convert_done_kind:u64,convert_done_alpha:u64,convert_done_inverse:u64)
+  convert_done_zero:u64 = const() {"value":0}
+  convert_done_error:u64 = call(convert_done_s,convert_done_zero) {"function":"r43_local_getw_scan3920v1_16"}
+  convert_done_failed:bool = compare.ne(convert_done_error,convert_done_zero)
+  convert_done_stride_offset:u64 = const() {"value":128}
+  convert_done_strides:u64 = int.add.wrap(convert_done_p,convert_done_stride_offset)
+  branch convert_done_failed cap_failure() cap_loop(convert_done_s,convert_done_x,convert_done_raw,convert_done_y,convert_done_req,convert_done_count,convert_done_p,convert_done_strides,convert_done_alpha,convert_done_inverse,convert_done_zero,convert_done_kind)
+block cap_loop(loop_s:mutbuf,loop_x:u64,loop_raw:u64,loop_y:u64,loop_req:u64,loop_count:u64,loop_p:u64,loop_strides:u64,loop_alpha:u64,loop_inverse:u64,loop_i:u64,loop_kind:u64)
+  loop_more:bool = compare.lt(loop_i,loop_count)
+  branch loop_more cap_element(loop_s,loop_x,loop_raw,loop_y,loop_req,loop_count,loop_p,loop_strides,loop_alpha,loop_inverse,loop_i,loop_kind) cap_complete(loop_s,loop_x,loop_raw,loop_y,loop_req,loop_kind)
+block cap_element(element_s:mutbuf,element_x:u64,element_raw:u64,element_y:u64,element_req:u64,element_count:u64,element_p:u64,element_strides:u64,element_alpha:u64,element_inverse:u64,element_i:u64,element_kind:u64)
+  element_word:u64 = call(element_s,element_x,element_i) {"function":"tget"}
+  element_shrink_base:u64 = const() {"value":67}
+  element_shrink_one:u64 = const() {"value":1}
+  element_shrink_delta:u64 = int.sub.wrap(element_kind,element_shrink_base)
+  element_shrink_selected:bool = compare.le(element_shrink_delta,element_shrink_one)
+  branch element_shrink_selected cap_shrink_math(element_s,element_x,element_raw,element_y,element_req,element_count,element_p,element_strides,element_alpha,element_inverse,element_i,element_kind,element_word) cap_normal_math(element_s,element_x,element_raw,element_y,element_req,element_count,element_p,element_strides,element_alpha,element_inverse,element_i,element_kind,element_word)
+block cap_normal_math(normal_element_s:mutbuf,normal_element_x:u64,normal_element_raw:u64,normal_element_y:u64,normal_element_req:u64,normal_element_count:u64,normal_element_p:u64,normal_element_strides:u64,normal_element_alpha:u64,normal_element_inverse:u64,normal_element_i:u64,normal_element_kind:u64,normal_word:u64)
+  normal_value:u64 = call(normal_element_s,normal_element_x,normal_element_count,normal_element_p,normal_element_strides,normal_element_alpha,normal_element_inverse,normal_element_i,normal_word,normal_element_kind) {"function":"capacity_f32_elu_celu_gelu_forward_word_r46_v1"}
+  jump cap_store(normal_element_s,normal_element_x,normal_element_raw,normal_element_y,normal_element_req,normal_element_count,normal_element_p,normal_element_strides,normal_element_alpha,normal_element_inverse,normal_element_i,normal_element_kind,normal_value)
+block cap_shrink_math(shr_element_s:mutbuf,shr_element_x:u64,shr_element_raw:u64,shr_element_y:u64,shr_element_req:u64,shr_element_count:u64,shr_element_p:u64,shr_element_strides:u64,shr_element_alpha:u64,shr_element_inverse:u64,shr_element_i:u64,shr_element_kind:u64,shr_word:u64)
+  shr_input_descriptor:u64 = call(shr_element_s,shr_element_x) {"function":"dptr"}
+  shr_output_descriptor:u64 = call(shr_element_s,shr_element_y) {"function":"dptr"}
+  shr_stride_offset:u64 = const() {"value":128}
+  shr_input_strides:u64 = int.add.wrap(shr_input_descriptor,shr_stride_offset)
+  shr_output_strides:u64 = int.add.wrap(shr_output_descriptor,shr_stride_offset)
+  shr_phase:u64 = call(shr_element_s,shr_output_descriptor,shr_element_i,shr_output_strides,shr_input_strides) {"function":"native_parameterized_leaky_phase"}
+  shr_graph_base:u64 = const() {"value":67}
+  shr_original_kind:u64 = int.sub.wrap(shr_element_kind,shr_graph_base)
+  shr_value:u64 = call(shr_word,shr_original_kind,shr_element_alpha,shr_phase) {"function":"native_f32_shrink_word"}
+  jump cap_store(shr_element_s,shr_element_x,shr_element_raw,shr_element_y,shr_element_req,shr_element_count,shr_element_p,shr_element_strides,shr_element_alpha,shr_element_inverse,shr_element_i,shr_element_kind,shr_value)
+block cap_store(store_element_s:mutbuf,store_element_x:u64,store_element_raw:u64,store_element_y:u64,store_element_req:u64,store_element_count:u64,store_element_p:u64,store_element_strides:u64,store_element_alpha:u64,store_element_inverse:u64,store_element_i:u64,store_element_kind:u64,store_value:u64)
+  store_element_address:u64 = call(store_element_s,store_element_y,store_element_i) {"function":"taddr"}
+  store_element_stored:u64 = call(store_element_s,store_element_address,store_value) {"function":"put4"}
+  store_element_one:u64 = const() {"value":1}
+  store_element_next:u64 = int.add.wrap(store_element_i,store_element_one)
+  jump cap_loop(store_element_s,store_element_x,store_element_raw,store_element_y,store_element_req,store_element_count,store_element_p,store_element_strides,store_element_alpha,store_element_inverse,store_element_next,store_element_kind)
+block cap_complete(complete_s:mutbuf,complete_x:u64,complete_raw:u64,complete_y:u64,complete_req:u64,complete_kind:u64)
+  complete_zero:u64 = const() {"value":0}
+  complete_no_grad:bool = compare.eq(complete_req,complete_zero)
+  branch complete_no_grad cap_result(complete_y) cap_record_node(complete_s,complete_x,complete_raw,complete_y,complete_zero,complete_kind)
+block cap_result(result_y:u64)
+  ret(result_y)
+block cap_record_node(record_node_s:mutbuf,record_node_x:u64,record_node_raw:u64,record_node_y:u64,record_node_zero:u64,record_node_kind:u64)
+  record_node_descriptor:u64 = call(record_node_s,record_node_y) {"function":"dptr"}
+  record_node_slope_offset:u64 = const() {"value":176}
+  record_node_address:u64 = int.add.wrap(record_node_descriptor,record_node_slope_offset)
+  record_node_saved:u64 = call(record_node_s,record_node_address,record_node_raw) {"function":"putw"}
+  record_node_recorded:u64 = call(record_node_s,record_node_y,record_node_kind,record_node_x,record_node_zero) {"function":"record"}
+  ret(record_node_recorded)
+end
