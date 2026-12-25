@@ -2,7 +2,7 @@
 
 ## 当前出口
 
-分支为 `hia/continuation-20261215`，本记录之前的提交为 [ea57b395](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea57b395412e3368c4c775636e830fbec33a5513)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
+分支为 `hia/continuation-20261215`，本记录之前的提交为 [4ca614b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4ca614b4119734ed75d8e155d54493564466b98d)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
 
 已发布SOURCE为4396函数／44792块／208963指令／64单元／24239外调。聚合Git `088b1cb3d951fc93d68838833d61f07f25dc2bac`，15383901字节，SHA-256 `960ae921ceee31fa92337971c1e204b7643c096232d3e1c4b5aefeea67401ae2`。Pool rank4后继已通过作者与root完整复放：33533检查／536完整对象／79349402字节，封存结果逐字一致。本次发布包含完整生产器、所有原29件胶囊和根复核结果。
 
@@ -18,6 +18,8 @@
 | [5644be61](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5644be613ab5974d246759bd6fe4991edbc94879) | Pool rank4完整SOURCE：根33533检查／536完整对象／79349402字节，完整正逆及所有原接口保持。 |
 | [5929f843](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5929f843923d06ba406b0e0f705c3e3425880dfe) | 原reference进程身份诊断及469字节SOURCE记录补丁，原断言完整保留；尚未接线执行。 |
 | [ea57b395](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea57b395412e3368c4c775636e830fbec33a5513) | 五组F32胶囊的完整函数定位，根1356检查／74逻辑原件／4124030字节。 |
+| [8e6e7c20](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8e6e7c20667029bb34838f790e31254b8ae6cabd) | 64对象ELF布局留存SOURCE，根1346完整复放和独立有限接口复核；原执行路径未替换。 |
+| [4ca614b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4ca614b4119734ed75d8e155d54493564466b98d) | 另三组F32候选八目标全为exact before，六完整unit／693定义；根198检查／31原件／3013988字节。 |
 
 Conv参数链只修改原共享helper，保留36个块及全部计算；mode、post-mode分别减少598和718字节HIA。其余4395函数、63单元、旧ABI和14客户端保持。该SOURCE尚未取得新聚合的CPython、编译器、原生数值或镜像容量资格。4396两次冷构建仍固定早先Conv聚合1ec5b466，没有混入后来的remaining9、mode或Pool源码。
 
@@ -39,13 +41,15 @@ Pool完整SOURCE详见 [READY-source.json](../continuation/main_f32_current86_po
 
 | 运行 | 工作 | 状态 |
 | --- | --- | --- |
-| 51749285212 | lazy Adam启动修复 | in_progress，前18步成功，当前第19步原cold/native/reference检查 |
-| 51753297089 | exact31a CPU私有导入修复 | queued |
-| 51754334443 | 4395两次冷构建 | queued |
+| 51749285212 | lazy Adam启动修复 | in_progress，前41步成功，当前第42步实际dtype alias检查 |
+| 51753297089 | exact31a CPU私有导入修复 | in_progress，前4步成功，当前第5步精确CPU源码构建与import origins |
+| 51754334443 | 4395两次冷构建 | in_progress，前5步成功，当前第6步完整SOURCE及两次cold |
 | 51760064148 | 4396 Conv两次冷构建 | queued |
 | 51764083101 | 原安装流程及完整gzip报告 | queued |
 
 Pool rank4有限独立接口peer完成6179检查／45完整文件／2185842字节，完整大SOURCE的作者与root复放均已通过；Dropout／IndexedAdd后继继续准备完整组合。随后确定待接入的是Dropout／IndexedAdd CFG；原定位核过两个目标和九个scope正文，仍需当前64单元caller复核。五个旧F32容量胶囊的整函数定位显示：unit16 Shrink、pure及Gather/Concat仍有精确before；Shrink与pure重叠同一helper，不能直接串接。forward/clone已经是完整after；六前向入口已接入，但旧helper由十四前向后继替换。Pool/Dropout三目标尚未在其声明owner中定位。该定位不授caller、effect或原生资格，独立镜像节省不相加。
+
+另三组完整定位已发布：[READY](../continuation/f32_capacity_three_preimage_review_v1/READY.json)。BatchNorm branch的1目标、closed F32 CFG的4目标、round/sign的3目标，在六个完整当前单元中全部等于原before。两个canonical alias目标完整正文也均匹配；该结果仅定位原文，没有转授当前全域caller/effect/import或native资格。Dropout／IndexedAdd作者正在完成完整组合闭环；Gather／Concat已封非执行准备，6槽bind、17参run/read，等最终父READY与大复放窗口。pure＋Shrink正在处理共享helper的精确组合。后续builder observation接线须保留原SOURCE82和输入准入，并核对完整报告预算。
 
 另读固定main b5cb0ade的完整验收文件、runtime目录和五份容量README；其验收仍HOLD、17门无PASS。这不是该main全部源码的新一轮审计。先前实际成功的集成86镜像为4230函数／53单元／16236544字节，SHA-256 `108730aa4f4e899e5c0f3c610976f0e44ed6d0e217c634da9b77120c765bad15`。原Heaviside52例和F64原28例资格只属于该镜像；语义源31a77fc9与旧参考wheel构建d0f2af8b分别记账。
 
@@ -53,7 +57,7 @@ Pool rank4有限独立接口peer完成6179检查／45完整文件／2185842字�
 
 已关闭109个job日志预算和156个旧run预算，固定规格122份，完整抓取40份。每个固定job最多一次完整日志GET，关闭的日志和制品不重取。root是唯一ref写入者，发布核对预期head。
 
-[v128 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v128/INDEX.json) 保留全部恢复对象和完成结果；已封存的大SOURCE不重复复放。所有剩余完整子系统门继续以原验收文件为准。
+[v129 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v129/INDEX.json) 保留全部恢复对象和完成结果；Pool、进程身份候选、ELF记录候选及两组源码定位的root复放均已完成，恢复后不重复。大SOURCE窗口当前由Dropout／IndexedAdd作者持有，随后依次为root根复放、Gather组合。所有剩余完整子系统门继续以原验收文件为准。
 
 ## Earlier detailed implementation snapshot
 
