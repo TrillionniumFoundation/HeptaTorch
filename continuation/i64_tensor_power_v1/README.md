@@ -28,14 +28,16 @@ The complete71-file source mapping changes four paths: aggregate, two units and 
 
 ## Executable build and stopped read
 
-Use a checkout containing all87 fixed inputs from `profile-v1/input.json`, plus the original68-file retained checkout at commit `fbacd3681ba12533e41ee1aba2cfc664490a526b`. Run from the repository directory on Linux x86-64. Output must be fresh and outside both checkouts.
+Use the explicit [source-identity successor](source-identity-v1/README.md), published at `caac4dc`. It preserves all71 source identities and all14 client identities while correcting mixed identity-field comparison and the complete client-insertion inverse. Frozen `profile-v1` files remain original before-images; the commands below select the corrected producer. Actual Python SOURCE results for [run51707861502](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51707861502) are tracked in the [current status](../../docs/active-continuation-status.md).
+
+Use a checkout containing all87 fixed inputs from `source-identity-v1/input.json`, plus the original68-file retained checkout at commit `fbacd3681ba12533e41ee1aba2cfc664490a526b`. Run from the repository directory on Linux x86-64. Output must be fresh and outside both checkouts.
 
 ```sh
-python3.12 -I -S -B continuation/i64_tensor_power_v1/profile-v1/build.py \
+python3.12 -I -S -B continuation/i64_tensor_power_v1/source-identity-v1/build.py \
   --mode build --profile operator-inputs-gc-i64-tensor-power-v1 \
   --repository /absolute/repository \
-  --input /absolute/repository/continuation/i64_tensor_power_v1/profile-v1/input.json \
-  --input-sha256 70a710e49b9ccb8e9fc7cc06cd875c28c899e3a04df68047519e057f2cbda546 \
+  --input /absolute/repository/continuation/i64_tensor_power_v1/source-identity-v1/input.json \
+  --input-sha256 cf81ef179a88cef6640fff2c2046cabfb8fea390d4312560b30e047b061a365f \
   --retained-root /absolute/retained-checkout \
   --output /absolute/fresh-power-profile
 ```
@@ -55,3 +57,9 @@ The hosted replay completed69,360 predicates over91 whole immutable inputs total
 No numerical or full-PyTorch qualification transfers to this candidate. The exact31a CPU oracle has not yet produced a qualified installed environment; a wheel from another commit must not substitute. New native value, metadata and Owner observations remain pending. Unrelated F64 leaf behavior and the experimental parent GC/reset/statistics differences remain separate limitations. Existing28/46,35/48,168 and other functional populations are not relabelled as executed on this image.
 
 `review-entry.js` exposes `runI64TensorPowerReview(IO,H)`. It reads the full fixed closure and parts itself, then requires byte equality with `complete-hosted-finding.json`; it does not rely on an agent-local aggregate cache.
+
+## Integrated profile and exact reference collection
+
+The [integrated operator profile](../integrated_operator_profile_v1/README.md), published at `ed14079`, combines the same power functions with the F64 private-leaf repair and both Heaviside/power public interfaces. It has its own complete source, build/read contract and qualification.
+
+The [exact31a functional collector](functional-v1/README.md) provides37 ordinary recipes across the three public forms, with complete values, metadata, input preservation and original release/readback gates. Its reference requires a genuinely completed exact31a oracle. The original canonical CPU job is already budgeted at354 noncheckout minutes inside360; an explicit portable consumer contract is being developed before an actual combined workflow is published.
