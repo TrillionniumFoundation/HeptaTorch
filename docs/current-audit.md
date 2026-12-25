@@ -1,6 +1,6 @@
 # 当前 HIA 重写审计
 
-## R46 revision34：两套NLL容量源码及CI均已发布，原252项失败保留，完整共同分支继续合并
+## R46 revision35：完整v8＋NLL静态组合通过独立复核，继续实际源码与容量闭合
 
 最新已发布的已验证候选是 `ee6cebe7`。[AdamW 完整源码与原始记录包](../tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md)已在 [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79) 推至 main：**74文件／8,201,708字节，4375个HIA函数／64单元，完整82源／14客户端**。
 
@@ -65,7 +65,11 @@
 
 **v7计划为4394函数／24201relocation／17套完整父树**，原helper逐字调用同一旧v6错误比较。完整修正入口通过根复核后，旧v7以cancelled／−15停止；完整3117字节stdout、0字节stderr与取消前九门、十四前向完成及Linear运行状态均保留，取消记为切换记录。唯一修正v7源码作业已经启动，保留九项原门、六项附加门再接Conv pair的完整顺序；没有另起单独修正v6。原执行资源、17套父对象、完整源树逆及14限制保持，未接入memo，尚无新的共同镜像资格。
 
-当前4392源码的NLL静态衔接另已通过：next23→六前向CFG→十处dimensions→Saved-tail，覆盖14个旧函数及2个新helper，内存中完整预览为4394函数／24291外调，四阶段82源逆与14客户端逐项保持。scan19为222签名／5125指令。这不是共同源码或冷构建实测；后续v8中的Guarded8会改变两个NLL准入函数，必须明确处理完整前像和守卫证明重叠。v8完整静态组合及独立复核已经通过：固定v7→Mode→Post-mode→Dropout／IndexedAdd→Guarded8，得到4394函数／24193外调；22项完整逆记录分别核对，对应21套不同的82源／14客户端树，同源的两个标签完整保留。两次原静态复核失败及精确修正均保留。v8仍未纳入后续NLL容量变换、next23或Legacy Pool，尚无新的源码／冷构建或镜像实测；具体源码入口必须绑定唯一修正v7的完整完成结果。
+原4392源码上的NLL预览与固定v8静态组合继续单独保留。固定v8为4394函数／24193外调，22条逆记录分别对应21套完整源／客户端树；两次原静态审阅失败及精确修正仍完整保留。
+
+**完整v8→next23→六NLL前向CFG→十处dimensions→Saved-tail组合已通过独立静态复核：4396函数／64单元／24165外调。** 改动14个旧函数、增加2个helper，4394个旧ABI／owner、其余4380个函数体、全部14个当前客户端及6个公共NLL原生组件均保持。两处Guarded8 NLL准入函数与实际6737字节后向检查体均按完整当前上下文核验。25条实际父版本记录分别完成24套不同82源／14客户端树的正逆重建；固定静态v8另有完整逆。20个原输出和2330字节原stdout完整重放一致。6个原作业、两次原失败以及独立审阅器自身21→20成员数修正均保留。
+
+NLL与Guarded8的静态重叠已经闭合；实际源码准入、原16MiB内冷构建及同一原NLL252行为验证仍待执行。尚无新的共同镜像实测，原 **86016字节／84KiB** 缺口保持开放，独立候选收益不相加。固定v8的具体源码入口准备已完成根复核，9个原utility函数和完整65产物核验器逐字不变；其完成父版本及最终入口复核绑定仍为空，等待唯一修正v7真实完成。九项原门、六项附加门、Conv及四项donor完整准入全部保留，未引入准入缓存。静态组合根记录8744字节，SHA-256为 24acd619023b616297cd9b95e48fd00bc6e22cfe0738930c4f0ea97fa2b9a3c9。
 
 **Dropout／IndexedAdd已在 [0ae14388](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0ae143882ffee4273681ec4418b7a794a5036055) 发布**：完整源码、原65冷过程、根独立复核、公开还原和35个Git blob全部核对。相对固定父版本，代码段 **−5405字节**、镜像 **−4096字节**、余量 **4096字节**，其余62对象逐字节相同。原发布器封装失败和完整修正保留。
 
@@ -92,6 +96,8 @@
 四个私有F32 Conv内核虽完成原源码和65冷过程，但代码段 **增加1293字节**、镜像不变。根侧独立核验确认退化，该容量提案继续排除在v7之外，原失败、作业和修正记录保持。
 
 ### CI与全量目标状态
+
+Saved-tail [51767856556](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51767856556) 与six-forward／dimensions [51768470143](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51768470143) 已重新读取，均为 **queued**，尚未记为托管成功或行为通过。
 
 十三项近期源码包的CI均已发布。Six-forward工作流[549c96da](https://github.com/TrillionniumFoundation/HeptaTorch/commit/549c96daaad616b1bf48b082d592feb7da56a6ff)固定其完整namespace和固定3e父包，自动执行源码验证；显式原65过程冷构建选项默认false。Saved-tail工作流[b0927759](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b09277591bc449c1bec0b16eb7c2d1c8cc3e0ed5)固定三套完整依赖namespace，默认执行源码验证；显式原65过程冷构建选项仍默认false。其发布不等于托管成功或行为通过。next23工作流[c0da5d6e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c0da5d6ed4f993c6867d43563ad9a5936e14c33c)固定namespace／runner／source-index身份；[push运行51761426725](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51761426725)最新观察为queued。新增post-mode工作流[ef9e3ee4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ef9e3ee48731bd42beaabbb88441a606c874f106)、Guarded8及Legacy Pool均保持显式手动cold布尔选项默认false，并保留固定工具、原14限制和完整65冷过程。Dropout／IndexedAdd工作流 [d134571c](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d134571c86368bc0e45c6f38bc41f4028a525600) 在相关push／PR验证完整源码；显式手动布尔选项默认false，启用后才请求原65冷过程。完整YAML、shell、入口／lock身份及13处整文件正逆已经独立复核。
 
