@@ -1,0 +1,30 @@
+fn index_select(b0_r:readbuf,b0_s:mutbuf,b0_x:u64,b0_axis:u64,b0_count:u64,b0_offset:u64,b0_end_records:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(b0_r:readbuf,b0_s:mutbuf,b0_x:u64,b0_axis:u64,b0_count:u64,b0_offset:u64,b0_end_records:u64)
+  b0_valid_input:u64 = call(b0_s,b0_x) {"function":"valid"}
+  b0_zero:u64 = const() {"value":0}
+  b0_failed:bool = compare.eq(b0_valid_input,b0_zero)
+  branch b0_failed failure() route(b0_r,b0_s,b0_x,b0_axis,b0_count,b0_offset,b0_end_records)
+block failure()
+  b1_zero_f:u64 = const() {"value":0}
+  ret(b1_zero_f)
+block route(b2_rr:readbuf,b2_sr:mutbuf,b2_xr:u64,b2_ar:u64,b2_cr:u64,b2_or:u64,b2_er:u64)
+  b2_dtype_r:u64 = call(b2_sr,b2_xr) {"function":"tensor_dtype"}
+  b2_descriptor_r:u64 = call(b2_sr,b2_xr) {"function":"dptr"}
+  b2_rank_r:u64 = call(b2_sr,b2_descriptor_r) {"function":"r43_local_getw_scan3920v1_19"}
+  b2_zero_r:u64 = const() {"value":0}
+  b2_f32_r:bool = compare.eq(b2_dtype_r,b2_zero_r)
+  b2_nonscalar_r:bool = compare.gt(b2_rank_r,b2_zero_r)
+  b2_grad_offset_r:u64 = const() {"value":32}
+  b2_grad_address_r:u64 = int.add.wrap(b2_descriptor_r,b2_grad_offset_r)
+  b2_requires_grad_r:u64 = call(b2_sr,b2_grad_address_r) {"function":"r43_local_getw_scan3920v1_19"}
+  b2_tracked_r:bool = compare.ne(b2_requires_grad_r,b2_zero_r)
+  b2_old_shape_r:bool = bool.and(b2_f32_r,b2_nonscalar_r)
+  b2_retained_r:bool = bool.and(b2_old_shape_r,b2_tracked_r)
+  branch b2_retained_r previous(b2_rr,b2_sr,b2_xr,b2_ar,b2_cr,b2_or,b2_er) extension(b2_rr,b2_sr,b2_xr,b2_ar,b2_cr,b2_or,b2_er)
+block previous(b3_rp:readbuf,b3_sp:mutbuf,b3_xp:u64,b3_ap:u64,b3_cp:u64,b3_op:u64,b3_ep:u64)
+  b3_value_p:u64 = call(b3_rp,b3_sp,b3_xp,b3_ap,b3_cp,b3_op,b3_ep) {"function":"typed_index_select_previous"}
+  ret(b3_value_p)
+block extension(b4_re:readbuf,b4_se:mutbuf,b4_xe:u64,b4_ae:u64,b4_ce:u64,b4_oe:u64,b4_ee:u64)
+  b4_value_e:u64 = call(b4_re,b4_se,b4_xe,b4_ae,b4_ce,b4_oe,b4_ee) {"function":"typed_index_select"}
+  ret(b4_value_e)
+end
