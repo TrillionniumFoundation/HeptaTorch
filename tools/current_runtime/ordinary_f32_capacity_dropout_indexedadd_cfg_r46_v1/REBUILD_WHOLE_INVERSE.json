@@ -1,0 +1,75 @@
+{
+  "after": {
+    "bytes": 17109,
+    "sha256": "79b8011609c9509557c3780e59911c6124c1e2ef669d58f7ffa861a12a9690ae"
+  },
+  "before": {
+    "bytes": 17978,
+    "sha256": "391a2046ca949f3f7b410d202f83547d6034f43cc61ed04b8eae22f69d54e24b"
+  },
+  "edits": [
+    {
+      "after": "\"\"\"Restore and verify bounded F32 Dropout/IndexedAdd CFG source; cold build is opt-in.\"\"\"",
+      "before": "\"\"\"Restore and verify BatchNorm F32 branch-only source; cold build is opt-in.\"\"\""
+    },
+    {
+      "after": "def verify_scope(ns,V,G,old,new,units,owners,M,effects):\n assert V[\"proof_kind\"]==\"dropout-indexedadd\"and set(V[\"changed\"])=={\"indexed_add\",\"view_previous_native_dropout\"}\n scope=parse(get(ns,V[\"scope\"]));actual={n:unit_callers(M,units,n)for n in V[\"changed\"]}\n assert actual==parse(get(ns,V[\"all_unit_callers\"]))\n assert owners[\"indexed_add\"]==\"scan3920v1_15\"and owners[\"view_previous_native_dropout\"]==\"scan3920v1_27\"\n for n,e in V[\"scope_functions\"].items():\n  assert old[\"definitions\"][n]==get(ns,e)and pin(old[\"definitions\"][n])==scope[\"complete_bound_guard_bodies\"][n]\n  if n not in V[\"changed\"]:assert new[\"definitions\"][n]==old[\"definitions\"][n]\n assert set(V[\"scope_functions\"])==set(scope[\"complete_bound_guard_bodies\"])\n for n in V[\"changed\"]:assert sorted(k.split(\"::\",1)[1]for k in actual[n])==scope[\"all_actual_callers\"][n]\n helper=old[\"definitions\"]\n assert b'{\"function\":\"valid\"}'in helper[\"valid_f32\"]and b'{\"function\":\"tensor_dtype\"}'in helper[\"valid_f32\"]\n assert b'v11:u64 = const() {\"value\":0}\\n  v12:bool = compare.ne(v10,v11)\\n  branch v12 b3(v7) b4(v7)'in helper[\"valid_f32\"]\n assert b'v6:u64 = const() {\"value\":4}\\n  v7:bool = compare.gt(v5,v6)\\n  branch v7 refuse(s_inspect)'in helper[\"valid\"]\n assert b'v3:u64 = const() {\"value\":576}'in helper[\"tensor_dtype\"]\n assert scope[\"valid_f32_dtype_zero_and_prior_valid_nonzero_preserved\"]and scope[\"valid_rank_read_rejects_above_four_before_success\"]\n read(ns/V[\"prefix_verifier\"][\"path\"],V[\"prefix_verifier\"]);P=module(ns/V[\"prefix_verifier\"][\"path\"],\"exact_original_prefix_verifier\");P.T=G\n result={}\n for n in sorted(V[\"changed\"]):\n  if n==\"view_previous_native_dropout\":cases=[({2:f},None)for f in(False,True)]\n  else:cases=[({2:a,3:b},p)for p in(39,40,\"all_other_u64\")for a,b in itertools.product((False,True),repeat=2)]\n  rows=[]\n  for flags,protocol in cases:\n   a=P.guard_boundary(old[\"definitions\"][n].decode(),n,flags,protocol);b=P.guard_boundary(new[\"definitions\"][n].decode(),n,flags,protocol)\n   assert {k:v for k,v in a.items()if k!=\"paths\"}=={k:v for k,v in b.items()if k!=\"paths\"}\n   expected=all(flags.values())and(n!=\"indexed_add\"or protocol in(39,40));assert a[\"accepted\"]==expected\n   rows.append(dict(guard_returns=flags,protocol_partition=protocol,before=a,after=b))\n  result[n]=rows\n assert enc(result)==get(ns,V[\"prefix_proof\"])\n return dict(all_actual_unit_callers=actual,scope_functions=len(V[\"scope_functions\"]),arbitrary_zero_nonzero_protocol_partitions=14,opaque_generic_guards_unchanged=True)\n",
+      "before": "def verify_scope(ns,V,G,old,new,units,owners,M,effects):\n scope=parse(get(ns,V[\"scope\"]));callers=collections.defaultdict(set)\n for n,b in old[\"definitions\"].items():\n  for t in M.CALL.findall(b):callers[t.decode()].add(n)\n for n,e in V[\"scope_functions\"].items():\n  assert old[\"definitions\"][n]==get(ns,e)\n  if n not in V[\"changed\"]:assert new[\"definitions\"][n]==old[\"definitions\"][n]\n actual={n:unit_callers(M,units,n)for n in V[\"changed\"]}\n assert actual==parse(get(ns,V[\"all_unit_callers\"]))\n if V[\"proof_kind\"]==\"batchnorm\":\n  assert set(V[\"changed\"])=={\"batchnorm_eval\"}and scope[\"owner\"]==owners[\"batchnorm_eval\"]==\"scan3920v1_19\"\n  body=old[\"definitions\"][\"batchnorm_eval\"];after=new[\"definitions\"][\"batchnorm_eval\"]\n  assert scope[\"target\"]==pin(body)\n  assert body.split(b\"block b4\",1)[0]==after.split(b\"block b4\",1)[0]\n  assert b'{\"function\":\"valid_f32\"}'in body.split(b\"block b1\",1)[0]\n  assert b'v27:u64 = const() {\"value\":2}\\n  v28:bool = compare.lt(v26,v27)\\n  branch v28 b3(v17) b4('in body\n  helper=old[\"definitions\"]\n  assert b'{\"function\":\"valid\"}'in helper[\"valid_f32\"]and b'{\"function\":\"tensor_dtype\"}'in helper[\"valid_f32\"]\n  assert b'v11:u64 = const() {\"value\":0}\\n  v12:bool = compare.ne(v10,v11)\\n  branch v12 b3(v7) b4(v7)'in helper[\"valid_f32\"]\n  assert b'v6:u64 = const() {\"value\":4}\\n  v7:bool = compare.gt(v5,v6)\\n  branch v7 refuse(s_inspect)'in helper[\"valid\"]\n  assert b'v3:u64 = const() {\"value\":576}'in helper[\"tensor_dtype\"]\n  assert b'{\"function\":\"valid_f32\"}'in helper[\"vector_shape\"]and b'v15:u64 = const() {\"value\":1}'in helper[\"vector_shape\"]\n  for n,e in scope[\"scope_helpers\"].items():assert e==pin(helper[n])\n  assert len(actual[\"batchnorm_eval\"])==1 and set(actual[\"batchnorm_eval\"])==set(scope[\"all_actual_unit_callers\"])\n  for n,row in scope[\"all_actual_unit_callers\"].items():assert actual[\"batchnorm_eval\"][n][\"function\"]==row[\"function\"]\n  for n,row in scope[\"direct_protocol_caller\"].items():\n   assert row[\"function\"]==pin(helper[n])and row[\"owner\"]==owners[n]and row[\"direct_callers\"]==sorted(callers[n])\n   assert row[\"calls\"]==sorted({t.decode()for t in M.CALL.findall(helper[n])})\n  proof=effects[\"batchnorm_eval\"]\n  assert proof[\"before_nonterminator_instructions\"]==proof[\"after_nonterminator_instructions\"]==79\n  assert proof[\"removed_blocks\"]==[\"b6\",\"b8\",\"b12\",\"b16\"]and len(proof[\"changed_terminator_blocks\"])==7\n  assert all({\"b0\",\"b2\",\"b4\"}<=set(proof[d][n])for d in(\"before_dominators\",\"after_dominators\")for n in proof[\"changed_terminator_blocks\"])\n else:\n  assert V[\"proof_kind\"]==\"gather-concat\"and set(V[\"changed\"])=={\"gather\",\"concat_shape\"}\n  read(ns/V[\"scope_verifier\"][\"path\"],V[\"scope_verifier\"]);SG=module(ns/V[\"scope_verifier\"][\"path\"],\"original_gather_scope\")\n  assert SG.verify_scope(G,old[\"definitions\"],callers)==scope[\"parent_scope\"]\n  assert scope[\"parent_scope\"]==scope[\"common_scope\"]\n  for n,e in scope[\"support\"].items():assert pin(old[\"definitions\"][n])==e\n return {\"whole_original_scope\":V[\"scope\"],\"all_actual_unit_callers\":actual,\"scope_functions\":len(V[\"scope_functions\"]),\"opaque_generic_guards_unchanged\":True}"
+    },
+    {
+      "after": "import argparse,collections,hashlib,itertools,json,os,stat,struct,subprocess,types",
+      "before": "import argparse,collections,hashlib,json,os,stat,struct,subprocess,types"
+    },
+    {
+      "after": "def verify_history(ns,V):\n hist=parse(get(ns,V[\"history\"]));assert hist[\"no_original_failure_erased\"]and not hist[\"behavior_qualified\"]\n assert len(hist[\"records\"])==V[\"history_records\"]and sum(r[\"exit_code\"]!=0 for r in hist[\"records\"])==V[\"history_failures\"]\n for row in hist[\"records\"]:\n  assert row[\"complete\"]and row[\"durable\"]and row[\"terminal\"]\n  if \"public_stderr\"in row:get(ns,row[\"public_stderr\"])\n",
+      "before": "def verify_history(ns,V):\n hist=parse(get(ns,V[\"history\"]));assert hist[\"no_original_failure_erased\"]and not hist[\"behavior_qualified\"]\n assert len(hist[\"records\"])==V[\"history_records\"]and sum(r[\"exit_code\"]!=0 for r in hist[\"records\"])==1\n for row in hist[\"records\"]:\n  assert row[\"complete\"]and row[\"durable\"]and row[\"terminal\"]\n  if \"public_stderr\"in row:get(ns,row[\"public_stderr\"])\n if \"count_repair\"in V:\n  repair=parse(get(ns,V[\"count_repair\"]));a=repair[\"public_before\"];b=repair[\"public_after\"]\n  assert a[\"input_count_at_snapshot\"]==740 and b[\"input_count_at_snapshot\"]==739\n  work=dict(a);work[\"input_count_at_snapshot\"]=739;assert work==b\n  work=dict(b);work[\"input_count_at_snapshot\"]=740;assert work==a\n  assert repair[\"snapshot_entries\"]==739 and repair[\"only_original_changed_field\"]==\"input_count_at_snapshot\"\n  assert repair[\"original_history_complete\"]and repair[\"whole_original_inverse_verified_privately\"]"
+    },
+    {
+      "after": "assert body==get(ns,row[\"before\"])and row[\"owner\"]==owners[n]",
+      "before": "assert body==get(ns,row[\"before\"])and row[\"owner\"]==owners[n]==\"scan3920v1_19\""
+    },
+    {
+      "after": "  text,effect=G.full_local_cfg_projection(body.decode());projected=text.encode()\n  sequence=(\"forwarding\",\"constant_parameters\",\"pure_constant_cleanup\",\"liveness1\",\"terminal_blocks\",\"liveness2\")\n  cursor=body.decode()\n  for stage in sequence:assert effect[stage][\"whole_before\"]==cursor;cursor=effect[stage][\"whole_after\"]\n  assert cursor==text\n  for stage in reversed(sequence):assert effect[stage][\"whole_after\"]==cursor;cursor=effect[stage][\"whole_before\"]\n  assert cursor.encode()==body",
+      "before": "  if V[\"proof_kind\"]==\"batchnorm\":projected,effect=G.apply(body)\n  else:\n   text,effect=G.full_local_cfg_projection(body.decode());projected=text.encode()\n   sequence=(\"forwarding\",\"constant_parameters\",\"pure_constant_cleanup\",\"liveness1\",\"terminal_blocks\",\"liveness2\")\n   cursor=body.decode()\n   for stage in sequence:assert effect[stage][\"whole_before\"]==cursor;cursor=effect[stage][\"whole_after\"]\n   assert cursor==text\n   for stage in reversed(sequence):assert effect[stage][\"whole_after\"]==cursor;cursor=effect[stage][\"whole_before\"]\n   assert cursor.encode()==body"
+    },
+    {
+      "after": "assert sorted(changed_units)==V[\"changed_units\"]==[\"scan3920v1_15\",\"scan3920v1_27\"]and summary[\"module_dependencies\"]==oldsum[\"module_dependencies\"]",
+      "before": "assert sorted(changed_units)==V[\"changed_units\"]==[\"scan3920v1_19\"]and summary[\"module_dependencies\"]==oldsum[\"module_dependencies\"]"
+    },
+    {
+      "after": "for rel,b in inverse.items():put(parent_root/safe(rel),b)\n for rel,b in client.items():put(root/variant/\"inverse14\"/safe(rel),b)",
+      "before": "for rel,b in inverse.items():put(parent_root/safe(rel),b)"
+    },
+    {
+      "after": "\"changed_units\":2,\"all4374_old_ABIs_and_owners_preserved\":True,\"all_other_functions62_units_unchanged\":True",
+      "before": "\"changed_units\":1,\"all4374_old_ABIs_and_owners_preserved\":True,\"all_other_functions63_units_unchanged\":True"
+    },
+    {
+      "after": "\"whole_parent82_inverse_exact\":True,\"whole_parent14_inverse_exact\":True",
+      "before": "\"whole_parent82_inverse_exact\":True"
+    },
+    {
+      "after": "\"original_preparation_failure_and_all_static_source_cold_history_preserved\":True",
+      "before": "\"original_failure_history_and_exact_count_repair_preserved\":True"
+    },
+    {
+      "after": "choices=(\"dropout-indexedadd\",),default=\"dropout-indexedadd\"",
+      "before": "choices=(\"batchnorm-branch\",),default=\"batchnorm-branch\""
+    },
+    {
+      "after": "assert set(E[\"variants\"])=={\"dropout-indexedadd\"}",
+      "before": "assert set(E[\"variants\"])=={\"batchnorm-branch\"}"
+    },
+    {
+      "after": " assert set(after)==set(before)and {r:pin(read(T/r))for r in client}==E[\"parent14\"]\n assert len(V[\"products\"])==65 and V[\"products\"][\"heptatorch\"]==V[\"native\"]\n for u in originals:\n  if u not in V[\"changed_units\"]:assert V[\"products\"][u+\".o\"]==E[\"parent\"][\"products\"][u+\".o\"]",
+      "before": " assert set(after)==set(before)and {r:pin(read(T/r))for r in client}==E[\"parent14\"]"
+    }
+  ],
+  "source_template_commit": "d6524c99816b1a1fa8a3bf5614b6cd992ca412ad",
+  "source_template_lock": {
+    "bytes": 6404,
+    "sha256": "3050cf7e55ded3ac1afb8cae5d24f2135b932aebebacac0c8c0b2c31f0447788"
+  },
+  "source_template_scope": "tools/current_runtime/ordinary_f32_capacity_batchnorm_branch_r46_v1",
+  "whole_forward_inverse_exact": true
+}
