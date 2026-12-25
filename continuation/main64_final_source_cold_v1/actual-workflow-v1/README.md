@@ -1,0 +1,15 @@
+# Final main64 SOURCE and two-cold workflow
+
+The existing workflow path now selects the complete final closed-round SOURCE authority through the actual batch, materializer, Q, outer controller and preflight. Its exact workflow input is ce40f9e37944883156245feaf2baf07e26260354 / 361258 bytes / SHA256 0270dd4039d21a74cb965ddab719157ccf795d25a1bbbc9041570ae65fcdadf7. The final SOURCE counts are 4396 functions, 44739 blocks, 208818 instructions, 64 units and 24218 external calls. These source counts are not public PyTorch compatibility coverage.
+
+The whole YAML is derived from the existing 13a8186a workflow by nine complete literal replacements, with exact whole forward and inverse equality. The replacements are the full push and current sparse-checkout lists, the whole bound inline preflight, its argument line, the two controller command blocks, the execution and job minutes, and the concurrency group. All other original YAML remains unchanged, including the complete ordered retained68 checkout, fixed actions, original cleanup and complete file retention.
+
+Both push and current checkout contain exactly874 paths: the workflow, its complete input, and872 runtime descriptors. Runtime contains137 Python programs and99664293 declared bytes. The inline preflight is the complete17882-byte bound preflight source and verifies all runtime bodies under genuine CPython3.12 -I -S -B before project execution. The whole runtime is not reread by the root static YAML checks.
+
+The seven step limits are10/10/1/5/211/5/5 minutes, totaling247 inside a249-minute job. The original controller receives12424 seconds; the outer shell uses12514 seconds plus30-second kill grace. The complete budget equals QI and W. These are declared limits; actual completion time and output capacity remain unmeasured.
+
+The concurrency group is hia-main64-final-source-two-cold-${{ github.ref }}-${{ github.sha }} with cancel-in-progress:false. It distinguishes each source commit and the old Conv observer. GitHub's default one-pending concurrency behavior can replace an existing pending run even when running jobs are not canceled: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency . The old observer run51779585307/job160075660243 remains a different exact authority and is not relabeled as the final SOURCE run.
+
+The original534/207/25 emission/priority/required-role contract keeps all original ordered prefixes. Whole missing/index-only required evidence remains a failure. Both cold builds must retain all65 compiler/linker process records and68 products, satisfy the complete final23-original-object domain, and match all68 products byte for byte. The original14 tool limits and all report/emission capacity gates remain.
+
+This workflow only establishes actual SOURCE and cold-build evidence. It does not execute the linked HIA image, run Torch numerical cases, or change full-PyTorch acceptance. Actual run/job/head identities must be registered from GitHub after publication. Source review files do not contain fabricated successful run receipts.
