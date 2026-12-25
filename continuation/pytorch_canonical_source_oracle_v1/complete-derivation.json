@@ -1,0 +1,153 @@
+{
+  "schema": "heptatorch.frozen-source.canonical-checkout.complete-derivation.v1",
+  "actual_failure": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/actual-results-v638/frozen-source/root-observed-finding.json",
+    "blob_sha": "24b86802a6292f0caa4df1b07e9f536251c4a55c",
+    "bytes": 24332,
+    "sha256": "35bb4e6a4f114396241a3246dc08696fb4e342088a6426fc9df78bcf37bf7d72"
+  },
+  "original_input": {
+    "blob_sha": "f83c83968e16c306af8b29eb58ded187c90480d2",
+    "bytes": 22539,
+    "path": "continuation/pytorch_frozen_source_oracle_v1/input.json",
+    "role": "fixed_runtime_input_manifest",
+    "sha256": "ef10756da1f0c3ba96d65c15b2a94ffc931d65e60ce7a9d12e8b0c9936593dc0"
+  },
+  "successor_input": {
+    "path": "continuation/pytorch_canonical_source_oracle_v1/input.json",
+    "blob_sha": "553b72291cf39c8780f0a211284621ccec568b73",
+    "bytes": 23973,
+    "sha256": "21eb2ff17263f5c57bd7cc00822b4d51c40c837c34cc71c55f7917e2a250aa1b"
+  },
+  "upstream_attributes": {
+    "path": "continuation/pytorch_canonical_source_oracle_v1/upstream/.gitattributes",
+    "blob_sha": "92aeba62ecf05e52e6ce8ce63f68387929703fdc",
+    "bytes": 675,
+    "sha256": "ca5caa974eaf05e3c83479c0c43a470606892ea24dfdde16db2718ebd182f563"
+  },
+  "source_commit_unchanged": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457",
+  "original_full_source_contract_unchanged": true,
+  "original_build_environment_unchanged": true,
+  "original_budgets_unchanged": true,
+  "program_changes": [
+    {
+      "before": {
+        "blob_sha": "c2654b2511eb941975b5caf784434d9bf9e4917b",
+        "bytes": 59084,
+        "path": "continuation/pytorch_frozen_source_oracle_v1/build_oracle.py",
+        "role": "fixed_runtime_input",
+        "sha256": "4cfa9ca6296bbf025809a0cd811be1b01e147c63e252d991bbb2d85222960b45"
+      },
+      "after": {
+        "path": "continuation/pytorch_canonical_source_oracle_v1/build_oracle.py",
+        "blob_sha": "d1f52c72c5a404ef34c099e92baa5442976f31d2",
+        "bytes": 68993,
+        "sha256": "9cd6e42425ef279c5e26019d9fa5c35337aed9902ebafd54bba45c43a728af3d"
+      },
+      "edits": [
+        {
+          "before": "PREFIX = \"continuation/pytorch_frozen_source_oracle_v1/\"",
+          "after": "PREFIX = \"continuation/pytorch_canonical_source_oracle_v1/\"",
+          "count": 1
+        },
+        {
+          "before": "actual[\"GITHUB_JOB\"] == \"frozen-pytorch-cpu-source\"",
+          "after": "actual[\"GITHUB_JOB\"] == \"frozen-pytorch-cpu-canonical\"",
+          "count": 1
+        },
+        {
+          "before": "\"heptatorch-frozen-pytorch-cpu-\" + actual[\"GITHUB_RUN_ID\"]",
+          "after": "\"heptatorch-frozen-pytorch-cpu-canonical-\" + actual[\"GITHUB_RUN_ID\"]",
+          "count": 1
+        },
+        {
+          "before": "def collect_source(supervisor, source, spec, upstream_files):",
+          "after": "def materialize_checkout_blob(supervisor, source, directory, prefix, commit, row, path, observed):\n    \"\"\"Populate this fresh build checkout from the complete pinned Git object.\"\"\"\n    need(supervisor.stage == \"complete-source-before\"\n         and row[\"mode\"] in (\"100644\", \"100755\")\n         and path.is_relative_to(source)\n         and directory == (source if not prefix else source / relative(prefix)),\n         \"canonical materialization is confined to the fresh pre-build source\")\n    need(bool(observed[\"stat\"][\"st_mode\"] & 0o111) == (row[\"mode\"] == \"100755\"),\n         \"preserve the original executable mode\")\n    before_raw, before_fact = read_bytes(path, FILE_LIMIT)\n    need(before_fact == observed, \"entire original checkout file unchanged before materialization\")\n    records = supervisor.checkout_materializations\n    need(len(records) < 8192, \"original bounded process population also bounds materializations\")\n    number = len(records)\n    directory_out = supervisor.output / \"checkout-materialization\" / (\"%06d\" % number)\n    directory_out.mkdir(parents=True)\n    original_path = directory_out / \"worktree-before\"\n    with original_path.open(\"xb\") as stream:\n        need(stream.write(before_raw) == len(before_raw), \"retain every original worktree byte\")\n    retained_before = file_fact(original_path, FILE_LIMIT)\n    need(simple(retained_before) == simple(before_fact), \"whole saved original worktree identity\")\n    record = dict(schema=\"heptatorch.frozen-source.canonical-materialization.v1\",\n        ordinal=number, repository_relative=prefix, commit=commit,\n        relative=row[\"path\"], mode=row[\"mode\"], expected_git_blob=row[\"object\"],\n        original_worktree=before_fact, retained_original=retained_before,\n        status=\"OBSERVED_CHECKOUT_BYTE_DIFFERENCE\",\n        actual_CPU_compilation=False, exact_source_oracle_qualification=False)\n    process_index = len(supervisor.records)\n    record[\"original_git_process_index\"] = process_index\n    save(directory_out / \"observed.json\", record)\n    if number == 0:\n        save(supervisor.output / \"checkout-materialization-first.json\", record)\n    canonical = supervisor.command([\"/usr/bin/git\", \"cat-file\", \"blob\", row[\"object\"]],\n                                   directory, 120)\n    canonical_pin = identity(canonical)\n    need(canonical_pin[\"blob_sha\"] == row[\"object\"]\n         and canonical_pin[\"bytes\"] <= FILE_LIMIT,\n         \"the entire unfiltered Git blob matches the exact tree entry\")\n    process = supervisor.records[process_index]\n    need(process[\"argv\"] == [\"/usr/bin/git\", \"cat-file\", \"blob\", row[\"object\"]]\n         and simple(process[\"stdout\"]) == canonical_pin\n         and process[\"returncode\"] == 0 and process[\"fully_waited\"],\n         \"complete original Git object process and stdout\")\n    need(fields(path.lstat()) == before_fact[\"stat\"], \"original checkout file remains unchanged\")\n    with path.open(\"r+b\") as stream:\n        need(fields(os.fstat(stream.fileno())) == before_fact[\"stat\"],\n             \"same owned source file before writing exact canonical bytes\")\n        need(stream.write(canonical) == len(canonical), \"write the whole canonical Git object\")\n        stream.truncate(len(canonical))\n    after = file_fact(path, FILE_LIMIT)\n    need(simple(after) == canonical_pin\n         and bool(after[\"stat\"][\"st_mode\"] & 0o111) == (row[\"mode\"] == \"100755\"),\n         \"complete materialized source and original executable mode\")\n    record.update(status=\"COMPLETE_PINNED_GIT_BLOB_MATERIALIZED\",\n        original_git_process_index=process_index, canonical_blob=canonical_pin,\n        canonical_process_stdout=process[\"stdout\"], materialized_worktree=after,\n        crlf_to_lf_only=(before_raw.replace(b\"\\r\\n\", b\"\\n\") == canonical))\n    save(directory_out / \"record.json\", record)\n    records.append(dict(record=file_fact(directory_out / \"record.json\", REPORT_LIMIT)))\n    return after\n\n\ndef read_checkout_materializations(output, snapshot, process_records):\n    raw, summary_fact = read_bytes(output / \"checkout-materialization.json\", REPORT_LIMIT)\n    summary = decode(raw)\n    need(summary[\"schema\"] == \"heptatorch.frozen-source.canonical-materializations.v1\"\n         and summary[\"complete_source_inventory_finished\"] is True\n         and summary[\"materialized_files\"] == len(summary[\"records\"])\n         and summary[\"actual_CPU_compilation\"] is False\n         and summary[\"exact_source_oracle_qualification\"] is False,\n         \"complete pre-build materialization report without build qualification\")\n    repositories = {row[\"relative\"]: row for row in snapshot[\"repositories\"]}\n    source = output / \"work/source\"\n    seen = set()\n    for ordinal, descriptor in enumerate(summary[\"records\"]):\n        directory_out = output / \"checkout-materialization\" / (\"%06d\" % ordinal)\n        record_raw, record_fact = read_bytes(directory_out / \"record.json\", REPORT_LIMIT)\n        need(record_fact == descriptor[\"record\"], \"entire stopped materialization record\")\n        row = decode(record_raw)\n        need(row[\"schema\"] == \"heptatorch.frozen-source.canonical-materialization.v1\"\n             and row[\"status\"] == \"COMPLETE_PINNED_GIT_BLOB_MATERIALIZED\"\n             and row[\"ordinal\"] == ordinal and row[\"actual_CPU_compilation\"] is False\n             and row[\"exact_source_oracle_qualification\"] is False,\n             \"original canonicalization observation scope\")\n        prefix, name = row[\"repository_relative\"], row[\"relative\"]\n        need(prefix in repositories and (prefix, name) not in seen, \"unique tracked source materialization\")\n        seen.add((prefix, name))\n        repo = repositories[prefix]\n        entries = {item[\"path\"]: item for item in repo[\"entries\"]}\n        need(name in entries and row[\"commit\"] == repo[\"commit\"]\n             and row[\"expected_git_blob\"] == entries[name][\"object\"]\n             and row[\"mode\"] == entries[name][\"mode\"] in (\"100644\", \"100755\"),\n             \"same full Git tree entry and original object\")\n        original_raw, original = read_bytes(directory_out / \"worktree-before\", FILE_LIMIT)\n        need(original == row[\"retained_original\"]\n             and simple(original) == simple(row[\"original_worktree\"])\n             and original[\"blob_sha\"] != row[\"expected_git_blob\"],\n             \"complete actual checkout preimage retained\")\n        observed_raw, _ = read_bytes(directory_out / \"observed.json\", REPORT_LIMIT)\n        observed = decode(observed_raw)\n        final_keys = (\"canonical_blob\", \"canonical_process_stdout\", \"materialized_worktree\", \"crlf_to_lf_only\")\n        expected_observed = {key: val for key, val in row.items() if key not in final_keys}\n        expected_observed[\"status\"] = \"OBSERVED_CHECKOUT_BYTE_DIFFERENCE\"\n        need(observed == expected_observed, \"complete immutable before and after observations\")\n        if ordinal == 0:\n            need(read_bytes(output / \"checkout-materialization-first.json\", REPORT_LIMIT)[0] == observed_raw,\n                 \"complete first observed mismatch retained before materialization\")\n        index = row[\"original_git_process_index\"]\n        need(type(index) is int and 0 <= index < len(process_records), \"fixed actual Git process index\")\n        process = process_records[index]\n        canonical_raw, canonical = read_bytes(Path(process[\"stdout\"][\"path\"]), STREAM_LIMIT)\n        directory = source if not prefix else source / relative(prefix)\n        need(process[\"argv\"] == [\"/usr/bin/git\", \"cat-file\", \"blob\", row[\"expected_git_blob\"]]\n             and process[\"cwd\"] == str(directory) and process[\"stage\"] == \"complete-source-before\"\n             and process[\"timeout_seconds\"] == 120 and process[\"returncode\"] == 0\n             and process[\"fully_waited\"] is True and process[\"timed_out\"] is False\n             and process[\"stream_limit_exceeded\"] is False and process[\"process_group_cleanup\"] is False\n             and canonical == process[\"stdout\"] == row[\"canonical_process_stdout\"]\n             and simple(canonical) == row[\"canonical_blob\"]\n             and canonical[\"blob_sha\"] == row[\"expected_git_blob\"],\n             \"entire stopped canonical Git object and original command\")\n        target = directory / relative(name)\n        current = file_fact(target, FILE_LIMIT)\n        need(simple(current) == row[\"canonical_blob\"] == simple(row[\"materialized_worktree\"])\n             and row[\"original_worktree\"][\"path\"] == str(target)\n             and row[\"materialized_worktree\"][\"path\"] == str(target)\n             and bool(current[\"stat\"][\"st_mode\"] & 0o111) == (row[\"mode\"] == \"100755\")\n             and row[\"crlf_to_lf_only\"] == (original_raw.replace(b\"\\r\\n\", b\"\\n\") == canonical_raw),\n             \"whole final tracked source identity and complete observed byte relation\")\n    return dict(report=summary_fact, complete_materialized_files=len(seen),\n                complete_original_worktree_and_canonical_Git_bytes_read=True)\n\n\ndef collect_source(supervisor, source, spec, upstream_files, *, canonicalize=False):",
+          "count": 1
+        },
+        {
+          "before": "            fact = file_fact(path, FILE_LIMIT, row[\"mode\"] == \"120000\")\n            need(fact[\"blob_sha\"] == row[\"object\"], \"every complete worktree blob matches Git\")",
+          "after": "            fact = file_fact(path, FILE_LIMIT, row[\"mode\"] == \"120000\")\n            if canonicalize and fact[\"blob_sha\"] != row[\"object\"]:\n                fact = materialize_checkout_blob(supervisor, source, directory, prefix, head, row, path, fact)\n            need(fact[\"blob_sha\"] == row[\"object\"], \"every complete worktree blob matches Git\")",
+          "count": 1
+        },
+        {
+          "before": "        before = collect_source(supervisor, source, value[\"source\"], value[\"upstream_files\"])\n        save(output / \"source-before.json\", before)",
+          "after": "        supervisor.checkout_materializations = []\n        before = collect_source(supervisor, source, value[\"source\"], value[\"upstream_files\"], canonicalize=True)\n        save(output / \"checkout-materialization.json\",\n             dict(schema=\"heptatorch.frozen-source.canonical-materializations.v1\",\n                  complete_source_inventory_finished=True,\n                  records=supervisor.checkout_materializations,\n                  materialized_files=len(supervisor.checkout_materializations),\n                  actual_CPU_compilation=False, exact_source_oracle_qualification=False))\n        result[\"source_materializations\"] = read_checkout_materializations(output, before, supervisor.records)\n        save(output / \"source-before.json\", before)",
+          "count": 1
+        },
+        {
+          "before": "    read_snapshot_files(after, output / \"work/source\")\n    archived = archive_readback",
+          "after": "    read_snapshot_files(after, output / \"work/source\")\n    need(read_checkout_materializations(output, after, report[\"processes\"]) == report[\"source_materializations\"],\n         \"all original checkout differences and exact Git materializations independently read\")\n    archived = archive_readback",
+          "count": 1
+        }
+      ],
+      "whole_forward_and_inverse_equal": true
+    },
+    {
+      "before": {
+        "blob_sha": "8c922e2a32a00ab1799ca9ea80e1920e6dab5aae",
+        "bytes": 13249,
+        "path": "continuation/pytorch_frozen_source_oracle_v1/workflow.py",
+        "role": "fixed_runtime_input",
+        "sha256": "06cb78e6f8dcf6d6ef44ac4d60a4f0f7fcdb7d6d70bca9b9d78c82ea075a213a"
+      },
+      "after": {
+        "path": "continuation/pytorch_canonical_source_oracle_v1/workflow.py",
+        "blob_sha": "57d5d849cfa00f9d57cd4d6c5b39fbcfeab55457",
+        "bytes": 14846,
+        "sha256": "df994b20d121a7a36b4a1ffb700e24e0b0ff96be321757d4b9b7080c5c79901b"
+      },
+      "edits": [
+        {
+          "before": "PREFIX = \"continuation/pytorch_frozen_source_oracle_v1/\"",
+          "after": "PREFIX = \"continuation/pytorch_canonical_source_oracle_v1/\"",
+          "count": 1
+        },
+        {
+          "before": "    priority = (\"source-build-failure\", \"stopped-reader-failure\",\n                \"last-failed-process-stderr\", \"actual-Torch-identity\")",
+          "after": "    priority = (\"source-build-failure\", \"stopped-reader-failure\",\n                \"last-failed-process-stderr\", \"actual-Torch-identity\",\n                \"first-checkout-byte-difference\", \"complete-checkout-materializations\",\n                \"last-materialization-observed\", \"last-materialization-result\")",
+          "count": 1
+        },
+        {
+          "before": "        (\"source-build-failure\", \"FAILURE.json\"),\n",
+          "after": "        (\"source-build-failure\", \"FAILURE.json\"),\n        (\"first-checkout-byte-difference\", \"checkout-materialization-first.json\"),\n        (\"complete-checkout-materializations\", \"checkout-materialization.json\"),\n",
+          "count": 1
+        },
+        {
+          "before": "    failure_record = None\n    report_path = output / \"REPORT.json\"\n",
+          "after": "    materializations = output / \"checkout-materialization\"\n    if materializations.is_dir():\n        directories = sorted(materializations.iterdir())\n        need(all(path.is_dir() and not path.is_symlink()\n                 and len(path.name) == 6 and path.name.isascii() and path.name.isdigit()\n                 for path in directories), \"fixed materialization directory names\")\n        if directories:\n            last = directories[-1]\n            for role, name in ((\"observed\", \"observed.json\"), (\"result\", \"record.json\"),\n                               (\"original-worktree\", \"worktree-before\")):\n                roles.append((\"last-materialization-\" + role,\n                              str((last / name).relative_to(output.parent))))\n            complete_result = last / \"record.json\"\n            if complete_result.is_file():\n                result = A.decode(A.read_bytes(complete_result, A.REPORT_LIMIT)[0])\n                canonical_stdout = Path(result[\"canonical_process_stdout\"][\"path\"])\n                need(canonical_stdout.is_relative_to(output), \"original canonical blob inside this scope\")\n                roles.append((\"last-materialization-canonical-stdout\",\n                              str(canonical_stdout.relative_to(output.parent))))\n    failure_record = None\n    report_path = output / \"REPORT.json\"\n",
+          "count": 1
+        }
+      ],
+      "whole_forward_and_inverse_equal": true
+    }
+  ],
+  "workflow": {
+    "before": {
+      "blob_sha": "62c1f208e87290b1c79d2be7b5f2ca31750c5fdb",
+      "bytes": 10194,
+      "path": ".github/workflows/hia-pytorch-frozen-source-cpu.yml",
+      "role": "independent_actual_cpu_workflow",
+      "sha256": "a6481eb91497c8293722da7a7d6e00d68ee15f3b04f76cb580ed2979932751d7"
+    },
+    "after": {
+      "path": ".github/workflows/hia-pytorch-frozen-source-cpu-canonical.yml",
+      "blob_sha": "7c974314b1fed8807e94aa2c4b74e963953fa9df",
+      "bytes": 10365,
+      "sha256": "da70be263e1286e4f6a13ae5465c35eaaf0df02f7f5e031491f8057052e73aaa"
+    },
+    "actual_job": "frozen-pytorch-cpu-canonical",
+    "exact_checkout": 24,
+    "old_namespace_not_changed": true,
+    "old_workflow_not_modified": true
+  },
+  "qualification": {
+    "actual_CPython": false,
+    "actual_source_materialization": false,
+    "actual_CPU_compilation": false,
+    "actual_Torch": false,
+    "actual_HIA": false,
+    "native_numeric_qualification": false,
+    "full_PyTorch_qualification": false
+  }
+}
