@@ -1,0 +1,77 @@
+name: HIA ordinary F32 AdamW source, recorded comparisons and exact cold build
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_api_adamw_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-adamw-source-records-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_api_adamw_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-adamw-source-records-cold-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-adamw-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-records-and-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out both complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_api_adamw_r46_v1/
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-adamw-source-records-cold-r46.yml
+      - name: Verify complete sources and exact cold products with original recorded comparisons
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-adamw"
+          mkdir -p "$task_root/logs"
+          run_step() {
+            task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_step pins python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_api_adamw_r46_v1/LOCK.json",13728,"e14971fea9758f1281caac94472bdc94e5a3ab2917fd5c580ccf81492b69ffd9"],["tools/current_runtime/ordinary_f32_api_adamw_r46_v1/rebuild.py",17874,"ed37285a26e68ec06d5da4eaf4ca40d2a97e0c7e98b02e74560d81a1199bbfc9"],["tools/current_runtime/ordinary_f32_api_adamw_r46_v1/verify.py",3183,"0d47dd6dbd7dcf44b9da3d25ce0ed64c5eccaf2050d9731a2a6eac1b85cb2471"],["tools/current_runtime/ordinary_f32_api_adamw_r46_v1/restore_records.py",5363,"2a2a83672785b20fb2207c967e513227f8b421fe87ddbac64831c1729fc7bf46"],["tools/current_runtime/ordinary_f32_api_adamw_r46_v1/verify_records.py",7726,"440db87d08822048a1e624139ec4552a5b7d0278fe5174c7255f70ed205f31f8"],["tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json",25338,"24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==h) or (_ for _ in ()).throw(AssertionError(p)) for p,n,h in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINTS")'
+          run_step namespace python3 -I -B -S tools/current_runtime/ordinary_f32_api_adamw_r46_v1/verify.py
+          run_step rebuild python3 -I -B -S tools/current_runtime/ordinary_f32_api_adamw_r46_v1/rebuild.py --output "$task_root/result" --build-native
+          run_step restore-records python3 -I -B -S tools/current_runtime/ordinary_f32_api_adamw_r46_v1/restore_records.py --output "$task_root/records"
+          run_step verify-records python3 -I -B -S tools/current_runtime/ordinary_f32_api_adamw_r46_v1/verify_records.py --records "$task_root/records" --output "$task_root/record-review"
+      - name: Preserve sources, inverses, original process records and complete logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-adamw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/result/
+            !${{ runner.temp }}/heptatorch-ordinary-f32-adamw/result/parent-source/**
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/records/records.tar.xz
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/records/INDEX.json
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/records/RESTORATION.json
+            ${{ runner.temp }}/heptatorch-ordinary-f32-adamw/record-review/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
