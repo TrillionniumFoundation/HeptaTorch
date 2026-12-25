@@ -2,6 +2,12 @@
 
 Branch: `hia/continuation-20261215`.
 
+## Live execution checkpoint
+
+The final 4400 SOURCE / scoped CFG and Pool reuse / two-cold chain is published at [a7f2ce0](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a7f2ce0678b4d84620dce9fc6a1f9adfb6e80918). Real push Actions metadata binds [run 51844703399](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51844703399), job 160283331687, attempt 1, and that exact head. The first observed job state is queued. The new completed-job log has not been fetched and the new actual reader has not been invoked. The original 600-second SOURCE cap and every original execution limit remain unchanged. Actual compiler, two-cold, duration and numerical results are pending.
+
+Power's fixed old 86c827 evidence has completed the profile and cases 0–7 through nine separately sealed finite stages. Case 7 read 80 whole physical files / 12,487,497 bytes with zero cached raw bytes; its complete original-evidence stage checkpoint is retained. Eight of 37 cases are processed, the overall review remains incomplete, and case 8 is reserved for one next invocation only after publication. No old log/archive was fetched, and no Power qualification transfers to 4397 or 4400. The formal acceptance baseline remains HOLD 0/17.
+
 ## Durable code and current execution
 
 Four exact HIA components are published: BatchNorm dead parameters at b83d215b311044be31ba94ca05587d99c54c4f9c, NLL forward dimensions at b452cd8296f3ce466a393eb68d2f1aa954d89b2d, Gather/IndexSelect at 4bd5097050fcd16f991126ceee46cf8c3e41cc6a and normalization affine tails at 19cf39d968535eb4ddae1b109570cd651c7da9c9. Their exact composition now has a generated whole SOURCE aggregate and manifest, retained with the constructor, fixed inputs, two resulting units, complete runtime physical parts and the independent constructor-interface review at [88d6645](https://github.com/TrillionniumFoundation/HeptaTorch/commit/88d66454cebe6e72b1b7027118fa02fe60298cce).
