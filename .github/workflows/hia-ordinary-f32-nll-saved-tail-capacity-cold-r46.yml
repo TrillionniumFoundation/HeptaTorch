@@ -1,0 +1,86 @@
+name: HIA ordinary F32 NLL Saved-tail source and optional exact cold build
+# Frozen source package: 5f3a6c9f88aa8b8dbdd5bd9afc6b4c615484ea9e
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-nll-saved-tail-capacity-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-nll-saved-tail-capacity-cold-r46.yml'
+  workflow_dispatch:
+    inputs:
+      build_native:
+        description: 'Also perform the exact 65-process cold build; no tensor behavior tests'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-nll-saved-tail-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-records-and-optional-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out all three complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/
+            /tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-nll-saved-tail-capacity-cold-r46.yml
+      - name: Verify complete sources and optional exact cold products
+        shell: bash
+        env:
+          NLL_SAVED_TAIL_COLD_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.build_native && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-nll-saved-tail"
+          mkdir -p "$task_root/logs"
+          run_step() {
+            task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_step pins python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/LOCK.json",7146,"b36e0a8e6b82895ca0a20f7433837c02b1dd197042555b55356df71e904f319d"],["tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/rebuild.py",20793,"ee9b3cc7265850266d7dfce22887c8405b26216744ad5f40b8dc68cfb54ec987"],["tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/SOURCE_INDEX.json",105001,"322e483f15663aac2b3d6daff88a4f77cec0127f22648a64c58b9d22e3bb37b2"],["tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/LOCK.json",39127,"b00a3470530753ca099e2a9408ee10a111d539496463e14f2a384d245805ab90"],["tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/rebuild.py",18603,"d70cf7ba0c87b6fc9b5315b2b14475efbc9549e8e63c6a384faaa571f017d4c1"],["tools/current_runtime/ordinary_f32_bounded_twenty_three_cfg_capacity_r46_v1/SOURCE_INDEX.json",102665,"8a5c579417b5699b5b6c997538cbd58dc6d0bcb3825abd5df40e8a8940485e11"],["tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json",25338,"24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==h) or (_ for _ in ()).throw(AssertionError(p)) for p,n,h in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINTS")'
+          task_build_args=()
+          if [ "$NLL_SAVED_TAIL_COLD_BUILD" = "true" ]; then
+            task_build_args+=(--build-native)
+          fi
+          run_step rebuild python3 -I -B -S tools/current_runtime/ordinary_f32_nll_saved_tail_capacity_r46_v1/rebuild.py --output "$task_root/result" "${task_build_args[@]}"
+      - name: Preserve sources, inverses, original process records and complete logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-nll-saved-tail-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-nll-saved-tail/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-nll-saved-tail/result/
+            !${{ runner.temp }}/heptatorch-ordinary-f32-nll-saved-tail/result/previous23/parent-source/**
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
