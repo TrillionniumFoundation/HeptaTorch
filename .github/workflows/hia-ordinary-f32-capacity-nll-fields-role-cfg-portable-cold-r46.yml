@@ -1,0 +1,65 @@
+name: HIA ordinary F32 nll-fields-role-cfg capacity source and exact cold build
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_cross_entropy_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-capacity-nll-fields-role-cfg-portable-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_cross_entropy_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-capacity-nll-fields-role-cfg-portable-cold-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-capacity-nll-fields-role-cfg-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [nll-fields-role-cfg]
+    steps:
+      - name: Check out both complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/
+            /tools/current_runtime/ordinary_f32_cross_entropy_r46_v1/
+            /.github/workflows/hia-ordinary-f32-capacity-nll-fields-role-cfg-portable-cold-r46.yml
+      - name: Verify whole source inverses and rebuild all 65 original cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}"
+          mkdir -p "$task_root/logs"
+          python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/LOCK.json",22522,"8408efabda65b6ca27c6201633f1788407b7f7234f02313c23dd7b628bbfc11e"],["tools/current_runtime/ordinary_f32_cross_entropy_r46_v1/NAMESPACE.json",24094,"22b9627881d42f1d7b6297b7e42f470d95b430667a0b4cc95de8cfd87ea94ac1"],["tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/rebuild.py",16143,"65306ab59a196944cec2f0920903b4717383a76b1b7a82a7a22388a938769692"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==s) or (_ for _ in ()).throw(AssertionError(p)) for p,n,s in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINT")'
+          python3 -I -B -S tools/current_runtime/ordinary_f32_nll_fields_role_cfg_capacity_r46_v1/rebuild.py --output "$task_root/candidate" --variant "${{ matrix.variant }}" --build-native > "$task_root/logs/rebuild.stdout" 2> "$task_root/logs/rebuild.stderr"
+          cat "$task_root/logs/rebuild.stdout"
+      - name: Preserve complete candidate sources, inverses and cold process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}/candidate/processes/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}/candidate/${{ matrix.variant }}/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-nll-fields-role-cfg-${{ matrix.variant }}/candidate/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
