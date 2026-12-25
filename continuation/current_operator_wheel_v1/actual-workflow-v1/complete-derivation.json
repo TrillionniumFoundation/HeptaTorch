@@ -1,0 +1,557 @@
+{
+  "base_helpers_called_without_edits": [
+    {
+      "body": "def phase_command(repository, scope, W, label, interpreter):\n    def entry(role, site=False):\n        flags = [\"-I\", \"-B\"] if site else [\"-I\", \"-S\", \"-B\"]\n        return [interpreter, *flags, str(repository / W[\"programs\"][role][\"path\"])]\n    if label == \"python-source\":\n        return entry(\"python_source\") + [\"--repository\", str(repository),\n                                         \"--output\", str(scope / \"python-source\")]\n    if label in (\"build\", \"read\"):\n        pin = W[\"inputs\"][\"build\"]\n        result = entry(\"build\") + [\n            \"--mode\", label, \"--profile\", PROFILE, \"--repository\", str(repository),\n            \"--input\", str(repository / pin[\"path\"]), \"--input-sha256\", pin[\"sha256\"],\n            \"--output\", str(scope / \"profile\")]\n        if label == \"build\":\n            result += [\"--retained-root\", str(repository.parent / RETAINED)]\n        return result\n    if label == \"install\":\n        return entry(\"installer\") + [\"--repository\", str(repository),\n            \"--profile-root\", str(scope / \"profile\"), \"--output\", str(scope / \"installation\"),\n            \"--profile\", PROFILE]\n    need(label == \"functional\", \"fixed ordinary functional stage\")\n    return entry(\"functional\", site=True) + [\"--installation\", str(scope / \"installation\"),\n                                             \"--output\", str(scope / \"functional\")]\n",
+      "identity": {
+        "blob_sha": "3e9fd4639b35c02db1196777db29a689cbbf4e0e",
+        "bytes": 1351,
+        "sha256": "ccd54cdcebe394cb559fa9133dcd9134ab8e1830d181808189d7a91b78d0c79b"
+      },
+      "name": "phase_command"
+    },
+    {
+      "body": "def run_phase(A, custody, S, argv, directory, seconds, repository):\n    directory.mkdir(mode=0o700)\n    with (directory / \"supervisor-mirror.stdout\").open(\"x\", encoding=\"utf-8\") as mirror:\n        with contextlib.redirect_stdout(mirror):\n            returned = S.execute(argv, directory, seconds, cwd=repository, mirror_stderr=False)\n    frozen = A.decode(A.encode(returned))\n    raw = custody.read(directory / \"runner.json\", limit=4 << 20)\n    value = A.decode(raw)\n    need(A.same(value, frozen), \"entire original supervisor receipt saved unchanged\")\n    need(\"timed_out\" not in value and \"execution_error\" not in value,\n         \"successful original receipt omits timeout and execution error keys\")\n    complete = A.stopped(A.api(), custody, S, directory, argv, seconds, frozen, {0}, False)\n    need(custody.read(directory / \"supervisor-mirror.stdout\", limit=64 << 20)\n         == custody.read(directory / \"runner.stdout\", limit=64 << 20),\n         \"whole original stdout mirror\")\n    return complete\n",
+      "identity": {
+        "blob_sha": "0c4856f63c5a872e52afee5e3c6cf465730e0392",
+        "bytes": 1004,
+        "sha256": "dd13d137345263bb367da06491ae6299afdfa1a60aaf893d961bad098b40dcaf"
+      },
+      "name": "run_phase"
+    },
+    {
+      "body": "def complete_json(A, custody, path):\n    raw = custody.read(path, limit=64 << 20)\n    return dict(path=str(path), **A.identity(raw), value=A.decode(raw))\n",
+      "identity": {
+        "blob_sha": "24129f40a787e3af4ea287a0afea6c1ea2e48525",
+        "bytes": 154,
+        "sha256": "3009db6a573d49be33f3cfdac88ce843b322b1f9a1805ee14a5c19f6d1b4ce8d"
+      },
+      "name": "complete_json"
+    },
+    {
+      "body": "def check_phase(A, custody, scope, label, stdout, previous):\n    if label == \"python-source\":\n        whole = complete_json(A, custody, scope / \"python-source/report.json\")\n        value = whole[\"value\"]\n        need(A.same(stdout, value) and value[\"status\"] ==\n             \"PASS_COMPLETE_PROFILE_PYTHON_LOADER_SOURCE_ONLY\" and value[\"total\"] == 21\n             and len(value[\"controls\"]) == 21 and value[\"actual_CPython\"] is True\n             and value[\"actual_HIA_execution\"] is False\n             and value[\"full_PyTorch_qualification\"] is False,\n             \"all21 original Python loader SOURCE controls and complete stdout\")\n        return whole\n    if label in (\"build\", \"read\"):\n        need(stdout[\"profile\"] == PROFILE and stdout[\"status\"] ==\n             \"PASS_COMPLETE_STOPPED_OPERATOR_PROFILE_BUILD_ONLY\"\n             and stdout[\"qualification\"] == A.QUALIFICATION,\n             \"complete public build/read result and limited qualification\")\n        whole = complete_json(A, custody, scope / \"profile/PROFILE.json\")\n        need(stdout[\"report\"] == {key: whole[key] for key in (\"path\", \"blob_sha\", \"bytes\", \"sha256\")},\n             \"entire current build report is the one read by the actual child\")\n        if label == \"read\":\n            need(A.same(stdout, previous[\"build\"][\"stdout\"]), \"independent build/read summaries match\")\n        return {key: whole[key] for key in (\"path\", \"blob_sha\", \"bytes\", \"sha256\")}\n    if label == \"install\":\n        need(stdout[\"schema\"] == \"heptatorch.explicit-operator-profile.python-install-result.v1\"\n             and stdout[\"status\"] == \"PASS_COMPLETE_EXPLICIT_PROFILE_PYTHON_INSTALLATION\"\n             and stdout[\"profile\"] == PROFILE and stdout[\"imported_exact_client14\"] is True\n             and stdout[\"native_process_started_by_installer\"] is False\n             and stdout[\"default_heptatorch_package_modified\"] is False\n             and stdout[\"default_main800_profile_modified\"] is False\n             and stdout[\"binary\"] == previous[\"read\"][\"stdout\"][\"binary\"]\n             and stdout[\"qualification\"] == A.QUALIFICATION,\n             \"actual installation reopens the entire fixed profile without native qualification\")\n        installation = complete_json(A, custody, scope / \"installation/INSTALLATION.json\")\n        readback = complete_json(A, custody, scope / \"installation/install-readback.json\")\n        need(stdout[\"complete_install_readback\"] == dict(path=\"install-readback.json\",\n             **{key: readback[key] for key in (\"blob_sha\", \"bytes\", \"sha256\")})\n             and readback[\"value\"][\"binary\"] == previous[\"read\"][\"stdout\"][\"binary\"],\n             \"entire install readback identity and selected binary\")\n        return dict(installation=installation, full_readback={\n            key: readback[key] for key in (\"path\", \"blob_sha\", \"bytes\", \"sha256\")})\n    need(label == \"functional\", \"only the supplied ordinary three-case script\")\n    whole = complete_json(A, custody, scope / \"functional/functional-report.json\")\n    value = whole[\"value\"]\n    need(stdout == dict(status=\"PASS_INSTALLED_PROFILE_FUNCTIONAL_SMOKE\", cases=3,\n                        report={key: whole[key] for key in (\"bytes\", \"sha256\")})\n         and value[\"status\"] == stdout[\"status\"] and value[\"passed_cases\"] == 3\n         and value[\"native_processes_observed\"] == 3 and len(value[\"cases\"]) == 3\n         and value[\"complete_trace_readback\"] is True\n         and value[\"profile_context_closed_normally\"] is True\n         and value[\"original_profile_qualification_unchanged\"] is True\n         and value[\"actual_Torch_execution\"] is False\n         and value[\"full_PyTorch_qualification\"] is False\n         and value[\"profile_binary\"] == previous[\"read\"][\"stdout\"][\"binary\"],\n         \"all three supplied public functional cases and original complete transport readback\")\n    for case in value[\"cases\"]:\n        need(case[\"status\"] == \"PASS\" and case[\"error\"] is None\n             and case[\"retention_errors\"] == []\n             and all(result is True for result in case[\"checks\"].values())\n             and all(result is True for result in case[\"transport\"][\"checks\"].values()),\n             \"each ordinary case passes its exact original checks\")\n    return whole\n",
+      "identity": {
+        "blob_sha": "67c2269667fb71eb3a30fa60e27061182252decc",
+        "bytes": 4214,
+        "sha256": "474fc65742e47c788bcc1c3495d4ab7bc8d834199ae1f013da970d50c7e154d3"
+      },
+      "name": "check_phase"
+    },
+    {
+      "body": "def emit_priority(E,directory,roles,output,priorities):\n    need(type(priorities) is list and len(set(priorities)) == len(priorities)\n         and set(priorities) <= {role for role,name in roles}, \"fixed priority roles\")\n    entries=[]\n    for role,name in roles:\n        path=directory/name\n        if not path.exists() and not path.is_symlink():\n            line=E.packet(\"MISSING\",dict(role=role,path=str(path),complete_file_retained=False))\n            entries.append(dict(role=role,mode=\"missing\",fact=None,index=line,complete=None,selected=line))\n            continue\n        raw,fact=E.read_complete(path)\n        index=E.packet(\"INDEX_ONLY\",dict(role=role,fact=fact,\n            complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,\n            reason=\"complete file retained; full console payload exceeds the available bounded budget\",\n            console_bytes_limit=E.LIMIT))\n        complete=None\n        if raw is not None:\n            parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b\"\"]\n            lines=[E.packet(\"COMPLETE\",dict(role=role,identity=fact[\"identity\"],parts=len(parts)))]\n            for ordinal,part in enumerate(parts):\n                lines.append(E.packet(\"PART\",dict(role=role,index=ordinal,bytes=len(part),\n                    sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode(\"ascii\"))))\n            complete=b\"\".join(lines)\n        entries.append(dict(role=role,mode=\"index-only\",fact=fact,index=index,\n                            complete=complete,selected=index))\n    used=sum(len(row[\"index\"]) for row in entries)\n    assert used<=E.LIMIT\n    # Reserve every complete index first; smaller complete reports get payload priority.\n    candidates=sorted((row for row in entries if row[\"complete\"] is not None),\n                      key=lambda row:(0 if row[\"role\"] in priorities else 1,\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))\n    for row in candidates:\n        extra=len(row[\"complete\"])-len(row[\"index\"])\n        if used+extra<=E.LIMIT:\n            used+=extra\n            row[\"mode\"]=\"complete\"\n            row[\"selected\"]=row[\"complete\"]\n    actual=0\n    for row in entries:\n        actual+=len(row[\"selected\"])\n        assert actual<=E.LIMIT\n        assert output.write(row[\"selected\"])==len(row[\"selected\"])\n    output.flush()\n    assert actual==used\n    return dict(schema=\"heptatorch.public4019-reductions.bounded-full-file-console-index.v1\",\n        status=\"COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE\",console_bytes_limit=E.LIMIT,\n        actual_console_bytes=actual,partial_JSON_payload_emitted=False,\n        entries=[dict(role=row[\"role\"],mode=row[\"mode\"],complete_file_fact=row[\"fact\"])\n                 for row in entries])\n",
+      "identity": {
+        "blob_sha": "1a916f65234c0c0618c7532965efa33c7cec30e1",
+        "bytes": 2803,
+        "sha256": "f4ec99e61bec1b53334b01b6eb93b969a6af54d226d9aec981837f2f62bb117e"
+      },
+      "name": "emit_priority"
+    }
+  ],
+  "budgets": {
+    "all_steps_minutes": 215,
+    "console_bytes": 2097152,
+    "job_minutes": 220,
+    "kill_after_seconds": 30,
+    "original_builder_compile_seconds": 330,
+    "original_link_seconds": 120,
+    "original_receipt_bytes": 4194304,
+    "original_report_bytes": 67108864,
+    "outer_seconds": 10620,
+    "serial_seconds": 10200,
+    "step_minutes": 179,
+    "wheel_archive_bytes": 134217728
+  },
+  "copied_complete_functions": [
+    {
+      "body": "def need(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+      "identity": {
+        "blob_sha": "bc649dac999dc43a6645f18540dbfec5f3699617",
+        "bytes": 72,
+        "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281"
+      },
+      "name": "need"
+    },
+    {
+      "body": "def load_program(raw, path, name):\n    result = types.ModuleType(name)\n    result.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    return result\n",
+      "identity": {
+        "blob_sha": "411bfd79955729f3562892df035ab4b1ece7f223",
+        "bytes": 211,
+        "sha256": "0606e98aebfccea1bc6ce8f4bdecc54576367470df804ca824d35d2b39b825f0"
+      },
+      "name": "load_program"
+    },
+    {
+      "body": "def report_pin(whole):\n    return {key: whole[key] for key in (\"path\", \"blob_sha\", \"bytes\", \"sha256\")}\n",
+      "identity": {
+        "blob_sha": "2c4d6773903494f9b3ab28d603347d0bf8aa346d",
+        "bytes": 103,
+        "sha256": "c9ec99ec9fd31744d8a4bdecbe46f1dc2466cfd86759ded725353802da3075c5"
+      },
+      "name": "report_pin"
+    },
+    {
+      "body": "def verify_stopped_phases(B, custody, modules, scope, rows):\n    BW, S = modules[\"base_workflow\"], modules[\"supervisor\"]\n    complete = []\n    for row in rows:\n        need(row[\"status\"] == \"PASS\", \"only successful phase tree receives completion qualification\")\n        directory = scope / \"stages\" / row[\"label\"]\n        raw = custody.read(directory / \"runner.json\", limit=4 << 20)\n        receipt = B.decode(raw)\n        need(\"timed_out\" not in receipt and \"execution_error\" not in receipt,\n             \"successful original receipt has no timeout or execution-error field\")\n        stopped = B.stopped(B.api(), custody, S, directory, row[\"argv\"], row[\"seconds\"],\n                            receipt, {0}, False)\n        need(B.same(stopped, row[\"terminal\"])\n             and custody.read(directory / \"supervisor-mirror.stdout\", limit=64 << 20)\n                 == custody.read(directory / \"runner.stdout\", limit=64 << 20),\n             \"all original stopped process receipts and complete streams unchanged\")\n        complete.append(dict(label=row[\"label\"], complete_terminal=stopped))\n    return complete\n",
+      "identity": {
+        "blob_sha": "ba54d59115302f8e529f21d5868709884c1c8500",
+        "bytes": 1108,
+        "sha256": "a523d0a640e8ed113fb9d11c19468db96687502c3402539ba53c91fcef9296bf"
+      },
+      "name": "verify_stopped_phases"
+    },
+    {
+      "body": "def main():\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--mode\", choices=(\"run\", \"emit\"), required=True)\n    for name in (\"repository\", \"input\", \"input-sha256\", \"scope\"):\n        parser.add_argument(\"--\" + name, required=True)\n    args = parser.parse_args()\n    need(__debug__ and sys.version_info[:2] == (3, 12) and sys.flags.isolated\n         and sys.flags.no_site and sys.dont_write_bytecode,\n         \"actual CPython3.12 -I -S -B workflow entry\")\n    values = setup(args.repository, args.input, args.input_sha256, args.scope)\n    root, scope, W, B, custody, bodies, context, modules, base = values\n    if args.mode == \"emit\":\n        emit(root, scope, W, B, custody, bodies, modules)\n        return 0\n    result = run_workflow(*values)\n    print(json.dumps(result, sort_keys=True, allow_nan=False), flush=True)\n    return 0 if result[\"status\"] == STATUS else 1\n",
+      "identity": {
+        "blob_sha": "96bc29611cebe5a9caa719e98d34208f1a4a4d6b",
+        "bytes": 924,
+        "sha256": "a470a7d680758adf6bd909f9afdad434cda0294842a9b2cb8131368737100bdb"
+      },
+      "name": "main"
+    }
+  ],
+  "default_changes": {
+    "Makefile": false,
+    "default_main800": false,
+    "old_workflow": false,
+    "original_client14": false,
+    "source_runtime": false
+  },
+  "emitter_module_name_literal": {
+    "after": "_wheel_original_emitter",
+    "before": "_heaviside_original_emitter",
+    "count": 1
+  },
+  "execution": {
+    "input": {
+      "blob_sha": "8a36a071e3860ab807a155e2757d14e65c157a4d",
+      "bytes": 65977,
+      "path": "tools/current_operator_wheel_v1/workflow-input.json",
+      "sha256": "739e0793c20d47b7ef0ced93f26ffc89ecf3d3356913052210e7d32bca8d026e"
+    },
+    "inspector": {
+      "blob_sha": "12b7695064d301591db0a32ceec50e283b3e44aa",
+      "bytes": 17622,
+      "path": "tools/current_operator_wheel_v1/inspect_installation.py",
+      "sha256": "dd6d9d70ef1261b8b742d09573d43f8dc54b9193e2b9103dcf56dd77d6c2e5b0"
+    },
+    "preflight": {
+      "blob_sha": "fae94d90efd5dd956567d749e40bb9b1770c2814",
+      "bytes": 7480,
+      "path": "tools/current_operator_wheel_v1/preflight.py",
+      "sha256": "fcfd21d183e155535315bc0319af7342567912d4de562d3b1cd52cf79d286dd7"
+    },
+    "workflow": {
+      "blob_sha": "6c45150575fb979b08ca4b6ef0fcce11334d7122",
+      "bytes": 29643,
+      "path": "tools/current_operator_wheel_v1/workflow.py",
+      "sha256": "15afbc32094ec50c2ef94f6cf40b23ea6a1ede9fb6cc68df77f02555e0d26cb8"
+    },
+    "workflow_yaml": {
+      "blob_sha": "71b48c348e4ae682297e513201850c770d6c2c92",
+      "bytes": 27410,
+      "path": ".github/workflows/hia-current-operator-wheel.yml",
+      "sha256": "af9bc65884d510b3fdc9a30817261b3ce855a1db12bbae693c0f590215256753"
+    }
+  },
+  "fixed_stages": {
+    "build": 4200,
+    "export": 1200,
+    "functional": 600,
+    "inspect": 600,
+    "install": 600,
+    "offline-pip": 600,
+    "python-source": 300,
+    "read": 600,
+    "venv": 300,
+    "wheel-functional": 600,
+    "wheel-read": 600
+  },
+  "interfaces": {
+    "base": "load original04d8 without calling setup; every original phase delegates to phase_command/run_phase/check_phase",
+    "export": "fixed f887 export(base_installation, repository, fresh_output), original complete reader before and after",
+    "final_read": "fresh identical inspector process; entire INSPECTION.json bytes and value equal first inspection",
+    "inspector": "inspect_installed(venv, export_report, export_sha256, pip_report, pip_sha256); CLI uses new venv python3.12 -I -B; stable JSON-native result",
+    "installed_smoke": "unchanged da2ab --installation actual sysconfig site directory --output wheel-functional",
+    "source_parts": "all21 full6fa carriers are in84 runtime inputs; review explicitly reassembles complete bytes"
+  },
+  "parents": {
+    "base_preflight": {
+      "blob_sha": "3af628340aa7a55f2814902b9b6b190723051f0b",
+      "bytes": 7472,
+      "path": "tools/current_operator_profile_v1/preflight.py",
+      "sha256": "4db77e2daf61b6ef0e0dba0611eac9a11e74fc9f9ed005a3c0f272f8a0c151ad"
+    },
+    "base_ready": {
+      "blob_sha": "91a0a082f237636f936801dcd19c518df174b109",
+      "bytes": 17721,
+      "path": "continuation/current_operator_profile_v1/READY-actual-profile-workflow.json",
+      "sha256": "ca7f8cd8d0c8c4522d675b5e5c153c511c38402e9acfd6431c735b2808aab651"
+    },
+    "base_workflow": {
+      "blob_sha": "04d8c458f6de2ba2481d7a2c1b1f770ea1b4160e",
+      "bytes": 21565,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "01d5b926bea1c47deaf9a11082beaac55d6ad753f3db17a56722a912f139bc19"
+    },
+    "base_workflow_input": {
+      "blob_sha": "b6eac9d3bdceee2827e06f02cf179cb76b20ff14",
+      "bytes": 53106,
+      "path": "tools/current_operator_profile_v1/workflow-input.json",
+      "sha256": "8bf4632697f45cd20f995820e261d00dad6458cd47162af3d8fab658282bc12c"
+    },
+    "base_workflow_yaml": {
+      "blob_sha": "c28ab8aff183845023f948921a64d98546db4061",
+      "bytes": 26900,
+      "path": ".github/workflows/hia-current-operator-profile.yml",
+      "sha256": "ccf5a1fa0cd6269f38f3b6887cd03cea8e1e5c686ceaa7fcb659b783c3a5b6f4"
+    },
+    "prior_stage_driver": {
+      "blob_sha": "db7c52888a4577a9c102aa658706f24e648a975e",
+      "bytes": 31157,
+      "path": "continuation/public_heaviside_i64_v1/functional-workflow-v1/workflow.py",
+      "sha256": "2a8dd6655380b9ca7702c9e241869e7a85493457e443fbe62317b1b5df1b2e59"
+    },
+    "wheel_ready": {
+      "blob_sha": "1d66d889b0de82907ef3b73efdfa901e8dc6a120",
+      "bytes": 49084,
+      "path": "continuation/current_operator_wheel_v1/READY.json",
+      "sha256": "9ee8938a1a93d0db85a6008196f3529bd88ca71b7d5d7e22979114a50e447f7c"
+    },
+    "wheel_smoke_derivation": {
+      "blob_sha": "d4c64abe0a95f231ca993c1e3a01f33dcc61163e",
+      "bytes": 1762,
+      "path": "continuation/current_operator_wheel_v1/functional-derivation.json",
+      "sha256": "8f88aa99e4beaa754c132c6f83ee856ca7b14f611bc70086f43ebcef8489a727"
+    }
+  },
+  "preflight_literal_edits": [
+    {
+      "after": "PREFIX = \"tools/current_operator_wheel_v1/\"",
+      "before": "PREFIX = \"tools/current_operator_profile_v1/\"",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.operator775.offline-wheel.actual-preflight.v1",
+      "before": "heptatorch.operator-profile.actual-preflight.v1",
+      "count": 1
+    },
+    {
+      "after": "FAIL_ACTUAL_OPERATOR_WHEEL_PREFLIGHT",
+      "before": "FAIL_ACTUAL_OPERATOR_PROFILE_PREFLIGHT",
+      "count": 1
+    },
+    {
+      "after": "context[\"GITHUB_JOB\"] == \"operator-wheel\"",
+      "before": "context[\"GITHUB_JOB\"] == \"operator-profile\"",
+      "count": 1
+    },
+    {
+      "after": "(\"operator-wheel-\" + context[\"GITHUB_RUN_ID\"]",
+      "before": "(\"operator-profile-\" + context[\"GITHUB_RUN_ID\"]",
+      "count": 1
+    },
+    {
+      "after": "heptatorch.operator775.offline-wheel.workflow-input.v1",
+      "before": "heptatorch.operator-profile.workflow-input.v1",
+      "count": 1
+    },
+    {
+      "after": "PASS_ACTUAL_COMPLETE_OPERATOR_WHEEL_PREFLIGHT",
+      "before": "PASS_ACTUAL_COMPLETE_OPERATOR_PROFILE_PREFLIGHT",
+      "count": 1
+    }
+  ],
+  "qualification": {
+    "actual_CPython": false,
+    "actual_HIA_compilation": false,
+    "actual_Torch": false,
+    "actual_pip_installation": false,
+    "actual_relocated_native_execution": false,
+    "actual_wheel_export": false,
+    "full_PyTorch_qualification": false,
+    "historical_numeric_qualification_transferred": false
+  },
+  "readme": {
+    "blob_sha": "b7fb79bfe8ce032b148a5e0f9089d5a8f2884246",
+    "bytes": 5521,
+    "path": "continuation/current_operator_wheel_v1/actual-workflow-v1/README.md",
+    "sha256": "87e7decc511abdaa82e21e9bce5719f9fa580be102e5070006181442e671e8d3"
+  },
+  "roles": {
+    "all_files_retained": true,
+    "new_count": 136,
+    "no_additional_console_cat_or_tee": true,
+    "original_count": 82,
+    "original_priorities": 11,
+    "original_relative_order_unchanged": true,
+    "priorities": 25
+  },
+  "runtime_union": {
+    "base_files": 74,
+    "bytes": 18817939,
+    "current_files": 84,
+    "new_files": [
+      {
+        "blob_sha": "12b7695064d301591db0a32ceec50e283b3e44aa",
+        "bytes": 17622,
+        "path": "tools/current_operator_wheel_v1/inspect_installation.py",
+        "sha256": "dd6d9d70ef1261b8b742d09573d43f8dc54b9193e2b9103dcf56dd77d6c2e5b0"
+      },
+      {
+        "blob_sha": "6c45150575fb979b08ca4b6ef0fcce11334d7122",
+        "bytes": 29643,
+        "path": "tools/current_operator_wheel_v1/workflow.py",
+        "sha256": "15afbc32094ec50c2ef94f6cf40b23ea6a1ede9fb6cc68df77f02555e0d26cb8"
+      },
+      {
+        "blob_sha": "fae94d90efd5dd956567d749e40bb9b1770c2814",
+        "bytes": 7480,
+        "path": "tools/current_operator_wheel_v1/preflight.py",
+        "sha256": "fcfd21d183e155535315bc0319af7342567912d4de562d3b1cd52cf79d286dd7"
+      }
+    ],
+    "python_files": 41,
+    "retained_files": 68,
+    "retained_whole_files_claimed_by_hosted_review": false,
+    "wheel_ready_files": 81
+  },
+  "schema": "heptatorch.operator775.offline-wheel.complete-workflow-derivation.v1",
+  "status": "FIXED_SOURCE_AND_INTERFACE_DERIVATION_ACTUAL_EXECUTION_PENDING",
+  "workflow_template": {
+    "after": "name: Explicit operator775 wheel export offline install and public examples\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-current-operator-wheel.yml'\n      - 'tools/current_operator_wheel_v1/**'\n      - 'tests/current_operator_wheel_v1/**'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-current-operator-wheel-@GH@ github.ref }}\n  cancel-in-progress: false\njobs:\n  operator-wheel:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 220\n    steps:\n      - name: Checkout complete fixed optional profile inputs\n        id: current\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: @GH@ github.sha }}\n          path: .operator-profile-current\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__CURRENT_PATHS__\n      - name: Checkout original detached retained source carrier\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: fbacd3681ba12533e41ee1aba2cfc664490a526b\n          path: .operator-profile-retained\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__RETAINED_PATHS__\n      - name: Create independent actual run and attempt output\n        timeout-minutes: 1\n        shell: bash\n        run: |\n          set -euo pipefail\n          OPERATOR_WHEEL_SCOPE=\"$GITHUB_WORKSPACE/operator-wheel-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\n          mkdir -- \"$OPERATOR_WHEEL_SCOPE\"\n          printf 'OPERATOR_WHEEL_SCOPE=%s\\n' \"$OPERATOR_WHEEL_SCOPE\" >> \"$GITHUB_ENV\"\n      - name: Read all fixed inputs and compile all complete Python files\n        id: preflight\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B - \\\n            \"$PWD\" \"$PWD/tools/current_operator_wheel_v1/workflow-input.json\" \"__W_SHA__\" \"$OPERATOR_WHEEL_SCOPE\" \\\n            > \"$OPERATOR_WHEEL_SCOPE/preflight.stdout\" 2> \"$OPERATOR_WHEEL_SCOPE/preflight.stderr\" <<'WHEEL_PREFLIGHT'\n__PREFLIGHT_BODY__\n          WHEEL_PREFLIGHT\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_WHEEL_SCOPE/preflight.exit\"\n          exit \"$status\"\n      - name: Build once export offline install and run both three-case public checks\n        timeout-minutes: 179\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 10620s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_wheel_v1/workflow.py --mode run \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_wheel_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_WHEEL_SCOPE\" \\\n            > \"$OPERATOR_WHEEL_SCOPE/workflow.stdout\" 2> \"$OPERATOR_WHEEL_SCOPE/workflow.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_WHEEL_SCOPE/workflow.exit\"\n          exit \"$status\"\n      - name: Emit complete priority functional evidence with one shared budget\n        if: @GH@ always() && steps.current.outcome == 'success' && env.OPERATOR_WHEEL_SCOPE != '' }}\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_wheel_v1/workflow.py --mode emit \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_wheel_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_WHEEL_SCOPE\" \\\n            2> \"$OPERATOR_WHEEL_SCOPE/emitter.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_WHEEL_SCOPE/emitter.exit\"\n          exit \"$status\"\n      - name: Retain all complete source product process and failure files\n        if: @GH@ always() && env.OPERATOR_WHEEL_SCOPE != '' }}\n        timeout-minutes: 5\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: operator-wheel-@GH@ github.run_id }}-@GH@ github.run_attempt }}\n          path: @GH@ env.OPERATOR_WHEEL_SCOPE }}\n          include-hidden-files: true\n          if-no-files-found: error\n          compression-level: 0\n          retention-days: 30\n",
+    "current": [
+      ".github/workflows/hia-current-operator-wheel.yml",
+      "LICENSE",
+      "NOTICE",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/__init__.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_binary.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_complex.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_ops.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_partition.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_functional_selection.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_grad_mode.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_hooks.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_native.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/_rankn.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/nn.py",
+      "continuation/bool_clone_rankn_public_v1/original/heptatorch/optim.py",
+      "continuation/bool_clone_raw_preservation_v1/native-workflow-v1/retained-i64-expanded-native-v1/read_outputs.py",
+      "continuation/client14_canonical_import_v1/source_controls.py",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/parts.json",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0000.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0001.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0002.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0003.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0004.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0005.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0006.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0007.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0008.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0009.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0010.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0011.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0012.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0013.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0014.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0015.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0016.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0017.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0018.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0019.txt",
+      "continuation/current_core_joint_repairs_v1/aggregate-hosted-readback-v1/runtime.parts/0020.txt",
+      "continuation/current_core_joint_repairs_v1/source70/tools/current_runtime/source/units/scan3920v1_01.hepta",
+      "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/after/manifest.json",
+      "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/apply_repair.py",
+      "continuation/current_operator_inputs_union_v1/empty-page-reclaim-source-v1/input.json",
+      "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/cold-workflow-v1/qualify_two_cold.py",
+      "continuation/current_operator_inputs_union_v1/reachable-blocks-v1/complete-composition-derivation.json",
+      "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_08.hepta",
+      "continuation/current_operator_union_v1/source70/tools/current_runtime/source/units/scan3920v1_13.hepta",
+      "continuation/dtype_metadata_readonly_owner_v1/after/build.py",
+      "continuation/dtype_metadata_readonly_owner_v1/after/owners.hepta",
+      "continuation/f64_normalization_saved24_output_alias_v1/original/CONTRACT.current4211.json",
+      "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_14.hepta",
+      "continuation/public_backward_inputs_v1/core/module-dag-v2/after/scan3920v1_22.hepta",
+      "continuation/public_backward_inputs_v1/ordered-targets-v1/after/heptatorch/_tensor.py",
+      "continuation/public_backward_inputs_v1/reachable-blocks-v1/after/public_backward_inputs_v1.hepta",
+      "continuation/public_backward_inputs_v1/reachable-blocks-v1/complete-functions.json",
+      "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/HANDOFF.json",
+      "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/scan3920v1_28.hepta",
+      "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/after/ua2019_entry.hepta",
+      "continuation/public_backward_retain_none_v1/owner-cleanup-repair-v1/empty-page-reclaim-v1/before/ua2019_entry.hepta",
+      "continuation/retained_r46_hardsigmoid_source_v1/emit_source.py",
+      "continuation/retained_r46_hardsigmoid_source_v1/helpers/current_runtime_process.py",
+      "continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py",
+      "continuation/retained_r46_hardsigmoid_source_v1/recover_source.py",
+      "continuation/retained_r46_hardsigmoid_source_v1/recovery-input.json",
+      "continuation/retained_r46_hardsigmoid_source_v1/run_recovery.py",
+      "tests/current_operator_profile_v1/functional_smoke.py",
+      "tests/current_operator_wheel_v1/functional_smoke.py",
+      "tests/current_runtime_process.py",
+      "tools/current_operator_profile_v1/build.py",
+      "tools/current_operator_profile_v1/input.json",
+      "tools/current_operator_profile_v1/install_python.py",
+      "tools/current_operator_profile_v1/preflight.py",
+      "tools/current_operator_profile_v1/python/heptatorch_profiles/__init__.py",
+      "tools/current_operator_profile_v1/python/heptatorch_profiles/_client.py",
+      "tools/current_operator_profile_v1/python/heptatorch_profiles/_profile.py",
+      "tools/current_operator_profile_v1/python_source_controls.py",
+      "tools/current_operator_profile_v1/workflow-input.json",
+      "tools/current_operator_profile_v1/workflow.py",
+      "tools/current_operator_wheel_v1/build_wheel.py",
+      "tools/current_operator_wheel_v1/inspect_installation.py",
+      "tools/current_operator_wheel_v1/preflight.py",
+      "tools/current_operator_wheel_v1/python/heptatorch_bundled/__init__.py",
+      "tools/current_operator_wheel_v1/python/heptatorch_bundled/_runtime.py",
+      "tools/current_operator_wheel_v1/workflow-input.json",
+      "tools/current_operator_wheel_v1/workflow.py"
+    ],
+    "literal_edits": [
+      {
+        "after": "name: Explicit operator775 wheel export offline install and public examples",
+        "before": "name: Explicit operator775 profile build install and public examples",
+        "count": 1
+      },
+      {
+        "after": ".github/workflows/hia-current-operator-wheel.yml",
+        "before": ".github/workflows/hia-current-operator-profile.yml",
+        "count": 1
+      },
+      {
+        "after": "tools/current_operator_wheel_v1/",
+        "before": "tools/current_operator_profile_v1/",
+        "count": 6
+      },
+      {
+        "after": "tests/current_operator_wheel_v1/",
+        "before": "tests/current_operator_profile_v1/",
+        "count": 1
+      },
+      {
+        "after": "",
+        "before": "      - 'Makefile'\n",
+        "count": 1
+      },
+      {
+        "after": "group: hia-current-operator-wheel-",
+        "before": "group: hia-current-operator-profile-",
+        "count": 1
+      },
+      {
+        "after": "  operator-wheel:\n",
+        "before": "  operator-profile:\n",
+        "count": 1
+      },
+      {
+        "after": "    timeout-minutes: 220\n",
+        "before": "    timeout-minutes: 150\n",
+        "count": 1
+      },
+      {
+        "after": "OPERATOR_WHEEL_SCOPE",
+        "before": "OPERATOR_PROFILE_SCOPE",
+        "count": 18
+      },
+      {
+        "after": "$GITHUB_WORKSPACE/operator-wheel-",
+        "before": "$GITHUB_WORKSPACE/operator-profile-",
+        "count": 1
+      },
+      {
+        "after": "WHEEL_PREFLIGHT",
+        "before": "PROFILE_PREFLIGHT",
+        "count": 2
+      },
+      {
+        "after": "name: Build once export offline install and run both three-case public checks",
+        "before": "name: Build twice read install and run three ordinary public examples",
+        "count": 1
+      },
+      {
+        "after": "        timeout-minutes: 179\n",
+        "before": "        timeout-minutes: 112\n",
+        "count": 1
+      },
+      {
+        "after": "30s 10620s",
+        "before": "30s 6600s",
+        "count": 1
+      },
+      {
+        "after": "name: operator-wheel-@GH@",
+        "before": "name: operator-profile-@GH@",
+        "count": 1
+      }
+    ],
+    "original": "name: Explicit operator775 profile build install and public examples\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-current-operator-profile.yml'\n      - 'tools/current_operator_profile_v1/**'\n      - 'tests/current_operator_profile_v1/**'\n      - 'Makefile'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-current-operator-profile-@GH@ github.ref }}\n  cancel-in-progress: false\njobs:\n  operator-profile:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 150\n    steps:\n      - name: Checkout complete fixed optional profile inputs\n        id: current\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: @GH@ github.sha }}\n          path: .operator-profile-current\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__CURRENT_PATHS__\n      - name: Checkout original detached retained source carrier\n        timeout-minutes: 10\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: fbacd3681ba12533e41ee1aba2cfc664490a526b\n          path: .operator-profile-retained\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n__RETAINED_PATHS__\n      - name: Create independent actual run and attempt output\n        timeout-minutes: 1\n        shell: bash\n        run: |\n          set -euo pipefail\n          OPERATOR_PROFILE_SCOPE=\"$GITHUB_WORKSPACE/operator-profile-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\n          mkdir -- \"$OPERATOR_PROFILE_SCOPE\"\n          printf 'OPERATOR_PROFILE_SCOPE=%s\\n' \"$OPERATOR_PROFILE_SCOPE\" >> \"$GITHUB_ENV\"\n      - name: Read all fixed inputs and compile all complete Python files\n        id: preflight\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B - \\\n            \"$PWD\" \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \"__W_SHA__\" \"$OPERATOR_PROFILE_SCOPE\" \\\n            > \"$OPERATOR_PROFILE_SCOPE/preflight.stdout\" 2> \"$OPERATOR_PROFILE_SCOPE/preflight.stderr\" <<'PROFILE_PREFLIGHT'\n__PREFLIGHT_BODY__\n          PROFILE_PREFLIGHT\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/preflight.exit\"\n          exit \"$status\"\n      - name: Build twice read install and run three ordinary public examples\n        timeout-minutes: 112\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 6600s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_profile_v1/workflow.py --mode run \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_PROFILE_SCOPE\" \\\n            > \"$OPERATOR_PROFILE_SCOPE/workflow.stdout\" 2> \"$OPERATOR_PROFILE_SCOPE/workflow.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/workflow.exit\"\n          exit \"$status\"\n      - name: Emit complete priority functional evidence with one shared budget\n        if: @GH@ always() && steps.current.outcome == 'success' && env.OPERATOR_PROFILE_SCOPE != '' }}\n        timeout-minutes: 5\n        working-directory: .operator-profile-current\n        shell: bash\n        run: |\n          set -uo pipefail\n          set +e\n          timeout --signal=TERM --kill-after=30s 270s /usr/bin/python3.12 -I -S -B \\\n            tools/current_operator_profile_v1/workflow.py --mode emit \\\n            --repository \"$PWD\" \\\n            --input \"$PWD/tools/current_operator_profile_v1/workflow-input.json\" \\\n            --input-sha256 \"__W_SHA__\" --scope \"$OPERATOR_PROFILE_SCOPE\" \\\n            2> \"$OPERATOR_PROFILE_SCOPE/emitter.stderr\"\n          status=$?\n          printf '%s\\n' \"$status\" > \"$OPERATOR_PROFILE_SCOPE/emitter.exit\"\n          exit \"$status\"\n      - name: Retain all complete source product process and failure files\n        if: @GH@ always() && env.OPERATOR_PROFILE_SCOPE != '' }}\n        timeout-minutes: 5\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: operator-profile-@GH@ github.run_id }}-@GH@ github.run_attempt }}\n          path: @GH@ env.OPERATOR_PROFILE_SCOPE }}\n          include-hidden-files: true\n          if-no-files-found: error\n          compression-level: 0\n          retention-days: 30\n",
+    "retained": [
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/CONTRACT.json",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00000.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00001.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00002.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00003.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00004.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00005.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00006.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00007.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00008.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00009.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00010.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00011.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00012.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00013.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00014.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00015.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00016.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00017.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00018.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00019.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00020.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00021.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00022.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00023.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00024.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00025.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00026.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00027.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00028.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00029.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00030.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00031.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00032.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00033.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00034.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00035.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00036.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00037.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00038.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00039.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00040.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00041.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00042.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00043.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00044.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00045.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00046.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00047.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00048.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00049.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00050.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00051.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00052.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00053.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00054.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00055.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00056.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00057.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00058.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00059.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00060.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00061.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00062.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00063.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/00064.b64",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/archives/public/INDEX.json",
+      "tools/current_runtime/hardsigmoid_inplace_r46_v1/restore.py"
+    ]
+  }
+}
