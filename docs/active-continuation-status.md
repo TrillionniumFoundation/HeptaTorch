@@ -1,60 +1,67 @@
-# Active HIA continuation — checkpoint v135
+# Active HIA continuation — checkpoint v136
 
-Current branch: `hia/continuation-20261215`. Final seven-function HIA SOURCE is published at `7ff508c4ae0bcd1fb39654c7d17013aed42c0723`. The complete final SOURCE/two-cold workflow is activated at `a568b0177024bcdc4e8347d92558da99a3df55b5`.
+Current branch: `hia/continuation-20261215`. The latest executable consumer change is [925abe07557abfe4e9829b0860a51eafcccce428](https://github.com/TrillionniumFoundation/HeptaTorch/commit/925abe07557abfe4e9829b0860a51eafcccce428). Actual linker diagnosis and object readback are published at [8aaf69bf23245f0b2121708abf9c9f5548408187](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8aaf69bf23245f0b2121708abf9c9f5548408187).
 
-## Current implementation result
+## Current executable work and actual results
 
-The final seven-function successor is independently closed after the actual BatchNorm successor. Root ran its sealed full review once: **76,668 checks, 870 whole files, 126,554,997 bytes**, with exact equality to the full original finding. The resulting candidate has **4,396 functions / 44,739 blocks / 208,818 instructions / 64 units / 24,218 external calls**. All 82 original SOURCE files reverse to the actual parent, all 14 clients and all 14 limits remain exact, and all 11 original component capsules are reconstructed at their original paths. Only the seven declared functions change; 4,389 other functions, 60 units and 76 files remain unchanged.
+The final seven-function main HIA SOURCE remains published at `7ff508c4ae0bcd1fb39654c7d17013aed42c0723`: 4,396 functions, 44,739 blocks, 208,818 instructions, 64 units and 24,218 external calls. Its sealed complete root SOURCE review is closed: 76,668 checks, 870 whole files and 126,554,997 bytes. The full Batch/materializer/cold/outer chain and workflow were activated at `a568b0177024bcdc4e8347d92558da99a3df55b5`. That actual execution remains pending at the recorded observation below.
 
-The actual original-object domain is independently derived from all original 52 units and final 64 units: **23 original units remain eligible for exact object comparison, 29 changed original units, 12 new units, 41 units requiring new objects**. No future object size, linked image size or native success is inferred from these SOURCE counts.
+A different, earlier observing SOURCE run has now completed with failure. Its exact context is run `51779585307`, job `160075660243`, head `adb23972e74da7c25ab10e46732772e202634c75`, attempt 1. This is the older 4,396 / 44,831 / 208,993 SOURCE, not the final seven-function successor. All 64 compiler processes exited zero. The link process exited 2 with empty stdout and stderr. No linked HIA image or numerical workload was executed. Cold B was not reached after Cold A failed.
 
-This result is complete fixed-SOURCE review. The actual final native and numerical qualification remains pending the new execution below.
+The one terminal capture is closed and published at `ec5f7257b46d1a3b129be58bb82317ffca18aafd`. Its emitted bodies contain 171 complete UTF-8 roles, 33 complete binary roles, 86 INDEX-only roles and 218 missing roles: all 508 original roles accounted for. Original frame bytes total 2,039,540, within the unchanged 2 MiB wire limit. Original runner receipts report complete streams, no remaining tracked descendants and no cleanup errors. The complete original build report and stopped workflow/runner reports are preserved under the exact run/job extraction directory.
 
-## Final adapters and actual workflow
+## Actual fixed-linker capacity diagnosis
 
-The final Batch, materializer, cold adapter and outer/preflight are bound to the real final SOURCE and published. Root's new complete review entries are closed:
+The full actual report observes all 64 ELF layouts and all 576 section headers. The independent fixed-report reader has been invoked once on this new report: 64 complete layouts and no observer errors. Root separately read all 33 complete emitted object bodies, 2,579,504 bytes and 297 section headers. Its 8,679 checks bind whole object identities, every observed section header and payload, canonical metadata/stack payloads and the linked string-table initial zero byte. The other 31 object bodies remain INDEX-only and are not represented as fully read.
 
-| Component | Checks | Whole files | Whole bytes | Publication |
+The fixed original linker starts its non-writable cursor at 4,096. It visits objects in the builder's original order and sections in ELF section-index order. All allocated sections in this actual report are executable, non-writable `.text` sections aligned to 16.
+
+| Allocation | Aligned start | Bytes | End | Result under 16,777,216 bytes |
 |---|---:|---:|---:|---|
-| Batch wrapper | 8,472 | 34 | 4,999,005 | `68570f7c2a98bc9ce0bb8fa193c76d4136bf1969` |
-| Observing materializer | 5,985 | 20 | 3,472,202 | `68570f7c2a98bc9ce0bb8fa193c76d4136bf1969` |
-| Final cold adapter | 6,931 | 19 | 3,838,463 | `cd8ddbd0f7f0786bc4d6fe9419fa93ab39bf725c` |
-| Actual outer and preflight | 6,815 | 23 | 4,355,654 | `121fab801903d76b32071fab98b69d1d090efb3b` |
+| Object 62: interop high | 16,582,000 | 120,894 | 16,702,894 | Fits |
+| Object 63: interop low | 16,702,896 | 132,068 | 16,834,964 | Exceeds by 57,748 |
+| Object 64: owners | 16,834,976 | 39,875 | 16,874,851 | Arithmetic projection only |
 
-A definite first-call defect in the prior unbound Batch draft was fixed: its yield-based deadline function lacked `@contextlib.contextmanager`. The final wrapper adds that decorator while preserving all original function statements, stage operations and limits. Batch run is SAVED with independent-read false; its independent reader is STOPPED with independent-read true. These remain distinct, and the materializer requires the latter.
+The first capacity rejection is `f1.b67 → b68 → f0.b25 → filter.invalid(exit 2)`. The whole layout therefore cannot succeed under the fixed image gate. The 20,702,796-byte linker request fits its separate 33,554,432-byte input cap, and the reported 475,664-byte maximum stack path fits 8,384,512 bytes.
 
-The final observing materializer and physical original-object admission use explicit complete closed-round and observing SOURCE trees. All 81 non-builder files, all 64 units and the manifest must be equal. The actual final object input and SOURCE program/input/derivation/READY identities are bound directly; older Conv or pure inputs are not substituted.
+The actual first executed refusal is not uniquely observed: earlier linked string-table first bytes remain unavailable for 31 INDEX-only objects. If those earlier byte checks pass, object 63 necessarily fails capacity. An earlier malformed byte could also produce exit 2. The projected 16,874,851-byte allocation is not a linked executable or an execution of object 64 after refusal. No linker, compiler, protocol or memory limit has been expanded.
 
-The real workflow contains 874 current/push paths, including the exact input and 872 runtime files / 137 Python files / 99,664,293 bytes. It preserves the original 68 retained products and two complete cold builds. The independent outer/YAML peer reviewed 13,137 checks over 21 whole files / 3,622,767 bytes and found no definite first-call blocker in that finite interface scope. The reviewer disclosed adjacent M/O authorship; this does not provide independent whole-SOURCE or execution qualification.
+Root reproduced the new fixed-source allocation finding exactly once: 15,240 checks, 14 whole originals and 1,394,450 bytes. Details are in `continuation/main64_object_layout_observation_v1/actual-link-allocation-v1/ROOT_REVIEW.json`.
 
-All 16 phase caps total 10,500 seconds; run is 11,524 seconds, independent read 600 seconds and controller 12,424 seconds. The outer shell is 12,514 seconds plus a 30-second kill grace inside a 211-minute step. The seven step caps total 247 minutes inside the 249-minute job. The remaining 528-second run validation/I/O allowance is unmeasured.
+## Exact-source portable Power consumer is activated
 
-All original compiler/linker limits, 32/64 MiB report gates, process-stop requirements and the shared 2 MiB emission gate remain unchanged. Actual report and console fit are pending. The final concurrency group includes both the branch ref and commit SHA so the new final-SOURCE run preserves the already queued older observer.
+The private-import consumer authority is published at `4948063c61f6034213b4f7807e42fbf2c2ba3c41`. Its closed complete root review has 1,631 checks, 68 whole inputs and 6,022,790 bytes. It binds the actual successful CPU producer at source `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`, not the older official-wheel source.
 
-## Actual frozen-source CPU build
+The genuine producer context is run `51753297089`, job `159990972074`, head `1f0918731eb957a970efb22e9d58900ce719aad5`, attempt 1. Independently observed artifact metadata identifies artifact `17850008853`, named `frozen-pytorch-cpu-private-imports-51753297089-1`, with 1,775,417,123 archive bytes and SHA256 `a0cc820ed6ce10bbcf14d93fb7a6d067c0f1b2791a2178f78c776cbff20e88aa`. Root has not downloaded that archive; the actual acquisition must validate the full artifact.
 
-The exact frozen PyTorch source build at commit `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` completed successfully in run `51753297089`, job `159990972074`, head `1f0918731eb957a970efb22e9d58900ce719aad5`. Its one terminal log capture is closed and published at `be49a3dfd0136e99a29a045174bf696f9d4b42aa`.
+The new Power reference fixes a definite inherited import-scanner problem: `torch.classes` and `torch.ops` expose filename sentinels that the old ordinary-file scan would reject. The final reference uses the unchanged frozen `ba973` probe, strictly bound to the same producer as the consumer. It preserves complete owner identities, actual registered objects, exact types, sentinel and loader conditions, and all ordinary physical private paths. The intermediate failure was established from source, not represented as a numeric run.
 
-The actual builder and independent reader exited zero with no error, timeout or forced cleanup. The emitted identity is `torch 2.15.0+cpu.frozen31a77fc9` at the exact frozen commit. Root reviewed the complete 29 emitted UTF-8 originals and original frame headers with exact integer preservation: 755 physical module paths, two synthetic namespaces (`torch.classes`, `torch.ops`), three whole frozen owner files, and private imports outside the checkout. Root's observation comprises 1,004 checks.
+The source chain and final YAML are published together with the genuine selection at `925abe07557abfe4e9829b0860a51eafcccce428`. Root's new closed entries reproduced the entire author findings: SOURCE 5,573 checks / 55 whole / 3,738,660 bytes; YAML 1,246 checks / 30 whole / 2,164,099 bytes. The independently read finite peer reports 14,120 checks / 43 selected whole / 2,606,769 bytes, with adjacent earlier controller authorship disclosed.
 
-Seven large roles are INDEX-only in the captured console; their complete bodies were not downloaded or root-qualified. The source archive, large reports and whole wheel remain under the existing independent complete artifact-consumer gates. Artifact `17850008853` is the original private-imports artifact, not the older canonical-named artifact. A narrow successor of the existing portable consumer is being authored and independently reviewed to bind this actual producer and preserve historical/fresh import-origin domains. It is not activated or selected at this checkpoint.
+Original 37 cases × 3 forms = 111 calls, the original integrated root-seed profile, 14 clients, 68 retained paths, complete Owner/metadata/version/stop/readback gates, 239 runtime files / 126 Python files / 30,449,388 bytes, 242 checkout paths, 359 of 360 minutes, 415 output roles / 239 priorities and the 2 MiB console limit remain unchanged. SOURCE review does not substitute for the pending real numerical run.
 
-This successful CPU reference build does not itself qualify HIA numerical behavior. The older official wheel commit `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e` remains distinct.
+## Exactly registered pending executions
 
-## Exact pending Actions and capture budgets
+| Workflow | Run | Job | Head | Last recorded state | Terminal log GETs |
+|---|---:|---:|---|---|---:|
+| Final main64 SOURCE / two cold | 51792683849 | 160117497156 | `a568b0177024bcdc4e8347d92558da99a3df55b5` | Queued, runner 0 | 0 |
+| Private-import Power / real CPU artifact | 51796478080 | 160129559641 | `925abe07557abfe4e9829b0860a51eafcccce428` | Queued, runner 0 | 0 |
 
-| Purpose | Run | Job | Exact head | Last observed state |
-|---|---:|---:|---|---|
-| Final seven-function SOURCE and two cold builds | 51792683849 | 160117497156 | `a568b0177024bcdc4e8347d92558da99a3df55b5` | Queued; no steps |
-| Older Conv observing SOURCE and two cold builds | 51779585307 | 160075660243 | `adb23972e74da7c25ab10e46732772e202634c75` | Queued; no steps |
+Each may receive one exact terminal capture only after its own original run/job/head/workflow/attempt metadata matches. Closed CPU, old observing and all prior logs/artifacts must not be retrieved again.
 
-Each pending job has zero terminal-log GETs. There are **114 closed exact jobs, 156 closed legacy runs, 124 registered exact specs and 45 completed captures**. Do not fetch any closed logs or artifacts again. The old observer is a different SOURCE generation and cannot qualify the final successor. The previously observed installed image remains the old 4,230-function / 53-unit image; its three retained cases do not qualify this final 4,396-function candidate.
+## Next implementation: shared entry compaction
 
-## Full project acceptance and continuation
+A narrow SOURCE candidate is being implemented in the exact final `scan3920v1_28` unit. Six existing entry functions share the same validation/control-flow body except three dispatcher choices. The proposal preserves all six original entry signatures and behavior, replaces repeated bodies with wrappers and adds one internal shared function. The current unit already has 94 definitions plus 162 imports, exactly its 256-signature cap; one entirely unused, non-reexported external declaration must be removed before adding the helper. The intended count is 95 definitions plus 161 imports. The original builder requires every definition to be exported, so one internal HIA symbol is appended while all 94 original exports keep their relative order and ABI. No Python/public operator is added.
 
-`compatibility/full-acceptance.json` remains byte-identical at Git blob `155985affed67989754433a69c7c62c9378ba62f`: **HOLD, 0/17 full gates**. The internal 4,396-function count is not full qualification of all 2,590 native declarations or 688 derivative definitions. This checkpoint makes no claim of a complete PyTorch rewrite or 40 hours of elapsed execution.
+This would make 4,397 internal functions and requires a new complete SOURCE binding and new actual builds. It is not yet published or qualified, and static duplicate-template estimates are not measured machine-code savings. Other 63 units, original clients, retained products and component capsules stay fixed for the first compaction integration. A separate small F32 scalar cleanup is being sealed independently and is not mixed into this first candidate.
 
-Root alone publishes refs after a fresh current-head/path lease. All large SOURCE passes, all actual Batch/M/Q/outer review entries and the installed common-packet expansion are closed and must not be repeated. Next work is the actual final run, the narrow portable private-import consumer, and fixes supported by new actual failure evidence. Preserve all original cases, limits, histories and failure evidence.
+`source33_branch_recovery` owns the new large SOURCE integration; `native_held_review` authors the single-unit compaction; `native_activation` provides the finite independent interface/ownership review. Root remains the only ref writer.
+
+## Recovery and qualification
+
+Closed budgets are now **115 exact jobs / 156 legacy runs / 125 registered exact specifications / 46 completed captures**. Preserve the complete v136 budget file and overlay. Previous full SOURCE reviews, installed-common expansion, portable consumer/source/YAML reviews and actual allocation/object-body reviews are closed. Reuse their preserved findings and originals; do not replay closed entries or retrieve closed transports.
+
+The branch formal acceptance remains **HOLD, 0 of 17 gates passed** at original blob `155985affed67989754433a69c7c62c9378ba62f`. The separately observed main head `a1cfa0ecaed2aa71d8c932fd995bec94beec351f` has acceptance blob `919bd51f5d45b44f8fa8e433759b3c030aaafdb4`, also HOLD / 0 of 17. Its observation does not overwrite this branch or transfer qualification. The 2,590 declared contracts and 688 derivative definitions are not completed public-contract counts. No full-PyTorch completion or elapsed forty-hour claim is made.
 
 ## Earlier detailed implementation snapshot
 
