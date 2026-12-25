@@ -1,0 +1,241 @@
+name: HIA main F32 complete source export
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - .github/workflows/hia-main-f32-source-export.yml
+      - continuation/main_f32_parent_source_export_v1/export_source.py
+      - continuation/main_f32_parent_source_export_v1/input.json
+      - continuation/main_f32_parent_source_export_v1/retained/current_runtime_process.py
+      - continuation/main_f32_parent_source_export_v1/retained/emit_complete_outputs.py
+      - continuation/main_f32_parent_source_export_v1/retained/read_source_originals.py
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: Complete source domain to export with the separate actual client14
+        required: true
+        default: parent
+        type: choice
+        options: [parent, bitmap-cfg]
+permissions:
+  contents: read
+concurrency:
+  group: main-f32-source-export-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  main-f32-source-export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      SOURCE_SELECTION: ${{ inputs.selection || 'parent' }}
+      EXPORT_INPUT_SHA256: df580144578152c63b80f198a1ea1500b69473bc4bfd616cc1f04a5ce4412aab
+    steps:
+      - name: Checkout exact export programs
+        timeout-minutes: 5
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: .main-f32-source-export-current
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-main-f32-source-export.yml
+            continuation/main_f32_parent_source_export_v1/export_source.py
+            continuation/main_f32_parent_source_export_v1/input.json
+            continuation/main_f32_parent_source_export_v1/retained/current_runtime_process.py
+            continuation/main_f32_parent_source_export_v1/retained/emit_complete_outputs.py
+            continuation/main_f32_parent_source_export_v1/retained/read_source_originals.py
+      - name: Checkout frozen complete source capsules
+        timeout-minutes: 5
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: e452f2518b743c202ee12d4f073f7a7b7aef8cf6
+          path: .main-f32-source-export-main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1
+            tools/current_runtime/ordinary_f32_leaf_bitmap_cfg_capacity_r46_v1
+      - name: Compile complete fixed Python entry closure without importing
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT="$GITHUB_WORKSPACE/.main-f32-source-export-current"
+          FROZEN="$GITHUB_WORKSPACE/.main-f32-source-export-main"
+          SCOPE="$RUNNER_TEMP/heptatorch-main-f32-source-export-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          LAUNCH="$SCOPE-launch"
+          mkdir -m 700 "$LAUNCH"
+          python3.12 -I -S -B - "$CURRENT" "$FROZEN" "$LAUNCH" "$EXPORT_INPUT_SHA256" >"$LAUNCH/preflight.stdout" 2>"$LAUNCH/preflight.stderr" <<'PY'
+          import hashlib, json, os, platform, stat, sys
+          from pathlib import Path
+          def need(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          need(__debug__ and sys.version_info[:2] == (3, 12) and sys.flags.isolated
+               and sys.flags.no_site and sys.dont_write_bytecode
+               and platform.machine() == "x86_64", "original Ubuntu x86 isolated Python environment")
+          current, frozen, launch = [Path(v) for v in sys.argv[1:4]]
+          need(all(p.is_absolute() and p.resolve(strict=True) == p
+                   and not any(x.is_symlink() for x in (p, *p.parents))
+                   for p in (current, frozen, launch)), "three exact real roots")
+          def whole(path, pin):
+              need(path.resolve(strict=True) == path and not path.is_symlink()
+                   and stat.S_ISREG(path.stat().st_mode) and path.stat().st_nlink == 1,
+                   "whole regular fixed input")
+              raw = path.read_bytes()
+              observed = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                          "blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+              need(all(observed[k] == pin[k] for k in observed), "complete fixed three-part identity")
+              return raw, observed
+          ip = current / "continuation/main_f32_parent_source_export_v1/input.json"
+          body = ip.read_bytes()
+          need(hashlib.sha256(body).hexdigest() == sys.argv[4], "entire current input SHA")
+          I = json.loads(body)
+          need(I["main_commit"] == "e452f2518b743c202ee12d4f073f7a7b7aef8cf6"
+               and I["main_tree"] == "812474713a9790fc6c65ba281f5e9c7dbc5655cb",
+               "frozen source commit and tree")
+          need((current / ".git/HEAD").read_text() == os.environ["GITHUB_SHA"] + "\n"
+               and (frozen / ".git/HEAD").read_text() == I["main_commit"] + "\n",
+               "current job and exact frozen checkout HEAD")
+          rows = []
+          for root, entries in ((current, I["programs"]), (frozen, I["fixed_main_files"])):
+              for role, pin in entries.items():
+                  raw, identity = whole(root / pin["path"], pin)
+                  if pin["path"].endswith(".py"):
+                      compile(raw, str(root / pin["path"]), "exec", dont_inherit=True, optimize=0)
+                  rows.append({"role": role, "path": str(root / pin["path"]), **identity,
+                               "compiled_only": pin["path"].endswith(".py")})
+          need(len(rows) == 16 and sum(r["compiled_only"] for r in rows) == 11,
+               "all four current and twelve frozen roles; all eleven Python programs")
+          report = {"status": "PASS_COMPLETE_FIXED_PYTHON_PREFLIGHT", "files": rows,
+                    "current_programs": 4, "frozen_file_roles": 12, "Python_files": 11,
+                    "capsule_shards_recovered": False, "native_executed": False, "Torch_executed": False}
+          with (launch / "preflight.json").open("xb") as stream:
+              stream.write((json.dumps(report, sort_keys=True, indent=2) + "\n").encode())
+          PY
+      - name: Restore original full bundle and run original nine inverses
+        id: source
+        timeout-minutes: 31
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT="$GITHUB_WORKSPACE/.main-f32-source-export-current"
+          FROZEN="$GITHUB_WORKSPACE/.main-f32-source-export-main"
+          SCOPE="$RUNNER_TEMP/heptatorch-main-f32-source-export-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          LAUNCH="$SCOPE-launch"
+          cd "$CURRENT"
+          set +e
+          python3.12 -I -S -B continuation/main_f32_parent_source_export_v1/export_source.py prepare \
+            --repository "$CURRENT" --source-checkout "$FROZEN" --output "$SCOPE" \
+            --input-sha256 "$EXPORT_INPUT_SHA256" --selection "$SOURCE_SELECTION" \
+            >"$LAUNCH/prepare.stdout" 2>"$LAUNCH/prepare.stderr"
+          result=$?
+          set -e
+          printf '{"exit_code":%d}\n' "$result" >"$LAUNCH/prepare.exit.json"
+          if [ ! -e "$SCOPE" ]; then mkdir -m 700 "$SCOPE"; fi
+          cp "$LAUNCH/preflight.json" "$SCOPE/launch-preflight.json"
+          cp "$LAUNCH/prepare.stdout" "$SCOPE/launch-prepare.stdout"
+          cp "$LAUNCH/prepare.stderr" "$SCOPE/launch-prepare.stderr"
+          cp "$LAUNCH/prepare.exit.json" "$SCOPE/launch-prepare.exit.json"
+          exit "$result"
+      - name: Publish only immutable source blobs and completely read each response
+        id: publish
+        if: ${{ success() && steps.source.outcome == 'success' }}
+        timeout-minutes: 16
+        shell: bash
+        env:
+          F32_SOURCE_EXPORT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CURRENT="$GITHUB_WORKSPACE/.main-f32-source-export-current"
+          FROZEN="$GITHUB_WORKSPACE/.main-f32-source-export-main"
+          SCOPE="$RUNNER_TEMP/heptatorch-main-f32-source-export-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          LAUNCH="$SCOPE-launch"
+          cd "$CURRENT"
+          set +e
+          python3.12 -I -S -B continuation/main_f32_parent_source_export_v1/export_source.py publish \
+            --repository "$CURRENT" --source-checkout "$FROZEN" --output "$SCOPE" \
+            --input-sha256 "$EXPORT_INPUT_SHA256" --selection "$SOURCE_SELECTION" \
+            >"$LAUNCH/publish.stdout" 2>"$LAUNCH/publish.stderr"
+          result=$?
+          set -e
+          printf '{"exit_code":%d}\n' "$result" >"$LAUNCH/publish.exit.json"
+          cp "$LAUNCH/publish.stdout" "$SCOPE/launch-publish.stdout"
+          cp "$LAUNCH/publish.stderr" "$SCOPE/launch-publish.stderr"
+          cp "$LAUNCH/publish.exit.json" "$SCOPE/launch-publish.exit.json"
+          exit "$result"
+      - name: Read complete stopped source and rejoin every remote blob body
+        if: ${{ success() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 11
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT="$GITHUB_WORKSPACE/.main-f32-source-export-current"
+          FROZEN="$GITHUB_WORKSPACE/.main-f32-source-export-main"
+          SCOPE="$RUNNER_TEMP/heptatorch-main-f32-source-export-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          LAUNCH="$SCOPE-launch"
+          cd "$CURRENT"
+          set +e
+          python3.12 -I -S -B continuation/main_f32_parent_source_export_v1/export_source.py read \
+            --repository "$CURRENT" --source-checkout "$FROZEN" --output "$SCOPE" \
+            --input-sha256 "$EXPORT_INPUT_SHA256" --selection "$SOURCE_SELECTION" \
+            >"$LAUNCH/read.stdout" 2>"$LAUNCH/read.stderr"
+          result=$?
+          set -e
+          printf '{"exit_code":%d}\n' "$result" >"$LAUNCH/read.exit.json"
+          cp "$LAUNCH/read.stdout" "$SCOPE/launch-read.stdout"
+          cp "$LAUNCH/read.stderr" "$SCOPE/launch-read.stderr"
+          cp "$LAUNCH/read.exit.json" "$SCOPE/launch-read.exit.json"
+          exit "$result"
+      - name: Emit one bounded console with complete manifest and failures first
+        if: ${{ always() }}
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT="$GITHUB_WORKSPACE/.main-f32-source-export-current"
+          FROZEN="$GITHUB_WORKSPACE/.main-f32-source-export-main"
+          SCOPE="$RUNNER_TEMP/heptatorch-main-f32-source-export-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          LAUNCH="$SCOPE-launch"
+          if [ ! -e "$LAUNCH" ]; then mkdir -m 700 "$LAUNCH"; fi
+          if [ ! -e "$SCOPE" ]; then mkdir -m 700 "$SCOPE"; fi
+          for suffix in json stdout stderr; do
+            if [ -f "$LAUNCH/preflight.$suffix" ] && [ ! -e "$SCOPE/launch-preflight.$suffix" ]; then
+              cp "$LAUNCH/preflight.$suffix" "$SCOPE/launch-preflight.$suffix"
+            fi
+          done
+          cd "$CURRENT"
+          python3.12 -I -S -B continuation/main_f32_parent_source_export_v1/export_source.py emit \
+            --repository "$CURRENT" --source-checkout "$FROZEN" --output "$SCOPE" \
+            --input-sha256 "$EXPORT_INPUT_SHA256" --selection "$SOURCE_SELECTION" \
+            2>"$LAUNCH/emitter.stderr"
+      - name: Retain complete reports, original streams, and complete immutable API responses
+        if: ${{ always() }}
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}-launch/
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/current-job.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/preflight.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/source-report.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/failure.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/readback.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/publication/
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/source-process/
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/candidate/REPORT.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/candidate/bitmap-cfg/SOURCE_VERIFICATION.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/candidate/parent-source/RESTORATION.json
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/candidate/processes/
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/launch-*
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/complete-framed-console.txt
+            ${{ runner.temp }}/heptatorch-main-f32-source-export-${{ github.run_id }}-${{ github.run_attempt }}/emission-index.json
