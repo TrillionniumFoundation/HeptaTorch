@@ -1,0 +1,19 @@
+fn native_f32_nan_to_num_word(input:u64,nan_value:u64,pos_value:u64,neg_value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(input:u64,nan_value:u64,pos_value:u64,neg_value:u64)
+  magnitude_mask:u64 = const() {"value":2147483647}
+  magnitude:u64 = bit.and(input,magnitude_mask)
+  infinity:u64 = const() {"value":2139095040}
+  is_nan:bool = compare.gt(magnitude,infinity)
+  branch is_nan done(nan_value) classify(input,pos_value,neg_value,magnitude,infinity)
+block classify(x:u64,p:u64,n:u64,m:u64,inf:u64)
+  is_inf:bool = compare.eq(m,inf)
+  sign_mask:u64 = const() {"value":2147483648}
+  sign:u64 = bit.and(x,sign_mask)
+  zero:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign,zero)
+  replacement:u64 = select(negative,n,p)
+  result:u64 = select(is_inf,replacement,x)
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
