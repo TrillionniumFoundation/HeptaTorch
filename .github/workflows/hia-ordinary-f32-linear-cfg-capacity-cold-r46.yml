@@ -1,0 +1,70 @@
+name: HIA ordinary F32 linear CFG source and cold capacity measurement
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-linear-cfg-capacity-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-linear-cfg-capacity-cold-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-linear-cfg-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-measurement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out both complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-linear-cfg-capacity-cold-r46.yml
+      - name: Verify complete source inverses and measure the original cold build
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-linear-cfg"
+          mkdir -p "$task_root/logs"
+          python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/LOCK.json",2338,"198d37aaf7000d519a454814710c04d3d36e1fd8975aaa244bbececfb0069e62"],["tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json",25338,"24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"],["tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/rebuild.py",18011,"9a3f5c4c4a69849706cacd0e9b211409b509b13165c14a1800e33f49c69e7b45"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==s) or (_ for _ in ()).throw(AssertionError(p)) for p,n,s in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINT")'
+          set +e
+          python3 -I -B -S tools/current_runtime/ordinary_f32_linear_cfg_capacity_r46_v1/rebuild.py --output "$task_root/result" --build-native > "$task_root/logs/rebuild.stdout" 2> "$task_root/logs/rebuild.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/rebuild.stdout"
+          cat "$task_root/logs/rebuild.stderr" >&2
+          exit "$task_status"
+      - name: Preserve complete sources, inverses and actual cold process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-linear-cfg-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/processes/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/candidate/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/parent-reconstructed/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/parent-inverse9/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/cold/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/*.json
+            ${{ runner.temp }}/heptatorch-ordinary-f32-linear-cfg/result/FAILURE.txt
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
