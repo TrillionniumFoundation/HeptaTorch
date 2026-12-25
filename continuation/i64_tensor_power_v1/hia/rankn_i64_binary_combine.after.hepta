@@ -1,0 +1,117 @@
+fn rankn_i64_binary_combine(pow_action:u64,pow_left:u64,pow_right:u64) -> (u64) effects(read,write,trap) entry(power_gate)
+block power_gate(pow_action:u64,pow_left:u64,pow_right:u64)
+  pow_code:u64 = const() {"value":8}
+  pow_selected:bool = compare.eq(pow_action,pow_code)
+  branch pow_selected power_sign(pow_left,pow_right) heaviside_gate(pow_action,pow_left,pow_right)
+block power_sign(ps_base:u64,ps_exponent:u64)
+  ps_sign:u64 = const() {"value":9223372036854775808}
+  ps_negative:bool = compare.ge(ps_exponent,ps_sign)
+  branch ps_negative power_negative(ps_base,ps_exponent) power_initialize(ps_base,ps_exponent)
+block power_negative(pn_base:u64,pn_exponent:u64)
+  pn_zero:u64 = const() {"value":0}
+  pn_one:u64 = const() {"value":1}
+  pn_minus_one:u64 = const() {"value":18446744073709551615}
+  pn_is_one:bool = compare.eq(pn_base,pn_one)
+  pn_is_minus_one:bool = compare.eq(pn_base,pn_minus_one)
+  pn_low_bit:u64 = bit.and(pn_exponent,pn_one)
+  pn_odd:bool = compare.ne(pn_low_bit,pn_zero)
+  pn_signed_unit:u64 = select(pn_odd,pn_minus_one,pn_one)
+  pn_nonpositive_unit:u64 = select(pn_is_minus_one,pn_signed_unit,pn_zero)
+  pn_result:u64 = select(pn_is_one,pn_one,pn_nonpositive_unit)
+  ret(pn_result)
+block power_initialize(pi_base:u64,pi_exponent:u64)
+  pi_one:u64 = const() {"value":1}
+  jump power_loop(pi_base,pi_exponent,pi_one)
+block power_loop(pl_base:u64,pl_exponent:u64,pl_result:u64)
+  pl_zero:u64 = const() {"value":0}
+  pl_more:bool = compare.ne(pl_exponent,pl_zero)
+  branch pl_more power_step(pl_base,pl_exponent,pl_result) power_done(pl_result)
+block power_step(pt_base:u64,pt_exponent:u64,pt_result:u64)
+  pt_two:u64 = const() {"value":2}
+  pt_one:u64 = const() {"value":1}
+  pt_low_bit:u64 = bit.and(pt_exponent,pt_one)
+  pt_odd:bool = compare.eq(pt_low_bit,pt_one)
+  pt_product:u64 = int.mul.wrap(pt_result,pt_base)
+  pt_accumulated:u64 = select(pt_odd,pt_product,pt_result)
+  pt_next_exponent:u64 = int.div.checked(pt_exponent,pt_two)
+  pt_squared_base:u64 = int.mul.wrap(pt_base,pt_base)
+  jump power_loop(pt_squared_base,pt_next_exponent,pt_accumulated)
+block power_done(pd_result:u64)
+  ret(pd_result)
+block heaviside_gate(hv_action:u64,hv_left:u64,hv_right:u64)
+  heaviside_action:u64 = const() {"value":7}
+  is_heaviside:bool = compare.eq(hv_action,heaviside_action)
+  branch is_heaviside heaviside_value(hv_left,hv_right) start(hv_action,hv_left,hv_right)
+block heaviside_value(hs_left:u64,hs_right:u64)
+  hs_zero:u64 = const() {"value":0}
+  hs_one:u64 = const() {"value":1}
+  hs_sign:u64 = const() {"value":9223372036854775808}
+  input_zero:bool = compare.eq(hs_left,hs_zero)
+  input_nonnegative:bool = compare.lt(hs_left,hs_sign)
+  indicator:u64 = select(input_nonnegative,hs_one,hs_zero)
+  heaviside_result:u64 = select(input_zero,hs_right,indicator)
+  ret(heaviside_result)
+block start(action:u64,left:u64,right:u64)
+  add_action:u64 = const() {"value":1}
+  is_add:bool = compare.eq(action,add_action)
+  branch is_add addition(left,right) subtract_gate(action,left,right)
+block addition(ad_left:u64,ad_right:u64)
+  added:u64 = int.add.wrap(ad_left,ad_right)
+  ret(added)
+block subtract_gate(sg_action:u64,sg_left:u64,sg_right:u64)
+  subtract_action:u64 = const() {"value":2}
+  is_subtract:bool = compare.eq(sg_action,subtract_action)
+  branch is_subtract subtraction(sg_left,sg_right) multiply_or_divrem(sg_action,sg_left,sg_right)
+block subtraction(su_left:u64,su_right:u64)
+  subtracted:u64 = int.sub.wrap(su_left,su_right)
+  ret(subtracted)
+block multiplication(mu_left:u64,mu_right:u64)
+  multiplied:u64 = int.mul.wrap(mu_left,mu_right)
+  ret(multiplied)
+block multiply_or_divrem(md_action:u64,md_left:u64,md_right:u64)
+  divrem_first:u64 = const() {"value":4}
+  divrem_last:u64 = const() {"value":6}
+  at_least_floor:bool = compare.ge(md_action,divrem_first)
+  at_most_fmod:bool = compare.le(md_action,divrem_last)
+  divrem_action:bool = bool.and(at_least_floor,at_most_fmod)
+  branch divrem_action division_guard(md_action,md_left,md_right) multiplication(md_left,md_right)
+block division_guard(dg_action:u64,dg_left:u64,dg_right:u64)
+  guard_zero:u64 = const() {"value":0}
+  nonzero_divisor:bool = compare.ne(dg_right,guard_zero)
+  branch nonzero_divisor division(dg_action,dg_left,dg_right) zero_result()
+block division(dv_action:u64,dv_left:u64,dv_right:u64)
+  dv_zero:u64 = const() {"value":0}
+  dv_one:u64 = const() {"value":1}
+  sign:u64 = const() {"value":9223372036854775808}
+  left_negative:bool = compare.ge(dv_left,sign)
+  right_negative:bool = compare.ge(dv_right,sign)
+  negative_left:u64 = int.sub.wrap(dv_zero,dv_left)
+  negative_right:u64 = int.sub.wrap(dv_zero,dv_right)
+  left_magnitude:u64 = select(left_negative,negative_left,dv_left)
+  right_magnitude:u64 = select(right_negative,negative_right,dv_right)
+  quotient_magnitude:u64 = int.div.checked(left_magnitude,right_magnitude)
+  remainder_magnitude:u64 = int.rem.checked(left_magnitude,right_magnitude)
+  left_sign:u64 = bit.and(dv_left,sign)
+  right_sign:u64 = bit.and(dv_right,sign)
+  signs_differ:bool = compare.ne(left_sign,right_sign)
+  negative_quotient:u64 = int.sub.wrap(dv_zero,quotient_magnitude)
+  trunc_quotient:u64 = select(signs_differ,negative_quotient,quotient_magnitude)
+  nonzero_remainder:bool = compare.ne(remainder_magnitude,dv_zero)
+  adjust_floor:bool = bool.and(signs_differ,nonzero_remainder)
+  floor_adjustment:u64 = select(adjust_floor,dv_one,dv_zero)
+  floor_result:u64 = int.sub.wrap(trunc_quotient,floor_adjustment)
+  negative_remainder:u64 = int.sub.wrap(dv_zero,remainder_magnitude)
+  trunc_remainder:u64 = select(left_negative,negative_remainder,remainder_magnitude)
+  shifted_remainder:u64 = int.add.wrap(trunc_remainder,dv_right)
+  modulo_result:u64 = select(adjust_floor,shifted_remainder,trunc_remainder)
+  floor_action:u64 = const() {"value":4}
+  remainder_action:u64 = const() {"value":5}
+  is_floor:bool = compare.eq(dv_action,floor_action)
+  is_remainder:bool = compare.eq(dv_action,remainder_action)
+  chosen_remainder:u64 = select(is_remainder,modulo_result,trunc_remainder)
+  result:u64 = select(is_floor,floor_result,chosen_remainder)
+  ret(result)
+block zero_result()
+  zero_value:u64 = const() {"value":0}
+  ret(zero_value)
+end
