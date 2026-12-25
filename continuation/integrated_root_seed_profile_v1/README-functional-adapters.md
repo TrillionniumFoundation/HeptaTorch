@@ -1,0 +1,15 @@
+# Integrated root-seed profile: ordinary functional adapters
+
+This independent adapter package binds the published 86c827 source producer to the existing F64 backward and public I64 Heaviside functional interfaces. The producer is build.py 65b261e0e5d5ca121a974bd6c77d16839705ff46 with input.json e76afc035407fe730a994985db8dc502dd8d6b36, published by the root agent in commit 169082ef2a5984e5be0ee9ee2931680fa18f9ab4. The prior source-only package was published in commit 77d371e0d8e636b0a62890f9bcb9d2a0c3946a79.
+
+The new profile is `operator-inputs-gc-f64-root-seed-i64-power-heaviside-v1`. Its source contains 4,230 functions, 43,460 blocks and 199,786 instructions in 53 modules. The complete 71 source files, unchanged final 14 Python client files, 44 retained original object expectations, and 22,463 external call expectation remain explicit producer contracts. The existing client-composition proof keeps its original profile label; the F64 projection now checks that source label separately from the actual runtime profile.
+
+Ten complete programs and four manifests are explicitly derived. Seventeen literal groups and 31 complete JSON top-level field changes replay forward and backward. Apart from the F64 client-composition label guard, the complete original function and class bodies are preserved. No HIA or client numerical implementation is changed by these adapters.
+
+The retained functional populations are F64 28 cases and 46 backward attempts, two original None refusals per image, public Heaviside 52 cases and 104 primary calls with four existing continuation calls, the original SOURCE controls, and the installed facade's three functional cases. Numerical comparison, geometry, dtype, version, actual stopped transport, complete readback, same-job reference identity, failure evidence, and all eight Owner-table zero gates remain strict. Ordinary failure of native image A still permits the existing image B phase; integrity failures retain their original behavior.
+
+The reference requirements still identify the original d0f2 wheel. They are not relabeled as the frozen 31a upstream source. This package does not select a portable CPU oracle or run Power numerical tests.
+
+The review entry is `review-functional-adapters-entry.js`, exporting `runIntegratedRootSeedFunctionalAdapterReview(IO,H)`. It explicitly reconstructs the 21 complete original aggregate parts and six original wheel-member-list parts. Its sealed result records 2,175 checks over 239 complete input bodies totaling 48,188,819 bytes. These are hosted source and identity checks; CPython, HIA compilation and native numerical execution have not been run by this author.
+
+`functional-adapter-workflow-handoff.json` gives exact public APIs and complete pins for the follow-on two-job workflow. The original 320-minute F64 and 285-minute Heaviside job budgets and all phase bounds remain the required limits. The old producer, adapters and workflows remain frozen. New compilation and functional qualification must come from actual execution of the new producer.
