@@ -1,0 +1,50 @@
+{
+  "after": {
+    "bytes": 17241,
+    "sha256": "2f5b21d9f75bda678916a9f7aadf06a63a22b3546097359279bff93fb82cc6a9"
+  },
+  "before": {
+    "bytes": 14478,
+    "sha256": "2b553ef46cbd13db7e5a713205395e800dd5185bb6935c6b94df58afe3b3be55"
+  },
+  "edits": [
+    {
+      "after": "\"\"\"Restore the isolated fourteen-forward F32 source; cold build is opt-in.\"\"\"",
+      "before": "\"\"\"Restore and verify two isolated F32 capacity candidates; cold build is opt-in.\"\"\"",
+      "name": "module_description"
+    },
+    {
+      "after": "\ndef verify_fourteen_scope(ns,V,old,owners,M,G):\n verify_scope(ns,{\"scope\":V[\"six_scope\"]},old,owners,M)\n scope=parse(get(ns,V[\"scope\"]));callers=collections.defaultdict(set)\n for n,b in old[\"definitions\"].items():\n  for t in M.CALL.findall(b):callers[t.decode()].add(n)\n assert G.verify_optin5_scope({n:b.decode()for n,b in old[\"definitions\"].items()})==scope[\"optin5_scope_replayed\"]\n for n,e in scope[\"additional_complete_definitions\"].items():assert pin(old[\"definitions\"][n])==e\n extras={\"native_f32_leaky_relu\":\"clamp_activation_previous_unary\",\"native_f32_clamp_activation\":\"f64_sqrt_previous_unary\",\"native_f32_hard_sigmoid_swish\":\"silu_previous_unary\"}\n for n,gn in extras.items():\n  assert callers[n]=={gn}and b'\"function\":\"valid_f32\"'in old[\"definitions\"][gn]\n assert callers[\"native_f32_silu_inplace_word_v1\"]=={\"native_f32_silu_inplace_v1\"}\n assert b'\"function\":\"valid_f32\"'in old[\"definitions\"][\"native_f32_silu_inplace_v1\"]\n return scope\ndef restore_six_parent(ns,root,V,before,old,units,M,G):\n rr=\"tools/current_runtime/source/runtime.hepta\";mr=\"tools/current_runtime/source/manifest.json\";prefix=\"tools/current_runtime/source/\"\n e=next(e for e,b,p in units if e[\"name\"]==\"silu_inplace_f32_forward_v1\");ur=prefix+e[\"path\"]\n helper,wrappers=G.build_shared({n:old[\"definitions\"][n].decode()for n in G.KINDS})\n six=dict(before)\n for n,t in wrappers.items():\n  for rel in(rr,ur):\n   body=old[\"definitions\"][n];assert six[rel].count(body)==1;six[rel]=six[rel].replace(body,t.encode(),1)\n for rel in(rr,ur):six[rel]+=helper.encode()\n b=get(ns,V[\"six\"][\"prefix_before\"]);a=get(ns,V[\"six\"][\"prefix_after\"])\n assert six[ur].startswith(b);six[ur]=a+six[ur][len(b):]\n six[mr]=get(ns,V[\"six\"][\"manifest\"])\n assert {r:pin(body)for r,body in six.items()}==V[\"six\"][\"after82\"]\n for rel,body in six.items():put(root/\"inverse-six82\"/safe(rel),body)\n raw,us,summary=M.check_sources(parse(six[mr]),root/\"inverse-six82\"/prefix,read)\n old_six=M.parse_source(raw)\n assert old_six[\"functions\"]==4375 and old_six[\"definitions\"][G.SHARED_NAME]==helper.encode()\n assert all(old_six[\"definitions\"][n]==t.encode()for n,t in wrappers.items())\n assert all(old_six[\"signatures\"][n]==sig for n,sig in old[\"signatures\"].items())\n return six,old_six,summary\n\ndef prepare_variant(ns,root,variant,E,before,client):",
+      "before": "def prepare_variant(ns,root,variant,E,before,client):",
+      "name": "complete_fourteen_scope_and_six_parent_inverse"
+    },
+    {
+      "after": " G=module(ns/V[\"transform\"][\"path\"],\"complete_\"+variant.replace(\"-\",\"_\"));read(ns/V[\"transform\"][\"path\"],V[\"transform\"])\n assert variant==\"fourteen-forward\"\n scope=verify_fourteen_scope(ns,V,old,oldowners,M,G)\n helper,six_helper,wrappers,proof,inlined,inlineproof=G.transform_fourteen({n:old[\"definitions\"][n].decode()for n in G.ALL_KINDS},{n:old[\"definitions\"][n].decode()for n in G.OPTIN5_KINDS},old[\"definitions\"][\"native_f32_silu_inplace_v1\"].decode(),old[\"definitions\"][\"native_f32_silu_inplace_word_v1\"].decode())\n changes={n:b.encode()for n,b in wrappers.items()};changes[\"native_f32_silu_inplace_v1\"]=inlined.encode()\n added={G.SHARED_NAME:six_helper.encode(),G.EXTENDED_NAME:helper.encode()}\n assert enc(proof)==get(ns,V[\"effect_proof\"])and enc(inlineproof)==get(ns,V[\"inline_proof\"])\n six_source,six_parsed,six_summary=restore_six_parent(ns,root/variant,V,inverse,old,oldunits,M,G)\n assert new[\"signatures\"][G.SHARED_NAME]==six_parsed[\"signatures\"][G.SHARED_NAME]\n assert six_summary[\"module_dependencies\"]==oldsum[\"module_dependencies\"]\n assert set(V[\"changed\"])==set(G.ALL_KINDS)|set(G.OPTIN5_KINDS)|{\"native_f32_silu_inplace_v1\"}\n",
+      "before": " scope=verify_scope(ns,V,old,oldowners,M);G=module(ns/V[\"transform\"][\"path\"],\"complete_\"+variant.replace(\"-\",\"_\"));read(ns/V[\"transform\"][\"path\"],V[\"transform\"])\n if variant==\"pure\":\n  changes={};proof={}\n  for n,row in V[\"changed\"].items():\n   b=old[\"definitions\"][n];assert b==get(ns,row[\"before\"])\n   text,delta,pf=G.transform_function(b.decode());assert text.encode()==get(ns,row[\"after\"])\n   changes[n]=text.encode();proof[n]=pf\n  added={}\n elif variant==\"shared-forward\":\n  helper,wrappers,proof=G.transform_shared({n:old[\"definitions\"][n].decode()for n in V[\"changed\"]})\n  changes={n:v.encode()for n,v in wrappers.items()};added={G.SHARED_NAME:helper.encode()}\n else:raise AssertionError(\"unknown variant\")\n assert enc(proof)==get(ns,V[\"effect_proof\"])\n",
+      "name": "complete_fourteen_effect_and_inline_replay"
+    },
+    {
+      "after": "all(n.encode()not in M.CALL.findall(body)for body in p[\"definitions\"].values())",
+      "before": "all(n.encode()not in M.CALL.findall(body)for body in prior[\"definitions\"].values())",
+      "name": "removed_imports_checked_against_actual_new_whole_units"
+    },
+    {
+      "after": "\"whole_parent82_inverse_exact\":True,\"whole_six_parent82_inverse_exact\":True,\"six_original_shared_ABI_preserved\":True,\"fourteen_replaces_six_without_adding_capacity_deltas\":True,\"effect_proof_replayed\":True",
+      "before": "\"whole_parent82_inverse_exact\":True,\"effect_proof_replayed\":True",
+      "name": "explicit_two_parent_inverse_result"
+    },
+    {
+      "after": "ap.add_argument(\"--variant\",choices=(\"fourteen-forward\",),default=\"fourteen-forward\")",
+      "before": "ap.add_argument(\"--variant\",choices=(\"pure\",\"shared-forward\",\"all\"),default=\"all\")",
+      "name": "single_explicit_variant"
+    },
+    {
+      "after": "variants=[a.variant];assert set(E[\"variants\"])=={\"fourteen-forward\"};result={}",
+      "before": "variants=list(E[\"variants\"])if a.variant==\"all\"else[a.variant];result={}",
+      "name": "single_variant_iteration"
+    }
+  ],
+  "source_template": "tools/current_runtime/ordinary_f32_capacity_pure_shared_forward_r46_v1",
+  "source_template_commit": "6ba0b6004f041c4de0c7970bbda444d0199bf002",
+  "whole_forward_inverse_exact": true
+}

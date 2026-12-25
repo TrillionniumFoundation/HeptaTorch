@@ -1,0 +1,103 @@
+fn native_f32_silu_inplace_v1(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  admitted:u64 = call(s,x) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  valid:bool = compare.ne(admitted,zero)
+  branch valid refresh(s,x) failure()
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+block refresh(rs:mutbuf,rx:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  refresh_zero:u64 = const() {"value":0}
+  refresh_ok:bool = compare.ne(refreshed,refresh_zero)
+  branch refresh_ok overlap(rs,rx) failure()
+block overlap(os:mutbuf,ox:u64)
+  writable:u64 = call(os,ox) {"function":"rankn_inplace_not_writable"}
+  overlap_zero:u64 = const() {"value":0}
+  overlap_ok:bool = compare.ne(writable,overlap_zero)
+  branch overlap_ok version(os,ox) failure()
+block version(vs:mutbuf,vx:u64)
+  version_increment:u64 = const() {"value":1}
+  can_bump:u64 = call(vs,vx,version_increment) {"function":"version_can_bump"}
+  version_zero:u64 = const() {"value":0}
+  version_ok:bool = compare.ne(can_bump,version_zero)
+  branch version_ok requirements(vs,vx) failure()
+block requirements(qs:mutbuf,qx:u64)
+  pointer:u64 = call(qs,qx) {"function":"dptr"}
+  grad_offset:u64 = const() {"value":32}
+  grad_address:u64 = int.add.wrap(pointer,grad_offset)
+  requires:u64 = call(qs,grad_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  count_offset:u64 = const() {"value":8}
+  count_address:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(qs,count_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  mode_address:u64 = const() {"value":4080}
+  disabled:u64 = call(qs,mode_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  qzero:u64 = const() {"value":0}
+  needs:bool = compare.ne(requires,qzero)
+  enabled:bool = compare.eq(disabled,qzero)
+  tracking:bool = bool.and(needs,enabled)
+  branch tracking history_admit(qs,qx,pointer,count) loop(qs,qx,count,qzero)
+block history_admit(hs:mutbuf,hx:u64,hp:u64,hn:u64)
+  graph_offset:u64 = const() {"value":40}
+  graph_address:u64 = int.add.wrap(hp,graph_offset)
+  old_operation:u64 = call(hs,graph_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  history_zero:u64 = const() {"value":0}
+  leaf:bool = compare.eq(old_operation,history_zero)
+  branch leaf unsupported(hs) view_admit(hs,hx,hp,hn)
+block view_admit(as:mutbuf,ax:u64,ap:u64,an:u64)
+  view_offset:u64 = const() {"value":664}
+  view_address:u64 = int.add.wrap(ap,view_offset)
+  flags:u64 = call(as,view_address) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  view_zero:u64 = const() {"value":0}
+  alias:bool = compare.ne(flags,view_zero)
+  creation_mask:u64 = const() {"value":8}
+  creation_flags:u64 = bit.and(flags,creation_mask)
+  no_grad_created:bool = compare.ne(creation_flags,view_zero)
+  branch no_grad_created unsupported(as) view_dispatch(as,ax,an,alias)
+block view_dispatch(vds:mutbuf,vdx:u64,vdn:u64,vda:bool)
+  branch vda prepare_view(vds,vdx,vdn) save_values(vds,vdx,vdn)
+block prepare_view(ps:mutbuf,px:u64,pn:u64)
+  view_prepared:u64 = call(ps,px) {"function":"native_f32_silu_inplace_view_v1"}
+  prepare_zero:u64 = const() {"value":0}
+  prepare_success:bool = compare.ne(view_prepared,prepare_zero)
+  branch prepare_success loop(ps,px,pn,prepare_zero) failure()
+block unsupported(us:mutbuf)
+  code:u64 = const() {"value":7}
+  refused:u64 = call(us,code) {"function":"terror"}
+  ret(refused)
+block save_values(ss:mutbuf,sx:u64,sn:u64)
+  saved:u64 = call(ss,sx) {"function":"native_f32_silu_inplace_save_v1"}
+  save_zero:u64 = const() {"value":0}
+  saved_ok:bool = compare.ne(saved,save_zero)
+  branch saved_ok capture(ss,sx,sn,saved) failure()
+block capture(cs:mutbuf,cx:u64,cn:u64,cv:u64)
+  old_history:u64 = call(cs,cx) {"function":"native_f32_silu_inplace_capture_v1"}
+  capture_zero:u64 = const() {"value":0}
+  captured:bool = compare.ne(old_history,capture_zero)
+  branch captured rebase(cs,cx,cn,cv) failure()
+block rebase(bs:mutbuf,bx:u64,bn:u64,bv:u64)
+  silu_operation:u64 = const() {"value":69}
+  no_second:u64 = const() {"value":0}
+  recorded:u64 = call(bs,bx,silu_operation,bv,no_second) {"function":"record"}
+  recorded_ok:bool = compare.ne(recorded,no_second)
+  branch recorded_ok loop(bs,bx,bn,no_second) failure()
+block loop(ls:mutbuf,lx:u64,ln:u64,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more element(ls,lx,ln,li) finish(ls,lx)
+block element(es:mutbuf,ex:u64,en:u64,ei:u64)
+  input_word:u64 = call(es,ex,ei) {"function":"tget"}
+  output_word:u64 = call(input_word) {"function":"native_f32_silu_inplace_word_v1"}
+  address:u64 = call(es,ex,ei) {"function":"taddr"}
+  stored:u64 = call(es,address,output_word) {"function":"put4"}
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,one)
+  jump loop(es,ex,en,next)
+block finish(fs:mutbuf,fx:u64)
+  bumped:u64 = call(fs,fx) {"function":"bump_version"}
+  final_zero:u64 = const() {"value":0}
+  final_status:u64 = call(fs,final_zero) {"function":"r43_local_getw_silu_inplace_f32_forward_v1"}
+  success:bool = compare.eq(final_status,final_zero)
+  result:u64 = select(success,fx,final_zero)
+  ret(result)
+end
