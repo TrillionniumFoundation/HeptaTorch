@@ -1,0 +1,29 @@
+--- base5323/heptatorch/nn.py
++++ NLL252/heptatorch/nn.py
+@@ -2094,3 +2094,26 @@
+ 
+ 
+ __all__.append("PReLU")
++
++
++class NLLLoss(Module):
++    __constants__ = ["ignore_index", "reduction"]
++
++    def __init__(self, weight=None, size_average=None, ignore_index=-100,
++                 reduce=None, reduction="mean"):
++        super().__init__()
++        self.reduction = (functional._mse_legacy_reduction(size_average, reduce)
++                          if size_average is not None or reduce is not None else reduction)
++        if weight is not None and not isinstance(weight, Tensor):
++            raise TypeError(
++                f"cannot assign '{type(weight).__name__}' object to buffer 'weight' "
++                "(torch Tensor or None required)")
++        self.register_buffer("weight", weight)
++        self.ignore_index = ignore_index
++
++    def forward(self, input, target):
++        return functional.nll_loss(input, target, weight=self.weight,
++                                   ignore_index=self.ignore_index, reduction=self.reduction)
++
++
++__all__.append("NLLLoss")

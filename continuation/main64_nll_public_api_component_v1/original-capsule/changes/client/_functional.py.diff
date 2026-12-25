@@ -1,0 +1,96 @@
+--- base5323/heptatorch/_functional.py
++++ NLL252/heptatorch/_functional.py
+@@ -865,3 +865,93 @@
+         if result.requires_grad:
+             session._requires_partial_backward = True
+         return result
++
++
++# NLLLoss uses the existing owned F32 class-loss command and its Saved graph.
++import operator as _nll_operator
++import struct as _nll_struct
++from ._tensor import float32 as _nll_float32, int64 as _nll_int64
++from ._native import NativeError as _NllNativeError
++
++
++def _nll_dtype_name(dtype):
++    return {"float32": "Float", "float64": "Double", "float16": "Half",
++            "bfloat16": "BFloat16", "int64": "Long", "int32": "Int",
++            "int16": "Short", "int8": "Char", "uint8": "Byte",
++            "bool": "Bool"}.get(str(dtype).rsplit(".", 1)[-1], str(dtype))
++
++
++def nll_loss(input, target, weight=None, size_average=None, ignore_index=-100,
++             reduce=None, reduction="mean"):
++    """Compute F32 negative log likelihood through the native class-loss graph."""
++    if size_average is not None or reduce is not None:
++        reduction = _mse_legacy_reduction(size_average, reduce)
++    reduction_code = _mse_reduction_enum(reduction)
++    for value, name, position in ((input, "input", 1), (target, "target", 2),
++                                  (weight, "weight", 3)):
++        if (value is not None or name != "weight") and not isinstance(value, Tensor):
++            raise TypeError(
++                f"nll_loss_nd(): argument '{name}' (position {position}) must be Tensor, "
++                f"not {type(value).__name__}")
++    try:
++        ignored = _nll_operator.index(ignore_index)
++    except TypeError:
++        raise TypeError(
++            "nll_loss_nd(): argument 'ignore_index' (position 5) must be int, "
++            f"not {type(ignore_index).__name__}") from None
++    if not -(1 << 63) <= ignored < (1 << 63):
++        raise OverflowError("int too big to convert")
++    session = input._session
++    with session._gate:
++        ih, th = session._handle(input), session._handle(target)
++        wh = 0 if weight is None else session._handle(weight)
++        im, tm = input.metadata(), target.metadata()
++        shape, tshape = tuple(im.shape), tuple(tm.shape)
++        rank = len(shape)
++        if rank == 0:
++            raise ValueError("Expected 1 or more dimensions (got 0)")
++        if rank > 4 or input._rankn or target._rankn:
++            raise NotImplementedError("native nll_loss supports float32 input of rank 1..4")
++        if rank > 1 and (not tshape or shape[0] != tshape[0]):
++            batch = tshape[0] if tshape else 1
++            raise ValueError(
++                f"Expected input batch_size ({shape[0]}) to match target batch_size ({batch}).")
++        if rank <= 2 and len(tshape) > 1:
++            raise RuntimeError("0D or 1D target tensor expected, multi-target not supported")
++        expected_shape = () if rank == 1 else (shape[0], *shape[2:])
++        if tshape != expected_shape:
++            raise RuntimeError(
++                f"Expected target size {list(expected_shape)}, got {list(tshape)}")
++        if im.dtype is not _nll_float32:
++            raise NotImplementedError(
++                f'"nll_loss_out_frame" not implemented for \'{_nll_dtype_name(im.dtype)}\'')
++        if tm.dtype is not _nll_int64:
++            raise RuntimeError(
++                "expected target dtype to be Long or Byte, but got " + _nll_dtype_name(tm.dtype))
++        classes = shape[0] if rank == 1 else shape[1]
++        if weight is not None:
++            wm = weight.metadata()
++            if wm.requires_grad:
++                kernel = "nll_loss_forward" if rank <= 2 else "nll_loss2d_forward"
++                raise RuntimeError(
++                    f"The function '{kernel}' is not differentiable with respect to argument "
++                    "'weight'. This input cannot have requires_grad True.")
++            if wm.dtype is not _nll_float32:
++                raise RuntimeError("expected scalar type Float but found " + _nll_dtype_name(wm.dtype))
++            if tuple(wm.shape) != (classes,):
++                raise RuntimeError(
++                    f"weight tensor should be defined either for all {classes} classes or no "
++                    f"classes but got weight tensor of shape: {list(wm.shape)}")
++        try:
++            result = session._wrap(session.native.command(
++                63270, 1 if weight is None else 2, ih, th, reduction_code,
++                ignored & ((1 << 64) - 1), wh, 0))
++        except _NllNativeError as error:
++            if error.status == 7 and classes > 0:
++                for (label,) in _nll_struct.iter_unpack("<q", target.to_bytes()):
++                    if label != ignored and not 0 <= label < classes:
++                        raise IndexError(f"Target {label} is out of bounds.") from None
++            raise
++        if result.requires_grad:
++            session._requires_partial_backward = True
++        return result

@@ -1,0 +1,89 @@
+{
+  "schema": "heptatorch.nll-public-api-component.authoring-history.v1",
+  "metadata_owner_correction": {
+    "before": {
+      "path": "continuation/main64_nll_public_api_component_v1/compose_component.js",
+      "blob_sha": "e868bcb368b8f58937da8b1a84577811fea9a3f0",
+      "bytes": 27867,
+      "sha256": "da743b6d109d754737b1d064dd4410610696f70029546e911653205caff74d77"
+    },
+    "literals": [
+      {
+        "before": "if(!v[1]){require(!Object.hasOwn(ownersByName,v[0]),\"unique global source owner \"+v[0]);ownersByName[v[0]]=q;}",
+        "after": "if(!v[1]){(ownersByName[v[0]]||(ownersByName[v[0]]=[])).push(q);}"
+      },
+      {
+        "before": "else{require(addedImports.includes(f.name)&&ownersByName[f.name],\"new import exact original owner\");targets=[ownersByName[f.name]];}",
+        "after": "else{const owner=owners[f.name]+\"::\"+f.name;require(addedImports.includes(f.name)&&ownersByName[f.name]?.includes(owner),\"new import exact original owner\");targets=[owner];}"
+      }
+    ],
+    "reason": "Original complete graph has module-local getw definitions; resolve only four new imports to their fixed qualified owners, without assuming every private definition name is globally unique.",
+    "first_attempt": "Stopped during metadata overlay before any output publication; no SOURCE/Python/native execution."
+  },
+  "graph_format_projection": {
+    "before": {
+      "path": "continuation/main64_nll_public_api_component_v1/before-compact-graph-format/compose_component.js",
+      "blob_sha": "6c0e2e68a395f6fbb2ffe86bc2078cce92bd50ad",
+      "bytes": 27863,
+      "sha256": "16dd444d2891b1600e069a35b7c917a1d54146b13cd8a096494e7d52e80d84b4"
+    },
+    "after": {
+      "path": "continuation/main64_nll_public_api_component_v1/compose_component.js",
+      "blob_sha": "ca685308b53e75bcc4f62495942c884131282bc7",
+      "bytes": 28476,
+      "sha256": "aa5371c5d6939fd2dcd29644e5fac2fb90f58c7062d3403dd0955e00c40f8850"
+    },
+    "literal": {
+      "before": "const graphArtifact={schema:\"heptatorch.nll-public-api-component.qualified-graph-overlay.v1\",parent:L.source_pins[\"SUA:NLL:graph\"],basis:\"Complete original metadata graph, actual full changed units, all original unchanged qualified nodes. No mode pruning.\",unit_order:G.unit_order,node_count:Object.keys(graph).length,edge_count:graphEdges,nodes:graph,complete_acyclic_topological_resolution:topological,compiled_frames_or_stack_bytes_supplied:false,original_physical_object_inspect_and_longest_required:true};",
+      "after": "const qToId={}, compactNodes={};\n  for(let ui=0;ui<G.unit_order.length;ui++){\n    const unitName=G.unit_order[ui];\n    const names=afterUnits[unitName]?afterUnits[unitName].all.map(f=>f.name):Object.entries(byId).filter(([id])=>Number(id.split(\":\")[0])===ui).sort((a,b)=>Number(a[0].split(\":\")[1])-Number(b[0].split(\":\")[1])).map(([,v])=>v[0]);\n    names.forEach((name,si)=>{qToId[unitName+\"::\"+name]=ui+\":\"+si;});\n  }\n  for(const [q,n]of Object.entries(graph))compactNodes[qToId[q]]=[n.name,n.imported,n.targets.map(t=>qToId[t])];\n  const graphArtifact={schema:\"heptatorch.nll-public-api-component.call-graph-after.v1\",parent:L.source_pins[\"SUA:NLL:graph\"],basis:\"Complete original metadata graph plus actual changed units; qualified names remapped to exact new signature order. No mode pruning.\",unit_order:G.unit_order,node_count:Object.keys(graph).length,edge_count:graphEdges,node_value_fields:[\"name\",\"imported\",\"targets\"],nodes:compactNodes,complete_acyclic_topological_resolution:topological.map(q=>qToId[q]),compiled_frames_or_stack_bytes_supplied:false,original_physical_object_inspect_and_longest_required:true};"
+    },
+    "description": "Only serialize already complete checked qualified graph using exact unit/signature numeric indices; all nodes/edges/topological ordering preserved bijectively. Cached complete author result projected without rerunning SOURCE or any previous entry."
+  },
+  "final_metadata_refinement": {
+    "before": {
+      "path": "continuation/main64_nll_public_api_component_v1/before-method-coverage/compose_component.js",
+      "blob_sha": "ca685308b53e75bcc4f62495942c884131282bc7",
+      "bytes": 28476,
+      "sha256": "aa5371c5d6939fd2dcd29644e5fac2fb90f58c7062d3403dd0955e00c40f8850"
+    },
+    "after": {
+      "path": "continuation/main64_nll_public_api_component_v1/compose_component.js",
+      "blob_sha": "d89adb752ff7f9bc4b644fc6b7728a399b56021c",
+      "bytes": 31291,
+      "sha256": "acf5911bdbb9a6a53ec499ca24298b58191ca38d48eb6a6c81473427ef3088a6"
+    },
+    "literals": [
+      {
+        "before": "  const clientBefore={",
+        "after": "  function pythonDefinitions(raw) {\n    const rows=raw.split(\"\\n\"), offsets=[]; let at=0;for(const line of rows){offsets.push(at);at+=line.length+1;}\n    const stack=[], seen={}, defs=[], classes=[];\n    for(let i=0;i<rows.length;i++){\n      const m=/^( *)(?:(async) )?(def|class) ([A-Za-z_][A-Za-z_0-9]*)\\b/.exec(rows[i]);\n      if(!m)continue;\n      const indent=m[1].length,kind=m[3],name=m[4];\n      while(stack.length&&stack[stack.length-1].indent>=indent)stack.pop();\n      const qual=stack.map(x=>x.name).concat(name).join(\".\");\n      const occurrence=(seen[kind+\":\"+qual]||0);seen[kind+\":\"+qual]=occurrence+1;\n      if(kind===\"class\")classes.push({key:qual+\"#\"+occurrence,header:rows[i]});\n      else{\n        let end=rows.length;\n        for(let j=i+1;j<rows.length;j++){\n          const line=rows[j];if(!line.trim())continue;\n          const spaces=/^ */.exec(line)[0].length;\n          if(spaces<=indent){end=j;break;}\n        }\n        const body=raw.slice(offsets[i],end===rows.length?raw.length:offsets[end]).replace(/\\n+$/,\"\\n\");\n        defs.push({key:qual+\"#\"+occurrence,name,raw:body,line:i+1});\n      }\n      stack.push({indent,name,kind});\n    }\n    return {defs,classes};\n  }\n  function clientCoverage(before,after,file){\n    const b=pythonDefinitions(before),a=pythonDefinitions(after),am=new Map(a.defs.map(x=>[x.key,x]));\n    const records=[],changed=[];\n    for(const f of b.defs){\n      const n=am.get(f.key);if(!n)throw new Error(\"NLL retained current Python definition missing: \"+file+\"/\"+f.key);\n      const unchanged=f.raw===n.raw;\n      if(!unchanged)changed.push(f.name);\n      records.push({key:f.key,before:identity(f.raw),after:identity(n.raw),whole_body_unchanged:unchanged});\n    }\n    const expected=file===\"_tensor.py\"?[\"_saved_failure_message\",\"backward\"]:[];\n    if(JSON.stringify(changed.slice().sort())!==JSON.stringify(expected.slice().sort()))throw new Error(\"NLL unexpected changed current Python definition: \"+file+\"/\"+changed.join(\",\"));\n    const ac=new Map(a.classes.map(x=>[x.key,x.header]));\n    for(const c of b.classes)if(ac.get(c.key)!==c.header)throw new Error(\"NLL changed old class header: \"+file+\"/\"+c.key);\n    return {extraction:\"Lexical complete def bodies through next nonblank peer-or-outer indentation; whole-file forward/inverse separately exact. No Python AST/compiler invocation.\",original_definitions:records,original_class_headers:b.classes,original_class_headers_unchanged:true,unchanged_original_definition_count:records.filter(x=>x.whole_body_unchanged).length,changed_original_definition_names:changed,added_definitions:a.defs.filter(x=>!b.defs.some(y=>y.key===x.key)).map(x=>({key:x.key,identity:identity(x.raw)})),source_checks:records.length+b.classes.length};\n  }\n  const clientBefore={"
+      },
+      {
+        "before": "clientDeltas.push({path:\"heptatorch/\"+n,before:identity(base),after:identity(a),operations});",
+        "after": "clientDeltas.push({path:\"heptatorch/\"+n,before:identity(base),after:identity(a),operations,whole_method_coverage:clientCoverage(base,a,n)});"
+      },
+      {
+        "before": "emit(\"candidate-call-graph-overlay.json\",encode(graphArtifact));",
+        "after": "emit(\"candidate-call-graph-overlay.json\",JSON.stringify(graphArtifact)+\"\\n\");"
+      },
+      {
+        "before": "complete_unpruned_qualified_overlay:identity(encode(graphArtifact))",
+        "after": "complete_unpruned_qualified_overlay:identity(JSON.stringify(graphArtifact)+\"\\n\")"
+      }
+    ],
+    "native_and_client_outputs_unchanged": true,
+    "source_checks_unchanged": true
+  },
+  "final_author_entry": {
+    "path": "continuation/main64_nll_public_api_component_v1/replay_review.js",
+    "blob_sha": "234828af32578fb4c0eafab59edb0b23f75b315b",
+    "bytes": 731,
+    "sha256": "301c39a789de4eb238ba258d7bce7922809d303687a50b425765bb101451e1ae"
+  },
+  "final_author_finding": {
+    "path": "continuation/main64_nll_public_api_component_v1/author-source-review.json",
+    "blob_sha": "4d689e9cdbb242c9e5c4418de892c76d5c8e90bc",
+    "bytes": 31548,
+    "sha256": "05d004256e978f3b9d1723d8c69d609752610eea8bcc2de92778e4f66789e6da"
+  },
+  "no_old_closed_entry_or_source_runtime_invocation": true
+}
