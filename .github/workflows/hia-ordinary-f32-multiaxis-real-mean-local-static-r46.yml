@@ -1,0 +1,131 @@
+name: HIA ordinary F32 genuine Mean four-owner local static replay
+# Physical v3 restores the exact frozen 168-member logical publication-v2.
+# The unchanged 45-member package consumes only that restored base.
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_multiaxis_real_mean_node_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_multiaxis_real_mean_remaining_owners_static_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-multiaxis-real-mean-local-static-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-multiaxis-real-mean-local-static-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  local-symbolic-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out both complete frozen static packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_multiaxis_real_mean_node_static_r46_v1/
+            /tools/current_runtime/ordinary_f32_multiaxis_real_mean_remaining_owners_static_r46_v1/
+            /.github/workflows/hia-ordinary-f32-multiaxis-real-mean-local-static-r46.yml
+      - name: Replay both declared static CLIs in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-multiaxis-real-mean-local-static"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          run_step() {
+            task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_bounded() {
+            local task_label="$1"
+            shift
+            run_step "$task_label" sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+              --unit="hia-real-mean-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$task_label" \
+              --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+              --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+              --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+              "$python_bin" -I -B -S "$@" < /dev/null
+          }
+          run_step pins "$python_bin" -I -B -S - <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 11)
+          pins = [["tools/current_runtime/ordinary_f32_multiaxis_real_mean_node_static_r46_v1/LOCK.json",47963,"336b346945dccbe6e8e0396b8ef122b23caa1c7a69ac8a246ebd9d2ae244996d"],["tools/current_runtime/ordinary_f32_multiaxis_real_mean_node_static_r46_v1/replay_local_static.py",8378,"2d3d7cbcbcddfd6449da5e297ddf8fa6351dab367ade32a0073b6049a3435857"],["tools/current_runtime/ordinary_f32_multiaxis_real_mean_remaining_owners_static_r46_v1/LOCK.json",12895,"fc1df7a13b1c2da22eeffa330b68e9bfafd4c2813b2b2ab77cd0e409fc64facb"],["tools/current_runtime/ordinary_f32_multiaxis_real_mean_remaining_owners_static_r46_v1/replay_local_static.py",15906,"574e272c422c03bb3b57599860b7b5a45d17580a273d4b15ee1fd7338b4045e2"]]
+          for rel, size, digest in pins:
+              raw = Path(rel).read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, rel
+          print("PASS_FIXED_BOTH_STATIC_PACKAGE_LOCKS_AND_ENTRIES")
+          PY
+          run_bounded base-replay tools/current_runtime/ordinary_f32_multiaxis_real_mean_node_static_r46_v1/replay_local_static.py --output "$task_root/base"
+          run_bounded remaining-replay tools/current_runtime/ordinary_f32_multiaxis_real_mean_remaining_owners_static_r46_v1/replay_local_static.py --output "$task_root/remaining" --base-package "$task_root/base/logical-publication-v2"
+          run_step reports "$python_bin" -I -B -S - "$task_root" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          expected = {
+              "base/REPORT.json": (5739, "3cd14724fd502e53fd335401697d57a4eb21a527cd9a15e0d96b18af902013f6"),
+              "base/ORIGINAL_REPLAY_REPORT.json": (4358, "d2744c72e8f1a41c8c0e9bcade6817a2d95450523fdc51c2e2add7116a779380"),
+              "remaining/REPORT.json": (2892, "d24e935396c820a5a9a10feba493c1ad76dd43dbfbcf60b8aa1d8fee7ead8f76"),
+          }
+          reports = {}
+          for rel, (size, digest) in expected.items():
+              raw = (root / rel).read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, rel
+              reports[rel] = json.loads(raw)
+          a = reports["base/REPORT.json"]
+          b = reports["base/ORIGINAL_REPLAY_REPORT.json"]
+          c = reports["remaining/REPORT.json"]
+          assert a["status"] == "PASS_PHYSICAL_TEXT_SHARDS_AND_EXACT_ORIGINAL_MEAN_STATIC_REPLAY"
+          assert b["status"] == "PASS_LOCAL_GENUINE_MEAN_OWNERSHIP_SSA_AND_RECORDED_ELF_STATIC_REPLAY"
+          assert c["status"] == "PASS_LOCAL_TWO_ADDITIONAL_MEAN_OWNER_RECORDS_WITH_FROZEN_BASE"
+          assert a["physical_file_count"] == 183 and a["logical_file_count"] == b["files_checked"] == 168
+          assert a["logical_bytes"] == 62857869 and a["restored_directory"] == "logical-publication-v2"
+          assert a["all168_original_file_bytes_and_Git_identities_restored"] is True
+          assert a["original_static_result"] == b and a["original_static_status"] == c["base_static_status"] == b["status"]
+          assert b["functions"] == 4408 and b["unit_count"] == 64 and c["files_checked"] == 45
+          assert c["all_four_changed_owners"] == b["changed_owner_units"]
+          assert b["recorded_compiled_owners_only"] == ["scan3920v1_15", "scan3920v1_27"]
+          assert sorted(c["new_recorded_measurements"]) == ["f32_f64_fill_joint_partition_r40_v1_extra_1", "scan3920v1_17"]
+          assert c["four_owner_index_verified"] is True and c["all_original14limits_preserved"] is True
+          logical = root / "base" / "logical-publication-v2"
+          for name, key in (("replay_local_static.py", "runner"), ("LOCK.json", "lock"), ("SOURCE_INDEX.json", "source_index")):
+              raw = (logical / name).read_bytes()
+              assert {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()} == c["base_dependency"][key], name
+          for report in (a, b):
+              for key in ("source_admission_executed", "compiler_executed", "native_or_Torch_executed", "GC_tests_executed", "full65_or_linked_image_qualified"):
+                  assert report[key] is False, key
+          assert c["compiler_source_cold_native_Torch_GC_executed"] is False
+          assert c["full65_or_linked_image_qualified"] is False
+          assert c["global_native_cycle_GC_not_claimed"] is True
+          assert c["original_base_failures_preserved_in_base_package"] is True
+          print("PASS_EXACT_THREE_REPORTS_AND_FROZEN_BASE_DEPENDENCY_NO_NEW_QUALIFICATION")
+          PY
+      - name: Preserve the complete static reports and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-multiaxis-real-mean-local-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-multiaxis-real-mean-local-static/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-multiaxis-real-mean-local-static/base/REPORT.json
+            ${{ runner.temp }}/heptatorch-ordinary-f32-multiaxis-real-mean-local-static/base/ORIGINAL_REPLAY_REPORT.json
+            ${{ runner.temp }}/heptatorch-ordinary-f32-multiaxis-real-mean-local-static/remaining/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
