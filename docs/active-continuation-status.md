@@ -1,42 +1,40 @@
-# Active HIA continuation — checkpoint v140
+# Active HIA continuation — checkpoint v141
 
 Branch: `hia/continuation-20261215`.
 
-## Exact pending executions
+## Exact execution state
 
-SOURCE run [51814278381](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51814278381), job 160186191516, attempt 1, is fixed to head 7310b061c7d54863921e58df382788ae25a1d206 and actual YAML c1114b663592793fd6b596e7770918c63578f0a6. Its historical job name is main4396-source-cold; its actual SOURCE has 4,397 functions, 44,504 blocks, 207,471 instructions, 64 units and 24,068 external calls. It was last observed queued, with no assigned runner. The new 600-second fit, compilation, native link and two-cold result remain pending.
+SOURCE run [51814278381](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51814278381), job 160186191516, attempt 1, remains queued at exact head 7310b061c7d54863921e58df382788ae25a1d206. The actual SOURCE has 4,397 functions, 44,504 blocks, 207,471 instructions, 64 units and 24,068 external calls. Its historical job name is main4396-source-cold. The 600-second Batch fit, compilation, native link and both cold builds await actual results.
 
-Power recovery run [51816551202](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51816551202), job 160193496164, attempt 1, is fixed to head 62041042b9d936138b984844a7d38b283cdda4c9. It was last observed queued. This job recovers original evidence from the successful prior Power run; it does not repeat that numerical or SOURCE workload.
+Power recovery run [51816551202](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51816551202), job 160193496164, attempt 1, remains queued at exact head 62041042b9d936138b984844a7d38b283cdda4c9. This job recovers the fixed original artifact17857324446. It does not repeat the original numerical or SOURCE workload.
 
-Both jobs are registered with zero terminal log GETs. Capture each once after completion. The ledger now retains 117 closed exact jobs, 156 closed legacy runs, 127 registered specs and 48 captures. Every old transport and named review stop remains closed.
+The latest normalized metadata does not provide runner fields and reports steps=null. Runner assignment cannot be inferred from that omission. Both jobs have zero terminal-log GETs and may each be captured once after completion. The ledger retains 117 closed exact jobs, 156 closed legacy runs, 127 registered specs and 48 captures. No closed transport or review entry is reopened.
 
-## Published SOURCE repair
+## SOURCE implementation and result reader
 
-Exact-unit parse reuse was published at 05c2a1667e4927865bdb98aca12be790b8593952, observing/cold bindings at fc5a3feff06d33900f7036558fc66322c42c6542, and actual workflow activation at 7310b061c7d54863921e58df382788ae25a1d206. Original 600-second Batch run/read limits, 16 phases, fourteen limits, object-domain admissions, independent readers and numerical gates remain unchanged.
+Exact-unit parse reuse is published at 05c2a1667e4927865bdb98aca12be790b8593952; observing/cold bindings at fc5a3feff06d33900f7036558fc66322c42c6542; actual YAML activation at 7310b061c7d54863921e58df382788ae25a1d206. All original numerical/SOURCE budgets, fourteen limits, 16 phases, object domains and independent gates remain unchanged. The predecessor stopped in SOURCE batch at 600.056888638 seconds; its compiler, linker and colds were not reached.
 
-The complete SOURCE root review closed at 112,330 checks. Materializer author/peer reviews closed at 4,496 / 4,005, downstream author at 3,970, and final downstream/YAML peer at 22,345. All 902 current and 68 retained paths were leased before activation. Predecessor run 51792683849 timed out in SOURCE batch at 600.056888638 seconds; its compiler, linker and colds were not reached. Its single terminal and 4,513-check evidence review are closed.
+The fixed actual-result reader and its preparation were published at c6ed4ae7267863869148d2e127d03b746c0f953f, with independent interface review at 7ba4181feb6284f28e94ca7778b8ea3d913f4a53. READY33d9dc4674a6b809cf30ec696274e982c02934a4 binds reader0afe1fdf39eac13d4c664a505985ab8634e92a05 to the exact pending job. Actual reader calls remain zero. It distinguishes complete original files, INDEX_ONLY, missing emission and incomplete framing; it does not infer NOT_REACHED from absence.
 
-## Published fixed Power evidence recovery
+## Complete Power reader now published
 
-READY 1cf64cebedd21715a7fb7b6aabb0c307275fc9cd binds program 985fc9966100897e0a6b31c269b701f297cf60a7, request 369e89be419cd7baa3274bc5045f07e21aef6d9b and YAML 021ee0c29297bdda2ed31c508dd4d6d39bed4401. The 62041042 publication contains twenty changed files; all five checkout inputs and three original authorities were leased.
+Commit [ae6b38237ebc84d8095fb10b2c0c2a0953c54e64](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ae6b38237ebc84d8095fb10b2c0c2a0953c54e64) publishes twenty files. READYee134c6a2cc01775d8d1c04b4052bd61b381eb65 binds final actual entry c55d3cfb5c1fb7a2c037cf37443b112784d2db47 and coordinator c9f45728496c06fa3c2e799a510b7d0820fb3870. Four parenthesized module loads fix the leading-newline automatic-semicolon-insertion defect. The original level1/mtime0 Owner gzip carrier, CRC, length, EOF, original raw bytes and three identities remain required. I64 and physical-u64 observations use exact integer handling.
 
-The original report-interface peer root closed at 2,205 checks. The transport peer recorded 56 static checks; the rate-aware successor root closed at 191 and its independent delta peer recorded 197. The original 609c author entry is closed history and must not be replayed.
+Root ran the new finite source-review entry once: 263 checks, 50 logical whole reads, 34 unique originals and 1,290,487 bytes. Its result equals the sealed whole finding. The independent interface review records 243 static checks and 32 complete originals. Both reviews concern source/interface correctness. The actual evidence entry has zero calls, and receipt/manifest remain null.
 
-Only new artifact 17857324446 is selected: 5,913,947,156 bytes, SHA-256 471e0528d7715829eb7856915127b456964abaf08c4944b8ec328d777dc97a62. Fresh metadata matches the original run/head and is unexpired. One archive body is reserved for this activation. The consumer writes and fully reads back immutable Git blobs; root alone can publish trees/commits/refs. The closed older CPU artifact remains closed.
+The original experiment population stays at 37 cases, 111 calls and 222 before/actual observations on source86c827, 53 units and 14 clients. Prior complete visible evidence covered 28 cases, 84 calls and 1,803 signed-integer results. Complete original report/Owner/transport readback remains pending and cannot qualify SOURCE4397.
 
-The new transport honors server rate-limit responses with at most five same-request retries. Its publication/work budgets are 9,000 / 12,900 seconds; steps are 5 + 217 + 1 minutes, with a 225-minute job. These are evidence transport budgets. All original SOURCE/cold/numerical limits remain unchanged, and actual quota capacity/runtime fit is unmeasured.
+## External admission inventory
 
-## Evidence qualification still pending
+The finite inventory3c228957b4e48bb94b6acdbab8b28ded4d44b319 identifies 17 complete reusable originals totaling 489,611 bytes: fourteen client files and three namespace owner files. Exact paths, all three identities and FI.files mappings were checked against the published 62041042 tree.
 
-Original Power run 51796478080 / job 160129559641 succeeded on the separate fixed 86c827 / 53-unit / 14-client profile. The closed visible review covers 28 whole case projections, 84 calls and 1,803 signed-integer results. Complete 37-case / 111-call / Owner and transport comparison remains pending.
-
-Source33 is preparing that reader and the narrow original level-1 gzip Owner decoder. The former general profile decoder admitted level 9 only. Carrier and decompressed original bytes each require complete identities and exact comparison. Original profile binaries and reference import entities outside the three restored output trees remain a separate external admission gap; no complete original N/CPU/SOURCE qualification is claimed. Held is preparing the new SOURCE actual-result reader. Fixed decoder 2000a5c006fad85dc1f6efc5fb8ba1f097f807b4 preserves original bytes; unsafe integer JSON requires the fixed strict codec.
+Six admission records remain pending: the actual native binary, the import_files family, portable identity.json, CPython executable, compiler and linker. The import_files row is a file family, not one known physical file. Historical ff71fd48 binary descriptors are not a complete binary carrier and have not been equated with this Power run. Content reuse does not establish installation ownership or full original N/S admission.
 
 ## Acceptance and recovery
 
-Acceptance remains HOLD 0/17: ten IN_PROGRESS and seven OPEN. The 2,590 native / 688 derivative declarations remain inventories, with no complete declaration qualified. No full rewrite, default promotion, transfer of old Power qualification to SOURCE4397, or requested elapsed duration is claimed.
+Formal acceptance remains HOLD 0/17: ten IN_PROGRESS and seven OPEN. The 2,590 native / 688 derivative declarations remain inventories; complete qualified declarations remain zero. Full PyTorch rewrite, default promotion, SOURCE4397 runtime success and the requested elapsed duration are not claimed.
 
-Restore root-hosted-recovery-v140/INDEX.json and its complete overlay before further capture. Apply the closed-entry and archive-budget records first. Root is the sole ref writer. The following text is an unchanged historical snapshot.
+Restore root-hosted-recovery-v141/INDEX.json and its complete overlay, including hosted_store_delta_v141, before future capture. Apply closed-entry and archive-body budgets first. The new Power source review is CLOSED; both prepared actual readers are still uncalled. Root remains the sole ref writer. The following text is an unchanged historical snapshot.
 
 ## Earlier detailed implementation snapshot
 
