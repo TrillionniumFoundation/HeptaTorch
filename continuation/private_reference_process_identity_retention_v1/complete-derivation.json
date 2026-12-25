@@ -1,0 +1,161 @@
+{
+  "schema": "heptatorch.private-reference.process-identity-retention-source-derivation.v1",
+  "status": "SOURCE_ONLY_NOT_ACTIVE_NOT_EXECUTED",
+  "parent_commit": "8812648aa82c594cd7b40044734fc4c21b5e5039",
+  "parent_tree": "910e2e0c1085f76f3f922fd57d1c28e54b491277",
+  "observed_failure_diagnostic": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/actual-original-combined-failures-v1/process-identity-diagnostic-v1/process-identity-diagnostic.json",
+    "blob_sha": "fa390da821cb6a0c590d0cf44f132806ddc981b5",
+    "bytes": 58552,
+    "sha256": "3dcb9e5e4153b981a331618168aa2be08a56f26c1b7dac108d8c8b849d5be920"
+  },
+  "before": {
+    "path": "tests/main3908_cumsum_autograd_f32_v1/public/private_reference.py",
+    "blob_sha": "ff5f4eb33a672b33b258a35b85bdfbe6e60b8b66",
+    "bytes": 6860,
+    "sha256": "de03220a969f9799c41465351dc82be5ef52253813f64266a8546a6b876d2f62"
+  },
+  "after": {
+    "path": "continuation/private_reference_process_identity_retention_v1/private_reference.py",
+    "blob_sha": "876fb3c37dd96262ab8f05fb7162e05f8fcaf639",
+    "bytes": 7329,
+    "sha256": "542ed7744e03fb5c5bbb6d633ed3f3b8270da7cdf1bf4b737f94cc1cdb571013"
+  },
+  "literal_edits": [
+    {
+      "before": "    actual=custody.actual_process(script)\n    C.need(receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"complete process identity and only explicit environment updates\")\n",
+      "after": "    actual=custody.actual_process(script)\n    C.save(folder/\"process-identity-observation.json\",dict(\n        schema=\"heptatorch.private-reference.process-identity-observation.v1\",\n        status=\"COMPLETE_OBSERVATION_BEFORE_ORIGINAL_STRICT_GATE\",\n        qualification_granted=False,\n        initial_process=initial,\n        receipt_actual_process=receipt[\"actual_process\"],\n        actual_process=actual,\n        expected_process=dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES))))\n    C.need(receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"complete process identity and only explicit environment updates\")\n",
+      "operation": "single unique complete literal replacement; inverse restores the whole original file"
+    }
+  ],
+  "inserted_complete_source": "    C.save(folder/\"process-identity-observation.json\",dict(\n        schema=\"heptatorch.private-reference.process-identity-observation.v1\",\n        status=\"COMPLETE_OBSERVATION_BEFORE_ORIGINAL_STRICT_GATE\",\n        qualification_granted=False,\n        initial_process=initial,\n        receipt_actual_process=receipt[\"actual_process\"],\n        actual_process=actual,\n        expected_process=dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES))))\n",
+  "inserted_bytes": 469,
+  "full_file_delta_bytes": 469,
+  "functions": {
+    "begin": {
+      "before": "def begin(env,output,script):\n    C.environment(torch=True);output=Path(output);folder=output/\"private-reference-custody\";folder.mkdir()\n    custody=C.module(env,env[\"producer\"]/\"tests/pinned_reference_custody.py\",\"half_f64_original_private_custody\")\n    initial=custody.actual_process(script)\n    C.need(initial[\"cwd\"]==str(env[\"producer\"]) and initial[\"environment\"]==custody.BASE_ENVIRONMENT\n           and initial[\"flags\"]==dict(isolated=1,no_site=0,no_user_site=1,ignore_environment=1,\n                                     dont_write_bytecode=1,optimize=0),\"exact original isolated child environment and flags\")\n    env[\"inputs\"].bind(Path(sys.executable).resolve(strict=True))\n    for path in custody.source_files(env[\"producer\"]):env[\"inputs\"].bind(path)\n    env[\"inputs\"].bind(env[\"producer\"]/\"build/pytorch-install.json\")\n    env[\"inputs\"].bind(env[\"producer\"]/\"build/pytorch-reference-support-install.json\")\n    os.environ.update(ENVIRONMENT_UPDATES)\n    capture=custody.begin_torch_capture(folder);original=sys.argv\n    try:\n        sys.argv=[str(env[\"producer\"]/\"tests/pytorch_oracle.py\"),str(output/\"NO_NATIVE_ORACLE\"),\n                  str(output/\"oracle-error.json\"),str(env[\"producer\"]/\"compatibility/pytorch-oracle-lock.json\")]\n        fixed=runpy.run_path(str(env[\"producer\"]/\"tests/pytorch_oracle.py\"),run_name=\"half_current_fixed_Torch_source_only\")\n    finally:\n        sys.argv=original;custody.finish_torch_capture(capture)\n    torch,prov=fixed[\"torch\"],fixed[\"PROVENANCE\"]\n    C.need(fixed[\"ROWS\"]==[] and prov[\"status\"]==\"PASS\"\n           and set(prov[\"checks\"])==set(custody.CHECK_NAMES) and len(prov[\"checks\"])==11\n           and all(type(v) is bool and v for v in prov[\"checks\"].values()),\"all original fixed eleven Torch predicates\")\n    C.need(torch.backends.cpu.get_cpu_capability()==\"AVX2\" and torch.get_num_threads()==1,\n           \"actual unchanged AVX2/single-thread reference\")\n    receipt=custody.record_reference(env[\"producer\"],folder,torch,prov,False)\n    actual=custody.actual_process(script)\n    C.need(receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"complete process identity and only explicit environment updates\")\n    wheel=custody.capture_wheel_entities(env[\"producer\"],folder,actual)\n    binding=dict(schema=\"heptatorch.half-f64.isolated-private-reference-binding.v1\",\n        initial_process=initial,actual_process=actual,script=custody.identity(script),\n        helper=custody.identity(env[\"producer\"]/\"tests/pinned_reference_custody.py\"),\n        original_reference_receipt=C.identity((folder/\"reference-inputs.json\").read_bytes()),\n        original_provenance=prov,flags=[\"-I\",\"-B\"],installed_before_record=C.identity((folder/\"installed-before.json\").read_bytes()),\n        actual_cpu_capability=torch.backends.cpu.get_cpu_capability(),actual_torch_threads=torch.get_num_threads(),\n        original_custody_begin_not_used=True,explicit_isolated_child_boundary=True)\n    C.save(folder/\"binding.json\",binding)\n    return dict(torch=torch,custody=custody,wheel=wheel,folder=folder,script=Path(script),binding=binding,provenance=prov)\n",
+      "after": "def begin(env,output,script):\n    C.environment(torch=True);output=Path(output);folder=output/\"private-reference-custody\";folder.mkdir()\n    custody=C.module(env,env[\"producer\"]/\"tests/pinned_reference_custody.py\",\"half_f64_original_private_custody\")\n    initial=custody.actual_process(script)\n    C.need(initial[\"cwd\"]==str(env[\"producer\"]) and initial[\"environment\"]==custody.BASE_ENVIRONMENT\n           and initial[\"flags\"]==dict(isolated=1,no_site=0,no_user_site=1,ignore_environment=1,\n                                     dont_write_bytecode=1,optimize=0),\"exact original isolated child environment and flags\")\n    env[\"inputs\"].bind(Path(sys.executable).resolve(strict=True))\n    for path in custody.source_files(env[\"producer\"]):env[\"inputs\"].bind(path)\n    env[\"inputs\"].bind(env[\"producer\"]/\"build/pytorch-install.json\")\n    env[\"inputs\"].bind(env[\"producer\"]/\"build/pytorch-reference-support-install.json\")\n    os.environ.update(ENVIRONMENT_UPDATES)\n    capture=custody.begin_torch_capture(folder);original=sys.argv\n    try:\n        sys.argv=[str(env[\"producer\"]/\"tests/pytorch_oracle.py\"),str(output/\"NO_NATIVE_ORACLE\"),\n                  str(output/\"oracle-error.json\"),str(env[\"producer\"]/\"compatibility/pytorch-oracle-lock.json\")]\n        fixed=runpy.run_path(str(env[\"producer\"]/\"tests/pytorch_oracle.py\"),run_name=\"half_current_fixed_Torch_source_only\")\n    finally:\n        sys.argv=original;custody.finish_torch_capture(capture)\n    torch,prov=fixed[\"torch\"],fixed[\"PROVENANCE\"]\n    C.need(fixed[\"ROWS\"]==[] and prov[\"status\"]==\"PASS\"\n           and set(prov[\"checks\"])==set(custody.CHECK_NAMES) and len(prov[\"checks\"])==11\n           and all(type(v) is bool and v for v in prov[\"checks\"].values()),\"all original fixed eleven Torch predicates\")\n    C.need(torch.backends.cpu.get_cpu_capability()==\"AVX2\" and torch.get_num_threads()==1,\n           \"actual unchanged AVX2/single-thread reference\")\n    receipt=custody.record_reference(env[\"producer\"],folder,torch,prov,False)\n    actual=custody.actual_process(script)\n    C.save(folder/\"process-identity-observation.json\",dict(\n        schema=\"heptatorch.private-reference.process-identity-observation.v1\",\n        status=\"COMPLETE_OBSERVATION_BEFORE_ORIGINAL_STRICT_GATE\",\n        qualification_granted=False,\n        initial_process=initial,\n        receipt_actual_process=receipt[\"actual_process\"],\n        actual_process=actual,\n        expected_process=dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES))))\n    C.need(receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"complete process identity and only explicit environment updates\")\n    wheel=custody.capture_wheel_entities(env[\"producer\"],folder,actual)\n    binding=dict(schema=\"heptatorch.half-f64.isolated-private-reference-binding.v1\",\n        initial_process=initial,actual_process=actual,script=custody.identity(script),\n        helper=custody.identity(env[\"producer\"]/\"tests/pinned_reference_custody.py\"),\n        original_reference_receipt=C.identity((folder/\"reference-inputs.json\").read_bytes()),\n        original_provenance=prov,flags=[\"-I\",\"-B\"],installed_before_record=C.identity((folder/\"installed-before.json\").read_bytes()),\n        actual_cpu_capability=torch.backends.cpu.get_cpu_capability(),actual_torch_threads=torch.get_num_threads(),\n        original_custody_begin_not_used=True,explicit_isolated_child_boundary=True)\n    C.save(folder/\"binding.json\",binding)\n    return dict(torch=torch,custody=custody,wheel=wheel,folder=folder,script=Path(script),binding=binding,provenance=prov)\n"
+    },
+    "finish": {
+      "before": "def finish(state):\n    actual=state[\"custody\"].actual_process(state[\"script\"])\n    C.need(actual==state[\"binding\"][\"actual_process\"],\"complete private child state unchanged through numerical work\")\n    state[\"custody\"].finish_wheel_entities(state[\"wheel\"],actual)\n",
+      "after": "def finish(state):\n    actual=state[\"custody\"].actual_process(state[\"script\"])\n    C.need(actual==state[\"binding\"][\"actual_process\"],\"complete private child state unchanged through numerical work\")\n    state[\"custody\"].finish_wheel_entities(state[\"wheel\"],actual)\n"
+    },
+    "read": {
+      "before": "def read(env,output,process_directory,process,argv,timeout):\n    C.check_process(env,process_directory,process,argv,timeout,env[\"producer\"])\n    folder=Path(output)/\"private-reference-custody\";inputs=env[\"inputs\"]\n    custody=C.module(env,env[\"producer\"]/\"tests/pinned_reference_custody.py\",\"half_f64_saved_original_private_custody\")\n    binding=C.decode(inputs.bind(folder/\"binding.json\"));actual=binding[\"actual_process\"];initial=binding[\"initial_process\"]\n    C.need(binding[\"schema\"]==\"heptatorch.half-f64.isolated-private-reference-binding.v1\"\n           and binding[\"flags\"]==[\"-I\",\"-B\"] and binding[\"actual_cpu_capability\"]==\"AVX2\"\n           and binding[\"actual_torch_threads\"]==1 and actual[\"pid\"]==process[\"pid\"]\n           and actual[\"argv\"]==list(map(str,argv)) and actual[\"cwd\"]==str(env[\"producer\"])\n           and actual[\"flags\"]==dict(isolated=1,no_site=0,no_user_site=1,ignore_environment=1,dont_write_bytecode=1,optimize=0)\n           and initial[\"environment\"]==custody.BASE_ENVIRONMENT\n           and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"whole independently supervised isolated private process\")\n    C.need(actual[\"python\"]==custody.identity(argv[0]) and binding[\"script\"]==actual[\"script\"]\n           and binding[\"script\"]==custody.identity(argv[3])\n           and binding[\"helper\"]==custody.identity(env[\"producer\"]/\"tests/pinned_reference_custody.py\"),\n           \"same complete interpreter/script/custody bytes and physical identities\")\n    inputs.bind(Path(argv[0]),actual[\"python\"][\"sha256\"]);inputs.bind(Path(argv[3]),actual[\"script\"][\"sha256\"])\n    C.need(C.identity(inputs.bind(folder/\"reference-inputs.json\"))==binding[\"original_reference_receipt\"]\n           and C.identity(inputs.bind(folder/\"installed-before.json\"))==binding[\"installed_before_record\"],\n           \"complete original source/provenance records\")\n    def raw(role,pin=None):\n        if role.startswith(\"pytorch76/\"):path=folder/role[len(\"pytorch76/\"):]\n        elif role.startswith(\"inputs/repository/\"):path=env[\"G\"].relative(env[\"producer\"],role[len(\"inputs/repository/\"):])\n        elif role==\"inputs/runtime/python.bin\":path=folder/\"reference-inputs/python.bin\"\n        else:raise ValueError(\"unknown original private custody role \"+role)\n        return inputs.bind(path,pin)\n    original=custody.read_reference(raw,dict(oracle_provenance=binding[\"original_provenance\"],allow_unverified_local=False),\n        dict(local_observed_oracle=False,paths=dict(repository=str(env[\"producer\"]))),actual)\n    installed=custody.read_wheel_entities(env[\"producer\"],folder,inputs.bind,actual)\n    C.need(original[\"full_installation_provenance_verified\"] is True\n           and installed[\"all_actual_installed_inputs_unchanged\"] is True,\"whole unchanged independent reference\")\n    return dict(schema=\"heptatorch.half-f64.complete-isolated-private-custody-readback.v1\",status=\"PASS\",\n                actual_process=actual,complete_original_reference=original,complete_installed_wheel=installed,\n                original_eleven_checks_unchanged=True,explicit_isolated_boundary=True)\n",
+      "after": "def read(env,output,process_directory,process,argv,timeout):\n    C.check_process(env,process_directory,process,argv,timeout,env[\"producer\"])\n    folder=Path(output)/\"private-reference-custody\";inputs=env[\"inputs\"]\n    custody=C.module(env,env[\"producer\"]/\"tests/pinned_reference_custody.py\",\"half_f64_saved_original_private_custody\")\n    binding=C.decode(inputs.bind(folder/\"binding.json\"));actual=binding[\"actual_process\"];initial=binding[\"initial_process\"]\n    C.need(binding[\"schema\"]==\"heptatorch.half-f64.isolated-private-reference-binding.v1\"\n           and binding[\"flags\"]==[\"-I\",\"-B\"] and binding[\"actual_cpu_capability\"]==\"AVX2\"\n           and binding[\"actual_torch_threads\"]==1 and actual[\"pid\"]==process[\"pid\"]\n           and actual[\"argv\"]==list(map(str,argv)) and actual[\"cwd\"]==str(env[\"producer\"])\n           and actual[\"flags\"]==dict(isolated=1,no_site=0,no_user_site=1,ignore_environment=1,dont_write_bytecode=1,optimize=0)\n           and initial[\"environment\"]==custody.BASE_ENVIRONMENT\n           and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"whole independently supervised isolated private process\")\n    C.need(actual[\"python\"]==custody.identity(argv[0]) and binding[\"script\"]==actual[\"script\"]\n           and binding[\"script\"]==custody.identity(argv[3])\n           and binding[\"helper\"]==custody.identity(env[\"producer\"]/\"tests/pinned_reference_custody.py\"),\n           \"same complete interpreter/script/custody bytes and physical identities\")\n    inputs.bind(Path(argv[0]),actual[\"python\"][\"sha256\"]);inputs.bind(Path(argv[3]),actual[\"script\"][\"sha256\"])\n    C.need(C.identity(inputs.bind(folder/\"reference-inputs.json\"))==binding[\"original_reference_receipt\"]\n           and C.identity(inputs.bind(folder/\"installed-before.json\"))==binding[\"installed_before_record\"],\n           \"complete original source/provenance records\")\n    def raw(role,pin=None):\n        if role.startswith(\"pytorch76/\"):path=folder/role[len(\"pytorch76/\"):]\n        elif role.startswith(\"inputs/repository/\"):path=env[\"G\"].relative(env[\"producer\"],role[len(\"inputs/repository/\"):])\n        elif role==\"inputs/runtime/python.bin\":path=folder/\"reference-inputs/python.bin\"\n        else:raise ValueError(\"unknown original private custody role \"+role)\n        return inputs.bind(path,pin)\n    original=custody.read_reference(raw,dict(oracle_provenance=binding[\"original_provenance\"],allow_unverified_local=False),\n        dict(local_observed_oracle=False,paths=dict(repository=str(env[\"producer\"]))),actual)\n    installed=custody.read_wheel_entities(env[\"producer\"],folder,inputs.bind,actual)\n    C.need(original[\"full_installation_provenance_verified\"] is True\n           and installed[\"all_actual_installed_inputs_unchanged\"] is True,\"whole unchanged independent reference\")\n    return dict(schema=\"heptatorch.half-f64.complete-isolated-private-custody-readback.v1\",status=\"PASS\",\n                actual_process=actual,complete_original_reference=original,complete_installed_wheel=installed,\n                original_eleven_checks_unchanged=True,explicit_isolated_boundary=True)\n"
+    }
+  },
+  "original_data_and_writer": {
+    "custody": {
+      "path": "tests/pinned_reference_custody.py",
+      "blob_sha": "bd8f02a22ebee134580e87781352fe9f00a06598",
+      "bytes": 52536,
+      "sha256": "fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"
+    },
+    "caller_adapter": {
+      "path": "tests/public_tensor_f64_sub_v1/common.py",
+      "blob_sha": "a2f580ce7d3aa6c8fa4739ecbbf331f3bea39a37",
+      "bytes": 23631,
+      "sha256": "08a94a676705323e0ccd901251064f92a14a384c6f02db520dc36322ec7fc69b"
+    },
+    "physical_writer": {
+      "path": "tests/public_tensor_training_main3908_v1/common.py",
+      "blob_sha": "e0977580621dbc7eea905ad0e0aabde87f81ce84",
+      "bytes": 5097,
+      "sha256": "ccb6250952a74529adfa2b7683ccbd32d40509f4b017a2d14f36a5969f800ba0"
+    },
+    "process_common": {
+      "path": "tests/main3908_cumsum_autograd_f32_v1/forward224/common.py",
+      "blob_sha": "436d7e91f68eba887a4d08d98d54336997254819",
+      "bytes": 9931,
+      "sha256": "369c4d1b6572d980123e26a0ce728c8de08d1b523f7aaddf93a3feda6791fc7d"
+    },
+    "complete_original_functions": {
+      "actual_process": "def actual_process(script,include_environment=True):\n    return dict(schema='heptatorch.pinned-reference.actual-process.v1',name='fixed_reference',\n        pid=os.getpid(),ppid=os.getppid(),argv=list(sys.orig_argv),cwd=str(Path.cwd().resolve()),\n        python=identity(sys.executable),script=identity(script),\n        flags={name:getattr(sys.flags,name) for name in FLAGS},\n        python_runtime=dict(implementation=sys.implementation.name,version=list(sys.version_info[:2]),full_version=sys.version),\n        platform=dict(sys_platform=sys.platform,machine=platform.machine()),\n        environment=dict(os.environ) if include_environment else None)\n",
+      "identity": "def identity(path):\n    path=Path(path).resolve(strict=True)\n    require(path.is_file() and not path.is_symlink(),'regular reference input entity')\n    raw=path.read_bytes()\n    return dict(path=str(path),bytes=len(raw),sha256=sha(raw),mode=stat.S_IMODE(path.stat().st_mode))\n",
+      "record_reference": "def record_reference(repository, directory, torch, provenance, local):\n    \"\"\"Called only by the actual Torch child after the unchanged original branch.\"\"\"\n    repo, out = Path(repository).resolve(), Path(directory).resolve()\n    destination = out/'reference-inputs'\n    destination.mkdir(exist_ok=False)\n    files = {}\n    def capture(name, path):\n        record = identity(path)\n        raw = Path(record['path']).read_bytes()\n        require(sha(raw) == record['sha256'], 'reference file changed before capture')\n        (destination/name).write_bytes(raw)\n        files[name] = record\n        return raw\n    support = capture('support.py', repo/'tests/pytorch_oracle.py')\n    lock = json.loads(capture('oracle-lock.json', repo/'compatibility/pytorch-oracle-lock.json'))\n    capture('inventory-lock.json', repo/'compatibility/upstream-lock.json')\n    capture('reference-requirements.txt', repo/'compatibility/pytorch-reference-requirements.txt')\n    capture('python.bin', sys.executable)\n    capture('torch-init.py', torch.__file__)\n    capture('torch-version.py', torch.version.__file__)\n    capture('torch-extension.bin', torch._C.__file__)\n    distribution = importlib.metadata.distribution('torch')\n    dist_info = Path(distribution._path).resolve(strict=True)\n    for name in ('METADATA', 'RECORD', 'WHEEL', 'INSTALLER'):\n        capture('torch-'+name, dist_info/name)\n    direct_path = dist_info/'direct_url.json'\n    direct = json.loads(capture('torch-direct_url.json', direct_path)) if direct_path.is_file() else None\n    pip_path = repo/lock['oracle']['install_report']\n    pip = json.loads(capture('pip-install.json', pip_path)) if pip_path.is_file() else None\n    support_pip = repo/'build/pytorch-reference-support-install.json'\n    if support_pip.is_file():\n        capture('numpy-pip-install.json', support_pip)\n    process = actual_process(Path(sys.argv[0]))\n    process['name'] = 'fixed_reference'\n    values = {'__version__': str(torch.__version__), 'git_version': torch.version.git_version,\n              **{k: getattr(torch.version, k, 'MISSING') for k in lock['oracle']['backend_versions']}}\n    observed = _observed_base(process, values)\n    error = None\n    if direct is None:\n        error = 'ValueError: Installed torch lacks PEP610 direct_url.json'\n    elif pip is None:\n        error = 'ValueError: Original pip install report is absent'\n    else:\n        installed = _installed_record(pip)\n        observed.update(distribution_version=distribution.version, direct_url=direct, install_report=installed)\n    checks = checks_from_original(support, observed, lock['oracle'])\n    if not local:\n        require(error is None and observed == provenance['observed'] and checks == provenance['checks']\n                and all(checks.values()), 'actual raw installation records must reproduce all original strict predicates')\n    streams = {}\n    for channel in ('stdout', 'stderr'):\n        raw = (out/('torch-import.'+channel)).read_bytes()\n        streams[channel] = {'bytes': len(raw), 'sha256': sha(raw)}\n    receipt = {'schema': 'heptatorch.rng-consumer.reference-inputs.v2',\n               'local_observed_oracle': local, 'actual_process': process,\n               'distribution': {'name': 'torch', 'version': distribution.version,\n                                'root': str(Path(distribution.locate_file('')).resolve()),\n                                'dist_info': str(dist_info)},\n               'torch_values': values, 'observed': observed, 'checks': checks,\n               'metadata_error': error, 'original_provenance': provenance,\n               'reference_device': 'cpu', 'cpu_capability': torch.backends.cpu.get_cpu_capability(),\n               'inputs': files, 'missing_inputs': sorted(OPTIONAL_INPUTS-set(files)),\n               'import_streams': streams, 'original_eleven_checks_recomputed': True,\n               'full_installation_provenance_verified': not local,\n               'production_oracle_qualified': not local}\n    (out/'reference-inputs.json').write_text(json.dumps(receipt, indent=2, sort_keys=True)+'\\n')\n    return receipt\n\n",
+      "adapter_save": "def save(path,value):\n    return write(path,value)\n",
+      "adapter_write": "def write(path,value):\n    raw=encode(value)\n    need(len(raw)<=1<<24,\"complete new record retains original16MiB member cap\")\n    return B.write_bytes(path,raw)\n",
+      "physical_encode": "def encode(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n",
+      "physical_write_bytes": "def write_bytes(path, raw):\n    path = Path(path)\n    need(type(raw) is bytes and not path.exists(), \"new complete output only\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(whole(path)[0] == raw, \"whole output readback\")\n    return whole(path)[1]\n\n",
+      "physical_whole": "def whole(path, expected=None):\n    path = Path(path).absolute()\n    before = path.lstat()\n    need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n         \"canonical complete regular input\")\n    with path.open(\"rb\") as stream:\n        opened = os.fstat(stream.fileno())\n        need(all(getattr(opened, key) == getattr(before, key) for key in FIELDS), \"open identity\")\n        raw = stream.read()\n        after = os.fstat(stream.fileno())\n    final = path.lstat()\n    need(len(raw) == before.st_size and all(getattr(before, key) == getattr(after, key)\n         == getattr(final, key) for key in FIELDS), \"whole stable input\")\n    pin = identity(raw)\n    if expected is not None:\n        wanted = dict(bytes=expected[\"bytes\"], sha256=expected[\"sha256\"])\n        need(pin == wanted, \"complete source-owned input identity: \" + str(path))\n    return raw, dict(path=str(path), identity=pin,\n                     physical={key:getattr(final, key) for key in FIELDS})\n\n"
+    }
+  },
+  "record_contract": {
+    "path_relative_to_original_output": "private-reference-custody/process-identity-observation.json",
+    "schema": "heptatorch.private-reference.process-identity-observation.v1",
+    "status": "COMPLETE_OBSERVATION_BEFORE_ORIGINAL_STRICT_GATE",
+    "qualification_granted": false,
+    "identity_values": {
+      "initial_process": "initial",
+      "receipt_actual_process": "receipt[\"actual_process\"]",
+      "actual_process": "actual",
+      "expected_process": "dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES))"
+    },
+    "original_identity_fields": [
+      "schema",
+      "name",
+      "pid",
+      "ppid",
+      "argv",
+      "cwd",
+      "python",
+      "script",
+      "flags",
+      "python_runtime",
+      "platform",
+      "environment"
+    ],
+    "original_file_identity_fields": [
+      "path",
+      "bytes",
+      "sha256",
+      "mode"
+    ],
+    "original_flags": [
+      "isolated",
+      "no_site",
+      "no_user_site",
+      "ignore_environment",
+      "dont_write_bytecode",
+      "optimize"
+    ],
+    "new_sampling": false,
+    "new_environment_getter": false,
+    "existing_environment_objects_only": true,
+    "actual_values_or_success_fixture_in_package": false,
+    "write_api": "existing caller C.save -> original16MiB C.write -> original B.write_bytes",
+    "write_semantics": [
+      "new path only",
+      "exclusive xb",
+      "flush",
+      "fsync",
+      "whole stable bytes readback",
+      "same original seven physical stat fields"
+    ],
+    "maximum_member_bytes": 16777216
+  },
+  "unchanged": {
+    "original_strict_assertion": "    C.need(receipt[\"actual_process\"]==actual and actual==dict(initial,environment=dict(initial[\"environment\"],**ENVIRONMENT_UPDATES)),\n           \"complete process identity and only explicit environment updates\")\n",
+    "strict_success_predicates": true,
+    "finish_and_read_whole_functions": true,
+    "all_top_level_imports_constants_and_other_bytes": true,
+    "case_population": true,
+    "numerical_logic": true,
+    "limits": true,
+    "step47_native_process_path": true,
+    "workflow_and_original_fixed_inputs": true,
+    "supervisor_and_stop_semantics": true
+  },
+  "limitations": {
+    "no_actual_receipt_body_read": true,
+    "environment_key_or_other_field_mismatch_unknown": true,
+    "no_historical_initial_or_second_actual_reconstruction": true,
+    "no_runtime_or_source_compile_claim": true,
+    "no_new_execution_path_or_workflow": true,
+    "no_future_transport_or_consumer_wiring_claim": true,
+    "no_qualification_transferred": true,
+    "writer_failure_is_fail_closed_before_original_assertion": true,
+    "independent_peer_pending": true
+  }
+}

@@ -2,7 +2,7 @@
 
 ## 当前出口
 
-分支为 `hia/continuation-20261215`，本记录之前的提交为 [a0f18a32](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a0f18a328e1e6dbc1b4241555225c3af05f215d8)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
+分支为 `hia/continuation-20261215`，本记录之前的提交为 [5644be61](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5644be613ab5974d246759bd6fe4991edbc94879)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
 
 已发布SOURCE为4396函数／44792块／208963指令／64单元／24239外调。聚合Git `088b1cb3d951fc93d68838833d61f07f25dc2bac`，15383901字节，SHA-256 `960ae921ceee31fa92337971c1e204b7643c096232d3e1c4b5aefeea67401ae2`。Pool rank4后继已通过作者与root完整复放：33533检查／536完整对象／79349402字节，封存结果逐字一致。本次发布包含完整生产器、所有原29件胶囊和根复核结果。
 
@@ -15,6 +15,7 @@
 | [ce5f8ef1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ce5f8ef1269ecc3fbf828265dd2b190729c398c2) | 同一2MiB通道的完整gzip报告：根9180接线检查＋611组件检查，同行322项接口检查。 |
 | [3f3bfcf4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3f3bfcf4dc4f216644043c80c78cd2980b1d6627) | 原combined完整失败日志、8段完整可见traceback及精确新作业登记。 |
 | [6df7a467](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6df7a4676c418e44a5a185efa1a9a8c16ef079c6) | 4393链接失败的完整工具源码追溯：根1492检查／29完整原件／4735657字节。 |
+| [5644be61](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5644be613ab5974d246759bd6fe4991edbc94879) | Pool rank4完整SOURCE：根33533检查／536完整对象／79349402字节，完整正逆及所有原接口保持。 |
 
 Conv参数链只修改原共享helper，保留36个块及全部计算；mode、post-mode分别减少598和718字节HIA。其余4395函数、63单元、旧ABI和14客户端保持。该SOURCE尚未取得新聚合的CPython、编译器、原生数值或镜像容量资格。4396两次冷构建仍固定早先Conv聚合1ec5b466，没有混入后来的remaining9、mode或Pool源码。
 
@@ -26,7 +27,7 @@ Pool完整SOURCE详见 [READY-source.json](../continuation/main_f32_current86_po
 
 **4393链接。** 原run51747926549的64模块编译成功，cold-a linker退出2且双流完整为空。实际请求20739684字节，低于原32MiB上限；最大stack path475664加4096保留区为479760，不能用全部frame之和9101360代替路径。原image16 linker的完整HIA、九条指令正逆及filter说明容量越界也可产生exit2，但其他拒绝同样可产生2。固定canonical布局条件下推导镜像16912384字节，超原上限135168字节／33页；16份完整ELF相符，另48份正文和完整请求仍仅有索引，首实际拒绝门及完整image尚未证明。见[完整诊断](../continuation/main4393_link_failure_diagnosis_v1/READY.json)。
 
-**原combined。** run51730739643／job159923686463／head8812648已completed/failure，73步骤均到终态，完整5511621字节终端已保存。Step47失败于首个optimizer/a native子进程严格收据门，尚未到该项reference启动；54–56分别为Sub12、Sub18、MSE binary20的reference初始化完整进程身份相等检查；66为固定27个permute的supervisor拒绝。见[可见失败正文](../continuation/actual_collector_terminal_recovery_v1/actual-original-combined-failures-v1/root-visible-failure-observation.json)。现有traceback不能确定54–56的哪一相等子式或字段不同。仅在原断言前保存四个已计算身份对象的独立SOURCE候选已封，原严格检查不变，尚未接线执行。
+**原combined。** run51730739643／job159923686463／head8812648已completed/failure，73步骤均到终态，完整5511621字节终端已保存。Step47失败于首个optimizer/a native子进程严格收据门，尚未到该项reference启动；54–56分别为Sub12、Sub18、MSE binary20的reference初始化完整进程身份相等检查；66为固定27个permute的supervisor拒绝。见[可见失败正文](../continuation/actual_collector_terminal_recovery_v1/actual-original-combined-failures-v1/root-visible-failure-observation.json)。现有traceback不能确定54–56的哪一相等子式或字段不同。469字节的独立SOURCE记录补丁已通过root完整正逆复放，保存四个已计算身份对象，原两项断言和finish/read全函数保持。完整诊断192项检查／19原件／542569字节，源码112项／8原件／192233字节；独立peer的三个原caller及保存链149项／15原件／276857字节也经root复放逐字相等。实际不同字段仍未知，caller/input与证据通道尚未接线，未执行CPython或原生程序。见[完整根复核](../continuation/private_reference_process_identity_retention_v1/root-complete-source-replay.json)。
 
 ## 固定作业与下一源码
 
@@ -34,7 +35,7 @@ Pool完整SOURCE详见 [READY-source.json](../continuation/main_f32_current86_po
 
 | 运行 | 工作 | 状态 |
 | --- | --- | --- |
-| 51749285212 | lazy Adam启动修复 | in_progress |
+| 51749285212 | lazy Adam启动修复 | in_progress，前12步成功，当前准备原private reference环境 |
 | 51753297089 | exact31a CPU私有导入修复 | queued |
 | 51754334443 | 4395两次冷构建 | queued |
 | 51760064148 | 4396 Conv两次冷构建 | queued |
