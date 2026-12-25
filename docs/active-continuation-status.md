@@ -1,53 +1,60 @@
-# Active HIA continuation — checkpoint v134
+# Active HIA continuation — checkpoint v135
 
-Current branch: `hia/continuation-20261215`. Latest complete HIA SOURCE commit before this checkpoint: `04848d0ab366586d5f07d52a40a29b9f7c81e484`.
+Current branch: `hia/continuation-20261215`. Final seven-function HIA SOURCE is published at `7ff508c4ae0bcd1fb39654c7d17013aed42c0723`. The complete final SOURCE/two-cold workflow is activated at `a568b0177024bcdc4e8347d92558da99a3df55b5`.
 
-## Current result
+## Current implementation result
 
-The independent BatchNorm SOURCE successor is published after pure/Shrink. Root ran its complete sealed review once: **45,603 checks, 813 whole files, 120,990,438 bytes**, with exact equality to the full sealed finding. Its candidate has **4,396 functions / 44,753 blocks / 208,887 instructions / 64 units / 24,220 external calls**. Aggregate: Git blob `1dec490ea983242a049de4a13d21c6b836d90701`,15,378,500 bytes,SHA256 `a23b7a6e7b7c38bc686b2c09c90e00b832ceb03e7e0e49bd106f1299e537a90f`.
+The final seven-function successor is independently closed after the actual BatchNorm successor. Root ran its sealed full review once: **76,668 checks, 870 whole files, 126,554,997 bytes**, with exact equality to the full original finding. The resulting candidate has **4,396 functions / 44,739 blocks / 208,818 instructions / 64 units / 24,218 external calls**. All 82 original SOURCE files reverse to the actual parent, all 14 clients and all 14 limits remain exact, and all 11 original component capsules are reconstructed at their original paths. Only the seven declared functions change; 4,389 other functions, 60 units and 76 files remain unchanged.
 
-Only `batchnorm_eval` changes. The other4,395 whole functions,63 whole units,79 SOURCE files and all14 clients remain exact. All82 files reverse to the actual pure/Shrink parent. The unchanged original scope program receives the true BN-only before/after states, retaining all15 helpers, the33,333-byte BN effect, the8,381-byte vector effect, the942-byte arbitrary-u64 prefix proof, every actual unit caller, and all14 limits. The original tuple-containing scope is preserved through its complete canonical bytes before strict JSON readback.
+The actual original-object domain is independently derived from all original 52 units and final 64 units: **23 original units remain eligible for exact object comparison, 29 changed original units, 12 new units, 41 units requiring new objects**. No future object size, linked image size or native success is inferred from these SOURCE counts.
 
-This is a complete fixed-SOURCE and interface review. Actual CPython producer execution, cold linking, and numerical qualification of this exact successor remain pending. Source byte reduction is not a measurement of native image reduction.
+This result is complete fixed-SOURCE review. The actual final native and numerical qualification remains pending the new execution below.
 
-## Linker diagnosis and original-object gates
+## Final adapters and actual workflow
 
-Commit `a4480488654b6709249495c1e781e4d4aee9974a` publishes the original Image16 linker source provenance and the exhaustive original-object-domain helper. Root independently replayed473 checks over25 whole files/1,329,192 bytes for linker provenance and1,025 checks over15 whole files/1,536,885 bytes for the object helper.
+The final Batch, materializer, cold adapter and outer/preflight are bound to the real final SOURCE and published. Root's new complete review entries are closed:
 
-The fixed450,560-byte linker has SHA256 `63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68`. Its original section-allocation16MiB check can propagate to exit2; its final output/data-space checks propagate to exit3. Exit2 alone neither excludes section capacity nor identifies it as the actual cause. Root checked the exact historical source paths and commit/tree relations in HeptaTorch and Hepta. No current ELF or observing report was read for this provenance result, and the historical440 raw artifacts were not replayed.
+| Component | Checks | Whole files | Whole bytes | Publication |
+|---|---:|---:|---:|---|
+| Batch wrapper | 8,472 | 34 | 4,999,005 | `68570f7c2a98bc9ce0bb8fa193c76d4136bf1969` |
+| Observing materializer | 5,985 | 20 | 3,472,202 | `68570f7c2a98bc9ce0bb8fa193c76d4136bf1969` |
+| Final cold adapter | 6,931 | 19 | 3,838,463 | `cd8ddbd0f7f0786bc4d6fe9419fa93ab39bf725c` |
+| Actual outer and preflight | 6,815 | 23 | 4,355,654 | `121fab801903d76b32071fab98b69d1d090efb3b` |
 
-The original contract contains52 units. The older Conv source has25 unchanged-original object expectations; sealed pure/Shrink has24, with only unit20 leaving that set. All remaining eligible original-object expectations stay mandatory. The final BN/seven domain must be derived from its actual complete64-unit/source82 read. Neither a future object size nor the final number of unchanged objects is inferred here.
+A definite first-call defect in the prior unbound Batch draft was fixed: its yield-based deadline function lacked `@contextlib.contextmanager`. The final wrapper adds that decorator while preserving all original function statements, stage operations and limits. Batch run is SAVED with independent-read false; its independent reader is STOPPED with independent-read true. These remain distinct, and the materializer requires the latter.
 
-Commit `11ebfe319c9687a2019ba4595b8fece78cce6df8` publishes the fixed observing-report diagnostic reader. Its root source review passed169 checks/11 whole files/258,809 bytes. Its actual-report callable has not been invoked. This remains separate from the later source-provenance evidence.
+The final observing materializer and physical original-object admission use explicit complete closed-round and observing SOURCE trees. All 81 non-builder files, all 64 units and the manifest must be equal. The actual final object input and SOURCE program/input/derivation/READY identities are bound directly; older Conv or pure inputs are not substituted.
 
-## Integration now in progress
+The real workflow contains 874 current/push paths, including the exact input and 872 runtime files / 137 Python files / 99,664,293 bytes. It preserves the original 68 retained products and two complete cold builds. The independent outer/YAML peer reviewed 13,137 checks over 21 whole files / 3,622,767 bytes and found no definite first-call blocker in that finite interface scope. The reviewer disclosed adjacent M/O authorship; this does not provide independent whole-SOURCE or execution qualification.
 
-The seven-function component is already published at `0a3a5031d4116e24c890784a3b1bd386615941fc`. Its full physical successor is now being composed on the actual independently closed BatchNorm stage. `native_activation` owns the only large SOURCE slot. Root will perform one independent full replay of that new layer after its one author pass.
+All 16 phase caps total 10,500 seconds; run is 11,524 seconds, independent read 600 seconds and controller 12,424 seconds. The outer shell is 12,514 seconds plus a 30-second kill grace inside a 211-minute step. The seven step caps total 247 minutes inside the 249-minute job. The remaining 528-second run validation/I/O allowance is unmeasured.
 
-The new eight-stage batch wrapper remains explicitly unbound. Version2 fixes the strict JSON-list/Python-tuple comparison, enforces a permanent600-second deadline with a monotonic check and restored signal state, and preserves all original stage run/read operations. Its run result is SAVED with independent-read false; its separate reader recomputes every stage and returns STOPPED with independent-read true. Two wrapper-only duplicate passes were removed; original internal and recursive reads remain.
+All original compiler/linker limits, 32/64 MiB report gates, process-stop requirements and the shared 2 MiB emission gate remain unchanged. Actual report and console fit are pending. The final concurrency group includes both the branch ref and commit SHA so the new final-SOURCE run preserves the already queued older observer.
 
-The draft16-phase integration budget is10,500 seconds of phase caps,11,524 seconds for run with supervisor/validation allowance,600 seconds for independent complete read and12,424 seconds for the controller. Actual fit is unmeasured. The final materializer and Q adapter have been drafted as unbound small interfaces; root review is pending. They must preserve65 tool processes,68 products,64 objects,all14 limits and complete equality of both cold builds; final counts and object membership come from the actual final SOURCE and exhaustive original52 domain.
+## Actual frozen-source CPU build
 
-Object admission will use the real final `closed-round/source82` and its canonical input/derivation/READY. The observing materializer must read both complete82-file trees and prove all81 non-builder files, all64 units and the manifest equal. This explicit relation avoids a circular authority dependency. No source-input alias is relabeled as a different physical producer.
+The exact frozen PyTorch source build at commit `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` completed successfully in run `51753297089`, job `159990972074`, head `1f0918731eb957a970efb22e9d58900ce719aad5`. Its one terminal log capture is closed and published at `be49a3dfd0136e99a29a045174bf696f9d4b42aa`.
+
+The actual builder and independent reader exited zero with no error, timeout or forced cleanup. The emitted identity is `torch 2.15.0+cpu.frozen31a77fc9` at the exact frozen commit. Root reviewed the complete 29 emitted UTF-8 originals and original frame headers with exact integer preservation: 755 physical module paths, two synthetic namespaces (`torch.classes`, `torch.ops`), three whole frozen owner files, and private imports outside the checkout. Root's observation comprises 1,004 checks.
+
+Seven large roles are INDEX-only in the captured console; their complete bodies were not downloaded or root-qualified. The source archive, large reports and whole wheel remain under the existing independent complete artifact-consumer gates. Artifact `17850008853` is the original private-imports artifact, not the older canonical-named artifact. A narrow successor of the existing portable consumer is being authored and independently reviewed to bind this actual producer and preserve historical/fresh import-origin domains. It is not activated or selected at this checkpoint.
+
+This successful CPU reference build does not itself qualify HIA numerical behavior. The older official wheel commit `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e` remains distinct.
 
 ## Exact pending Actions and capture budgets
 
-| Purpose | Run | Job | Exact head | Current observed state |
+| Purpose | Run | Job | Exact head | Last observed state |
 |---|---:|---:|---|---|
-| Older Conv observing source/two-cold |51779585307|160075660243|`adb23972e74da7c25ab10e46732772e202634c75`|Queued; no steps |
-| Frozen-source CPU private imports |51753297089|159990972074|`1f0918731eb957a970efb22e9d58900ce719aad5`|In progress; step5 |
+| Final seven-function SOURCE and two cold builds | 51792683849 | 160117497156 | `a568b0177024bcdc4e8347d92558da99a3df55b5` | Queued; no steps |
+| Older Conv observing SOURCE and two cold builds | 51779585307 | 160075660243 | `adb23972e74da7c25ab10e46732772e202634c75` | Queued; no steps |
 
-Both have zero terminal-log GETs. There are113 closed exact jobs,156 closed legacy runs,123 registered exact specs and44 completed captures. Closed logs and artifacts must not be fetched again. The observer job uses the older Conv SOURCE; it does not qualify the newly published BN or future seven-function SOURCE.
+Each pending job has zero terminal-log GETs. There are **114 closed exact jobs, 156 closed legacy runs, 124 registered exact specs and 45 completed captures**. Do not fetch any closed logs or artifacts again. The old observer is a different SOURCE generation and cannot qualify the final successor. The previously observed installed image remains the old 4,230-function / 53-unit image; its three retained cases do not qualify this final 4,396-function candidate.
 
-The previously closed installed result remains the old4,230-function/53-unit executable. Its original three cases and isolated-reader evidence are retained separately. It is not a qualification of4,396 functions or of the frozen reference-source commit.
+## Full project acceptance and continuation
 
-## Full project acceptance
+`compatibility/full-acceptance.json` remains byte-identical at Git blob `155985affed67989754433a69c7c62c9378ba62f`: **HOLD, 0/17 full gates**. The internal 4,396-function count is not full qualification of all 2,590 native declarations or 688 derivative definitions. This checkpoint makes no claim of a complete PyTorch rewrite or 40 hours of elapsed execution.
 
-`compatibility/full-acceptance.json` remains byte-identical at blob `155985affed67989754433a69c7c62c9378ba62f`: **HOLD,0/17 full gates**. The4,396 core-function SOURCE count is not equivalent to full qualification of all2,590 native declarations or688 derivative definitions. No claim of a completed PyTorch rewrite, a completed native build of this successor, or40 hours of elapsed work is made by this checkpoint.
-
-## Resume constraints
-
-Do not repeat the closed Pool, Dropout, Gather, pure/Shrink or BN root SOURCE entries. Do not expand the closed installed common packet again. Only the two exact pending jobs above remain eligible for their one terminal capture. Root alone publishes refs, with a fresh current-head/path lease. Preserve the original toolchain and14 limits, fixed SOURCE scopes, complete original histories and prior failure evidence.
+Root alone publishes refs after a fresh current-head/path lease. All large SOURCE passes, all actual Batch/M/Q/outer review entries and the installed common-packet expansion are closed and must not be repeated. Next work is the actual final run, the narrow portable private-import consumer, and fixes supported by new actual failure evidence. Preserve all original cases, limits, histories and failure evidence.
 
 ## Earlier detailed implementation snapshot
 
