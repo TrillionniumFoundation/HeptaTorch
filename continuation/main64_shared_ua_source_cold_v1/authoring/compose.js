@@ -4,7 +4,7 @@ function composeSharedCold(H, old, binding) {
  const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
  const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
  const count=(raw,s)=>raw.split(s).length-1;
- const pin=(p)=>need(p&&typeof p.path==="string"&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&p.bytes>0&&/^[0-9a-f]{64}$/.test(p.sha256),"all bound authority pins required");
+ const pin=(p,allowEmpty=false)=>{need(p&&typeof p.path==="string"&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&Number.isSafeInteger(p.bytes)&&(allowEmpty?p.bytes>=0:p.bytes>0)&&/^[0-9a-f]{64}$/.test(p.sha256),"complete bound authority or runtime descriptor");if(p.bytes===0)need(p.blob_sha==="e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"&&p.sha256==="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","zero-byte descriptor has exact empty-byte identities");};
  const clone=x=>JSON.parse(JSON.stringify(x));
  const prefix="continuation/main64_shared_ua_source_cold_v1/";
  for(const p of [binding.M,binding.MI,binding.B,binding.BI,...Object.values(binding.final)])pin(p);
@@ -43,7 +43,7 @@ function composeSharedCold(H, old, binding) {
  need(domain.counts.original_units===52&&domain.counts.current_units===64&&domain.counts.omitted_original_units===0,"entire original52/current64 domain");
  const union=(sets)=>{
   const result=new Map();
-  for(const p of sets.flat()){pin(p);const prior=result.get(p.path);need(!prior||eq(prior,p),"unique runtime identity "+p.path);result.set(p.path,p);}
+  for(const p of sets.flat()){pin(p,true);const prior=result.get(p.path);need(!prior||eq(prior,p),"unique runtime identity "+p.path);result.set(p.path,p);}
   return [...result.values()].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
  };
  const I=clone(old.Ivalue);

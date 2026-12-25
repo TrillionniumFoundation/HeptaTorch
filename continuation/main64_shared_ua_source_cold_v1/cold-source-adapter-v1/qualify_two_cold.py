@@ -1,0 +1,757 @@
+#!/usr/bin/env python3
+"""Fixed shared-UA-entry SOURCE batch and observing two-cold producer.
+
+All materializer, batch and shared-UA-entry source authorities below are complete
+fixed identities. The original full SOURCE chain, object-domain admission and
+all compiler/linker limits remain. SOURCE private client imports execute; the
+linked HIA image and public tensor computations do not run. This source binding
+does not claim actual CPython, SOURCE, cold-build or native qualification.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import platform
+import stat
+import struct
+import sys
+import traceback
+import types
+
+PREFIX = "continuation/main64_shared_ua_source_cold_v1/cold-source-adapter-v1/"
+PROFILE = "main64-shared-ua-entry-public-source-v1"
+SCHEMA = "heptatorch.main64-final-observing-two-cold.input.v1"
+STATUS = "PASS_COMPLETE_FINAL_MAIN64_OBSERVING_SOURCE_AND_TWO_COLD_ONLY"
+READ_STATUS = "PASS_COMPLETE_STOPPED_FINAL_MAIN64_OBSERVING_TWO_COLD_READBACK"
+STAGES = ("cold-a", "cold-b")
+DRIVER_VARIANT = "main64-object-layout-observation-v1"
+MATERIALIZER = {"path":"continuation/main64_shared_ua_source_cold_v1/observing-source-v1/materialize_source.py","blob_sha":"dd56178caed8d42fdf2858918d969bf0cc885f46","bytes":37231,"sha256":"e90030917aa97cb32028fcc9450e3f81950d59678ab757662ec8aa5e8e9e4cd3"}
+MATERIALIZER_INPUT = {"path":"continuation/main64_shared_ua_source_cold_v1/observing-source-v1/input.json","blob_sha":"ebd25b152d8a84fb83ba6813eb05807292f5093a","bytes":320122,"sha256":"53bba1e704e4dcaff08a839fb963d5c6b0aacec53bd274b5cedcbda434847148"}
+SOURCE_BATCH = {"path":"continuation/main64_shared_ua_source_cold_v1/source-cascade-v1/batch_source.py","blob_sha":"e0c0cd9acce87d4dd5070616f6aefafe863fa0c9","bytes":27193,"sha256":"5faa1a3e85f8ca023ed207a2837098a70c84b43c190ce77b65fc17db69efd531"}
+SOURCE_BATCH_INPUT = {"path":"continuation/main64_shared_ua_source_cold_v1/source-cascade-v1/input.json","blob_sha":"6e3b2bc039ce93ee5eb96e2c17c305e561bb6ff0","bytes":258400,"sha256":"68fd75d9129d473d6dd678eec714d406deb9dbf3b83867300508ff59470198b1"}
+FINAL_SOURCE_PROGRAM = {"path":"continuation/main64_shared_ua_entry_source_v1/apply_source.py","blob_sha":"5012e8c603ad20c51630bba4ea1c6d50bce9e1b0","bytes":43636,"sha256":"5a4487471673105366cacffc8942aa52cc87952317edadb9d2f88d42b7949dc0"}
+FINAL_SOURCE_INPUT = {"path":"continuation/main64_shared_ua_entry_source_v1/input.json","blob_sha":"47bbc3de77ce5a6e600480b157fb3cd6ae500159","bytes":271683,"sha256":"f94ab2f1974d00cab65989242d396d9e7e0ce76918c4da437893ad35f211dca7"}
+FINAL_SOURCE_DERIVATION = {"path":"continuation/main64_shared_ua_entry_source_v1/complete-source-derivation.json","blob_sha":"3c3400a31b4bd0d1cb3c33e0d2be01c63c5874b9","bytes":578514,"sha256":"fc97c97cbf148635ab963f1aafd748b47f8ec022c420d4e7749d8a7ac140fb50"}
+FINAL_SOURCE_READY = {"path":"continuation/main64_shared_ua_entry_source_v1/READY-source.json","blob_sha":"e39664da273c8922cd707f7cccf188979a599d0e","bytes":972973,"sha256":"748bbdbbe54f8b16134d608169c3df53acc1ebfd088f0bd669fb7c2d82ea7cc2"}
+ORIGINAL_OBSERVING_Q = {"path":"continuation/main64_object_layout_observation_v1/cold-source-adapter-v1/qualify_two_cold.py","blob_sha":"3023d0a41ccefad0a63e095a4d5ca0b1aa2d11d7","bytes":32152,"sha256":"af7fc3b2a533f6af4878d1ef1c6afef2b9a9bb4b10d5b22e53218ef5143d3571"}
+ORIGINAL_OBSERVING_INPUT = {"path":"continuation/main64_object_layout_observation_v1/cold-source-adapter-v1/input.json","blob_sha":"dce6602216b975b0682dc978911f8f1207512ecc","bytes":162504,"sha256":"938fd1337f1505a321f373ba831f8fa63cfe3c415786c3d04757333eda7b634c"}
+RUN_PHASE_SECONDS = 10500
+PHASE_COUNT = 16
+RUN_SECONDS = 11524
+READ_SECONDS = 600
+CONTROLLER_SECONDS = 12424
+BASE3 = {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+UTILITY = {"blob_sha":"65b261e0e5d5ca121a974bd6c77d16839705ff46","bytes":82855,"path":"continuation/integrated_root_seed_profile_v1/build.py","sha256":"487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"}
+SOURCE_PROGRAM = {"path":"continuation/main_f32_current86_source_union_v1/apply_source.py","blob_sha":"07feb5757ad443c497bc509b30634f490b1c97ec","bytes":18853,"sha256":"605f098e242b4bee88802e9db4c84d3741ee85d3d9e26059ab8067921edecefa"}
+SOURCE_INPUT = {"path":"continuation/main_f32_current86_source_union_v1/input.json","blob_sha":"3570f6e4a4577d31395a2f18e6134b565acba7cf","bytes":68745,"sha256":"d78213d6d51b5302c7da56ce0d2c43fe19ce5b29c0e6670b5d77feabce3a3c81"}
+RETAINED_PARENT_INPUT = {"blob_sha":"e76afc035407fe730a994985db8dc502dd8d6b36","bytes":141269,"path":"continuation/integrated_root_seed_profile_v1/input.json","sha256":"eaeeb8654392c8baa92a4351ac8118f205db9e08620e3a0d78747069c3990946"}
+FORWARD_PROGRAM = {"path":"continuation/main_f32_current86_fourteen_forward_v1/apply_source.py","blob_sha":"29bc75d0b02361b19c1da62e22ecd16caa1441f4","bytes":25726,"sha256":"892d9866529c30c0b5b17e0ab3ca28d0bc595410f6993ed8bf071cbec88ab7f3"}
+FORWARD_INPUT = {"path":"continuation/main_f32_current86_fourteen_forward_v1/input.json","blob_sha":"948708d4aa556cb277717aa5f7e1b1067186a310","bytes":127531,"sha256":"e593eb65b50bbb31e323b536d7d8c60943070d78536f73803bfe80470755e73c"}
+ADAMW_PROGRAM = {"path":"continuation/main_f32_current86_adamw_v1/apply_source.py","blob_sha":"3cc772816e5d6bdc13f97868ebba5372498ad0d0","bytes":27015,"sha256":"83ab301ae8ab7ddcc78ad9392a81b915dd99f09f7f8fca9d9d6431a113e3d8c9"}
+ADAMW_INPUT = {"path":"continuation/main_f32_current86_adamw_v1/input.json","blob_sha":"dd845b5c9781571f0ccb07d673c034a4bab5f561","bytes":90232,"sha256":"557beea55a8953c33fa3f22d172ec5eadcc85c257c0d7cf057230742b34491af"}
+CLIENT_PROGRAM = {"path":"continuation/main_f32_current86_client_union_v1/apply_client.py","blob_sha":"fa708a57ff52e7897d77f76e3021e5c0c3068055","bytes":19404,"sha256":"7f0b3156ed3a7a4fbfe2fde67fadebb90ab761c0e7f5859ddb7372154883a0dd"}
+CLIENT_INPUT = {"path":"continuation/main_f32_current86_client_union_v1/input.json","blob_sha":"2f50cf40daf1f3c8bb488aee540c26561b4e5212","bytes":73022,"sha256":"af1aea9d3068f8bc3637e550a1768b574c8c5266ecdd1a36cd609e048997c1cf"}
+PREVIOUS_COLD = {"blob_sha":"59b30409f4554ee83d2a820c35d3fc1426b90fd7","bytes":36188,"path":"continuation/main_f32_current86_fourteen_forward_v1/cold-workflow-v1/qualify_two_cold.py","sha256":"acb3c797be6c3af01a9ac63c9bca367b1c1c4b0a74c75f022488e587af3422cd"}
+PREVIOUS_INPUT = {"blob_sha":"acc4add9cc6654899e2da696db622a8ecc0f829d","bytes":143825,"path":"continuation/main_f32_current86_fourteen_forward_v1/cold-workflow-v1/input.json","sha256":"e8448b06a53ace1ae2126ece06740229442bfe6671b9b4c5469d78d1a4107828"}
+CONV_PROGRAM = {"path":"continuation/main_f32_current86_conv_pair_v1/apply_source.py","blob_sha":"9dea68c5feca74221d97c73ff7fb2b1a7965de8f","bytes":33106,"sha256":"5dce70cbdb64ce0af56028d17129611a8c2abda543e902a6201a3ef387a5dd39"}
+CONV_INPUT = {"path":"continuation/main_f32_current86_conv_pair_v1/input.json","blob_sha":"94dcf6ee8bb0e09692a4560fb4c069ad2f94d410","bytes":140447,"sha256":"0739604b411e0e2d2c0e9b93403347794df7c35775feab19843046e785ef527b"}
+SOURCE_ROOT = "tools/current_runtime/source/"
+RUNTIME = SOURCE_ROOT + "runtime.hepta"
+MANIFEST = SOURCE_ROOT + "manifest.json"
+BUILDER = "tools/current_runtime/build.py"
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def identity(raw):
+    return {"blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode()
+                                    + b"\0" + raw).hexdigest(),
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+def initial_read(path, pin):
+    require(not path.is_symlink() and path.is_file(), "regular initial file")
+    with path.open("rb") as stream:
+        before = os.fstat(stream.fileno())
+        raw = stream.read()
+        after = os.fstat(stream.fileno())
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size",
+              "st_mtime_ns", "st_ctime_ns")
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and all(getattr(before, k) == getattr(after, k)
+                    == getattr(path.lstat(), k) for k in fields),
+            "initial complete file remained fixed")
+    require(identity(raw) == {k: pin[k] for k in ("blob_sha", "bytes", "sha256")},
+            "complete fixed initial program identity")
+    return raw
+
+
+def module(raw, path, name):
+    result = types.ModuleType(name)
+    result.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True, optimize=0), result.__dict__)
+    return result
+
+
+def require_bound():
+    require(isinstance(PROFILE, str) and bool(PROFILE),
+            "the final sealed shared-UA-entry SOURCE profile is required")
+    for role, pin in (
+            ("materializer", MATERIALIZER), ("materializer-input", MATERIALIZER_INPUT),
+            ("source-batch", SOURCE_BATCH), ("source-batch-input", SOURCE_BATCH_INPUT),
+            ("final-source-program", FINAL_SOURCE_PROGRAM),
+            ("final-source-input", FINAL_SOURCE_INPUT),
+            ("final-source-derivation", FINAL_SOURCE_DERIVATION),
+            ("final-source-ready", FINAL_SOURCE_READY)):
+        require(isinstance(pin, dict)
+                and set(pin) == {"path", "blob_sha", "bytes", "sha256"}
+                and isinstance(pin["path"], str) and bool(pin["path"])
+                and not pin["path"].startswith("/") and chr(92) not in pin["path"]
+                and all(part not in ("", ".", "..") for part in pin["path"].split("/"))
+                and type(pin["bytes"]) is int and pin["bytes"] > 0
+                and isinstance(pin["blob_sha"], str) and len(pin["blob_sha"]) == 40
+                and isinstance(pin["sha256"], str) and len(pin["sha256"]) == 64
+                and all(c in "0123456789abcdef" for c in pin["blob_sha"] + pin["sha256"]),
+                "actual complete final authority required before any repository read: " + role)
+
+
+def final_source_authority(repository, P, custody, M, binding):
+    require_bound()
+    MI = binding[6]
+    final_pins = dict(program=FINAL_SOURCE_PROGRAM, input=FINAL_SOURCE_INPUT,
+                      derivation=FINAL_SOURCE_DERIVATION, ready=FINAL_SOURCE_READY)
+    require(P.same(M.BATCH, dict(program=SOURCE_BATCH, input=SOURCE_BATCH_INPUT))
+            and P.same(M.FINAL_SOURCE, final_pins)
+            and P.same(MI["batch"], M.BATCH)
+            and P.same(MI["final_source"], final_pins)
+            and MI["source_profile"] == PROFILE,
+            "one explicit batch and final SOURCE authority across both bound programs")
+    values, facts = {}, {}
+    for role, pin in final_pins.items():
+        raw = custody.read(P.relative(repository, pin["path"]), pin, 64 << 20)
+        require(P.same(P.identity(raw), {k: pin[k] for k in ("blob_sha", "bytes", "sha256")}),
+                "every whole final SOURCE authority has all three identities")
+        facts[role] = dict(path=pin["path"], **P.identity(raw))
+        if role != "program":
+            values[role] = P.decode(raw)
+    FI, FD, FR = values["input"], values["derivation"], values["ready"]
+    actual_I, actual_D, actual_ready, object_input = M.source_contract(*binding[:7])
+    require(P.same(FI, actual_I) and P.same(FD, actual_D) and P.same(FR, actual_ready)
+            and FI["profile"] == FD["profile"] == FR["profile"] == PROFILE
+            and P.same(FI["program"], FINAL_SOURCE_PROGRAM)
+            and P.same(FD["program"], FINAL_SOURCE_PROGRAM)
+            and P.same(FR["program"], FINAL_SOURCE_PROGRAM)
+            and P.same(FI["derivation"], FINAL_SOURCE_DERIVATION)
+            and P.same(FR["input"], FINAL_SOURCE_INPUT)
+            and P.same(FR["derivation"], FINAL_SOURCE_DERIVATION),
+            "whole fixed final program/input/derivation/READY and actual M source contract")
+    counts = M.lookup_census(FD, MI["final_census_paths"])
+    require(P.same(counts, MI["final_census"])
+            and counts["functions"] == 4397 and counts["units"] == 64
+            and 0 < counts["external_calls"] < 32768,
+            "actual final4397/64 census from explicitly sealed derivation paths, never Conv constants")
+    require(len(FI["source82"]) == 82 and len(FI["client14"]) == 14
+            and P.same(FI["source82"], FD["source82_after"])
+            and P.same(FI["source82"], MI["source82_before"])
+            and P.same(FI["client14"], MI["client14"])
+            and P.same(FI["source_runtime"], FI["source82"][RUNTIME])
+            and P.same(FI["source_runtime"], FD["after_runtime"])
+            and P.same(FI["source_runtime"], FR["after_runtime"])
+            and P.same(FI["original14_limits"], FD["original14_limits"])
+            and P.same(FI["original14_limits"], FR["original14_limits"])
+            and len(FI["original14_limits"]) == 14
+            and FI["qualification_transferred"] is False,
+            "whole final source82/client14/aggregate/limits and qualification boundary")
+    custody.stable()
+    return dict(input=FI, derivation=FD, ready=FR, counts=counts,
+                object_input=object_input, complete_authority_facts=facts)
+
+
+def bootstrap(repository, input_path, input_sha256, retained_root):
+    require_bound()
+    repository = Path(repository).resolve(strict=True)
+    M = module(initial_read(repository / MATERIALIZER["path"], MATERIALIZER),
+               repository / MATERIALIZER["path"], "fixed_final_observing_materializer")
+    binding = M.bind(repository, repository / MATERIALIZER_INPUT["path"],
+                     MATERIALIZER_INPUT["sha256"], retained_root)
+    require(len(binding) == 8 and binding[0] == repository
+            and len(binding[2]) == 5 and len(binding[2][2]) == 15,
+            "eight-slot final materializer, five-slot original materializer and original fifteen-slot cold bootstrap")
+    old = binding[2][2]
+    (repository, retained_root, P, S, U, R, original_input, SI, source_fact,
+     PI, C, custody, original_bodies, interpreter, original_chain) = old
+    require(len(original_chain) == 6 and len(binding[4]) == 5,
+            "complete original six-slot SOURCE chain and original five-slot batch binding")
+    batch, batch_binding, MI = binding[3], binding[4], binding[6]
+    require(Path(batch.__file__).resolve(strict=True) == repository / SOURCE_BATCH["path"]
+            and P.same(batch_binding[2]["program"], SOURCE_BATCH)
+            and batch_binding[0] == repository
+            and len(batch_binding[2]["stage_rows"]) == 9
+            and P.same(batch_binding[2]["stage_rows"][-1]["program"], FINAL_SOURCE_PROGRAM)
+            and P.same(batch_binding[2]["stage_rows"][-1]["input"], FINAL_SOURCE_INPUT)
+            and P.same(batch_binding[2]["stage_rows"][-1]["ready"], FINAL_SOURCE_READY)
+            and batch_binding[2]["stage_rows"][-1]["profile"] == PROFILE,
+            "complete actual final batch and final-source stage authority")
+    authority = final_source_authority(repository, P, custody, M, binding)
+    FI = authority["input"]
+    donor_raw = custody.read(repository / ORIGINAL_OBSERVING_INPUT["path"],
+                             ORIGINAL_OBSERVING_INPUT, 4 << 20)
+    donor = P.decode(donor_raw)
+    custody.read(repository / ORIGINAL_OBSERVING_Q["path"], ORIGINAL_OBSERVING_Q, 4 << 20)
+    input_path = Path(input_path).resolve(strict=True)
+    require(input_path == repository / PREFIX / "input.json", "fixed final observing cold input path")
+    raw = custody.read(input_path, limit=4 << 20)
+    require(P.identity(raw)["sha256"] == input_sha256, "whole final observing cold input SHA")
+    I = P.decode(raw)
+    changed = {"schema", "profile", "program", "files", "file_count", "python_count",
+               "full_file_bytes", "budget", "build_scope", "unchanged_original_objects",
+               "materializer", "materializer_input"}
+    additions = {"previous_observing_program": ORIGINAL_OBSERVING_Q,
+                 "previous_observing_input": ORIGINAL_OBSERVING_INPUT,
+                 "source_batch_program": SOURCE_BATCH, "source_batch_input": SOURCE_BATCH_INPUT,
+                 "final_source_program": FINAL_SOURCE_PROGRAM,
+                 "final_source_input": FINAL_SOURCE_INPUT,
+                 "final_source_derivation": FINAL_SOURCE_DERIVATION,
+                 "final_source_ready": FINAL_SOURCE_READY}
+    require(set(I) == set(donor) | set(additions)
+            and I["schema"] == SCHEMA and I["profile"] == PROFILE
+            and I["build_driver_variant"] == DRIVER_VARIANT
+            and P.same(I["materializer"], MATERIALIZER)
+            and P.same(I["materializer_input"], MATERIALIZER_INPUT)
+            and all(P.same(I[key], pin) for key, pin in additions.items()),
+            "exact original cold fields and all explicit final authorities")
+    for key in set(donor) - changed:
+        require(P.same(I[key], donor[key]), "complete frozen original cold field: " + key)
+    expected = {}
+
+    def add(pin):
+        previous = expected.get(pin["path"])
+        require(previous is None or P.same(previous, pin), "single fixed runtime identity")
+        expected[pin["path"]] = pin
+
+    for pin in donor["files"] + MI["files"] + batch_binding[2]["files"] + FI["files"]:
+        add(pin)
+    for pin in (*additions.values(), MATERIALIZER, MATERIALIZER_INPUT, I["program"]):
+        add(pin)
+    require([pin["path"] for pin in I["files"]] == sorted(expected)
+            and all(P.same(pin, expected[pin["path"]]) for pin in I["files"])
+            and len(I["files"]) == I["file_count"]
+            and sum(pin["bytes"] for pin in I["files"]) == I["full_file_bytes"],
+            "complete original, final materializer, batch and final source runtime union")
+    bodies, compiled = {}, 0
+    for pin in I["files"]:
+        path = P.relative(repository, pin["path"])
+        raw = custody.read(path, pin, 64 << 20)
+        bodies[pin["path"]] = raw
+        if pin["path"].endswith(".py"):
+            compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+            compiled += 1
+    require(compiled == I["python_count"], "every complete successor Python compiled")
+    require(P.relative(repository, I["program"]["path"]) == Path(__file__).resolve(strict=True)
+            and bodies[I["program"]["path"]] == custody.read(
+                Path(__file__).resolve(strict=True), I["program"]), "whole executing final Q")
+    require(P.same(FI["original14_limits"], I["limits"])
+            and P.same(I["limits"], C["limits"]) and len(I["limits"]) == 14
+            and P.same(I["compiler"], C["compiler"]) and P.same(I["linker"], C["linker"])
+            and P.same(I["retained_files"], donor["retained_files"])
+            and len(I["retained_files"]) == 68,
+            "complete original14 limits, original compiler/linker and retained68")
+    scope = I["build_scope"]
+    counts = authority["counts"]
+    require(set(scope) == set(donor["build_scope"])
+            and all(scope[key] == counts[key] for key in ("functions", "blocks", "instructions", "units", "external_calls"))
+            and P.same(scope["runtime"], FI["source_runtime"])
+            and scope["source82"] == 82 and scope["tool_processes_per_build"] == 65
+            and scope["products_per_build"] == 68
+            and scope["main_client14"] == scope["current86_client14"] == scope["merged_client14"] == 14
+            and scope["merged_client14_bytes"] == sum(p["bytes"] for p in FI["client14"].values())
+            and scope["original_whole_unit_objects"] == len(I["unchanged_original_objects"])
+            and scope["public_client_merge_complete"] is True
+            and scope["source_chain_order"] == donor["build_scope"]["source_chain_order"] + list(batch.NAMES),
+            "fixed final SOURCE and declared dynamic original-object expectation")
+    core_budget = {
+        "phase_count": PHASE_COUNT, "run_phase_cap_sum_seconds": RUN_PHASE_SECONDS,
+        "new_run_process_envelope_seconds": RUN_SECONDS,
+        "independent_complete_reader_seconds": READ_SECONDS,
+        "new_combined_parent_envelope_seconds": CONTROLLER_SECONDS,
+        "inner_run_and_read_caps_sum_seconds": RUN_SECONDS + READ_SECONDS,
+        "controller_margin_seconds": 300, "builder_seconds_each": 330,
+        "tool_seconds_each": 120,
+        "explicit_supervisor_wait_seconds_per_phase_conservative": 31,
+        "explicit_supervisor_wait_seconds_all_phases_conservative": PHASE_COUNT * 31,
+        "remaining_run_validation_io_margin_after_explicit_waits_seconds": 528,
+        "run_envelope_margin_seconds": PHASE_COUNT * 31 + 528,
+        "additional_final_SOURCE_batch_run_seconds": 600,
+        "additional_final_SOURCE_batch_read_seconds": 600}
+    require(all(I["budget"][key] == value for key, value in core_budget.items())
+            and RUN_SECONDS == RUN_PHASE_SECONDS + PHASE_COUNT * 31 + 528
+            and CONTROLLER_SECONDS == RUN_SECONDS + READ_SECONDS + 300
+            and I["budget"]["actual_runtime_pending"] is True
+            and I["budget"]["actual_duration_pending"] is True,
+            "exact sixteen-phase budget; validation IO margin is not an observed runtime guarantee")
+    chain = (*original_chain, M, binding)
+    custody.stable()
+    return repository, retained_root, P, S, U, R, I, SI, source_fact, PI, C, custody, bodies, interpreter, chain
+
+
+def commands(repository, retained_root, P, I, PI, output, interpreter):
+    require_bound()
+    RI = PI["fixed"]["recovery_input"]
+    main_RI = I["main_recovery_input"]
+    main_R = I["main_recovery_program"]
+    source = [interpreter, "-I", "-S", "-B", str(repository / SOURCE_PROGRAM["path"]),
+              "--repository", str(repository), "--input", str(repository / SOURCE_INPUT["path"]),
+              "--input-sha256", SOURCE_INPUT["sha256"],
+              "--recovery-output", str(output / "main-recovery"),
+              "--output", str(output / "source")]
+    retained = [interpreter, "-I", "-S", "-B",
+                str(repository / PI["fixed"]["recovery_driver"]["path"]),
+                "--repository", str(repository), "--input", str(repository / RI["path"]),
+                "--input-sha256", RI["sha256"], "--retained-root", str(retained_root),
+                "--scope", str(output / "recovery")]
+    recovered = [interpreter, "-I", "-S", "-B", str(repository / main_R["path"]),
+                 "--mode", "run", "--repository", str(repository),
+                 "--input", str(repository / main_RI["path"]),
+                 "--input-sha256", main_RI["sha256"],
+                 "--output", str(output / "main-recovery")]
+    def next_source(program, pin, previous, target):
+        argv = [interpreter, "-I", "-S", "-B", str(repository / program["path"]),
+                "--repository", str(repository), "--input", str(repository / pin["path"]),
+                "--input-sha256", pin["sha256"],
+                "--recovery-output", str(output / "main-recovery"),
+                "--source-output", str(output / "source")]
+        for name in previous:
+            argv.extend(["--" + name + "-output", str(output / name)])
+        return argv + ["--output", str(output / target)]
+    client = next_source(CLIENT_PROGRAM, CLIENT_INPUT, (), "client")
+    adamw = next_source(ADAMW_PROGRAM, ADAMW_INPUT, ("client",), "adamw")
+    forward = next_source(FORWARD_PROGRAM, FORWARD_INPUT, ("client", "adamw"), "fourteen")
+    conv = next_source(CONV_PROGRAM, CONV_INPUT, ("client", "adamw", "fourteen"), "conv")
+    original = P.decode(P.Custody().read(repository / RI["path"], RI))
+    tools = output / "recovery/recovered" / original["toolchain_output_directory"]
+    compiler = tools / original["toolchain"]["compiler"]["file"]
+    linker = tools / original["toolchain"]["linker"]["file"]
+    batch = [interpreter, "-I", "-S", "-B", str(repository / SOURCE_BATCH["path"]),
+             "--repository", str(repository), "--input", str(repository / SOURCE_BATCH_INPUT["path"]),
+             "--input-sha256", SOURCE_BATCH_INPUT["sha256"],
+             "--scope", str(output), "--output", str(output / "source-cascade")]
+    phases = [("retained", retained, 2040),
+            ("main-recovery", recovered, 600),
+            ("source", source + ["--mode", "run"], 600),
+            ("source-read", source + ["--mode", "read"], 600),
+            ("client", client + ["--mode", "run"], 600),
+            ("client-read", client + ["--mode", "read"], 600),
+            ("adamw", adamw + ["--mode", "run"], 600),
+            ("adamw-read", adamw + ["--mode", "read"], 600),
+            ("fourteen", forward + ["--mode", "run"], 600),
+            ("fourteen-read", forward + ["--mode", "read"], 600),
+            ("conv", conv + ["--mode", "run"], 600),
+            ("conv-read", conv + ["--mode", "read"], 600),
+            ("source-batch", batch + ["--mode", "run"], 600),
+            ("source-batch-read", batch + ["--mode", "read"], 600)] + [
+            (label, P.builder_argv(interpreter, output / "observing-source/source82",
+                                  compiler, linker, output / label), 330)
+            for label in STAGES]
+    require(len(phases) == PHASE_COUNT
+            and sum(seconds for _, _, seconds in phases) == RUN_PHASE_SECONDS
+            and [label for label, _, _ in phases][-4:]
+                == ["source-batch", "source-batch-read", "cold-a", "cold-b"],
+            "unchanged first twelve phases, two independent batch phases and both original330 cold builds")
+    return phases
+
+
+def source_state(repository, retained_root, P, S, U, R, I, SI, source_fact,
+                 PI, C, custody, bodies, output, interpreter, chain):
+    require_bound()
+    require(len(chain) == 8, "six frozen SOURCE slots plus explicit final observing provider")
+    M, binding = chain[-2:]
+    require(len(binding) == 8, "actual final materializer eight-slot binding")
+    authority = final_source_authority(repository, P, custody, M, binding)
+    FI, counts, MI, O = authority["input"], authority["counts"], binding[6], binding[5]
+    admission = M.read_source(*binding, output, output / "observing-source")
+    require(admission["status"] == "PASS_COMPLETE_STOPPED_FINAL_OBSERVING_SOURCE_READBACK"
+            and admission["profile"] == "main64-shared-ua-observing-source-v1"
+            and admission["source_profile"] == PROFILE
+            and admission["build_driver_variant"] == DRIVER_VARIANT
+            and admission["source_only"] is True
+            and admission["compiler_executed"] is False
+            and admission["linker_executed"] is False
+            and admission["native_executed"] is False
+            and admission["Torch_executed"] is False
+            and admission["numerical_qualification"] is False
+            and admission["compatibility_qualification"] is False
+            and admission["qualification_transferred"] is False
+            and admission["original_Q_modified"] is False
+            and admission["original_batch_or_SOURCE_stages_modified"] is False,
+            "entire independent final observing admission with every original SOURCE gate retained")
+    original = admission["original_source_state"]
+    source82, final_read = admission["source82"], admission["complete_final_SOURCE"]
+    require(admission["source_root"] == str(output / "observing-source/source82")
+            and admission["client_root"] == str(output / "shared-ua-entry/client14")
+            and P.same(source82, MI["source82_after"])
+            and P.same(admission["whole_client14"], FI["client14"])
+            and P.same(admission["whole_client14"], original["complete_merged_client14"])
+            and len(source82) == 82 and len(admission["whole_client14"]) == 14
+            and final_read["profile"] == PROFILE
+            and final_read["status"] == binding[4][4][8][0]["read_status"]
+            and final_read["public_source_merge_complete"] is True
+            and all(final_read[key] is False for key in (
+                "native_executed", "Torch_executed", "numerical_qualification",
+                "compatibility_qualification", "qualification_transferred"))
+            and P.same(final_read["report"]["value"]["source_runtime"], FI["source_runtime"])
+            and P.same(final_read["report"]["value"]["whole_client14"], FI["client14"]),
+            "actual final source/client roots and complete original final SOURCE readback")
+    report_raw = custody.read(output / "observing-source" / M.REPORT, limit=64 << 20)
+    require(report_raw == P.encode(admission["report"]["value"])
+            and P.same(P.decode(report_raw), admission["report"]["value"]),
+            "entire saved final SOURCE-ADMISSION body and returned complete value")
+    transfer = admission["object_domain_transfer"]
+    require(P.same(transfer, dict(
+                admission_root=str(output / "shared-ua-entry/source82"),
+                observing_root=str(output / "observing-source/source82"),
+                source82_before=FI["source82"], source82_after=source82,
+                changed_paths=[BUILDER], unchanged_file_count=81,
+                whole_manifest_equal=True, all64_units_equal=True,
+                complete_domain_equal=True, helper_invoked_on_observing_root=False,
+                pure_authority_substituted=False, qualification_transferred=False))
+            and set(source82) == set(FI["source82"])
+            and sorted(name for name in source82
+                       if not P.same(source82[name], FI["source82"][name])) == [BUILDER],
+            "all81 non-builder files and all64 unit bytes transfer from actual shared-UA-entry only")
+    object_admission, domain = admission["original_object_admission"], admission["original_object_domain"]
+    require(object_admission["status"] == "PASS_COMPLETE_PHYSICAL_ORIGINAL_OBJECT_DOMAIN_READ"
+            and object_admission["candidate_root"] == str(output / "shared-ua-entry/source82")
+            and P.same(object_admission["source82"], FI["source82"])
+            and P.same(object_admission["source_authorities"], dict(
+                source_input=FINAL_SOURCE_INPUT, source_derivation=FINAL_SOURCE_DERIVATION,
+                source_ready=FINAL_SOURCE_READY))
+            and P.same(object_admission["domain"], domain)
+            and object_admission["physical_source82_whole_read"] is True
+            and object_admission["physical_unit64_whole_read"] is True
+            and object_admission["original_contract_whole_read"] is True
+            and object_admission["admission_must_be_saved_before_first_cold"] is True
+            and object_admission["cold_processes_required_per_build"] == 65
+            and object_admission["whole_products_required_per_build"] == 68
+            and object_admission["two_independent_cold_builds_required"] is True
+            and object_admission["qualification_transferred"] is False
+            and P.same(I["original_contract"], O.CONTRACT),
+            "complete actual final original-object authority and immutable original contract")
+    manifest = P.decode(custody.read(output / "observing-source/source82" / MANIFEST,
+                                     source82[MANIFEST]))
+    derived = O.derive_domain(C, source82, manifest)
+    require(P.same(derived, domain)
+            and P.same(I["unchanged_original_objects"], domain["unchanged_original_objects"])
+            and admission["original_object_names"] == sorted(domain["unchanged_original_objects"])
+            and domain["counts"]["original_units"] == 52
+            and domain["counts"]["current_units"] == 64
+            and domain["counts"]["omitted_original_units"] == 0
+            and domain["all_eligible_original_object_gates_retained"] is True
+            and domain["qualification_transferred"] is False
+            and P.same(domain["original14_limits"], I["limits"])
+            and P.same(domain["original_compiler"], C["compiler"])
+            and P.same(domain["original_linker"], C["linker"]),
+            "complete dynamically derived original-object domain; no inherited25/39 expectation")
+    candidate = admission["final_candidate"]
+    summary = candidate["summary"]
+    require(P.same(candidate["after_source82"], source82)
+            and candidate["external_call_sites"] == counts["external_calls"]
+            and summary["functions"] == summary["complete_core_bodies_matched"] == counts["functions"]
+            and summary["blocks"] == counts["blocks"]
+            and summary["instructions"] == counts["instructions"]
+            and summary["units_planned"] == counts["units"]
+            and summary["source_sha256"] == FI["source_runtime"]["sha256"]
+            and P.same(admission["report"]["value"]["source_checks"]["census"], counts),
+            "complete physical final census agrees with sealed final SOURCE authority")
+    custody.stable()
+    return dict(original_SOURCE_state=original, observing_SOURCE_admission=admission,
+                final_SOURCE_authority=authority, complete_final_SOURCE=final_read,
+                original_object_admission=object_admission, original_object_domain=domain,
+                object_domain_transfer=transfer, build_driver_variant=DRIVER_VARIANT,
+                source_root=admission["source_root"], source82=source82, candidate=candidate,
+                original_object_names=admission["original_object_names"], final_counts=counts,
+                complete_merged_client14=admission["whole_client14"],
+                separate_main_client14=original["separate_main_client14"],
+                separate_current86_client14=original["separate_current86_client14"])
+
+
+def elf_header(A, raw, expected_kind):
+    A.need(len(raw) >= 64 and raw[:6] == b"\x7fELF\x02\x01"
+           and struct.unpack_from("<H", raw, 18)[0] == 62
+           and struct.unpack_from("<H", raw, 16)[0] == expected_kind, "complete x86-64 ELF header")
+
+def verify_cold(A, custody, C, candidate, directory, source_report, *, changed_units):
+    B = A.decode(custody.read(directory / "build.json", limit=4 << 20))
+    A.need(B["schema"] == "heptatorch.complete-runtime-build.v1"
+           and B["status"] == "PASS_NATIVE_BUILD_ONLY" and B["objects_reused"] is False
+           and B["all_inputs_unchanged"] is True and B["link_exit"] == 0,
+           "actual fresh complete native build")
+    for key in ("source_sha256", "functions", "blocks", "instructions", "units_planned",
+                "complete_core_bodies_matched", "global_exports", "module_dependencies"):
+        A.need(A.same(B[key], source_report["summary"][key]),
+               "entire current SOURCE summary matches the actual builder report")
+    A.need(C["build_counts"] == dict(complete_core_bodies_matched=4211, functions=4211, units_planned=52)
+           and B["functions"] == B["complete_core_bodies_matched"] == 4397
+           and B["units_planned"] == 64, "original4211/52 and current4397/64 scopes remain distinct")
+    A.need(A.same(B["limits"], C["limits"]) and len(B["limits"]) == 14, "all14 unchanged limits")
+    A.need(B["compiler_sha256"] == C["compiler"]["sha256"]
+           and B["linker_sha256"] == C["linker"]["sha256"], "unchanged original toolchain")
+    A.need(B["source_sha256"] == source_report["after_source82"][A.RUNTIME]["sha256"]
+           and B["manifest_sha256"] == source_report["after_source82"][A.MANIFEST]["sha256"],
+           "exact transformed aggregate and manifest")
+    manifest_raw = custody.read(candidate / A.MANIFEST, source_report["after_source82"][A.MANIFEST])
+    manifest = A.decode(manifest_raw)
+    units = {u["name"]: u for u in B["units"]}
+    A.need(len(units) == len(B["units"]) == 64
+           and [u["name"] for u in B["units"]] == [u["name"] for u in manifest["units"]],
+           "all64 units in the exact final manifest order")
+    A.need(len(B["processes"]) == 65
+           and [p["name"] for p in B["processes"]] == [u["name"] for u in manifest["units"]] + ["link"],
+           "all65 complete original compiler and linker process records")
+    for path, pin in B["inputs"].items():
+        custody.read(Path(path), pin)
+    products, objects, relocations = {}, {}, 0
+    for p in B["processes"]:
+        name = p["name"]
+        A.need(p["started"] is True and p["exit_code"] == 0
+               and p["stdout_EOF"] is True and p["stderr_EOF"] is True
+               and not p.get("timed_out"), "all65 complete successful tool processes")
+        ip = directory / ("link.request.bin" if name == "link" else name + ".hepta")
+        op = directory / ("heptatorch" if name == "link" else name + ".o")
+        data = custody.read(ip, dict(bytes=p["input_bytes"], sha256=p["input_sha256"]))
+        image = custody.read(op, dict(bytes=p["stdout_bytes"], sha256=p["stdout_sha256"]))
+        err = custody.read(directory / (name + ".stderr"),
+                           dict(bytes=p["stderr_bytes"], sha256=p["stderr_sha256"]))
+        A.need(not err, "all original tool stderr remains empty")
+        elf_header(A, image, 2 if name == "link" else 1)
+        products[op.name] = dict(path=str(op), **A.identity(image))
+        if name == "link":
+            A.need(len(image) <= C["limits"]["image_bytes"]
+                   and B["native_bytes"] == len(image) and B["native_sha256"] == A.identity(image)["sha256"],
+                   "whole observed native image and unchanged image cap")
+            continue
+        u = units[name]
+        A.need(u["compiler_exit"] == 0 and u["compiler_stderr_bytes"] == 0
+               and u["source_sha256"] == p["input_sha256"]
+               and u["object_bytes"] == len(image) and u["object_sha256"] == A.identity(image)["sha256"],
+               "complete unit process/object/source correspondence")
+        expected_source = candidate / A.SOURCE_ROOT / "units" / (name + ".hepta")
+        A.need(data == custody.read(expected_source), "exact whole compiler source input")
+        A.need(len(image) <= C["limits"]["object_bytes"], "original object cap")
+        if name not in changed_units:
+            original = C["products"][name + ".o"]
+            A.need(A.identity(image)["bytes"] == original["bytes"]
+                   and A.identity(image)["sha256"] == original["sha256"], "all unchanged original object bytes")
+        objects[name] = image
+        offset = struct.unpack_from("<Q", image, 40)[0]
+        entry_size, count = struct.unpack_from("<HH", image, 58)
+        A.need(entry_size == 64 and 0 < count and offset + entry_size * count <= len(image),
+               "complete ELF section table")
+        for index in range(count):
+            h = struct.unpack_from("<IIQQQQIIQQ", image, offset + index * entry_size)
+            if h[1] == 4:
+                A.need(h[9] == 24 and h[5] % 24 == 0 and h[4] + h[5] <= len(image),
+                       "complete exact relocation table")
+                relocations += h[5] // 24
+    A.need(C["counts"]["external_calls"] == 22154
+           and type(source_report["external_call_sites"]) is int
+           and 0 < relocations == source_report["external_call_sites"] < 32768,
+           "all current source external relocations equal actual physical ELF tables; original22154 retained separately")
+    packet = b"HIACGS01" + struct.pack("<3Q", 64, 4, 0) + b"step"
+    packet += b"".join(struct.pack("<Q", len(objects[u["name"]])) + objects[u["name"]]
+                       for u in manifest["units"])
+    A.need(len(packet) <= C["limits"]["link_bytes"]
+           and custody.read(directory / "link.request.bin") == packet, "entire exact ordered link packet")
+    A.need(custody.read(directory / "runtime.hepta") == custody.read(candidate / A.RUNTIME)
+           and custody.read(directory / "manifest.json") == manifest_raw, "whole compiler aggregate and manifest")
+    for name in ("link.request.bin", "runtime.hepta", "manifest.json"):
+        raw = custody.read(directory / name)
+        products[name] = dict(path=str(directory / name), **A.identity(raw))
+    A.need(len(products) == 68, "all68 whole build products")
+    for role, name in (("compiler", "stack-module-compiler"), ("linker", "stack-linker-session")):
+        custody.read(directory / "toolchain" / name, C[role])
+    A.need(B["stack"]["maximum_path_bytes"] <= C["limits"]["stack_path_bytes"],
+           "original complete native stack bound")
+    custody.stable()
+    return dict(report=dict(path=str(directory / "build.json"), **A.identity(custody.read(directory / "build.json"))),
+                products=products, original_counts=C["counts"],
+                current_counts=dict(functions=4397, source_files=82, units=64,
+                                    cold_processes=65, external_calls=source_report["external_call_sites"]),
+                limits=C["limits"], stack=B["stack"],
+                all65_started_exit_zero_full_streams=True, all_unchanged_objects_exact=True,
+                unchanged_object_count=64 - len(changed_units),
+                all_current_source_external_relocations_exact=True, all68_whole_products_read=True,
+                native_qualification=False)
+
+
+def compare_builds(A, custody, C, builds, *, expected_original_objects, expected_external_calls):
+    A.need(len(builds) == 2 and [row["label"] for row in builds] == list(STAGES),
+           "both fresh independent current union cold groups")
+    left, right = [row["complete_build"] for row in builds]
+    A.need(left["unchanged_object_count"] == right["unchanged_object_count"] == expected_original_objects
+           and set(left["products"]) == set(right["products"])
+           and len(left["products"]) == 68
+           and len([name for name in left["products"] if name.endswith(".o")]) == 64,
+           "all admitted unchanged original objects and both complete68-product rosters")
+    for name in left["products"]:
+        a, b = left["products"][name], right["products"][name]
+        A.need(custody.read(Path(a["path"]), a) == custody.read(Path(b["path"]), b),
+               "all68 entire products identical across independent backward inputs cold builds")
+    A.need(A.same(left["stack"], right["stack"])
+           and left["current_counts"]["external_calls"] == right["current_counts"]["external_calls"] == expected_external_calls
+           and A.same(left["limits"], C["limits"]) and A.same(right["limits"], C["limits"]),
+           "same complete stack analyses, exact admitted physical relocations and all original limits")
+    return {row["label"]: row["complete_build"]["products"]["heptatorch"] for row in builds}
+
+
+
+def output_tree(P, custody, output):
+    names = [name for name in P.inventory(output) if name not in ("REPORT.json", "FAILURE.json")]
+    rows, total = {}, 0
+    for name in names:
+        path = P.relative(output, name)
+        raw = custody.read(path, limit=64 << 20)
+        rows[name] = dict(path=str(path), **P.identity(raw))
+        total += len(raw)
+        require(total <= 1 << 30, "original whole output tree1GiB limit")
+    require(names == [name for name in P.inventory(output)
+                     if name not in ("REPORT.json", "FAILURE.json")],
+            "complete stable output membership")
+    return dict(files=rows, count=len(rows), bytes=total,
+                file_limit_bytes=64 << 20, total_limit_bytes=1 << 30)
+
+
+def calculate(bound, output):
+    require_bound()
+    (repository, retained_root, P, S, U, R, I, SI, source_fact,
+     PI, C, custody, bodies, interpreter, chain) = bound
+    require(output.is_dir() and not output.is_symlink(), "complete physical build output")
+    source = source_state(repository, retained_root, P, S, U, R, I, SI, source_fact,
+                         PI, C, custody, bodies, output, interpreter, chain)
+    terminal_rows = []
+    for label, argv, seconds in commands(repository, retained_root, P, I, PI, output, interpreter):
+        terminal_rows.append(dict(label=label, complete=P.observed_terminal(
+            custody, S, output / "processes" / label, argv, seconds)))
+    counts, domain = source["final_counts"], source["original_object_domain"]
+    manifest = P.decode(custody.read(output / "observing-source/source82" / MANIFEST,
+                                     source["source82"][MANIFEST]))
+    unit_names = [unit["name"] for unit in manifest["units"]]
+    original_names = set(domain["unchanged_original_objects"])
+    changed = set(unit_names) - original_names
+    require(len(unit_names) == len(set(unit_names)) == 64
+            and unit_names == domain["manifest_unit_order"]
+            and original_names <= set(unit_names)
+            and [name for name in unit_names if name in changed] == domain["changed_units"]
+            and len(original_names) == domain["counts"]["unchanged_original_objects"]
+            and len(changed) == domain["counts"]["without_original_object_equality"]
+            and len(original_names) + len(changed) == 64
+            and P.same(domain["unchanged_original_objects"], I["unchanged_original_objects"])
+            and len(original_names) == I["build_scope"]["original_whole_unit_objects"]
+            and counts["external_calls"] == I["build_scope"]["external_calls"],
+            "actual final64 manifest and complete admitted original-object complement")
+    builds = []
+    for label in STAGES:
+        build = verify_cold(P.api(), custody, C, output / "observing-source/source82",
+                            output / label / "native", source["candidate"], changed_units=changed)
+        builds.append(dict(label=label, complete_build=build))
+    images = compare_builds(P.api(), custody, C, builds,
+                            expected_original_objects=len(original_names),
+                            expected_external_calls=counts["external_calls"])
+    tree = output_tree(P, custody, output)
+    custody.stable()
+    return dict(schema="heptatorch.main64-final-observing-two-cold.report.v1", status=STATUS,
+        build_driver_variant=DRIVER_VARIANT,
+        profile=PROFILE, source=source, terminals=terminal_rows, builds=builds,
+        images=images, complete_output_tree=tree,
+        complete_input_custody={key:custody.files[key] for key in sorted(custody.files)
+                                if key not in (str(output / "REPORT.json"), str(output / "FAILURE.json"))},
+        complete_source82=True, complete_separate_main14=True, complete_separate_current86_14=True,
+        complete_merged_client14=True, complete_SOURCE_chain=True,
+        functions=counts["functions"], blocks=counts["blocks"],
+        instructions=counts["instructions"], units=counts["units"],
+        tools_per_build=65, products_per_build=68, original_unchanged_objects=len(original_names),
+        actual_external_relocations_per_build=counts["external_calls"], all68_products_equal=True,
+        all14_limits=I["limits"], retained68_complete=True,
+        cold_build_executed=True, linked_HIA_image_executed=False,
+        public_client_merge_complete=True, numerical_qualification=False,
+        Torch_executed=False, historical_qualification_transferred=False)
+
+
+def read_complete(bound, output):
+    require_bound()
+    P = bound[2]
+    result = calculate(bound, output)
+    raw = bound[11].read(output / "REPORT.json", limit=64 << 20)
+    require(raw == P.encode(result) and P.same(P.decode(raw), result),
+            "entire independently recomputed final main64 report bytes/value")
+    return dict(status=READ_STATUS, report=dict(path=str(output / "REPORT.json"), **P.identity(raw)),
+                value=result, numerical_qualification=False,
+                linked_HIA_image_executed=False, public_client_merge_complete=True)
+
+
+def run(bound, output):
+    require_bound()
+    (repository, retained_root, P, S, U, R, I, SI, source_fact,
+     PI, C, custody, bodies, interpreter, chain) = bound
+    require(not output.exists() and not output.is_symlink()
+            and output not in (repository, retained_root)
+            and all(output not in root.parents and root not in output.parents
+                    for root in (repository, retained_root)), "fresh independent build output")
+    output.mkdir(parents=True, mode=0o700)
+    (output / "processes").mkdir()
+    (output / "recovery").mkdir()
+    phase = "initial"
+    try:
+        for label, argv, seconds in commands(repository, retained_root, P, I, PI, output, interpreter):
+            phase = label
+            if label == STAGES[0]:
+                phase = "observing-source-admission"
+                M, binding = chain[-2:]
+                admitted = M.run_source(*binding, output, output / "observing-source")
+                independently_read = M.read_source(*binding, output, output / "observing-source")
+                require(P.same(admitted, independently_read),
+                        "complete SOURCE admission saved and independently read before first cold")
+                phase = label
+            if label in STAGES:
+                (output / label).mkdir()
+            receipt = P.run_process(P.api(), custody, S, argv,
+                output / "processes" / label, seconds, repository, {0, 1}, False)
+            require(receipt["value"]["exit_code"] == 0
+                    and receipt["value"]["stderr_bytes"] == 0,
+                    "original successful phase exit and empty stderr: " + label)
+        value = calculate(bound, output)
+        P.put_report(output / "REPORT.json", value)
+        return read_complete(bound, output)
+    except BaseException as error:
+        failure = dict(schema="heptatorch.main64-final-observing-two-cold.failure.v1", status="FAIL",
+                       phase=phase, type=type(error).__name__, message=str(error),
+                       traceback=traceback.format_exc(), numerical_qualification=False,
+                       linked_HIA_image_executed=False)
+        try:
+            P.put_report(output / "FAILURE.json", failure)
+        except BaseException as secondary:
+            if hasattr(error, "add_note"):
+                error.add_note("Failure preservation also failed: " + repr(secondary))
+        raise
+
+
+def main():
+    require_bound()
+    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)
+    parser.add_argument("--mode", choices=("run", "read"), required=True)
+    for name in ("repository", "input", "input-sha256", "retained-root", "output"):
+        parser.add_argument("--" + name, required=True)
+    args = parser.parse_args()
+    bound = bootstrap(args.repository, args.input, args.input_sha256, args.retained_root)
+    output = Path(args.output).resolve()
+    result = (run if args.mode == "run" else read_complete)(bound, output)
+    # Full body remains in REPORT.json; stdout is only its strict complete identity.
+    P = bound[2]
+    sys.stdout.buffer.write(P.encode(dict(status=result["status"], report=result["report"],
+        functions=result["value"]["functions"], units=result["value"]["units"],
+        products_per_build=68, numerical_qualification=False,
+        linked_HIA_image_executed=False)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
