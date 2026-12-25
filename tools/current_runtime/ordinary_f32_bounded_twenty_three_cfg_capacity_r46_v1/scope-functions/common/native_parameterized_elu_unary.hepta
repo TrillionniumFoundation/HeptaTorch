@@ -1,0 +1,41 @@
+fn native_parameterized_elu_unary(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64) -> (u64) effects(read,write,trap) entry(route)
+block route(request:readbuf,s:mutbuf,record_offset:u64,operation:u64,input:u64)
+  softmin_code:u64 = const() {"value":65563}
+  selected:bool = compare.eq(operation,softmin_code)
+  branch selected reserved(request,s,record_offset,input) previous(request,s,record_offset,operation,input)
+block previous(rp:readbuf,sp:mutbuf,ap:u64,op:u64,xp:u64)
+  original:u64 = call(rp,sp,ap,op,xp) {"function":"softmin_previous_parameterized_unary"}
+  ret(original)
+block reserved(rr:readbuf,sr:mutbuf,ar:u64,xr:u64)
+  offset32:u64 = const() {"value":32}
+  offset40:u64 = const() {"value":40}
+  offset48:u64 = const() {"value":48}
+  offset56:u64 = const() {"value":56}
+  address32:u64 = int.add.wrap(ar,offset32)
+  address40:u64 = int.add.wrap(ar,offset40)
+  address48:u64 = int.add.wrap(ar,offset48)
+  address56:u64 = int.add.wrap(ar,offset56)
+  word32:u64 = call(rr,address32) {"function":"getr"}
+  word40:u64 = call(rr,address40) {"function":"getr"}
+  word48:u64 = call(rr,address48) {"function":"getr"}
+  word56:u64 = call(rr,address56) {"function":"getr"}
+  zero_reserved:u64 = const() {"value":0}
+  ok32:bool = compare.eq(word32,zero_reserved)
+  ok40:bool = compare.eq(word40,zero_reserved)
+  ok48:bool = compare.eq(word48,zero_reserved)
+  ok56:bool = compare.eq(word56,zero_reserved)
+  first_pair:bool = bool.and(ok32,ok40)
+  second_pair:bool = bool.and(ok48,ok56)
+  reserved_valid:bool = bool.and(first_pair,second_pair)
+  branch reserved_valid dimension(rr,sr,ar,xr) bad_reserved(sr)
+block bad_reserved(sb:mutbuf)
+  error:u64 = const() {"value":7}
+  refusal:u64 = call(sb,error) {"function":"terror"}
+  ret(refusal)
+block dimension(rd:readbuf,sd:mutbuf,ad:u64,xd:u64)
+  dim_offset:u64 = const() {"value":24}
+  dim_address:u64 = int.add.wrap(ad,dim_offset)
+  raw_dimension:u64 = call(rd,dim_address) {"function":"getr"}
+  output:u64 = call(sd,xd,raw_dimension) {"function":"native_f32_softmin"}
+  ret(output)
+end

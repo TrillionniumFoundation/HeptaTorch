@@ -1,0 +1,73 @@
+fn native_f32_grad_fill_v1(s:mutbuf,x:u64,word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,word:u64)
+  admitted:u64 = call(s,x) {"function":"native_f32_grad_fill_admit_v1"}
+  zero:u64 = const() {"value":0}
+  good:bool = compare.ne(admitted,zero)
+  branch good packed(s,x,word) failure()
+block packed(ps:mutbuf,px:u64,pw:u64)
+  maximum:u64 = const() {"value":4294967295}
+  valid_word:bool = compare.le(pw,maximum)
+  branch valid_word refresh(ps,px,pw) unsupported(ps)
+block refresh(rs:mutbuf,rx:u64,rw:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  zero_r:u64 = const() {"value":0}
+  live:bool = compare.ne(refreshed,zero_r)
+  branch live version(rs,rx,rw) failure()
+block version(vs:mutbuf,vx:u64,vw:u64)
+  one:u64 = const() {"value":1}
+  ready:u64 = call(vs,vx,one) {"function":"version_can_bump"}
+  zero_v:u64 = const() {"value":0}
+  available:bool = compare.ne(ready,zero_v)
+  branch available geometry(vs,vx,vw) failure()
+block geometry(gs:mutbuf,gx:u64,gw:u64)
+  pointer:u64 = call(gs,gx) {"function":"dptr"}
+  count_offset:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(pointer,count_offset)
+  count:u64 = call(gs,count_at) {"function":"getw"}
+  view_offset:u64 = const() {"value":664}
+  view_at:u64 = int.add.wrap(pointer,view_offset)
+  view_flags:u64 = call(gs,view_at) {"function":"getw"}
+  view_bit:u64 = const() {"value":1}
+  view:u64 = bit.and(view_flags,view_bit)
+  zero_g:u64 = const() {"value":0}
+  is_view:bool = compare.ne(view,zero_g)
+  branch is_view rebase_view(gs,gx,gw,count) rebase_plain(gs,gx,gw,count)
+block rebase_plain(cs:mutbuf,cx:u64,cw:u64,cc:u64)
+  captured:u64 = call(cs,cx) {"function":"native_f32_silu_inplace_capture_v1"}
+  zero_c:u64 = const() {"value":0}
+  exists:bool = compare.ne(captured,zero_c)
+  branch exists record_plain(cs,cx,cw,cc,captured) failure()
+block record_plain(rps:mutbuf,rpx:u64,rpw:u64,rpc:u64,rpa:u64)
+  operation:u64 = const() {"value":63322}
+  no_mask:u64 = const() {"value":0}
+  recorded:u64 = call(rps,rpx,operation,rpa,no_mask) {"function":"record"}
+  good_record:bool = compare.ne(recorded,no_mask)
+  branch good_record write_start(rps,rpx,rpw,rpc) failure()
+block rebase_view(ms:mutbuf,mx:u64,mw:u64,mc:u64)
+  rebased:u64 = call(ms,mx) {"function":"native_f32_grad_fill_view_v1"}
+  zero_m:u64 = const() {"value":0}
+  recorded_m:bool = compare.ne(rebased,zero_m)
+  branch recorded_m write_start(ms,mx,mw,mc) failure()
+block write_start(ws:mutbuf,wx:u64,ww:u64,wc:u64)
+  first:u64 = const() {"value":0}
+  jump loop(ws,wx,ww,wc,first)
+block loop(ls:mutbuf,lx:u64,lw:u64,lc:u64,li:u64)
+  more:bool = compare.lt(li,lc)
+  branch more element(ls,lx,lw,lc,li) finish(ls,lx)
+block element(es:mutbuf,ex:u64,ew:u64,ec:u64,ei:u64)
+  address:u64 = call(es,ex,ei) {"function":"taddr"}
+  stored:u64 = call(es,address,ew) {"function":"put4"}
+  next_one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(ei,next_one)
+  jump loop(es,ex,ew,ec,next)
+block finish(fs:mutbuf,fx:u64)
+  result:u64 = call(fs,fx) {"function":"bump_version"}
+  ret(result)
+block unsupported(us:mutbuf)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(us,code) {"function":"terror"}
+  ret(failed)
+block failure()
+  result_f:u64 = const() {"value":0}
+  ret(result_f)
+end

@@ -1,0 +1,33 @@
+fn u1524_rankn_fill_tensor(s:mutbuf,x:u64,word:u64,no_grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,word:u64,no_grad:u64)
+  zero:u64 = const() {"value":0}
+  grad:bool = compare.eq(no_grad,zero)
+  branch grad live(s,x,word,no_grad) previous(s,x,word,no_grad)
+block live(ls:mutbuf,lx:u64,lw:u64,ln:u64)
+  valid:u64 = call(ls,lx) {"function":"rankn_previous_valid"}
+  zero_l:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero_l)
+  branch present scope(ls,lx,lw,ln) failure()
+block scope(cs:mutbuf,cx:u64,cw:u64,cn:u64)
+  pointer:u64 = call(cs,cx) {"function":"dptr"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(pointer,dtype_offset)
+  dtype:u64 = call(cs,dtype_at) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_offset)
+  requires:u64 = call(cs,requires_at) {"function":"getw"}
+  zero_c:u64 = const() {"value":0}
+  f32:bool = compare.eq(dtype,zero_c)
+  tracked:bool = compare.ne(requires,zero_c)
+  selected:bool = bool.and(f32,tracked)
+  branch selected fill(cs,cx,cw) previous(cs,cx,cw,cn)
+block fill(fs:mutbuf,fx:u64,fw:u64)
+  result:u64 = call(fs,fx,fw) {"function":"native_f32_grad_fill_v1"}
+  ret(result)
+block previous(ps:mutbuf,px:u64,pw:u64,pn:u64)
+  old:u64 = call(ps,px,pw,pn) {"function":"f32_grad_fill_previous_tensor_v1"}
+  ret(old)
+block failure()
+  zero_f:u64 = const() {"value":0}
+  ret(zero_f)
+end

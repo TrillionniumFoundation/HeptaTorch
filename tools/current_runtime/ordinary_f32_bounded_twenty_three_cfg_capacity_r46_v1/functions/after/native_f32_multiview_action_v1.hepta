@@ -1,0 +1,110 @@
+fn native_f32_multiview_action_v1(s:mutbuf,x:u64,action:u64,category:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,action:u64,category:u64,index:u64)
+  valid:u64 = call(s,x) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  live:bool = compare.ne(valid,zero)
+  branch live inspect(s,x,action,category,index) failure()
+block inspect(is:mutbuf,ix:u64,ia:u64,ic:u64,ii:u64)
+  pointer:u64 = call(is,ix) {"function":"dptr"}
+  rank:u64 = call(is,pointer) {"function":"r43_local_getw_scan3920v1_21"}
+  four:u64 = const() {"value":4}
+  bounded:bool = compare.le(rank,four)
+  branch bounded flags(is,ia,ic,ii,pointer) invalid(is)
+block flags(fs:mutbuf,fa:u64,fc:u64,fi:u64,fp:u64)
+  offset:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(fp,offset)
+  current:u64 = call(fs,flags_at) {"function":"r43_local_getw_scan3920v1_21"}
+  query_action:u64 = const() {"value":4}
+  query:bool = compare.eq(fa,query_action)
+  branch query query_fields(fs,fc,fi,current) annotation_fields(fs,fa,fc,fi,fp,flags_at,current)
+block query_fields(qs:mutbuf,qc:u64,qi:u64,qf:u64)
+  reserved:u64 = bit.or(qc,qi)
+  qzero:u64 = const() {"value":0}
+  fields_ok:bool = compare.eq(reserved,qzero)
+  branch fields_ok query_value(qf) invalid(qs)
+block query_value(vf:u64)
+  format:u64 = call(vf) {"function":"native_f32_multiview_flags_v1"}
+  vone:u64 = const() {"value":1}
+  accepted:bool = compare.eq(format,vone)
+  vzero:u64 = const() {"value":0}
+  value:u64 = select(accepted,vf,vzero)
+  ret(value)
+block annotation_fields(as:mutbuf,aa:u64,ac:u64,ai:u64,ap:u64,af_at:u64,af:u64)
+  three:u64 = const() {"value":3}
+  is_annotation:bool = compare.eq(aa,three)
+  first_category:u64 = const() {"value":1}
+  last_category:u64 = const() {"value":5}
+  c_min:bool = compare.ge(ac,first_category)
+  c_max:bool = compare.le(ac,last_category)
+  c_ok:bool = bool.and(c_min,c_max)
+  max_index:u64 = const() {"value":4294967295}
+  index_range:bool = compare.le(ai,max_index)
+  zero_a:u64 = const() {"value":0}
+  index_empty:bool = compare.eq(ai,zero_a)
+  direct_unbind:bool = compare.eq(ac,first_category)
+  index_kind:bool = bool.or(index_empty,direct_unbind)
+  index_ok:bool = bool.and(index_range,index_kind)
+  numbers_ok:bool = bool.and(c_ok,index_ok)
+  fields_valid:bool = bool.and(is_annotation,numbers_ok)
+  branch fields_valid mode(as,ac,ai,ap,af_at,af) invalid(as)
+block mode(ms:mutbuf,mc:u64,mi:u64,mp:u64,mf_at:u64,mf:u64)
+  grad_mode_at:u64 = const() {"value":4080}
+  disabled:u64 = call(ms,grad_mode_at) {"function":"r43_local_getw_scan3920v1_21"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(mp,requires_offset)
+  requires:u64 = call(ms,requires_at) {"function":"r43_local_getw_scan3920v1_21"}
+  no_grad_mask:u64 = const() {"value":8}
+  old_no_grad:u64 = bit.and(mf,no_grad_mask)
+  zero_m:u64 = const() {"value":0}
+  enabled:bool = compare.eq(disabled,zero_m)
+  tracked:bool = compare.ne(requires,zero_m)
+  normal_creation:bool = compare.eq(old_no_grad,zero_m)
+  tracking:bool = bool.and(enabled,tracked)
+  active:bool = bool.and(tracking,normal_creation)
+  branch active admitted(ms,mc,mi,mf_at,mf) success()
+block admitted(bs:mutbuf,bc:u64,bi:u64,bf_at:u64,bf:u64)
+  old_multi:u64 = call(bf) {"function":"native_f32_multiview_flags_v1"}
+  one_b:u64 = const() {"value":1}
+  inherited:bool = compare.eq(old_multi,one_b)
+  fresh_unbind:bool = compare.eq(bc,one_b)
+  wanted:bool = bool.or(inherited,fresh_unbind)
+  branch wanted old_flags(bs,bc,bi,bf_at,bf,inherited) success()
+block old_flags(os:mutbuf,oc:u64,oi:u64,of_at:u64,of:u64,oinherited:bool)
+  one_o:u64 = const() {"value":1}
+  three_o:u64 = const() {"value":3}
+  plain_view:bool = compare.eq(of,one_o)
+  independent_view:bool = compare.eq(of,three_o)
+  ordinary:bool = bool.or(plain_view,independent_view)
+  old_valid:bool = bool.or(ordinary,oinherited)
+  branch old_valid audit(os,oc,oi,of_at,of) invalid(os)
+block audit(ds:mutbuf,dc:u64,di:u64,df_at:u64,df:u64)
+  audited:u64 = call(ds) {"function":"so_audit"}
+  zero_d:u64 = const() {"value":0}
+  consistent:bool = compare.eq(audited,zero_d)
+  branch consistent store(ds,dc,di,df_at,df) rejected(ds,audited)
+block store(ws:mutbuf,wc:u64,wi:u64,wf_at:u64,wf:u64)
+  base_mask:u64 = const() {"value":3}
+  base_flags:u64 = bit.and(wf,base_mask)
+  multi_bit:u64 = const() {"value":16}
+  marked_base:u64 = bit.or(base_flags,multi_bit)
+  category_shift:u64 = const() {"value":8}
+  category_bits:u64 = int.shl.checked(wc,category_shift)
+  index_shift:u64 = const() {"value":32}
+  index_bits:u64 = int.shl.checked(wi,index_shift)
+  marked_category:u64 = bit.or(marked_base,category_bits)
+  marked:u64 = bit.or(marked_category,index_bits)
+  stored:u64 = call(ws,wf_at,marked) {"function":"putw"}
+  jump success()
+block invalid(es:mutbuf)
+  invalid_code:u64 = const() {"value":7}
+  jump rejected(es,invalid_code)
+block rejected(rs:mutbuf,status:u64)
+  failed:u64 = call(rs,status) {"function":"terror"}
+  ret(failed)
+block failure()
+  failure_result:u64 = const() {"value":0}
+  ret(failure_result)
+block success()
+  success_result:u64 = const() {"value":1}
+  ret(success_result)
+end

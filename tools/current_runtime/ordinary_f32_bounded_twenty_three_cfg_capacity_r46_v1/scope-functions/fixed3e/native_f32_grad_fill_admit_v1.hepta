@@ -1,0 +1,95 @@
+fn native_f32_grad_fill_admit_v1(s:mutbuf,x:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64)
+  valid:u64 = call(s,x) {"function":"valid_f32"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(valid,zero)
+  branch present audit(s,x) failure()
+block audit(as:mutbuf,ax:u64)
+  status:u64 = call(as) {"function":"so_audit"}
+  zero_a:u64 = const() {"value":0}
+  clean:bool = compare.eq(status,zero_a)
+  branch clean scope(as,ax) rejected(as,status)
+block scope(ss:mutbuf,sx:u64)
+  pointer:u64 = call(ss,sx) {"function":"dptr"}
+  rank:u64 = call(ss,pointer) {"function":"getw"}
+  maximum:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,maximum)
+  mode_at:u64 = const() {"value":4080}
+  disabled:u64 = call(ss,mode_at) {"function":"getw"}
+  zero_s:u64 = const() {"value":0}
+  enabled:bool = compare.eq(disabled,zero_s)
+  admitted:bool = bool.and(inline,enabled)
+  branch admitted requires(ss,sx,pointer) unsupported(ss)
+block requires(rs:mutbuf,rx:u64,rp:u64)
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(rp,requires_offset)
+  tracked:u64 = call(rs,requires_at) {"function":"getw"}
+  zero_r:u64 = const() {"value":0}
+  differentiable:bool = compare.ne(tracked,zero_r)
+  branch differentiable creation(rs,rx,rp) success()
+block creation(cs:mutbuf,cx:u64,cp:u64)
+  flags_offset:u64 = const() {"value":664}
+  flags_at:u64 = int.add.wrap(cp,flags_offset)
+  flags:u64 = call(cs,flags_at) {"function":"getw"}
+  no_grad_bit:u64 = const() {"value":8}
+  creation_mode:u64 = bit.and(flags,no_grad_bit)
+  zero_c:u64 = const() {"value":0}
+  no_grad_created:bool = compare.ne(creation_mode,zero_c)
+  branch no_grad_created creation_error(cs) multiview(cs,cx,cp,flags)
+block multiview(mvs:mutbuf,mvx:u64,mvp:u64,mvf:u64)
+  multiview_mask:u64 = const() {"value":16}
+  multiview_bits:u64 = bit.and(mvf,multiview_mask)
+  multi_zero:u64 = const() {"value":0}
+  multi_selected:bool = compare.ne(multiview_bits,multi_zero)
+  branch multi_selected multiview_error(mvs) alias(mvs,mvx,mvp,mvf)
+block multiview_error(mes:mutbuf)
+  multiview_code:u64 = const() {"value":64113}
+  jump rejected(mes,multiview_code)
+block alias(vs:mutbuf,vx:u64,vp:u64,vf:u64)
+  alias_bit:u64 = const() {"value":1}
+  alias_flags:u64 = bit.and(vf,alias_bit)
+  zero_v:u64 = const() {"value":0}
+  is_view:bool = compare.ne(alias_flags,zero_v)
+  branch is_view view_base(vs,vx) kind(vs,vp)
+block view_base(bs:mutbuf,bx:u64)
+  base:u64 = call(bs,bx) {"function":"to_view_base_node"}
+  zero_b:u64 = const() {"value":0}
+  valid_base:bool = compare.ne(base,zero_b)
+  branch valid_base base_kind(bs,base) failure()
+block base_kind(ks:mutbuf,kb:u64)
+  bp:u64 = call(ks,kb) {"function":"dptr"}
+  operation_offset:u64 = const() {"value":40}
+  operation_at:u64 = int.add.wrap(bp,operation_offset)
+  operation:u64 = call(ks,operation_at) {"function":"getw"}
+  zero_k:u64 = const() {"value":0}
+  leaf:bool = compare.eq(operation,zero_k)
+  branch leaf leaf_view_error(ks) success()
+block kind(ds:mutbuf,dp:u64)
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(dp,kind_offset)
+  value:u64 = call(ds,kind_at) {"function":"getw"}
+  zero_d:u64 = const() {"value":0}
+  plain_leaf:bool = compare.eq(value,zero_d)
+  branch plain_leaf leaf_error(ds) success()
+block leaf_error(es:mutbuf)
+  code:u64 = const() {"value":64110}
+  jump rejected(es,code)
+block leaf_view_error(esv:mutbuf)
+  code_v:u64 = const() {"value":64111}
+  jump rejected(esv,code_v)
+block creation_error(esc:mutbuf)
+  code_c:u64 = const() {"value":64112}
+  jump rejected(esc,code_c)
+block unsupported(us:mutbuf)
+  code_u:u64 = const() {"value":7}
+  jump rejected(us,code_u)
+block rejected(fs:mutbuf,status_f:u64)
+  error:u64 = call(fs,status_f) {"function":"terror"}
+  ret(error)
+block failure()
+  result_f:u64 = const() {"value":0}
+  ret(result_f)
+block success()
+  result_s:u64 = const() {"value":1}
+  ret(result_s)
+end

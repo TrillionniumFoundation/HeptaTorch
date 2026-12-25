@@ -1,0 +1,34 @@
+fn native_f32_grad_fill_action_v1(s:mutbuf,x:u64,action:u64,word:u64,no_grad:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,action:u64,word:u64,no_grad:u64)
+  one:u64 = const() {"value":1}
+  fill:bool = compare.eq(action,one)
+  branch fill write(s,x,word,no_grad) multiview_action(s,x,action,word,no_grad)
+block multiview_action(mas:mutbuf,max:u64,maa:u64,maw:u64,man:u64)
+  annotation:u64 = const() {"value":3}
+  query:u64 = const() {"value":4}
+  annotate:bool = compare.eq(maa,annotation)
+  inspect:bool = compare.eq(maa,query)
+  multi:bool = bool.or(annotate,inspect)
+  branch multi multiview_dispatch(mas,max,maa,maw,man) preflight(mas,max,maa,maw,man)
+block multiview_dispatch(mds:mutbuf,mdx:u64,mda:u64,mdw:u64,mdn:u64)
+  multi_result:u64 = call(mds,mdx,mda,mdw,mdn) {"function":"native_f32_multiview_action_v1"}
+  ret(multi_result)
+block write(ws:mutbuf,wx:u64,ww:u64,wn:u64)
+  result_w:u64 = call(ws,wx,ww,wn) {"function":"u1524_rankn_fill_tensor"}
+  ret(result_w)
+block preflight(ps:mutbuf,px:u64,pa:u64,pw:u64,pn:u64)
+  two:u64 = const() {"value":2}
+  selected:bool = compare.eq(pa,two)
+  fields:u64 = bit.or(pw,pn)
+  zero_p:u64 = const() {"value":0}
+  reserved:bool = compare.eq(fields,zero_p)
+  valid:bool = bool.and(selected,reserved)
+  branch valid check(ps,px) unsupported(ps)
+block check(cs:mutbuf,cx:u64)
+  admitted:u64 = call(cs,cx) {"function":"native_f32_grad_fill_admit_v1"}
+  ret(admitted)
+block unsupported(us:mutbuf)
+  code:u64 = const() {"value":7}
+  failed:u64 = call(us,code) {"function":"terror"}
+  ret(failed)
+end
