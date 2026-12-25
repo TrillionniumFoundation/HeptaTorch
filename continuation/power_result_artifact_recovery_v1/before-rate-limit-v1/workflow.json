@@ -1,0 +1,58 @@
+{
+  "name": "Recover fixed Power artifact evidence as immutable Git blobs",
+  "on": {
+    "push": {
+      "branches": [
+        "hia/continuation-20261215"
+      ],
+      "paths": [
+        "continuation/power_result_artifact_recovery_v1/request.json"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "write"
+  },
+  "concurrency": {
+    "group": "hia-fixed-power-artifact-recovery-${{ github.sha }}-${{ github.run_id }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "recover-power-artifact": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 135,
+      "steps": [
+        {
+          "name": "Checkout the fixed recovery code and three original evidence authorities",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "timeout-minutes": 5,
+          "with": {
+            "ref": "${{ github.sha }}",
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/continuation/power_result_artifact_recovery_v1/recover_evidence.py\n/continuation/power_result_artifact_recovery_v1/request.json\n/continuation/actual_collector_terminal_recovery_v1/actual-power-private-import-success-v1/artifact-recovery-selection.json\n/continuation/i64_tensor_power_v1/portable-private-import-functional-v1/functional-input.json\n/continuation/i64_tensor_power_v1/functional-v1/cases.json"
+          }
+        },
+        {
+          "name": "Verify the one fixed archive and publish complete original evidence blobs",
+          "timeout-minutes": 127,
+          "shell": "bash",
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\numask 077\ndriver=\"$RUNNER_TEMP/heptatorch-power-artifact-recovery-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\noutput=\"$RUNNER_TEMP/heptatorch-power-artifact-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\nmkdir -- \"$driver\"\nset +e\npython3 -I -S -B - \"$GITHUB_WORKSPACE\" >\"$driver/preflight.stdout\" 2>\"$driver/preflight.stderr\" <<'PY'\nimport hashlib, json, os, pathlib, stat, sys\nos.environ.pop(\"GITHUB_TOKEN\", None)\nassert sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\nassert sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.flags.dont_write_bytecode == 1\nroot = pathlib.Path(sys.argv[1]).absolute()\nexpected = json.loads(\"[{\\\"path\\\":\\\"continuation/power_result_artifact_recovery_v1/recover_evidence.py\\\",\\\"blob_sha\\\":\\\"609c3b8dd1c7fc9e95f7dc9d298d4df639231675\\\",\\\"bytes\\\":68939,\\\"sha256\\\":\\\"7efb40714ef1a8aeff25c0426f6cd469e37c278fbadd99871a9162d6e8a71a8c\\\"},{\\\"path\\\":\\\"continuation/power_result_artifact_recovery_v1/request.json\\\",\\\"blob_sha\\\":\\\"4c255acf6b29c470c7d0bb302fbb641e607e511c\\\",\\\"bytes\\\":2848,\\\"sha256\\\":\\\"bd9f254e4ec1842e2461cbeffcc77c5ad9ddae2c33412c87558aaf54f9be82ec\\\"}]\")\nfor pin in expected:\n    path = root / pin[\"path\"]\n    assert all(not value.is_symlink() for value in (path, *path.parents))\n    with path.open(\"rb\") as handle:\n        before = os.fstat(handle.fileno())\n        assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin[\"bytes\"]\n        raw = handle.read(pin[\"bytes\"] + 1)\n        after = os.fstat(handle.fileno())\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_uid\", \"st_gid\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    assert all(getattr(before, key) == getattr(after, key) for key in fields)\n    actual = dict(blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw,\n                                      usedforsecurity=False).hexdigest(),\n                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n    assert actual == {key: pin[key] for key in actual}\n    if pin[\"path\"].endswith(\".py\"):\n        compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0)\nPY\npreflight_exit=$?\nprintf '%s\\n' \"$preflight_exit\" >\"$driver/preflight.exit\"\nif [ \"$preflight_exit\" -ne 0 ]; then\n  exit \"$preflight_exit\"\nfi\npython3 -I -S -B \"$GITHUB_WORKSPACE/continuation/power_result_artifact_recovery_v1/recover_evidence.py\" \\\n  --repository \"$GITHUB_WORKSPACE\" \\\n  --request \"$GITHUB_WORKSPACE/continuation/power_result_artifact_recovery_v1/request.json\" \\\n  --request-sha256 \"bd9f254e4ec1842e2461cbeffcc77c5ad9ddae2c33412c87558aaf54f9be82ec\" \\\n  --output \"$output\" >\"$driver/consumer.stdout\" 2>\"$driver/consumer.stderr\"\nconsumer_exit=$?\nprintf '%s\\n' \"$consumer_exit\" >\"$driver/consumer.exit\"\nexit \"$consumer_exit\"\n"
+        },
+        {
+          "name": "Emit the bounded manifest descriptor and original recovery status",
+          "if": "${{ always() }}",
+          "timeout-minutes": 1,
+          "shell": "bash",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport json, os, pathlib, stat, sys\nassert \"GITHUB_TOKEN\" not in os.environ\ntemporary = pathlib.Path(os.environ[\"RUNNER_TEMP\"]).absolute()\nsuffix = os.environ[\"GITHUB_RUN_ID\"] + \"-\" + os.environ[\"GITHUB_RUN_ATTEMPT\"]\nscope = temporary / (\"heptatorch-power-artifact-recovery-\" + suffix)\ndriver = temporary / (\"heptatorch-power-artifact-recovery-driver-\" + suffix)\nmaximum = 65536\ndef whole(path, limit):\n    assert all(not value.is_symlink() for value in (path, *path.parents))\n    with path.open(\"rb\") as handle:\n        before = os.fstat(handle.fileno())\n        assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 <= before.st_size <= limit\n        raw = handle.read(limit + 1)\n        after = os.fstat(handle.fileno())\n    assert len(raw) == before.st_size and (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)\n    return raw\nreceipt = None\nsource = None\nfor path in (scope / \"RECEIPT.json\", driver / \"consumer.stdout\"):\n    if path.exists():\n        try:\n            candidate = json.loads(whole(path, maximum).decode(\"utf-8\"))\n            assert type(candidate) is dict and candidate.get(\"schema\") == \"heptatorch.fixed-power-artifact-evidence-recovery.v1.receipt\"\n            receipt, source = candidate, str(path)\n            break\n        except (AssertionError, ValueError, OSError, UnicodeError):\n            pass\nexits = {}\nfor name in (\"preflight\", \"consumer\"):\n    path = driver / (name + \".exit\")\n    if path.exists():\n        try:\n            text = whole(path, 32).decode(\"ascii\").strip()\n            assert text.isdigit()\n            exits[name] = int(text)\n        except (AssertionError, ValueError, OSError, UnicodeError):\n            exits[name] = \"unavailable\"\nif receipt is None:\n    receipt = dict(schema=\"heptatorch.fixed-power-artifact-evidence-recovery.v1.receipt\",\n                   status=\"FAIL_BEFORE_COMPLETE_RECOVERY_RECEIPT\", complete=False,\n                   native_numeric_qualification=False, original_execution_repeated=False)\npacket = dict(receipt=receipt, retained_receipt_source=source, driver_exit_codes=exits,\n              raw_stderr_not_printed=True, token_or_signed_URL_not_printed=True)\nraw = (\"POWER_ARTIFACT_RECOVERY_RECEIPT \" + json.dumps(packet, sort_keys=True, separators=(\",\", \":\"), allow_nan=False) + \"\\n\").encode(\"utf-8\")\nassert len(raw) <= 65536 + 4096 and len(raw) <= 2 << 20\nsys.stdout.buffer.write(raw)\nsys.stdout.buffer.flush()\nraise SystemExit(0 if receipt.get(\"complete\") is True and exits.get(\"preflight\") == 0 and exits.get(\"consumer\") == 0 else 1)\nPY\n"
+        }
+      ]
+    }
+  }
+}
