@@ -1,24 +1,30 @@
-# Active HIA continuation — checkpoint v138
+# Active HIA continuation — checkpoint v139
 
 Branch: `hia/continuation-20261215`.
 
-Complete SOURCE4397/44504 blocks/207471 instructions/64 units/24068 external calls is published at a2c126aa49f7b48e4db514e3fa5a398ca203d94a. All119 paths equal the original planned tree176d1f717dad015f86d8ab224fbedd99375f159d. Root SOURCE112330 checks is CLOSED; Batch/M/O/Q/outer bindings are published at312e3aabef1f3ad6589f0a533011c96a3dcc0eff and all new author/peer reviews are CLOSED.
+## Actual SOURCE test now queued
 
-## Current runtime blocker
+The exact shared-UA SOURCE has 4,397 functions, 44,504 blocks, 207,471 instructions, 64 units and 24,068 external calls. Its complete SOURCE publication and 112,330-check root review remain closed. The bounded exact-unit parse reuse component was published at 05c2a1667e4927865bdb98aca12be790b8593952; observing materializer and cold adapters at fc5a3feff06d33900f7036558fc66322c42c6542.
 
-Final-seven run51792683849/job160117497156 at a568b017 failed in source-batch after600.056888638s, exit-9, timeout/forced cleanup. All12 earlier child phases passed; M/O, two colds, compilation, linking and numerical execution were not reached. Remaining report is whole/PASS; later through pure-shrink are INDEX-only; BatchNorm/closed-round are missing. Exact internal death stage remains unknown. Root actual readback4513 checks/19 inputs is CLOSED; all534 roles are accounted for. Findings are published at9d711d7a6c690bf63e00f97142f61037687ef51e.
+The final actual YAML c1114b663592793fd6b596e7770918c63578f0a6 is activated at 7310b061c7d54863921e58df382788ae25a1d206. Run 51814278381 / job 160186191516 / attempt 1 was observed queued. Its historical job name is main4396-source-cold; the tested SOURCE is the new 4,397-function profile. No result, 600-second fit, native link or two-cold qualification is claimed yet.
 
-Prepared YAMLbbf1cd/derivation7eeaa passed6735-check root peer review and is published as a held copy at6913bc7fdea4a678b7d4ad55298ccdce33cfa07a. Runnable YAML remains original1553c6. Work targets bounded exact pure unit parsing; fresh physical reads, three identities, parent/independent readers and all original600s/14 limits remain mandatory. No actual fit is established.
+The materializer author and independent peer reviews closed at 4,496 and 4,005 checks. The downstream author review closed at 3,970; the final independent downstream/YAML review closed at 22,345 checks over 31 whole inputs. Fresh tree lease checked all 902 current and 68 retained files. Original 600-second Batch run/read limits, 16 phases, all fourteen limits, object-domain admissions, independent readers and numerical gates remain in force.
 
-## Power success and remaining evidence
+## Previous actual blocker
 
-Power run51796478080/job160129559641 at925abe07557abfe4e9829b0860a51eafcccce428 completed successfully. Its entire terminal is retained atceb732d1a6c63b501bd6b9a631b15c6c4450c7fc. Full evidence review remains pending:37/111 reported calls must be distinguished from28 whole projections. Exact new artifact17857324446 has5913947156B and digest471e0528d7715829eb7856915127b456964abaf08c4944b8ec328d777dc97a62; its body has not been downloaded. Missing full reports/Owner carriers must be recovered before complete finite qualification. The fixed86c827/53-unit/14-client profile and frozen31a77 CPU reference do not transfer qualification to4397.
+Predecessor run 51792683849 / job 160117497156 failed in SOURCE batch after 600.056888638 seconds with exit -9 and forced cleanup. Its twelve earlier child phases passed; observing materialization, compilation, linking and two colds were not reached. The exact internal Batch stage was not established. Its only terminal capture and 4,513-check evidence review are closed. The older image-size observation belongs to another source version and is not a result for this new run.
+
+## Power evidence and recovery
+
+Power run 51796478080 / job 160129559641 completed successfully on the separate fixed 86c827 / 53-unit / 14-client profile. Visible whole evidence has now been independently read and root-checked: 28 case projections, 84 calls and 1,803 signed-integer results, with metadata/version and physical input fields. The 8,382-check review is published at 43ae760b7669e3f9b2299b255259a5191e1bfacd.
+
+Complete 37-case / 111-call and Owner admission remains pending. Fixed new artifact 17857324446 is 5,913,947,156 bytes with SHA-256 471e0528d7715829eb7856915127b456964abaf08c4944b8ec328d777dc97a62. Its body has not been downloaded. Final recovery selection fc29d059737aca52bbc88d2ad78d37b9ff8a7051 selects the original reports and requires their complete native/reference/functional rosters. A fixed recovery consumer is under independent interface and transport review. It does not rerun the Power/source workload or re-fetch the closed older CPU artifact.
 
 ## Durable continuation
 
-117 exact jobs/156 legacy runs are CLOSED;125 specs/48 captures retained. Both formerly pending jobs are CLOSED. No current job is capture-eligible. Never reopen closed logs/artifacts or review entries. Root alone writes refs. Source33 owns parse reuse, activation its independent peer, held actual Power evidence review.
+117 exact job transports and 156 legacy runs remain closed. There are 126 registered exact specs and 48 captures; only the new SOURCE job above is pending, with zero log GETs. Read its terminal once only after it completes. All named author/peer entries above are closed and must not be replayed. Root alone writes refs.
 
-Acceptance remains HOLD0/17:10 IN_PROGRESS/7 OPEN.2590 native/688 derivative declarations are not completed qualified contracts. No full rewrite, default promotion or requested elapsed duration is claimed. See root-hosted-recovery-v138/INDEX.json and complete overlay for exact records. The remaining text is an unchanged historical snapshot.
+Acceptance remains HOLD 0/17: ten gates IN_PROGRESS and seven OPEN. The 2,590 native and 688 derivative declarations are inventories, with no complete declaration qualified. No full rewrite, default promotion, or requested elapsed duration is claimed. Exact records are in root-hosted-recovery-v139/INDEX.json. The remaining text is an unchanged historical snapshot.
 
 ## Earlier detailed implementation snapshot
 
