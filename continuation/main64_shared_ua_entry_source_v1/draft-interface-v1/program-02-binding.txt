@@ -1,0 +1,111 @@
+def require_bound():
+    for pin in (PARENT, PARENT_INPUT, PARENT_READY, COMPONENT_READY, COMPONENT_INPUT,
+                COMPONENT_DERIVATION, PROJECTION, GRAPH, OBJECT_PROGRAM,
+                OBJECT_CONTRACT, RETAINED_CONTRACT_INPUT):
+        require(type(pin) is dict and set(pin) == {"path", "blob_sha", "bytes", "sha256"}
+                and len(pin["blob_sha"]) == 40 and len(pin["sha256"]) == 64
+                and type(pin["bytes"]) is int and pin["bytes"] > 0,
+                "all real parent, component and whole authority pins required")
+
+
+def bind(repository, input_path, input_sha256):
+    require_bound()
+    root = Path(repository).resolve(strict=True)
+    path = root / PARENT["path"]
+    P = module(initial_read(path, PARENT), path, "complete_finalseven_parent")
+    closed_round_binding = P.bind(root, root / PARENT_INPUT["path"], PARENT_INPUT["sha256"])
+    require(len(closed_round_binding) == 6 and closed_round_binding[0] == root,
+            "original six-slot finalseven binding")
+    R = closed_round_binding[2]
+    path = Path(input_path).resolve(strict=True)
+    require(path == R.relative(root, PREFIX + "/input.json"), "fixed shared-UA input")
+    raw, input_fact = R.complete(path)
+    require(identity(raw)["sha256"] == input_sha256, "complete fixed input SHA")
+    I = R.decode(raw)
+    require(I["schema"] == SCHEMA and I["profile"] == PROFILE
+            and I["execution_ready"] is True
+            and R.same(I["parent_program"], PARENT)
+            and R.same(I["parent_input"], PARENT_INPUT)
+            and R.same(I["parent_ready"], PARENT_READY)
+            and R.same(I["component"]["ready"], COMPONENT_READY)
+            and R.same(I["component"]["input"], COMPONENT_INPUT)
+            and R.same(I["component"]["derivation"], COMPONENT_DERIVATION)
+            and R.same(I["projection"], PROJECTION) and R.same(I["graph"], GRAPH),
+            "whole frozen finalseven parent and distinct shared-UA component")
+    program = R.relative(root, I["program"]["path"])
+    R.complete(program, I["program"])
+    require(program.resolve(strict=True) == Path(__file__).resolve(strict=True),
+            "actual complete executing successor program")
+    paths = [pin["path"] for pin in I["files"]]
+    require(len(paths) == len(set(paths)) == I["file_count"]
+            and sum(pin["bytes"] for pin in I["files"]) == I["full_file_bytes"]
+            and sum(pin["path"].endswith(".py") for pin in I["files"]) == I["python_files"],
+            "complete declared runtime file and byte census")
+    fixed = {pin["path"]: pin for pin in I["files"]}
+    for pin in closed_round_binding[4]["files"]:
+        require(pin["path"] in fixed and R.same(fixed[pin["path"]], pin),
+                "every original finalseven runtime dependency remains exact")
+    for pin in (PARENT, PARENT_INPUT, PARENT_READY, COMPONENT_READY, COMPONENT_INPUT,
+                COMPONENT_DERIVATION, PROJECTION, GRAPH, OBJECT_PROGRAM,
+                OBJECT_CONTRACT, RETAINED_CONTRACT_INPUT, I["derivation"]):
+        require(pin["path"] in fixed and R.same(fixed[pin["path"]], pin),
+                "every added actual role explicitly belongs to the complete runtime")
+    for pin in I["files"]:
+        R.complete(R.relative(root, pin["path"]), pin)
+    require(R.same(I["original14_limits"], ORIGINAL_LIMITS)
+            and R.same(R.LIMITS, ORIGINAL_LIMITS) and len(R.LIMITS) == 14,
+            "unchanged original fourteen toolchain limits")
+    require(sys.version_info[:2] == (3, 12) and sys.flags.isolated
+            and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,
+            "actual CPython3.12 -I -S -B with assertions enabled")
+    return root, P, R, closed_round_binding, I, input_fact
+
+
+def services(P, closed_round_binding):
+    require(len(closed_round_binding) == 6 and len(closed_round_binding[3]) == 6,
+            "real finalseven and independent BatchNorm bindings")
+    return P.services(closed_round_binding[1], closed_round_binding[3])
+
+
+def read_component(root, A, R, I, D, facts):
+    fixed = {pin["path"]: pin for pin in I["files"]}
+
+    def take(pin):
+        require(pin["path"] in fixed and R.same(fixed[pin["path"]], pin),
+                "every complete component input is in the fixed runtime")
+        return A.fixed(root, R, pin, facts)
+
+    CI, CR, CD = (R.decode(take(pin))
+                  for pin in (COMPONENT_INPUT, COMPONENT_READY, COMPONENT_DERIVATION))
+    require(CI["schema"] == "heptatorch.shared-ua-entry.component-input.v1"
+            and CI["profile"] == CD["profile"] == "main64-shared-ua-entry-component-v1"
+            and CD["schema"] == "heptatorch.main64.shared-six-ua-entry-component.v1"
+            and R.same(CI["derivation"], COMPONENT_DERIVATION)
+            and R.same(CI["program"], CD["inputs"]["transform"])
+            and R.same(CI["original_limits"], ORIGINAL_LIMITS)
+            and R.same(CD["original14_limits"], ORIGINAL_LIMITS)
+            and R.same(CD["parent_derivation"], D["parent_derivation"])
+            and CD["unit_path"] == UNIT_PATH,
+            "complete component remains bound to this real parent source and limits")
+    require(len(CI["files"]) == CI["selected_files"] == 17
+            and len({pin["path"] for pin in CI["files"]}) == 17
+            and sum(pin["bytes"] for pin in CI["files"]) == CI["total_selected_bytes"],
+            "all seventeen complete original component authorities")
+    raws = {pin["path"]: take(pin) for pin in CI["files"]}
+    for role in ("before", "after", "helper", "transform"):
+        require(R.same(CR["execution_source"][role], CD["inputs"][role]),
+                "sealed READY retains exact component source pin")
+    require(R.same(CR["execution_source"]["input"], COMPONENT_INPUT)
+            and R.same(CR["execution_source"]["derivation"], COMPONENT_DERIVATION),
+            "sealed complete READY input and derivation")
+    require([row["name"] for row in CD["entry_modes"]] == list(TARGETS)
+            and [row["mode"] for row in CD["entry_modes"]] == list(range(6))
+            and R.same(CD["parent_counts"], D["before_counts"])
+            and R.same(CD["expected_integration_counts"], D["after_counts"]),
+            "same exact six entries; component arithmetic must equal actual full counts")
+    K = A.module(take(PROJECTION), root / PROJECTION["path"], "shared_UA_u32_projection")
+    G = A.module(take(GRAPH), root / GRAPH["path"], "shared_UA_complete_mode_blind_graph")
+    return {"input": CI, "derivation": CD, "ready": CR, "raws": raws,
+            "project": K, "graph": G}
+
+
