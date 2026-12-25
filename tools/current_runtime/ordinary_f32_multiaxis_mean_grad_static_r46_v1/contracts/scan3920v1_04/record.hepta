@@ -1,0 +1,70 @@
+fn record(s:mutbuf,y:u64,operation:u64,a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,y:u64,operation:u64,a:u64,b:u64)
+  zero:u64 = const() {"value":0}
+  absent:bool = compare.eq(y,zero)
+  branch absent failed() status(s,y,operation,a,b)
+block failed()
+  no_value:u64 = const() {"value":0}
+  ret(no_value)
+block status(ss:mutbuf,sy:u64,sop:u64,sa:u64,sb:u64)
+  status_at:u64 = const() {"value":0}
+  error:u64 = call(ss,status_at) {"function":"r43_local_getw_scan3920v1_04"}
+  clean:bool = compare.eq(error,status_at)
+  branch clean mode(ss,sy,sop,sa,sb) failed()
+block mode(ms:mutbuf,my:u64,mop:u64,ma:u64,mb:u64)
+  mode_at:u64 = const() {"value":4080}
+  disabled:u64 = call(ms,mode_at) {"function":"r43_local_getw_scan3920v1_04"}
+  mode_zero:u64 = const() {"value":0}
+  enabled:bool = compare.eq(disabled,mode_zero)
+  branch enabled inherited(ms,my,mop,ma,mb) view_kind(ms,my,mop,ma,mb)
+block view_kind(vs:mutbuf,vy:u64,vop:u64,va:u64,vb:u64)
+  reshape_op:u64 = const() {"value":10}
+  transpose_op:u64 = const() {"value":16}
+  as_strided_op:u64 = const() {"value":44}
+  reshape:bool = compare.eq(vop,reshape_op)
+  transpose:bool = compare.eq(vop,transpose_op)
+  as_strided:bool = compare.eq(vop,as_strided_op)
+  alias_pair:bool = bool.or(reshape,transpose)
+  alias:bool = bool.or(alias_pair,as_strided)
+  branch alias view_parent(vs,vy,va,alias_pair) stop_tracking(vs,vy)
+block view_parent(psv:mutbuf,pyv:u64,pav:u64,pbv:bool)
+  parent_zero:u64 = const() {"value":0}
+  parent_exists:bool = compare.ne(pav,parent_zero)
+  branch parent_exists view_binding(psv,pyv,pav,pbv) stop_tracking(psv,pyv)
+block view_binding(bvs:mutbuf,bvy:u64,bva:u64,bvb:bool)
+  branch bvb bind_legacy_view(bvs,bvy,bva) view_alias(bvs,bvy,bva)
+block bind_legacy_view(bls:mutbuf,bly:u64,bla:u64)
+  bound:u64 = call(bls,bly,bla) {"function":"bind_alias"}
+  bind_zero:u64 = const() {"value":0}
+  bind_ok:bool = compare.ne(bound,bind_zero)
+  branch bind_ok view_alias(bls,bly,bla) failed()
+block view_alias(asv:mutbuf,ayv:u64,aav:u64)
+  output_pointer:u64 = call(asv,ayv) {"function":"dptr"}
+  parent_pointer:u64 = call(asv,aav) {"function":"dptr"}
+  storage_offset:u64 = const() {"value":216}
+  output_storage_at:u64 = int.add.wrap(output_pointer,storage_offset)
+  parent_storage_at:u64 = int.add.wrap(parent_pointer,storage_offset)
+  output_storage:u64 = call(asv,output_storage_at) {"function":"r43_local_getw_scan3920v1_04"}
+  parent_storage:u64 = call(asv,parent_storage_at) {"function":"r43_local_getw_scan3920v1_04"}
+  same_storage:bool = compare.eq(output_storage,parent_storage)
+  version_offset:u64 = const() {"value":224}
+  output_version_at:u64 = int.add.wrap(output_pointer,version_offset)
+  parent_version_at:u64 = int.add.wrap(parent_pointer,version_offset)
+  output_version:u64 = call(asv,output_version_at) {"function":"r43_local_getw_scan3920v1_04"}
+  parent_version:u64 = call(asv,parent_version_at) {"function":"r43_local_getw_scan3920v1_04"}
+  same_version:bool = compare.eq(output_version,parent_version)
+  genuine_alias:bool = bool.and(same_storage,same_version)
+  branch genuine_alias preserve_view(ayv) stop_tracking(asv,ayv)
+block preserve_view(view:u64)
+  ret(view)
+block inherited(ps:mutbuf,py:u64,pop:u64,pa:u64,pb:u64)
+  result:u64 = call(ps,py,pop,pa,pb) {"function":"silu_inplace_previous_record_v1"}
+  ret(result)
+block stop_tracking(ns:mutbuf,ny:u64)
+  pointer:u64 = call(ns,ny) {"function":"dptr"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(pointer,requires_offset)
+  requires_value:u64 = const() {"value":0}
+  stored:u64 = call(ns,requires_at,requires_value) {"function":"putw"}
+  ret(ny)
+end

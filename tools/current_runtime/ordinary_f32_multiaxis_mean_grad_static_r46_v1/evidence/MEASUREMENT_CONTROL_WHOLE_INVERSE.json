@@ -1,0 +1,470 @@
+{
+  "all_full_bidirectional_inverses_verified": true,
+  "controller": {
+    "after": "import ast,copy,hashlib,json,os,stat,struct,subprocess,sys,time,traceback,types\nfrom pathlib import Path\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,e=None):\n p=Path(p);assert p.is_absolute() and not any(x.is_symlink()for x in(p,*p.parents)),str(p)\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());assert stat.S_ISREG(st.st_mode)and st.st_nlink==1,str(p);ph={k:str(getattr(st,k))for k in F};b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F}\n assert ph=={k:str(getattr(p.lstat(),k))for k in F},str(p)\n if isinstance(e,str):assert pin(b)[\"sha256\"]==e,str(p)\n elif e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n v=dict(**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b\ndef put(p,b):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)==b;return dict(path=str(p),**pin(b))\ndef finish_watch():\n for p,v in list(watch.items()):read(p,v)\n\ndef require(ok,message):\n if not ok:raise ValueError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\nq=json.load(sys.stdin);O=Path(q[\"output\"]);out=O;O.mkdir(parents=True,exist_ok=False)\nallowed_tool=str(O/\"toolchain\"/\"stack-module-compiler\");launches=[];pipe_setup_active=False;pipe_write_opens=[]\ndef audit(event,args):\n if event==\"subprocess.Popen\":\n  exe,argv,cwd,env=args\n  assert exe==allowed_tool and argv==[allowed_tool]and str(cwd)==str(O)and env=={\"PATH\":\"\"}\n  assert pipe_setup_active and len(pipe_write_opens)==len(launches)+1\n  launches.append((exe,argv,str(cwd),env));assert len(launches)<=2\n elif event.startswith((\"socket.\",\"os.exec\",\"os.spawn\"))or event in(\"os.system\",\"os.fork\",\"os.forkpty\"):raise AssertionError(event)\n if event==\"open\":\n  p,m,f=args;writing=isinstance(f,int)and f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)or isinstance(m,str)and any(c in m for c in\"wax+\")\n  if writing:\n   if type(p)is int:\n    assert p>=3 and pipe_setup_active and len(launches)<2 and len(pipe_write_opens)==len(launches),(event,p)\n    ps=os.fstat(p);assert stat.S_ISFIFO(ps.st_mode),(event,p,ps.st_mode)\n    pipe_name=os.readlink(\"/proc/self/fd/\"+str(p));digits=pipe_name[6:-1]\n    assert pipe_name.startswith(\"pipe:[\")and pipe_name.endswith(\"]\")and digits.isascii()and digits.isdigit(),(event,p,pipe_name)\n    pipe_write_opens.append(dict(fd=p,mode=m,flags=f,anonymous_pipe=pipe_name,st_mode=str(ps.st_mode),st_dev=str(ps.st_dev),st_ino=str(ps.st_ino)))\n   else:assert isinstance(p,(str,bytes,os.PathLike))and Path(os.fsdecode(p)).absolute().is_relative_to(O),(event,p)\n if event in(\"os.mkdir\",\"os.remove\",\"os.rmdir\",\"os.rename\",\"os.link\",\"os.symlink\",\"os.chmod\"):\n  assert Path(os.fsdecode(args[0])).absolute().is_relative_to(O),(event,args[0])\n  if event==\"os.rename\":assert Path(os.fsdecode(args[1])).absolute().is_relative_to(O)\nsys.addaudithook(audit)\ncp=put(O/\"CONTROLLER.py\",read(q[\"controller\"][\"path\"],q[\"controller\"]));assert cp[\"sha256\"]==pin(Path(__file__).read_bytes())[\"sha256\"]\nqp=put(O/\"REQUEST.json\",enc(q))\nreport=dict(status=\"PREPARING_TWO_UNIT_ABI_COMPILE_ONLY\",owner=q[\"owner\"],processes=[],no_link_or_native_or_Torch=True,no_full65_cold_qualification=True)\ndef save():\n tmp=O/\"PROCESS_STATUS.json.tmp\";tmp.write_bytes(enc(report));tmp.replace(O/\"PROCESS_STATUS.json\")\ndef run(tool, payload, label, stdout_path):\n    record = {\"name\": label, \"input_sha256\": sha(payload), \"input_bytes\": len(payload),\n              \"started\": False, \"stdout_EOF\": False, \"stderr_EOF\": False}\n    report[\"processes\"].append(record)\n    save()\n    started = time.monotonic()\n    try:\n        process = subprocess.run([str(tool)], input=payload, capture_output=True,\n                                 cwd=out, env={\"PATH\": \"\"}, timeout=120)\n        record.update(started=True, exit_code=process.returncode, stdout_EOF=True, stderr_EOF=True)\n        stdout, stderr = process.stdout, process.stderr\n    except subprocess.TimeoutExpired as error:\n        record.update(started=True, timed_out=True, elapsed_seconds=time.monotonic() - started)\n        stdout_path.write_bytes(error.stdout or b\"\")\n        (out / (label + \".stderr\")).write_bytes(error.stderr or b\"\")\n        raise\n    stdout_path.write_bytes(stdout)\n    (out / (label + \".stderr\")).write_bytes(stderr)\n    record.update(elapsed_seconds=time.monotonic() - started, stdout_bytes=len(stdout),\n                  stdout_sha256=sha(stdout), stderr_bytes=len(stderr), stderr_sha256=sha(stderr))\n    save()\n    require(process.returncode == 0 and not stderr, \"native tool refused: \" + label)\n    require(len(stdout) >= 64 and stdout[:6] == b\"\\x7fELF\\x02\\x01\"\n            and struct.unpack_from(\"<H\", stdout, 18)[0] == 62, \"invalid x86-64 ELF: \" + label)\n    return stdout\n\ndef elf_section_symbols(raw,wanted):\n off=struct.unpack_from(\"<Q\",raw,40)[0];stride,count,si=struct.unpack_from(\"<HHH\",raw,58);sh=[struct.unpack_from(\"<IIQQQQIIQQ\",raw,off+i*stride)for i in range(count)]\n names=raw[sh[si][4]:sh[si][4]+sh[si][5]]\n def word(tab,at):return tab[at:tab.index(b\"\\0\",at)].decode()\n out={\"text_bytes\":0,\"symbols\":[]}\n for h in sh:\n  if h[2]&4:out[\"text_bytes\"]+=h[5]\n  if h[1]==2:\n   t=sh[h[6]];tab=raw[t[4]:t[4]+t[5]]\n   for at in range(h[4],h[4]+h[5],h[9]):\n    no,typ,other,section,value,size=struct.unpack_from(\"<IBBHQQ\",raw,at);name=word(tab,no)\n    if any(n in name for n in wanted):out[\"symbols\"].append({\"name\":name,\"bytes\":size,\"value\":value,\"section\":section,\"type\":typ})\n return out\n\ntry:\n contract=json.loads(read(q[\"source_contract\"][\"path\"],q[\"source_contract\"]))\n proof=json.loads(read(q[\"proof_report\"][\"path\"],q[\"proof_report\"]))\n assert proof[\"status\"]==\"PASS_STATIC_F32_MULTIDIM_MEAN_GRAD_COMPOSITION_PROPOSAL\"\n S=json.loads(read(q[\"source_static\"][\"path\"],q[\"source_static\"]))\n assert q[\"source_static\"]==proof[\"source\"] and S[\"status\"]==proof[\"status\"]\n assert S[\"actual_parent\"]==contract[\"actual4402_parent\"] and S[\"immediate_parent\"]==contract[\"frozen_nograd_parent\"]\n assert q[\"owner\"]==contract[\"owner\"] and q[\"owner\"]in(\"scan3920v1_22\",\"scan3920v1_27\")\n B=read(q[\"builder\"][\"path\"],q[\"builder\"]);M=types.ModuleType(\"fixed_original_build_parser\");M.__file__=q[\"builder\"][\"path\"];exec(compile(B,M.__file__,\"exec\"),M.__dict__)\n assert M.LIMITS==q[\"limits\"]==S[\"original14limits\"]==contract[\"limits\"]\n assert M.COMPILER==q[\"compiler\"][\"sha256\"]and q[\"timeout_seconds_per_tool\"]==120\n C=read(q[\"compiler\"][\"path\"],q[\"compiler\"]);tool=Path(allowed_tool);tool.parent.mkdir(parents=True,exist_ok=False);tool.write_bytes(C);tool.chmod(0o500);assert read(tool)==C\n assert [x[\"label\"]for x in q[\"requests\"]]==[\"before\",\"after\"]\n bodies={x[\"label\"]:read(x[\"stdin\"][\"path\"],x[\"stdin\"])for x in q[\"requests\"]}\n parsed={n:M.parse_source(b,unit=True)for n,b in bodies.items()};a,b=parsed[\"before\"],parsed[\"after\"]\n helper=contract[\"helper\"]\n assert helper==\"f32_multiaxis_reduce_nograd_r46_v1\"\n assert all(n in b[\"signatures\"]and b[\"signatures\"][n]==sig for n,sig in a[\"signatures\"].items())\n assert [n for n in b[\"signatures\"]if n in a[\"signatures\"]]==list(a[\"signatures\"])\n assert set(b[\"imports\"])-set(a[\"imports\"])==set(contract[\"new_imports\"])\n assert all(b[\"imports\"][n]==sig for n,sig in a[\"imports\"].items())\n assert [n for n in b[\"imports\"]if n in a[\"imports\"]]==list(a[\"imports\"])\n assert set(b[\"definitions\"])-set(a[\"definitions\"])==set(contract[\"new_functions\"])\n assert set(a[\"definitions\"])<=set(b[\"definitions\"])\n assert {n for n,raw in a[\"definitions\"].items()if b[\"definitions\"][n]!=raw}==set(contract[\"changed_functions\"])\n assert a[\"exports\"]==contract[\"exports_before\"]and b[\"exports\"]==contract[\"exports_after\"]\n for side in(\"before\",\"after\"):\n  assert pin(bodies[side])==contract[side][\"whole\"]\n  p=parsed[side];assert dict(functions=p[\"functions\"],signatures=len(p[\"signatures\"]),blocks=p[\"blocks\"],instructions=p[\"instructions\"],source_bytes=len(bodies[side]))==contract[side][\"counts\"]\n  source_key=\"tools/current_runtime/source/units/\"+q[\"owner\"]+\".hepta\"\n  assert pin(bodies[side])==S[side][source_key]\n for n,pair in contract[\"changed_functions\"].items():\n  assert a[\"definitions\"][n]==read(pair[\"before\"][\"path\"],pair[\"before\"])\n  assert b[\"definitions\"][n]==read(pair[\"after\"][\"path\"],pair[\"after\"])\n for n,p in contract[\"new_functions\"].items():assert b[\"definitions\"][n]==read(p[\"path\"],p)\n hp=contract[\"complete_new_helper\"];hb=read(hp[\"path\"],hp);hs=M.signature(M.HEADER.match(hb))\n assert b[\"signatures\"][helper]==hs\n if q[\"owner\"]==\"scan3920v1_22\":\n  assert list(contract[\"new_imports\"])==[helper]and not contract[\"new_functions\"]\n  assert set(contract[\"changed_functions\"])=={\"softmin_protocol_previous_command\"}\n  assert b[\"exports\"]==a[\"exports\"]and len(b[\"signatures\"])==256\n else:\n  expected_imports=[\"constant_tensor\",\"f64_previous_binary\",\"sd_saved_rank\",\"sd_saved_mask\",\"sd_saved_size\"]\n  assert list(contract[\"new_imports\"])==expected_imports and not contract[\"new_functions\"]\n  assert set(contract[\"changed_functions\"])=={helper}and b[\"definitions\"][helper]==hb\n  assert b[\"exports\"]==a[\"exports\"]and len(a[\"signatures\"])==229 and len(b[\"signatures\"])==234\n  expected_owners={\"constant_tensor\":\"scan3920v1_19\",\"f64_previous_binary\":\"scan3920v1_05\",\"sd_saved_rank\":\"scan3920v1_01\",\"sd_saved_mask\":\"scan3920v1_01\",\"sd_saved_size\":\"scan3920v1_01\"}\n  assert set(contract[\"providers\"])==set(expected_imports)\n  for name in expected_imports:\n   provider=contract[\"providers\"][name];fp=provider[\"body\"];fb=read(fp[\"path\"],fp)\n   assert provider[\"owner\"]==expected_owners[name]and b[\"imports\"][name]==M.signature(M.HEADER.match(fb))\n pair=json.loads(read(contract[\"whole_owner_inverse\"][\"path\"],contract[\"whole_owner_inverse\"]))\n assert pair[\"whole_before\"].encode()==bodies[\"before\"]and pair[\"whole_after\"].encode()==bodies[\"after\"]\n rebuilt=pair[\"whole_before\"]\n for e in pair[\"edits\"]:\n  at=e[\"old_offset\"];assert rebuilt[at:at+len(e[\"before\"])]==e[\"before\"]\n  rebuilt=rebuilt[:at]+e[\"after\"]+rebuilt[at+len(e[\"before\"]):]\n if pair[\"append_helper\"]:rebuilt+=hb.decode()\n assert rebuilt==pair[\"whole_after\"]\n inverse=rebuilt\n if pair[\"append_helper\"]:assert inverse.endswith(hb.decode());inverse=inverse[:-len(hb)]\n for e in reversed(pair[\"edits\"]):\n  at=e[\"new_offset\"];assert inverse[at:at+len(e[\"after\"])]==e[\"after\"]\n  inverse=inverse[:at]+e[\"before\"]+inverse[at+len(e[\"after\"]):]\n assert inverse==pair[\"whole_before\"]\n slots=[dict(name=n,ordinal=i,signature=repr(a[\"signatures\"][n]))for i,n in enumerate(a[\"signatures\"])if n in a[\"imports\"]]\n after_slots=[dict(name=n,ordinal=i,signature=repr(b[\"signatures\"][n]))for i,n in enumerate(b[\"signatures\"])if n in a[\"imports\"]]\n assert slots==after_slots==contract[\"unchanged_external_import_slots\"]\n assert contract[\"symbol_names\"]==sorted(set(a[\"definitions\"])|set(b[\"definitions\"]))\n products={}\n\n for request in q[\"requests\"]:\n  label=request[\"label\"];raw=bodies[label]\n  assert request[\"argv\"]==[allowed_tool]and request[\"cwd\"]==str(O)and request[\"env\"]=={\"PATH\":\"\"}and request[\"timeout_seconds\"]==120\n  put(O/(label+\".hepta\"),raw);pipe_setup_active=True\n  try:obj=run(tool,raw,label,O/(label+\".o\"))\n  finally:pipe_setup_active=False\n  require(len(obj)<=M.LIMITS[\"object_bytes\"]and struct.unpack_from(\"<H\",obj,16)[0]==1,\"invalid or oversized relocatable object\")\n  header=struct.unpack_from(\"<Q\",obj,40)[0];stride,nsections=struct.unpack_from(\"<HH\",obj,58);relas=0\n  for i in range(nsections):\n   h=struct.unpack_from(\"<IIQQQQIIQQ\",obj,header+i*stride)\n   if h[1]==4:assert h[9]==24 and h[5]%24==0;relas+=h[5]//24\n  assert relas==contract[\"external_call_sites\"][label]\n  metrics=elf_section_symbols(obj,contract[\"symbol_names\"])\n  defined_symbols={r[\"name\"]for r in metrics[\"symbols\"]if r[\"section\"]!=0}\n  assert set(parsed[label][\"definitions\"])<=defined_symbols\n  products[label]=dict(source=dict(path=str(O/(label+\".hepta\")),**pin(raw)),object=dict(path=str(O/(label+\".o\")),**pin(read(O/(label+\".o\")))),stderr=dict(path=str(O/(label+\".stderr\")),**pin(read(O/(label+\".stderr\")))),elf=metrics,external_relocations=relas)\n assert len(launches)==len(report[\"processes\"])==len(pipe_write_opens)==2 and not pipe_setup_active and read(tool)==C and read(q[\"compiler\"][\"path\"],q[\"compiler\"])==C\n report[\"exact_subprocess_stdin_FIFO_write_opens\"]=pipe_write_opens\n text_delta=products[\"after\"][\"elf\"][\"text_bytes\"]-products[\"before\"][\"elf\"][\"text_bytes\"]\n object_delta=products[\"after\"][\"object\"][\"bytes\"]-products[\"before\"][\"object\"][\"bytes\"]\n assert all(r[\"started\"]and r[\"exit_code\"]==0 and r[\"stdout_EOF\"]and r[\"stderr_EOF\"]and r[\"stderr_bytes\"]==0 for r in report[\"processes\"])\n finish_watch()\n report.update(status=\"PASS_TWO_UNIT_ABI_COMPILE_ONLY\",controller=cp,request=qp,source_contract=q[\"source_contract\"],proof_report=q[\"proof_report\"],source_static=q[\"source_static\"],compiler=q[\"compiler\"],compiler_snapshot=dict(path=str(tool),**pin(C)),original14_limits=M.LIMITS,products=products,text_bytes_delta=text_delta,object_bytes_delta=object_delta,functional_addition_not_a_text_decrease_gate=True,whole_runtime_stack_and_link_not_qualified=True,no_machine_image_gain_claim=True,no_behavior_qualification=True,all_inputs=put(O/\"ALL_INPUTS.json\",enc(watch)))\n save();rp=put(O/\"REPORT.json\",enc(report))\n print(json.dumps(dict(report=rp,status=report[\"status\"],text_bytes_delta=text_delta,object_bytes_delta=object_delta,products=products),sort_keys=True),flush=True)\nexcept BaseException as e:\n report.update(status=\"FAIL_TWO_UNIT_ABI_COMPILE_ONLY\",error_type=type(e).__name__,error=str(e),traceback=traceback.format_exc(),compiler_launch_count=len(launches))\n save();put(O/\"FAILURE.json\",enc(report));put(O/\"FAILED_ALL_INPUTS.json\",enc(watch));raise\n",
+    "before": "import ast,copy,hashlib,json,os,stat,struct,subprocess,sys,time,traceback,types\nfrom pathlib import Path\nF=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\");watch={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,e=None):\n p=Path(p);assert p.is_absolute() and not any(x.is_symlink()for x in(p,*p.parents)),str(p)\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());assert stat.S_ISREG(st.st_mode)and st.st_nlink==1,str(p);ph={k:str(getattr(st,k))for k in F};b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F}\n assert ph=={k:str(getattr(p.lstat(),k))for k in F},str(p)\n if isinstance(e,str):assert pin(b)[\"sha256\"]==e,str(p)\n elif e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n v=dict(**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b\ndef put(p,b):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)==b;return dict(path=str(p),**pin(b))\ndef finish_watch():\n for p,v in list(watch.items()):read(p,v)\n\ndef require(ok,message):\n if not ok:raise ValueError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\nq=json.load(sys.stdin);O=Path(q[\"output\"]);out=O;O.mkdir(parents=True,exist_ok=False)\nallowed_tool=str(O/\"toolchain\"/\"stack-module-compiler\");launches=[];pipe_setup_active=False;pipe_write_opens=[]\ndef audit(event,args):\n if event==\"subprocess.Popen\":\n  exe,argv,cwd,env=args\n  assert exe==allowed_tool and argv==[allowed_tool]and str(cwd)==str(O)and env=={\"PATH\":\"\"}\n  assert pipe_setup_active and len(pipe_write_opens)==len(launches)+1\n  launches.append((exe,argv,str(cwd),env));assert len(launches)<=2\n elif event.startswith((\"socket.\",\"os.exec\",\"os.spawn\"))or event in(\"os.system\",\"os.fork\",\"os.forkpty\"):raise AssertionError(event)\n if event==\"open\":\n  p,m,f=args;writing=isinstance(f,int)and f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)or isinstance(m,str)and any(c in m for c in\"wax+\")\n  if writing:\n   if type(p)is int:\n    assert p>=3 and pipe_setup_active and len(launches)<2 and len(pipe_write_opens)==len(launches),(event,p)\n    ps=os.fstat(p);assert stat.S_ISFIFO(ps.st_mode),(event,p,ps.st_mode)\n    pipe_name=os.readlink(\"/proc/self/fd/\"+str(p));digits=pipe_name[6:-1]\n    assert pipe_name.startswith(\"pipe:[\")and pipe_name.endswith(\"]\")and digits.isascii()and digits.isdigit(),(event,p,pipe_name)\n    pipe_write_opens.append(dict(fd=p,mode=m,flags=f,anonymous_pipe=pipe_name,st_mode=str(ps.st_mode),st_dev=str(ps.st_dev),st_ino=str(ps.st_ino)))\n   else:assert isinstance(p,(str,bytes,os.PathLike))and Path(os.fsdecode(p)).absolute().is_relative_to(O),(event,p)\n if event in(\"os.mkdir\",\"os.remove\",\"os.rmdir\",\"os.rename\",\"os.link\",\"os.symlink\",\"os.chmod\"):\n  assert Path(os.fsdecode(args[0])).absolute().is_relative_to(O),(event,args[0])\n  if event==\"os.rename\":assert Path(os.fsdecode(args[1])).absolute().is_relative_to(O)\nsys.addaudithook(audit)\ncp=put(O/\"CONTROLLER.py\",read(q[\"controller\"][\"path\"],q[\"controller\"]));assert cp[\"sha256\"]==pin(Path(__file__).read_bytes())[\"sha256\"]\nqp=put(O/\"REQUEST.json\",enc(q))\nreport=dict(status=\"PREPARING_TWO_UNIT_ABI_COMPILE_ONLY\",owner=q[\"owner\"],processes=[],no_link_or_native_or_Torch=True,no_full65_cold_qualification=True)\ndef save():\n tmp=O/\"PROCESS_STATUS.json.tmp\";tmp.write_bytes(enc(report));tmp.replace(O/\"PROCESS_STATUS.json\")\ndef run(tool, payload, label, stdout_path):\n    record = {\"name\": label, \"input_sha256\": sha(payload), \"input_bytes\": len(payload),\n              \"started\": False, \"stdout_EOF\": False, \"stderr_EOF\": False}\n    report[\"processes\"].append(record)\n    save()\n    started = time.monotonic()\n    try:\n        process = subprocess.run([str(tool)], input=payload, capture_output=True,\n                                 cwd=out, env={\"PATH\": \"\"}, timeout=120)\n        record.update(started=True, exit_code=process.returncode, stdout_EOF=True, stderr_EOF=True)\n        stdout, stderr = process.stdout, process.stderr\n    except subprocess.TimeoutExpired as error:\n        record.update(started=True, timed_out=True, elapsed_seconds=time.monotonic() - started)\n        stdout_path.write_bytes(error.stdout or b\"\")\n        (out / (label + \".stderr\")).write_bytes(error.stderr or b\"\")\n        raise\n    stdout_path.write_bytes(stdout)\n    (out / (label + \".stderr\")).write_bytes(stderr)\n    record.update(elapsed_seconds=time.monotonic() - started, stdout_bytes=len(stdout),\n                  stdout_sha256=sha(stdout), stderr_bytes=len(stderr), stderr_sha256=sha(stderr))\n    save()\n    require(process.returncode == 0 and not stderr, \"native tool refused: \" + label)\n    require(len(stdout) >= 64 and stdout[:6] == b\"\\x7fELF\\x02\\x01\"\n            and struct.unpack_from(\"<H\", stdout, 18)[0] == 62, \"invalid x86-64 ELF: \" + label)\n    return stdout\n\ndef elf_section_symbols(raw,wanted):\n off=struct.unpack_from(\"<Q\",raw,40)[0];stride,count,si=struct.unpack_from(\"<HHH\",raw,58);sh=[struct.unpack_from(\"<IIQQQQIIQQ\",raw,off+i*stride)for i in range(count)]\n names=raw[sh[si][4]:sh[si][4]+sh[si][5]]\n def word(tab,at):return tab[at:tab.index(b\"\\0\",at)].decode()\n out={\"text_bytes\":0,\"symbols\":[]}\n for h in sh:\n  if h[2]&4:out[\"text_bytes\"]+=h[5]\n  if h[1]==2:\n   t=sh[h[6]];tab=raw[t[4]:t[4]+t[5]]\n   for at in range(h[4],h[4]+h[5],h[9]):\n    no,typ,other,section,value,size=struct.unpack_from(\"<IBBHQQ\",raw,at);name=word(tab,no)\n    if any(n in name for n in wanted):out[\"symbols\"].append({\"name\":name,\"bytes\":size,\"value\":value,\"section\":section,\"type\":typ})\n return out\n\ntry:\n contract=json.loads(read(q[\"source_contract\"][\"path\"],q[\"source_contract\"]))\n proof=json.loads(read(q[\"proof_report\"][\"path\"],q[\"proof_report\"]))\n assert proof[\"status\"]==\"PASS_STATIC_F32_MULTIDIM_MEAN_NOGRAD_PROPOSAL\"\n S=json.loads(read(q[\"source_static\"][\"path\"],q[\"source_static\"]))\n assert q[\"source_static\"]==proof[\"source_static\"] and S[\"status\"]==proof[\"status\"]\n assert S[\"actual_parent\"]==contract[\"actual4402_parent\"]==proof[\"parent\"]\n assert q[\"owner\"]==contract[\"owner\"] and q[\"owner\"]in(\"scan3920v1_22\",\"scan3920v1_27\")\n B=read(q[\"builder\"][\"path\"],q[\"builder\"]);M=types.ModuleType(\"fixed_original_build_parser\");M.__file__=q[\"builder\"][\"path\"];exec(compile(B,M.__file__,\"exec\"),M.__dict__)\n assert M.LIMITS==q[\"limits\"]==S[\"all_original14limits\"]==contract[\"limits\"]\n assert M.COMPILER==q[\"compiler\"][\"sha256\"]and q[\"timeout_seconds_per_tool\"]==120\n C=read(q[\"compiler\"][\"path\"],q[\"compiler\"]);tool=Path(allowed_tool);tool.parent.mkdir(parents=True,exist_ok=False);tool.write_bytes(C);tool.chmod(0o500);assert read(tool)==C\n assert [x[\"label\"]for x in q[\"requests\"]]==[\"before\",\"after\"]\n bodies={x[\"label\"]:read(x[\"stdin\"][\"path\"],x[\"stdin\"])for x in q[\"requests\"]}\n parsed={n:M.parse_source(b,unit=True)for n,b in bodies.items()};a,b=parsed[\"before\"],parsed[\"after\"]\n helper=contract[\"helper\"]\n assert helper==\"f32_multiaxis_reduce_nograd_r46_v1\"\n assert all(n in b[\"signatures\"]and b[\"signatures\"][n]==sig for n,sig in a[\"signatures\"].items())\n assert [n for n in b[\"signatures\"]if n in a[\"signatures\"]]==list(a[\"signatures\"])\n assert set(b[\"imports\"])-set(a[\"imports\"])==set(contract[\"new_imports\"])\n assert all(b[\"imports\"][n]==sig for n,sig in a[\"imports\"].items())\n assert [n for n in b[\"imports\"]if n in a[\"imports\"]]==list(a[\"imports\"])\n assert set(b[\"definitions\"])-set(a[\"definitions\"])==set(contract[\"new_functions\"])\n assert set(a[\"definitions\"])<=set(b[\"definitions\"])\n assert {n for n,raw in a[\"definitions\"].items()if b[\"definitions\"][n]!=raw}==set(contract[\"changed_functions\"])\n assert a[\"exports\"]==contract[\"exports_before\"]and b[\"exports\"]==contract[\"exports_after\"]\n for side in(\"before\",\"after\"):\n  assert pin(bodies[side])==contract[side][\"whole\"]\n  p=parsed[side];assert dict(functions=p[\"functions\"],signatures=len(p[\"signatures\"]),blocks=p[\"blocks\"],instructions=p[\"instructions\"],source_bytes=len(bodies[side]))==contract[side][\"counts\"]\n  source_key=\"tools/current_runtime/source/units/\"+q[\"owner\"]+\".hepta\"\n  assert pin(bodies[side])==S[side][source_key]\n for n,pair in contract[\"changed_functions\"].items():\n  assert a[\"definitions\"][n]==read(pair[\"before\"][\"path\"],pair[\"before\"])\n  assert b[\"definitions\"][n]==read(pair[\"after\"][\"path\"],pair[\"after\"])\n for n,p in contract[\"new_functions\"].items():assert b[\"definitions\"][n]==read(p[\"path\"],p)\n hp=contract[\"complete_new_helper\"];hb=read(hp[\"path\"],hp);hs=M.signature(M.HEADER.match(hb))\n assert b[\"signatures\"][helper]==hs\n if q[\"owner\"]==\"scan3920v1_22\":\n  assert list(contract[\"new_imports\"])==[helper]and not contract[\"new_functions\"]\n  assert set(contract[\"changed_functions\"])=={\"softmin_protocol_previous_command\"}\n  assert b[\"exports\"]==a[\"exports\"]and len(b[\"signatures\"])==256\n else:\n  assert list(contract[\"new_imports\"])==[\"fromu\"]and not contract[\"changed_functions\"]\n  assert list(contract[\"new_functions\"])==[helper]and b[\"definitions\"][helper]==hb\n  assert b[\"exports\"]==a[\"exports\"]+[helper]and len(b[\"signatures\"])==229\n  fp=contract[\"fromu_provider\"][\"body\"];fb=read(fp[\"path\"],fp)\n  assert contract[\"fromu_provider\"][\"owner\"]==\"scan3920v1_05\"\n  assert b[\"imports\"][\"fromu\"]==M.signature(M.HEADER.match(fb))\n pair=json.loads(read(contract[\"whole_owner_inverse\"][\"path\"],contract[\"whole_owner_inverse\"]))\n assert pair[\"whole_before\"].encode()==bodies[\"before\"]and pair[\"whole_after\"].encode()==bodies[\"after\"]\n rebuilt=pair[\"whole_before\"]\n for e in pair[\"edits\"]:\n  at=e[\"old_offset\"];assert rebuilt[at:at+len(e[\"before\"])]==e[\"before\"]\n  rebuilt=rebuilt[:at]+e[\"after\"]+rebuilt[at+len(e[\"before\"]):]\n if pair[\"append_helper\"]:rebuilt+=hb.decode()\n assert rebuilt==pair[\"whole_after\"]\n inverse=rebuilt\n if pair[\"append_helper\"]:assert inverse.endswith(hb.decode());inverse=inverse[:-len(hb)]\n for e in reversed(pair[\"edits\"]):\n  at=e[\"new_offset\"];assert inverse[at:at+len(e[\"after\"])]==e[\"after\"]\n  inverse=inverse[:at]+e[\"before\"]+inverse[at+len(e[\"after\"]):]\n assert inverse==pair[\"whole_before\"]\n slots=[dict(name=n,ordinal=i,signature=repr(a[\"signatures\"][n]))for i,n in enumerate(a[\"signatures\"])if n in a[\"imports\"]]\n after_slots=[dict(name=n,ordinal=i,signature=repr(b[\"signatures\"][n]))for i,n in enumerate(b[\"signatures\"])if n in a[\"imports\"]]\n assert slots==after_slots==contract[\"unchanged_external_import_slots\"]\n assert contract[\"symbol_names\"]==sorted(set(a[\"definitions\"])|set(b[\"definitions\"]))\n products={}\n\n for request in q[\"requests\"]:\n  label=request[\"label\"];raw=bodies[label]\n  assert request[\"argv\"]==[allowed_tool]and request[\"cwd\"]==str(O)and request[\"env\"]=={\"PATH\":\"\"}and request[\"timeout_seconds\"]==120\n  put(O/(label+\".hepta\"),raw);pipe_setup_active=True\n  try:obj=run(tool,raw,label,O/(label+\".o\"))\n  finally:pipe_setup_active=False\n  require(len(obj)<=M.LIMITS[\"object_bytes\"]and struct.unpack_from(\"<H\",obj,16)[0]==1,\"invalid or oversized relocatable object\")\n  header=struct.unpack_from(\"<Q\",obj,40)[0];stride,nsections=struct.unpack_from(\"<HH\",obj,58);relas=0\n  for i in range(nsections):\n   h=struct.unpack_from(\"<IIQQQQIIQQ\",obj,header+i*stride)\n   if h[1]==4:assert h[9]==24 and h[5]%24==0;relas+=h[5]//24\n  assert relas==contract[\"external_call_sites\"][label]\n  metrics=elf_section_symbols(obj,contract[\"symbol_names\"])\n  defined_symbols={r[\"name\"]for r in metrics[\"symbols\"]if r[\"section\"]!=0}\n  assert set(parsed[label][\"definitions\"])<=defined_symbols\n  products[label]=dict(source=dict(path=str(O/(label+\".hepta\")),**pin(raw)),object=dict(path=str(O/(label+\".o\")),**pin(read(O/(label+\".o\")))),stderr=dict(path=str(O/(label+\".stderr\")),**pin(read(O/(label+\".stderr\")))),elf=metrics,external_relocations=relas)\n assert len(launches)==len(report[\"processes\"])==len(pipe_write_opens)==2 and not pipe_setup_active and read(tool)==C and read(q[\"compiler\"][\"path\"],q[\"compiler\"])==C\n report[\"exact_subprocess_stdin_FIFO_write_opens\"]=pipe_write_opens\n text_delta=products[\"after\"][\"elf\"][\"text_bytes\"]-products[\"before\"][\"elf\"][\"text_bytes\"]\n object_delta=products[\"after\"][\"object\"][\"bytes\"]-products[\"before\"][\"object\"][\"bytes\"]\n assert all(r[\"started\"]and r[\"exit_code\"]==0 and r[\"stdout_EOF\"]and r[\"stderr_EOF\"]and r[\"stderr_bytes\"]==0 for r in report[\"processes\"])\n finish_watch()\n report.update(status=\"PASS_TWO_UNIT_ABI_COMPILE_ONLY\",controller=cp,request=qp,source_contract=q[\"source_contract\"],proof_report=q[\"proof_report\"],source_static=q[\"source_static\"],compiler=q[\"compiler\"],compiler_snapshot=dict(path=str(tool),**pin(C)),original14_limits=M.LIMITS,products=products,text_bytes_delta=text_delta,object_bytes_delta=object_delta,functional_addition_not_a_text_decrease_gate=True,whole_runtime_stack_and_link_not_qualified=True,no_machine_image_gain_claim=True,no_behavior_qualification=True,all_inputs=put(O/\"ALL_INPUTS.json\",enc(watch)))\n save();rp=put(O/\"REPORT.json\",enc(report))\n print(json.dumps(dict(report=rp,status=report[\"status\"],text_bytes_delta=text_delta,object_bytes_delta=object_delta,products=products),sort_keys=True),flush=True)\nexcept BaseException as e:\n report.update(status=\"FAIL_TWO_UNIT_ABI_COMPILE_ONLY\",error_type=type(e).__name__,error=str(e),traceback=traceback.format_exc(),compiler_launch_count=len(launches))\n save();put(O/\"FAILURE.json\",enc(report));put(O/\"FAILED_ALL_INPUTS.json\",enc(watch));raise\n",
+    "edits": [
+      {
+        "after": " assert proof[\"status\"]==\"PASS_STATIC_F32_MULTIDIM_MEAN_GRAD_COMPOSITION_PROPOSAL\"\n S=json.loads(read(q[\"source_static\"][\"path\"],q[\"source_static\"]))\n assert q[\"source_static\"]==proof[\"source\"] and S[\"status\"]==proof[\"status\"]\n assert S[\"actual_parent\"]==contract[\"actual4402_parent\"] and S[\"immediate_parent\"]==contract[\"frozen_nograd_parent\"]\n assert q[\"owner\"]==contract[\"owner\"] and q[\"owner\"]in(\"scan3920v1_22\",\"scan3920v1_27\")\n B=read(q[\"builder\"][\"path\"],q[\"builder\"]);M=types.ModuleType(\"fixed_original_build_parser\");M.__file__=q[\"builder\"][\"path\"];exec(compile(B,M.__file__,\"exec\"),M.__dict__)\n assert M.LIMITS==q[\"limits\"]==S[\"original14limits\"]==contract[\"limits\"]\n",
+        "before": " assert proof[\"status\"]==\"PASS_STATIC_F32_MULTIDIM_MEAN_NOGRAD_PROPOSAL\"\n S=json.loads(read(q[\"source_static\"][\"path\"],q[\"source_static\"]))\n assert q[\"source_static\"]==proof[\"source_static\"] and S[\"status\"]==proof[\"status\"]\n assert S[\"actual_parent\"]==contract[\"actual4402_parent\"]==proof[\"parent\"]\n assert q[\"owner\"]==contract[\"owner\"] and q[\"owner\"]in(\"scan3920v1_22\",\"scan3920v1_27\")\n B=read(q[\"builder\"][\"path\"],q[\"builder\"]);M=types.ModuleType(\"fixed_original_build_parser\");M.__file__=q[\"builder\"][\"path\"];exec(compile(B,M.__file__,\"exec\"),M.__dict__)\n assert M.LIMITS==q[\"limits\"]==S[\"all_original14limits\"]==contract[\"limits\"]\n",
+        "new_offset": 5915,
+        "old_offset": 5915
+      },
+      {
+        "after": " else:\n  expected_imports=[\"constant_tensor\",\"f64_previous_binary\",\"sd_saved_rank\",\"sd_saved_mask\",\"sd_saved_size\"]\n  assert list(contract[\"new_imports\"])==expected_imports and not contract[\"new_functions\"]\n  assert set(contract[\"changed_functions\"])=={helper}and b[\"definitions\"][helper]==hb\n  assert b[\"exports\"]==a[\"exports\"]and len(a[\"signatures\"])==229 and len(b[\"signatures\"])==234\n  expected_owners={\"constant_tensor\":\"scan3920v1_19\",\"f64_previous_binary\":\"scan3920v1_05\",\"sd_saved_rank\":\"scan3920v1_01\",\"sd_saved_mask\":\"scan3920v1_01\",\"sd_saved_size\":\"scan3920v1_01\"}\n  assert set(contract[\"providers\"])==set(expected_imports)\n  for name in expected_imports:\n   provider=contract[\"providers\"][name];fp=provider[\"body\"];fb=read(fp[\"path\"],fp)\n   assert provider[\"owner\"]==expected_owners[name]and b[\"imports\"][name]==M.signature(M.HEADER.match(fb))\n",
+        "before": " else:\n  assert list(contract[\"new_imports\"])==[\"fromu\"]and not contract[\"changed_functions\"]\n  assert list(contract[\"new_functions\"])==[helper]and b[\"definitions\"][helper]==hb\n  assert b[\"exports\"]==a[\"exports\"]+[helper]and len(b[\"signatures\"])==229\n  fp=contract[\"fromu_provider\"][\"body\"];fb=read(fp[\"path\"],fp)\n  assert contract[\"fromu_provider\"][\"owner\"]==\"scan3920v1_05\"\n  assert b[\"imports\"][\"fromu\"]==M.signature(M.HEADER.match(fb))\n",
+        "new_offset": 8994,
+        "old_offset": 8994
+      }
+    ]
+  },
+  "eleven_original_functions": {
+    "audit": "def audit(event,args):\n if event==\"subprocess.Popen\":\n  exe,argv,cwd,env=args\n  assert exe==allowed_tool and argv==[allowed_tool]and str(cwd)==str(O)and env=={\"PATH\":\"\"}\n  assert pipe_setup_active and len(pipe_write_opens)==len(launches)+1\n  launches.append((exe,argv,str(cwd),env));assert len(launches)<=2\n elif event.startswith((\"socket.\",\"os.exec\",\"os.spawn\"))or event in(\"os.system\",\"os.fork\",\"os.forkpty\"):raise AssertionError(event)\n if event==\"open\":\n  p,m,f=args;writing=isinstance(f,int)and f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)or isinstance(m,str)and any(c in m for c in\"wax+\")\n  if writing:\n   if type(p)is int:\n    assert p>=3 and pipe_setup_active and len(launches)<2 and len(pipe_write_opens)==len(launches),(event,p)\n    ps=os.fstat(p);assert stat.S_ISFIFO(ps.st_mode),(event,p,ps.st_mode)\n    pipe_name=os.readlink(\"/proc/self/fd/\"+str(p));digits=pipe_name[6:-1]\n    assert pipe_name.startswith(\"pipe:[\")and pipe_name.endswith(\"]\")and digits.isascii()and digits.isdigit(),(event,p,pipe_name)\n    pipe_write_opens.append(dict(fd=p,mode=m,flags=f,anonymous_pipe=pipe_name,st_mode=str(ps.st_mode),st_dev=str(ps.st_dev),st_ino=str(ps.st_ino)))\n   else:assert isinstance(p,(str,bytes,os.PathLike))and Path(os.fsdecode(p)).absolute().is_relative_to(O),(event,p)\n if event in(\"os.mkdir\",\"os.remove\",\"os.rmdir\",\"os.rename\",\"os.link\",\"os.symlink\",\"os.chmod\"):\n  assert Path(os.fsdecode(args[0])).absolute().is_relative_to(O),(event,args[0])\n  if event==\"os.rename\":assert Path(os.fsdecode(args[1])).absolute().is_relative_to(O)",
+    "elf_section_symbols": "def elf_section_symbols(raw,wanted):\n off=struct.unpack_from(\"<Q\",raw,40)[0];stride,count,si=struct.unpack_from(\"<HHH\",raw,58);sh=[struct.unpack_from(\"<IIQQQQIIQQ\",raw,off+i*stride)for i in range(count)]\n names=raw[sh[si][4]:sh[si][4]+sh[si][5]]\n def word(tab,at):return tab[at:tab.index(b\"\\0\",at)].decode()\n out={\"text_bytes\":0,\"symbols\":[]}\n for h in sh:\n  if h[2]&4:out[\"text_bytes\"]+=h[5]\n  if h[1]==2:\n   t=sh[h[6]];tab=raw[t[4]:t[4]+t[5]]\n   for at in range(h[4],h[4]+h[5],h[9]):\n    no,typ,other,section,value,size=struct.unpack_from(\"<IBBHQQ\",raw,at);name=word(tab,no)\n    if any(n in name for n in wanted):out[\"symbols\"].append({\"name\":name,\"bytes\":size,\"value\":value,\"section\":section,\"type\":typ})\n return out",
+    "enc": "def enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()",
+    "finish_watch": "def finish_watch():\n for p,v in list(watch.items()):read(p,v)",
+    "pin": "def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())",
+    "put": "def put(p,b):\n p=Path(p);p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert read(p)==b;return dict(path=str(p),**pin(b))",
+    "read": "def read(p,e=None):\n p=Path(p);assert p.is_absolute() and not any(x.is_symlink()for x in(p,*p.parents)),str(p)\n with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\")as f:\n  st=os.fstat(f.fileno());assert stat.S_ISREG(st.st_mode)and st.st_nlink==1,str(p);ph={k:str(getattr(st,k))for k in F};b=f.read();assert ph=={k:str(getattr(os.fstat(f.fileno()),k))for k in F}\n assert ph=={k:str(getattr(p.lstat(),k))for k in F},str(p)\n if isinstance(e,str):assert pin(b)[\"sha256\"]==e,str(p)\n elif e:assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p)\n v=dict(**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==v,str(p);watch[str(p)]=v;return b",
+    "require": "def require(ok,message):\n if not ok:raise ValueError(message)",
+    "run": "def run(tool, payload, label, stdout_path):\n    record = {\"name\": label, \"input_sha256\": sha(payload), \"input_bytes\": len(payload),\n              \"started\": False, \"stdout_EOF\": False, \"stderr_EOF\": False}\n    report[\"processes\"].append(record)\n    save()\n    started = time.monotonic()\n    try:\n        process = subprocess.run([str(tool)], input=payload, capture_output=True,\n                                 cwd=out, env={\"PATH\": \"\"}, timeout=120)\n        record.update(started=True, exit_code=process.returncode, stdout_EOF=True, stderr_EOF=True)\n        stdout, stderr = process.stdout, process.stderr\n    except subprocess.TimeoutExpired as error:\n        record.update(started=True, timed_out=True, elapsed_seconds=time.monotonic() - started)\n        stdout_path.write_bytes(error.stdout or b\"\")\n        (out / (label + \".stderr\")).write_bytes(error.stderr or b\"\")\n        raise\n    stdout_path.write_bytes(stdout)\n    (out / (label + \".stderr\")).write_bytes(stderr)\n    record.update(elapsed_seconds=time.monotonic() - started, stdout_bytes=len(stdout),\n                  stdout_sha256=sha(stdout), stderr_bytes=len(stderr), stderr_sha256=sha(stderr))\n    save()\n    require(process.returncode == 0 and not stderr, \"native tool refused: \" + label)\n    require(len(stdout) >= 64 and stdout[:6] == b\"\\x7fELF\\x02\\x01\"\n            and struct.unpack_from(\"<H\", stdout, 18)[0] == 62, \"invalid x86-64 ELF: \" + label)\n    return stdout",
+    "save": "def save():\n tmp=O/\"PROCESS_STATUS.json.tmp\";tmp.write_bytes(enc(report));tmp.replace(O/\"PROCESS_STATUS.json\")",
+    "sha": "def sha(raw):return hashlib.sha256(raw).hexdigest()"
+  },
+  "launch": {
+    "after": {
+      "args": [
+        "-I",
+        "-B",
+        "-S",
+        "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py"
+      ],
+      "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__",
+      "executable": "/usr/bin/python3",
+      "host": "__MEAN_GRAD_PRIVATE_ID_0018__",
+      "idempotency_key": "r46-cast-f32-multiaxis-mean-grad-owner27-objects-v1",
+      "memory_max_bytes": 4294967296,
+      "stdin": "{\n  \"builder\": {\n    \"bytes\": 18797,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py\",\n    \"sha256\": \"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\"\n  },\n  \"compiler\": {\n    \"bytes\": 729088,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler\",\n    \"sha256\": \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\n  },\n  \"controller\": {\n    \"bytes\": 13924,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py\",\n    \"sha256\": \"8d9bf1f88d064abd4cda6895bcadecedd18f7c29f70eb8f2a0cbab3c51310ad3\"\n  },\n  \"limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"output\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n  \"owner\": \"scan3920v1_27\",\n  \"proof_report\": {\n    \"bytes\": 4084,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/REPORT.json\",\n    \"sha256\": \"92bcff44936a56f1027385ce13c41dccceafa1dca103ba89339929c8b2c2064f\"\n  },\n  \"requests\": [\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"before\",\n      \"stdin\": {\n        \"bytes\": 530536,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/before/scan3920v1_27.hepta\",\n        \"sha256\": \"50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0\"\n      },\n      \"timeout_seconds\": 120\n    },\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"after\",\n      \"stdin\": {\n        \"bytes\": 535328,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/after/scan3920v1_27.hepta\",\n        \"sha256\": \"38774fbca196be560751e5517320bf600d59cb12e4d71d48bd0b46278361d5b4\"\n      },\n      \"timeout_seconds\": 120\n    }\n  ],\n  \"source_contract\": {\n    \"bytes\": 35417,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/SOURCE_CONTRACT.json\",\n    \"sha256\": \"bb978a34070596b654a4b0121e2bb248572a3c5ee8d214ed495744ca1b6fe546\"\n  },\n  \"source_static\": {\n    \"bytes\": 76725,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/STATIC_SOURCE_PROOF.json\",\n    \"sha256\": \"ca90fa590f120c69d2592344d5ca819036aebc8a97a5b06feb565da4aba2d516\"\n  },\n  \"timeout_seconds_per_tool\": 120\n}\n",
+      "timeout_seconds": 330
+    },
+    "before": {
+      "args": [
+        "-I",
+        "-B",
+        "-S",
+        "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py"
+      ],
+      "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__",
+      "executable": "/usr/bin/python3",
+      "host": "__MEAN_GRAD_PRIVATE_ID_0018__",
+      "idempotency_key": "r46-cast-f32-multiaxis-mean-scan3920v1_27-objects-v1",
+      "memory_max_bytes": 4294967296,
+      "stdin": "{\n  \"builder\": {\n    \"bytes\": 18797,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py\",\n    \"sha256\": \"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\"\n  },\n  \"compiler\": {\n    \"bytes\": 729088,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler\",\n    \"sha256\": \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\n  },\n  \"controller\": {\n    \"bytes\": 13466,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py\",\n    \"sha256\": \"d5b85abc1de53723c4e6c9b30cccca328c6f5307a74d6189c720f86dd06657ea\"\n  },\n  \"limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"output\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n  \"owner\": \"scan3920v1_27\",\n  \"proof_report\": {\n    \"bytes\": 3167,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/REPORT.json\",\n    \"sha256\": \"545443a129460b2397d9b839a019687f123467d99bdbc3b0ed12e1a402659bba\"\n  },\n  \"requests\": [\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"before\",\n      \"stdin\": {\n        \"bytes\": 521927,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/before/scan3920v1_27.hepta\",\n        \"sha256\": \"97e64bc2841a618266cbe566098fcaaaf24e9cfa3744e88b7b2daa6ce47335cc\"\n      },\n      \"timeout_seconds\": 120\n    },\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"after\",\n      \"stdin\": {\n        \"bytes\": 530536,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/after/scan3920v1_27.hepta\",\n        \"sha256\": \"50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0\"\n      },\n      \"timeout_seconds\": 120\n    }\n  ],\n  \"source_contract\": {\n    \"bytes\": 32299,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/scan3920v1_27/SOURCE_CONTRACT.json\",\n    \"sha256\": \"f03b73189fc6b5cb34f40a954262c2647da92465941e2510221d8af4c9ba8504\"\n  },\n  \"source_static\": {\n    \"bytes\": 76668,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/STATIC_SOURCE_PROOF.json\",\n    \"sha256\": \"fb9d922dfa7eb541bf8c80af9f6a3aeed8c35264a376b16d2daea13ed90e32f0\"\n  },\n  \"timeout_seconds_per_tool\": 120\n}\n",
+      "timeout_seconds": 330
+    },
+    "changes": [
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "path": [
+          "args",
+          3
+        ]
+      },
+      {
+        "after": "r46-cast-f32-multiaxis-mean-grad-owner27-objects-v1",
+        "before": "r46-cast-f32-multiaxis-mean-scan3920v1_27-objects-v1",
+        "path": [
+          "idempotency_key"
+        ]
+      },
+      {
+        "after": "{\n  \"builder\": {\n    \"bytes\": 18797,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py\",\n    \"sha256\": \"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\"\n  },\n  \"compiler\": {\n    \"bytes\": 729088,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler\",\n    \"sha256\": \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\n  },\n  \"controller\": {\n    \"bytes\": 13924,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py\",\n    \"sha256\": \"8d9bf1f88d064abd4cda6895bcadecedd18f7c29f70eb8f2a0cbab3c51310ad3\"\n  },\n  \"limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"output\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n  \"owner\": \"scan3920v1_27\",\n  \"proof_report\": {\n    \"bytes\": 4084,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/REPORT.json\",\n    \"sha256\": \"92bcff44936a56f1027385ce13c41dccceafa1dca103ba89339929c8b2c2064f\"\n  },\n  \"requests\": [\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"before\",\n      \"stdin\": {\n        \"bytes\": 530536,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/before/scan3920v1_27.hepta\",\n        \"sha256\": \"50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0\"\n      },\n      \"timeout_seconds\": 120\n    },\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"after\",\n      \"stdin\": {\n        \"bytes\": 535328,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/after/scan3920v1_27.hepta\",\n        \"sha256\": \"38774fbca196be560751e5517320bf600d59cb12e4d71d48bd0b46278361d5b4\"\n      },\n      \"timeout_seconds\": 120\n    }\n  ],\n  \"source_contract\": {\n    \"bytes\": 35417,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/SOURCE_CONTRACT.json\",\n    \"sha256\": \"bb978a34070596b654a4b0121e2bb248572a3c5ee8d214ed495744ca1b6fe546\"\n  },\n  \"source_static\": {\n    \"bytes\": 76725,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/STATIC_SOURCE_PROOF.json\",\n    \"sha256\": \"ca90fa590f120c69d2592344d5ca819036aebc8a97a5b06feb565da4aba2d516\"\n  },\n  \"timeout_seconds_per_tool\": 120\n}\n",
+        "before": "{\n  \"builder\": {\n    \"bytes\": 18797,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py\",\n    \"sha256\": \"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\"\n  },\n  \"compiler\": {\n    \"bytes\": 729088,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler\",\n    \"sha256\": \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\"\n  },\n  \"controller\": {\n    \"bytes\": 13466,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py\",\n    \"sha256\": \"d5b85abc1de53723c4e6c9b30cccca328c6f5307a74d6189c720f86dd06657ea\"\n  },\n  \"limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"output\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n  \"owner\": \"scan3920v1_27\",\n  \"proof_report\": {\n    \"bytes\": 3167,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/REPORT.json\",\n    \"sha256\": \"545443a129460b2397d9b839a019687f123467d99bdbc3b0ed12e1a402659bba\"\n  },\n  \"requests\": [\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"before\",\n      \"stdin\": {\n        \"bytes\": 521927,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/before/scan3920v1_27.hepta\",\n        \"sha256\": \"97e64bc2841a618266cbe566098fcaaaf24e9cfa3744e88b7b2daa6ce47335cc\"\n      },\n      \"timeout_seconds\": 120\n    },\n    {\n      \"argv\": [\n        \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler\"\n      ],\n      \"cwd\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1\",\n      \"env\": {\n        \"PATH\": \"\"\n      },\n      \"label\": \"after\",\n      \"stdin\": {\n        \"bytes\": 530536,\n        \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/after/scan3920v1_27.hepta\",\n        \"sha256\": \"50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0\"\n      },\n      \"timeout_seconds\": 120\n    }\n  ],\n  \"source_contract\": {\n    \"bytes\": 32299,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/scan3920v1_27/SOURCE_CONTRACT.json\",\n    \"sha256\": \"f03b73189fc6b5cb34f40a954262c2647da92465941e2510221d8af4c9ba8504\"\n  },\n  \"source_static\": {\n    \"bytes\": 76668,\n    \"path\": \"__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/STATIC_SOURCE_PROOF.json\",\n    \"sha256\": \"fb9d922dfa7eb541bf8c80af9f6a3aeed8c35264a376b16d2daea13ed90e32f0\"\n  },\n  \"timeout_seconds_per_tool\": 120\n}\n",
+        "path": [
+          "stdin"
+        ]
+      }
+    ]
+  },
+  "original_controller": {
+    "bytes": 13466,
+    "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/CONTROLLER.py",
+    "sha256": "d5b85abc1de53723c4e6c9b30cccca328c6f5307a74d6189c720f86dd06657ea"
+  },
+  "request": {
+    "after": {
+      "builder": {
+        "bytes": 18797,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py",
+        "sha256": "7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46"
+      },
+      "compiler": {
+        "bytes": 729088,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler",
+        "sha256": "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
+      },
+      "controller": {
+        "bytes": 13924,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "sha256": "8d9bf1f88d064abd4cda6895bcadecedd18f7c29f70eb8f2a0cbab3c51310ad3"
+      },
+      "limits": {
+        "blocks": 2560,
+        "blocks_per_function": 256,
+        "functions": 256,
+        "image_bytes": 16777216,
+        "instructions": 8192,
+        "link_bytes": 33554432,
+        "object_bytes": 1048576,
+        "objects": 64,
+        "parameters": 16,
+        "results": 3,
+        "source_bytes": 1048576,
+        "stack_bytes": 8388608,
+        "stack_path_bytes": 8384512,
+        "stack_reserve_bytes": 4096
+      },
+      "output": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+      "owner": "scan3920v1_27",
+      "proof_report": {
+        "bytes": 4084,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/REPORT.json",
+        "sha256": "92bcff44936a56f1027385ce13c41dccceafa1dca103ba89339929c8b2c2064f"
+      },
+      "requests": [
+        {
+          "argv": [
+            "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler"
+          ],
+          "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+          "env": {
+            "PATH": ""
+          },
+          "label": "before",
+          "stdin": {
+            "bytes": 530536,
+            "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/before/scan3920v1_27.hepta",
+            "sha256": "50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0"
+          },
+          "timeout_seconds": 120
+        },
+        {
+          "argv": [
+            "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler"
+          ],
+          "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+          "env": {
+            "PATH": ""
+          },
+          "label": "after",
+          "stdin": {
+            "bytes": 535328,
+            "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/after/scan3920v1_27.hepta",
+            "sha256": "38774fbca196be560751e5517320bf600d59cb12e4d71d48bd0b46278361d5b4"
+          },
+          "timeout_seconds": 120
+        }
+      ],
+      "source_contract": {
+        "bytes": 35417,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/SOURCE_CONTRACT.json",
+        "sha256": "bb978a34070596b654a4b0121e2bb248572a3c5ee8d214ed495744ca1b6fe546"
+      },
+      "source_static": {
+        "bytes": 76725,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/STATIC_SOURCE_PROOF.json",
+        "sha256": "ca90fa590f120c69d2592344d5ca819036aebc8a97a5b06feb565da4aba2d516"
+      },
+      "timeout_seconds_per_tool": 120
+    },
+    "before": {
+      "builder": {
+        "bytes": 18797,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-pool-rank-word-sharing-cast-v1/two-object-measurement-preparation-v1/inputs/build.py",
+        "sha256": "7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46"
+      },
+      "compiler": {
+        "bytes": 729088,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-combined-repair-publication-root-v1/restored-package/toolchain/stack-module-compiler",
+        "sha256": "b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f"
+      },
+      "controller": {
+        "bytes": 13466,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "sha256": "d5b85abc1de53723c4e6c9b30cccca328c6f5307a74d6189c720f86dd06657ea"
+      },
+      "limits": {
+        "blocks": 2560,
+        "blocks_per_function": 256,
+        "functions": 256,
+        "image_bytes": 16777216,
+        "instructions": 8192,
+        "link_bytes": 33554432,
+        "object_bytes": 1048576,
+        "objects": 64,
+        "parameters": 16,
+        "results": 3,
+        "source_bytes": 1048576,
+        "stack_bytes": 8388608,
+        "stack_path_bytes": 8384512,
+        "stack_reserve_bytes": 4096
+      },
+      "output": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+      "owner": "scan3920v1_27",
+      "proof_report": {
+        "bytes": 3167,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/REPORT.json",
+        "sha256": "545443a129460b2397d9b839a019687f123467d99bdbc3b0ed12e1a402659bba"
+      },
+      "requests": [
+        {
+          "argv": [
+            "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler"
+          ],
+          "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+          "env": {
+            "PATH": ""
+          },
+          "label": "before",
+          "stdin": {
+            "bytes": 521927,
+            "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/before/scan3920v1_27.hepta",
+            "sha256": "97e64bc2841a618266cbe566098fcaaaf24e9cfa3744e88b7b2daa6ce47335cc"
+          },
+          "timeout_seconds": 120
+        },
+        {
+          "argv": [
+            "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler"
+          ],
+          "cwd": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+          "env": {
+            "PATH": ""
+          },
+          "label": "after",
+          "stdin": {
+            "bytes": 530536,
+            "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/after/scan3920v1_27.hepta",
+            "sha256": "50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0"
+          },
+          "timeout_seconds": 120
+        }
+      ],
+      "source_contract": {
+        "bytes": 32299,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/scan3920v1_27/SOURCE_CONTRACT.json",
+        "sha256": "f03b73189fc6b5cb34f40a954262c2647da92465941e2510221d8af4c9ba8504"
+      },
+      "source_static": {
+        "bytes": 76668,
+        "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/STATIC_SOURCE_PROOF.json",
+        "sha256": "fb9d922dfa7eb541bf8c80af9f6a3aeed8c35264a376b16d2daea13ed90e32f0"
+      },
+      "timeout_seconds_per_tool": 120
+    },
+    "changes": [
+      {
+        "after": 13924,
+        "before": 13466,
+        "path": [
+          "controller",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/MEASUREMENT_CONTROLLER.py",
+        "path": [
+          "controller",
+          "path"
+        ]
+      },
+      {
+        "after": "8d9bf1f88d064abd4cda6895bcadecedd18f7c29f70eb8f2a0cbab3c51310ad3",
+        "before": "d5b85abc1de53723c4e6c9b30cccca328c6f5307a74d6189c720f86dd06657ea",
+        "path": [
+          "controller",
+          "sha256"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+        "path": [
+          "output"
+        ]
+      },
+      {
+        "after": 4084,
+        "before": 3167,
+        "path": [
+          "proof_report",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/REPORT.json",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/REPORT.json",
+        "path": [
+          "proof_report",
+          "path"
+        ]
+      },
+      {
+        "after": "92bcff44936a56f1027385ce13c41dccceafa1dca103ba89339929c8b2c2064f",
+        "before": "545443a129460b2397d9b839a019687f123467d99bdbc3b0ed12e1a402659bba",
+        "path": [
+          "proof_report",
+          "sha256"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler",
+        "path": [
+          "requests",
+          0,
+          "argv",
+          0
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+        "path": [
+          "requests",
+          0,
+          "cwd"
+        ]
+      },
+      {
+        "after": 530536,
+        "before": 521927,
+        "path": [
+          "requests",
+          0,
+          "stdin",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/before/scan3920v1_27.hepta",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/before/scan3920v1_27.hepta",
+        "path": [
+          "requests",
+          0,
+          "stdin",
+          "path"
+        ]
+      },
+      {
+        "after": "50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0",
+        "before": "97e64bc2841a618266cbe566098fcaaaf24e9cfa3744e88b7b2daa6ce47335cc",
+        "path": [
+          "requests",
+          0,
+          "stdin",
+          "sha256"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1/toolchain/stack-module-compiler",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1/toolchain/stack-module-compiler",
+        "path": [
+          "requests",
+          1,
+          "argv",
+          0
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-objects-v1",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/scan3920v1_27-objects-v1",
+        "path": [
+          "requests",
+          1,
+          "cwd"
+        ]
+      },
+      {
+        "after": 535328,
+        "before": 530536,
+        "path": [
+          "requests",
+          1,
+          "stdin",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/units/after/scan3920v1_27.hepta",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/units/after/scan3920v1_27.hepta",
+        "path": [
+          "requests",
+          1,
+          "stdin",
+          "path"
+        ]
+      },
+      {
+        "after": "38774fbca196be560751e5517320bf600d59cb12e4d71d48bd0b46278361d5b4",
+        "before": "50cee16c9a75f0f66e8c7545873b0ca430761f64d0ec448e3d39e7dd48af3fb0",
+        "path": [
+          "requests",
+          1,
+          "stdin",
+          "sha256"
+        ]
+      },
+      {
+        "after": 35417,
+        "before": 32299,
+        "path": [
+          "source_contract",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/owner27-measurement-preparation-v1/SOURCE_CONTRACT.json",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/two-owner-measurement-preparation-v1/scan3920v1_27/SOURCE_CONTRACT.json",
+        "path": [
+          "source_contract",
+          "path"
+        ]
+      },
+      {
+        "after": "bb978a34070596b654a4b0121e2bb248572a3c5ee8d214ed495744ca1b6fe546",
+        "before": "f03b73189fc6b5cb34f40a954262c2647da92465941e2510221d8af4c9ba8504",
+        "path": [
+          "source_contract",
+          "sha256"
+        ]
+      },
+      {
+        "after": 76725,
+        "before": 76668,
+        "path": [
+          "source_static",
+          "bytes"
+        ]
+      },
+      {
+        "after": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-gradient-cast-v1/proposal-v2/STATIC_SOURCE_PROOF.json",
+        "before": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-multiaxis-mean-functional-cast-v1/proposal-v4/STATIC_SOURCE_PROOF.json",
+        "path": [
+          "source_static",
+          "path"
+        ]
+      },
+      {
+        "after": "ca90fa590f120c69d2592344d5ca819036aebc8a97a5b06feb565da4aba2d516",
+        "before": "fb9d922dfa7eb541bf8c80af9f6a3aeed8c35264a376b16d2daea13ed90e32f0",
+        "path": [
+          "source_static",
+          "sha256"
+        ]
+      }
+    ]
+  }
+}

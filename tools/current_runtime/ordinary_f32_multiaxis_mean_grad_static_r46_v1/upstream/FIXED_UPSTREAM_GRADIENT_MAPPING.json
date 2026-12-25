@@ -1,0 +1,89 @@
+{
+  "actual_cold": null,
+  "actual_image": null,
+  "actual_source": null,
+  "excluded_original_gradcheck": {
+    "git_blob": "f0ed1285f3f5c4906122404a8283178089f58c4b",
+    "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-mean-upstream-numeric-entry-precision-v1/upstream-gradient-map-v1/original/test_ops_gradients.py",
+    "reason": "The original _gradcheck_ops selects torch.double/torch.cdouble. No dtype substitution or execution is proposed.",
+    "source": {
+      "bytes": 6837,
+      "sha256": "b63a61773deb584a35e46bf6d501cd0b771a9982599972f03282bd35f5edc1f3"
+    }
+  },
+  "mean_OpInfo": "ReductionOpInfo(\n        'mean',\n        nan_policy='propagate',\n        supports_forward_ad=True,\n        supports_fwgrad_bwgrad=True,\n        # FIXME: mean needs 'dim' parameter when using the 'out' overload.\n        # Adding it with 'generate_args_kwargs' does not work, since these also get passed\n        # onto the reference implementations.\n        supports_out=True,\n        assert_autodiffed=True,\n        assert_jit_shape_analysis=True,\n        promotes_int_to_float=True,\n        dtypes=floating_and_complex_types_and(torch.float16, torch.bfloat16),\n        ref=reference_reduction_numpy(np.mean),\n        error_inputs_func=error_inputs_mean,\n        skips=(\n            # AssertionError: RuntimeError not raised : Expected RuntimeError when doing an unsafe cast from a result\n            # of dtype torch.float32 into an out= with dtype torch.long\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestCommon', 'test_out', device_type=('cuda', 'xpu'), dtypes=[torch.float32]),\n            # FIXME: mean does not support passing keepdim without passing dim\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_dim_default_keepdim'),\n            # FIXME: mean reduces all dimensions when dim=[]\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_dim_empty'),\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_dim_empty_keepdim'),\n            # FIXME: improve precision\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_ref_small_input',\n                         dtypes=[torch.float16]),\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_ref_extremal_values',\n                         device_type='cuda', dtypes=[torch.complex64]),\n            # Skipped on XPU because complex mean with extremal values (Inf/NaN) exhibits backend-dependent\n            # IEEE-754 behavior that differs from the CPU reference.\n            DecorateInfo(unittest.skip(\"Skipped!\"), 'TestReductions', 'test_ref_extremal_values',\n                         device_type='xpu', dtypes=[torch.complex64]),\n            # Driver issue of XPU, see https://github.com/intel/torch-xpu-ops/issues/2295\n            DecorateInfo(\n                unittest.skip('Skipped!'),\n                'TestReductions',\n                'test_ref_small_input',\n                device_type='xpu',\n                dtypes=[torch.complex128],\n            ),\n            # AssertionError: RuntimeError not raised : Expected RuntimeError when doing an unsafe cast from a\n            # result of dtype torch.float32 into an out= with dtype torch.long\n            DecorateInfo(unittest.expectedFailure, 'TestCommon', 'test_out', device_type='mps'),\n        ),\n    ),",
+  "sample_source": {
+    "actual_dynamic_call_count": null,
+    "actual_input_tensors_generated": false,
+    "all_original_shapes_rank_le_4": true,
+    "generate_inputs": "def _generate_reduction_inputs(device, dtype, requires_grad, **kwargs):\n    \"\"\"Generates input tensors for testing reduction operators\"\"\"\n    yield make_tensor([], dtype=dtype, device=device, requires_grad=requires_grad)\n    yield make_tensor([2], dtype=dtype, device=device, requires_grad=requires_grad)\n    yield make_tensor([3, 5], dtype=dtype, device=device, requires_grad=requires_grad)\n    yield make_tensor(\n        [3, 2, 1, 2], dtype=dtype, device=device, requires_grad=requires_grad\n    )\n\n\n",
+    "generate_kwargs": "def _generate_reduction_kwargs(ndim, supports_multiple_dims=True):\n    \"\"\"Generates a subset of all valid dim and keepdim kwargs given ndim that\n    is appropriate for testing reduction operators.\n    \"\"\"\n\n    # Test default dim and keepdim\n    yield {}\n\n    # Test reducing inner and outer most dimensions\n    yield {\"dim\": 0, \"keepdim\": True}\n    yield {\"dim\": -1, \"keepdim\": False}\n\n    # Test reducing middle dimension\n    if ndim > 2:\n        yield {\"dim\": ndim // 2, \"keepdim\": True}\n\n    if supports_multiple_dims:\n        # Test reducing all dimensions\n        yield {\"dim\": tuple(range(ndim)), \"keepdim\": False}\n\n        # Test reducing both first and last dimensions\n        if ndim > 1:\n            yield {\"dim\": (0, -1), \"keepdim\": True}\n\n        # Test reducing every other dimension starting with the second\n        if ndim > 3:\n            yield {\"dim\": tuple(range(1, ndim, 2)), \"keepdim\": False}\n\n\n",
+    "method_OpInfo_source": {
+      "bytes": 129292,
+      "sha256": "ed1e0c081182c43dbcc9fa2112b53c25e7e5feac5e33389321323cd8e9da1e6d"
+    },
+    "original_shapes": [
+      [],
+      [
+        2
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        2,
+        1,
+        2
+      ]
+    ],
+    "sample_inputs_reduction": "def sample_inputs_reduction(op_info, device, dtype, requires_grad, **kwargs):\n    \"\"\"Sample inputs for reduction operators.\"\"\"\n\n    # TODO(@heitorschueroff) Once all reduction operators are using\n    # ReductionOpInfo use op_info.supports_multiple_dims directly.\n    supports_multiple_dims: bool = kwargs.get(\"supports_multiple_dims\", True)\n\n    # TODO(@heitorschueroff) Once all reduction operators are using ReductionOpInfo\n    # use op_info.generate_args_kwargs directly.\n    generate_args_kwargs = kwargs.get(\n        \"generate_args_kwargs\", lambda *args, **kwargs: (yield (), {})\n    )\n\n    for t in _generate_reduction_inputs(device, dtype, requires_grad):\n        for reduction_kwargs in _generate_reduction_kwargs(\n            t.ndim, supports_multiple_dims\n        ):\n            for args, kwargs in generate_args_kwargs(t, **reduction_kwargs):\n                kwargs.update(reduction_kwargs)\n                yield SampleInput(\n                    t.detach().requires_grad_(requires_grad), args=args, kwargs=kwargs\n                )\n\n",
+    "source_path": "torch/testing/_internal/opinfo/core.py",
+    "symbolic_kwargs_counts_by_rank": {
+      "0": 4,
+      "1": 4,
+      "2": 5,
+      "4": 7
+    },
+    "symbolic_sample_specifications": 20,
+    "whole_original_core": {
+      "bytes": 129292,
+      "sha256": "ed1e0c081182c43dbcc9fa2112b53c25e7e5feac5e33389321323cd8e9da1e6d"
+    }
+  },
+  "scope_notes": [
+    "Only mapping the original method and generator; no gradient adapter, new sample, tolerance, source/cold/native/Torch execution, or score.",
+    "Original sample generation and method operation order must be preserved; the static count 20 is not an observed call count.",
+    "The original method contains a second expected-forward traversal in the inplace-storage helper even when mean has no inplace variants. Do not silently omit it.",
+    "This test compares values/gradients, not MeanBackward name, next_functions, or Saved-field graph identity; those remain distinct behavior requirements."
+  ],
+  "selected_original_test": {
+    "class": "TestCommon",
+    "comparer": "unchanged TestCase.assertEqual for full forward result and input gradient",
+    "device": "cpu",
+    "graph_identity_checks_in_this_method": false,
+    "method": "test_variant_consistency_eager",
+    "original_backward_sequence": "function result -> sum() -> backward() -> expected_grad=tensor.grad; clear tensor.grad; method variant result -> sum() -> backward() -> self.assertEqual(expected_grad,tensor.grad)",
+    "original_dtype_selection": "_variant_ops = partial(ops, dtypes=OpDTypes.supported, allowed_dtypes=(torch.float, torch.cfloat))",
+    "requested_existing_dtype": "torch.float32",
+    "source_file": {
+      "bytes": 134975,
+      "git_blob": "b1374f70fd64b8347c49e2b633b55dc0d75d5fff",
+      "path": "__MEAN_GRAD_PRIVATE_ID_0008__/r46-f32-mean-upstream-numeric-entry-precision-v1/upstream-gradient-map-v1/original/test_ops.py",
+      "sha256": "7b7973a5b4283963a1cddd5f21aa521a767aee765cf124268d6fa87cd31f4cd8",
+      "url": "https://github.com/pytorch/pytorch/blob/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457/test/test_ops.py"
+    },
+    "whole_decorator_and_method_utf8": "    @_variant_ops(op_db)\n    def test_variant_consistency_eager(self, device, dtype, op):\n        # Acquires variants (method variant, inplace variant, operator variant, inplace_operator variant, aliases)\n\n        method = op.method_variant\n        inplace = op.inplace_variant\n        operator = op.operator_variant\n        inplace_operator = op.inplace_operator_variant\n\n        # list of all inplace ops: inplace variant + alias inplace variants if exist\n        inplace_ops = [inplace, inplace_operator]\n        variants = [method, inplace, operator, inplace_operator]\n        operators = [operator, inplace_operator]\n\n        for a_op in op.aliases:\n            variants.append(a_op.op)\n            variants.append(a_op.method_variant)\n            variants.append(a_op.inplace_variant)\n            inplace_ops.append(a_op.inplace_variant)\n\n        inplace_variants = tuple(filter(None, inplace_ops))\n        variants = tuple(filter(None, variants))\n        operators = tuple(filter(None, operators))\n\n        _requires_grad = dtype in op.supported_backward_dtypes(\n            torch.device(device).type\n        )\n\n        include_conjugated_inputs = op.test_conjugated_samples and dtype.is_complex\n        samples = op.sample_inputs(\n            device,\n            dtype,\n            requires_grad=_requires_grad,\n            include_conjugated_inputs=include_conjugated_inputs,\n        )\n        samples = list(samples)\n\n        def _test_consistency_helper(samples, variants):\n            for sample in samples:\n                # TODO: Check grad for all Tensors requiring grad if sample.input is TensorList\n                tensor = (\n                    sample.input\n                    if isinstance(sample.input, torch.Tensor)\n                    else sample.input[0]\n                )\n\n                # Computes function forward and backward values\n                tensor.grad = None\n                expected_forward = op(sample.input, *sample.args, **sample.kwargs)\n                expected_grad = None\n\n                output_process_fn_grad = (\n                    sample.output_process_fn_grad\n                    if sample.output_process_fn_grad\n                    else lambda x: x\n                )\n\n                # Skips inplace variants if the output dtype is not the same as\n                #   the input dtype\n                skip_inplace = False\n                if (\n                    isinstance(expected_forward, torch.Tensor)\n                    and expected_forward.dtype is not tensor.dtype\n                ):\n                    skip_inplace = True\n\n                # TODO: backward consistency only supported for single tensor outputs\n                # TODO: backward consistency only checked on sample.input, not all\n                #   tensor inputs\n                # TODO: update to handle checking grads of all tensor inputs as\n                #   derived from each tensor output\n                if isinstance(\n                    expected_forward, torch.Tensor\n                ) and dtype in op.supported_backward_dtypes(torch.device(device).type):\n                    out = output_process_fn_grad(expected_forward).sum()\n                    if out.dtype.is_complex:\n                        out = out.abs()\n                    out.backward()\n                    expected_grad = tensor.grad\n\n                # Test eager consistency\n                for variant in variants:\n                    # Skips inplace ops\n                    if variant in inplace_ops and skip_inplace:\n                        continue\n\n                    # Compares variant's forward\n                    # Note: copies the to-be-modified input when testing the inplace variant\n                    tensor.grad = None\n                    cloned = (\n                        clone_input_helper(sample.input)\n                        if variant in inplace_ops\n                        else sample.input\n                    )\n\n                    if variant in inplace_ops and sample.broadcasts_input:\n                        with self.assertRaises(\n                            RuntimeError,\n                            msg=(\n                                \"inplace variant either incorrectly allowed \"\n                                f\"resizing or you have marked the sample {sample.summary()}\"\n                                \" incorrectly with `broadcasts_self=True\"\n                            ),\n                        ):\n                            variant_forward = variant(\n                                cloned, *sample.args, **sample.kwargs\n                            )\n                        continue\n\n                    if variant in operators and sample.kwargs:\n                        # skip samples with kwargs for operator variants\n                        continue\n\n                    variant_forward = variant(cloned, *sample.args, **sample.kwargs)\n                    self.assertEqual(expected_forward, variant_forward)\n\n                    # Compares variant's backward\n                    if expected_grad is not None and (\n                        variant not in inplace_ops or op.supports_inplace_autograd\n                    ):\n                        out = output_process_fn_grad(variant_forward).sum()\n                        if out.dtype.is_complex:\n                            out = out.abs()\n                        out.backward()\n                        self.assertEqual(expected_grad, tensor.grad)\n\n        _test_consistency_helper(samples, variants)\n\n        def _test_inplace_preserve_storage(samples, variants):\n            for sample in samples:\n                # Skips inplace variants if the output dtype is not the same as\n                #   the input dtype\n                expected_forward = op(sample.input, *sample.args, **sample.kwargs)\n                tensor = (\n                    sample.input\n                    if isinstance(sample.input, torch.Tensor)\n                    else sample.input[0]\n                )\n                skip_inplace = False\n                if (\n                    isinstance(expected_forward, torch.Tensor)\n                    and expected_forward.dtype is not tensor.dtype\n                ):\n                    skip_inplace = True\n                if skip_inplace:\n                    return\n                for variant in variants:\n                    cloned = (\n                        clone_input_helper(sample.input)\n                        if variant in inplace_ops\n                        else sample.input\n                    )\n                    inp_tensor = (\n                        cloned if isinstance(cloned, torch.Tensor) else cloned[0]\n                    )\n                    data_ptr = inp_tensor.data_ptr()\n                    if variant in operators and sample.kwargs:\n                        # skip samples with kwargs for operator variants\n                        continue\n\n                    variant_forward = variant(cloned, *sample.args, **sample.kwargs)\n                    # TODO Support non-tensor outputs if they exist for inplace ops\n                    if isinstance(variant_forward, torch.Tensor):\n                        self.assertEqual(\n                            data_ptr, variant_forward.data_ptr(), atol=0, rtol=0\n                        )\n                    else:\n                        self.assertTrue(\n                            False,\n                            \"Non-tensor outputs for inplace ops are not supported\",\n                        )\n\n        if len(inplace_ops) > 0:\n            inplace_samples = list(\n                filter(lambda sample: not sample.broadcasts_input, samples)\n            )\n            _test_inplace_preserve_storage(inplace_samples, inplace_variants)\n",
+    "whole_method": {
+      "byte_end": 62816,
+      "byte_start": 55096,
+      "bytes": 7720,
+      "first_line": 1354,
+      "last_line": 1530,
+      "sha256": "c9baffe01097e74ac188198aaa423ddb47aa43337d7f6842952c335ed4ab9015"
+    }
+  },
+  "status": "FIXED_UPSTREAM_ORIGINAL_CPU_F32_GRADIENT_MAPPING_ONLY_NOT_EXECUTION",
+  "upstream_commit": "31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457"
+}
