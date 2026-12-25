@@ -2,9 +2,23 @@
 
 ## 当前出口
 
-续作分支为 `hia/continuation-20261215`。本次记录之前的分支提交为 [ebfe453](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ebfe453416bc94db9d9d159af62735e422cf20e5)。**全量 PyTorch 重写仍未完成；完整验收仍为 HOLD，17 个子系统门没有任何一个被标为 PASS。** 函数数目和局部有限案例通过数不作为全量兼容完成率。
+续作分支为 `hia/continuation-20261215`。本次记录之前的分支提交为 [54e6efd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/54e6efd239857b0a22a24f86b9ae402bb4c7bcaa)。**全量 PyTorch 重写仍未完成；完整验收仍为 HOLD，17 个子系统门没有任何一个被标为 PASS。** 函数数目和局部有限案例通过数不作为全量兼容完成率。
 
-已经把 Conv 共享体接入 4395 源码，完整生产器产生 **4396 函数／44831 块／208993 指令／64 单元／24247 外调**。源码聚合为 `1ec5b466f2402fe890af10ad500acdb5b7522af8`，15,389,545 字节，SHA-256 `cbca1d930663e183908b3fa9fd71ceab08311ea9b1f3e40907fc004fa34481fd`。根回读完成 48,816 项检查，覆盖 407 个完整对象、73,727,970 字节。只有两个既有函数改变并增加一个私有 helper；其余 4393 个旧函数体、全部旧 ABI、其他 63 单元与 14 个客户端均完整保留。该结果是源码接入结果，尚无这一聚合的实际编译、链接和数值资格。
+此前发布的 Conv 基线把共享体接入 4395 源码，完整生产器产生 **4396 函数／44831 块／208993 指令／64 单元／24247 外调**。源码聚合为 `1ec5b466f2402fe890af10ad500acdb5b7522af8`，15,389,545 字节，SHA-256 `cbca1d930663e183908b3fa9fd71ceab08311ea9b1f3e40907fc004fa34481fd`。根回读完成 48,816 项检查，覆盖 407 个完整对象、73,727,970 字节。只有两个既有函数改变并增加一个私有 helper；其余 4393 个旧函数体、全部旧 ABI、其他 63 单元与 14 个客户端均完整保留。该结果是源码接入结果，尚无这一聚合的实际编译、链接和数值资格。
+
+## 最新源码与实际故障出口
+
+[b1a8f4a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b1a8f4a1be849ae369292712048a41052eb38ee1) 已发布剩余九组原CFG变换，66个文件。完整父链、原作用域及效果顺序、全部旧ABI与4387个其他函数正文均核对；根完整复放 **56295检查／453原件／75,345,560字节**，finding逐字一致。新聚合为 `e66ddf4ee52641a590a1319c0b2312cfa036c2c5`／15,386,644字节／SHA-256 `2f5c14545b63ba0f0f22abe0d71a40191c975011d1d20a343fafdb92d7af537a`，4396函数／44803块／208973指令／64单元／24242外调。相比Conv基线减少2901字节、28块、20条指令和5个静态调用点；实际镜像收益待构建。
+
+[d9948c8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d9948c89934388300896e56295fbd7288f40305c) 已发布4396 Conv两次冷构建，22文件。根复放当前7023项检查与原4395的6099项完整检查，共515原件／96,276,665字节；原14限额、64编译单元、65工具过程、68产品和25个原对象比较域均保留。该运行固定指向上一节的Conv基线 `1ec5b466…`，尚未应用剩余九组CFG，须与 `e66ddf4e…` 分别记账。实际 [run51760064148](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51760064148)／job160012937862 已创建，快照queued。
+
+**4393实际冷构建已终态失败。** [run51747926549](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51747926549) 完整build报告中64个编译过程均exit0、stderr空；第65个link过程exit2，两流均完整0字节。源码4393函数／44939块／209423指令，SHA-256 `c473886b96ba3978be2355801c2eb8f7aff1bacf01b188886fbf1410b7c0188d`。根260检查核对16个完整对象与48个明确index-only对象。链接输入20,739,684字节，小于原33,554,432输入限额；最大栈路径475,664、加4096保留后479,760字节。原frame总和不充当实际路径栈。具体link拒绝原因待原链接器路径分析；没有把exit2直接等同于镜像超限。第二轮冷构建及链接后执行尚未发生。
+
+**隔离读取的五阶段通过，完整证据输出失败。** [54e6efd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/54e6efd239857b0a22a24f86b9ae402bb4c7bcaa) 已保留 [run51742658390](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51742658390) 的唯一完整终态。原python-source/build/read/install/functional五阶段与父停止summary均PASS；证据输出步骤failure。96份完整UTF-8、1份完整gzip、40索引和51缺失角色中，原49个必需完整角色只有42个完整、7个仅索引。按实际原件长度独立计算，base64正文至少2,432,124字节，超过2MiB共享限额334,972字节，尚未计报头和其他索引。仅重排优先级不能解决。
+
+根257检查确认五个真实reader的 `-I -S -B`、BASE3、请求身份、退出与两端EOF，以及原三个安装反向示例完整case/transport报告的正确位模式：F32[2]→loss4/grad[4]，F64[1.5,-2]→loss6.25/grad[3,-4]，F32[-3,0,2]→loss13/grad[-6,0,4]。原报告合计111帧；原始请求/响应帧与ordinary-site-entry完整报告仅索引，未重建。15,029,884字节共同readback尚未解压。修复限定同一OWNED_LEAF通道的无损全文件编码，保持原49角色、原完整文件与三身份、原测试集合和原限额。
+
+Conv MODE→POST参数链已完成作者37616检查／502原件／78,090,332字节，实际新聚合15,385,328字节（Git `a3c54f39b4e1e330969f0a24850ca2002a98cf65`，SHA-256 `e8e8a446ff3b1c7f8d202653c6bf904609edba924923ddc1894eecbd1bc6fabb`）。函数、块、指令、模块和外调数不变；其余4395函数与14客户端完整保留。最终READY／分支路径与根完整复核仍待完成，未获得实际编译或数值资格。
 
 ## 已推送增量
 
@@ -46,20 +60,21 @@ Heaviside 根侧回读覆盖43个完整案例的元数据／逻辑值、四次sh
 
 | 运行 | 固定作业 | 快照状态 |
 | --- | --- | --- |
-| 51730739643 | 原 combined native | 运行中，进入五个非零／空view独立观察步骤 |
-| 51742658390 | 普通安装后 isolated reader | queued |
-| 51747926549 | 4393 两次冷构建 | queued |
+| 51730739643 | 原 combined native | 运行中，step66固定27例permute；早先135/270、Sub12、Sub18、MSE binary20步骤曾失败，终态未到达 |
+| 51742658390 | 普通安装后 isolated reader | completed/failure，五阶段成功，完整证据输出拒绝 |
+| 51747926549 | 4393 两次冷构建 | completed/failure，64编译成功，cold-a链接exit2 |
 | 51749285212 | lazy Adam 启动修复 | queued |
 | 51753297089 | exact31a CPU 私有导入修复 | queued |
 | 51754334443 | 4395 两次冷构建 | queued |
+| 51760064148 | 4396 Conv 两次冷构建 | queued |
 
-正在闭合的工作包括：4396两次冷构建入口的精确profile／父收据时限接线；其独立完整接口复核；在4396上组合剩余九个原透明CFG改写。剩余九项只使用已存在的固定变换和原作用域门。4396冷入口首次同行审阅发现的两个旧字段均须修正后方能发布，旧候选未激活。
+4396冷入口的profile／父收据时限接线以及剩余九组CFG已完成根复核并发布。当前推进原链接拒绝原因、同限额完整证据编码、Conv参数链最终生产器与根复核，并跟进已有固定作业的实际终态。
 
-新读取的 main 为 [405d8a3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/405d8a3fac1789a16840ffc3b80d2ce6d41237ea)，比此前审计的b8b2前进10个提交／219个文件。其当前验收文件仍为HOLD、17门无PASS。新增Conv mode、post-mode、Dropout／IndexedAdd和旧rank-4 F32 Pool容量包单独定位；它们尚未自动并入续作源码，独立候选的镜像节省量不相加。main文档中另一个共同候选的84KiB缺口也不当作当前4396的实测缺口。
+此前完整读取的固定 main 为 [405d8a3](https://github.com/TrillionniumFoundation/HeptaTorch/commit/405d8a3fac1789a16840ffc3b80d2ce6d41237ea)，比此前审计的b8b2前进10个提交／219个文件。其当前验收文件仍为HOLD、17门无PASS。新增Conv mode、post-mode、Dropout／IndexedAdd和旧rank-4 F32 Pool容量包单独定位；它们尚未自动并入续作源码，独立候选的镜像节省量不相加。main文档中另一个共同候选的84KiB缺口也不当作当前4396的实测缺口。
 
 ## 恢复与抓取预算
 
-当前已关闭 **106个job日志预算、156个旧run预算**，固定规格120份，完整抓取37份。所有新的日志抓取继续逐项执行，每个固定job最多一次；已关闭日志与artifact不重取。根侧是唯一分支ref写入者，发布采用预期head校验。完整恢复材料位于 [v126 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v126/INDEX.json)，所有源码、执行记录和派生结果通过不可变Git blob身份定位。已完成的根侧完整回读保留原结果，恢复后不重复执行。
+当前已关闭 **108个job日志预算、156个旧run预算**，固定规格121份，完整抓取39份。所有新的日志抓取继续逐项执行，每个固定job最多一次；已关闭日志与artifact不重取。根侧是唯一分支ref写入者，发布采用预期head校验。完整恢复材料位于 [v127 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v127/INDEX.json)，所有源码、执行记录和派生结果通过不可变Git blob身份定位。已完成的根侧完整回读保留原结果，恢复后不重复执行。
 
 本记录没有把源码检查冒充CPython执行、编译器执行或原生数值资格；没有宣称已经连续执行40小时或已经关闭全量重写所有blocker。仍然开放的完整dtype／layout／device、视图／变更、各阶微分、模块／优化器／RNG／序列化、加速器／分布式／编译导出／数据管道与平台集成门，继续以原完整验收文件为准。
 
