@@ -1,0 +1,11 @@
+# Exact frozen PyTorch CPU identity: actual success
+
+Run 51753297089, job 159990972074, attempt 1, at HeptaTorch commit 1f0918731eb957a970efb22e9d58900ce719aad5 completed successfully. Its sole terminal-log acquisition is closed. The original registered capture prefix lacked a trailing slash; the recorded paths preserve it exactly.
+
+The actual installed build reports PyTorch 2.15.0+cpu.frozen31a77fc9 and upstream Git commit 31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457. The older official wheel commit d0f2af8b66b20da4baa50644c0cd3f887a2eae2e remains a separate authority. The actual complete private-origin scan reports 755 physical Torch module paths, two synthetic namespaces, and three whole frozen owner files. Both original parent phases completed with zero exit, no timeout or cleanup, and matching complete stream identities. Their measured durations were 10223.778630932999 seconds for run and 43.03192748600122 seconds for independent read.
+
+Root checked all 38 ordered emission roles and 88 original frames. The 832503-byte packet retained 29 complete UTF8 originals, seven INDEX_ONLY originals, and two absent failure files. The extraction preserves every complete decoded byte string; all 236 unsafe body integer lexemes and 14 unsafe frame integer lexemes remain exact. The 1004 checks cover real input identities, original process records, complete probe request and response, every physical module path, the two synthetic namespace contracts, and actual configured CPU CMake options.
+
+The source inventory summary reports 144324 files, 62 repositories, and 2464659594 bytes. The built wheel identity is 714468cbb5176a60be773105a0872508a330e3a8 / 161415727 bytes / SHA256 4b5fbd22599bbda25516b69013c2d838c78f2453ba9728818a6b010647178071. These are observed identities; the wheel and source archive bodies have not been downloaded by root.
+
+REPORT.json, READBACK.json, both whole source inventories, wheel.json, installed-files.json, and the source archive remain INDEX_ONLY in this terminal. A later consumer must read their complete retained artifact before using it as its own source authority. The original builder and independent reader reported success; root does not replace these large originals with their summaries. No HIA execution, HIA numerical qualification, full PyTorch qualification, or formal acceptance change is claimed here.
