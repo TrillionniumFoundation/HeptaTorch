@@ -1,0 +1,166 @@
+hia-asm.v1 hepta.hia.program.v8 hardswish_inplace_math_r46_v1
+exports(hardswish_inplace_backward_word64_r46_v1,hardswish_inplace_phase32_r46_v1,hardswish_inplace_phase64_r46_v1,hardswish_inplace_word64_r46_v1)
+fn add64(v0:u64,v1:u64) -> (u64) effects(read,write,trap) external()
+fn div64(v0:u64,v1:u64) -> (u64) effects(read,write,trap) external()
+fn mul64(v0:u64,v1:u64) -> (u64) effects(read,write,trap) external()
+fn native_gradient_axis_coordinate(s:mutbuf,p:u64,index:u64,axis:u64) -> (u64) effects(read,write,trap) external()
+fn native_gradient_mul_axis_order(v0:mutbuf,v1:u64,v2:u64,v3:u64) -> (u64) effects(read,write,trap) external()
+fn r43_local_getw_scan3920v1_02(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn mish_phase32_r46_v1(s:mutbuf,p:u64,index:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) external()
+fn hardswish_inplace_phase32_r46_v1(s:mutbuf,p:u64,index:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,index:u64,left:u64,right:u64)
+  reused_f32:u64 = call(s,p,index,left,right) {"function":"mish_phase32_r46_v1"}
+  ret(reused_f32)
+end
+fn hardswish_inplace_phase64_r46_v1(s:mutbuf,p:u64,index:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,p:u64,index:u64,left:u64,right:u64)
+  rank:u64 = call(s,p) {"function":"r43_local_getw_scan3920v1_02"}
+  order:u64 = call(s,p,left,right) {"function":"native_gradient_mul_axis_order"}
+  zero:u64 = const() {"value":0}
+  one_start:u64 = const() {"value":1}
+  jump loop(s,p,index,rank,left,right,order,zero,one_start,zero,zero,zero)
+block loop(sl:mutbuf,pl:u64,il:u64,rl:u64,lb:u64,rb:u64,ol:u64,jl:u64,nl:u64,ls:u64,rs:u64,pos:u64)
+  more:bool = compare.lt(jl,rl)
+  branch more inspect(sl,pl,il,rl,lb,rb,ol,jl,nl,ls,rs,pos) finish(nl,ls,rs,pos)
+block inspect(si:mutbuf,pi:u64,ii:u64,ri:u64,lbi:u64,rbi:u64,oi:u64,ji:u64,ni:u64,lsi:u64,rsi:u64,posi:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ji,eight)
+  packed:u64 = int.shr.checked(oi,shift)
+  mask:u64 = const() {"value":255}
+  axis:u64 = bit.and(packed,mask)
+  field:u64 = int.mul.wrap(axis,eight)
+  shape_offset:u64 = const() {"value":96}
+  shape:u64 = int.add.wrap(pi,shape_offset)
+  shape_at:u64 = int.add.wrap(shape,field)
+  size:u64 = call(si,shape_at) {"function":"r43_local_getw_scan3920v1_02"}
+  one_inspect:u64 = const() {"value":1}
+  next_j:u64 = int.add.wrap(ji,one_inspect)
+  singleton:bool = compare.eq(size,one_inspect)
+  branch singleton loop(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi) strides(si,pi,ii,ri,lbi,rbi,oi,next_j,ni,lsi,rsi,posi,axis,field,size)
+block strides(ss:mutbuf,ps:u64,is_:u64,ranks:u64,lbs:u64,rbs:u64,os:u64,js:u64,ns:u64,lss:u64,rss:u64,positions:u64,axs:u64,fields:u64,sizes:u64)
+  left_at:u64 = int.add.wrap(lbs,fields)
+  right_at:u64 = int.add.wrap(rbs,fields)
+  left_stride:u64 = call(ss,left_at) {"function":"r43_local_getw_scan3920v1_02"}
+  right_stride:u64 = call(ss,right_at) {"function":"r43_local_getw_scan3920v1_02"}
+  coordinate:u64 = call(ss,ps,is_,axs) {"function":"native_gradient_axis_coordinate"}
+  one_strides:u64 = const() {"value":1}
+  first:bool = compare.eq(ns,one_strides)
+  branch first loop(ss,ps,is_,ranks,lbs,rbs,os,js,sizes,left_stride,right_stride,coordinate) coalesce(ss,ps,is_,ranks,lbs,rbs,os,js,ns,lss,rss,positions,sizes,left_stride,right_stride,coordinate)
+block coalesce(sc:mutbuf,pc:u64,ic:u64,rc:u64,lbc:u64,rbc:u64,oc:u64,jc:u64,nc:u64,lsc:u64,rsc:u64,posc:u64,szc:u64,lc:u64,rrc:u64,cc:u64)
+  expected_left:u64 = int.mul.wrap(nc,lsc)
+  expected_right:u64 = int.mul.wrap(nc,rsc)
+  left_ok:bool = compare.eq(lc,expected_left)
+  right_ok:bool = compare.eq(rrc,expected_right)
+  together:bool = bool.and(left_ok,right_ok)
+  increment:u64 = int.mul.wrap(nc,cc)
+  new_pos:u64 = int.add.wrap(posc,increment)
+  new_extent:u64 = int.mul.wrap(nc,szc)
+  branch together loop(sc,pc,ic,rc,lbc,rbc,oc,jc,new_extent,lsc,rsc,new_pos) finish(nc,lsc,rsc,posc)
+block finish(nf:u64,lf:u64,rf:u64,pf:u64)
+  zero_f:u64 = const() {"value":0}
+  one_f:u64 = const() {"value":1}
+  left_bad:bool = compare.gt(lf,one_f)
+  right_bad:bool = compare.gt(rf,one_f)
+  bad:bool = bool.or(left_bad,right_bad)
+  stride_sum:u64 = int.add.wrap(lf,rf)
+  both_scalar:bool = compare.eq(stride_sum,zero_f)
+  scalar_only:bool = bool.or(bad,both_scalar)
+  sixteen:u64 = const() {"value":16}
+  groups:u64 = int.div.checked(nf,sixteen)
+  prefix:u64 = int.mul.wrap(groups,sixteen)
+  inside:bool = compare.lt(pf,prefix)
+  phase_mask:u64 = const() {"value":15}
+  phase_index:u64 = bit.and(pf,phase_mask)
+  half_width:u64 = const() {"value":8}
+  first_half_f:bool = compare.lt(phase_index,half_width)
+  two_f:u64 = const() {"value":2}
+  vector_phase:u64 = select(first_half_f,one_f,two_f)
+  right_broadcast:bool = compare.eq(rf,zero_f)
+  vector_nan_phase:u64 = select(right_broadcast,two_f,vector_phase)
+  prefix_value:u64 = select(inside,vector_nan_phase,zero_f)
+  selected:u64 = select(scalar_only,zero_f,prefix_value)
+  ret(selected)
+end
+fn hardswish_inplace_word64_r46_v1(x:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,phase:u64)
+  r1:u64 = const() {"value":9223372036854775807}
+  r2:u64 = bit.and(x,r1)
+  r3:u64 = const() {"value":9218868437227405312}
+  r4:bool = compare.gt(r2,r3)
+  branch r4 nan(x,phase) ordered(x)
+block nan(nan_x:u64,nan_phase:u64)
+  r5:u64 = const() {"value":2251799813685248}
+  r6:u64 = bit.or(nan_x,r5)
+  r7:u64 = const() {"value":1}
+  r8:bool = compare.eq(nan_phase,r7)
+  r9:u64 = const() {"value":18446744073709551615}
+  r10:u64 = select(r8,r9,r6)
+  ret(r10)
+block ordered(ordered_x:u64)
+  r11:u64 = const() {"value":4613937818241073152}
+  r12:u64 = call(ordered_x,r11) {"function":"add64"}
+  r13:u64 = const() {"value":9223372036854775808}
+  r14:u64 = bit.and(r12,r13)
+  r15:u64 = const() {"value":0}
+  r16:bool = compare.ne(r14,r15)
+  r17:u64 = const() {"value":0}
+  r18:u64 = select(r16,r17,r12)
+  r19:u64 = const() {"value":4618441417868443648}
+  r20:bool = compare.gt(r18,r19)
+  r21:u64 = const() {"value":4618441417868443648}
+  r22:u64 = select(r20,r21,r18)
+  r23:u64 = call(ordered_x,r22) {"function":"mul64"}
+  r24:u64 = const() {"value":9223372036854775807}
+  r25:u64 = bit.and(r23,r24)
+  r26:u64 = const() {"value":9218868437227405312}
+  r27:bool = compare.gt(r25,r26)
+  branch r27 product(r23) divide(r23)
+block product(product_value:u64)
+  r28:u64 = const() {"value":18444492273895866368}
+  ret(r28)
+block divide(divide_value:u64)
+  r29:u64 = const() {"value":4618441417868443648}
+  r30:u64 = call(divide_value,r29) {"function":"div64"}
+  ret(r30)
+end
+fn hardswish_inplace_backward_word64_r46_v1(x:u64,g:u64,phase:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,g:u64,phase:u64)
+  r1:u64 = const() {"value":9223372036854775807}
+  r2:u64 = bit.and(x,r1)
+  r3:u64 = const() {"value":9218868437227405312}
+  r4:bool = compare.gt(r2,r3)
+  branch r4 nan(x,g,phase) ordered(x,g,r2)
+block nan(nan_x:u64,nan_g:u64,nan_phase:u64)
+  r5:u64 = const() {"value":0}
+  r6:bool = compare.ne(nan_phase,r5)
+  r7:u64 = const() {"value":2251799813685248}
+  r8:u64 = bit.or(nan_x,r7)
+  r9:u64 = select(r6,r8,nan_g)
+  ret(r9)
+block ordered(ordered_x:u64,ordered_g:u64,ordered_mag:u64)
+  r10:u64 = const() {"value":9223372036854775808}
+  r11:u64 = bit.and(ordered_x,r10)
+  r12:u64 = const() {"value":0}
+  r13:bool = compare.ne(r11,r12)
+  r14:u64 = const() {"value":4613937818241073152}
+  r15:bool = compare.ge(ordered_mag,r14)
+  r16:bool = bool.and(r13,r15)
+  branch r16 zero() upper(ordered_x,ordered_g,r11,r15)
+block upper(upper_x:u64,upper_g:u64,upper_sign:u64,upper_outer:bool)
+  r17:u64 = const() {"value":0}
+  r18:bool = compare.eq(upper_sign,r17)
+  r19:bool = bool.and(r18,upper_outer)
+  branch r19 identity(upper_g) scale(upper_x,upper_g)
+block zero()
+  r20:u64 = const() {"value":0}
+  ret(r20)
+block identity(identity_g:u64)
+  ret(identity_g)
+block scale(scale_x:u64,scale_g:u64)
+  r21:u64 = const() {"value":4613937818241073152}
+  r22:u64 = call(scale_x,r21) {"function":"div64"}
+  r23:u64 = const() {"value":4602678819172646912}
+  r24:u64 = call(r22,r23) {"function":"add64"}
+  r25:u64 = call(scale_g,r24) {"function":"mul64"}
+  ret(r25)
+end
