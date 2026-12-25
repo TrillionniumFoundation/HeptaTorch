@@ -2,9 +2,9 @@
 
 ## 当前出口
 
-分支为 `hia/continuation-20261215`，本记录之前的提交为 [6df7a467](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6df7a4676c418e44a5a185efa1a9a8c16ef079c6)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
+分支为 `hia/continuation-20261215`，本记录之前的提交为 [a0f18a32](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a0f18a328e1e6dbc1b4241555225c3af05f215d8)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
 
-已发布SOURCE为4396函数／44803块／208973指令／64单元／24242外调。聚合Git `a3c54f39b4e1e330969f0a24850ca2002a98cf65`，15385328字节，SHA-256 `e8e8a446ff3b1c7f8d202653c6bf904609edba924923ddc1894eecbd1bc6fabb`。Pool rank4后继作者完整复放已通过33533检查／536完整对象／79349402字节，正进入root完整复核，尚未记为已发布SOURCE。
+已发布SOURCE为4396函数／44792块／208963指令／64单元／24239外调。聚合Git `088b1cb3d951fc93d68838833d61f07f25dc2bac`，15383901字节，SHA-256 `960ae921ceee31fa92337971c1e204b7643c096232d3e1c4b5aefeea67401ae2`。Pool rank4后继已通过作者与root完整复放：33533检查／536完整对象／79349402字节，封存结果逐字一致。本次发布包含完整生产器、所有原29件胶囊和根复核结果。
 
 ## 最新推送
 
@@ -17,6 +17,8 @@
 | [6df7a467](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6df7a4676c418e44a5a185efa1a9a8c16ef079c6) | 4393链接失败的完整工具源码追溯：根1492检查／29完整原件／4735657字节。 |
 
 Conv参数链只修改原共享helper，保留36个块及全部计算；mode、post-mode分别减少598和718字节HIA。其余4395函数、63单元、旧ABI和14客户端保持。该SOURCE尚未取得新聚合的CPython、编译器、原生数值或镜像容量资格。4396两次冷构建仍固定早先Conv聚合1ec5b466，没有混入后来的remaining9、mode或Pool源码。
+
+Pool完整SOURCE详见 [READY-source.json](../continuation/main_f32_current86_pool_rank4_v1/READY-source.json) 与 [root-complete-source-replay.json](../continuation/main_f32_current86_pool_rank4_v1/root-complete-source-replay.json)。本层只改变pool2d，完整原b0–b13、rank4 gate、三个guard及唯一caller保持；其他4395函数和63单元保持。减少1427字节HIA、11块、10条指令和3个静态调用点，不转授原独立胶囊镜像收益。该root结果晚于v128快照，恢复后直接复用完整封存结果。
 
 ## 实际失败和修复出口
 
@@ -38,7 +40,7 @@ Conv参数链只修改原共享helper，保留36个块及全部计算；mode、p
 | 51760064148 | 4396 Conv两次冷构建 | queued |
 | 51764083101 | 原安装流程及完整gzip报告 | queued |
 
-Pool rank4有限独立接口peer完成6179检查／45完整文件／2185842字节，完整大SOURCE的作者复放已结束，root继续独立完整复核。随后确定待接入的是Dropout／IndexedAdd CFG；原定位核过两个目标和九个scope正文，仍需当前64单元caller复核。五个旧F32容量胶囊的整函数定位显示：unit16 Shrink、pure及Gather/Concat仍有精确before；Shrink与pure重叠同一helper，不能直接串接。forward/clone已经是完整after；六前向入口已接入，但旧helper由十四前向后继替换。Pool/Dropout三目标尚未在其声明owner中定位。该定位不授caller、effect或原生资格，独立镜像节省不相加。
+Pool rank4有限独立接口peer完成6179检查／45完整文件／2185842字节，完整大SOURCE的作者与root复放均已通过；Dropout／IndexedAdd后继继续准备完整组合。随后确定待接入的是Dropout／IndexedAdd CFG；原定位核过两个目标和九个scope正文，仍需当前64单元caller复核。五个旧F32容量胶囊的整函数定位显示：unit16 Shrink、pure及Gather/Concat仍有精确before；Shrink与pure重叠同一helper，不能直接串接。forward/clone已经是完整after；六前向入口已接入，但旧helper由十四前向后继替换。Pool/Dropout三目标尚未在其声明owner中定位。该定位不授caller、effect或原生资格，独立镜像节省不相加。
 
 另读固定main b5cb0ade的完整验收文件、runtime目录和五份容量README；其验收仍HOLD、17门无PASS。这不是该main全部源码的新一轮审计。先前实际成功的集成86镜像为4230函数／53单元／16236544字节，SHA-256 `108730aa4f4e899e5c0f3c610976f0e44ed6d0e217c634da9b77120c765bad15`。原Heaviside52例和F64原28例资格只属于该镜像；语义源31a77fc9与旧参考wheel构建d0f2af8b分别记账。
 
