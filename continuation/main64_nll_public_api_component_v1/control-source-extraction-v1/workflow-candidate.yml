@@ -1,0 +1,722 @@
+name: HIA NLL original control source extraction
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-control-source-extraction.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-nll252-control-source-extraction-${{ github.repository_id }}
+  cancel-in-progress: false
+
+jobs:
+  source-control-extraction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NLL_PACKAGE_ROOT: ${{ github.workspace }}/control-package
+      NLL_DONOR_ROOT: ${{ github.workspace }}/source-donor
+      NLL_CONTROL_ROOT: ${{ runner.temp }}/nll-control-source-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out the frozen extraction package at this activation commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 5
+        with:
+          ref: ${{ github.sha }}
+          path: control-package
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py
+            /continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json
+
+      - name: Check out the complete 78-path namespace at the fixed original main commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 5
+        with:
+          repository: TrillionniumFoundation/HeptaTorch
+          ref: e0665e245d971ba0679c5ddbdf6fe70c8f0c3801
+          path: source-donor
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_nllloss_r46_v1/
+
+      - name: Verify the fixed package and original Git source identities
+        id: admission
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B -S - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          
+          FIELDS = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+          
+          def need(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          def encode(value):
+              return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+          
+          def identity(raw):
+              return {"blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          
+          def pin3(value):
+              return {key: value[key] for key in ("blob_sha", "bytes", "sha256")}
+          
+          def direct(path):
+              path = Path(os.path.abspath(path))
+              need(not any(part.is_symlink() for part in (path, *path.parents)), "direct physical path")
+              return path
+          
+          def read_whole(path, maximum, mode=None):
+              path = direct(path)
+              before = path.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, "one regular source file")
+              need(0 <= before.st_size <= maximum, "complete source exceeds declared read limit: " + str(path))
+              if mode is not None:
+                  need(stat.S_IMODE(before.st_mode) == mode, "exact source file mode")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  need(tuple(getattr(before, key) for key in FIELDS) ==
+                       tuple(getattr(opened, key) for key in FIELDS), "stable physical open")
+                  raw = stream.read(maximum + 1)
+                  need(len(raw) == before.st_size and stream.read(1) == b"", "whole source read")
+                  after = os.fstat(stream.fileno())
+              final = path.lstat()
+              need(tuple(getattr(before, key) for key in FIELDS) ==
+                   tuple(getattr(after, key) for key in FIELDS) ==
+                   tuple(getattr(final, key) for key in FIELDS), "stable complete source read")
+              return raw, {"path": str(path), "identity": identity(raw),
+                           "physical": {key: getattr(final, key) for key in FIELDS}}
+          
+          def parse(raw):
+              def unique(items):
+                  result = {}
+                  for key, value in items:
+                      need(key not in result, "duplicate JSON key")
+                      result[key] = value
+                  return result
+              def forbidden(value):
+                  raise ValueError("non-finite JSON constant: " + value)
+              return json.loads(raw.decode("utf-8", errors="strict"),
+                                object_pairs_hook=unique, parse_constant=forbidden)
+          
+          def write_new(path, raw):
+              path = direct(path)
+              need(type(raw) is bytes and not path.exists(), "new complete output")
+              fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(fd, "wb") as stream:
+                  need(stream.write(raw) == len(raw), "whole output write")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              fresh, fact = read_whole(path, len(raw), 0o600)
+              need(fresh == raw, "whole new output byte readback")
+              return {"path": str(path), **fact["identity"]}
+          
+          need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,
+               "isolated unoptimized no-site no-bytecode wrapper")
+          PROGRAM = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py","blob_sha":"7d8be693095585784894cda865c7fc4c21c0e504","bytes":44978,"sha256":"fc120a07151f8c7ca75a5e3087c62e70b91fff8302e03731cce02151f6d5d8a7","mode":420}
+          INPUT = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json","blob_sha":"b8deba55ba24f9116b17a9ef786a6c7baf81e40a","bytes":20357,"sha256":"37ba6e8b0cef38fc8261762d2b0b340b0c17bfb3ce9ac120668eb941681351a9","mode":420}
+          DONOR = {"repository":"TrillionniumFoundation/HeptaTorch","commit":"e0665e245d971ba0679c5ddbdf6fe70c8f0c3801","tree":"2fa02297e562fb2b6d1e9453eda2057abee9a3a7","namespace_tree":"07ad827d6a2a9f8c17c62b49da61056d35a71d67","shard_tree":"e91729af2e2fafc46daa5db69cb201bac505dfa5"}
+          SCOPE = "tools/current_runtime/ordinary_f32_nllloss_r46_v1"
+          
+          import re
+          import subprocess
+          
+          package = direct(os.environ["NLL_PACKAGE_ROOT"])
+          donor = direct(os.environ["NLL_DONOR_ROOT"])
+          output = direct(os.environ["NLL_CONTROL_ROOT"])
+          need(package.is_dir() and donor.is_dir() and package != donor, "two physical source checkouts")
+          need(not output.exists(), "single fresh source extraction root")
+          need(all(root != output and root not in output.parents and output not in root.parents
+                   for root in (package, donor)), "output outside both checkouts")
+          need(os.environ["GITHUB_REPOSITORY"] == DONOR["repository"], "fixed repository context")
+          need(os.environ["GITHUB_REF"] == "refs/heads/hia/continuation-20261215", "selected branch context")
+          need(re.fullmatch(r"[0-9a-f]{40}", os.environ["GITHUB_SHA"]) is not None, "actual package commit")
+          need(os.environ["GITHUB_RUN_ATTEMPT"] == "1", "single first attempt; no rerun of extraction")
+          need(re.fullmatch(r"[1-9][0-9]*", os.environ["GITHUB_RUN_ID"]) is not None, "actual run identifier")
+          
+          def git(root, *arguments):
+              result = subprocess.run(["git", "-C", str(root), *arguments],
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                      timeout=30, check=False)
+              need(result.returncode == 0 and len(result.stdout) <= 1048576 and len(result.stderr) <= 65536,
+                   "bounded local Git source metadata")
+              return result.stdout
+          
+          need(git(package, "rev-parse", "HEAD").decode("ascii").strip() == os.environ["GITHUB_SHA"],
+               "package checkout at actual activation commit")
+          need(git(donor, "rev-parse", "HEAD").decode("ascii").strip() == DONOR["commit"],
+               "exact fixed donor commit")
+          need(git(donor, "rev-parse", "HEAD^{tree}").decode("ascii").strip() == DONOR["tree"],
+               "exact fixed donor root tree")
+          need(git(donor, "rev-parse", "HEAD:" + SCOPE).decode("ascii").strip() == DONOR["namespace_tree"],
+               "exact fixed donor namespace tree")
+          need(git(donor, "rev-parse", "HEAD:" + SCOPE + "/source-shards").decode("ascii").strip() ==
+               DONOR["shard_tree"], "exact fixed donor shard tree")
+          
+          program_raw, program_fact = read_whole(package / PROGRAM["path"], PROGRAM["bytes"], PROGRAM["mode"])
+          input_raw, input_fact = read_whole(package / INPUT["path"], INPUT["bytes"], INPUT["mode"])
+          need(identity(program_raw) == pin3(PROGRAM) and identity(input_raw) == pin3(INPUT),
+               "whole fixed extractor and input identities")
+          config = parse(input_raw)
+          need(config["program"] == PROGRAM and config["donor"] == DONOR and config["namespace_scope"] == SCOPE,
+               "fixed package-to-donor binding")
+          need(len(config["shards"]) == 56 and len(config["authorities"]) == 4, "exact source-only input counts")
+          namespace_pin = config["authorities"]["namespace"]
+          namespace_raw, namespace_fact = read_whole(donor / namespace_pin["path"],
+                                                    namespace_pin["bytes"], namespace_pin["mode"])
+          need(identity(namespace_raw) == pin3(namespace_pin), "complete fixed namespace authority")
+          namespace = parse(namespace_raw)
+          need(namespace["excluded_self"] == "NAMESPACE.json" and namespace["scope"] == SCOPE,
+               "original namespace self exclusion")
+          expected_names = sorted([SCOPE + "/NAMESPACE.json"] + [SCOPE + "/" + name for name in namespace["files"]])
+          need(len(expected_names) == 78 and len(set(expected_names)) == 78, "exact original 78 paths")
+          
+          entries = {}
+          for raw_entry in git(donor, "ls-tree", "-r", "-z", "HEAD", "--", SCOPE).split(b"\0"):
+              if not raw_entry:
+                  continue
+              header, path_raw = raw_entry.split(b"\t", 1)
+              mode, kind, object_id = header.decode("ascii").split(" ")
+              path = path_raw.decode("utf-8", errors="strict")
+              need(path not in entries and kind == "blob" and mode == "100644", "unique ordinary source blob")
+              entries[path] = {"blob_sha": object_id, "mode": mode}
+          need(sorted(entries) == expected_names, "complete original Git namespace membership")
+          for expected in list(config["authorities"].values()) + config["shards"]:
+              need(entries[expected["path"]]["blob_sha"] == expected["blob_sha"], "all 60 original Git object identities")
+          
+          output.mkdir(mode=0o700)
+          (output / "diagnostics").mkdir(mode=0o700)
+          value = {"schema": "heptatorch.nll252.source-control-workflow-admission.v1",
+                   "status": "PASS_FIXED_SOURCE_CHECKOUT_ADMISSION",
+                   "context": {key: os.environ[key] for key in
+                               ("GITHUB_REPOSITORY", "GITHUB_REF", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT")},
+                   "donor": DONOR, "program": PROGRAM, "input": INPUT,
+                   "package_complete_physical_facts": [program_fact, input_fact],
+                   "namespace_complete_physical_fact": namespace_fact,
+                   "namespace_git_entries": entries, "runtime_whole_input_count": 62,
+                   "source_shard_count": 56, "no_old_qualification_execution": True}
+          record = write_new(output / "diagnostics" / "ADMISSION.json", encode(value))
+          print(json.dumps({"status": value["status"], "record": record}, sort_keys=True), flush=True)
+          PY
+
+      - name: Extract metadata, original index and four control sources once
+        id: extraction
+        timeout-minutes: 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B -S - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          
+          FIELDS = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+          
+          def need(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          def encode(value):
+              return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+          
+          def identity(raw):
+              return {"blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          
+          def pin3(value):
+              return {key: value[key] for key in ("blob_sha", "bytes", "sha256")}
+          
+          def direct(path):
+              path = Path(os.path.abspath(path))
+              need(not any(part.is_symlink() for part in (path, *path.parents)), "direct physical path")
+              return path
+          
+          def read_whole(path, maximum, mode=None):
+              path = direct(path)
+              before = path.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, "one regular source file")
+              need(0 <= before.st_size <= maximum, "complete source exceeds declared read limit: " + str(path))
+              if mode is not None:
+                  need(stat.S_IMODE(before.st_mode) == mode, "exact source file mode")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  need(tuple(getattr(before, key) for key in FIELDS) ==
+                       tuple(getattr(opened, key) for key in FIELDS), "stable physical open")
+                  raw = stream.read(maximum + 1)
+                  need(len(raw) == before.st_size and stream.read(1) == b"", "whole source read")
+                  after = os.fstat(stream.fileno())
+              final = path.lstat()
+              need(tuple(getattr(before, key) for key in FIELDS) ==
+                   tuple(getattr(after, key) for key in FIELDS) ==
+                   tuple(getattr(final, key) for key in FIELDS), "stable complete source read")
+              return raw, {"path": str(path), "identity": identity(raw),
+                           "physical": {key: getattr(final, key) for key in FIELDS}}
+          
+          def parse(raw):
+              def unique(items):
+                  result = {}
+                  for key, value in items:
+                      need(key not in result, "duplicate JSON key")
+                      result[key] = value
+                  return result
+              def forbidden(value):
+                  raise ValueError("non-finite JSON constant: " + value)
+              return json.loads(raw.decode("utf-8", errors="strict"),
+                                object_pairs_hook=unique, parse_constant=forbidden)
+          
+          def write_new(path, raw):
+              path = direct(path)
+              need(type(raw) is bytes and not path.exists(), "new complete output")
+              fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(fd, "wb") as stream:
+                  need(stream.write(raw) == len(raw), "whole output write")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              fresh, fact = read_whole(path, len(raw), 0o600)
+              need(fresh == raw, "whole new output byte readback")
+              return {"path": str(path), **fact["identity"]}
+          
+          need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,
+               "isolated unoptimized no-site no-bytecode wrapper")
+          PROGRAM = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py","blob_sha":"7d8be693095585784894cda865c7fc4c21c0e504","bytes":44978,"sha256":"fc120a07151f8c7ca75a5e3087c62e70b91fff8302e03731cce02151f6d5d8a7","mode":420}
+          INPUT = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json","blob_sha":"b8deba55ba24f9116b17a9ef786a6c7baf81e40a","bytes":20357,"sha256":"37ba6e8b0cef38fc8261762d2b0b340b0c17bfb3ce9ac120668eb941681351a9","mode":420}
+          DONOR = {"repository":"TrillionniumFoundation/HeptaTorch","commit":"e0665e245d971ba0679c5ddbdf6fe70c8f0c3801","tree":"2fa02297e562fb2b6d1e9453eda2057abee9a3a7","namespace_tree":"07ad827d6a2a9f8c17c62b49da61056d35a71d67","shard_tree":"e91729af2e2fafc46daa5db69cb201bac505dfa5"}
+          SCOPE = "tools/current_runtime/ordinary_f32_nllloss_r46_v1"
+          
+          import signal
+          import subprocess
+          import time
+          
+          root = direct(os.environ["NLL_CONTROL_ROOT"])
+          package = direct(os.environ["NLL_PACKAGE_ROOT"])
+          donor = direct(os.environ["NLL_DONOR_ROOT"])
+          admission_raw, admission_fact = read_whole(root / "diagnostics" / "ADMISSION.json", 1048576, 0o600)
+          admission = parse(admission_raw)
+          need(admission["status"] == "PASS_FIXED_SOURCE_CHECKOUT_ADMISSION" and
+               admission["program"] == PROGRAM and admission["input"] == INPUT and admission["donor"] == DONOR,
+               "complete fixed preflight required")
+          program_raw, _ = read_whole(package / PROGRAM["path"], PROGRAM["bytes"], PROGRAM["mode"])
+          input_raw, _ = read_whole(package / INPUT["path"], INPUT["bytes"], INPUT["mode"])
+          need(identity(program_raw) == pin3(PROGRAM) and identity(input_raw) == pin3(INPUT),
+               "fresh whole package before extraction")
+          selected = direct(root / "selected")
+          need(not selected.exists(), "one fresh extraction; no retry")
+          command = [sys.executable, "-I", "-B", "-S", str(package / PROGRAM["path"]),
+                     "--repository", str(package), "--source-repository", str(donor),
+                     "--input", INPUT["path"], "--input-sha256", INPUT["sha256"],
+                     "--output", str(selected)]
+          started = time.monotonic()
+          process = None
+          stdout = b""
+          stderr = b""
+          timed_out = False
+          forced_cleanup = False
+          complete_streams = False
+          cleanup_errors = []
+          launch_error = None
+          returncode = None
+          try:
+              process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, start_new_session=True, cwd=str(package))
+              try:
+                  stdout, stderr = process.communicate(timeout=1200)
+                  complete_streams = True
+              except subprocess.TimeoutExpired:
+                  timed_out = True
+                  forced_cleanup = True
+                  try:
+                      os.killpg(process.pid, signal.SIGTERM)
+                  except ProcessLookupError:
+                      pass
+                  except OSError as error:
+                      cleanup_errors.append({"operation": "SIGTERM", "error": str(error)[:2000]})
+                  try:
+                      stdout, stderr = process.communicate(timeout=10)
+                      complete_streams = True
+                  except subprocess.TimeoutExpired:
+                      try:
+                          os.killpg(process.pid, signal.SIGKILL)
+                      except ProcessLookupError:
+                          pass
+                      except OSError as error:
+                          cleanup_errors.append({"operation": "SIGKILL", "error": str(error)[:2000]})
+                      try:
+                          stdout, stderr = process.communicate(timeout=10)
+                          complete_streams = True
+                      except subprocess.TimeoutExpired as error:
+                          stdout = error.output or b""
+                          stderr = error.stderr or b""
+                          cleanup_errors.append({"operation": "drain", "error": "child or streams did not stop after KILL"})
+              returncode = process.poll()
+          except Exception as error:
+              launch_error = {"type": type(error).__name__, "error": str(error)[:2000]}
+          finally:
+              if process is not None and process.poll() is None:
+                  forced_cleanup = True
+                  try:
+                      os.killpg(process.pid, signal.SIGKILL)
+                      process.wait(timeout=10)
+                  except (OSError, subprocess.TimeoutExpired) as error:
+                      cleanup_errors.append({"operation": "finally-KILL", "error": str(error)[:2000]})
+                  returncode = process.poll()
+          
+          # The frozen extractor has one bounded result print or one error print. It never
+          # starts another program. Unexpected larger streams fail this source-only step.
+          stream_bound_ok = len(stdout) <= 1048576 and len(stderr) <= 1048576
+          stdout_pin = None
+          stderr_pin = None
+          if stream_bound_ok:
+              stdout_pin = write_new(root / "diagnostics" / "extractor.stdout", stdout)
+              stderr_pin = write_new(root / "diagnostics" / "extractor.stderr", stderr)
+          ok = (returncode == 0 and not timed_out and not forced_cleanup and complete_streams
+                and not cleanup_errors and launch_error is None and stream_bound_ok)
+          value = {"schema": "heptatorch.nll252.source-control-extractor-supervision.v1",
+                   "status": "SOURCE_EXTRACTOR_EXIT_ZERO_REQUIRING_COMPLETE_RETURN" if ok else "FAIL_SOURCE_EXTRACTION",
+                   "command": command, "program": PROGRAM, "input": INPUT, "donor": DONOR,
+                   "timeout_seconds": 1200, "cleanup_seconds_each": 10,
+                   "elapsed_seconds": time.monotonic() - started,
+                   "returncode": returncode, "timed_out": timed_out, "forced_cleanup": forced_cleanup,
+                   "complete_streams": complete_streams, "cleanup_errors": cleanup_errors, "launch_error": launch_error,
+                   "stdout": {"identity": identity(stdout), "retained": stdout_pin is not None},
+                   "stderr": {"identity": identity(stderr), "retained": stderr_pin is not None},
+                   "stdout_retained_path": None if stdout_pin is None else "diagnostics/extractor.stdout",
+                   "stderr_retained_path": None if stderr_pin is None else "diagnostics/extractor.stderr",
+                   "stream_bytes_limit_each": 1048576, "stream_bound_ok": stream_bound_ok,
+                   "admission_identity": admission_fact["identity"],
+                   "child_programs_invoked": 1 if process is not None else 0,
+                   "qualification_or_native_or_Torch_executed": False}
+          record = write_new(root / "diagnostics" / "SUPERVISION.json", encode(value))
+          print(json.dumps({"status": value["status"], "record": record,
+                            "returncode": returncode, "timed_out": timed_out}, sort_keys=True), flush=True)
+          raise SystemExit(0 if ok else 1)
+          PY
+
+      - name: Return all selected original source bytes with complete identities
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -B -S - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import stat
+          import sys
+          
+          FIELDS = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+          
+          def need(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          def encode(value):
+              return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+          
+          def identity(raw):
+              return {"blob_sha": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                      "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          
+          def pin3(value):
+              return {key: value[key] for key in ("blob_sha", "bytes", "sha256")}
+          
+          def direct(path):
+              path = Path(os.path.abspath(path))
+              need(not any(part.is_symlink() for part in (path, *path.parents)), "direct physical path")
+              return path
+          
+          def read_whole(path, maximum, mode=None):
+              path = direct(path)
+              before = path.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, "one regular source file")
+              need(0 <= before.st_size <= maximum, "complete source exceeds declared read limit: " + str(path))
+              if mode is not None:
+                  need(stat.S_IMODE(before.st_mode) == mode, "exact source file mode")
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  need(tuple(getattr(before, key) for key in FIELDS) ==
+                       tuple(getattr(opened, key) for key in FIELDS), "stable physical open")
+                  raw = stream.read(maximum + 1)
+                  need(len(raw) == before.st_size and stream.read(1) == b"", "whole source read")
+                  after = os.fstat(stream.fileno())
+              final = path.lstat()
+              need(tuple(getattr(before, key) for key in FIELDS) ==
+                   tuple(getattr(after, key) for key in FIELDS) ==
+                   tuple(getattr(final, key) for key in FIELDS), "stable complete source read")
+              return raw, {"path": str(path), "identity": identity(raw),
+                           "physical": {key: getattr(final, key) for key in FIELDS}}
+          
+          def parse(raw):
+              def unique(items):
+                  result = {}
+                  for key, value in items:
+                      need(key not in result, "duplicate JSON key")
+                      result[key] = value
+                  return result
+              def forbidden(value):
+                  raise ValueError("non-finite JSON constant: " + value)
+              return json.loads(raw.decode("utf-8", errors="strict"),
+                                object_pairs_hook=unique, parse_constant=forbidden)
+          
+          def write_new(path, raw):
+              path = direct(path)
+              need(type(raw) is bytes and not path.exists(), "new complete output")
+              fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(fd, "wb") as stream:
+                  need(stream.write(raw) == len(raw), "whole output write")
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              fresh, fact = read_whole(path, len(raw), 0o600)
+              need(fresh == raw, "whole new output byte readback")
+              return {"path": str(path), **fact["identity"]}
+          
+          need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,
+               "isolated unoptimized no-site no-bytecode wrapper")
+          PROGRAM = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/extract_controls.py","blob_sha":"7d8be693095585784894cda865c7fc4c21c0e504","bytes":44978,"sha256":"fc120a07151f8c7ca75a5e3087c62e70b91fff8302e03731cce02151f6d5d8a7","mode":420}
+          INPUT = {"path":"continuation/main64_nll_public_api_component_v1/control-source-extraction-v1/input.json","blob_sha":"b8deba55ba24f9116b17a9ef786a6c7baf81e40a","bytes":20357,"sha256":"37ba6e8b0cef38fc8261762d2b0b340b0c17bfb3ce9ac120668eb941681351a9","mode":420}
+          DONOR = {"repository":"TrillionniumFoundation/HeptaTorch","commit":"e0665e245d971ba0679c5ddbdf6fe70c8f0c3801","tree":"2fa02297e562fb2b6d1e9453eda2057abee9a3a7","namespace_tree":"07ad827d6a2a9f8c17c62b49da61056d35a71d67","shard_tree":"e91729af2e2fafc46daa5db69cb201bac505dfa5"}
+          SCOPE = "tools/current_runtime/ordinary_f32_nllloss_r46_v1"
+          
+          import base64
+          import gzip
+          
+          PREFIX = "OWNED_LEAF"
+          LIMIT = 2 * 1024 * 1024
+          CONSOLE_LIMIT = 8 * 1024 * 1024
+          RAW_RETURN_LIMIT = 64 * 1024 * 1024
+          def packet(kind,value):
+              return (PREFIX+"-"+kind+" "+json.dumps(value,sort_keys=True,allow_nan=False)+"\n").encode("ascii")
+          
+          def whole_file_packets(role, raw, identity):
+              need(type(raw) is bytes and len(raw) <= LIMIT,
+                   "complete original payload within original buffering bound")
+              observed = dict(blob_sha=hashlib.sha1(
+                  b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+              need(observed == identity, "complete original bytes and original three identities")
+          
+              def frame(payload, compressed_identity=None):
+                  parts = [payload[i:i + 24576] for i in range(0, len(payload), 24576)] or [b""]
+                  header = dict(role=role, identity=identity, parts=len(parts))
+                  if compressed_identity is not None:
+                      header.update(encoding="gzip", encoded_identity=compressed_identity,
+                                    compression_level=9, gzip_mtime=0)
+                  lines = [packet("COMPLETE", header)]
+                  for ordinal, part in enumerate(parts):
+                      lines.append(packet("PART", dict(role=role, index=ordinal, bytes=len(part),
+                          sha256=hashlib.sha256(part).hexdigest(),
+                          base64=base64.b64encode(part).decode("ascii"))))
+                  return b"".join(lines)
+          
+              original = frame(raw)
+              compressed = gzip.compress(raw, compresslevel=9, mtime=0)
+              need(gzip.decompress(compressed) == raw,
+                   "whole gzip encoding reverses to every complete original byte")
+              compressed_identity = dict(blob_sha=hashlib.sha1(
+                  b"blob " + str(len(compressed)).encode() + b"\0" + compressed).hexdigest(),
+                  bytes=len(compressed), sha256=hashlib.sha256(compressed).hexdigest())
+              if len(compressed) <= LIMIT:
+                  candidate = frame(compressed, compressed_identity)
+                  if len(candidate) < len(original):
+                      return candidate
+              return original
+          
+          
+          root = direct(os.environ["NLL_CONTROL_ROOT"])
+          package = direct(os.environ["NLL_PACKAGE_ROOT"])
+          retained = direct(root / "retained")
+          need(root.is_dir() and not retained.exists(), "one fresh complete source return")
+          program_raw, _ = read_whole(package / PROGRAM["path"], PROGRAM["bytes"], PROGRAM["mode"])
+          input_raw, _ = read_whole(package / INPUT["path"], INPUT["bytes"], INPUT["mode"])
+          need(identity(program_raw) == pin3(PROGRAM) and identity(input_raw) == pin3(INPUT),
+               "fresh fixed package identities for output readback")
+          config = parse(input_raw)
+          raw_files = {}
+          facts = {}
+          raw_total = 0
+          
+          def retain_source(relative, path, maximum, expected=None, mode=0o600):
+              global raw_total
+              need(relative not in raw_files and not relative.startswith("/") and
+                   all(part not in ("", ".", "..") for part in relative.split("/")),
+                   "unique fixed safe source return path")
+              raw, fact = read_whole(path, maximum, mode)
+              if expected is not None:
+                  need(fact["identity"] == pin3(expected), "complete output identity from original receipt")
+              raw_total += len(raw)
+              need(raw_total <= RAW_RETURN_LIMIT, "complete raw source return exceeds 64 MiB")
+              raw_files[relative] = raw
+              facts[relative] = {"identity": fact["identity"], "mode": mode, "physical": fact["physical"]}
+              return raw
+          
+          admission_raw = retain_source("diagnostics/ADMISSION.json", root / "diagnostics" / "ADMISSION.json", 1048576)
+          supervision_raw = retain_source("diagnostics/SUPERVISION.json", root / "diagnostics" / "SUPERVISION.json", 1048576)
+          admission, supervision = parse(admission_raw), parse(supervision_raw)
+          need(admission["program"] == PROGRAM and admission["input"] == INPUT and admission["donor"] == DONOR,
+               "fixed admission identities")
+          need(supervision["program"] == PROGRAM and supervision["input"] == INPUT and supervision["donor"] == DONOR,
+               "fixed supervision identities")
+          need(supervision["admission_identity"] == identity(admission_raw), "whole admission-to-supervision identity")
+          for stream in ("stdout", "stderr"):
+              if supervision[stream]["retained"]:
+                  retain_source("diagnostics/extractor." + stream, root / "diagnostics" / ("extractor." + stream),
+                                1048576, supervision[stream]["identity"])
+          
+          extraction_complete = (
+              supervision["status"] == "SOURCE_EXTRACTOR_EXIT_ZERO_REQUIRING_COMPLETE_RETURN"
+              and supervision["returncode"] == 0 and supervision["timed_out"] is False
+              and supervision["forced_cleanup"] is False and supervision["complete_streams"] is True
+              and supervision["cleanup_errors"] == [] and supervision["launch_error"] is None
+              and supervision["stream_bound_ok"] is True)
+          selected_paths = {
+              "source_metadata": ("SOURCE_METADATA.json", 16 * 1024 * 1024),
+              "qualification_index": ("QUALIFICATION_INDEX.json", 1024 * 1024),
+              "plan": ("controls/PLAN.json", 16 * 1024 * 1024),
+              "worker": ("controls/worker.py", 16 * 1024 * 1024),
+              "comparator": ("controls/comparator.py", 16 * 1024 * 1024),
+              "control_semantic_lock": ("controls/CONTROL_SEMANTIC_LOCK.json", 16 * 1024 * 1024),
+          }
+          if extraction_complete:
+              stdout = parse(raw_files["diagnostics/extractor.stdout"])
+              need(raw_files["diagnostics/extractor.stderr"] == b"", "successful extractor has no stderr")
+              need(stdout["status"] == "PASS_SOURCE_ONLY_FOUR_CONTROL_EXTRACTION" and
+                   stdout["control_members"] == 4 and stdout["expected_original_case_count"] == 252
+                   and stdout["native_or_Torch_executed"] is False, "original extractor success shape")
+              need(stdout["receipt"]["path"] == "EXTRACTION.json", "fixed extraction receipt path")
+              receipt_raw = retain_source("selected/EXTRACTION.json", root / "selected" / "EXTRACTION.json",
+                                          4 * 1024 * 1024, stdout["receipt"])
+              receipt = parse(receipt_raw)
+              need(receipt["schema"] == config["schema"] and receipt["status"] == stdout["status"],
+                   "complete original extraction receipt")
+              need(receipt["program"] == PROGRAM and receipt["input"] ==
+                   {"path": INPUT["path"], **pin3(INPUT)} and receipt["donor"] == DONOR,
+                   "receipt fixed package and donor authority")
+              need(receipt["source_bundle"] == config["source_bundle"] and
+                   receipt["authorities"] == config["authorities"] and receipt["limits"] == config["limits"],
+                   "original source bundle and extraction bounds retained")
+              need(receipt["expected_original_case_count"] == 252 and
+                   receipt["control_semantics_interpreted_or_qualified"] is False,
+                   "source controls do not grant behavior qualification")
+              scope = receipt["qualification_scope"]
+              for field in ("native_or_Torch_executed", "worker_or_comparator_or_old_entry_executed",
+                            "historical_evidence_members_decoded_or_written",
+                            "historical_evidence_per_member_hashes_reverified",
+                            "old_252_qualification_replayed_or_transferred", "new_case_population",
+                            "full_PyTorch_rewrite_complete"):
+                  need(scope[field] is False, "source-only qualification boundary: " + field)
+              expected_runtime = [{"root": "package", "pin": PROGRAM}]
+              expected_runtime += [{"root": "donor", "pin": p} for p in
+                                   list(config["authorities"].values()) + config["shards"]]
+              expected_runtime.append({"root": "package", "pin": INPUT})
+              need(receipt["complete_runtime_input_pins"] == expected_runtime and len(expected_runtime) == 62,
+                   "all 62 original runtime input identities freshly rechecked")
+              need(set(receipt["outputs"]) == set(selected_paths), "exact six original selected output roles")
+              control_bytes = 0
+              for role, (path, maximum) in selected_paths.items():
+                  descriptor = receipt["outputs"][role]
+                  need(descriptor["path"] == path and type(descriptor["mode"]) is int and
+                       descriptor["mode"] in (0o600, 0o644, 0o700, 0o755), "fixed selected path and original mode")
+                  retain_source("selected/" + path, root / "selected" / path, maximum, descriptor, descriptor["mode"])
+                  if role in config["controls"]:
+                      control_bytes += descriptor["bytes"]
+              need(control_bytes <= config["limits"]["control_total_bytes"], "original four controls total bound")
+              observed = []
+              for folder, directories, names in os.walk(root / "selected", followlinks=False):
+                  for name in directories:
+                      need(not (Path(folder) / name).is_symlink(), "no output directory symlink")
+                  for name in names:
+                      observed.append((Path(folder) / name).relative_to(root / "selected").as_posix())
+              need(sorted(observed) == sorted(["EXTRACTION.json"] + [row[0] for row in selected_paths.values()]),
+                   "exact seven output files; no work spool or old evidence member")
+          
+          retained.mkdir(mode=0o700)
+          for relative in sorted(raw_files):
+              target = retained / relative
+              target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+              written = write_new(target, raw_files[relative])
+              need(pin3(written) == facts[relative]["identity"], "new artifact carries every original output byte")
+          
+          oversized = [{"path": path, "bytes": len(raw)} for path, raw in raw_files.items() if len(raw) > LIMIT]
+          payload = None
+          if not oversized:
+              payload = b"".join(whole_file_packets("nll-control-source/" + path, raw_files[path],
+                                                  facts[path]["identity"]) for path in sorted(raw_files))
+          transport = {
+              "schema": "heptatorch.nll252.complete-source-control-return.v1",
+              "status": "PASS_SOURCE_ONLY_COMPLETE_RETURN" if extraction_complete and not oversized else "FAIL_SOURCE_RETURN",
+              "source_extraction_complete": extraction_complete,
+              "all_selected_original_bytes_in_new_artifact": extraction_complete,
+              "console_complete": extraction_complete and not oversized,
+              "files": facts, "raw_bytes": raw_total, "raw_return_limit_bytes": RAW_RETURN_LIMIT,
+              "original_whole_file_packet_limit_bytes": LIMIT,
+              "new_source_only_console_limit_bytes": CONSOLE_LIMIT,
+              "oversized_complete_files": oversized,
+              "encoded_payload_identity": None if payload is None else identity(payload),
+              "encoded_payload_excludes_this_manifest": True,
+              "original_cold_console_or_readers_modified": False,
+              "qualification_or_native_or_Torch_executed": False,
+              "index_fallback_permitted": False,
+          }
+          manifest_raw = encode(transport)
+          manifest_packets = whole_file_packets("nll-control-source/TRANSPORT.json", manifest_raw, identity(manifest_raw))
+          actual_console_bytes = len(manifest_packets) + (0 if payload is None else len(payload))
+          if actual_console_bytes > CONSOLE_LIMIT:
+              transport["status"] = "FAIL_SOURCE_RETURN_CONSOLE_LIMIT"
+              transport["console_complete"] = False
+              transport["attempted_complete_console_bytes"] = actual_console_bytes
+              manifest_raw = encode(transport)
+              manifest_packets = whole_file_packets("nll-control-source/TRANSPORT.json", manifest_raw, identity(manifest_raw))
+              payload = None
+          need(len(manifest_packets) <= CONSOLE_LIMIT, "bounded complete transport manifest")
+          write_new(retained / "TRANSPORT.json", manifest_raw)
+          if payload is not None:
+              need(len(payload) + len(manifest_packets) <= CONSOLE_LIMIT, "full prebuilt source packet set fits bound")
+              sys.stdout.buffer.write(payload)
+          sys.stdout.buffer.write(manifest_packets)
+          sys.stdout.buffer.flush()
+          raise SystemExit(0 if extraction_complete and transport["console_complete"] else 1)
+          PY
+
+      - name: Preserve only this new bounded source extraction output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 5
+        with:
+          name: nll252-control-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.NLL_CONTROL_ROOT }}/retained/
+          if-no-files-found: warn
+          compression-level: 9
+          retention-days: 7
+          include-hidden-files: false
