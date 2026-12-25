@@ -1,0 +1,70 @@
+name: HIA ordinary F32 Gather and Concat sources and exact cold build
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-gather-concat-capacity-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-gather-concat-capacity-cold-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-gather-concat-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-records-and-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out both complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-gather-concat-capacity-cold-r46.yml
+      - name: Verify complete sources and exact cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-gather-concat"
+          mkdir -p "$task_root/logs"
+          run_step() {
+            task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_step pins python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/LOCK.json",7247,"cbfcffad193b85b82b6cfd73d5066fd768722a8ba55571b271d9884ed8546cf1"],["tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/rebuild.py",17977,"b630b5c8294716ce63aa455cd6323ab03c65adeb746f251d9ee632879eec8797"],["tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json",25338,"24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==h) or (_ for _ in ()).throw(AssertionError(p)) for p,n,h in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINTS")'
+          run_step rebuild python3 -I -B -S tools/current_runtime/ordinary_f32_capacity_gather_concat_r46_v1/rebuild.py --output "$task_root/result" --build-native
+      - name: Preserve sources, inverses, original process records and complete logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-gather-concat-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-gather-concat/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-gather-concat/result/
+            !${{ runner.temp }}/heptatorch-ordinary-f32-gather-concat/result/parent-source/**
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
