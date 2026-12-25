@@ -1,0 +1,851 @@
+{
+  "schema": "heptatorch.main4403-nll-projection-reuse.reader-preparation-derivation.v1",
+  "status": "COMPLETE_FIXED_CODE_AND_DEPENDENCIES_WITHOUT_ACTUAL_TARGET",
+  "method": "Direct full-text and JSON metadata transformation only. No reader factory, read function, bound entry, old entry, Python, SOURCE, native or evidence body was invoked or read.",
+  "before": {
+    "reader": {
+      "path": "continuation/actual_main4403_nll_source_cold_readback_v1/read_capture.js",
+      "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+      "bytes": 35837,
+      "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+    },
+    "input": {
+      "path": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/input-pending-capture.json",
+      "blob_sha": "bc63f37965a2dac77569a9ebba8a913ab15d323c",
+      "bytes": 18107,
+      "sha256": "0fd127056efbacde6da4a6cae5feee4c8eb2d4b7090c49130ff850e14f595774"
+    }
+  },
+  "after": {
+    "reader": {
+      "path": "continuation/actual_main4403_nll_projection_reuse_readback_v1/read_capture.js",
+      "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+      "bytes": 35837,
+      "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+    },
+    "input": {
+      "path": "continuation/actual_main4403_nll_projection_reuse_readback_v1/input-unbound-template.json",
+      "blob_sha": "ad8ed35dd5f0714870270a1161f36a7c9f14802e",
+      "bytes": 16535,
+      "sha256": "7a06fcae3bb6a762b5dc39e5401f38b38a63395c421198a05c5996f6c01a61ba"
+    }
+  },
+  "program": {
+    "complete_before": "function createFixedMain4403Readback(H) {\n  \"use strict\";\n  const ID_KEYS = [\"blob_sha\", \"bytes\", \"sha256\"];\n  function need(ok, message) { if (!ok) throw Error(\"main4403-readback: \" + message); }\n  function id(pin) {\n    need(pin && /^[0-9a-f]{40}$/.test(pin.blob_sha) &&\n      /^[0-9a-f]{64}$/.test(pin.sha256) && Number.isSafeInteger(pin.bytes) &&\n      pin.bytes >= 0, \"complete immutable three-identity pin\");\n    return Object.fromEntries(ID_KEYS.map(k => [k, pin[k]]));\n  }\n  function sameID(a, b) { return !!a && !!b && ID_KEYS.every(k => a[k] === b[k]); }\n  function same(a, b) {\n    if (a === b) return true;\n    if (!a || !b || typeof a !== \"object\" || typeof b !== \"object\" ||\n        Array.isArray(a) !== Array.isArray(b)) return false;\n    const ak = Object.keys(a).sort(), bk = Object.keys(b).sort();\n    return sameArray(ak, bk) && ak.every(k => same(a[k], b[k]));\n  }\n  function sameArray(a, b) { return a.length === b.length && a.every((v, i) => v === b[i]); }\n  function at(value, path) { for (const k of path) { if (value == null) return undefined; value = value[k]; } return value; }\n  function pick(value, keys) {\n    return Object.fromEntries(keys.filter(k => value && Object.prototype.hasOwnProperty.call(value, k)).map(k => [k, value[k]]));\n  }\n  function ascii(raw) {\n    const out = [];\n    for (let i = 0; i < raw.length; i += 8192) {\n      const block = raw.subarray(i, i + 8192);\n      need(block.every(x => x < 128), \"original common report is P.encode ASCII JSON\");\n      out.push(String.fromCharCode(...block));\n    }\n    return out.join(\"\");\n  }\n  async function whole(IO, pin, inventory) {\n    id(pin);\n    const raw = await IO.read(pin);\n    need(typeof raw === \"string\" && sameID(H.identity(raw), pin), \"whole immutable UTF8 input identity\");\n    inventory.set((pin.path || \"\") + \":\" + pin.blob_sha, {path: pin.path || null, ...id(pin)});\n    return raw;\n  }\n  function deTimestamp(line) {\n    return line.replace(/\\x1b\\[[0-9;]*m/g, \"\").replace(/^\\ufeff?\\d{4}-\\d\\d-\\d\\dT\\S+Z /, \"\");\n  }\n  function packets(terminal, W, codec) {\n    const allowed = new Set(W.emission_roles.map(r => r.role));\n    const order = W.emission_roles.map(r => r.role), groups = [], byRole = new Map();\n    let current = null, wireBytes = 0, packetCount = 0;\n    for (const original of terminal.split(\"\\n\")) {\n      const line = deTimestamp(original);\n      const match = /^(OWNED_LEAF)-(COMPLETE|PART|INDEX_ONLY|MISSING) (.*)$/.exec(line);\n      if (!match) continue;\n      wireBytes += H.utf8(line + \"\\n\").length; packetCount++;\n      need(wireBytes <= W.console_bytes, \"same original shared two-MiB packet budget\");\n      const decoded = codec.parseBody(match[3]), v = decoded.value, kind = match[2];\n      need(v && typeof v.role === \"string\" && allowed.has(v.role), \"fixed current workflow role\");\n      if (kind === \"PART\") {\n        need(current && current.kind === \"COMPLETE\" && current.role === v.role &&\n          v.index === current.parts_seen && current.parts_seen < current.header.parts,\n          \"ordered parts of the current complete role\");\n        need(decoded.unsafe_integer_lexemes.length === 0, \"safe wire-part integer fields\");\n        current.parts_seen++; current.lines.push(line);\n        continue;\n      }\n      need(!current || current.kind !== \"COMPLETE\" || current.parts_seen === current.header.parts,\n        \"previous whole payload finishes before the next role\");\n      need(!byRole.has(v.role) && v.role === order[groups.length], \"unique exact role prefix order\");\n      if (kind === \"COMPLETE\") {\n        id(v.identity);\n        need(v.identity.bytes <= W.console_bytes && Number.isSafeInteger(v.parts) &&\n          v.parts >= 1 && v.parts <= 8192, \"bounded original complete role\");\n        need(decoded.unsafe_integer_lexemes.length === 0, \"safe complete-header integer fields\");\n      } else if (kind === \"INDEX_ONLY\") {\n        id(v.fact && v.fact.identity);\n      }\n      current = {role: v.role, kind, header: v, parts_seen: 0, lines: [line],\n        unsafe_integer_lexemes: decoded.unsafe_integer_lexemes};\n      groups.push(current); byRole.set(v.role, current);\n    }\n    const eligible = groups.filter(g => g.kind !== \"COMPLETE\" || g.parts_seen === g.header.parts);\n    return {groups, byRole, wireBytes, packetCount,\n      complete_decoder_input: eligible.flatMap(g => g.lines).join(\"\\n\") + \"\\n\"};\n  }\n  function normalSavedStop(v) {\n    const rows = v && v.tracked_processes;\n    return !!v && v.started === true && Number.isSafeInteger(v.pid) && v.pid > 0 &&\n      Number.isSafeInteger(v.exit_code) && (v.exit_code === 0 || v.exit_code === 1) &&\n      v.stdout_EOF === true && v.stderr_EOF === true && v.forced_cleanup === false &&\n      v.stderr_mirrored === false && !v.timed_out && !v.execution_error &&\n      Array.isArray(v.cleanup_errors) && v.cleanup_errors.length === 0 &&\n      Array.isArray(v.terminated_process_groups) && v.terminated_process_groups.length === 0 &&\n      Array.isArray(v.running_descendants_after_cleanup) && v.running_descendants_after_cleanup.length === 0 &&\n      v.termination_method === \"exact-PID-starttime-and-pidfd-signals\" &&\n      Array.isArray(rows) && new Set(rows.map(r => r.pid)).size === rows.length &&\n      rows.some(r => r.pid === v.pid && Number.isSafeInteger(r.start_ticks));\n  }\n  async function read(IO, inputPin, capturePin) {\n    // The queued job has no terminal. A later, explicit immutable capture pin is mandatory.\n    id(capturePin);\n    need(typeof capturePin.path === \"string\" && capturePin.path.endsWith(\"/capture.json\"),\n      \"root-supplied exact capture locator required; no Actions/log/artifact API fallback\");\n    const inventory = new Map();\n    const inputRaw = await whole(IO, inputPin, inventory), I = JSON.parse(inputRaw);\n    need(I.schema === \"heptatorch.fixed-main4403-capture-readback.input.v1\" &&\n      I.capture === null && I.actual_execution_claimed === false &&\n      I.binding_complete === true && I.target &&\n      Number.isSafeInteger(I.target.run_id) && I.target.run_id > 0 &&\n      Number.isSafeInteger(I.target.job_id) && I.target.job_id > 0 &&\n      Number.isSafeInteger(I.target.run_attempt) && I.target.run_attempt > 0 &&\n      /^[0-9a-f]{40}$/.test(I.target.head_sha) &&\n      I.source_profile === \"main64-nll-public-api-source-v1\" &&\n      I.observing_profile === \"main64-nll-public-api-observing-source-v1\" &&\n      same(I.expected_census, {functions: 4403, blocks: 44563,\n        instructions: 207897, units: 64, external_calls: 24137}),\n      \"final fixed4403 execution metadata required; preparation plans cannot read captures\");\n    const Wraw = await whole(IO, I.workflow_input, inventory), W = JSON.parse(Wraw);\n    need(W.role_count === 536 && W.emission_roles.length === 536 &&\n      W.priority_roles.length === 209 && W.required_success_whole_roles.length === 25 &&\n      W.console_bytes === 2097152 && same(W.build_scope, I.build_scope) &&\n      same(W.budget, I.budget) && same(W.post_capture, I.post_capture),\n      \"whole exact current W, census, protocols and original budgets\");\n    const interfaces = I.inspected_interfaces;\n    need(interfaces && same(W.programs.workflow, interfaces.outer) &&\n      same(W.programs.cold, interfaces.Q) && same(W.inputs.cold, interfaces.Q_input) &&\n      same(W.programs.preflight, interfaces.preflight) &&\n      W.profile === I.source_profile && W.job === I.target.job_name &&\n      I.workflow.path === I.target.workflow_path &&\n      I.target.repository === \"TrillionniumFoundation/HeptaTorch\" &&\n      I.target.ref === \"refs/heads/hia/continuation-20261215\",\n      \"actual current W/Outer/Q/QI/PF and exact fixed job domain\");\n    const QI = JSON.parse(await whole(IO, interfaces.Q_input, inventory));\n    const outerRaw = await whole(IO, interfaces.outer, inventory);\n    const qRaw = await whole(IO, interfaces.Q, inventory);\n    await whole(IO, interfaces.preflight, inventory);\n    await whole(IO, I.workflow, inventory);\n    need(same(QI.program, interfaces.Q) && same(QI.budget, W.budget) &&\n      same(QI.build_scope, W.build_scope) && same(QI.limits, I.original14_limits) &&\n      QI.profile === I.source_profile &&\n      same(QI.materializer, interfaces.materializer) &&\n      same(QI.materializer_input, interfaces.materializer_input) &&\n      same(QI.source_batch_program, I.batch.program) &&\n      same(QI.source_batch_input, I.batch.input) &&\n      same(interfaces.batch, I.batch.program),\n      \"whole actual QI binds current materializer/Batch and all unchanged budgets/limits\");\n    const authority = I.source_authorities;\n    need(authority && same(QI.final_source_program, authority.program) &&\n      same(QI.final_source_input, authority.input) &&\n      same(QI.final_source_derivation, authority.derivation) &&\n      same(QI.final_source_ready, authority.ready) &&\n      same(authority.program, I.source_program) &&\n      same(W.source_provider, authority.ready),\n      \"complete explicit current final SOURCE authority roles\");\n    const FI = JSON.parse(await whole(IO, authority.input, inventory));\n    const BI = JSON.parse(await whole(IO, I.batch.input, inventory));\n    const mRaw = await whole(IO, interfaces.materializer, inventory);\n    need(FI.profile === I.source_profile && same(FI.program, authority.program) &&\n      same(FI.source_counts, I.expected_census) &&\n      same(FI.source_runtime, W.build_scope.runtime) &&\n      same(I.source_runtime, FI.source_runtime) &&\n      same(FI.original14_limits, I.original14_limits) &&\n      same(BI.program, I.batch.program) && Array.isArray(BI.stage_rows) &&\n      BI.stage_rows.length === 9 &&\n      sameArray(BI.stage_rows.map(row => row.name), I.batch.stage_order) &&\n      same(BI.stage_rows[8].program, authority.program) &&\n      same(BI.stage_rows[8].input, authority.input) &&\n      BI.stage_rows[8].profile === I.source_profile,\n      \"whole current source metadata and real ninth stage; no old4400 or old4397 substitution\");\n    need(outerRaw.includes('and admission[\"profile\"] == \"' + I.observing_profile + '\"') &&\n      qRaw.includes('and admission[\"profile\"] == \"' + I.observing_profile + '\"') &&\n      mRaw.includes('PROFILE = \"' + I.observing_profile + '\"'),\n      \"fixed current materializer profile gates agree in actual complete code\");\n    for (const pin of [interfaces.Q, interfaces.Q_input, interfaces.outer,\n      interfaces.preflight, interfaces.materializer, interfaces.materializer_input,\n      I.batch.program, I.batch.input, authority.program, authority.input,\n      authority.derivation, authority.ready])\n      need(W.files.some(row => same(row, pin)), \"each actual authority is in complete W runtime roster\");\n    const jsonRaw = await whole(IO, I.post_capture.strict_integer_codec, inventory);\n    const codec = Function(jsonRaw + \";return createStoppedDiagnosticSourceDecoder;\")()(H);\n    const gzipRaw = await whole(IO, I.post_capture.gzip_decoder, inventory);\n    const G = Function(\"return \" + gzipRaw)()(H);\n    const decoderRaw = await whole(IO, I.post_capture.console_decoder, inventory);\n    const D = Function(decoderRaw + \";return decoderFactory;\")()(H, G);\n    const capRaw = await whole(IO, capturePin, inventory), cap = codec.parseBody(capRaw).value;\n    const T = I.target;\n    need(cap.schema === \"heptatorch.actual-completed-job.capture.v1\" &&\n      cap.run === T.run_id && cap.job === T.job_id && cap.head === T.head_sha &&\n      cap.run_attempt === T.run_attempt && cap.workflow_path === T.workflow_path &&\n      cap.job_name === T.job_name &&\n      cap.status === \"COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION\" &&\n      cap.qualification_claimed === false && cap.log_GET_count === 1 &&\n      cap.maximum_log_GETs === 1 && cap.observed_run_status === \"completed\",\n      \"fixed new completed run/job/head/attempt and sole root capture\");\n    need(typeof T.capture_prefix === \"string\" &&\n      capturePin.path === T.capture_prefix + \"capture.json\",\n      \"physical capture path is the exact newly registered locator\");\n    const terminal = cap.terminal;\n    need(terminal && terminal.storage === \"complete-UTF8-parts\" &&\n      Array.isArray(terminal.parts) && terminal.parts.length > 0, \"complete terminal parts\");\n    id(terminal.identity);\n    const manifestRaw = await whole(IO, terminal.manifest, inventory);\n    const manifest = codec.parseBody(manifestRaw).value;\n    need(manifest.schema === \"heptatorch.complete-UTF8-physical-parts.v1\" &&\n      sameID(manifest.whole_identity, terminal.identity) &&\n      same(manifest.parts, terminal.parts) && manifest.whole_forward_join_verified === true &&\n      manifest.partial_body_not_substituted === true, \"whole terminal manifest and complete ordered list\");\n    const textParts = [];\n    let offset = 0;\n    for (let n = 0; n < terminal.parts.length; n++) {\n      const row = terminal.parts[n];\n      need(row.ordinal === n && row.byte_offset === offset && row.pin.bytes <= 400000,\n        \"exact terminal part order and byte offsets\");\n      const raw = await whole(IO, row.pin, inventory);\n      textParts.push(raw); offset += row.pin.bytes;\n    }\n    const terminalRaw = textParts.join(\"\");\n    need(offset === terminal.identity.bytes && sameID(H.identity(terminalRaw), terminal.identity),\n      \"complete new terminal all three identities\");\n    const transport = packets(terminalRaw, W, codec);\n    const decoded = D.decode(transport.complete_decoder_input, \"OWNED_LEAF\");\n    const rawRows = new Map(decoded.rows.map(r => [r.role, r]));\n    const binaryRows = new Map(decoded.binary.map(r => [r.role, r]));\n    const roleFacts = W.emission_roles.map(expected => {\n      const g = transport.byRole.get(expected.role), r = rawRows.get(expected.role) || binaryRows.get(expected.role);\n      let availability = \"NOT_EMITTED\";\n      if (g) availability = g.kind === \"COMPLETE\" ?\n        (r ? (rawRows.has(expected.role) ? \"WHOLE_UTF8\" : \"WHOLE_BINARY\") : \"INCOMPLETE_TRANSPORT\") : g.kind;\n      return {role: expected.role, path: expected.path, availability,\n        identity: r ? r.identity : g && g.kind === \"INDEX_ONLY\" ? g.header.fact.identity : null,\n        parts_received: g && g.kind === \"COMPLETE\" ? g.parts_seen : null,\n        declared_parts: g && g.kind === \"COMPLETE\" ? g.header.parts : null,\n        original_body_verified: !!r, identity_does_not_assert_published_blob_exists: true, wire_encoding: r ? r.wire_encoding || \"raw\" : null,\n        encoded_identity: r && r.encoded_identity || null,\n        physical_fact: g && g.kind === \"INDEX_ONLY\" ? g.header.fact : null,\n        physical_integer_lexemes: g && g.kind === \"INDEX_ONLY\" ? g.unsafe_integer_lexemes : [],\n        absence_is_not_proof_of_unreached_execution: !r};\n    });\n    const roleMap = new Map(roleFacts.map(r => [r.role, r]));\n    const parsed = new Map(), parseFailures = [];\n    function json(role, optional = true) {\n      if (parsed.has(role)) return parsed.get(role);\n      const r = rawRows.get(role);\n      if (!r) { if (!optional) need(false, \"required whole UTF8 body \" + role); return null; }\n      try { const v = codec.parseBody(r.raw); parsed.set(role, v); return v; }\n      catch (error) { parseFailures.push({role, identity: r.identity, message: String(error.message || error)});\n        if (!optional) throw error; return null; }\n    }\n    for (const row of W.emission_roles)\n      if (row.path.endsWith(\".json\") && rawRows.has(row.role)) json(row.role, false);\n    const current = json(\"current-job-json\");\n    const context = current && current.value;\n    const contextMatch = context ? context.GITHUB_ACTIONS === \"true\" &&\n      context.GITHUB_REPOSITORY === T.repository && context.GITHUB_RUN_ID === String(T.run_id) &&\n      context.GITHUB_RUN_ATTEMPT === String(T.run_attempt) && context.GITHUB_JOB === T.job_name &&\n      context.GITHUB_SHA === T.head_sha && context.GITHUB_REF === T.ref &&\n      context.GITHUB_WORKFLOW === T.workflow_name && context.RUNNER_OS === \"Linux\" &&\n      sameArray(Object.keys(context).sort(), W.actual_context.fields.slice().sort()) &&\n      typeof context.GITHUB_WORKSPACE === \"string\" : null;\n    const worker = json(\"cold-worker-failure\"), batchFailure = json(\"source-cascade-source-failure\");\n    function runner(role, seconds) {\n      const r = json(role); if (!r) return {role, availability: roleMap.get(role).availability, body_verified: false};\n      const v = r.value, base = role.replace(/-json$/, \"\");\n      const streams = [\"stdout\", \"stderr\"].map(name => {\n        const s = rawRows.get(base + \"-\" + name) || binaryRows.get(base + \"-\" + name);\n        const fact = roleMap.get(base + \"-\" + name);\n        return {name, role: base + \"-\" + name, availability: fact ? fact.availability : \"NOT_DECLARED\",\n          body_verified: !!s, identity: s ? s.identity : fact && fact.identity,\n          whole_identity_agrees_with_receipt: s ?\n            s.identity.bytes === v[name + \"_bytes\"] && s.identity.sha256 === v[name + \"_sha256\"] : null};\n      });\n      return {role, availability: \"WHOLE_UTF8\", identity: rawRows.get(role).identity,\n        body_verified: true, expected_timeout_seconds: seconds,\n        exact_timeout_in_saved_receipt: v.timeout_seconds === seconds,\n        receipt: pick(v, [\"argv\", \"cwd\", \"environment\", \"started\", \"pid\", \"exit_code\", \"timeout_seconds\",\n          \"timed_out\", \"execution_error\", \"stdout_bytes\", \"stdout_sha256\", \"stderr_bytes\", \"stderr_sha256\",\n          \"stdout_EOF\", \"stderr_EOF\", \"forced_cleanup\", \"stderr_mirrored\", \"cleanup_errors\",\n          \"terminated_process_groups\", \"running_descendants_after_cleanup\", \"termination_method\",\n          \"tracked_processes\"]), streams,\n        saved_normal_stop_fields: normalSavedStop(v),\n        actual_live_process_table_not_rechecked: true};\n    }\n    const phaseRows = I.phases.map(row => {\n      const observation = runner(\"build-\" + row.label + \"-runner-json\", row.seconds);\n      let recordedOrder = null;\n      if (worker && worker.value.phase && observation.availability === \"MISSING\") {\n        const f = worker.value.phase === \"observing-source-admission\" ? 13.5 :\n          I.phases.findIndex(p => p.label === worker.value.phase);\n        if (f >= 0 && I.phases.findIndex(p => p.label === row.label) > f)\n          recordedOrder = \"LATER_THAN_WHOLE_FAILURE_PHASE_IN_FIXED_SERIAL_RUN\";\n      }\n      return {label: row.label, seconds: row.seconds, observation,\n        failure_order_only: recordedOrder, absence_alone_proves_no_execution: false};\n    });\n    function batchStdout(mode) {\n      const role = \"build-source-batch\" + (mode === \"read\" ? \"-read\" : \"\") + \"-runner-stdout\";\n      const r = json(role); if (!r) return {role, availability: roleMap.get(role).availability};\n      const v = r.value, phase = phaseRows.find(p => p.label === \"source-batch\" + (mode === \"read\" ? \"-read\" : \"\"));\n      const expectedStatus = mode === \"read\" ? \"PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES\" :\n        \"PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ\";\n      const expectedIndependent = mode === \"read\";\n      let exactArgv = null;\n      if (contextMatch && phase.observation.receipt) {\n        const repo = context.GITHUB_WORKSPACE + \"/.main4396-source-cold-current\";\n        const output = context.GITHUB_WORKSPACE + \"/main4396-source-cold-\" + T.run_id + \"-\" + T.run_attempt + \"/build\";\n        const actual = phase.observation.receipt.argv;\n        const tail = [\"-I\", \"-S\", \"-B\", repo + \"/\" + I.batch.program.path,\n          \"--repository\", repo, \"--input\", repo + \"/\" + I.batch.input.path,\n          \"--input-sha256\", I.batch.input.sha256, \"--scope\", output,\n          \"--output\", output + \"/source-cascade\", \"--mode\", mode];\n        exactArgv = Array.isArray(actual) && typeof actual[0] === \"string\" &&\n          actual[0].endsWith(\"/python3.12\") && sameArray(actual.slice(1), tail);\n      }\n      return {role, identity: rawRows.get(role).identity,\n        value: pick(v, [\"status\", \"profile\", \"report\", \"independent_batch_report_recomputed\",\n          \"unit_parse_reuse\", \"native_executed\", \"numerical_qualification\"]),\n        expected_status: expectedStatus,\n        status_and_independent_domain_agree: v.status === expectedStatus &&\n          v.independent_batch_report_recomputed === expectedIndependent,\n        exact_new_batch_argv: exactArgv,\n        normal_zero_exit_receipt_visible: phase.observation.saved_normal_stop_fields === true &&\n          phase.observation.receipt.exit_code === 0 && phase.observation.receipt.stderr_bytes === 0,\n        cache_hit_counts_not_reported_or_inferred: true};\n    }\n    const stageReports = I.batch.stage_order.map(name => {\n      const role = name + \"-complete-source-report\", r = json(role);\n      const stageAuthority = BI.stage_rows.find(row => row.name === name);\n      return {name, role, availability: roleMap.get(role).availability,\n        expected_source_profile: stageAuthority.profile,\n        whole_saved_profile_matches_fixed_stage: r ? r.value.profile === stageAuthority.profile : null,\n        identity: roleMap.get(role).identity,\n        complete_saved_report_observed: !!r,\n        report: r ? pick(r.value, [\"schema\", \"status\", \"profile\", \"source82_count\", \"client14_count\",\n          \"source_runtime\", \"cold_build_executed\", \"native_executed\", \"Torch_executed\",\n          \"numerical_qualification\", \"compatibility_qualification\", \"qualification_transferred\"]) : null,\n        independent_read_not_inferred_from_saved_REPORT_alone: true};\n    });\n    let common = null, commonSource = null;\n    const direct = rawRows.get(\"complete-cold-report\"), encoding = json(\"complete-cold-report-encoding-json\");\n    const carrier = binaryRows.get(\"complete-cold-report-json-gz\") || rawRows.get(\"complete-cold-report-json-gz\");\n    if (direct) { common = {identity: direct.identity, raw: direct.raw, ...json(\"complete-cold-report\", false)};\n      commonSource = \"WHOLE_DIRECT_ROLE\"; }\n    if (carrier && encoding) {\n      const e = encoding.value; id(e.original); id(e.compressed);\n      need(e.schema === \"heptatorch.main4396-complete-report-encoding.v1\" &&\n        e.complete_decompressed_body_equal === true && e.original_file_retained === true &&\n        e.partial_payload_is_not_complete === true &&\n        e.original.bytes <= 64 * 1024 * 1024 && sameID(e.compressed, carrier.identity),\n        \"complete common-report encoding and both identities\");\n      const compressed = carrier.raw !== undefined ? H.utf8(carrier.raw) : G.decodeBase64(carrier.base64);\n      const bytes = G.decodeGzip(compressed, id(e.original)), raw = ascii(bytes);\n      need(sameID(H.identity(raw), e.original), \"whole original common-report ASCII bytes\");\n      if (common) need(raw === common.raw, \"direct and lossless common report exactly equal\");\n      const indexed = roleMap.get(\"complete-cold-report\").identity;\n      if (indexed) need(sameID(indexed, e.original), \"full expanded original agrees with original role identity\");\n      common = {identity: id(e.original), raw, ...codec.parseBody(raw)};\n      commonSource = direct ? \"WHOLE_DIRECT_AND_COMPLETE_GZIP\" : \"COMPLETE_GZIP_ORIGINAL_RECOVERED\";\n    }\n    function cold(label) {\n      const role = label + \"-build-json\", parsedBuild = json(role);\n      if (!parsedBuild) return {label, role, availability: roleMap.get(role).availability,\n        whole_build_report_observed: false};\n      const v = parsedBuild.value, processes = Array.isArray(v.processes) ? v.processes : [];\n      const compilers = processes.filter(p => p.name !== \"link\"), links = processes.filter(p => p.name === \"link\");\n      const imageRole = roleMap.get(label + \"-heptatorch\");\n      const expectedUnits = W.emission_roles.filter(r => r.role.startsWith(label + \"-unit-\") && r.role.endsWith(\"-o\"))\n        .map(r => r.role.slice((label + \"-unit-\").length, -2));\n      const observedUnits = Array.isArray(v.units) ? v.units.map(u => u.name) : [];\n      const image = rawRows.get(label + \"-heptatorch\") || binaryRows.get(label + \"-heptatorch\");\n      return {label, role, availability: \"WHOLE_UTF8\", identity: rawRows.get(role).identity,\n        whole_build_report_observed: true,\n        reported: pick(v, [\"schema\", \"status\", \"source_sha256\", \"manifest_sha256\", \"functions\", \"blocks\",\n          \"instructions\", \"units_planned\", \"complete_core_bodies_matched\", \"objects_reused\",\n          \"all_inputs_unchanged\", \"compiler_sha256\", \"linker_sha256\", \"link_exit\",\n          \"native_bytes\", \"native_sha256\", \"limits\", \"stack\"]),\n        compiler_receipts_observed: compilers.length, link_receipts_observed: links.length,\n        complete64_manifest_order_in_report: expectedUnits.length === 64 && sameArray(observedUnits, expectedUnits),\n        exact65_reported_process_order: sameArray(processes.map(p => p.name), expectedUnits.concat([\"link\"])),\n        compiler_zero_exit_reported: compilers.filter(p => p.started === true && p.exit_code === 0 &&\n          p.stdout_EOF === true && p.stderr_EOF === true && !p.timed_out).length,\n        processes: processes.map(p => pick(p, [\"name\", \"started\", \"exit_code\", \"timed_out\", \"execution_error\",\n          \"stdout_EOF\", \"stderr_EOF\", \"input_bytes\", \"input_sha256\", \"stdout_bytes\", \"stdout_sha256\",\n          \"stderr_bytes\", \"stderr_sha256\"])),\n        reported_unit_layouts: Array.isArray(v.units) ? v.units.map(u => pick(u, [\"name\", \"source_sha256\",\n          \"compiler_exit\", \"compiler_stderr_bytes\", \"object_bytes\", \"object_sha256\", \"object_layout\"])) : [],\n        image_role: imageRole,\n        whole_image_matches_reported_identity: image ? image.identity.bytes === v.native_bytes &&\n          image.identity.sha256 === v.native_sha256 : null,\n        report_is_not_all64_object_bodies: true,\n        source_census_matches_fixed_expected:\n          v.functions === I.expected_census.functions && v.blocks === I.expected_census.blocks &&\n          v.instructions === I.expected_census.instructions && v.units_planned === I.expected_census.units,\n        source_identity_matches_fixed_runtime: v.source_sha256 === I.source_runtime.sha256,\n        original14_limits_match: same(v.limits, I.original14_limits)};\n    }\n    const commonValue = common && common.value;\n    const commonSummary = commonValue ? {\n      availability: commonSource, identity: common.identity,\n      recovered_identity_does_not_assert_published_blob_exists: true,\n      unsafe_integer_count: common.unsafe_integer_lexemes.length,\n      reported: pick(commonValue, [\"schema\", \"status\", \"profile\", \"build_driver_variant\", \"functions\",\n        \"blocks\", \"instructions\", \"units\", \"tools_per_build\", \"products_per_build\",\n        \"original_unchanged_objects\", \"actual_external_relocations_per_build\", \"all68_products_equal\",\n        \"retained68_complete\", \"cold_build_executed\", \"complete_SOURCE_chain\",\n        \"linked_HIA_image_executed\", \"Torch_executed\", \"numerical_qualification\"]),\n      final_counts: at(commonValue, [\"source\", \"final_counts\"]) || null,\n      original_object_counts: at(commonValue, [\"source\", \"original_object_domain\", \"counts\"]) || null,\n      materializer_report_fact: at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"report\", \"fact\"]) || null,\n      independent_batch_read: at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"report\", \"value\",\n        \"complete_independent_batch_readback\", \"independent_batch_report_recomputed\"]) ?? null,\n      whole_source_files_not_reread_by_this_interface: true,\n      source_census_matches_fixed_expected: same(at(commonValue, [\"source\", \"final_counts\"]), I.expected_census),\n      source_profile_matches_fixed_expected: commonValue.profile === I.source_profile,\n      observing_profile_matches_fixed_expected:\n        at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"profile\"]) === I.observing_profile,\n      original14_limits_match: same(commonValue.all14_limits, I.original14_limits)\n    } : {availability: \"NO_COMPLETE_COMMON_REPORT\", identity: null};\n    const reportSizes = roleFacts.filter(r => r.path.endsWith(\".json\") && r.identity).map(r => ({\n      role: r.role, bytes: r.identity.bytes, evidence: r.availability,\n      whole_body_observed: r.original_body_verified,\n      size_alone_is_not_validation: true\n    }));\n    const retained = json(\"failed-tool-retention-json\");\n    if (retained && Array.isArray(retained.value.observing_SOURCE_evidence))\n      for (const e of retained.value.observing_SOURCE_evidence)\n        if (e.state === \"COMPLETE\" && e.identity && typeof e.path === \"string\" &&\n            e.path.endsWith(\"/SOURCE-ADMISSION.json\"))\n          reportSizes.push({role: \"M-admission-retained-physical-fact\", bytes: e.identity.bytes,\n            evidence: \"IDENTITY_IN_COMPLETE_RETENTION_REPORT\",\n            effective_first_write_limit: 32 * 1024 * 1024,\n            fits_original_first_write_limit: e.identity.bytes <= 32 * 1024 * 1024,\n            embedded_complete_value_available: !!e.value, standalone_body_not_inferred: true});\n    const mFact = commonSummary.materializer_report_fact;\n    if (mFact && mFact.identity) reportSizes.push({role: \"embedded-M-admission-fact\",\n      bytes: mFact.identity.bytes, evidence: \"PHYSICAL_FACT_EMBEDDED_IN_COMPLETE_Q_REPORT\",\n      effective_first_write_limit: 32 * 1024 * 1024,\n      fits_original_first_write_limit: mFact.identity.bytes <= 32 * 1024 * 1024,\n      original_standalone_body_not_inferred: true});\n    const requiredBodiesComplete = W.required_success_whole_roles.every(role =>\n      roleMap.get(role).original_body_verified);\n    const packetRosterComplete = transport.groups.length === W.emission_roles.length &&\n      transport.groups.every(group => group.kind !== \"COMPLETE\" ||\n        group.parts_seen === group.header.parts);\n    const allDeclaredBodiesComplete = roleFacts.every(row => row.original_body_verified);\n    const finding = {\n      schema: \"heptatorch.fixed-main4403-capture-readback.finding.v1\",\n      status: requiredBodiesComplete && packetRosterComplete && common ?\n        \"FIXED_NEW_CAPTURE_REQUIRED_REPORT_BODIES_READ_NO_QUALIFICATION\" :\n        \"INCOMPLETE_FIXED_NEW_CAPTURE_VISIBLE_REPORTS_READ\",\n      evidence_completeness: {\n        required25: requiredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        original_common_report: common ? \"COMPLETE_ORIGINAL_BODY\" : \"INCOMPLETE\",\n        packet_role_roster: packetRosterComplete ? \"COMPLETE_ROLE_ROSTER\" : \"INCOMPLETE\",\n        all536_declared_bodies: allDeclaredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        saved_reports_do_not_establish_independent_STOPPED_read: true,\n        complete_transport_does_not_grant_native_or_numerical_qualification: true\n      },\n      target: T, capture: capturePin, terminal: id(terminal.identity),\n      original_run_conclusion: cap.original_run_conclusion,\n      original_job_conclusion: cap.original_job_conclusion,\n      original_failure_steps: cap.original_failure_steps || [],\n      source_program: I.source_program, source_authorities: I.source_authorities,\n      source_profile: I.source_profile, observing_profile: I.observing_profile,\n      expected_census: I.expected_census,\n      complete_current_execution_metadata_read: {\n        workflow_input: I.workflow_input, Q: interfaces.Q, Q_input: interfaces.Q_input,\n        outer: interfaces.outer, preflight: interfaces.preflight,\n        materializer: interfaces.materializer, batch: I.batch,\n        no_SOURCE_body_or_live_gate_reexecution: true},\n      current_job_context: context, fixed_current_context_match: contextMatch,\n      preflight_expected: {files: W.file_count, compiled_python: W.python_count,\n        full_file_bytes: W.full_file_bytes, workflow_input: I.workflow_input},\n      source_gates_not_rerun_by_report_readback: true,\n      transport: {console_bytes: transport.wireBytes, console_limit: W.console_bytes,\n        packet_count: transport.packetCount, expected_roles: 536, observed_roles: transport.groups.length,\n        whole_utf8: decoded.rows.length, whole_binary: decoded.binary.length,\n        index_only: roleFacts.filter(r => r.availability === \"INDEX_ONLY\").length,\n        missing: roleFacts.filter(r => r.availability === \"MISSING\").length,\n        not_emitted: roleFacts.filter(r => r.availability === \"NOT_EMITTED\").length,\n        incomplete_transport: roleFacts.filter(r => r.availability === \"INCOMPLETE_TRANSPORT\").length,\n        required_whole: W.required_success_whole_roles.map(role => ({\n          role, availability: roleMap.get(role).availability,\n          whole_original_bytes_verified: roleMap.get(role).original_body_verified\n        })),\n        all25_required_original_bodies_visible: W.required_success_whole_roles.every(role =>\n          roleMap.get(role).original_body_verified),\n        complete_capture_is_not_complete_all_files: true},\n      roles: roleFacts,\n      workflow: [\"preflight-report-json\", \"workflow-summary-json\", \"workflow-report-json\",\n        \"failed-tool-retention-json\", \"failed-tool-retention-error-json\", \"emission-stop-error-json\"].map(role => {\n        const v = json(role);\n        return {role, availability: roleMap.get(role).availability,\n          identity: roleMap.get(role).identity,\n          report: v ? pick(v.value, [\"schema\", \"status\", \"input\", \"files\", \"compiled_python\", \"full_file_bytes\",\n            \"all_original_phases_completed\", \"complete_cold_report\", \"error\", \"primary_error\"]) : null,\n          observing_evidence: v && Array.isArray(v.value.observing_SOURCE_evidence) ?\n            v.value.observing_SOURCE_evidence.map(e => ({...pick(e, [\"path\", \"state\", \"identity\",\n              \"original_file_retained\", \"complete_value_in_successful_cold_report\"]),\n              embedded_report: e.value ? pick(e.value, [\"schema\", \"status\", \"profile\", \"phase\", \"type\", \"message\"]) : null,\n              reported_census: at(e, [\"value\", \"source_checks\", \"census\"]) || null,\n              full_value_available_via_getJSON: !!e.value})) : null,\n          full_original_body_available_via_getJSON: !!v};\n      }),\n      controller: [runner(\"controller-parent-runner-json\", 12424),\n        runner(\"phase-run-runner-json\", 11524), runner(\"phase-read-runner-json\", 600)],\n      phases: phaseRows,\n      batch: {program: I.batch.program, cap_seconds_each_run_read: 600, stage_order: I.batch.stage_order,\n        run: batchStdout(\"run\"), independent_read: batchStdout(\"read\"),\n        whole_failure: batchFailure ? {identity: rawRows.get(\"source-cascade-source-failure\").identity,\n          value: batchFailure.value} : null,\n        whole_saved_report: json(\"source-cascade-complete-source-report\") ?\n          {identity: rawRows.get(\"source-cascade-complete-source-report\").identity,\n           report: pick(json(\"source-cascade-complete-source-report\").value,\n             [\"schema\", \"status\", \"profile\", \"stage_order\", \"unit_parse_reuse\",\n              \"every_original_full_report_recomputed\", \"every_original_physical_source82_client14_read\"])} : null,\n        stages: stageReports, cache_hit_or_speedup_inferred: false},\n      worker_failure: worker ? {identity: rawRows.get(\"cold-worker-failure\").identity, value: worker.value} : null,\n      cold_builds: [cold(\"cold-a\"), cold(\"cold-b\")],\n      complete_cold_report: commonSummary, report_sizes: reportSizes,\n      report_limits: I.report_limits, json_parse_failures: parseFailures,\n      whole_read_inventory: Array.from(inventory.values()),\n      scope: {new_capture_only: true, no_old_terminal_or_entry_replay: true,\n        no_Actions_or_artifact_API: true, no_SOURCE_or_native_execution: true,\n        no_live_process_table_reread: true, no_numerical_qualification_granted: true,\n        all_original_caps_unchanged: true, INDEX_ONLY_is_not_body: true,\n        missing_is_not_automatically_unreached: true,\n        author_relationship: I.author_relationship}\n    };\n    return {finding,\n      getWhole: role => rawRows.get(role) || binaryRows.get(role) || null,\n      getJSON: role => json(role),\n      getCompleteColdReport: () => common};\n  }\n  return Object.freeze({read});\n}\n",
+    "complete_after": "function createFixedMain4403Readback(H) {\n  \"use strict\";\n  const ID_KEYS = [\"blob_sha\", \"bytes\", \"sha256\"];\n  function need(ok, message) { if (!ok) throw Error(\"main4403-readback: \" + message); }\n  function id(pin) {\n    need(pin && /^[0-9a-f]{40}$/.test(pin.blob_sha) &&\n      /^[0-9a-f]{64}$/.test(pin.sha256) && Number.isSafeInteger(pin.bytes) &&\n      pin.bytes >= 0, \"complete immutable three-identity pin\");\n    return Object.fromEntries(ID_KEYS.map(k => [k, pin[k]]));\n  }\n  function sameID(a, b) { return !!a && !!b && ID_KEYS.every(k => a[k] === b[k]); }\n  function same(a, b) {\n    if (a === b) return true;\n    if (!a || !b || typeof a !== \"object\" || typeof b !== \"object\" ||\n        Array.isArray(a) !== Array.isArray(b)) return false;\n    const ak = Object.keys(a).sort(), bk = Object.keys(b).sort();\n    return sameArray(ak, bk) && ak.every(k => same(a[k], b[k]));\n  }\n  function sameArray(a, b) { return a.length === b.length && a.every((v, i) => v === b[i]); }\n  function at(value, path) { for (const k of path) { if (value == null) return undefined; value = value[k]; } return value; }\n  function pick(value, keys) {\n    return Object.fromEntries(keys.filter(k => value && Object.prototype.hasOwnProperty.call(value, k)).map(k => [k, value[k]]));\n  }\n  function ascii(raw) {\n    const out = [];\n    for (let i = 0; i < raw.length; i += 8192) {\n      const block = raw.subarray(i, i + 8192);\n      need(block.every(x => x < 128), \"original common report is P.encode ASCII JSON\");\n      out.push(String.fromCharCode(...block));\n    }\n    return out.join(\"\");\n  }\n  async function whole(IO, pin, inventory) {\n    id(pin);\n    const raw = await IO.read(pin);\n    need(typeof raw === \"string\" && sameID(H.identity(raw), pin), \"whole immutable UTF8 input identity\");\n    inventory.set((pin.path || \"\") + \":\" + pin.blob_sha, {path: pin.path || null, ...id(pin)});\n    return raw;\n  }\n  function deTimestamp(line) {\n    return line.replace(/\\x1b\\[[0-9;]*m/g, \"\").replace(/^\\ufeff?\\d{4}-\\d\\d-\\d\\dT\\S+Z /, \"\");\n  }\n  function packets(terminal, W, codec) {\n    const allowed = new Set(W.emission_roles.map(r => r.role));\n    const order = W.emission_roles.map(r => r.role), groups = [], byRole = new Map();\n    let current = null, wireBytes = 0, packetCount = 0;\n    for (const original of terminal.split(\"\\n\")) {\n      const line = deTimestamp(original);\n      const match = /^(OWNED_LEAF)-(COMPLETE|PART|INDEX_ONLY|MISSING) (.*)$/.exec(line);\n      if (!match) continue;\n      wireBytes += H.utf8(line + \"\\n\").length; packetCount++;\n      need(wireBytes <= W.console_bytes, \"same original shared two-MiB packet budget\");\n      const decoded = codec.parseBody(match[3]), v = decoded.value, kind = match[2];\n      need(v && typeof v.role === \"string\" && allowed.has(v.role), \"fixed current workflow role\");\n      if (kind === \"PART\") {\n        need(current && current.kind === \"COMPLETE\" && current.role === v.role &&\n          v.index === current.parts_seen && current.parts_seen < current.header.parts,\n          \"ordered parts of the current complete role\");\n        need(decoded.unsafe_integer_lexemes.length === 0, \"safe wire-part integer fields\");\n        current.parts_seen++; current.lines.push(line);\n        continue;\n      }\n      need(!current || current.kind !== \"COMPLETE\" || current.parts_seen === current.header.parts,\n        \"previous whole payload finishes before the next role\");\n      need(!byRole.has(v.role) && v.role === order[groups.length], \"unique exact role prefix order\");\n      if (kind === \"COMPLETE\") {\n        id(v.identity);\n        need(v.identity.bytes <= W.console_bytes && Number.isSafeInteger(v.parts) &&\n          v.parts >= 1 && v.parts <= 8192, \"bounded original complete role\");\n        need(decoded.unsafe_integer_lexemes.length === 0, \"safe complete-header integer fields\");\n      } else if (kind === \"INDEX_ONLY\") {\n        id(v.fact && v.fact.identity);\n      }\n      current = {role: v.role, kind, header: v, parts_seen: 0, lines: [line],\n        unsafe_integer_lexemes: decoded.unsafe_integer_lexemes};\n      groups.push(current); byRole.set(v.role, current);\n    }\n    const eligible = groups.filter(g => g.kind !== \"COMPLETE\" || g.parts_seen === g.header.parts);\n    return {groups, byRole, wireBytes, packetCount,\n      complete_decoder_input: eligible.flatMap(g => g.lines).join(\"\\n\") + \"\\n\"};\n  }\n  function normalSavedStop(v) {\n    const rows = v && v.tracked_processes;\n    return !!v && v.started === true && Number.isSafeInteger(v.pid) && v.pid > 0 &&\n      Number.isSafeInteger(v.exit_code) && (v.exit_code === 0 || v.exit_code === 1) &&\n      v.stdout_EOF === true && v.stderr_EOF === true && v.forced_cleanup === false &&\n      v.stderr_mirrored === false && !v.timed_out && !v.execution_error &&\n      Array.isArray(v.cleanup_errors) && v.cleanup_errors.length === 0 &&\n      Array.isArray(v.terminated_process_groups) && v.terminated_process_groups.length === 0 &&\n      Array.isArray(v.running_descendants_after_cleanup) && v.running_descendants_after_cleanup.length === 0 &&\n      v.termination_method === \"exact-PID-starttime-and-pidfd-signals\" &&\n      Array.isArray(rows) && new Set(rows.map(r => r.pid)).size === rows.length &&\n      rows.some(r => r.pid === v.pid && Number.isSafeInteger(r.start_ticks));\n  }\n  async function read(IO, inputPin, capturePin) {\n    // The queued job has no terminal. A later, explicit immutable capture pin is mandatory.\n    id(capturePin);\n    need(typeof capturePin.path === \"string\" && capturePin.path.endsWith(\"/capture.json\"),\n      \"root-supplied exact capture locator required; no Actions/log/artifact API fallback\");\n    const inventory = new Map();\n    const inputRaw = await whole(IO, inputPin, inventory), I = JSON.parse(inputRaw);\n    need(I.schema === \"heptatorch.fixed-main4403-capture-readback.input.v1\" &&\n      I.capture === null && I.actual_execution_claimed === false &&\n      I.binding_complete === true && I.target &&\n      Number.isSafeInteger(I.target.run_id) && I.target.run_id > 0 &&\n      Number.isSafeInteger(I.target.job_id) && I.target.job_id > 0 &&\n      Number.isSafeInteger(I.target.run_attempt) && I.target.run_attempt > 0 &&\n      /^[0-9a-f]{40}$/.test(I.target.head_sha) &&\n      I.source_profile === \"main64-nll-public-api-source-v1\" &&\n      I.observing_profile === \"main64-nll-public-api-observing-source-v1\" &&\n      same(I.expected_census, {functions: 4403, blocks: 44563,\n        instructions: 207897, units: 64, external_calls: 24137}),\n      \"final fixed4403 execution metadata required; preparation plans cannot read captures\");\n    const Wraw = await whole(IO, I.workflow_input, inventory), W = JSON.parse(Wraw);\n    need(W.role_count === 536 && W.emission_roles.length === 536 &&\n      W.priority_roles.length === 209 && W.required_success_whole_roles.length === 25 &&\n      W.console_bytes === 2097152 && same(W.build_scope, I.build_scope) &&\n      same(W.budget, I.budget) && same(W.post_capture, I.post_capture),\n      \"whole exact current W, census, protocols and original budgets\");\n    const interfaces = I.inspected_interfaces;\n    need(interfaces && same(W.programs.workflow, interfaces.outer) &&\n      same(W.programs.cold, interfaces.Q) && same(W.inputs.cold, interfaces.Q_input) &&\n      same(W.programs.preflight, interfaces.preflight) &&\n      W.profile === I.source_profile && W.job === I.target.job_name &&\n      I.workflow.path === I.target.workflow_path &&\n      I.target.repository === \"TrillionniumFoundation/HeptaTorch\" &&\n      I.target.ref === \"refs/heads/hia/continuation-20261215\",\n      \"actual current W/Outer/Q/QI/PF and exact fixed job domain\");\n    const QI = JSON.parse(await whole(IO, interfaces.Q_input, inventory));\n    const outerRaw = await whole(IO, interfaces.outer, inventory);\n    const qRaw = await whole(IO, interfaces.Q, inventory);\n    await whole(IO, interfaces.preflight, inventory);\n    await whole(IO, I.workflow, inventory);\n    need(same(QI.program, interfaces.Q) && same(QI.budget, W.budget) &&\n      same(QI.build_scope, W.build_scope) && same(QI.limits, I.original14_limits) &&\n      QI.profile === I.source_profile &&\n      same(QI.materializer, interfaces.materializer) &&\n      same(QI.materializer_input, interfaces.materializer_input) &&\n      same(QI.source_batch_program, I.batch.program) &&\n      same(QI.source_batch_input, I.batch.input) &&\n      same(interfaces.batch, I.batch.program),\n      \"whole actual QI binds current materializer/Batch and all unchanged budgets/limits\");\n    const authority = I.source_authorities;\n    need(authority && same(QI.final_source_program, authority.program) &&\n      same(QI.final_source_input, authority.input) &&\n      same(QI.final_source_derivation, authority.derivation) &&\n      same(QI.final_source_ready, authority.ready) &&\n      same(authority.program, I.source_program) &&\n      same(W.source_provider, authority.ready),\n      \"complete explicit current final SOURCE authority roles\");\n    const FI = JSON.parse(await whole(IO, authority.input, inventory));\n    const BI = JSON.parse(await whole(IO, I.batch.input, inventory));\n    const mRaw = await whole(IO, interfaces.materializer, inventory);\n    need(FI.profile === I.source_profile && same(FI.program, authority.program) &&\n      same(FI.source_counts, I.expected_census) &&\n      same(FI.source_runtime, W.build_scope.runtime) &&\n      same(I.source_runtime, FI.source_runtime) &&\n      same(FI.original14_limits, I.original14_limits) &&\n      same(BI.program, I.batch.program) && Array.isArray(BI.stage_rows) &&\n      BI.stage_rows.length === 9 &&\n      sameArray(BI.stage_rows.map(row => row.name), I.batch.stage_order) &&\n      same(BI.stage_rows[8].program, authority.program) &&\n      same(BI.stage_rows[8].input, authority.input) &&\n      BI.stage_rows[8].profile === I.source_profile,\n      \"whole current source metadata and real ninth stage; no old4400 or old4397 substitution\");\n    need(outerRaw.includes('and admission[\"profile\"] == \"' + I.observing_profile + '\"') &&\n      qRaw.includes('and admission[\"profile\"] == \"' + I.observing_profile + '\"') &&\n      mRaw.includes('PROFILE = \"' + I.observing_profile + '\"'),\n      \"fixed current materializer profile gates agree in actual complete code\");\n    for (const pin of [interfaces.Q, interfaces.Q_input, interfaces.outer,\n      interfaces.preflight, interfaces.materializer, interfaces.materializer_input,\n      I.batch.program, I.batch.input, authority.program, authority.input,\n      authority.derivation, authority.ready])\n      need(W.files.some(row => same(row, pin)), \"each actual authority is in complete W runtime roster\");\n    const jsonRaw = await whole(IO, I.post_capture.strict_integer_codec, inventory);\n    const codec = Function(jsonRaw + \";return createStoppedDiagnosticSourceDecoder;\")()(H);\n    const gzipRaw = await whole(IO, I.post_capture.gzip_decoder, inventory);\n    const G = Function(\"return \" + gzipRaw)()(H);\n    const decoderRaw = await whole(IO, I.post_capture.console_decoder, inventory);\n    const D = Function(decoderRaw + \";return decoderFactory;\")()(H, G);\n    const capRaw = await whole(IO, capturePin, inventory), cap = codec.parseBody(capRaw).value;\n    const T = I.target;\n    need(cap.schema === \"heptatorch.actual-completed-job.capture.v1\" &&\n      cap.run === T.run_id && cap.job === T.job_id && cap.head === T.head_sha &&\n      cap.run_attempt === T.run_attempt && cap.workflow_path === T.workflow_path &&\n      cap.job_name === T.job_name &&\n      cap.status === \"COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION\" &&\n      cap.qualification_claimed === false && cap.log_GET_count === 1 &&\n      cap.maximum_log_GETs === 1 && cap.observed_run_status === \"completed\",\n      \"fixed new completed run/job/head/attempt and sole root capture\");\n    need(typeof T.capture_prefix === \"string\" &&\n      capturePin.path === T.capture_prefix + \"capture.json\",\n      \"physical capture path is the exact newly registered locator\");\n    const terminal = cap.terminal;\n    need(terminal && terminal.storage === \"complete-UTF8-parts\" &&\n      Array.isArray(terminal.parts) && terminal.parts.length > 0, \"complete terminal parts\");\n    id(terminal.identity);\n    const manifestRaw = await whole(IO, terminal.manifest, inventory);\n    const manifest = codec.parseBody(manifestRaw).value;\n    need(manifest.schema === \"heptatorch.complete-UTF8-physical-parts.v1\" &&\n      sameID(manifest.whole_identity, terminal.identity) &&\n      same(manifest.parts, terminal.parts) && manifest.whole_forward_join_verified === true &&\n      manifest.partial_body_not_substituted === true, \"whole terminal manifest and complete ordered list\");\n    const textParts = [];\n    let offset = 0;\n    for (let n = 0; n < terminal.parts.length; n++) {\n      const row = terminal.parts[n];\n      need(row.ordinal === n && row.byte_offset === offset && row.pin.bytes <= 400000,\n        \"exact terminal part order and byte offsets\");\n      const raw = await whole(IO, row.pin, inventory);\n      textParts.push(raw); offset += row.pin.bytes;\n    }\n    const terminalRaw = textParts.join(\"\");\n    need(offset === terminal.identity.bytes && sameID(H.identity(terminalRaw), terminal.identity),\n      \"complete new terminal all three identities\");\n    const transport = packets(terminalRaw, W, codec);\n    const decoded = D.decode(transport.complete_decoder_input, \"OWNED_LEAF\");\n    const rawRows = new Map(decoded.rows.map(r => [r.role, r]));\n    const binaryRows = new Map(decoded.binary.map(r => [r.role, r]));\n    const roleFacts = W.emission_roles.map(expected => {\n      const g = transport.byRole.get(expected.role), r = rawRows.get(expected.role) || binaryRows.get(expected.role);\n      let availability = \"NOT_EMITTED\";\n      if (g) availability = g.kind === \"COMPLETE\" ?\n        (r ? (rawRows.has(expected.role) ? \"WHOLE_UTF8\" : \"WHOLE_BINARY\") : \"INCOMPLETE_TRANSPORT\") : g.kind;\n      return {role: expected.role, path: expected.path, availability,\n        identity: r ? r.identity : g && g.kind === \"INDEX_ONLY\" ? g.header.fact.identity : null,\n        parts_received: g && g.kind === \"COMPLETE\" ? g.parts_seen : null,\n        declared_parts: g && g.kind === \"COMPLETE\" ? g.header.parts : null,\n        original_body_verified: !!r, identity_does_not_assert_published_blob_exists: true, wire_encoding: r ? r.wire_encoding || \"raw\" : null,\n        encoded_identity: r && r.encoded_identity || null,\n        physical_fact: g && g.kind === \"INDEX_ONLY\" ? g.header.fact : null,\n        physical_integer_lexemes: g && g.kind === \"INDEX_ONLY\" ? g.unsafe_integer_lexemes : [],\n        absence_is_not_proof_of_unreached_execution: !r};\n    });\n    const roleMap = new Map(roleFacts.map(r => [r.role, r]));\n    const parsed = new Map(), parseFailures = [];\n    function json(role, optional = true) {\n      if (parsed.has(role)) return parsed.get(role);\n      const r = rawRows.get(role);\n      if (!r) { if (!optional) need(false, \"required whole UTF8 body \" + role); return null; }\n      try { const v = codec.parseBody(r.raw); parsed.set(role, v); return v; }\n      catch (error) { parseFailures.push({role, identity: r.identity, message: String(error.message || error)});\n        if (!optional) throw error; return null; }\n    }\n    for (const row of W.emission_roles)\n      if (row.path.endsWith(\".json\") && rawRows.has(row.role)) json(row.role, false);\n    const current = json(\"current-job-json\");\n    const context = current && current.value;\n    const contextMatch = context ? context.GITHUB_ACTIONS === \"true\" &&\n      context.GITHUB_REPOSITORY === T.repository && context.GITHUB_RUN_ID === String(T.run_id) &&\n      context.GITHUB_RUN_ATTEMPT === String(T.run_attempt) && context.GITHUB_JOB === T.job_name &&\n      context.GITHUB_SHA === T.head_sha && context.GITHUB_REF === T.ref &&\n      context.GITHUB_WORKFLOW === T.workflow_name && context.RUNNER_OS === \"Linux\" &&\n      sameArray(Object.keys(context).sort(), W.actual_context.fields.slice().sort()) &&\n      typeof context.GITHUB_WORKSPACE === \"string\" : null;\n    const worker = json(\"cold-worker-failure\"), batchFailure = json(\"source-cascade-source-failure\");\n    function runner(role, seconds) {\n      const r = json(role); if (!r) return {role, availability: roleMap.get(role).availability, body_verified: false};\n      const v = r.value, base = role.replace(/-json$/, \"\");\n      const streams = [\"stdout\", \"stderr\"].map(name => {\n        const s = rawRows.get(base + \"-\" + name) || binaryRows.get(base + \"-\" + name);\n        const fact = roleMap.get(base + \"-\" + name);\n        return {name, role: base + \"-\" + name, availability: fact ? fact.availability : \"NOT_DECLARED\",\n          body_verified: !!s, identity: s ? s.identity : fact && fact.identity,\n          whole_identity_agrees_with_receipt: s ?\n            s.identity.bytes === v[name + \"_bytes\"] && s.identity.sha256 === v[name + \"_sha256\"] : null};\n      });\n      return {role, availability: \"WHOLE_UTF8\", identity: rawRows.get(role).identity,\n        body_verified: true, expected_timeout_seconds: seconds,\n        exact_timeout_in_saved_receipt: v.timeout_seconds === seconds,\n        receipt: pick(v, [\"argv\", \"cwd\", \"environment\", \"started\", \"pid\", \"exit_code\", \"timeout_seconds\",\n          \"timed_out\", \"execution_error\", \"stdout_bytes\", \"stdout_sha256\", \"stderr_bytes\", \"stderr_sha256\",\n          \"stdout_EOF\", \"stderr_EOF\", \"forced_cleanup\", \"stderr_mirrored\", \"cleanup_errors\",\n          \"terminated_process_groups\", \"running_descendants_after_cleanup\", \"termination_method\",\n          \"tracked_processes\"]), streams,\n        saved_normal_stop_fields: normalSavedStop(v),\n        actual_live_process_table_not_rechecked: true};\n    }\n    const phaseRows = I.phases.map(row => {\n      const observation = runner(\"build-\" + row.label + \"-runner-json\", row.seconds);\n      let recordedOrder = null;\n      if (worker && worker.value.phase && observation.availability === \"MISSING\") {\n        const f = worker.value.phase === \"observing-source-admission\" ? 13.5 :\n          I.phases.findIndex(p => p.label === worker.value.phase);\n        if (f >= 0 && I.phases.findIndex(p => p.label === row.label) > f)\n          recordedOrder = \"LATER_THAN_WHOLE_FAILURE_PHASE_IN_FIXED_SERIAL_RUN\";\n      }\n      return {label: row.label, seconds: row.seconds, observation,\n        failure_order_only: recordedOrder, absence_alone_proves_no_execution: false};\n    });\n    function batchStdout(mode) {\n      const role = \"build-source-batch\" + (mode === \"read\" ? \"-read\" : \"\") + \"-runner-stdout\";\n      const r = json(role); if (!r) return {role, availability: roleMap.get(role).availability};\n      const v = r.value, phase = phaseRows.find(p => p.label === \"source-batch\" + (mode === \"read\" ? \"-read\" : \"\"));\n      const expectedStatus = mode === \"read\" ? \"PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES\" :\n        \"PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ\";\n      const expectedIndependent = mode === \"read\";\n      let exactArgv = null;\n      if (contextMatch && phase.observation.receipt) {\n        const repo = context.GITHUB_WORKSPACE + \"/.main4396-source-cold-current\";\n        const output = context.GITHUB_WORKSPACE + \"/main4396-source-cold-\" + T.run_id + \"-\" + T.run_attempt + \"/build\";\n        const actual = phase.observation.receipt.argv;\n        const tail = [\"-I\", \"-S\", \"-B\", repo + \"/\" + I.batch.program.path,\n          \"--repository\", repo, \"--input\", repo + \"/\" + I.batch.input.path,\n          \"--input-sha256\", I.batch.input.sha256, \"--scope\", output,\n          \"--output\", output + \"/source-cascade\", \"--mode\", mode];\n        exactArgv = Array.isArray(actual) && typeof actual[0] === \"string\" &&\n          actual[0].endsWith(\"/python3.12\") && sameArray(actual.slice(1), tail);\n      }\n      return {role, identity: rawRows.get(role).identity,\n        value: pick(v, [\"status\", \"profile\", \"report\", \"independent_batch_report_recomputed\",\n          \"unit_parse_reuse\", \"native_executed\", \"numerical_qualification\"]),\n        expected_status: expectedStatus,\n        status_and_independent_domain_agree: v.status === expectedStatus &&\n          v.independent_batch_report_recomputed === expectedIndependent,\n        exact_new_batch_argv: exactArgv,\n        normal_zero_exit_receipt_visible: phase.observation.saved_normal_stop_fields === true &&\n          phase.observation.receipt.exit_code === 0 && phase.observation.receipt.stderr_bytes === 0,\n        cache_hit_counts_not_reported_or_inferred: true};\n    }\n    const stageReports = I.batch.stage_order.map(name => {\n      const role = name + \"-complete-source-report\", r = json(role);\n      const stageAuthority = BI.stage_rows.find(row => row.name === name);\n      return {name, role, availability: roleMap.get(role).availability,\n        expected_source_profile: stageAuthority.profile,\n        whole_saved_profile_matches_fixed_stage: r ? r.value.profile === stageAuthority.profile : null,\n        identity: roleMap.get(role).identity,\n        complete_saved_report_observed: !!r,\n        report: r ? pick(r.value, [\"schema\", \"status\", \"profile\", \"source82_count\", \"client14_count\",\n          \"source_runtime\", \"cold_build_executed\", \"native_executed\", \"Torch_executed\",\n          \"numerical_qualification\", \"compatibility_qualification\", \"qualification_transferred\"]) : null,\n        independent_read_not_inferred_from_saved_REPORT_alone: true};\n    });\n    let common = null, commonSource = null;\n    const direct = rawRows.get(\"complete-cold-report\"), encoding = json(\"complete-cold-report-encoding-json\");\n    const carrier = binaryRows.get(\"complete-cold-report-json-gz\") || rawRows.get(\"complete-cold-report-json-gz\");\n    if (direct) { common = {identity: direct.identity, raw: direct.raw, ...json(\"complete-cold-report\", false)};\n      commonSource = \"WHOLE_DIRECT_ROLE\"; }\n    if (carrier && encoding) {\n      const e = encoding.value; id(e.original); id(e.compressed);\n      need(e.schema === \"heptatorch.main4396-complete-report-encoding.v1\" &&\n        e.complete_decompressed_body_equal === true && e.original_file_retained === true &&\n        e.partial_payload_is_not_complete === true &&\n        e.original.bytes <= 64 * 1024 * 1024 && sameID(e.compressed, carrier.identity),\n        \"complete common-report encoding and both identities\");\n      const compressed = carrier.raw !== undefined ? H.utf8(carrier.raw) : G.decodeBase64(carrier.base64);\n      const bytes = G.decodeGzip(compressed, id(e.original)), raw = ascii(bytes);\n      need(sameID(H.identity(raw), e.original), \"whole original common-report ASCII bytes\");\n      if (common) need(raw === common.raw, \"direct and lossless common report exactly equal\");\n      const indexed = roleMap.get(\"complete-cold-report\").identity;\n      if (indexed) need(sameID(indexed, e.original), \"full expanded original agrees with original role identity\");\n      common = {identity: id(e.original), raw, ...codec.parseBody(raw)};\n      commonSource = direct ? \"WHOLE_DIRECT_AND_COMPLETE_GZIP\" : \"COMPLETE_GZIP_ORIGINAL_RECOVERED\";\n    }\n    function cold(label) {\n      const role = label + \"-build-json\", parsedBuild = json(role);\n      if (!parsedBuild) return {label, role, availability: roleMap.get(role).availability,\n        whole_build_report_observed: false};\n      const v = parsedBuild.value, processes = Array.isArray(v.processes) ? v.processes : [];\n      const compilers = processes.filter(p => p.name !== \"link\"), links = processes.filter(p => p.name === \"link\");\n      const imageRole = roleMap.get(label + \"-heptatorch\");\n      const expectedUnits = W.emission_roles.filter(r => r.role.startsWith(label + \"-unit-\") && r.role.endsWith(\"-o\"))\n        .map(r => r.role.slice((label + \"-unit-\").length, -2));\n      const observedUnits = Array.isArray(v.units) ? v.units.map(u => u.name) : [];\n      const image = rawRows.get(label + \"-heptatorch\") || binaryRows.get(label + \"-heptatorch\");\n      return {label, role, availability: \"WHOLE_UTF8\", identity: rawRows.get(role).identity,\n        whole_build_report_observed: true,\n        reported: pick(v, [\"schema\", \"status\", \"source_sha256\", \"manifest_sha256\", \"functions\", \"blocks\",\n          \"instructions\", \"units_planned\", \"complete_core_bodies_matched\", \"objects_reused\",\n          \"all_inputs_unchanged\", \"compiler_sha256\", \"linker_sha256\", \"link_exit\",\n          \"native_bytes\", \"native_sha256\", \"limits\", \"stack\"]),\n        compiler_receipts_observed: compilers.length, link_receipts_observed: links.length,\n        complete64_manifest_order_in_report: expectedUnits.length === 64 && sameArray(observedUnits, expectedUnits),\n        exact65_reported_process_order: sameArray(processes.map(p => p.name), expectedUnits.concat([\"link\"])),\n        compiler_zero_exit_reported: compilers.filter(p => p.started === true && p.exit_code === 0 &&\n          p.stdout_EOF === true && p.stderr_EOF === true && !p.timed_out).length,\n        processes: processes.map(p => pick(p, [\"name\", \"started\", \"exit_code\", \"timed_out\", \"execution_error\",\n          \"stdout_EOF\", \"stderr_EOF\", \"input_bytes\", \"input_sha256\", \"stdout_bytes\", \"stdout_sha256\",\n          \"stderr_bytes\", \"stderr_sha256\"])),\n        reported_unit_layouts: Array.isArray(v.units) ? v.units.map(u => pick(u, [\"name\", \"source_sha256\",\n          \"compiler_exit\", \"compiler_stderr_bytes\", \"object_bytes\", \"object_sha256\", \"object_layout\"])) : [],\n        image_role: imageRole,\n        whole_image_matches_reported_identity: image ? image.identity.bytes === v.native_bytes &&\n          image.identity.sha256 === v.native_sha256 : null,\n        report_is_not_all64_object_bodies: true,\n        source_census_matches_fixed_expected:\n          v.functions === I.expected_census.functions && v.blocks === I.expected_census.blocks &&\n          v.instructions === I.expected_census.instructions && v.units_planned === I.expected_census.units,\n        source_identity_matches_fixed_runtime: v.source_sha256 === I.source_runtime.sha256,\n        original14_limits_match: same(v.limits, I.original14_limits)};\n    }\n    const commonValue = common && common.value;\n    const commonSummary = commonValue ? {\n      availability: commonSource, identity: common.identity,\n      recovered_identity_does_not_assert_published_blob_exists: true,\n      unsafe_integer_count: common.unsafe_integer_lexemes.length,\n      reported: pick(commonValue, [\"schema\", \"status\", \"profile\", \"build_driver_variant\", \"functions\",\n        \"blocks\", \"instructions\", \"units\", \"tools_per_build\", \"products_per_build\",\n        \"original_unchanged_objects\", \"actual_external_relocations_per_build\", \"all68_products_equal\",\n        \"retained68_complete\", \"cold_build_executed\", \"complete_SOURCE_chain\",\n        \"linked_HIA_image_executed\", \"Torch_executed\", \"numerical_qualification\"]),\n      final_counts: at(commonValue, [\"source\", \"final_counts\"]) || null,\n      original_object_counts: at(commonValue, [\"source\", \"original_object_domain\", \"counts\"]) || null,\n      materializer_report_fact: at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"report\", \"fact\"]) || null,\n      independent_batch_read: at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"report\", \"value\",\n        \"complete_independent_batch_readback\", \"independent_batch_report_recomputed\"]) ?? null,\n      whole_source_files_not_reread_by_this_interface: true,\n      source_census_matches_fixed_expected: same(at(commonValue, [\"source\", \"final_counts\"]), I.expected_census),\n      source_profile_matches_fixed_expected: commonValue.profile === I.source_profile,\n      observing_profile_matches_fixed_expected:\n        at(commonValue, [\"source\", \"observing_SOURCE_admission\", \"profile\"]) === I.observing_profile,\n      original14_limits_match: same(commonValue.all14_limits, I.original14_limits)\n    } : {availability: \"NO_COMPLETE_COMMON_REPORT\", identity: null};\n    const reportSizes = roleFacts.filter(r => r.path.endsWith(\".json\") && r.identity).map(r => ({\n      role: r.role, bytes: r.identity.bytes, evidence: r.availability,\n      whole_body_observed: r.original_body_verified,\n      size_alone_is_not_validation: true\n    }));\n    const retained = json(\"failed-tool-retention-json\");\n    if (retained && Array.isArray(retained.value.observing_SOURCE_evidence))\n      for (const e of retained.value.observing_SOURCE_evidence)\n        if (e.state === \"COMPLETE\" && e.identity && typeof e.path === \"string\" &&\n            e.path.endsWith(\"/SOURCE-ADMISSION.json\"))\n          reportSizes.push({role: \"M-admission-retained-physical-fact\", bytes: e.identity.bytes,\n            evidence: \"IDENTITY_IN_COMPLETE_RETENTION_REPORT\",\n            effective_first_write_limit: 32 * 1024 * 1024,\n            fits_original_first_write_limit: e.identity.bytes <= 32 * 1024 * 1024,\n            embedded_complete_value_available: !!e.value, standalone_body_not_inferred: true});\n    const mFact = commonSummary.materializer_report_fact;\n    if (mFact && mFact.identity) reportSizes.push({role: \"embedded-M-admission-fact\",\n      bytes: mFact.identity.bytes, evidence: \"PHYSICAL_FACT_EMBEDDED_IN_COMPLETE_Q_REPORT\",\n      effective_first_write_limit: 32 * 1024 * 1024,\n      fits_original_first_write_limit: mFact.identity.bytes <= 32 * 1024 * 1024,\n      original_standalone_body_not_inferred: true});\n    const requiredBodiesComplete = W.required_success_whole_roles.every(role =>\n      roleMap.get(role).original_body_verified);\n    const packetRosterComplete = transport.groups.length === W.emission_roles.length &&\n      transport.groups.every(group => group.kind !== \"COMPLETE\" ||\n        group.parts_seen === group.header.parts);\n    const allDeclaredBodiesComplete = roleFacts.every(row => row.original_body_verified);\n    const finding = {\n      schema: \"heptatorch.fixed-main4403-capture-readback.finding.v1\",\n      status: requiredBodiesComplete && packetRosterComplete && common ?\n        \"FIXED_NEW_CAPTURE_REQUIRED_REPORT_BODIES_READ_NO_QUALIFICATION\" :\n        \"INCOMPLETE_FIXED_NEW_CAPTURE_VISIBLE_REPORTS_READ\",\n      evidence_completeness: {\n        required25: requiredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        original_common_report: common ? \"COMPLETE_ORIGINAL_BODY\" : \"INCOMPLETE\",\n        packet_role_roster: packetRosterComplete ? \"COMPLETE_ROLE_ROSTER\" : \"INCOMPLETE\",\n        all536_declared_bodies: allDeclaredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        saved_reports_do_not_establish_independent_STOPPED_read: true,\n        complete_transport_does_not_grant_native_or_numerical_qualification: true\n      },\n      target: T, capture: capturePin, terminal: id(terminal.identity),\n      original_run_conclusion: cap.original_run_conclusion,\n      original_job_conclusion: cap.original_job_conclusion,\n      original_failure_steps: cap.original_failure_steps || [],\n      source_program: I.source_program, source_authorities: I.source_authorities,\n      source_profile: I.source_profile, observing_profile: I.observing_profile,\n      expected_census: I.expected_census,\n      complete_current_execution_metadata_read: {\n        workflow_input: I.workflow_input, Q: interfaces.Q, Q_input: interfaces.Q_input,\n        outer: interfaces.outer, preflight: interfaces.preflight,\n        materializer: interfaces.materializer, batch: I.batch,\n        no_SOURCE_body_or_live_gate_reexecution: true},\n      current_job_context: context, fixed_current_context_match: contextMatch,\n      preflight_expected: {files: W.file_count, compiled_python: W.python_count,\n        full_file_bytes: W.full_file_bytes, workflow_input: I.workflow_input},\n      source_gates_not_rerun_by_report_readback: true,\n      transport: {console_bytes: transport.wireBytes, console_limit: W.console_bytes,\n        packet_count: transport.packetCount, expected_roles: 536, observed_roles: transport.groups.length,\n        whole_utf8: decoded.rows.length, whole_binary: decoded.binary.length,\n        index_only: roleFacts.filter(r => r.availability === \"INDEX_ONLY\").length,\n        missing: roleFacts.filter(r => r.availability === \"MISSING\").length,\n        not_emitted: roleFacts.filter(r => r.availability === \"NOT_EMITTED\").length,\n        incomplete_transport: roleFacts.filter(r => r.availability === \"INCOMPLETE_TRANSPORT\").length,\n        required_whole: W.required_success_whole_roles.map(role => ({\n          role, availability: roleMap.get(role).availability,\n          whole_original_bytes_verified: roleMap.get(role).original_body_verified\n        })),\n        all25_required_original_bodies_visible: W.required_success_whole_roles.every(role =>\n          roleMap.get(role).original_body_verified),\n        complete_capture_is_not_complete_all_files: true},\n      roles: roleFacts,\n      workflow: [\"preflight-report-json\", \"workflow-summary-json\", \"workflow-report-json\",\n        \"failed-tool-retention-json\", \"failed-tool-retention-error-json\", \"emission-stop-error-json\"].map(role => {\n        const v = json(role);\n        return {role, availability: roleMap.get(role).availability,\n          identity: roleMap.get(role).identity,\n          report: v ? pick(v.value, [\"schema\", \"status\", \"input\", \"files\", \"compiled_python\", \"full_file_bytes\",\n            \"all_original_phases_completed\", \"complete_cold_report\", \"error\", \"primary_error\"]) : null,\n          observing_evidence: v && Array.isArray(v.value.observing_SOURCE_evidence) ?\n            v.value.observing_SOURCE_evidence.map(e => ({...pick(e, [\"path\", \"state\", \"identity\",\n              \"original_file_retained\", \"complete_value_in_successful_cold_report\"]),\n              embedded_report: e.value ? pick(e.value, [\"schema\", \"status\", \"profile\", \"phase\", \"type\", \"message\"]) : null,\n              reported_census: at(e, [\"value\", \"source_checks\", \"census\"]) || null,\n              full_value_available_via_getJSON: !!e.value})) : null,\n          full_original_body_available_via_getJSON: !!v};\n      }),\n      controller: [runner(\"controller-parent-runner-json\", 12424),\n        runner(\"phase-run-runner-json\", 11524), runner(\"phase-read-runner-json\", 600)],\n      phases: phaseRows,\n      batch: {program: I.batch.program, cap_seconds_each_run_read: 600, stage_order: I.batch.stage_order,\n        run: batchStdout(\"run\"), independent_read: batchStdout(\"read\"),\n        whole_failure: batchFailure ? {identity: rawRows.get(\"source-cascade-source-failure\").identity,\n          value: batchFailure.value} : null,\n        whole_saved_report: json(\"source-cascade-complete-source-report\") ?\n          {identity: rawRows.get(\"source-cascade-complete-source-report\").identity,\n           report: pick(json(\"source-cascade-complete-source-report\").value,\n             [\"schema\", \"status\", \"profile\", \"stage_order\", \"unit_parse_reuse\",\n              \"every_original_full_report_recomputed\", \"every_original_physical_source82_client14_read\"])} : null,\n        stages: stageReports, cache_hit_or_speedup_inferred: false},\n      worker_failure: worker ? {identity: rawRows.get(\"cold-worker-failure\").identity, value: worker.value} : null,\n      cold_builds: [cold(\"cold-a\"), cold(\"cold-b\")],\n      complete_cold_report: commonSummary, report_sizes: reportSizes,\n      report_limits: I.report_limits, json_parse_failures: parseFailures,\n      whole_read_inventory: Array.from(inventory.values()),\n      scope: {new_capture_only: true, no_old_terminal_or_entry_replay: true,\n        no_Actions_or_artifact_API: true, no_SOURCE_or_native_execution: true,\n        no_live_process_table_reread: true, no_numerical_qualification_granted: true,\n        all_original_caps_unchanged: true, INDEX_ONLY_is_not_body: true,\n        missing_is_not_automatically_unreached: true,\n        author_relationship: I.author_relationship}\n    };\n    return {finding,\n      getWhole: role => rawRows.get(role) || binaryRows.get(role) || null,\n      getJSON: role => json(role),\n      getCompleteColdReport: () => common};\n  }\n  return Object.freeze({read});\n}\n",
+    "literal_edits": [],
+    "all35837_bytes_identical": true,
+    "identity_unchanged": true,
+    "only_new_logical_path": true
+  },
+  "input": {
+    "complete_before": "{\n  \"schema\": \"heptatorch.fixed-main4403-capture-readback.input.v1\",\n  \"target\": {\n    \"repository\": \"TrillionniumFoundation/HeptaTorch\",\n    \"ref\": \"refs/heads/hia/continuation-20261215\",\n    \"run_id\": 51855307413,\n    \"run_attempt\": 1,\n    \"job_id\": 160317448211,\n    \"head_sha\": \"843628e7e0737c3454d73ec963f62c5f7c7fc29c\",\n    \"workflow_path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"job_name\": \"main4396-source-cold\",\n    \"capture_prefix\": \"continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/capture/843628e7e0737c3454d73ec963f62c5f7c7fc29c/160317448211/\",\n    \"workflow_name\": \"Exact NLL public API main4403 SOURCE and two64-object cold builds\"\n  },\n  \"capture\": null,\n  \"actual_execution_claimed\": false,\n  \"capture_binding\": \"read() requires a separate immutable capture.json pin for this exact completed run/job/head/attempt. No capture, success report or qualification is created by this input; no Actions/log/artifact API fallback.\",\n  \"workflow\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"0bb395758f71cf4f6e1a7525841d52f54a0b7f9d\",\n    \"bytes\": 279613,\n    \"sha256\": \"5f7e0fba1c493ad402809f940eb50c0609fe2269e9d71b53fcae166238ae63ff\"\n  },\n  \"workflow_input\": {\n    \"path\": \"continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/workflow-input.json\",\n    \"blob_sha\": \"3818a6a74d22a9865f01d18c339853d1fcc61e99\",\n    \"bytes\": 452812,\n    \"sha256\": \"8c2320063049bb1962eb19460002cd04ede961d9e5c6949145adfa1b2bc09960\"\n  },\n  \"inspected_interfaces\": {\n    \"Q\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"blob_sha\": \"d924490059f58698010a96e20770cbadafc6311f\",\n      \"bytes\": 51505,\n      \"sha256\": \"529e6e3014f4db30755f5ea45ea99fb91a5381f8f0036ce814b650c8dedc6b3d\"\n    },\n    \"Q_input\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/cold-source-adapter-v1/input.json\",\n      \"blob_sha\": \"bafce5947f997c0194a2d017e4ee1ffc23e4fcfe\",\n      \"bytes\": 379810,\n      \"sha256\": \"fd3060aad759e7d76ddaef6de3c329df97bb34baee3a86177f209c341d79be09\"\n    },\n    \"outer\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/workflow.py\",\n      \"blob_sha\": \"42b62425a70444d76d5b1353114fe59fd22b0d38\",\n      \"bytes\": 43827,\n      \"sha256\": \"fe5fded8203fbc43d0cb98be3e6ea1e9ecfb1d8fa2ba286c4ff4a557d1313a82\"\n    },\n    \"preflight\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/preflight.py\",\n      \"blob_sha\": \"797d2cd8d12631fdc5b7b5c3890fe57d313da354\",\n      \"bytes\": 18206,\n      \"sha256\": \"3aa5f5962a96e6474dccec9ef25bab316016c9b04f108c1a91f8c689ae8c90d4\"\n    },\n    \"materializer\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/observing-source-v1/materialize_source.py\",\n      \"blob_sha\": \"fcb55b3c7455f3bbfcd2c62f691162c9a5d23cf9\",\n      \"bytes\": 51785,\n      \"sha256\": \"27593e07582e7cdf19ddf1a875f50bd7dd69789d5c60f472e92abb1341387914\"\n    },\n    \"materializer_input\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/observing-source-v1/input.json\",\n      \"blob_sha\": \"6d8c3479dbcd019e36add36e6d17bc10082c605d\",\n      \"bytes\": 404536,\n      \"sha256\": \"4d0cb6f7864db0d17e3e61cd07d906ca8ed706b8cac970ff2b314c482b16ffa5\"\n    },\n    \"batch\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/batch_source.py\",\n      \"blob_sha\": \"c017ab27fff38fcac911e452f2dd288ad1356df6\",\n      \"bytes\": 47652,\n      \"sha256\": \"e6a21f92dc0ec4db3372304b452bec7dc80da50f3cd1add4f265dbef85639147\"\n    },\n    \"emitter\": {\n      \"blob_sha\": \"64e56fb15d933d104233e480540e03350797e108\",\n      \"bytes\": 17618,\n      \"path\": \"continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py\",\n      \"sha256\": \"f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac\"\n    },\n    \"utilities\": {\n      \"blob_sha\": \"65b261e0e5d5ca121a974bd6c77d16839705ff46\",\n      \"bytes\": 82855,\n      \"path\": \"continuation/integrated_root_seed_profile_v1/build.py\",\n      \"sha256\": \"487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42\"\n    }\n  },\n  \"source_program\": {\n    \"path\": \"continuation/main64_nll_public_api_source_v1/production-v1/apply_source.py\",\n    \"blob_sha\": \"b651f04249ceaca81fc044f97624cb7c78cf18c7\",\n    \"bytes\": 55472,\n    \"sha256\": \"091957aea79e44ae1266cf62f070ab75f1a0fee7c7f32b793ea6370607a47483\"\n  },\n  \"expected_census\": {\n    \"functions\": 4403,\n    \"blocks\": 44563,\n    \"instructions\": 207897,\n    \"units\": 64,\n    \"external_calls\": 24137\n  },\n  \"build_scope\": {\n    \"blocks\": 44563,\n    \"current86_client14\": 14,\n    \"external_calls\": 24137,\n    \"functions\": 4403,\n    \"instructions\": 207897,\n    \"main_client14\": 14,\n    \"merged_client14\": 14,\n    \"merged_client14_bytes\": 351053,\n    \"original_whole_unit_objects\": 22,\n    \"products_per_build\": 68,\n    \"public_client_merge_complete\": true,\n    \"runtime\": {\n      \"blob_sha\": \"e65d2a06c10e2e0c14d57a0a69de383e5e83107c\",\n      \"bytes\": 15321226,\n      \"sha256\": \"666f775df6612733962850f9b653af609dcb45cca0f85a4dc05ef8197b32dc6f\"\n    },\n    \"source82\": 82,\n    \"source_chain_order\": [\n      \"main-recovery\",\n      \"source4393\",\n      \"merged-client\",\n      \"AdamW4394\",\n      \"fourteen4395\",\n      \"ConvPair4396\",\n      \"remaining\",\n      \"parameters\",\n      \"pool\",\n      \"dropout\",\n      \"gather\",\n      \"pure-shrink\",\n      \"batchnorm\",\n      \"closed-round\",\n      \"shared-ua-entry\"\n    ],\n    \"tool_processes_per_build\": 65,\n    \"units\": 64\n  },\n  \"budget\": {\n    \"actual_duration_pending\": true,\n    \"actual_runtime_pending\": true,\n    \"additional_AdamW_SOURCE_read_seconds\": 600,\n    \"additional_AdamW_SOURCE_run_seconds\": 600,\n    \"additional_fourteen_SOURCE_read_seconds\": 600,\n    \"additional_fourteen_SOURCE_run_seconds\": 600,\n    \"additional_merged_client_SOURCE_read_seconds\": 600,\n    \"additional_merged_client_SOURCE_run_seconds\": 600,\n    \"builder_seconds_each\": 330,\n    \"controller_margin_seconds\": 300,\n    \"emission_shell_seconds\": 270,\n    \"execution_step_margin_seconds\": 236,\n    \"explicit_supervisor_wait_seconds_all_phases_conservative\": 496,\n    \"explicit_supervisor_wait_seconds_per_phase_conservative\": 31,\n    \"independent_complete_reader_seconds\": 600,\n    \"inner_run_and_read_caps_sum_seconds\": 12124,\n    \"job_minutes\": 249,\n    \"new_combined_envelope_is_not_the_old_profile4200\": true,\n    \"new_combined_parent_envelope_seconds\": 12424,\n    \"new_main_source_recovery_seconds\": 600,\n    \"new_run_process_envelope_seconds\": 11524,\n    \"original_SOURCE_read_seconds\": 600,\n    \"original_SOURCE_run_seconds\": 600,\n    \"original_archive_restore_seconds\": 600,\n    \"original_limits_unchanged\": true,\n    \"original_retained_child_seconds\": 900,\n    \"original_retained_driver_seconds\": 2040,\n    \"outer_shell_kill_after_seconds\": 30,\n    \"outer_shell_timeout_seconds\": 12514,\n    \"phase_count\": 16,\n    \"preflight_and_emission_kill_after_seconds\": 30,\n    \"preflight_shell_seconds\": 270,\n    \"remaining_run_validation_io_margin_after_explicit_waits_seconds\": 528,\n    \"run_envelope_margin_seconds\": 1024,\n    \"run_phase_cap_sum_seconds\": 10500,\n    \"source_read_and_original_object_gates_not_relaxed\": true,\n    \"step_minutes\": [\n      10,\n      10,\n      1,\n      5,\n      211,\n      5,\n      5\n    ],\n    \"tool_seconds_each\": 120,\n    \"total_step_minutes\": 247,\n    \"additional_Conv_SOURCE_run_seconds\": 600,\n    \"additional_Conv_SOURCE_read_seconds\": 600,\n    \"additional_final_SOURCE_batch_run_seconds\": 600,\n    \"additional_final_SOURCE_batch_read_seconds\": 600\n  },\n  \"original14_limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"post_capture\": {\n    \"api\": \"Function('return ' + gzipRaw)()(H).decodeGzip(completeGzipBytes,encoding.original)\",\n    \"complete_original_and_encoded_identities_required\": true,\n    \"console_decoder\": {\n      \"blob_sha\": \"530240b2e16903718fa0d9f3b27ac82278c58690\",\n      \"bytes\": 6160,\n      \"path\": \"continuation/installed_profile_isolated_reader_v1/whole-file-gzip-emission-v1/decode_complete_console.js\",\n      \"sha256\": \"7494f9a8de06d4a5ad8a1c657ae858261901ba52acc7dda97c556e0f3da7f6a6\"\n    },\n    \"gzip_decoder\": {\n      \"blob_sha\": \"004596938dc3331a1357e644cb56e78acadb3e8a\",\n      \"bytes\": 10717,\n      \"path\": \"continuation/installed_profile_isolated_reader_v1/actual-workflow-v1/read_common_profile.js\",\n      \"sha256\": \"31f87d8ad87cacbaa458e03754d320d323df27479d3a54d965202ea7bc0aa29f\"\n    },\n    \"no_index_only_as_complete_body\": true,\n    \"profile_report_is_original_P_encode_ASCII_JSON\": true,\n    \"strict_integer_codec\": {\n      \"blob_sha\": \"d71afe3c33ec76534d196951a98409513fd7d636\",\n      \"bytes\": 9309,\n      \"path\": \"continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js\",\n      \"sha256\": \"be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c\"\n    },\n    \"whole_console_api\": \"Function(wholeConsoleRaw + ';return decoderFactory')()(H, Function('return ' + gzipRaw)()(H)).decode(completeTerminal, 'OWNED_LEAF')\",\n    \"whole_file_encoding\": \"original-raw-or-lossless-gzip\"\n  },\n  \"batch\": {\n    \"program\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/batch_source.py\",\n      \"blob_sha\": \"c017ab27fff38fcac911e452f2dd288ad1356df6\",\n      \"bytes\": 47652,\n      \"sha256\": \"e6a21f92dc0ec4db3372304b452bec7dc80da50f3cd1add4f265dbef85639147\"\n    },\n    \"input\": {\n      \"path\": \"continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/input.json\",\n      \"blob_sha\": \"3f3e8ff2600ade6d0526820b19afbf87e297e368\",\n      \"bytes\": 342142,\n      \"sha256\": \"f856259514f38b78f5b07df58e2812d4a9cf7a4ddd2625e7e36cb3f4fb59a776\"\n    },\n    \"seconds_each\": 600,\n    \"stage_order\": [\n      \"remaining\",\n      \"parameters\",\n      \"pool\",\n      \"dropout\",\n      \"gather\",\n      \"pure-shrink\",\n      \"batchnorm\",\n      \"closed-round\",\n      \"shared-ua-entry\"\n    ],\n    \"run_status\": \"PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ\",\n    \"read_status\": \"PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES\",\n    \"parse_reuse\": {\n      \"path\": \"continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py\",\n      \"blob_sha\": \"7c05cca688e98234554c91610fbad6c5aa3a280b\",\n      \"bytes\": 7962,\n      \"sha256\": \"ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf\"\n    },\n    \"hit_or_miss_counters_exist\": false,\n    \"cfg_lexical_reuse\": {\n      \"path\": \"continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py\",\n      \"blob_sha\": \"79602e773a936481f3710c69b97e50456a61d54c\",\n      \"bytes\": 14844,\n      \"sha256\": \"fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c\"\n    },\n    \"pool_dominators_reuse\": {\n      \"path\": \"continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py\",\n      \"blob_sha\": \"a1877c24ac4df04b8ed66e7db03fc206f1485af1\",\n      \"bytes\": 13611,\n      \"sha256\": \"a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1\"\n    },\n    \"sole_A_module_wrapper\": true,\n    \"requires_recognized_CFG_lexical_context_for_Pool\": true,\n    \"profile\": \"main64-nll-public-api-nine-source-stages-v1\"\n  },\n  \"phases\": [\n    {\n      \"label\": \"retained\",\n      \"seconds\": 2040\n    },\n    {\n      \"label\": \"main-recovery\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"client\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"client-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"adamw\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"adamw-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"fourteen\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"fourteen-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"conv\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"conv-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-batch\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-batch-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"cold-a\",\n      \"seconds\": 330\n    },\n    {\n      \"label\": \"cold-b\",\n      \"seconds\": 330\n    }\n  ],\n  \"report_limits\": {\n    \"M_first_P_put_write_readback_bytes\": 33554432,\n    \"Q_P_put_report_bytes\": 67108864,\n    \"outer_P_put_report_bytes\": 67108864,\n    \"complete_report_gzip_P_put_bytes\": 33554432,\n    \"complete_original_report_gzip_decode_bytes\": 67108864,\n    \"output_tree_bytes\": 1073741824,\n    \"per_emitted_original_file_bytes\": 2097152,\n    \"shared_emitted_console_bytes\": 2097152,\n    \"limits_are_existing_execution_contracts_not_new_authorization\": true\n  },\n  \"roles_contract\": {\n    \"roles\": 536,\n    \"priorities\": 209,\n    \"required_whole\": 25,\n    \"full_order_is_taken_from_whole_fixed_W\": true\n  },\n  \"author_relationship\": \"native_activation authored the NLL HIA/client component and earlier Batch/M/Q binding lineage, and authors this new reader derivation. This package is author static review, not an independent qualification of native execution. The fixed predecessor reader was authored by source33; no predecessor actual or static entry is invoked.\",\n  \"prohibitions\": {\n    \"Actions_or_artifact_requests\": false,\n    \"closed_entry_replay\": false,\n    \"old_4396_terminal_replay\": false,\n    \"Python_SOURCE_HIA_or_numerical_execution\": false,\n    \"limit_changes\": false,\n    \"INDEX_reconstruction\": false,\n    \"ref_writes\": false\n  },\n  \"reader\": {\n    \"path\": \"continuation/actual_main4403_nll_source_cold_readback_v1/read_capture.js\",\n    \"blob_sha\": \"820acc69368f13a1e9a07bca4396419859fa35b0\",\n    \"bytes\": 35837,\n    \"sha256\": \"33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016\"\n  },\n  \"binding_complete\": true,\n  \"source_authorities\": {\n    \"program\": {\n      \"path\": \"continuation/main64_nll_public_api_source_v1/production-v1/apply_source.py\",\n      \"blob_sha\": \"b651f04249ceaca81fc044f97624cb7c78cf18c7\",\n      \"bytes\": 55472,\n      \"sha256\": \"091957aea79e44ae1266cf62f070ab75f1a0fee7c7f32b793ea6370607a47483\"\n    },\n    \"input\": {\n      \"path\": \"continuation/main64_nll_public_api_source_v1/production-v1/input.json\",\n      \"blob_sha\": \"b4e82a5783deb0d4f68166e130363880d29fe309\",\n      \"bytes\": 356276,\n      \"sha256\": \"b74db9b05c0cef7116bb081c0df60eab2ccaa89175f9a0709c6e4c8076564eec\"\n    },\n    \"derivation\": {\n      \"path\": \"continuation/main64_nll_public_api_source_v1/production-v1/complete-source-derivation.json\",\n      \"blob_sha\": \"6a0a21564e359381b4fa00422ecc4f7fe40e9adc\",\n      \"bytes\": 1023876,\n      \"sha256\": \"5a0882fb0031da825db4f165749495ddb9bb4cb4c30f82c08e3668414342a252\"\n    },\n    \"ready\": {\n      \"path\": \"continuation/main64_nll_public_api_source_v1/production-v1/READY-source.json\",\n      \"blob_sha\": \"09396677ba2d76bd788b5222d51b1818785939d3\",\n      \"bytes\": 470654,\n      \"sha256\": \"e1ba7094a17c0ddde84ff01730d9e67166c61939065c487553e5ae8d7a96c4f6\"\n    }\n  },\n  \"source_profile\": \"main64-nll-public-api-source-v1\",\n  \"observing_profile\": \"main64-nll-public-api-observing-source-v1\",\n  \"source_runtime\": {\n    \"blob_sha\": \"e65d2a06c10e2e0c14d57a0a69de383e5e83107c\",\n    \"bytes\": 15321226,\n    \"sha256\": \"666f775df6612733962850f9b653af609dcb45cca0f85a4dc05ef8197b32dc6f\"\n  },\n  \"activation_binding\": {\n    \"metadata_source\": \"Complete immutable root registration; no Actions request made by this reader author\",\n    \"registered_target\": {\n      \"path\": \"continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/registered-target.json\",\n      \"blob_sha\": \"b2319280982484f090cc8a3a91522597a0ebf85f\",\n      \"bytes\": 22361,\n      \"sha256\": \"e2e5c7084eb734d8a5995d1aa9391e5682a6b96aa2299e6a949971cc65a86d12\"\n    },\n    \"event\": \"push\",\n    \"observed_status_at_binding\": \"queued\",\n    \"head_sha\": \"843628e7e0737c3454d73ec963f62c5f7c7fc29c\",\n    \"tree_sha\": \"93cb2e269a557647e6c39faf5c1c8ec388c057b2\",\n    \"capture_available\": false,\n    \"reader_invocations\": 0,\n    \"workflow_modified_by_this_component\": false,\n    \"previous4400_target_not_rebound\": true\n  },\n  \"registered_target\": {\n    \"path\": \"continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/registered-target.json\",\n    \"blob_sha\": \"b2319280982484f090cc8a3a91522597a0ebf85f\",\n    \"bytes\": 22361,\n    \"sha256\": \"e2e5c7084eb734d8a5995d1aa9391e5682a6b96aa2299e6a949971cc65a86d12\"\n  },\n  \"capture_spec\": {\n    \"run\": 51855307413,\n    \"job\": 160317448211,\n    \"head\": \"843628e7e0737c3454d73ec963f62c5f7c7fc29c\",\n    \"workflow_path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"job_name\": \"main4396-source-cold\",\n    \"prefix\": \"continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/capture/843628e7e0737c3454d73ec963f62c5f7c7fc29c/160317448211/\"\n  },\n  \"stage_contract\": {\n    \"ordinary_run_read_arguments\": 22,\n    \"adapter_arguments\": 21,\n    \"run_adapter\": \"run_stage\",\n    \"read_adapter\": \"read_stage\",\n    \"unchanged_output_basename\": \"shared-ua-entry\",\n    \"parent_history_container\": \"nll-public-4400-history\",\n    \"parent4400_output_basename\": \"shared-ua-entry\",\n    \"parent4397_history_basename\": \"shared-ua-entry-4397-history\",\n    \"parent_stage_run_and_independent_read_required\": true,\n    \"read_stage_must_not_run_or_repair\": true,\n    \"explicit_batch_three_parent_binding_required\": true,\n    \"existing9_stage_and600_second_boundary_unchanged\": true,\n    \"actual_deadline_fit_pending\": true\n  },\n  \"actual_invocation_registry\": {\n    \"author_entry\": 0,\n    \"root_entry\": 0,\n    \"reader_factory\": 0,\n    \"reader_read\": 0,\n    \"old_CLOSED_entry\": 0,\n    \"state\": \"BOUND_NEW_REAL_JOB_AWAITING_ROOT_COMPLETE_CAPTURE\"\n  }\n}\n",
+    "complete_after": "{\n  \"schema\": \"heptatorch.fixed-main4403-capture-readback.input.v1\",\n  \"target\": null,\n  \"capture\": null,\n  \"actual_execution_claimed\": false,\n  \"capture_binding\": \"UNBOUND: a future immutable root registration must supply this candidate's real completed run/job/head/attempt and exact capture locator. No target, capture, success or qualification exists in this preparation. No Actions/log/artifact fallback.\",\n  \"workflow\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"7bacf1ca9caab45760b0fe2e2cf908d75924345a\",\n    \"bytes\": 279731,\n    \"sha256\": \"c094bf95a48667f8363df14b578d5b47abd32ed06fd96df6ccff3fbcb44d9e1e\"\n  },\n  \"workflow_input\": {\n    \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow-input.json\",\n    \"blob_sha\": \"8f480e5c43e67c3bfb45475a528bef5624a96f1c\",\n    \"bytes\": 452876,\n    \"sha256\": \"2229291bb19d751cc0a72c5127c50c7ff6c6cbc08f16447ad877a6b457263886\"\n  },\n  \"inspected_interfaces\": {\n    \"Q\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"blob_sha\": \"af7cbd815f49803d2bc5e1c9b8960f0a3262ed17\",\n      \"bytes\": 51543,\n      \"sha256\": \"b41e0b294fe0466445738c0cf38b96960c061ef47dbbf507436f3c68a2c16bdb\"\n    },\n    \"Q_input\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/input.json\",\n      \"blob_sha\": \"ba97c44acdf0c45003bba4b7859692086a2a9e8e\",\n      \"bytes\": 379891,\n      \"sha256\": \"9f6f1b9219745585cdb26ade89d17cc6afabdcf3e73321530ca9c748f4e55120\"\n    },\n    \"outer\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow.py\",\n      \"blob_sha\": \"cd6ac4ec945bb9f77b34f5f1d5b15492a2a0513b\",\n      \"bytes\": 43833,\n      \"sha256\": \"f4ebd6a642bd27e6f6975dc508336a81d080a258512103fca43c20398b8c98f6\"\n    },\n    \"preflight\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/preflight.py\",\n      \"blob_sha\": \"9bb9ba50b84aba01b70f3785a688db3366c92ad4\",\n      \"bytes\": 18212,\n      \"sha256\": \"0f5d86fde8d72b71f09f74cc5f8ec4dd051be1f98473145dcae206653e74f8b9\"\n    },\n    \"materializer\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/materialize_source.py\",\n      \"blob_sha\": \"5bf217d14b14999856cdc42d1b030eea858b3980\",\n      \"bytes\": 51821,\n      \"sha256\": \"cdff696cee3389df2fee8ab3b36512df90643df650f37ab59344eaf619235b2b\"\n    },\n    \"materializer_input\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/input.json\",\n      \"blob_sha\": \"3c813de50a7e683b3a3b523ad26c97bf4614512b\",\n      \"bytes\": 404611,\n      \"sha256\": \"d24de3673de21a6fcdf9f6597c1c6ecc7802f38f5ad0e8169765f41644f669ce\"\n    },\n    \"batch\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py\",\n      \"blob_sha\": \"6a2a5f0fd0d517b000e286ba4244f777b63845da\",\n      \"bytes\": 47675,\n      \"sha256\": \"1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601\"\n    },\n    \"emitter\": {\n      \"blob_sha\": \"64e56fb15d933d104233e480540e03350797e108\",\n      \"bytes\": 17618,\n      \"path\": \"continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py\",\n      \"sha256\": \"f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac\"\n    },\n    \"utilities\": {\n      \"blob_sha\": \"65b261e0e5d5ca121a974bd6c77d16839705ff46\",\n      \"bytes\": 82855,\n      \"path\": \"continuation/integrated_root_seed_profile_v1/build.py\",\n      \"sha256\": \"487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42\"\n    }\n  },\n  \"source_program\": {\n    \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/production-v1/apply_source.py\",\n    \"blob_sha\": \"7b892d6f4588bf7cd04196be91654f6a7f74a759\",\n    \"bytes\": 55482,\n    \"sha256\": \"a249c5007bc7328c4c02e59dbe38f9e9c54fe31a9c436f370051ac47583c8327\"\n  },\n  \"expected_census\": {\n    \"functions\": 4403,\n    \"blocks\": 44563,\n    \"instructions\": 207897,\n    \"units\": 64,\n    \"external_calls\": 24137\n  },\n  \"build_scope\": {\n    \"blocks\": 44563,\n    \"current86_client14\": 14,\n    \"external_calls\": 24137,\n    \"functions\": 4403,\n    \"instructions\": 207897,\n    \"main_client14\": 14,\n    \"merged_client14\": 14,\n    \"merged_client14_bytes\": 351053,\n    \"original_whole_unit_objects\": 22,\n    \"products_per_build\": 68,\n    \"public_client_merge_complete\": true,\n    \"runtime\": {\n      \"blob_sha\": \"e65d2a06c10e2e0c14d57a0a69de383e5e83107c\",\n      \"bytes\": 15321226,\n      \"sha256\": \"666f775df6612733962850f9b653af609dcb45cca0f85a4dc05ef8197b32dc6f\"\n    },\n    \"source82\": 82,\n    \"source_chain_order\": [\n      \"main-recovery\",\n      \"source4393\",\n      \"merged-client\",\n      \"AdamW4394\",\n      \"fourteen4395\",\n      \"ConvPair4396\",\n      \"remaining\",\n      \"parameters\",\n      \"pool\",\n      \"dropout\",\n      \"gather\",\n      \"pure-shrink\",\n      \"batchnorm\",\n      \"closed-round\",\n      \"shared-ua-entry\"\n    ],\n    \"tool_processes_per_build\": 65,\n    \"units\": 64\n  },\n  \"budget\": {\n    \"actual_duration_pending\": true,\n    \"actual_runtime_pending\": true,\n    \"additional_AdamW_SOURCE_read_seconds\": 600,\n    \"additional_AdamW_SOURCE_run_seconds\": 600,\n    \"additional_fourteen_SOURCE_read_seconds\": 600,\n    \"additional_fourteen_SOURCE_run_seconds\": 600,\n    \"additional_merged_client_SOURCE_read_seconds\": 600,\n    \"additional_merged_client_SOURCE_run_seconds\": 600,\n    \"builder_seconds_each\": 330,\n    \"controller_margin_seconds\": 300,\n    \"emission_shell_seconds\": 270,\n    \"execution_step_margin_seconds\": 236,\n    \"explicit_supervisor_wait_seconds_all_phases_conservative\": 496,\n    \"explicit_supervisor_wait_seconds_per_phase_conservative\": 31,\n    \"independent_complete_reader_seconds\": 600,\n    \"inner_run_and_read_caps_sum_seconds\": 12124,\n    \"job_minutes\": 249,\n    \"new_combined_envelope_is_not_the_old_profile4200\": true,\n    \"new_combined_parent_envelope_seconds\": 12424,\n    \"new_main_source_recovery_seconds\": 600,\n    \"new_run_process_envelope_seconds\": 11524,\n    \"original_SOURCE_read_seconds\": 600,\n    \"original_SOURCE_run_seconds\": 600,\n    \"original_archive_restore_seconds\": 600,\n    \"original_limits_unchanged\": true,\n    \"original_retained_child_seconds\": 900,\n    \"original_retained_driver_seconds\": 2040,\n    \"outer_shell_kill_after_seconds\": 30,\n    \"outer_shell_timeout_seconds\": 12514,\n    \"phase_count\": 16,\n    \"preflight_and_emission_kill_after_seconds\": 30,\n    \"preflight_shell_seconds\": 270,\n    \"remaining_run_validation_io_margin_after_explicit_waits_seconds\": 528,\n    \"run_envelope_margin_seconds\": 1024,\n    \"run_phase_cap_sum_seconds\": 10500,\n    \"source_read_and_original_object_gates_not_relaxed\": true,\n    \"step_minutes\": [\n      10,\n      10,\n      1,\n      5,\n      211,\n      5,\n      5\n    ],\n    \"tool_seconds_each\": 120,\n    \"total_step_minutes\": 247,\n    \"additional_Conv_SOURCE_run_seconds\": 600,\n    \"additional_Conv_SOURCE_read_seconds\": 600,\n    \"additional_final_SOURCE_batch_run_seconds\": 600,\n    \"additional_final_SOURCE_batch_read_seconds\": 600\n  },\n  \"original14_limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"post_capture\": {\n    \"api\": \"Function('return ' + gzipRaw)()(H).decodeGzip(completeGzipBytes,encoding.original)\",\n    \"complete_original_and_encoded_identities_required\": true,\n    \"console_decoder\": {\n      \"blob_sha\": \"530240b2e16903718fa0d9f3b27ac82278c58690\",\n      \"bytes\": 6160,\n      \"path\": \"continuation/installed_profile_isolated_reader_v1/whole-file-gzip-emission-v1/decode_complete_console.js\",\n      \"sha256\": \"7494f9a8de06d4a5ad8a1c657ae858261901ba52acc7dda97c556e0f3da7f6a6\"\n    },\n    \"gzip_decoder\": {\n      \"blob_sha\": \"004596938dc3331a1357e644cb56e78acadb3e8a\",\n      \"bytes\": 10717,\n      \"path\": \"continuation/installed_profile_isolated_reader_v1/actual-workflow-v1/read_common_profile.js\",\n      \"sha256\": \"31f87d8ad87cacbaa458e03754d320d323df27479d3a54d965202ea7bc0aa29f\"\n    },\n    \"no_index_only_as_complete_body\": true,\n    \"profile_report_is_original_P_encode_ASCII_JSON\": true,\n    \"strict_integer_codec\": {\n      \"blob_sha\": \"d71afe3c33ec76534d196951a98409513fd7d636\",\n      \"bytes\": 9309,\n      \"path\": \"continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js\",\n      \"sha256\": \"be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c\"\n    },\n    \"whole_console_api\": \"Function(wholeConsoleRaw + ';return decoderFactory')()(H, Function('return ' + gzipRaw)()(H)).decode(completeTerminal, 'OWNED_LEAF')\",\n    \"whole_file_encoding\": \"original-raw-or-lossless-gzip\"\n  },\n  \"batch\": {\n    \"program\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py\",\n      \"blob_sha\": \"6a2a5f0fd0d517b000e286ba4244f777b63845da\",\n      \"bytes\": 47675,\n      \"sha256\": \"1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601\"\n    },\n    \"input\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/input.json\",\n      \"blob_sha\": \"a6e41f75eca553279d945ece6c8c29164c091164\",\n      \"bytes\": 342198,\n      \"sha256\": \"31be4a71d4d4a4811a383b407db22c41a602362f59d0053f82409e62fb0d8cc4\"\n    },\n    \"seconds_each\": 600,\n    \"stage_order\": [\n      \"remaining\",\n      \"parameters\",\n      \"pool\",\n      \"dropout\",\n      \"gather\",\n      \"pure-shrink\",\n      \"batchnorm\",\n      \"closed-round\",\n      \"shared-ua-entry\"\n    ],\n    \"run_status\": \"PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ\",\n    \"read_status\": \"PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES\",\n    \"parse_reuse\": {\n      \"path\": \"continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py\",\n      \"blob_sha\": \"7c05cca688e98234554c91610fbad6c5aa3a280b\",\n      \"bytes\": 7962,\n      \"sha256\": \"ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf\"\n    },\n    \"hit_or_miss_counters_exist\": false,\n    \"cfg_lexical_reuse\": {\n      \"path\": \"continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py\",\n      \"blob_sha\": \"79602e773a936481f3710c69b97e50456a61d54c\",\n      \"bytes\": 14844,\n      \"sha256\": \"fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c\"\n    },\n    \"pool_dominators_reuse\": {\n      \"path\": \"continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py\",\n      \"blob_sha\": \"a1877c24ac4df04b8ed66e7db03fc206f1485af1\",\n      \"bytes\": 13611,\n      \"sha256\": \"a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1\"\n    },\n    \"sole_A_module_wrapper\": true,\n    \"requires_recognized_CFG_lexical_context_for_Pool\": true,\n    \"profile\": \"main64-nll-public-api-nine-source-stages-v1\"\n  },\n  \"phases\": [\n    {\n      \"label\": \"retained\",\n      \"seconds\": 2040\n    },\n    {\n      \"label\": \"main-recovery\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"client\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"client-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"adamw\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"adamw-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"fourteen\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"fourteen-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"conv\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"conv-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-batch\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"source-batch-read\",\n      \"seconds\": 600\n    },\n    {\n      \"label\": \"cold-a\",\n      \"seconds\": 330\n    },\n    {\n      \"label\": \"cold-b\",\n      \"seconds\": 330\n    }\n  ],\n  \"report_limits\": {\n    \"M_first_P_put_write_readback_bytes\": 33554432,\n    \"Q_P_put_report_bytes\": 67108864,\n    \"outer_P_put_report_bytes\": 67108864,\n    \"complete_report_gzip_P_put_bytes\": 33554432,\n    \"complete_original_report_gzip_decode_bytes\": 67108864,\n    \"output_tree_bytes\": 1073741824,\n    \"per_emitted_original_file_bytes\": 2097152,\n    \"shared_emitted_console_bytes\": 2097152,\n    \"limits_are_existing_execution_contracts_not_new_authorization\": true\n  },\n  \"roles_contract\": {\n    \"roles\": 536,\n    \"priorities\": 209,\n    \"required_whole\": 25,\n    \"full_order_is_taken_from_whole_fixed_W\": true\n  },\n  \"author_relationship\": \"native_held_review authors this fixed dependency/unbound-input preparation and previously authored adjacent M/Q/client-succession and the new Outer/PF/W/YAML. The reader code is the complete unchanged820acc source authored by native_activation; no prior factory/read/entry is invoked. This package is author static preparation, not independent or actual execution qualification.\",\n  \"prohibitions\": {\n    \"Actions_or_artifact_requests\": false,\n    \"closed_entry_replay\": false,\n    \"old_4396_terminal_replay\": false,\n    \"Python_SOURCE_HIA_or_numerical_execution\": false,\n    \"limit_changes\": false,\n    \"INDEX_reconstruction\": false,\n    \"ref_writes\": false\n  },\n  \"reader\": {\n    \"path\": \"continuation/actual_main4403_nll_projection_reuse_readback_v1/read_capture.js\",\n    \"blob_sha\": \"820acc69368f13a1e9a07bca4396419859fa35b0\",\n    \"bytes\": 35837,\n    \"sha256\": \"33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016\"\n  },\n  \"binding_complete\": false,\n  \"source_authorities\": {\n    \"program\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/production-v1/apply_source.py\",\n      \"blob_sha\": \"7b892d6f4588bf7cd04196be91654f6a7f74a759\",\n      \"bytes\": 55482,\n      \"sha256\": \"a249c5007bc7328c4c02e59dbe38f9e9c54fe31a9c436f370051ac47583c8327\"\n    },\n    \"input\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/production-v1/input.json\",\n      \"blob_sha\": \"9df114c66600e5ee569b7eaf944848c4ee2ac043\",\n      \"bytes\": 356310,\n      \"sha256\": \"07179dc890365d37aed05ab2c308a253081fda6830d7a97decf73bb729c50038\"\n    },\n    \"derivation\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/production-v1/complete-source-derivation.json\",\n      \"blob_sha\": \"7bf3f12bb744fb3ace6831d9563869c99144f188\",\n      \"bytes\": 1023893,\n      \"sha256\": \"d530740159e7430ebe6f26b17456cba59b0cf3688b6f19b64bfbe2ca6b6fe596\"\n    },\n    \"ready\": {\n      \"path\": \"continuation/main64_nll_projection_reverse_reuse_v1/production-v1/READY-source.json\",\n      \"blob_sha\": \"2e3b2fb7f283cb87c933da459b2354cdefaac1a8\",\n      \"bytes\": 465842,\n      \"sha256\": \"10c2f00b46df11bf79b7bf5e5d8f78d26cea5d3cc4534b2f993b21a6ede976c8\"\n    }\n  },\n  \"source_profile\": \"main64-nll-public-api-source-v1\",\n  \"observing_profile\": \"main64-nll-public-api-observing-source-v1\",\n  \"source_runtime\": {\n    \"blob_sha\": \"e65d2a06c10e2e0c14d57a0a69de383e5e83107c\",\n    \"bytes\": 15321226,\n    \"sha256\": \"666f775df6612733962850f9b653af609dcb45cca0f85a4dc05ef8197b32dc6f\"\n  },\n  \"activation_binding\": {\n    \"metadata_source\": \"No actual new target has been registered in this preparation.\",\n    \"registered_target\": null,\n    \"event\": null,\n    \"observed_status_at_binding\": null,\n    \"head_sha\": null,\n    \"tree_sha\": null,\n    \"capture_available\": false,\n    \"reader_invocations\": 0,\n    \"workflow_modified_by_this_component\": false,\n    \"previous4400_target_not_rebound\": true,\n    \"previous4403_target_not_rebound\": true\n  },\n  \"registered_target\": null,\n  \"capture_spec\": null,\n  \"stage_contract\": {\n    \"ordinary_run_read_arguments\": 22,\n    \"adapter_arguments\": 21,\n    \"run_adapter\": \"run_stage\",\n    \"read_adapter\": \"read_stage\",\n    \"unchanged_output_basename\": \"shared-ua-entry\",\n    \"parent_history_container\": \"nll-public-4400-history\",\n    \"parent4400_output_basename\": \"shared-ua-entry\",\n    \"parent4397_history_basename\": \"shared-ua-entry-4397-history\",\n    \"parent_stage_run_and_independent_read_required\": true,\n    \"read_stage_must_not_run_or_repair\": true,\n    \"explicit_batch_three_parent_binding_required\": true,\n    \"existing9_stage_and600_second_boundary_unchanged\": true,\n    \"actual_deadline_fit_pending\": true\n  },\n  \"actual_invocation_registry\": {\n    \"author_entry\": 0,\n    \"root_entry\": 0,\n    \"reader_factory\": 0,\n    \"reader_read\": 0,\n    \"old_CLOSED_entry\": 0,\n    \"state\": \"UNBOUND_TARGET_AND_CAPTURE_NOT_CREATED\"\n  }\n}\n",
+    "encoding": "JSON.stringify(value,null,2) + LF; original top-level order retained",
+    "fields": [
+      {
+        "key": "target",
+        "before": {
+          "repository": "TrillionniumFoundation/HeptaTorch",
+          "ref": "refs/heads/hia/continuation-20261215",
+          "run_id": 51855307413,
+          "run_attempt": 1,
+          "job_id": 160317448211,
+          "head_sha": "843628e7e0737c3454d73ec963f62c5f7c7fc29c",
+          "workflow_path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+          "job_name": "main4396-source-cold",
+          "capture_prefix": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/capture/843628e7e0737c3454d73ec963f62c5f7c7fc29c/160317448211/",
+          "workflow_name": "Exact NLL public API main4403 SOURCE and two64-object cold builds"
+        },
+        "after": null
+      },
+      {
+        "key": "capture_binding",
+        "before": "read() requires a separate immutable capture.json pin for this exact completed run/job/head/attempt. No capture, success report or qualification is created by this input; no Actions/log/artifact API fallback.",
+        "after": "UNBOUND: a future immutable root registration must supply this candidate's real completed run/job/head/attempt and exact capture locator. No target, capture, success or qualification exists in this preparation. No Actions/log/artifact fallback."
+      },
+      {
+        "key": "workflow",
+        "before": {
+          "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+          "blob_sha": "0bb395758f71cf4f6e1a7525841d52f54a0b7f9d",
+          "bytes": 279613,
+          "sha256": "5f7e0fba1c493ad402809f940eb50c0609fe2269e9d71b53fcae166238ae63ff"
+        },
+        "after": {
+          "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+          "blob_sha": "7bacf1ca9caab45760b0fe2e2cf908d75924345a",
+          "bytes": 279731,
+          "sha256": "c094bf95a48667f8363df14b578d5b47abd32ed06fd96df6ccff3fbcb44d9e1e"
+        }
+      },
+      {
+        "key": "workflow_input",
+        "before": {
+          "path": "continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/workflow-input.json",
+          "blob_sha": "3818a6a74d22a9865f01d18c339853d1fcc61e99",
+          "bytes": 452812,
+          "sha256": "8c2320063049bb1962eb19460002cd04ede961d9e5c6949145adfa1b2bc09960"
+        },
+        "after": {
+          "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow-input.json",
+          "blob_sha": "8f480e5c43e67c3bfb45475a528bef5624a96f1c",
+          "bytes": 452876,
+          "sha256": "2229291bb19d751cc0a72c5127c50c7ff6c6cbc08f16447ad877a6b457263886"
+        }
+      },
+      {
+        "key": "inspected_interfaces",
+        "before": {
+          "Q": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/cold-source-adapter-v1/qualify_two_cold.py",
+            "blob_sha": "d924490059f58698010a96e20770cbadafc6311f",
+            "bytes": 51505,
+            "sha256": "529e6e3014f4db30755f5ea45ea99fb91a5381f8f0036ce814b650c8dedc6b3d"
+          },
+          "Q_input": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/cold-source-adapter-v1/input.json",
+            "blob_sha": "bafce5947f997c0194a2d017e4ee1ffc23e4fcfe",
+            "bytes": 379810,
+            "sha256": "fd3060aad759e7d76ddaef6de3c329df97bb34baee3a86177f209c341d79be09"
+          },
+          "outer": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/workflow.py",
+            "blob_sha": "42b62425a70444d76d5b1353114fe59fd22b0d38",
+            "bytes": 43827,
+            "sha256": "fe5fded8203fbc43d0cb98be3e6ea1e9ecfb1d8fa2ba286c4ff4a557d1313a82"
+          },
+          "preflight": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/outer-source-adapter-v1/preflight.py",
+            "blob_sha": "797d2cd8d12631fdc5b7b5c3890fe57d313da354",
+            "bytes": 18206,
+            "sha256": "3aa5f5962a96e6474dccec9ef25bab316016c9b04f108c1a91f8c689ae8c90d4"
+          },
+          "materializer": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/observing-source-v1/materialize_source.py",
+            "blob_sha": "fcb55b3c7455f3bbfcd2c62f691162c9a5d23cf9",
+            "bytes": 51785,
+            "sha256": "27593e07582e7cdf19ddf1a875f50bd7dd69789d5c60f472e92abb1341387914"
+          },
+          "materializer_input": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/observing-source-v1/input.json",
+            "blob_sha": "6d8c3479dbcd019e36add36e6d17bc10082c605d",
+            "bytes": 404536,
+            "sha256": "4d0cb6f7864db0d17e3e61cd07d906ca8ed706b8cac970ff2b314c482b16ffa5"
+          },
+          "batch": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/batch_source.py",
+            "blob_sha": "c017ab27fff38fcac911e452f2dd288ad1356df6",
+            "bytes": 47652,
+            "sha256": "e6a21f92dc0ec4db3372304b452bec7dc80da50f3cd1add4f265dbef85639147"
+          },
+          "emitter": {
+            "blob_sha": "64e56fb15d933d104233e480540e03350797e108",
+            "bytes": 17618,
+            "path": "continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py",
+            "sha256": "f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac"
+          },
+          "utilities": {
+            "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+            "bytes": 82855,
+            "path": "continuation/integrated_root_seed_profile_v1/build.py",
+            "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+          }
+        },
+        "after": {
+          "Q": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py",
+            "blob_sha": "af7cbd815f49803d2bc5e1c9b8960f0a3262ed17",
+            "bytes": 51543,
+            "sha256": "b41e0b294fe0466445738c0cf38b96960c061ef47dbbf507436f3c68a2c16bdb"
+          },
+          "Q_input": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/input.json",
+            "blob_sha": "ba97c44acdf0c45003bba4b7859692086a2a9e8e",
+            "bytes": 379891,
+            "sha256": "9f6f1b9219745585cdb26ade89d17cc6afabdcf3e73321530ca9c748f4e55120"
+          },
+          "outer": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow.py",
+            "blob_sha": "cd6ac4ec945bb9f77b34f5f1d5b15492a2a0513b",
+            "bytes": 43833,
+            "sha256": "f4ebd6a642bd27e6f6975dc508336a81d080a258512103fca43c20398b8c98f6"
+          },
+          "preflight": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/preflight.py",
+            "blob_sha": "9bb9ba50b84aba01b70f3785a688db3366c92ad4",
+            "bytes": 18212,
+            "sha256": "0f5d86fde8d72b71f09f74cc5f8ec4dd051be1f98473145dcae206653e74f8b9"
+          },
+          "materializer": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/materialize_source.py",
+            "blob_sha": "5bf217d14b14999856cdc42d1b030eea858b3980",
+            "bytes": 51821,
+            "sha256": "cdff696cee3389df2fee8ab3b36512df90643df650f37ab59344eaf619235b2b"
+          },
+          "materializer_input": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/input.json",
+            "blob_sha": "3c813de50a7e683b3a3b523ad26c97bf4614512b",
+            "bytes": 404611,
+            "sha256": "d24de3673de21a6fcdf9f6597c1c6ecc7802f38f5ad0e8169765f41644f669ce"
+          },
+          "batch": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py",
+            "blob_sha": "6a2a5f0fd0d517b000e286ba4244f777b63845da",
+            "bytes": 47675,
+            "sha256": "1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601"
+          },
+          "emitter": {
+            "blob_sha": "64e56fb15d933d104233e480540e03350797e108",
+            "bytes": 17618,
+            "path": "continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py",
+            "sha256": "f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac"
+          },
+          "utilities": {
+            "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+            "bytes": 82855,
+            "path": "continuation/integrated_root_seed_profile_v1/build.py",
+            "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+          }
+        }
+      },
+      {
+        "key": "source_program",
+        "before": {
+          "path": "continuation/main64_nll_public_api_source_v1/production-v1/apply_source.py",
+          "blob_sha": "b651f04249ceaca81fc044f97624cb7c78cf18c7",
+          "bytes": 55472,
+          "sha256": "091957aea79e44ae1266cf62f070ab75f1a0fee7c7f32b793ea6370607a47483"
+        },
+        "after": {
+          "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/apply_source.py",
+          "blob_sha": "7b892d6f4588bf7cd04196be91654f6a7f74a759",
+          "bytes": 55482,
+          "sha256": "a249c5007bc7328c4c02e59dbe38f9e9c54fe31a9c436f370051ac47583c8327"
+        }
+      },
+      {
+        "key": "batch",
+        "before": {
+          "program": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/batch_source.py",
+            "blob_sha": "c017ab27fff38fcac911e452f2dd288ad1356df6",
+            "bytes": 47652,
+            "sha256": "e6a21f92dc0ec4db3372304b452bec7dc80da50f3cd1add4f265dbef85639147"
+          },
+          "input": {
+            "path": "continuation/main64_nll_public_api_source_cold_v1/source-cascade-v1/input.json",
+            "blob_sha": "3f3e8ff2600ade6d0526820b19afbf87e297e368",
+            "bytes": 342142,
+            "sha256": "f856259514f38b78f5b07df58e2812d4a9cf7a4ddd2625e7e36cb3f4fb59a776"
+          },
+          "seconds_each": 600,
+          "stage_order": [
+            "remaining",
+            "parameters",
+            "pool",
+            "dropout",
+            "gather",
+            "pure-shrink",
+            "batchnorm",
+            "closed-round",
+            "shared-ua-entry"
+          ],
+          "run_status": "PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ",
+          "read_status": "PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES",
+          "parse_reuse": {
+            "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py",
+            "blob_sha": "7c05cca688e98234554c91610fbad6c5aa3a280b",
+            "bytes": 7962,
+            "sha256": "ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf"
+          },
+          "hit_or_miss_counters_exist": false,
+          "cfg_lexical_reuse": {
+            "path": "continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py",
+            "blob_sha": "79602e773a936481f3710c69b97e50456a61d54c",
+            "bytes": 14844,
+            "sha256": "fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c"
+          },
+          "pool_dominators_reuse": {
+            "path": "continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py",
+            "blob_sha": "a1877c24ac4df04b8ed66e7db03fc206f1485af1",
+            "bytes": 13611,
+            "sha256": "a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1"
+          },
+          "sole_A_module_wrapper": true,
+          "requires_recognized_CFG_lexical_context_for_Pool": true,
+          "profile": "main64-nll-public-api-nine-source-stages-v1"
+        },
+        "after": {
+          "program": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py",
+            "blob_sha": "6a2a5f0fd0d517b000e286ba4244f777b63845da",
+            "bytes": 47675,
+            "sha256": "1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601"
+          },
+          "input": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/input.json",
+            "blob_sha": "a6e41f75eca553279d945ece6c8c29164c091164",
+            "bytes": 342198,
+            "sha256": "31be4a71d4d4a4811a383b407db22c41a602362f59d0053f82409e62fb0d8cc4"
+          },
+          "seconds_each": 600,
+          "stage_order": [
+            "remaining",
+            "parameters",
+            "pool",
+            "dropout",
+            "gather",
+            "pure-shrink",
+            "batchnorm",
+            "closed-round",
+            "shared-ua-entry"
+          ],
+          "run_status": "PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ",
+          "read_status": "PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES",
+          "parse_reuse": {
+            "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py",
+            "blob_sha": "7c05cca688e98234554c91610fbad6c5aa3a280b",
+            "bytes": 7962,
+            "sha256": "ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf"
+          },
+          "hit_or_miss_counters_exist": false,
+          "cfg_lexical_reuse": {
+            "path": "continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py",
+            "blob_sha": "79602e773a936481f3710c69b97e50456a61d54c",
+            "bytes": 14844,
+            "sha256": "fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c"
+          },
+          "pool_dominators_reuse": {
+            "path": "continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py",
+            "blob_sha": "a1877c24ac4df04b8ed66e7db03fc206f1485af1",
+            "bytes": 13611,
+            "sha256": "a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1"
+          },
+          "sole_A_module_wrapper": true,
+          "requires_recognized_CFG_lexical_context_for_Pool": true,
+          "profile": "main64-nll-public-api-nine-source-stages-v1"
+        }
+      },
+      {
+        "key": "author_relationship",
+        "before": "native_activation authored the NLL HIA/client component and earlier Batch/M/Q binding lineage, and authors this new reader derivation. This package is author static review, not an independent qualification of native execution. The fixed predecessor reader was authored by source33; no predecessor actual or static entry is invoked.",
+        "after": "native_held_review authors this fixed dependency/unbound-input preparation and previously authored adjacent M/Q/client-succession and the new Outer/PF/W/YAML. The reader code is the complete unchanged820acc source authored by native_activation; no prior factory/read/entry is invoked. This package is author static preparation, not independent or actual execution qualification."
+      },
+      {
+        "key": "reader",
+        "before": {
+          "path": "continuation/actual_main4403_nll_source_cold_readback_v1/read_capture.js",
+          "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+          "bytes": 35837,
+          "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+        },
+        "after": {
+          "path": "continuation/actual_main4403_nll_projection_reuse_readback_v1/read_capture.js",
+          "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+          "bytes": 35837,
+          "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+        }
+      },
+      {
+        "key": "binding_complete",
+        "before": true,
+        "after": false
+      },
+      {
+        "key": "source_authorities",
+        "before": {
+          "program": {
+            "path": "continuation/main64_nll_public_api_source_v1/production-v1/apply_source.py",
+            "blob_sha": "b651f04249ceaca81fc044f97624cb7c78cf18c7",
+            "bytes": 55472,
+            "sha256": "091957aea79e44ae1266cf62f070ab75f1a0fee7c7f32b793ea6370607a47483"
+          },
+          "input": {
+            "path": "continuation/main64_nll_public_api_source_v1/production-v1/input.json",
+            "blob_sha": "b4e82a5783deb0d4f68166e130363880d29fe309",
+            "bytes": 356276,
+            "sha256": "b74db9b05c0cef7116bb081c0df60eab2ccaa89175f9a0709c6e4c8076564eec"
+          },
+          "derivation": {
+            "path": "continuation/main64_nll_public_api_source_v1/production-v1/complete-source-derivation.json",
+            "blob_sha": "6a0a21564e359381b4fa00422ecc4f7fe40e9adc",
+            "bytes": 1023876,
+            "sha256": "5a0882fb0031da825db4f165749495ddb9bb4cb4c30f82c08e3668414342a252"
+          },
+          "ready": {
+            "path": "continuation/main64_nll_public_api_source_v1/production-v1/READY-source.json",
+            "blob_sha": "09396677ba2d76bd788b5222d51b1818785939d3",
+            "bytes": 470654,
+            "sha256": "e1ba7094a17c0ddde84ff01730d9e67166c61939065c487553e5ae8d7a96c4f6"
+          }
+        },
+        "after": {
+          "program": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/apply_source.py",
+            "blob_sha": "7b892d6f4588bf7cd04196be91654f6a7f74a759",
+            "bytes": 55482,
+            "sha256": "a249c5007bc7328c4c02e59dbe38f9e9c54fe31a9c436f370051ac47583c8327"
+          },
+          "input": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/input.json",
+            "blob_sha": "9df114c66600e5ee569b7eaf944848c4ee2ac043",
+            "bytes": 356310,
+            "sha256": "07179dc890365d37aed05ab2c308a253081fda6830d7a97decf73bb729c50038"
+          },
+          "derivation": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/complete-source-derivation.json",
+            "blob_sha": "7bf3f12bb744fb3ace6831d9563869c99144f188",
+            "bytes": 1023893,
+            "sha256": "d530740159e7430ebe6f26b17456cba59b0cf3688b6f19b64bfbe2ca6b6fe596"
+          },
+          "ready": {
+            "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/READY-source.json",
+            "blob_sha": "2e3b2fb7f283cb87c933da459b2354cdefaac1a8",
+            "bytes": 465842,
+            "sha256": "10c2f00b46df11bf79b7bf5e5d8f78d26cea5d3cc4534b2f993b21a6ede976c8"
+          }
+        }
+      },
+      {
+        "key": "activation_binding",
+        "before": {
+          "metadata_source": "Complete immutable root registration; no Actions request made by this reader author",
+          "registered_target": {
+            "path": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/registered-target.json",
+            "blob_sha": "b2319280982484f090cc8a3a91522597a0ebf85f",
+            "bytes": 22361,
+            "sha256": "e2e5c7084eb734d8a5995d1aa9391e5682a6b96aa2299e6a949971cc65a86d12"
+          },
+          "event": "push",
+          "observed_status_at_binding": "queued",
+          "head_sha": "843628e7e0737c3454d73ec963f62c5f7c7fc29c",
+          "tree_sha": "93cb2e269a557647e6c39faf5c1c8ec388c057b2",
+          "capture_available": false,
+          "reader_invocations": 0,
+          "workflow_modified_by_this_component": false,
+          "previous4400_target_not_rebound": true
+        },
+        "after": {
+          "metadata_source": "No actual new target has been registered in this preparation.",
+          "registered_target": null,
+          "event": null,
+          "observed_status_at_binding": null,
+          "head_sha": null,
+          "tree_sha": null,
+          "capture_available": false,
+          "reader_invocations": 0,
+          "workflow_modified_by_this_component": false,
+          "previous4400_target_not_rebound": true,
+          "previous4403_target_not_rebound": true
+        }
+      },
+      {
+        "key": "registered_target",
+        "before": {
+          "path": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/registered-target.json",
+          "blob_sha": "b2319280982484f090cc8a3a91522597a0ebf85f",
+          "bytes": 22361,
+          "sha256": "e2e5c7084eb734d8a5995d1aa9391e5682a6b96aa2299e6a949971cc65a86d12"
+        },
+        "after": null
+      },
+      {
+        "key": "capture_spec",
+        "before": {
+          "run": 51855307413,
+          "job": 160317448211,
+          "head": "843628e7e0737c3454d73ec963f62c5f7c7fc29c",
+          "workflow_path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+          "job_name": "main4396-source-cold",
+          "prefix": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/capture/843628e7e0737c3454d73ec963f62c5f7c7fc29c/160317448211/"
+        },
+        "after": null
+      },
+      {
+        "key": "actual_invocation_registry",
+        "before": {
+          "author_entry": 0,
+          "root_entry": 0,
+          "reader_factory": 0,
+          "reader_read": 0,
+          "old_CLOSED_entry": 0,
+          "state": "BOUND_NEW_REAL_JOB_AWAITING_ROOT_COMPLETE_CAPTURE"
+        },
+        "after": {
+          "author_entry": 0,
+          "root_entry": 0,
+          "reader_factory": 0,
+          "reader_read": 0,
+          "old_CLOSED_entry": 0,
+          "state": "UNBOUND_TARGET_AND_CAPTURE_NOT_CREATED"
+        }
+      }
+    ],
+    "field_count": 15,
+    "complete_forward_equal": true,
+    "complete_inverse_equal": true
+  },
+  "fixed_authorities": {
+    "workflow": {
+      "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+      "blob_sha": "7bacf1ca9caab45760b0fe2e2cf908d75924345a",
+      "bytes": 279731,
+      "sha256": "c094bf95a48667f8363df14b578d5b47abd32ed06fd96df6ccff3fbcb44d9e1e"
+    },
+    "workflow_input": {
+      "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow-input.json",
+      "blob_sha": "8f480e5c43e67c3bfb45475a528bef5624a96f1c",
+      "bytes": 452876,
+      "sha256": "2229291bb19d751cc0a72c5127c50c7ff6c6cbc08f16447ad877a6b457263886"
+    },
+    "interfaces": {
+      "Q": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py",
+        "blob_sha": "af7cbd815f49803d2bc5e1c9b8960f0a3262ed17",
+        "bytes": 51543,
+        "sha256": "b41e0b294fe0466445738c0cf38b96960c061ef47dbbf507436f3c68a2c16bdb"
+      },
+      "Q_input": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/input.json",
+        "blob_sha": "ba97c44acdf0c45003bba4b7859692086a2a9e8e",
+        "bytes": 379891,
+        "sha256": "9f6f1b9219745585cdb26ade89d17cc6afabdcf3e73321530ca9c748f4e55120"
+      },
+      "outer": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/workflow.py",
+        "blob_sha": "cd6ac4ec945bb9f77b34f5f1d5b15492a2a0513b",
+        "bytes": 43833,
+        "sha256": "f4ebd6a642bd27e6f6975dc508336a81d080a258512103fca43c20398b8c98f6"
+      },
+      "preflight": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/outer-source-adapter-v1/preflight.py",
+        "blob_sha": "9bb9ba50b84aba01b70f3785a688db3366c92ad4",
+        "bytes": 18212,
+        "sha256": "0f5d86fde8d72b71f09f74cc5f8ec4dd051be1f98473145dcae206653e74f8b9"
+      },
+      "materializer": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/materialize_source.py",
+        "blob_sha": "5bf217d14b14999856cdc42d1b030eea858b3980",
+        "bytes": 51821,
+        "sha256": "cdff696cee3389df2fee8ab3b36512df90643df650f37ab59344eaf619235b2b"
+      },
+      "materializer_input": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/observing-source-v1/input.json",
+        "blob_sha": "3c813de50a7e683b3a3b523ad26c97bf4614512b",
+        "bytes": 404611,
+        "sha256": "d24de3673de21a6fcdf9f6597c1c6ecc7802f38f5ad0e8169765f41644f669ce"
+      },
+      "batch": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py",
+        "blob_sha": "6a2a5f0fd0d517b000e286ba4244f777b63845da",
+        "bytes": 47675,
+        "sha256": "1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601"
+      },
+      "emitter": {
+        "blob_sha": "64e56fb15d933d104233e480540e03350797e108",
+        "bytes": 17618,
+        "path": "continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py",
+        "sha256": "f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac"
+      },
+      "utilities": {
+        "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+        "bytes": 82855,
+        "path": "continuation/integrated_root_seed_profile_v1/build.py",
+        "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+      }
+    },
+    "source": {
+      "program": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/apply_source.py",
+        "blob_sha": "7b892d6f4588bf7cd04196be91654f6a7f74a759",
+        "bytes": 55482,
+        "sha256": "a249c5007bc7328c4c02e59dbe38f9e9c54fe31a9c436f370051ac47583c8327"
+      },
+      "input": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/input.json",
+        "blob_sha": "9df114c66600e5ee569b7eaf944848c4ee2ac043",
+        "bytes": 356310,
+        "sha256": "07179dc890365d37aed05ab2c308a253081fda6830d7a97decf73bb729c50038"
+      },
+      "derivation": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/complete-source-derivation.json",
+        "blob_sha": "7bf3f12bb744fb3ace6831d9563869c99144f188",
+        "bytes": 1023893,
+        "sha256": "d530740159e7430ebe6f26b17456cba59b0cf3688b6f19b64bfbe2ca6b6fe596"
+      },
+      "ready": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/production-v1/READY-source.json",
+        "blob_sha": "2e3b2fb7f283cb87c933da459b2354cdefaac1a8",
+        "bytes": 465842,
+        "sha256": "10c2f00b46df11bf79b7bf5e5d8f78d26cea5d3cc4534b2f993b21a6ede976c8"
+      }
+    },
+    "batch": {
+      "program": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py",
+        "blob_sha": "6a2a5f0fd0d517b000e286ba4244f777b63845da",
+        "bytes": 47675,
+        "sha256": "1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601"
+      },
+      "input": {
+        "path": "continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/input.json",
+        "blob_sha": "a6e41f75eca553279d945ece6c8c29164c091164",
+        "bytes": 342198,
+        "sha256": "31be4a71d4d4a4811a383b407db22c41a602362f59d0053f82409e62fb0d8cc4"
+      },
+      "seconds_each": 600,
+      "stage_order": [
+        "remaining",
+        "parameters",
+        "pool",
+        "dropout",
+        "gather",
+        "pure-shrink",
+        "batchnorm",
+        "closed-round",
+        "shared-ua-entry"
+      ],
+      "run_status": "PASS_SAVED_NINE_SOURCE_STAGES_REQUIRING_INDEPENDENT_BATCH_READ",
+      "read_status": "PASS_COMPLETE_STOPPED_NINE_SOURCE_STAGES",
+      "parse_reuse": {
+        "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py",
+        "blob_sha": "7c05cca688e98234554c91610fbad6c5aa3a280b",
+        "bytes": 7962,
+        "sha256": "ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf"
+      },
+      "hit_or_miss_counters_exist": false,
+      "cfg_lexical_reuse": {
+        "path": "continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py",
+        "blob_sha": "79602e773a936481f3710c69b97e50456a61d54c",
+        "bytes": 14844,
+        "sha256": "fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c"
+      },
+      "pool_dominators_reuse": {
+        "path": "continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py",
+        "blob_sha": "a1877c24ac4df04b8ed66e7db03fc206f1485af1",
+        "bytes": 13611,
+        "sha256": "a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1"
+      },
+      "sole_A_module_wrapper": true,
+      "requires_recognized_CFG_lexical_context_for_Pool": true,
+      "profile": "main64-nll-public-api-nine-source-stages-v1"
+    },
+    "original_decoders": {
+      "api": "Function('return ' + gzipRaw)()(H).decodeGzip(completeGzipBytes,encoding.original)",
+      "complete_original_and_encoded_identities_required": true,
+      "console_decoder": {
+        "blob_sha": "530240b2e16903718fa0d9f3b27ac82278c58690",
+        "bytes": 6160,
+        "path": "continuation/installed_profile_isolated_reader_v1/whole-file-gzip-emission-v1/decode_complete_console.js",
+        "sha256": "7494f9a8de06d4a5ad8a1c657ae858261901ba52acc7dda97c556e0f3da7f6a6"
+      },
+      "gzip_decoder": {
+        "blob_sha": "004596938dc3331a1357e644cb56e78acadb3e8a",
+        "bytes": 10717,
+        "path": "continuation/installed_profile_isolated_reader_v1/actual-workflow-v1/read_common_profile.js",
+        "sha256": "31f87d8ad87cacbaa458e03754d320d323df27479d3a54d965202ea7bc0aa29f"
+      },
+      "no_index_only_as_complete_body": true,
+      "profile_report_is_original_P_encode_ASCII_JSON": true,
+      "strict_integer_codec": {
+        "blob_sha": "d71afe3c33ec76534d196951a98409513fd7d636",
+        "bytes": 9309,
+        "path": "continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js",
+        "sha256": "be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c"
+      },
+      "whole_console_api": "Function(wholeConsoleRaw + ';return decoderFactory')()(H, Function('return ' + gzipRaw)()(H)).decode(completeTerminal, 'OWNED_LEAF')",
+      "whole_file_encoding": "original-raw-or-lossless-gzip"
+    }
+  },
+  "protected_fields": [
+    "schema",
+    "capture",
+    "actual_execution_claimed",
+    "expected_census",
+    "build_scope",
+    "budget",
+    "original14_limits",
+    "post_capture",
+    "phases",
+    "report_limits",
+    "roles_contract",
+    "prohibitions",
+    "source_profile",
+    "observing_profile",
+    "source_runtime",
+    "stage_contract"
+  ],
+  "protected_contract": {
+    "source_profile": "main64-nll-public-api-source-v1",
+    "observing_profile": "main64-nll-public-api-observing-source-v1",
+    "source_runtime": {
+      "blob_sha": "e65d2a06c10e2e0c14d57a0a69de383e5e83107c",
+      "bytes": 15321226,
+      "sha256": "666f775df6612733962850f9b653af609dcb45cca0f85a4dc05ef8197b32dc6f"
+    },
+    "census": {
+      "functions": 4403,
+      "blocks": 44563,
+      "instructions": 207897,
+      "units": 64,
+      "external_calls": 24137
+    },
+    "roles": 536,
+    "priorities": 209,
+    "required_whole": 25,
+    "phases": 16,
+    "tools_per_cold": 65,
+    "units": 64,
+    "original14_limits": {
+      "blocks": 2560,
+      "blocks_per_function": 256,
+      "functions": 256,
+      "image_bytes": 16777216,
+      "instructions": 8192,
+      "link_bytes": 33554432,
+      "object_bytes": 1048576,
+      "objects": 64,
+      "parameters": 16,
+      "results": 3,
+      "source_bytes": 1048576,
+      "stack_bytes": 8388608,
+      "stack_path_bytes": 8384512,
+      "stack_reserve_bytes": 4096
+    },
+    "budget": {
+      "actual_duration_pending": true,
+      "actual_runtime_pending": true,
+      "additional_AdamW_SOURCE_read_seconds": 600,
+      "additional_AdamW_SOURCE_run_seconds": 600,
+      "additional_fourteen_SOURCE_read_seconds": 600,
+      "additional_fourteen_SOURCE_run_seconds": 600,
+      "additional_merged_client_SOURCE_read_seconds": 600,
+      "additional_merged_client_SOURCE_run_seconds": 600,
+      "builder_seconds_each": 330,
+      "controller_margin_seconds": 300,
+      "emission_shell_seconds": 270,
+      "execution_step_margin_seconds": 236,
+      "explicit_supervisor_wait_seconds_all_phases_conservative": 496,
+      "explicit_supervisor_wait_seconds_per_phase_conservative": 31,
+      "independent_complete_reader_seconds": 600,
+      "inner_run_and_read_caps_sum_seconds": 12124,
+      "job_minutes": 249,
+      "new_combined_envelope_is_not_the_old_profile4200": true,
+      "new_combined_parent_envelope_seconds": 12424,
+      "new_main_source_recovery_seconds": 600,
+      "new_run_process_envelope_seconds": 11524,
+      "original_SOURCE_read_seconds": 600,
+      "original_SOURCE_run_seconds": 600,
+      "original_archive_restore_seconds": 600,
+      "original_limits_unchanged": true,
+      "original_retained_child_seconds": 900,
+      "original_retained_driver_seconds": 2040,
+      "outer_shell_kill_after_seconds": 30,
+      "outer_shell_timeout_seconds": 12514,
+      "phase_count": 16,
+      "preflight_and_emission_kill_after_seconds": 30,
+      "preflight_shell_seconds": 270,
+      "remaining_run_validation_io_margin_after_explicit_waits_seconds": 528,
+      "run_envelope_margin_seconds": 1024,
+      "run_phase_cap_sum_seconds": 10500,
+      "source_read_and_original_object_gates_not_relaxed": true,
+      "step_minutes": [
+        10,
+        10,
+        1,
+        5,
+        211,
+        5,
+        5
+      ],
+      "tool_seconds_each": 120,
+      "total_step_minutes": 247,
+      "additional_Conv_SOURCE_run_seconds": 600,
+      "additional_Conv_SOURCE_read_seconds": 600,
+      "additional_final_SOURCE_batch_run_seconds": 600,
+      "additional_final_SOURCE_batch_read_seconds": 600
+    },
+    "report_limits": {
+      "M_first_P_put_write_readback_bytes": 33554432,
+      "Q_P_put_report_bytes": 67108864,
+      "outer_P_put_report_bytes": 67108864,
+      "complete_report_gzip_P_put_bytes": 33554432,
+      "complete_original_report_gzip_decode_bytes": 67108864,
+      "output_tree_bytes": 1073741824,
+      "per_emitted_original_file_bytes": 2097152,
+      "shared_emitted_console_bytes": 2097152,
+      "limits_are_existing_execution_contracts_not_new_authorization": true
+    },
+    "whole_reader_byte_identity": {
+      "path": "continuation/actual_main4403_nll_projection_reuse_readback_v1/read_capture.js",
+      "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+      "bytes": 35837,
+      "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+    },
+    "framing_byte_identity_preserved": true,
+    "strict_unsafe_integer_decoder_preserved": true,
+    "raw_original_getters_preserved": true,
+    "whole_STOPPED_EOF_cleanup_and_two_cold_gates_preserved": true,
+    "no_INCOMPLETE_or_INDEX_qualification": true,
+    "no_numerical_qualification_transfer": true
+  },
+  "unbound": {
+    "target": null,
+    "registered_target": null,
+    "capture": null,
+    "capture_spec": null,
+    "binding_complete": false,
+    "bound_entry_created": false,
+    "old_target_rebound": false,
+    "reader_factory_calls": 0,
+    "reader_read_calls": 0
+  },
+  "guard": {
+    "exact_existing_source": "I.binding_complete === true && I.target &&",
+    "occurs_before": "const Wraw = await whole",
+    "runtime_code_changed": false,
+    "statement": "The unchanged read guard requires a real complete binding before reading W or evidence. This template deliberately fails that gate; its construction is not an actual invocation."
+  },
+  "future_binding_requirements": {
+    "must_be_new_root_immutable_registration": true,
+    "repository": "TrillionniumFoundation/HeptaTorch",
+    "ref": "refs/heads/hia/continuation-20261215",
+    "workflow_path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+    "workflow_name": "Exact NLL public API main4403 SOURCE and two64-object cold builds",
+    "job_name": "main4396-source-cold",
+    "run_id": "positive real registered integer, presently absent",
+    "job_id": "positive real registered integer, presently absent",
+    "run_attempt": "positive real registered integer, presently absent",
+    "head_sha": "real registered40-hex head, presently absent",
+    "capture_pin": "later root-supplied complete capture.json, exact registered path; presently absent",
+    "never_reuse_previous843628_target": true
+  },
+  "direct_static_checks": 51,
+  "scope": {
+    "small_source_and_metadata_only": true,
+    "new_target_invented": false,
+    "complete_runtime_closure_read": false,
+    "logs_or_artifacts_or_Actions_access": false,
+    "actual_capture_read": false,
+    "source_or_numeric_execution": false,
+    "ref_or_workflow_mutation": false,
+    "reusable_author_review_entry_created": false
+  },
+  "original_target_history": {
+    "unchanged_reader": {
+      "path": "continuation/actual_main4403_nll_source_cold_readback_v1/read_capture.js",
+      "blob_sha": "820acc69368f13a1e9a07bca4396419859fa35b0",
+      "bytes": 35837,
+      "sha256": "33e4db3b42354b6ae4c9e7b05c0dc7bac0a29ee14c0b1dfee1ecbeb5dc12e016"
+    },
+    "unchanged_input": {
+      "path": "continuation/actual_main4403_nll_source_cold_readback_v1/actual-run51855307413-job160317448211/input-pending-capture.json",
+      "blob_sha": "bc63f37965a2dac77569a9ebba8a913ab15d323c",
+      "bytes": 18107,
+      "sha256": "0fd127056efbacde6da4a6cae5feee4c8eb2d4b7090c49130ff850e14f595774"
+    },
+    "root_controls_old_once_and_CLOSED_status": true
+  },
+  "qualification_transferred": false
+}
