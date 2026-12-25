@@ -1,0 +1,45 @@
+{
+  "schema": "heptatorch.completed-job-capture.current-ledger-reservation.v1",
+  "before": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/before.js",
+    "blob_sha": "db08581f40650e50767ac754a95a01a1d7822cfb",
+    "bytes": 5693,
+    "sha256": "5fe14ce698496ec14031e9ead77f64dfa8edbedc4014a83e6ce5b967cf10659f"
+  },
+  "after": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js",
+    "blob_sha": "dd7ee6c40f184be10af67bec3038eca9cbb4548b",
+    "bytes": 6192,
+    "sha256": "6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"
+  },
+  "store_override": "R309:JobCapture:HelperCode",
+  "API": "createCompletedJobCaptureFactory(H,IO,G,fetchLog,load,store,fixedSpecs,notify)",
+  "actual_failure_evidence": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/actual-integrated-a2bc-v1/closed-transport-budgets.json",
+    "blob_sha": "81ed7174e7e87a45cf046600f0d04113251d712d",
+    "bytes": 6484,
+    "sha256": "979b40cd1009784cdd05210a89578ee5cfd34ee37812420e9ffa06afe23f8824"
+  },
+  "change": "Reread the complete current closed-job ledger after awaited metadata and durable-intent retention. Reject a concurrently reserved exact job or closed legacy run, then reserve the union without another await before transport. Keep root captures sequential.",
+  "literal_changes": [
+    {
+      "before": "  if(stops.includes(jobKey))throw Error(\"one-log-GET stop for exact job \"+jobKey);",
+      "after": "  if(stops.includes(jobKey))throw Error(\"one-log-GET stop for exact job \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"closed legacy run transport \"+spec.run);"
+    },
+    {
+      "before": "  store(\"R309:JobLogGETStops\",[...stops,jobKey]);store(\"R309:JobCaptureIntent:\"+jobKey,intentPin);",
+      "after": "  const latestStops=load(\"R309:JobLogGETStops\")??[];\n  if(latestStops.includes(jobKey)||load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"job transport reserved during metadata retention \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"legacy run transport closed during metadata retention \"+spec.run);\n  store(\"R309:JobLogGETStops\",[...new Set([...latestStops,jobKey])]);store(\"R309:JobCaptureIntent:\"+jobKey,intentPin);"
+    }
+  ],
+  "verification": {
+    "complete_forward_and_inverse": true,
+    "JavaScript_function_syntax_valid": true,
+    "current_ledger_read_after_final_pretransport_await": true,
+    "no_await_between_current_check_and_reservation": true,
+    "legacy_closed_run_checked_before_and_after_retention": true,
+    "original_metadata_exact_job_and_terminal_checks_unchanged": true,
+    "original_whole_response_and_terminal_retention_unchanged": true,
+    "new_actual_log_or_artifact_GETs": 0
+  },
+  "scope": "Root-owned hosted capture bookkeeping. This is not a distributed lock or a new native/protocol/memory test. Both already fetched actual jobs remain closed; no retry is authorized."
+}
