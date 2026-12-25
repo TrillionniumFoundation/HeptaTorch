@@ -1,0 +1,173 @@
+def all_unit_callers(B, units, targets):
+    result = {name: {} for name in targets}
+    logical = {}
+    for unit, _, parsed in units:
+        for caller, body in parsed["definitions"].items():
+            counts = {}
+            for raw_target in B.CALL.findall(body):
+                target = raw_target.decode()
+                logical.setdefault(target, set()).add(caller)
+                if target in result:
+                    counts[target] = counts.get(target, 0) + 1
+            for target, count in counts.items():
+                sig = parsed["signatures"][caller]
+                result[target][unit["name"] + "::" + caller] = {
+                    "function": {k: identity(body)[k] for k in ("bytes", "sha256")},
+                    "call_count": count,
+                    "typed_ABI": [[t.decode() for t in sig[0]],
+                                  [t.decode() for t in sig[1]],
+                                  sorted(t.decode() for t in sig[2])]}
+    return result, logical
+
+
+
+def verify_hia(R, B, before, after, D, PD, component, old_state, new_state):
+    old_raw, old_units, old_summary, old_external = old_state
+    new_raw, new_units, new_summary, new_external = new_state
+    for summary, external, expected in ((old_summary, old_external, D["before_counts"]),
+                                       (new_summary, new_external, D["after_counts"])):
+        require(all(summary[k] == expected[k] for k in ("functions", "blocks", "instructions"))
+                and summary["units_planned"] == expected["units"] == 64
+                and external == expected["external_calls"],
+                "both physical SOURCE populations and all support external calls")
+    require(old_summary["functions"] == 4396 and new_summary["functions"] == 4397
+            and R.same(identity(old_raw), D["before_runtime"])
+            and R.same(identity(new_raw), D["after_runtime"]),
+            "explicit measured4396 to4397 SOURCE identities")
+    old, new = B.parse_source(old_raw), B.parse_source(new_raw)
+    old_owners = {n: u["name"] for u, _, p in old_units
+                  if u["name"] not in B.SUPPORT for n in p["definitions"]}
+    new_owners = {n: u["name"] for u, _, p in new_units
+                  if u["name"] not in B.SUPPORT for n in p["definitions"]}
+    require(new_owners == dict(old_owners, **{HELPER: UNIT})
+            and list(new["definitions"]) == list(old["definitions"]) + [HELPER]
+            and set(new["signatures"]) == set(old["signatures"]) | {HELPER},
+            "whole core owner map and original4396 order plus one actual helper")
+    for name, body in old["definitions"].items():
+        following = new["definitions"][name]
+        require(old["signatures"][name] == new["signatures"][name]
+                and body.split(b"\n", 1)[0] == following.split(b"\n", 1)[0],
+                "every old complete header and typed ABI unchanged")
+        if name not in TARGETS:
+            require(body == following, "all4390 other aggregate definitions unchanged")
+    require({n for n in old["definitions"]
+             if old["definitions"][n] != new["definitions"][n]} == set(TARGETS),
+            "exact six selected old bodies and no other correction changed")
+    require([row["name"] for row in D["changed_functions"]] == list(TARGETS),
+            "exact six function endpoints in mode order")
+    for row in D["changed_functions"]:
+        require(row["owner"] == old_owners[row["name"]] == UNIT
+                and row["source_path"] == UNIT_PATH
+                and R.same(identity(old["definitions"][row["name"]]), row["before"])
+                and R.same(identity(new["definitions"][row["name"]]), row["after"]),
+                "whole typed source endpoints and unique real owner")
+    added = D["added_function"]
+    require(added["name"] == HELPER and added["owner"] == UNIT
+            and added["source_path"] == UNIT_PATH
+            and R.same(identity(new["definitions"][HELPER]), added["identity"])
+            and R.same(added["component_definition_pin"],
+                       component["derivation"]["inputs"]["helper"]),
+            "whole new internal exported HIA helper identity")
+    for row in PD["changed_functions"]:
+        require(row["name"] not in TARGETS
+                and old["definitions"][row["name"]] == new["definitions"][row["name"]]
+                and R.same(identity(new["definitions"][row["name"]]), row["after"]),
+                "all seven finalseven changes stay byte-identical")
+    old_map = {u["name"]: (u, raw, parsed) for u, raw, parsed in old_units}
+    new_map = {u["name"]: (u, raw, parsed) for u, raw, parsed in new_units}
+    require(list(old_map) == list(new_map) and len(old_map) == 64,
+            "all original unit names and order")
+    records, changed = [], []
+    for name, (_, body, p) in old_map.items():
+        u, following, q = new_map[name]
+        if name == UNIT:
+            require(q["exports"] == p["exports"] + [HELPER]
+                    and list(q["definitions"]) == list(p["definitions"]) + [HELPER]
+                    and list(q["imports"]) == [n for n in p["imports"] if n != "so_saved_live"]
+                    and len(p["definitions"]) == 94 and len(p["imports"]) == 162
+                    and len(q["definitions"]) == 95 and len(q["imports"]) == 161
+                    and len(p["signatures"]) == len(q["signatures"]) == 256,
+                    "original94 exports retain order; one helper replaces one unused signature")
+            for n, sig in p["signatures"].items():
+                if n != "so_saved_live":
+                    require(q["signatures"][n] == sig, "all retained unit28 typed signatures")
+        else:
+            require(body == following and p == q, "all63 other complete units unchanged")
+        if body != following:
+            changed.append(name)
+        external = sum(target.decode() in q["imports"]
+                       for fn in q["definitions"].values() for target in B.CALL.findall(fn))
+        records.append({
+            "name": name, "path": u["path"], "identity": identity(following),
+            "counts": {"functions": len(q["definitions"]), "signatures": len(q["signatures"]),
+                       "imports": len(q["imports"]), "blocks": q["blocks"],
+                       "instructions": q["instructions"], "source_bytes": len(following)},
+            "external_calls": external})
+    require(changed == [UNIT]
+            and R.same(records, D["module_plan"]["complete_units"])
+            and R.same(old_summary["module_dependencies"], new_summary["module_dependencies"])
+            and R.same(new_summary["module_dependencies"], D["module_plan"]["dependencies"])
+            and R.same(D["module_plan"]["dependencies"], PD["module_plan"]["dependencies"]),
+            "one physical unit change and full original64 module DAG retained")
+    manifest = R.decode(after[MANIFEST])
+    done, layers = set(), []
+    dependencies = new_summary["module_dependencies"]
+    while len(done) < 64:
+        row = [u["name"] for u in manifest["units"]
+               if u["name"] not in done and set(dependencies[u["name"]]) <= done]
+        require(row, "complete module graph acyclic")
+        layers.append(row)
+        done.update(row)
+    require(R.same(layers, D["module_plan"]["topological_layers"])
+            and R.same(layers, PD["module_plan"]["topological_layers"]),
+            "same full topological module layers")
+    tracked = sorted(set(TARGETS) | {HELPER, "so_saved_live"}
+                     | {r[k] for r in component["derivation"]["entry_modes"]
+                        for k in ("frame", "typed", "optimizer")})
+    actual_before, logical_before = all_unit_callers(B, old_units, tracked)
+    actual_after, logical_after = all_unit_callers(B, new_units, tracked)
+    require(R.same(actual_before, D["actual_complete_before_callers"])
+            and R.same(actual_after, D["actual_complete_after_callers"])
+            and not logical_before.get(HELPER)
+            and logical_after.get(HELPER) == set(TARGETS),
+            "all64 full caller identities/counts/types and exactly six helper callers")
+    edge_changes = {}
+    for name in sorted(set(logical_before) | set(logical_after)):
+        old_callers, new_callers = logical_before.get(name, set()), logical_after.get(name, set())
+        if old_callers != new_callers:
+            edge_changes[name] = {
+                "before_count": len(old_callers), "after_count": len(new_callers),
+                "added": sorted(new_callers - old_callers),
+                "removed": sorted(old_callers - new_callers)}
+    require(R.same(edge_changes, D["complete_caller_edge_changes"]),
+            "every complete caller-edge change, without selector-based pruning")
+    for units, expected in ((old_units, old_external), (new_units, new_external)):
+        counted = sum(target.decode() in parsed["imports"] for _, _, parsed in units
+                      for body in parsed["definitions"].values() for target in B.CALL.findall(body))
+        require(counted == expected, "all physical external calls including owners and rng03")
+    deltas = {
+        "runtime_bytes": len(new_raw) - len(old_raw), "functions": 1,
+        "blocks": new_summary["blocks"] - old_summary["blocks"],
+        "instructions": new_summary["instructions"] - old_summary["instructions"],
+        "external_calls": new_external - old_external,
+        "call_instructions": sum(len(B.CALL.findall(b)) for b in new["definitions"].values())
+                             - sum(len(B.CALL.findall(b)) for b in old["definitions"].values())}
+    require(R.same(deltas, D["source_deltas"]), "all actual complete source-only deltas")
+    return {
+        "source_summary": new_summary, "external_calls": new_external,
+        "source_deltas": deltas, "actual_all64_before_callers": actual_before,
+        "actual_all64_after_callers": actual_after, "complete_caller_edge_changes": edge_changes,
+        "all4396_original_ABIs_and_owners_preserved": True,
+        "new_internal_HIA_definition_and_export": HELPER,
+        "all4390_other_runtime_bodies_unchanged": True,
+        "all63_other_whole_units_unchanged": True,
+        "all94_original_unit28_export_order_and_ABIs_preserved": True,
+        "all64_module_dependencies_preserved": True,
+        "unit28_signature_count_before_and_after": 256,
+        "whole82_inverse_and_current14_gate_completed": True,
+        "complete_finalseven_parent_read_before_transform": True,
+        "all_original_capsule_scope_and_effect_gates_retained_in_parent": True,
+        "original14_limits": ORIGINAL_LIMITS,
+        "actual_machine_code_size_or_stack_not_inferred": True}
+
+

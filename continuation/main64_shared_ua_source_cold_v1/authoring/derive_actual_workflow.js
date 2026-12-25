@@ -54,7 +54,8 @@ function deriveSharedUAWorkflow(original, oldOuter, oldPreflight, successor, suc
   replaceExact("complete embedded preflight",begin+indent(oldPreflight.raw)+end,begin+indent(successorPreflight.raw)+end);
   replaceExact("supervise and emit program path",donor.programs.workflow.path+" --mode ",W.programs.workflow.path+" --mode ",2);
   replaceExact("three actual input path arguments",'"$PWD/'+oldOuter.pin.path+'"','"$PWD/'+successor.pin.path+'"',3);
-  replaceExact("three actual whole input SHA256 arguments",'"'+oldOuter.pin.sha256+'"','"'+successor.pin.sha256+'"',3);
+  replaceExact("preflight actual whole input SHA256 argument",'"'+oldOuter.pin.sha256+'" "$MAIN4396_COLD_SCOPE" ','"'+successor.pin.sha256+'" "$MAIN4396_COLD_SCOPE" ');
+  replaceExact("supervise and emit actual whole input SHA256 arguments",'--input-sha256 "'+oldOuter.pin.sha256+'" --scope ','--input-sha256 "'+successor.pin.sha256+'" --scope ',2);
   replaceExact("display name","name: Exact main4396 observing SOURCE and two64-object cold builds\n","name: Exact shared-entry main4397 SOURCE and two64-object cold builds\n");
   replaceExact("current checkout step label","      - name: Checkout every fixed main4396 SOURCE and cold input\n","      - name: Checkout every fixed shared-entry main4397 SOURCE and cold input\n");
   const inverse=edits.slice().reverse().reduce((raw,e)=>{
