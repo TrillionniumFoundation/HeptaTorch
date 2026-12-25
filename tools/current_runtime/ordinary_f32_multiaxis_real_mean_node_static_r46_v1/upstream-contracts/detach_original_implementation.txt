@@ -1,0 +1,41 @@
+Tensor detach(c10::DispatchKeySet ks, const Tensor& self) {
+  auto& self_ = unpack(self, "self", 0);
+  RECORD_FUNCTION("detach", std::vector<c10::IValue>({self}));
+  auto result = ([&]() {
+    at::AutoDispatchBelowAutograd guard;
+    return at::redispatch::detach(ks & c10::after_autograd_keyset, self_);
+  })();
+
+  // Detach the forward grads by not setting anything on the result
+
+  return result;
+}
+
+Tensor& detach_(c10::DispatchKeySet ks, Tensor& self) {
+  RECORD_FUNCTION("detach_", std::vector<c10::IValue>({self}));
+  if (self.is_view()) {
+    // See NOTE [ View + Inplace detection ]
+    TORCH_CHECK(
+        false,
+        "Can't detach views in-place. Use detach() instead. "
+        "If you are using DistributedDataParallel (DDP) for training, "
+        "and gradient_as_bucket_view is set as True, gradients are "
+        "views of DDP buckets, and hence detach_() cannot be called "
+        "on these gradients. To fix this error, please refer to the "
+        "Optimizer.zero_grad() function in torch/optim/optimizer.py "
+        "as the solution.");
+  }
+  // I think the choice here is conservative.  In principle, doing
+  // an in-place detach should give us the ability to just clear
+  // the autograd meta.  But this function ONLY resets requires_grad,
+  // grad_fn and output_nr; there's other metadata like debug name
+  // and hooks which aren't cleared.  Is this function supposed to
+  // clear those too? I'm not too sure, so I'm leaving it be for now.
+  auto autograd_meta = impl::materialize_autograd_meta(self);
+  autograd_meta->set_requires_grad(false, self.unsafeGetTensorImpl());
+  autograd_meta->grad_fn_.reset();
+  autograd_meta->output_nr_ = 0;
+  autograd_meta->fw_grad_.reset();
+
+  return self;
+}

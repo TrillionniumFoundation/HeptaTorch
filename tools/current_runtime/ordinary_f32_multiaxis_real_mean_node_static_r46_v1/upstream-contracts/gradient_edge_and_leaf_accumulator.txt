@@ -1,0 +1,70 @@
+void set_grad_accumulator(
+    const Variable& self,
+    c10::weak_intrusive_ptr<Node> grad_accumulator) {
+  materialize_autograd_meta(self)->grad_accumulator_ =
+      std::move(grad_accumulator);
+}
+
+c10::intrusive_ptr<Node> try_get_grad_accumulator(const at::TensorBase& self) {
+  if (get_autograd_meta(self)) {
+    return get_autograd_meta(self)->grad_accumulator_.lock();
+  } else {
+    return nullptr;
+  }
+}
+
+c10::intrusive_ptr<Node> try_get_grad_accumulator(const Variable& self) {
+  return try_get_grad_accumulator(get_tensor_base(self));
+}
+
+c10::intrusive_ptr<Node> grad_accumulator(const Variable& self) {
+  auto autograd_meta = get_autograd_meta(self);
+  if (!autograd_meta) {
+    return nullptr;
+  }
+  TORCH_CHECK(
+      !autograd_meta->grad_fn_,
+      "grad_accumulator() should be only called on leaf Variables");
+  if (!autograd_meta->requires_grad_) {
+    return nullptr;
+  }
+
+  c10::intrusive_ptr<Node> result;
+  {
+    std::lock_guard<std::mutex> lock(autograd_meta->mutex_);
+
+    result = autograd_meta->grad_accumulator_.lock();
+    if (result)
+      return result;
+
+    c10::raw::intrusive_ptr::incref(self.unsafeGetTensorImpl());
+    auto intrusive_from_this =
+        c10::intrusive_ptr<at::TensorImpl>::reclaim(self.unsafeGetTensorImpl());
+    result = c10::make_intrusive<AccumulateGrad>(
+        Variable(std::move(intrusive_from_this)));
+    autograd_meta->grad_accumulator_ = c10::weak_intrusive_ptr<Node>(result);
+  }
+  // Fire only when the node is actually created. The result is cached as a
+  // weak ref on the leaf, so an AccumulateGrad already alive from a prior use
+  // of this parameter is returned above without firing again. Well-behaved
+  // code frees the old autograd graph (and thus the acc grad node) between
+  // iterations, so the hook fires consistently on each parameter's first use.
+  // Fired outside the lock: the hook takes the GIL, and elsewhere the GIL is
+  // acquired before this mutex, so firing under it could deadlock.
+  fire_node_creation_hooks(result);
+  return result;
+}
+
+Edge gradient_edge(const Variable& self) {
+  // If grad_fn is null (as is the case for a leaf node), we instead
+  // interpret the gradient function to be a gradient accumulator, which will
+  // accumulate its inputs into the grad property of the variable. These
+  // nodes get suppressed in some situations, see "suppress gradient
+  // accumulation" below. Note that only variables which have `requires_grad =
+  // True` can have gradient accumulators.
+  if (const auto& gradient = self.grad_fn()) {
+    return Edge(gradient, self.output_nr());
+  } else {
+    return Edge(grad_accumulator(self), 0);
+  }
+}

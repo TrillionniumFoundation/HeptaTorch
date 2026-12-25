@@ -1,0 +1,30 @@
+PyObject* functionToPyObject(const c10::intrusive_ptr<Node>& cdata) {
+  if (!cdata) {
+    Py_RETURN_NONE;
+  }
+
+  return PyObjectPreservation::get_or_init(*cdata, [&]() {
+    Node& fn = *cdata;
+    auto it = cpp_function_types_map.find(std::type_index(typeid(fn)));
+    PyTypeObject* type = nullptr;
+    if (it == cpp_function_types_map.end()) {
+      type = get_default_type();
+    } else {
+      type = (PyTypeObject*)it->second.get();
+    }
+
+    THPObjectPtr new_obj(type->tp_alloc(type, 0));
+    TORCH_CHECK(new_obj, "Failed to allocate a ", type->tp_name, " object");
+    THPCppFunction* f = (THPCppFunction*)new_obj.get();
+    new (&f->cdata) c10::intrusive_ptr<Node>(cdata);
+    return new_obj.release();
+  });
+}
+
+void registerCppFunction(const std::type_info& type, PyTypeObject* pytype) {
+  Py_INCREF((PyObject*)pytype);
+  cpp_function_types_map[std::type_index(type)] =
+      THPObjectPtr((PyObject*)pytype);
+  cpp_function_types_set.insert(pytype);
+}
+

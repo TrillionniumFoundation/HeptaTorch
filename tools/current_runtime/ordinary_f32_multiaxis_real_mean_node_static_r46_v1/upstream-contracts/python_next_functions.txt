@@ -1,0 +1,23 @@
+PyObject* THPCppFunction_next_functions(PyObject* self, void* _unused) {
+  auto cdata = reinterpret_cast<const THPCppFunction*>(self)->cdata;
+  const auto num_next = cdata->num_outputs();
+  THPObjectPtr py_functions(PyTuple_New(num_next));
+  if (!py_functions)
+    return nullptr;
+  for (const auto i : c10::irange(num_next)) {
+    auto& c_tuple = cdata->next_edge(i);
+    THPObjectPtr tuple(PyTuple_New(2));
+    if (!tuple)
+      return nullptr;
+    PyObject* py_fn = functionToPyObject(c_tuple.function);
+    if (!py_fn)
+      return nullptr;
+    PyTuple_SET_ITEM(tuple.get(), 0, py_fn);
+    PyObject* py_idx = THPUtils_packUInt32(c_tuple.input_nr);
+    if (!py_idx)
+      return nullptr;
+    PyTuple_SET_ITEM(tuple.get(), 1, py_idx);
+    PyTuple_SET_ITEM(py_functions.get(), i, tuple.release());
+  }
+  return py_functions.release();
+}

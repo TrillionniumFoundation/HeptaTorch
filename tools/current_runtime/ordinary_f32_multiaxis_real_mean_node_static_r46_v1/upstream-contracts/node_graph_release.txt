@@ -1,0 +1,40 @@
+// Iteratively release child nodes to prevent stack overflow on deletion
+// of deep computation graphs. See
+// https://github.com/pytorch/pytorch/issues/5534
+static void gatherFunctions(
+    Node* func,
+    std::vector<c10::intrusive_ptr<Node>>& stack) {
+  func->release_variables();
+
+  for (auto& edge : func->next_edges()) {
+    if (edge.function.use_count() == 1) {
+      stack.emplace_back(std::move(edge.function));
+    } else {
+      edge.function.reset();
+    }
+  }
+}
+
+static void releaseGraphIteratively(Node* node) {
+  std::vector<c10::intrusive_ptr<Node>> stack;
+  gatherFunctions(node, stack);
+  while (!stack.empty()) {
+    auto func = std::move(stack.back());
+    stack.pop_back();
+    gatherFunctions(func.get(), stack);
+  }
+}
+
+void Node::release_resources() {
+  releaseGraphIteratively(this);
+  pre_hooks_.clear();
+  post_hooks_.clear();
+  tensor_pre_hooks_.clear();
+  retains_grad_hooks_.clear();
+  anomaly_metadata_.reset();
+}
+
+Node::~Node() {
+  releaseGraphIteratively(this);
+}
+
