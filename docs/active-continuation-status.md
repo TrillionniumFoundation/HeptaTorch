@@ -1,49 +1,61 @@
-# HeptaTorch HIA continuation — current verified checkpoint v130
+# Active continuation status
 
-Branch: `hia/continuation-20261215`. Root remains the sole ref writer. Latest reviewed evidence before this checkpoint is `c56b8e12b89c5519d9cd364aa24eb1aa002fc14a`; latest complete HIA SOURCE successor is `6ecc6781233c8a3ccb18f164648c1c452afbc182`.
+## Current complete source and acceptance
 
-## Formal completion
+Checkpoint **v131** follows **026d10a09481af707f4f9b388174ae234c6168ef** on `hia/continuation-20261215`. The complete Gather/Concat SOURCE successor is reviewed and published. Formal acceptance remains **HOLD, 0 of 17 blocks**; the existing 2,590 native and 688 derivative entries are unchanged. A complete PyTorch rewrite or current 4396 linked image is not claimed.
 
-The full PyTorch rewrite remains **HOLD: 0 of 17 formal gates complete**. The unchanged continuation acceptance artifact is `compatibility/full-acceptance.json` (Git `155985affed67989754433a69c7c62c9378ba62f`, 26,430 bytes). Its native/derivative counts remain 2,590/688. SOURCE transformations, compiler exit records and conditional image estimates do not change that verdict. Frozen semantic PyTorch source `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` remains distinct from the old wheel build `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`.
+The frozen semantic PyTorch source is `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`. The older actual wheel source `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e` remains a separate identity. The exact CPU/private-import collector is still in progress and its terminal log has not been fetched.
 
-## Complete HIA work now published
+## Gather/Concat: root complete and published
 
-| Work | Published commit | Complete root result |
-| --- | --- | --- |
-| Pool rank-four successor | `5644be613ab5974d246759bd6fe4991edbc94879` | 33,533 checks; 536 complete files; 79,349,402 bytes. Already complete; do not replay. |
-| Dropout / IndexedAdd successor | `6ecc6781233c8a3ccb18f164648c1c452afbc182` | 69,506 checks; 597 complete files; 98,470,931 bytes; exact sealed finding. |
-| Separate Dropout interface peer | `5c42c8f11ccbd1f1afdee392e23c702f6000dd64` | 946 checks; 24 complete files; 1,131,619 bytes; finite static interface scope. |
-| Pure plus Shrink five-function composition | `61ea268fa0096e9a2d4bbdf433276af4be3543dd` | 30,948 checks; 65 complete files; 3,906,320 bytes; final full parent pending. |
-| Actual 4,395 stopped build diagnosis | `c56b8e12b89c5519d9cd364aa24eb1aa002fc14a` | 703 checks against the complete original terminal; actual link exit 2. |
+The root completed one full replay: **145,032 checks; 671 complete logical inputs; 116,461,401 bytes**. The whole finding is byte-identical to the sealed finding. Production dependencies are **618 files / 80 Python files / 84,047,680 bytes**, retaining all 568 direct-parent inputs. Closed Pool and Dropout author entries were not called again.
 
-The Dropout successor changes only `indexed_add` in unit15 and `view_previous_native_dropout` in unit27. All other 4,394 functions, 62 complete units, the entire unit19, original typed ABIs, owners, imports/exports, module DAG, 14 current clients and 14 limits remain. All82 SOURCE bytes invert exactly to Pool. Its aggregate is Git `5bc788844c9886dedd444ceec77960ea32c162d7`, 15,381,647 bytes, SHA-256 `b0047d59d4cff4d83bde22b6f7c6a2d08a55a40abb0217cd932a808c61ff8624`; census 4,396 functions / 44,776 blocks / 208,948 instructions / 64 units / 24,238 physical external calls. Actual CPython/compiler/linker/native execution of this successor remains pending.
-
-The pure/Shrink overlap is composed at the complete `cap_gelu_convert` block. Both complete composition orders agree; original kinds66/79/80 and guarded Shrink67/68, the original34 scope bodies and all original effects remain. The five-function change is +527 HIA bytes, −2 blocks, −40 instructions and −12 calls. These are source counts, not observed image savings. Final Gather parent and all64 caller gates remain pending.
-
-## Actual execution evidence
-
-Run `51754334443`, job `159994304327`, fixed head `6870c5542755258700a547c5334ea8d6660ea5d8`, completed with failure. All64 compiler process records are exit0 and each actual stderr is complete and empty. The65th process is link: exit2, 0.025873844 seconds, complete stdout/stderr empty. Its request is recorded as20,728,516 bytes, below the original33,554,432-byte cap; the whole request is INDEX-only. The complete terminal provides142 UTF8 bodies,15 binary bodies,124 INDEX and218 MISSING roles. All124 INDEX original JSON bodies and unsafe nanosecond lexemes are retained without Number rounding. Forty-nine object bodies and the exact linker rejection site remain unknown. No second-cold or common-success qualification is claimed.
-
-| Pending exact task | Latest observed status |
+| Property | Complete result |
 | --- | --- |
-| Startup/lazy Adam `51749285212` / `159978194339` | In progress;48 steps successful; original optimizer30 two-native/one-Torch step49 running. |
-| CPU private imports `51753297089` / `159990972074` | In progress; exactCPU source build/import-origin step5 running. |
-| Earlier4396 two-cold `51760064148` / `160012937862` | Queued; fixed earlier Conv-pair source, does not include later Pool/Dropout changes. |
-| Installed isolated gzip reader `51764083101` / `160025792379` | Queued;49 original whole-file gates remain. |
+| Aggregate | Git `5152803dcf64f5b96094524c56ca65db5a586bdf`; 15,378,759 bytes; SHA-256 `5e86d1f22185dcc3c8151e785fe0877bc7b9722277841776ac16d0a4815fb8a1` |
+| Functions / blocks / instructions | 4396 / 44759 / 208927 |
+| Units / external call sites | 64 / 24229 |
+| Changed functions | `concat_shape`, `gather`; both in unit19 |
+| Preserved complete bodies | Other 4394 functions, other 63 units, all 14 clients |
+| Exact source delta | −2888 bytes, −17 blocks, −21 instructions, −9 external calls |
+| Scope and modules | Original 16 whole scope bodies; all 64 callers, ABI, imports, exports, owners and DAG; original 14 limits |
+| Full inverse | All 82 files return exactly to the published Dropout parent |
+| Interfaces | Six-slot binding; run/read 17 arguments; original parent 16-argument reader first |
 
-Completed log budgets: **110 exact job keys, 156 legacy runs**, with **122 exact registered specs and41 retained complete captures**. No retry of a closed log/artifact GET. The4395 registered prefix lacked a final slash; original capture paths preserve it, and a separate locator receipt records the intended directory. These are retained evidence paths, not a second capture.
+Publication: [026d10a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/026d10a09481af707f4f9b388174ae234c6168ef). Entry and root proof are under `continuation/main_f32_current86_gather_concat_v1/`. This source has not been compiled or linked in the older captured Conv job.
 
-## Work ownership and remaining concrete boundaries
+The five-function pure/Shrink component is already root complete at61ea268. **native_activation now owns the sole large SOURCE slot** for its complete successor after Gather, using 18 run/read arguments. Root has released the Gather slot and will not repeat that closed replay.
 
-1. `source33_branch_recovery` owns the single large SOURCE slot for Gather/Concat, after final Dropout parent f05faa4e/ae8517d9/64fce8f7/29e572d6. Root full Dropout review and publication are done. Next root reviews Gather once; pure/Shrink follows against its final pins.
-2. `native_activation` has completed the five-function component and18-argument integration design; it is preparing a small separate builder-materialization component. The old Conv/source82 and its full reader remain exact; only the new sibling82 map changes the builder. Final all64 observation bodies, their4MiB reader fit, unchanged2MiB emission fit and actual duration remain unobserved.
-3. `native_held_review` is preparing the additional eight already-located F32 target bodies. The historical BatchNorm scope expects the old1,042-byte vector_shape, while current remaining9 retains the989-byte optimized helper. Preserve the optimized helper and prove the explicit scope succession; do not bypass the original gate or restore an older function silently.
-4. Private reference identity retention is published SOURCE-only (`5929f843...`); the differing actual field remains unknown and explicit caller/admission binding remains pending. The original comparison assertions and all full process fields stay unchanged.
-5. ELF observer source is root reviewed (`8e6e7c...`), and complete small binding analysis is published `3a889e9357bcb48f9afb288fb369c001fe28f879` (455 checks/13 whole inputs/848,466 bytes). It establishes a new materialization requirement, not64 actual layouts or a capacity-cause result.
+## Actual 4396 cold-build failure
 
-## Recovery
+Job **51760064148 / 160012937862 / d9948c89934388300896e56295fbd7288f40305c** is complete with failure. Its one full log is retained. Root completed **721 checks**: 145 whole UTF-8 bodies, 15 whole binary bodies, 130 indexes and 218 missing roles, matching the original 508-role roster.
 
-Use `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v130/INDEX.json`. Restore the complete overlay andv109 bootstrap, then the dd7ee6c capture helper override, byte-preserving decoder, strict-number codec and publication lease helper. Keep all closed budgets and exact specs. Already-completed large SOURCE replays remain complete and must not be repeated after recovery. New pending jobs need one exact completed-job capture only after terminal metadata, followed by complete retained-body review. This checkpoint creates no scheduler, new workflow, test population or qualification claim.
+All 64 compiler records have exit0 and fully emitted empty stderr. Link process65 has exit2 with complete empty stdout/stderr. Recorded input is **20,702,796 bytes**, below the original **33,554,432-byte limit**; object sizes sum to20,702,248 bytes and match framing arithmetic. Fifteen objects are whole; 49 objects and the request body remain INDEX_ONLY. The exact linker rejection site and full image size are still unproved.
+
+All 17 emitted runner receipts are checked. Failed first-cold, phase and controller exits remain failures; the second cold and common successful report are absent. This job used earlier Conv aggregate `1ec5b466f2402fe890af10ad500acdb5b7522af8`, with4396/44831/208993. It does not execute the later Gather edits. Complete diagnosis: [606a3f1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/606a3f14da533eb4eb2ad1693d39dabd985eb226).
+
+## Successful jobs: original bodies retained, qualification boundaries preserved
+
+Both success logs were fetched once and published at [5456d07](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5456d07ae423318a04432011fb01487fc5cd0af5).
+
+**Startup job 51749285212 / 159978194339 / 93df29251d9b73f8f7f43591db3a755884da1fcb:** complete terminal4,594,853 bytes in12 parts. Source33 has delivered a finite original-report observation; root review remains pending. Its reported collector and full Owner bodies are INDEX_ONLY, so the green job does not establish a root replay of all90 comparisons. The complete new observation will preserve that limit.
+
+**Installed gzip job 51764083101 / 160025792379 / ce5f8ef1269ecc3fbf828265dd2b190729c398c2:** complete terminal2,181,311 bytes in6 parts. All **49 required roles are decoded in full**. Framed console occupies **2,089,860 / 2,097,152 bytes**:124 complete bodies,13 indexes,51 missing roles;71 whole bodies use gzip. Complete encoded and original identities, gzip CRC/ISIZE, and original file limits pass the existing reader. Transport record: `continuation/actual_installed_gzip_readback_v1/transport-readback.json`.
+
+The installed run's nested common original is15,037,737 bytes, Git `f74404c449d0768dfa03af906611b742240820ad`. Its complete compressed file is available; expansion and complete reader-semantics review remain pending. The old failed run's common body is not reopened. The functional report contains only the original three examples and earlier integrated binary SHA `108730aa4f4e899e5c0f3c610976f0e44ed6d0e217c634da9b77120c765bad15`; it does not qualify the new4396 source or change formal acceptance.
+
+## Diagnostic and additional F32 source components
+
+- **Fixed4396 gzip emitter:** root828 checks /10 whole /363,017 bytes, published [0d15580](https://github.com/TrillionniumFoundation/HeptaTorch/commit/0d15580964192e904e324683843e80b22c72b651). Three exact changes reverse to the original. It preserves508 roles,181 priorities,23 required whole reports, original2MiB buffer/console,24,576-byte parts, physical reads and all time limits. Whole gzip9/mtime0 is selected only when the entire packet is smaller and full roundtrip agrees. The component is inactive; originals above2MiB remain INDEX_ONLY.
+- **Separate observing source82:** root1628 /16 whole /904,366 bytes, published [e8ece2a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e8ece2a9461b6db5974d53a439a14ae0816fea9b). Complete old Q.source_state is preserved. Only builder75f3101→05c905d changes in a separate physical root; both source gates, correct inspector root and a complete exclusive admission receipt precede the first cold. The420-file runtime is descriptor-closed in this small review; physical materialization remains unexecuted.
+- **Q/input adapter:** author package sealed under `continuation/main64_object_layout_observation_v1/cold-source-adapter-v1/`; READY Git `b1d5d70f8652f09b19bf2c614f7e15b6f26c3d39`,170451 bytes,SHA `e0a4cf8e77bd8a5278a33621659ae0e5f25d9f8d356f62205c7c42bed60d57ec`. Root review/publication is pending. Source33 prepares the explicit outer W/PF/gzip dependency cascade as an inactive candidate. No observer workflow has been activated.
+- **Eight additional F32 functions:** root55,488 /91 whole /6,279,783 bytes, published [f44fd8a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/f44fd8adedb8148f405f849a29d9551b4a3dfdfa). Local effects, nine selected units and six function-map orders pass. Original BatchNorm scope expects1042-byte vector_shape; current remaining9 has989 bytes. The old equality remains intact and cannot pass on this preimage. No helper is reverted and no gate bypassed. Held develops explicit scope succession; final-parent helpers/callers/imports/DAG are still pending.
+
+## Durable continuation
+
+**113 closed job keys / 156 closed legacy runs / 122 fixed job specifications / 44 complete captures.** Capture mutations are sequential; closed transports are never retried. Registered prefixes lacking a final slash retain original capture paths and separate normalized locator files.
+
+Restore bootstrapv109, then capture helper override `dd7ee6c40f184be10af67bec3038eca9cbb4548b`, then every complete v131 overlay part and its manifest identities. The current index is `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v131/INDEX.json`. Old v130 pending-Gather and pending-capture states are superseded.
 
 ## Earlier detailed implementation snapshot
 
