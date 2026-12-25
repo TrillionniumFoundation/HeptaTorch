@@ -1,6 +1,6 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `6ab169d08e85a3387330b9a6323efe072d0ddef6`.
+Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `caac4dcf6417e405a4a3e8907bba05d2dcde31f2`.
 
 **Full acceptance remains HOLD: 0 of 17 complete gates is closed.** The unchanged [ledger](../compatibility/full-acceptance.json) covers 2,590 native and 688 derivative declarations; no complete native declaration is qualified. Frozen source: `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`, version `2.15.0`. HIA function counts below are separate from complete PyTorch declaration coverage.
 
@@ -8,8 +8,9 @@ Branch: `hia/continuation-20261215`. Implementation head before this evidence ch
 
 | Commit | Implemented change | Verification and execution |
 | --- | --- | --- |
+| [caac4dc](https://github.com/TrillionniumFoundation/HeptaTorch/commit/caac4dcf6417e405a4a3e8907bba05d2dcde31f2) | Explicit pow producer successor fixes mixed-key identity maps and client insertion inverses; adds actual Python SOURCE and independent readback | Root405 checks/100 whole inputs, fresh95+68 checkout review; [run51707861502](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51707861502), job159844597869 queued |
 | [6ab169d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6ab169d08e85a3387330b9a6323efe072d0ddef6) | Complete actual775ed build, installation and three public native examples | Run51695040023/job159802519830 succeeded;69 root cross-checks,71 whole UTF-8 and6 whole binary bodies retained |
-| [e317bd2](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e317bd26ed9202d1fa2ed1cae65ed8293de1b3f2) | I64 pow HIA kernel, broadcast route and public Tensor/function/operator interfaces | Whole source and semantic reviews completed; deterministic Python source-map equality and client inverse failures are being corrected before actual execution qualification |
+| [e317bd2](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e317bd26ed9202d1fa2ed1cae65ed8293de1b3f2) | I64 pow HIA kernel, broadcast route and public Tensor/function/operator interfaces | Whole source and semantic reviews completed; deterministic Python source-map equality and client inverse failures are addressed by explicit successorcaac4dc; actual execution remains pending |
 | [9a65d59](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9a65d59e708e627c96979840550597aaa5921bdd) | Combined original F64 native workload, installation and public examples on one two-cold profile | Run51705019262/job159835252329 queued at latest read; original28/46 and per-phase gates preserved |
 | [d28501a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d28501abeb409fc2a4efaa2e89af0c0c6aa2b65a) | Actual portable-wheel export, fresh offline installation, complete installed-member inspection and the original three public examples | Root replay678 checks/94 whole inputs; [run51700756066](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51700756066), job159821323608 is queued at the recorded metadata read |
 | [d8bfcfd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d8bfcfd759accb22943c1c89afefe8b1a81b3a08) | Native F64 private leaf-gradient accumulation now uses an out-of-place temporary buffer; complete unit18, profile producer and unchanged28-case/46-backward worker are published | Root replay628 checks/125 whole inputs; source2c1c,53 units,4,230 functions and22,463 external calls. Actual execution of this source remains pending |
@@ -32,13 +33,17 @@ Each case passed its13 functional checks, completed its original transport, and 
 
 Actual Torch was not executed in this job. The original28-case None workload, F64 repair2c1c, pow36fe and integrated successor retain their own execution gates.
 
-### Deterministic pow source-producer correction in progress
+### Published pow source-producer correction
 
-Producer05bc directly compares complete three-field identities with mixed source71 records:60 entries have bytes/SHA256 and11 also have Git blob identity. Both maps therefore fail equality. The minimal successor preserves the exact71 paths and all originally fixed fields, including11 Git identities, using each record's original field set.
+Producer05bc directly compares complete three-field identities with mixed source71 records:60 entries have bytes/SHA256 and11 also have Git blob identity. Both maps therefore fail equality. The published7b54/fc1a successor preserves the exact71 paths and all originally fixed fields, including11 Git identities, using each record's original field set.
 
-A second failure is the client inverse: the generic replacement helper rejects a target already present inside its source, while all three following fragments contain prior. The successor requires a unique complete following fragment and verifies replacement restores the complete before-file identity. A real Python SOURCE run/read entry will exercise both corrected paths. Existing JavaScript derivation and semantic review do not qualify the failing Python producer.
+A second failure is the client inverse: the generic replacement helper rejects a target already present inside its source, while all three following fragments contain prior. The successor requires a unique complete following fragment and verifies replacement restores the complete before-file identity. The published real Python SOURCE run/read entry exercises both corrected paths, records the original producer's rejection and all three original inverse rejections, and compares all85 complete outputs. Original437 scalar and9 public route controls remain fixed. The new job is queued; static review does not replace actual Python execution.
 
 The independent integrated profile combines three complete HIA function deltas and both public operator interfaces. The [latest main boundary report](../continuation/main_default_refresh_v2/main-d32a955-source-and-merge-boundaries.json) confirms default main remains800 functions/15 units at d32a955. Future combination with the separate F32 parent64-unit package gives a65-unit union, beyond the fixed64-object bound; that combination needs explicit unit allocation and complete source/client composition.
+
+The [next main increment](../continuation/main_default_refresh_v2/main-751a9cb-namespace-increment.json) reaches751a9cb through9 commits and126 added paths confined to a separate NLL field/role/CFG capacity capsule and its CI. Default source, builder, clients and Makefile are unchanged by this increment. Its README reports4,096 bytes of independent image savings; root read the complete README, lock and source index without reproducing that build or adding its savings to another image.
+
+The integrated producer is being sealed after correcting a review-description error: the existing pow function changes parameter and entry names while preserving the typed ABI. The three complete HIA function deltas remain fixed. Planned actual verification uses separate F64 and Heaviside jobs, each independently building and reading the same integrated source, preserving original workloads and320/285-minute bounds.
 
 ### Newly observed GC/Saved result on the old775ed source
 
@@ -193,6 +198,10 @@ Evidence: [v422](../continuation/actual_collector_terminal_recovery_v1/actual-re
 
 ## Recovery and evidence
 
-The [v113 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v113/overlay.json) retains91 closed completed-job budgets,156 closed legacy runs,103 fixed job specifications and all22 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. Read the current branch ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
+The [v114 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v114/overlay.json) retains91 closed completed-job budgets,156 closed legacy runs,104 fixed job specifications and all22 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. Read the current branch ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
 
 Original terminal and tool-wrapper streams are retained through complete immutable parts. Exact metadata preserves original JSON and decimal integer lexemes; unsafe nanosecond values must not be inferred from the older ordinary-JSON index decoder. Closed logs and artifacts must not be requested again. No periodic continuation automation is used.
+
+## Exact frozen CPU oracle integration budget
+
+The canonical CPU job already declares354 noncheckout minutes inside its360-minute job cap. Its parent run/read limits are18,000/1,200 seconds. A serial HIA build and pow collector cannot simply be appended. The collector retains the original real job/run/environment gates. An explicit portable exact31a wheel and complete provenance export is under interface review; it must follow the genuine producer and successful complete readback, and remain outside the original exact output tree. No different Torch commit or fabricated old job context is accepted.
