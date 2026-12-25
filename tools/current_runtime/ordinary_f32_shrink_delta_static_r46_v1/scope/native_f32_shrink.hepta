@@ -1,0 +1,24 @@
+fn native_f32_shrink(early_s:mutbuf,early_x:u64,early_kind:u64,early_lambda_raw:u64) -> (u64) effects(read,write,trap) entry(early_parameter_check)
+block early_parameter_check(early_s:mutbuf,early_x:u64,early_kind:u64,early_lambda_raw:u64)
+  early_magnitude_mask:u64 = const() {"value":9223372036854775807}
+  early_f32_max_f64:u64 = const() {"value":5183643170566569984}
+  early_f64_infinity:u64 = const() {"value":9218868437227405312}
+  early_lambda_raw_magnitude:u64 = bit.and(early_lambda_raw,early_magnitude_mask)
+  early_lambda_raw_too_large:bool = compare.gt(early_lambda_raw_magnitude,early_f32_max_f64)
+  early_lambda_raw_finite:bool = compare.lt(early_lambda_raw_magnitude,early_f64_infinity)
+  early_lambda_raw_overflow:bool = bool.and(early_lambda_raw_too_large,early_lambda_raw_finite)
+  branch early_lambda_raw_overflow start(early_s,early_x,early_kind,early_lambda_raw) early_refresh(early_s,early_x,early_kind,early_lambda_raw)
+block early_refresh(refresh_s:mutbuf,refresh_x:u64,refresh_kind:u64,refresh_lambda_raw:u64)
+  early_refresh_result:u64 = call(refresh_s,refresh_x) {"function":"to_view_refresh"}
+  early_refresh_zero:u64 = const() {"value":0}
+  early_refresh_failed:bool = compare.eq(early_refresh_result,early_refresh_zero)
+  branch early_refresh_failed failure() start(refresh_s,refresh_x,refresh_kind,refresh_lambda_raw)
+block start(s:mutbuf,x:u64,kind:u64,lambda_raw:u64)
+  capacity_shrink_base:u64 = const() {"value":67}
+  capacity_shrink_operation:u64 = int.add.wrap(kind,capacity_shrink_base)
+  capacity_shrink_result:u64 = call(s,x,lambda_raw,capacity_shrink_operation) {"function":"capacity_f32_elu_celu_gelu_forward_r46_v1"}
+  ret(capacity_shrink_result)
+block failure()
+  failure_value:u64 = const() {"value":0}
+  ret(failure_value)
+end
