@@ -1,0 +1,160 @@
+fn dropout_command_transition32_r46_v1(co:mutbuf,cs:mutbuf,cx:mutbuf,ca:u64,cop:u64,ch:u64,cg:u64,cp:u64,ct:u64,cng:u64,cf:u64,ci:u64) -> (u64,u64) effects(read,write,trap) entry(start)
+block start(co:mutbuf,cs:mutbuf,cx:mutbuf,ca:u64,cop:u64,ch:u64,cg:u64,cp:u64,ct:u64,cng:u64,cf:u64,ci:u64)
+  cz:u64 = const() {"value":0}
+  c84:u64 = const() {"value":84}
+  c_selected:bool = compare.eq(cop,c84)
+  branch c_selected dropout_before(cs,cx,cop,ch,cg,cp,ct,cng,cf,ci) dropout_call(cs,cx,cop,ch,cg,cp,ct,cng,cf,ci,cz,cz)
+block dropout_before(dbs:mutbuf,dbscratch:mutbuf,dbop:u64,dbh:u64,dbg:u64,dbp:u64,dbtrain:u64,dbng:u64,dbfloor:u64,dbinplace:u64)
+  dbnode:u64 = call(dbs,dbh) {"function":"public_f32"}
+  dbzero:u64 = const() {"value":0}
+  dbpresent:bool = compare.ne(dbnode,dbzero)
+  branch dbpresent dropout_snapshot(dbs,dbscratch,dbop,dbh,dbg,dbp,dbtrain,dbng,dbfloor,dbinplace,dbnode) dropout_call(dbs,dbscratch,dbop,dbh,dbg,dbp,dbtrain,dbng,dbfloor,dbinplace,dbzero,dbzero)
+block dropout_snapshot(dvs:mutbuf,dvscratch:mutbuf,dvop:u64,dvh:u64,dvg:u64,dvp:u64,dvtrain:u64,dvng:u64,dvfloor:u64,dvinplace:u64,dvnode:u64)
+  dvversion:u64 = call(dvs,dvnode) {"function":"tversion"}
+  jump dropout_call(dvs,dvscratch,dvop,dvh,dvg,dvp,dvtrain,dvng,dvfloor,dvinplace,dvnode,dvversion)
+block dropout_call(dcs:mutbuf,dcscratch:mutbuf,dcop:u64,dch:u64,dcg:u64,dcp:u64,dctrain:u64,dcng:u64,dcfloor:u64,dcinplace:u64,dcnode:u64,dcversion:u64)
+  dcresult:u64 = call(dcs,dcscratch,dch,dcg,dcp,dctrain,dcng,dcinplace) {"function":"dist_dropout"}
+  jump dropout_application_gate(dcs,dcop,dcfloor,dcresult,dcp,dctrain,dcng,dcnode,dcversion)
+block dropout_application_gate(das:mutbuf,daop:u64,dafloor:u64,daresult:u64,dap:u64,datrain:u64,dang:u64,danode:u64,daversion:u64)
+  dazero:u64 = const() {"value":0}
+  daone:u64 = const() {"value":1}
+  da84:u64 = const() {"value":84}
+  daexpected:u64 = call(das,dazero) {"function":"getw"}
+  daleaf:u64 = const() {"value":64110}
+  daview:u64 = const() {"value":64111}
+  daleaf_error:bool = compare.eq(daexpected,daleaf)
+  daview_error:bool = compare.eq(daexpected,daview)
+  daguard_error:bool = bool.or(daleaf_error,daview_error)
+  daoperation:bool = compare.eq(daop,da84)
+  dafailed:bool = compare.eq(daresult,dazero)
+  dapresent:bool = compare.ne(danode,dazero)
+  datraining:bool = compare.eq(datrain,daone)
+  datracked:bool = compare.eq(dang,dazero)
+  dap_one:u64 = const() {"value":4607182418800017408}
+  dap_positive:bool = compare.gt(dap,dazero)
+  dap_below_one:bool = compare.lt(dap,dap_one)
+  da1:bool = bool.and(daguard_error,daoperation)
+  da2:bool = bool.and(da1,dafailed)
+  da3:bool = bool.and(da2,dapresent)
+  da4:bool = bool.and(da3,datraining)
+  da5:bool = bool.and(da4,datracked)
+  da6:bool = bool.and(da5,dap_positive)
+  da7:bool = bool.and(da6,dap_below_one)
+  branch da7 dropout_application_header(das,dafloor,danode,daversion,daexpected) fallback_result(daresult)
+block dropout_application_header(dhs:mutbuf,dhfloor:u64,dhnode:u64,dhversion:u64,dherror:u64)
+  dhp:u64 = call(dhs,dhnode) {"function":"dptr"}
+  dhrank:u64 = call(dhs,dhp) {"function":"getw"}
+  dhdtype_offset:u64 = const() {"value":576}
+  dhdtype_at:u64 = int.add.wrap(dhp,dhdtype_offset)
+  dhdtype:u64 = call(dhs,dhdtype_at) {"function":"getw"}
+  dhreq_offset:u64 = const() {"value":32}
+  dhreq_at:u64 = int.add.wrap(dhp,dhreq_offset)
+  dhreq:u64 = call(dhs,dhreq_at) {"function":"getw"}
+  dhzero:u64 = const() {"value":0}
+  dhone:u64 = const() {"value":1}
+  dhfour:u64 = const() {"value":4}
+  dheight:u64 = const() {"value":8}
+  dhnext:u64 = call(dhs,dheight) {"function":"getw"}
+  dhexpected_next:u64 = int.add.wrap(dhfloor,dhone)
+  dhtype:bool = compare.eq(dhdtype,dhzero)
+  dhinline:bool = compare.le(dhrank,dhfour)
+  dhtracked:bool = compare.eq(dhreq,dhone)
+  dhsingle:bool = compare.eq(dhnext,dhexpected_next)
+  dhfloor_live:bool = compare.gt(dhfloor,dhzero)
+  dhcap:u64 = const() {"value":65536}
+  dhbounded:bool = compare.le(dhnext,dhcap)
+  dh1:bool = bool.and(dhtype,dhinline)
+  dh2:bool = bool.and(dh1,dhtracked)
+  dh3:bool = bool.and(dh2,dhsingle)
+  dh4:bool = bool.and(dh3,dhfloor_live)
+  dh5:bool = bool.and(dh4,dhbounded)
+  branch dh5 dropout_application_validate(dhs,dhfloor,dhnode,dhversion,dherror) fallback_error()
+block dropout_application_validate(dns:mutbuf,dnfloor:u64,dnnode:u64,dnversion:u64,dnerror:u64)
+  dnzero:u64 = const() {"value":0}
+  dnapplication_state:u64 = call(dns,dnzero,dnzero) {"function":"putw"}
+  dninput:u64 = call(dns,dnnode) {"function":"valid_f32"}
+  dnnoise:u64 = call(dns,dnfloor) {"function":"valid_f32"}
+  dncurrent:u64 = call(dns,dnnode) {"function":"tversion"}
+  dnnoise_version:u64 = call(dns,dnfloor) {"function":"tversion"}
+  dnnp:u64 = call(dns,dnfloor) {"function":"dptr"}
+  dnip:u64 = call(dns,dnnode) {"function":"dptr"}
+  dncount_offset:u64 = const() {"value":8}
+  dnncount_at:u64 = int.add.wrap(dnnp,dncount_offset)
+  dnicount_at:u64 = int.add.wrap(dnip,dncount_offset)
+  dnncount:u64 = call(dns,dnncount_at) {"function":"getw"}
+  dnicount:u64 = call(dns,dnicount_at) {"function":"getw"}
+  dnreq_offset:u64 = const() {"value":32}
+  dnreq_at:u64 = int.add.wrap(dnnp,dnreq_offset)
+  dnreq:u64 = call(dns,dnreq_at) {"function":"getw"}
+  dnkind_offset:u64 = const() {"value":40}
+  dnkind_at:u64 = int.add.wrap(dnnp,dnkind_offset)
+  dnkind:u64 = call(dns,dnkind_at) {"function":"getw"}
+  dnrefs_offset:u64 = const() {"value":208}
+  dnrefs_at:u64 = int.add.wrap(dnnp,dnrefs_offset)
+  dnrefs:u64 = call(dns,dnrefs_at) {"function":"getw"}
+  dnpublic_offset:u64 = const() {"value":200}
+  dnpublic_at:u64 = int.add.wrap(dnnp,dnpublic_offset)
+  dnpublic:u64 = call(dns,dnpublic_at) {"function":"getw"}
+  dnforbidden_a:u64 = bit.or(dnreq,dnkind)
+  dnforbidden_b:u64 = bit.or(dnforbidden_a,dnrefs)
+  dnforbidden_ok:bool = compare.eq(dnforbidden_b,dnzero)
+  dnone:u64 = const() {"value":1}
+  dntwo:u64 = const() {"value":2}
+  dninput_ok:bool = compare.eq(dninput,dnone)
+  dnnoise_ok:bool = compare.eq(dnnoise,dnone)
+  dnversion_ok:bool = compare.eq(dncurrent,dnversion)
+  dnnoise_version_ok:bool = compare.eq(dnnoise_version,dntwo)
+  dncount_ok:bool = compare.eq(dnncount,dnicount)
+  dnnonempty:bool = compare.gt(dnncount,dnzero)
+  dnnot_published:bool = compare.ne(dnpublic,dnone)
+  dnpublic_bounded:bool = compare.le(dnpublic,dntwo)
+  dnstatus:u64 = call(dns,dnzero) {"function":"getw"}
+  dnclean:bool = compare.eq(dnstatus,dnzero)
+  dn1:bool = bool.and(dninput_ok,dnnoise_ok)
+  dn2:bool = bool.and(dn1,dnversion_ok)
+  dn3:bool = bool.and(dn2,dnnoise_version_ok)
+  dn4:bool = bool.and(dn3,dncount_ok)
+  dn5:bool = bool.and(dn4,dnnonempty)
+  dn6:bool = bool.and(dn5,dnnot_published)
+  dn7:bool = bool.and(dn6,dnpublic_bounded)
+  dn8:bool = bool.and(dn7,dnforbidden_ok)
+  dn9:bool = bool.and(dn8,dnclean)
+  branch dn9 dropout_application_release(dns,dnfloor,dnnode,dnversion,dnerror) dropout_application_corrupt(dns)
+block dropout_application_release(dls:mutbuf,dlfloor:u64,dlnode:u64,dlversion:u64,dlerror:u64)
+  dlreleased:u64 = call(dls,dlfloor) {"function":"finish_command"}
+  dlp:u64 = call(dls,dlfloor) {"function":"dptr"}
+  dllive_offset:u64 = const() {"value":304}
+  dllive_at:u64 = int.add.wrap(dlp,dllive_offset)
+  dllive:u64 = call(dls,dllive_at) {"function":"getw"}
+  dlowned_offset:u64 = const() {"value":240}
+  dlowned_at:u64 = int.add.wrap(dlp,dlowned_offset)
+  dlowned:u64 = call(dls,dlowned_at) {"function":"getw"}
+  dlcurrent:u64 = call(dls,dlnode) {"function":"tversion"}
+  dlzero:u64 = const() {"value":0}
+  dlone:u64 = const() {"value":1}
+  dlstatus:u64 = call(dls,dlzero) {"function":"getw"}
+  dlreleased_ok:bool = compare.eq(dlreleased,dlone)
+  dldead:bool = compare.eq(dllive,dlzero)
+  dlunowned:bool = compare.eq(dlowned,dlzero)
+  dlunchanged:bool = compare.eq(dlcurrent,dlversion)
+  dlclean:bool = compare.eq(dlstatus,dlzero)
+  dl1:bool = bool.and(dlreleased_ok,dldead)
+  dl2:bool = bool.and(dl1,dlunowned)
+  dl3:bool = bool.and(dl2,dlunchanged)
+  dl4:bool = bool.and(dl3,dlclean)
+  branch dl4 validated_application(dlerror) dropout_application_corrupt(dls)
+block dropout_application_corrupt(des:mutbuf)
+  denine:u64 = const() {"value":9}
+  defailed:u64 = call(des,denine) {"function":"terror"}
+  jump fallback_error()
+block fallback_result(fallback_value:u64)
+  fallback_mode:u64 = const() {"value":0}
+  ret(fallback_mode,fallback_value)
+block fallback_error()
+  fallback_error_value:u64 = const() {"value":0}
+  fallback_error_mode:u64 = const() {"value":1}
+  ret(fallback_error_mode,fallback_error_value)
+block validated_application(validated_error:u64)
+  validated_mode:u64 = const() {"value":2}
+  ret(validated_mode,validated_error)
+end
