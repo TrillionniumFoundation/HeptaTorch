@@ -1,0 +1,258 @@
+{
+  "schema": "heptatorch.main64-object-layout-observation.complete-derivation.v1",
+  "status": "SOURCE_ONLY_CANDIDATE",
+  "original": {
+    "path": "continuation/main_f32_current86_source_union_v1/after/tools/current_runtime/build.py",
+    "blob_sha": "75f3101e540c4ea23386a9810b0a5f86e5a6b61a",
+    "bytes": 18797,
+    "sha256": "9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"
+  },
+  "before_alias": {
+    "path": "continuation/main64_object_layout_observation_v1/before/build.py",
+    "blob_sha": "75f3101e540c4ea23386a9810b0a5f86e5a6b61a",
+    "bytes": 18797,
+    "sha256": "9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"
+  },
+  "after": {
+    "path": "continuation/main64_object_layout_observation_v1/after/build.py",
+    "blob_sha": "05c905dc494c80cd29ef143ac721addff902dcb0",
+    "bytes": 26732,
+    "sha256": "29fd3a6354f10dcc182a31fa34181e58a5fb09eeb6f864eadfd2cccb9c694406"
+  },
+  "new_helper": {
+    "path": "continuation/main64_object_layout_observation_v1/after/observe_object_layout.py",
+    "blob_sha": "e40811ebf6166903b7719c831a5bf34d1c30f8fb",
+    "bytes": 7829,
+    "sha256": "84f89a2a997829dae5a1a2315eb83b126168614f3cfd39a26ea9fb02538ae40f"
+  },
+  "exact_literal_edits": [
+    {
+      "before": "def main(argv=None):\n",
+      "after": "def observe_object_layout(name, raw, stack_view):\n    \"\"\"Record actual ELF bytes without changing native tool acceptance or failure.\"\"\"\n    observation = {\n        \"schema\": \"heptatorch.complete-object-elf-layout-observation.v1\",\n        \"name\": name, \"status\": \"OBJECT_LAYOUT_OBSERVATION_STARTED\",\n        \"ELF_u64_fields_are_decimal_strings\": True,\n        \"whole_object_identity_observed\": False,\n        \"section_headers\": [], \"allocated_sections\": [],\n        \"linker_rejection_classified\": False,\n        \"native_image_size_inferred\": False,\n    }\n    try:\n        observation[\"object\"] = {\n            \"blob_sha\": hashlib.sha1(b\"blob \" + str(len(raw)).encode()\n                                     + b\"\\0\" + raw).hexdigest(),\n            \"bytes\": len(raw), \"sha256\": sha(raw),\n        }\n        observation[\"whole_object_identity_observed\"] = True\n        observation[\"header_prefix_hex\"] = raw[:64].hex()\n        require(len(raw) >= 64, \"object layout: complete ELF64 header required\")\n        h = struct.unpack_from(\"<16sHHIQQQIHHHHHH\", raw, 0)\n        require(h[0][:6] == b\"\\x7fELF\\x02\\x01\" and h[1] == 1 and h[2] == 62,\n                \"object layout: x86-64 little-endian relocatable ELF required\")\n        observation[\"header\"] = {\n            \"ident_hex\": h[0].hex(), \"e_type\": h[1], \"e_machine\": h[2],\n            \"e_version\": h[3], \"e_entry\": str(h[4]), \"e_phoff\": str(h[5]),\n            \"e_shoff\": str(h[6]), \"e_flags\": h[7], \"e_ehsize\": h[8],\n            \"e_phentsize\": h[9], \"e_phnum\": h[10], \"e_shentsize\": h[11],\n            \"e_shnum\": h[12], \"e_shstrndx\": h[13],\n        }\n        require(h[8] == 64 and h[11] == 64 and 0 < h[12] and h[13] < h[12],\n                \"object layout: complete ordinary section header table required\")\n        require(h[6] <= len(raw) and h[12] * 64 <= len(raw) - h[6],\n                \"object layout: complete section headers outside object\")\n        sections = [struct.unpack_from(\"<IIQQQQIIQQ\", raw, h[6] + i * 64)\n                    for i in range(h[12])]\n\n        def file_bytes(offset, size):\n            require(offset <= len(raw) and size <= len(raw) - offset,\n                    \"object layout: complete file-backed section outside object\")\n            return raw[offset:offset + size]\n\n        names_header = sections[h[13]]\n        require(names_header[1] == 3, \"object layout: section name table is not STRTAB\")\n        names = file_bytes(names_header[4], names_header[5])\n        decoded_names = []\n        for index, section in enumerate(sections):\n            require(section[0] < len(names), \"object layout: section name offset\")\n            end = names.find(b\"\\0\", section[0])\n            require(end >= 0, \"object layout: unterminated section name\")\n            name_bytes = names[section[0]:end]\n            decoded_names.append(name_bytes)\n            payload = b\"\" if section[1] == 8 else file_bytes(section[4], section[5])\n            record = {\n                \"index\": index, \"header_file_offset\": str(h[6] + index * 64),\n                \"header_hex\": raw[h[6] + index * 64:h[6] + (index + 1) * 64].hex(),\n                \"name_ascii_escaped\": name_bytes.decode(\"ascii\", errors=\"backslashreplace\"),\n                \"name_hex\": name_bytes.hex(), \"sh_name\": section[0],\n                \"sh_type\": section[1], \"sh_flags\": str(section[2]),\n                \"sh_addr\": str(section[3]), \"sh_offset\": str(section[4]),\n                \"sh_size\": str(section[5]), \"sh_link\": section[6],\n                \"sh_info\": section[7], \"sh_addralign\": str(section[8]),\n                \"sh_entsize\": str(section[9]),\n                \"allocated\": bool(section[2] & 2), \"writable\": bool(section[2] & 1),\n                \"executable\": bool(section[2] & 4),\n                \"NOBITS\": section[1] == 8, \"file_bytes\": len(payload),\n                \"file_payload_sha256\": None if section[1] == 8 else sha(payload),\n            }\n            observation[\"section_headers\"].append(record)\n            if record[\"allocated\"]:\n                observation[\"allocated_sections\"].append(dict(record))\n        observation[\"all_declared_section_headers_observed\"] = (\n            len(observation[\"section_headers\"]) == h[12])\n        observation[\"allocated_section_count\"] = len(observation[\"allocated_sections\"])\n        observation[\"section_headers_end_offset\"] = str(h[6] + h[12] * 64)\n        observation[\"section_table_ends_at_object_end\"] = h[6] + h[12] * 64 == len(raw)\n\n        def canonical_section(section_name, inspector_offset, inspector_size):\n            indices = [i for i, value in enumerate(decoded_names) if value == section_name]\n            require(len(indices) == 1, \"object layout: unique canonical section required\")\n            index = indices[0]\n            section = sections[index]\n            require(section[1] != 8, \"object layout: canonical section must have file bytes\")\n            payload = file_bytes(section[4], section[5])\n            require(len(payload) >= 64, \"object layout: complete canonical header required\")\n            words = struct.unpack_from(\"<8Q\", payload, 0)\n            return {\n                \"section_index\": index, \"name\": section_name.decode(\"ascii\"),\n                \"offset\": str(section[4]), \"bytes\": str(section[5]),\n                \"payload_sha256\": sha(payload), \"header_hex\": payload[:64].hex(),\n                \"header_words_u64\": [str(value) for value in words],\n                \"inspector_offset\": str(inspector_offset),\n                \"inspector_bytes\": str(inspector_size),\n                \"whole_section_matches_inspector_extent\": (\n                    section[4] == inspector_offset and section[5] == inspector_size),\n            }, words\n\n        metadata, mw = canonical_section(\n            b\".hia.interface\", stack_view[\"metadata_at\"], stack_view[\"metadata_bytes\"])\n        stack, sw = canonical_section(\n            b\".hia.stack\", stack_view[\"stack_at\"], stack_view[\"stack_bytes\"])\n        metadata.update(\n            interfaces=str(mw[2]), functions=str(mw[3]),\n            exports=str(mw[4]), imports=str(mw[5]),\n            canonical_bytes_from_observed_header=str(64 + 256 * mw[2]),\n            canonical_length_matches=(int(metadata[\"bytes\"]) == 64 + 256 * mw[2]))\n        matrix_bytes = sw[2] * ((sw[2] + 7) // 8)\n        expected_stack_bytes = 64 + 64 * sw[2] + ((matrix_bytes + 7) // 8) * 8\n        stack.update(\n            functions=str(sw[2]), row_bytes=str(sw[5]),\n            canonical_row_bytes=str((sw[2] + 7) // 8),\n            canonical_bytes_from_observed_header=str(expected_stack_bytes),\n            canonical_length_matches=(int(stack[\"bytes\"]) == expected_stack_bytes),\n            canonical_row_width_matches=(sw[5] == (sw[2] + 7) // 8))\n        observation[\"canonical_metadata\"] = metadata\n        observation[\"canonical_stack\"] = stack\n        observation[\"fixed_stack_inspector\"] = {\n            \"source_sha256\": stack_view[\"source_sha256\"],\n            \"object_sha256\": stack_view[\"object_sha256\"],\n            \"text_sha256\": stack_view[\"text_sha256\"],\n            \"text_at\": str(stack_view[\"text_at\"]),\n            \"metadata_at\": str(stack_view[\"metadata_at\"]),\n            \"metadata_bytes\": str(stack_view[\"metadata_bytes\"]),\n            \"stack_at\": str(stack_view[\"stack_at\"]),\n            \"stack_bytes\": str(stack_view[\"stack_bytes\"]),\n            \"function_count\": str(stack_view[\"function_count\"]),\n            \"row_bytes\": str(stack_view[\"row_bytes\"]),\n        }\n        observation[\"whole_identity_matches_stack_inspector\"] = (\n            sha(raw) == stack_view[\"object_sha256\"])\n        observation[\"status\"] = \"OBSERVED_COMPLETE_OBJECT_ELF_LAYOUT\"\n    except Exception as error:\n        observation[\"status\"] = \"OBJECT_ELF_LAYOUT_OBSERVATION_ERROR\"\n        observation[\"error_type\"] = type(error).__name__\n        observation[\"error\"] = str(error)\n    return observation\n\n\ndef main(argv=None):\n"
+    },
+    {
+      "before": "                save()\n            budget = inspector.longest(views)\n",
+      "after": "                report[\"units\"][-1][\"object_layout_observation\"] = observe_object_layout(name, obj, view)\n                save()\n            budget = inspector.longest(views)\n"
+    }
+  ],
+  "original_definition_population": 14,
+  "new_definition_population": 17,
+  "complete_original_definitions_unchanged": [
+    {
+      "name": "require",
+      "identity": {
+        "blob_sha": "164e65c6067c802ac2965fcf1e80adf8795b57d4",
+        "bytes": 75,
+        "sha256": "3c0757518ce0496b4a485c0c8a7ed35ae7977af6cb36de2d0ec7da3a0665a82d"
+      }
+    },
+    {
+      "name": "sha",
+      "identity": {
+        "blob_sha": "aff70305fedb3e3e0dcba24643fac7dd9d5cfb9b",
+        "bytes": 57,
+        "sha256": "2f1541faf4c4ebe2f74c17d4b666982327a0f1e144708a531c92f08669705d57"
+      }
+    },
+    {
+      "name": "digest",
+      "identity": {
+        "blob_sha": "49ab24cbb8af8875b672bb5ac9e06ab1a3721769",
+        "bytes": 157,
+        "sha256": "94dc3dab489f6929ec98bf4b37e741c3e454641c80ed2c17e79d2d7ccb710924"
+      }
+    },
+    {
+      "name": "unique_object",
+      "identity": {
+        "blob_sha": "618d7e45fa3c434c7c189398701b6005214170ee",
+        "bytes": 182,
+        "sha256": "dd3db5efabff7a486c7c444e2036280bc4be4ca21a756c0fc268c37c49a91724"
+      }
+    },
+    {
+      "name": "json_bytes",
+      "identity": {
+        "blob_sha": "c8b67776d6794374267c3a2558356bf9ea09a5fc",
+        "bytes": 113,
+        "sha256": "720badcb30d12fd65e2756c3110a1ab3a60d1d8b309146f6638b309a9abb015d"
+      }
+    },
+    {
+      "name": "relative",
+      "identity": {
+        "blob_sha": "2ca843500b2642d348831926d6c21e30976d7e81",
+        "bytes": 469,
+        "sha256": "bb56a8c5779522a96d4c454f7b20823b3063c355a9051782a5e8d75b20a5a1d9"
+      }
+    },
+    {
+      "name": "read_file",
+      "identity": {
+        "blob_sha": "9d824149dfff514e9b357614330427335c60a775",
+        "bytes": 665,
+        "sha256": "73b21e349798c10426477ed6a131914e1ebe94a4d51c4b01c14cfc342207fe79"
+      }
+    },
+    {
+      "name": "signature",
+      "identity": {
+        "blob_sha": "ffa060a67a60a9858527022e590c7c41bde4d5af",
+        "bytes": 637,
+        "sha256": "7e7e415ec19d67382fa44fb03d2f20111a2e5a1ee62089bbd61a4157b2c6040b"
+      }
+    },
+    {
+      "name": "parse_source",
+      "identity": {
+        "blob_sha": "84d5cb41db94dea277abbcb8ec72a7c1da669111",
+        "bytes": 2945,
+        "sha256": "91d1384ac6bfbb7939a9a88a1aa69654f3d709c39a32f8105fa19a535ec8e625"
+      }
+    },
+    {
+      "name": "check_sources",
+      "identity": {
+        "blob_sha": "bb8fecb1299732f4261f33a27108af7eb4d9a51f",
+        "bytes": 4073,
+        "sha256": "e81d3b6b58e759ee09984a0162d13acdc70e6b6504363142fc4d499d1248c8a6"
+      }
+    },
+    {
+      "name": "main.bind",
+      "identity": {
+        "blob_sha": "aca87c645d23bf91be2f014ccd8a92e417035a61",
+        "bytes": 217,
+        "sha256": "30430b3fb8247a96945cde6b96b827340d2fe2b890ac09692548b648dd3085ef"
+      }
+    },
+    {
+      "name": "main.save",
+      "identity": {
+        "blob_sha": "1a9138ba3560bb0cd8eaa7180d6f8d565e19bf1b",
+        "bytes": 155,
+        "sha256": "8f1a75824d6cafd1903192d440614d957dbbe4842367f7a394378061b79fc259"
+      }
+    },
+    {
+      "name": "main.run",
+      "identity": {
+        "blob_sha": "92202b531cbff47b5c3d087635713d580309cf39",
+        "bytes": 1536,
+        "sha256": "ad6577942e76aeea27e01862167415316fefb0eb1eb59de120fa5f3144e15cc7"
+      }
+    }
+  ],
+  "only_changed_existing_definition": {
+    "name": "main",
+    "before": {
+      "blob_sha": "9ae2022780e43160daa6311d0704802fe7131786",
+      "bytes": 7981,
+      "sha256": "1d9c0c73389cbbb930c4f882f97e8714a231f9c3f9f43872d5a7e4bf779516b4"
+    },
+    "after": {
+      "blob_sha": "8cf05adcc5819383db80933eb01ec62a89b8e51c",
+      "bytes": 8087,
+      "sha256": "9ea8d10133778d8ad1a71d040dfb4f6a880dc2d396e057c609d6bb457d9cd899"
+    }
+  },
+  "complete_new_definitions": [
+    {
+      "name": "observe_object_layout",
+      "identity": {
+        "blob_sha": "8c132e576d93180c2c003ac71f06cce08dc71f17",
+        "bytes": 7827,
+        "sha256": "5d41464af43b7f222ff4b9b126fb6f09e42c8c76904954a785625d11f9a94b15"
+      }
+    },
+    {
+      "name": "observe_object_layout.file_bytes",
+      "identity": {
+        "blob_sha": "2208bc45f341472c62b4bdc84f91c70df196e3d1",
+        "bytes": 235,
+        "sha256": "504712d9c1f48bdda788ab26d4ada0f17a2489a68dd35f7fd122f519bf04c097"
+      }
+    },
+    {
+      "name": "observe_object_layout.canonical_section",
+      "identity": {
+        "blob_sha": "f1c6de67f3212720a61b3d9876682796d8560c7d",
+        "bytes": 1234,
+        "sha256": "4c326c100a2cd45e4ff79f616bc37194993e619599e6664780d79e0206a77003"
+      }
+    }
+  ],
+  "original_stack_inspector": {
+    "path": "continuation/main_f32_actual_source_recovery_v1/parts/1212da145674c3dd3f2afcd319d02a38b5cf9bc6.txt",
+    "blob_sha": "1212da145674c3dd3f2afcd319d02a38b5cf9bc6",
+    "bytes": 4962,
+    "sha256": "71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92"
+  },
+  "existing_actual_observations": {
+    "path": "continuation/main64_object_layout_observation_v1/actual-sixteen-object-observations.json",
+    "blob_sha": "b9b68738234fd4c16f282c0ae697bc0b4ed87015",
+    "bytes": 202167,
+    "sha256": "313b68a9262084ffc75f621ca19d4b4b2bbf6b3db4fcdec918110fe4fbb61992"
+  },
+  "actual_decoder": {
+    "path": "continuation/main64_object_layout_observation_v1/decode_existing_object_layout.js",
+    "blob_sha": "41ae11ed93cb10da30ea9ed2a89b61a7fc711dcf",
+    "bytes": 5825,
+    "sha256": "af6c0d039d74f17767bb148cdcc09cd8ef8806f290d7e2018985632c4641aa35"
+  },
+  "placement": {
+    "scope": "independent candidate; original 4393, 4395 and 4396 SOURCE producers and the original fixed builder paths remain unchanged",
+    "after_path_must_be_explicitly_bound_by_any_future_producer": true,
+    "new_workflow": false,
+    "refs_written": false
+  },
+  "control_flow": {
+    "original_compilation_and_inspection_before_observation": true,
+    "observation_after_original_units_append_before_its_original_save": true,
+    "observation_per_original_successful_object": 1,
+    "original_link_request_construction_and_link_call_byte_equal": true,
+    "original_bind_save_run_complete_definitions_byte_equal": true,
+    "original_limits_and_tool_hashes_byte_equal": true,
+    "original_top_level_except_and_native_error_status_byte_equal": true,
+    "observation_Exception_only_caught_locally": true,
+    "observation_failure_does_not_raise_into_original_link_control_flow": true,
+    "original_inspector_failure_preempts_observer_exactly_as_before": true,
+    "original_signal_and_BaseException_semantics_unchanged": true,
+    "observation_returns_JSON_values_only": true
+  },
+  "observed_fields": {
+    "whole_object": [
+      "blob_sha",
+      "bytes",
+      "sha256"
+    ],
+    "whole_header": "64 exact bytes as hex plus named fields",
+    "sections": "every declared complete section header and full allocated subset; section payload identity only, no disassembly",
+    "u64_encoding": "decimal strings without Number conversion or precision loss",
+    "canonical": "actual .hia.interface and .hia.stack extents, all eight header words, observed canonical-length agreement, fixed-inspector extent agreement",
+    "missing": "all 48 unavailable original bodies remain unavailable",
+    "no_image_prediction": true,
+    "no_linker_cause_reclassification": true
+  },
+  "unchanged_boundaries": {
+    "fourteen_limits": true,
+    "source_population": true,
+    "manifest": true,
+    "compiler": true,
+    "linker": true,
+    "process_calls": true,
+    "tool_timeouts": true,
+    "original_status_and_double_streams": true,
+    "old_SOURCE_guards": true,
+    "existing_native_or_numerical_qualification": false
+  },
+  "validation": {
+    "hosted_JavaScript_existing_16_ELF_decode": true,
+    "Python_compile_or_execution": false,
+    "compiler_or_linker_execution": false,
+    "new_test_population": false,
+    "synthetic_success_fixtures": false,
+    "closed_Actions_log_or_artifact_requests": false,
+    "conditional_16912384_not_an_observation": true
+  }
+}
