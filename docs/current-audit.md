@@ -1,6 +1,6 @@
 # 当前 HIA 重写审计
 
-## R46 revision42：V7完成审查与V8／4402实际入口绑定通过，4402完整源码链已启动
+## R46 revision43：NaN／PReLU远端静态重放通过，4402源码链完成前三个父验收
 
 最新已发布的已验证候选是 `ee6cebe7`。[AdamW 完整源码与原始记录包](../tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md)已在 [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79) 推至 main：**74文件／8,201,708字节，4375个HIA函数／64单元，完整82源／14客户端**。
 
@@ -52,7 +52,7 @@
 
 ### NaN／PReLU与归一化组合
 
-自身带F32守卫的NaN／PReLU输出循环包已在 [d684d8f8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d684d8f8a40588795e308f4c19846c600f5d9437) 发布：**405文件／32,942,361字节**，[完整源码与局部重放入口](../tools/current_runtime/ordinary_f32_nan_prelu_static_r46_v1/README.md)保留原HIA变换、完整效果证明、368项原始元数据及全部原失败。独立与根复核均核对完整公开字节及Git身份；固定重放覆盖16切点、16共享块、原前缀与weight-rank分区、14守卫分区。对应CI已在 [3dca423d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3dca423d42d1631bdcd2ede3368c53c8a6cc3f88) 发布，[首次运行51803245281](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51803245281)排队中。
+自身带F32守卫的NaN／PReLU输出循环包已在 [d684d8f8](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d684d8f8a40588795e308f4c19846c600f5d9437) 发布：**405文件／32,942,361字节**，[完整源码与局部重放入口](../tools/current_runtime/ordinary_f32_nan_prelu_static_r46_v1/README.md)保留原HIA变换、完整效果证明、368项原始元数据及全部原失败。独立与根复核均核对完整公开字节及Git身份；固定重放覆盖16切点、16共享块、原前缀与weight-rank分区、14守卫分区。对应CI已在 [3dca423d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3dca423d42d1631bdcd2ede3368c53c8a6cc3f88) 发布，[首次运行51803245281](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51803245281)已成功。六个步骤全部通过，完整26676字节作业日志重现确切4070字节局部报告，上传产物身份与GitHub元数据一致。
 
 私有封存记录的原字段错误完整保留，另有通过独立核对的单字段勘误。两处I/O替换均从原完整代码重算正逆；公开包及原证明字节保持不变。
 
@@ -62,7 +62,7 @@
 
 组合owner19为 **225／256签名、4820／8192指令、1029块、419478字节源码**，其余63单元相对前一组合逐字不变。共同镜像容量仍待最终实际构建。
 
-**final4402完整源码链已实际启动**。实际completed V7父、V8入口和最终组合入口均通过独立及根接受，原绑定器以exit 0完成全部13项显式绑定，三个原非空静态收据保持原值，完整请求正反还原通过。唯一启动输入为 **153646字节**，沿用原21600秒预算与原资源配置；已观察到五条进度记录，进入九项原父准入的第一项。4402函数／24128外部调用仍是待完整源码链验证的目标值。后续冷构建保留64次编译与一次链接、全部14限制、14400秒外层预算且不加MemoryMax、330秒子构建；原3918整套控制、额外五组与分立AdamW124仍须在新实际镜像验证。实际源码完成、新共同镜像与行为结果尚待取得。
+**final4402完整源码链已实际启动**。实际completed V7父、V8入口和最终组合入口均通过独立及根接受，原绑定器以exit 0完成全部13项显式绑定，三个原非空静态收据保持原值，完整请求正反还原通过。唯一启动输入为 **153646字节**，沿用原21600秒预算与原资源配置；已观察到十一条进度记录：bitmap、bitmap-cfg、c925三个原父验收完成，进入九项原父准入的第四项。4402函数／24128外部调用仍是待完整源码链验证的目标值。后续冷构建保留64次编译与一次链接、全部14限制、14400秒外层预算且不加MemoryMax、330秒子构建；原3918整套控制、额外五组与分立AdamW124仍须在新实际镜像验证。实际源码完成、新共同镜像与行为结果尚待取得。
 
 ### 共同源码与当前真实执行状态
 
@@ -95,7 +95,7 @@ NLL与Guarded8静态重叠已闭合，**实际V8和final4402入口绑定均通�
 
 **Unary／nograd共享循环已发布**：[7b47fb0f](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7b47fb0f1febb4960f3e0fa9ce61e3dbae1a28e3)，**320文件／37,049,251字节**；对应固定源码CI为[09358294](https://github.com/TrillionniumFoundation/HeptaTorch/commit/09358294e996a36685915f93126f7fa21bf239d4)。本地重放核对12切点、8共享块、20前缀分区与14守卫分区，保留nograd原梯度字段读取、分配参数、scalar调用顺序及record／直接返回区别。可携带包的完整原字节和全部320成员均通过根核对。[源码及重放入口](../tools/current_runtime/ordinary_f32_unary_nograd_static_r46_v1/README.md)。
 
-**Gather／IndexSelect共享循环已发布**：[44afe6f9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/44afe6f9175e3ecbcf61999fec8db28fa7055326)，**921文件／38,733,712字节**；对应CI为[e5bf2771](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e5bf2771786ef1d0bc0743b705613acf3ed69ef1)。完整本地重放核对31切点、24共享块、4前缀分区及14守卫分区，保留IndexSelect逐次循环测试读取count、Gather预计算count、两次描述符读取及分配后owner读取。[源码及重放入口](../tools/current_runtime/ordinary_f32_gather_index_select_static_r46_v1/README.md)。Binary→reduction4398、追加Unary4399与追加Gather4400均通过根静态复核，逐项保留25个历史标签对应的24个父源，并分别验证3、4、5个直接父逆。4400组合为64单元／24133外调，实际source、cold与行为门仍待完整执行；共同镜像尚无新测量。L1／MSE、reduction、unary、Gather四条GitHub局部静态重放均已通过；NaN／PReLU与BN／LN运行均排队中。
+**Gather／IndexSelect共享循环已发布**：[44afe6f9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/44afe6f9175e3ecbcf61999fec8db28fa7055326)，**921文件／38,733,712字节**；对应CI为[e5bf2771](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e5bf2771786ef1d0bc0743b705613acf3ed69ef1)。完整本地重放核对31切点、24共享块、4前缀分区及14守卫分区，保留IndexSelect逐次循环测试读取count、Gather预计算count、两次描述符读取及分配后owner读取。[源码及重放入口](../tools/current_runtime/ordinary_f32_gather_index_select_static_r46_v1/README.md)。Binary→reduction4398、追加Unary4399与追加Gather4400均通过根静态复核，逐项保留25个历史标签对应的24个父源，并分别验证3、4、5个直接父逆。4400组合为64单元／24133外调，实际source、cold与行为门仍待完整执行；共同镜像尚无新测量。L1／MSE、reduction、unary、Gather与NaN／PReLU五条GitHub局部静态重放均已通过；BN／LN运行仍排队中。
 
 GitHub上的[Saved-tail源码检查](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51767856556)与[Six-forward／dimensions源码检查](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51768470143)均已成功，完整日志核对了已发布代码、固定namespace pins、全源重建及原逆变换。两次运行均明确关闭冷构建，不新增镜像或行为资格。新的L1／MSE局部静态CI已在[5a4d75da](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5a4d75da20a20e49d9dc035b52f40a3aa8b42e2f)推送，[首次运行](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51777544689)已成功；完整26686字节日志核对确切checkout、LOCK及入口pin、全部6个步骤与同一2464字节局部重放报告。 Reduction局部静态工作流已在[11cdaa7](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11cdaa77c62d369fa96162d91855312b915ee94e)发布，[运行51779951278](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51779951278)已成功，[Unary运行51786466607](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51786466607)与[Gather运行51789780933](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51789780933)也已成功。三份完整日志分别26739、26714、26895字节，全部6步骤通过，原3569、3884、3846字节局部报告逐字身份一致；两条局部工作流均固定完整LOCK和入口身份并保留全输出日志。
 
