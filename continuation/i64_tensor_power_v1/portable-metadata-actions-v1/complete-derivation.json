@@ -1,0 +1,3062 @@
+{
+  "budget_repair": {
+    "after": {
+      "blob_sha": "005c2002a5f26e8816cb667da781410b83ab6049",
+      "bytes": 46420,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py",
+      "sha256": "53bbb58107b2867fd9ec5730213a61732ed2aa60e34078c1e9fb07c5dd136b5c"
+    },
+    "after_input": {
+      "blob_sha": "ba063ed6bca58d17d006ea1a4fdf229755672884",
+      "bytes": 156183,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json",
+      "sha256": "45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f"
+    },
+    "after_workflow": {
+      "blob_sha": "98e4d2c9f56276990bc9775447ea87e02b5fa8aa",
+      "bytes": 26554,
+      "path": ".github/workflows/hia-i64-power-portable-metadata-native.yml",
+      "sha256": "9c0e5af8e1ab094d6bc832872ca0a87401306a30115467635b160bd5d06c6590"
+    },
+    "before": {
+      "blob_sha": "66e794823f8a370a85cd2c4c93cf389cd7821f07",
+      "bytes": 43251,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py",
+      "sha256": "6487663e8b31edaed7d3373520be5d17d7dbceab39651fc426659f3c9e72c107"
+    },
+    "before_input": {
+      "blob_sha": "468028253647bd61080377a3caaf05c2f10e14a3",
+      "bytes": 154573,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json",
+      "sha256": "a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1"
+    },
+    "before_workflow": {
+      "blob_sha": "8afe10702197f8dce37150ea8006f7f6b17bdca9",
+      "bytes": 26231,
+      "path": ".github/workflows/hia-i64-power-portable-metadata-native.yml",
+      "sha256": "0b0a295e7decb5fdb8b1f82992fe2e62c2b635bb452001c8163ce42a410a9d29"
+    },
+    "complete_after_function": "def acquire(X):\n    P,A=X[\"paths\"],X[\"A\"]\n    started=time.monotonic()\n    need(not P[\"actions\"].exists() and all(not P[k].exists() for k in (\"acquire\",\"producer\",\"retained\")),\n         \"all acquisition and checkout scopes fresh\")\n    P[\"actions\"].mkdir(mode=0o700)\n    report=dict(schema=SCHEMA+\".acquisition\",status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",\n        complete=False,current_context=X[\"job\"],input=X[\"input\"],paths={k:str(v) for k,v in P.items()},\n        original_caps=CAPS,supervision_caps=SUPERVISION_CAPS,\n        whole_window_seconds=ACQUIRE_SECONDS,source_oracle_qualification=False,\n        native_numeric_qualification=False,full_PyTorch_qualification=False,primary_failure=None)\n    secret=None\n    try:\n        with A.deadline(ACQUIRE_SECONDS,\"all preparation processes stopped and complete acquisition handoff\"):\n            secret=X[\"S\"].token()\n            report[\"resources\"]=X[\"S\"].resources(A,P[\"actions\"],X[\"CW\"][\"retained_file_bytes\"])\n            request,request_fact,selection=current_selection(X)\n            report.update(request=request,request_fact=request_fact,selection=selection)\n            branches=parallel_acquisition(X,request_fact,secret)\n            secret=None\n            with A.deadline(POST_READ_SECONDS,\"whole original acquisition reports and handoff\"):\n                report[\"processes\"]=branches\n                verify_processes(X,report)\n                expected=dict(artifact=\"PASS_COMPLETE_STOPPED_ARTIFACT_AND_ORIGIN_ONLY\",\n                              producer=\"PASS_COMPLETE_STOPPED_REAL_PRODUCER24_CHECKOUT\",\n                              retained=\"PASS_COMPLETE_STOPPED_RETAINED68_CHECKOUT\")\n                readbacks={}\n                for role in (\"artifact\",\"producer\"):\n                    summary=branches[role][\"original_stdout_value\"]\n                    key=\"acquisition_readback\" if role==\"artifact\" else \"checkout_readback\"\n                    path=P[\"actions\"]/\"readbacks\"/(role+\".json\")\n                    need(summary[\"status\"]==expected[role] and summary[key][\"path\"]==str(path),\n                         \"original successful branch and exact full readback\")\n                    raw=whole(path,summary[key])\n                    value=A.decode(raw)\n                    need(value[\"status\"]==expected[role] and value[\"context\"]==X[\"job\"]\n                         and value[\"request\"]==request,\"whole actual same-job branch readback\")\n                    readbacks[role]=dict(path=str(path),**identity(raw))\n                    report[role+\"_summary\"]=summary\n                original=branches[\"retained\"][\"original_stdout_value\"]\n                need(original[\"status\"]==expected[\"retained\"]\n                     and original[\"retained_root\"]==str(P[\"retained\"]/\"checkout\"),\n                     \"original retained68 branch success\")\n                retained_raw=whole(P[\"retained\"]/\"REPORT.json\",original[\"report\"])\n                retained_report=A.decode(retained_raw)\n                need(retained_report[\"complete\"] is True and retained_report[\"current_context\"]==X[\"job\"]\n                     and retained_report[\"expected_commit\"]==X[\"W\"][\"retained_commit\"],\n                     \"whole retained68 stopped report\")\n                report[\"retained_summary\"]=original\n                art=A.decode(whole(readbacks[\"artifact\"][\"path\"],readbacks[\"artifact\"]))\n                prod=A.decode(whole(readbacks[\"producer\"][\"path\"],readbacks[\"producer\"]))\n                need(art[\"artifact_root\"]==str(P[\"acquire\"]/\"artifact\")\n                     and art[\"artifact_archive\"][\"path\"]==str(P[\"acquire\"]/\"artifact.zip\")\n                     and art[\"origin\"][\"path\"]==str(P[\"acquire\"]/\"origin.json\")\n                     and prod[\"producer_checkout\"]==str(P[\"producer\"]/\"checkout\"),\n                     \"all supplied original acquisition trees have their exact independent paths\")\n                origin_raw=whole(art[\"origin\"][\"path\"],art[\"origin\"],64 << 20)\n                origin=A.decode(origin_raw)\n                need(origin[\"producer\"][\"context10\"][\"GITHUB_SHA\"]==request[\"producer\"][\"head_sha\"]\n                     and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ID\"]==str(request[\"producer\"][\"run_id\"])\n                     and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ATTEMPT\"]==str(request[\"producer\"][\"run_attempt\"]),\n                     \"real producer context remains historical and matches the selected GitHub run\")\n                report.update(status=\"PASS_COMPLETE_PARALLEL_REAL_ACQUISITION\",complete=True,\n                    readbacks=readbacks,origin=art[\"origin\"],producer_checkout=prod[\"producer_checkout\"],\n                    artifact_root=art[\"artifact_root\"],artifact_archive=art[\"artifact_archive\"][\"path\"],\n                    retained_root=original[\"retained_root\"])\n    except BaseException as error:\n        report.update(status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",complete=False,\n                      primary_failure=safe_failure(X,error,\"acquisition-entry\"))\n    finally:\n        secret=None\n        report[\"elapsed_seconds\"]=time.monotonic()-started\n        if report[\"elapsed_seconds\"]>=ACQUIRE_SECONDS:\n            report.update(status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",complete=False)\n        with stage_deadline(20,\"complete final acquisition report retention\"):\n            report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n    print(json.dumps(dict(status=report[\"status\"],complete=report[\"complete\"],report=report[\"report\"],\n        native_numeric_qualification=False),sort_keys=True),flush=True)\n    return 0 if report[\"complete\"] else 1\n",
+    "complete_before_function": "def acquire(X):\n    P,A=X[\"paths\"],X[\"A\"]\n    started=time.monotonic()\n    need(not P[\"actions\"].exists() and all(not P[k].exists() for k in (\"acquire\",\"producer\",\"retained\")),\n         \"all acquisition and checkout scopes fresh\")\n    P[\"actions\"].mkdir(mode=0o700)\n    report=dict(schema=SCHEMA+\".acquisition\",status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",\n        complete=False,current_context=X[\"job\"],input=X[\"input\"],paths={k:str(v) for k,v in P.items()},\n        original_caps=CAPS,whole_window_seconds=1200,source_oracle_qualification=False,\n        native_numeric_qualification=False,full_PyTorch_qualification=False,primary_failure=None)\n    secret=None\n    try:\n        secret=X[\"S\"].token()\n        report[\"resources\"]=X[\"S\"].resources(A,P[\"actions\"],X[\"CW\"][\"retained_file_bytes\"])\n        request,request_fact,selection=current_selection(X)\n        report.update(request=request,request_fact=request_fact,selection=selection)\n        branches=parallel_acquisition(X,request_fact,secret,started)\n        secret=None\n        report[\"processes\"]=branches\n        verify_processes(X,report)\n        expected=dict(artifact=\"PASS_COMPLETE_STOPPED_ARTIFACT_AND_ORIGIN_ONLY\",\n                      producer=\"PASS_COMPLETE_STOPPED_REAL_PRODUCER24_CHECKOUT\",\n                      retained=\"PASS_COMPLETE_STOPPED_RETAINED68_CHECKOUT\")\n        readbacks={}\n        for role in (\"artifact\",\"producer\"):\n            summary=branches[role][\"original_stdout_value\"]\n            key=\"acquisition_readback\" if role==\"artifact\" else \"checkout_readback\"\n            path=P[\"actions\"]/\"readbacks\"/(role+\".json\")\n            need(summary[\"status\"]==expected[role] and summary[key][\"path\"]==str(path),\n                 \"original successful branch and exact full readback\")\n            raw=whole(path,summary[key])\n            value=A.decode(raw)\n            need(value[\"status\"]==expected[role] and value[\"context\"]==X[\"job\"]\n                 and value[\"request\"]==request,\"whole actual same-job branch readback\")\n            readbacks[role]=dict(path=str(path),**identity(raw))\n            report[role+\"_summary\"]=summary\n        original=branches[\"retained\"][\"original_stdout_value\"]\n        need(original[\"status\"]==expected[\"retained\"]\n             and original[\"retained_root\"]==str(P[\"retained\"]/\"checkout\"),\n             \"original retained68 branch success\")\n        retained_raw=whole(P[\"retained\"]/\"REPORT.json\",original[\"report\"])\n        retained_report=A.decode(retained_raw)\n        need(retained_report[\"complete\"] is True and retained_report[\"current_context\"]==X[\"job\"]\n             and retained_report[\"expected_commit\"]==X[\"W\"][\"retained_commit\"],\n             \"whole retained68 stopped report\")\n        report[\"retained_summary\"]=original\n        art=A.decode(whole(readbacks[\"artifact\"][\"path\"],readbacks[\"artifact\"]))\n        prod=A.decode(whole(readbacks[\"producer\"][\"path\"],readbacks[\"producer\"]))\n        need(art[\"artifact_root\"]==str(P[\"acquire\"]/\"artifact\")\n             and art[\"artifact_archive\"][\"path\"]==str(P[\"acquire\"]/\"artifact.zip\")\n             and art[\"origin\"][\"path\"]==str(P[\"acquire\"]/\"origin.json\")\n             and prod[\"producer_checkout\"]==str(P[\"producer\"]/\"checkout\"),\n             \"all supplied original acquisition trees have their exact independent paths\")\n        origin_raw=whole(art[\"origin\"][\"path\"],art[\"origin\"],64 << 20)\n        origin=A.decode(origin_raw)\n        need(origin[\"producer\"][\"context10\"][\"GITHUB_SHA\"]==request[\"producer\"][\"head_sha\"]\n             and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ID\"]==str(request[\"producer\"][\"run_id\"])\n             and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ATTEMPT\"]==str(request[\"producer\"][\"run_attempt\"]),\n             \"real producer context remains historical and matches the selected GitHub run\")\n        report.update(status=\"PASS_COMPLETE_PARALLEL_REAL_ACQUISITION\",complete=True,\n            readbacks=readbacks,origin=art[\"origin\"],producer_checkout=prod[\"producer_checkout\"],\n            artifact_root=art[\"artifact_root\"],artifact_archive=art[\"artifact_archive\"][\"path\"],\n            retained_root=original[\"retained_root\"])\n    except BaseException as error:\n        report[\"primary_failure\"]=safe_failure(X,error,\"acquisition-entry\")\n    finally:\n        secret=None\n        report[\"elapsed_seconds\"]=time.monotonic()-started\n        report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n    print(json.dumps(dict(status=report[\"status\"],complete=report[\"complete\"],report=report[\"report\"],\n        native_numeric_qualification=False),sort_keys=True),flush=True)\n    return 0 if report[\"complete\"] else 1\n",
+    "deadline_after": "@contextlib.contextmanager\ndef stage_deadline(seconds, label):\n    need(type(seconds) is int and seconds > 0, \"positive fixed deadline\")\n    start = time.monotonic()\n    old_handler = signal.getsignal(signal.SIGALRM)\n    old_timer = signal.getitimer(signal.ITIMER_REAL)\n    expired = [False]\n    def handler(signum, frame):\n        expired[0] = True\n        raise TimeoutError(label)\n    signal.signal(signal.SIGALRM, handler)\n    delay = min(seconds, old_timer[0]) if old_timer[0] > 0 else seconds\n    signal.setitimer(signal.ITIMER_REAL, delay)\n    primary = None\n    try:\n        yield\n    except BaseException as error:\n        primary = error\n        raise\n    finally:\n        elapsed = time.monotonic() - start\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        signal.signal(signal.SIGALRM, old_handler)\n        if old_timer[0] > 0:\n            signal.setitimer(signal.ITIMER_REAL, max(0.000001, old_timer[0] - elapsed), old_timer[1])\n        if primary is None:\n            need(not expired[0] and elapsed < seconds, \"fixed deadline completed: \" + label)\n",
+    "deadline_before": "@contextlib.contextmanager\ndef deadline(seconds, label):\n    need(type(seconds) is int and seconds > 0, \"positive fixed deadline\")\n    start = time.monotonic()\n    old_handler = signal.getsignal(signal.SIGALRM)\n    old_timer = signal.getitimer(signal.ITIMER_REAL)\n    expired = [False]\n    def handler(signum, frame):\n        expired[0] = True\n        raise TimeoutError(label)\n    signal.signal(signal.SIGALRM, handler)\n    delay = min(seconds, old_timer[0]) if old_timer[0] > 0 else seconds\n    signal.setitimer(signal.ITIMER_REAL, delay)\n    primary = None\n    try:\n        yield\n    except BaseException as error:\n        primary = error\n        raise\n    finally:\n        elapsed = time.monotonic() - start\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        signal.signal(signal.SIGALRM, old_handler)\n        if old_timer[0] > 0:\n            signal.setitimer(signal.ITIMER_REAL, max(0.000001, old_timer[0] - elapsed), old_timer[1])\n        if primary is None:\n            need(not expired[0] and elapsed < seconds, \"fixed deadline completed: \" + label)\n",
+    "deadline_source": {
+      "blob_sha": "61f15f1e7451ff46d0d61e0c701ab6b5a40f3071",
+      "bytes": 16402,
+      "path": "continuation/pytorch_portable_source_oracle_v1/common.py",
+      "sha256": "487d207513ee5a58f000b898c15a2c09ff8835f0ccb08e3cfd95bf1c57506e2b"
+    },
+    "inline_after": "import hashlib, json, os, signal, stat, sys, traceback\nfrom pathlib import Path\nroot=Path(sys.argv[1]).absolute()\ndirectory=Path(sys.argv[2]).absolute()\nexpected={\"path\":\"continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\",\"blob_sha\":\"ba063ed6bca58d17d006ea1a4fdf229755672884\",\"bytes\":156183,\"sha256\":\"45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f\"}\ndef need(ok,message):\n    if not ok:\n        raise ValueError(message)\ndef identity(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw,usedforsecurity=False).hexdigest(),\n                bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef whole(path,pin):\n    need(path.resolve()==path and all(not q.is_symlink() for q in (path,*path.parents)), \"ordinary complete input path\")\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=8<<20, \"complete bounded compile input\")\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read((8<<20)+1)\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    need(len(raw)==before.st_size and all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields),\n         \"whole bytes and all nine physical fields\")\n    got=identity(raw)\n    need(all(type(pin[k]) is type(got[k]) and pin[k]==got[k] for k in got), \"all three fixed complete identities\")\n    return raw\nresult=dict(schema=\"heptatorch.portable-power.metadata-actions.initial-compile.v1\",\n            status=\"FAIL_COMPLETE_ACTIONS_COMPILE\",complete=False,actual_CPython=True,actual_HIA=False,actual_Torch=False,\n            native_numeric_qualification=False,full_PyTorch_qualification=False,files=[],compiled=[])\ncode=1\ndef expired(signum,frame):\n    raise TimeoutError(\"complete initial Python compilation deadline\")\nsignal.signal(signal.SIGALRM,expired)\nsignal.setitimer(signal.ITIMER_REAL,20)\ntry:\n    need(\"HEPTATORCH_ACQUISITION_TOKEN\" not in os.environ, \"initial compiler has no acquisition token\")\n    need(sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12) and sys.flags.isolated==1\n         and sys.flags.no_site==1 and sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0,\n         \"real isolated CPython3.12\")\n    need(Path.cwd()==root and root.resolve()==root and Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()==root,\n         \"real current workspace\")\n    W=json.loads(whole(root/expected[\"path\"],expected))\n    rows=W[\"files\"]\n    need([p[\"path\"] for p in rows]==sorted({p[\"path\"] for p in rows})\n         and len(rows)==W[\"file_count\"] and sum(p[\"bytes\"] for p in rows)==W[\"file_bytes\"]\n         and sum(p[\"path\"].endswith(\".py\") for p in rows)==W[\"python_count\"], \"whole runtime closure census\")\n    for pin in rows:\n        need(set(pin)=={\"path\",\"blob_sha\",\"bytes\",\"sha256\"} and not Path(pin[\"path\"]).is_absolute()\n             and \"..\" not in Path(pin[\"path\"]).parts, \"fixed relative input\")\n        raw=whole(root/pin[\"path\"],pin)\n        result[\"files\"].append(pin)\n        if pin[\"path\"].endswith(\".py\"):\n            compile(raw,str(root/pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n            result[\"compiled\"].append(pin[\"path\"])\n    result.update(status=\"PASS_COMPLETE_ACTIONS_COMPILE\",complete=True,input=expected)\n    code=0\nexcept BaseException as error:\n    result[\"failure\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nfinally:\n    signal.setitimer(signal.ITIMER_REAL,0)\nsignal.setitimer(signal.ITIMER_REAL,5)\nraw=(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ntarget=directory/\"initial-report.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(raw)\nneed(target.read_bytes()==raw,\"complete initial compile report reread\")\nprint(json.dumps(dict(status=result[\"status\"],complete=result[\"complete\"],report=dict(path=str(target),**identity(raw))),sort_keys=True))\nsignal.setitimer(signal.ITIMER_REAL,0)\nraise SystemExit(code)\n",
+    "inline_before": "import hashlib, json, os, stat, sys, traceback\nfrom pathlib import Path\nroot=Path(sys.argv[1]).absolute()\ndirectory=Path(sys.argv[2]).absolute()\nexpected={\"path\":\"continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\",\"blob_sha\":\"468028253647bd61080377a3caaf05c2f10e14a3\",\"bytes\":154573,\"sha256\":\"a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1\"}\ndef need(ok,message):\n    if not ok:\n        raise ValueError(message)\ndef identity(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw,usedforsecurity=False).hexdigest(),\n                bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef whole(path,pin):\n    need(path.resolve()==path and all(not q.is_symlink() for q in (path,*path.parents)), \"ordinary complete input path\")\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=8<<20, \"complete bounded compile input\")\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read((8<<20)+1)\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    need(len(raw)==before.st_size and all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields),\n         \"whole bytes and all nine physical fields\")\n    got=identity(raw)\n    need(all(type(pin[k]) is type(got[k]) and pin[k]==got[k] for k in got), \"all three fixed complete identities\")\n    return raw\nresult=dict(schema=\"heptatorch.portable-power.metadata-actions.initial-compile.v1\",\n            status=\"FAIL_COMPLETE_ACTIONS_COMPILE\",complete=False,actual_CPython=True,actual_HIA=False,actual_Torch=False,\n            native_numeric_qualification=False,full_PyTorch_qualification=False,files=[],compiled=[])\ncode=1\ntry:\n    need(\"HEPTATORCH_ACQUISITION_TOKEN\" not in os.environ, \"initial compiler has no acquisition token\")\n    need(sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12) and sys.flags.isolated==1\n         and sys.flags.no_site==1 and sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0,\n         \"real isolated CPython3.12\")\n    need(Path.cwd()==root and root.resolve()==root and Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()==root,\n         \"real current workspace\")\n    W=json.loads(whole(root/expected[\"path\"],expected))\n    rows=W[\"files\"]\n    need([p[\"path\"] for p in rows]==sorted({p[\"path\"] for p in rows})\n         and len(rows)==W[\"file_count\"] and sum(p[\"bytes\"] for p in rows)==W[\"file_bytes\"]\n         and sum(p[\"path\"].endswith(\".py\") for p in rows)==W[\"python_count\"], \"whole runtime closure census\")\n    for pin in rows:\n        need(set(pin)=={\"path\",\"blob_sha\",\"bytes\",\"sha256\"} and not Path(pin[\"path\"]).is_absolute()\n             and \"..\" not in Path(pin[\"path\"]).parts, \"fixed relative input\")\n        raw=whole(root/pin[\"path\"],pin)\n        result[\"files\"].append(pin)\n        if pin[\"path\"].endswith(\".py\"):\n            compile(raw,str(root/pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n            result[\"compiled\"].append(pin[\"path\"])\n    result.update(status=\"PASS_COMPLETE_ACTIONS_COMPILE\",complete=True,input=expected)\n    code=0\nexcept BaseException as error:\n    result[\"failure\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nraw=(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ntarget=directory/\"initial-report.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(raw)\nneed(target.read_bytes()==raw,\"complete initial compile report reread\")\nprint(json.dumps(dict(status=result[\"status\"],complete=result[\"complete\"],report=dict(path=str(target),**identity(raw))),sort_keys=True))\nraise SystemExit(code)\n",
+    "input_operations": [
+      {
+        "after": 27424841,
+        "before": 27421672,
+        "path": [
+          "file_bytes"
+        ]
+      },
+      {
+        "after": "005c2002a5f26e8816cb667da781410b83ab6049",
+        "before": "66e794823f8a370a85cd2c4c93cf389cd7821f07",
+        "path": [
+          "files",
+          "90",
+          "blob_sha"
+        ]
+      },
+      {
+        "after": 46420,
+        "before": 43251,
+        "path": [
+          "files",
+          "90",
+          "bytes"
+        ]
+      },
+      {
+        "after": "53bbb58107b2867fd9ec5730213a61732ed2aa60e34078c1e9fb07c5dd136b5c",
+        "before": "6487663e8b31edaed7d3373520be5d17d7dbceab39651fc426659f3c9e72c107",
+        "path": [
+          "files",
+          "90",
+          "sha256"
+        ]
+      },
+      {
+        "after": {
+          "acquisition_body_seconds": 1370,
+          "acquisition_final_report_seconds": 20,
+          "acquisition_step_remaining_seconds": 5,
+          "actions_acquisition_seconds": 1440,
+          "actions_controller_seconds": 18960,
+          "actions_preflight_seconds": 360,
+          "cleanup_children": 3,
+          "cleanup_wait_seconds_per_child": 5,
+          "controller_step_remaining_seconds": 10,
+          "controller_wrapper_setup_seconds": 20,
+          "download_duration_or_future_success_claimed": false,
+          "explicit_acquisition_command_bound_seconds": 1435,
+          "initial_compile_seconds": 20,
+          "initial_report_seconds": 5,
+          "job_margin_minutes": 1,
+          "job_minutes": 360,
+          "old_controller_budget_retained_as_historical": true,
+          "original_controller_grace_seconds": 30,
+          "original_controller_seconds": 18900,
+          "original_entry_caps": {
+            "artifact": 1200,
+            "producer": 600,
+            "retained": 600
+          },
+          "original_preflight_seconds": 300,
+          "parallel_monitor_seconds": 1230,
+          "post_read_seconds": 60,
+          "preflight_wrapper_setup_seconds": 20,
+          "selection_proof_seconds": 60,
+          "setup_includes_complete_acquired_read_and_original_bootstrap": true,
+          "setup_seconds": 20,
+          "step_minutes": {
+            "current_checkout": 7,
+            "emission": 1,
+            "parallel_acquisition": 24,
+            "preflight": 6,
+            "supervised_controller": 316,
+            "upload": 5
+          },
+          "supervision_caps": {
+            "artifact": 1230,
+            "producer": 630,
+            "retained": 630
+          },
+          "total_step_minutes": 359
+        },
+        "before_absent": true,
+        "path": [
+          "outer_budget"
+        ]
+      },
+      {
+        "after": "005c2002a5f26e8816cb667da781410b83ab6049",
+        "before": "66e794823f8a370a85cd2c4c93cf389cd7821f07",
+        "path": [
+          "programs",
+          "workflow",
+          "blob_sha"
+        ]
+      },
+      {
+        "after": 46420,
+        "before": 43251,
+        "path": [
+          "programs",
+          "workflow",
+          "bytes"
+        ]
+      },
+      {
+        "after": "53bbb58107b2867fd9ec5730213a61732ed2aa60e34078c1e9fb07c5dd136b5c",
+        "before": "6487663e8b31edaed7d3373520be5d17d7dbceab39651fc426659f3c9e72c107",
+        "path": [
+          "programs",
+          "workflow",
+          "sha256"
+        ]
+      },
+      {
+        "after": {
+          "artifact": 1230,
+          "producer": 630,
+          "retained": 630
+        },
+        "before_absent": true,
+        "path": [
+          "supervision_caps"
+        ]
+      }
+    ],
+    "literals": [
+      {
+        "after": "CAPS = dict(artifact=1200, producer=600, retained=600)\nSUPERVISION_CAPS = dict(artifact=1230, producer=630, retained=630)\nSETUP_SECONDS = 20\nACQUIRE_SECONDS = 1370\nPOST_READ_SECONDS = 60\n",
+        "before": "CAPS = dict(artifact=1200, producer=600, retained=600)\n",
+        "count": 1
+      },
+      {
+        "after": "@contextlib.contextmanager\ndef stage_deadline(seconds, label):\n    need(type(seconds) is int and seconds > 0, \"positive fixed deadline\")\n    start = time.monotonic()\n    old_handler = signal.getsignal(signal.SIGALRM)\n    old_timer = signal.getitimer(signal.ITIMER_REAL)\n    expired = [False]\n    def handler(signum, frame):\n        expired[0] = True\n        raise TimeoutError(label)\n    signal.signal(signal.SIGALRM, handler)\n    delay = min(seconds, old_timer[0]) if old_timer[0] > 0 else seconds\n    signal.setitimer(signal.ITIMER_REAL, delay)\n    primary = None\n    try:\n        yield\n    except BaseException as error:\n        primary = error\n        raise\n    finally:\n        elapsed = time.monotonic() - start\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        signal.signal(signal.SIGALRM, old_handler)\n        if old_timer[0] > 0:\n            signal.setitimer(signal.ITIMER_REAL, max(0.000001, old_timer[0] - elapsed), old_timer[1])\n        if primary is None:\n            need(not expired[0] and elapsed < seconds, \"fixed deadline completed: \" + label)\n\n\ndef identity(raw):\n",
+        "before": "def identity(raw):\n",
+        "count": 1
+      },
+      {
+        "after": "W[\"schema\"] == SCHEMA and W[\"fixed\"] == FIXED and W[\"branch_caps\"] == CAPS\n         and W[\"supervision_caps\"] == SUPERVISION_CAPS\n         and W[\"outer_budget\"][\"setup_seconds\"] == SETUP_SECONDS\n         and W[\"outer_budget\"][\"acquisition_body_seconds\"] == ACQUIRE_SECONDS\n         and W[\"outer_budget\"][\"post_read_seconds\"] == POST_READ_SECONDS\n",
+        "before": "W[\"schema\"] == SCHEMA and W[\"fixed\"] == FIXED and W[\"branch_caps\"] == CAPS\n",
+        "count": 1
+      },
+      {
+        "after": "def parallel_acquisition(X, request, secret):\n    parallel_started=time.monotonic()\n",
+        "before": "def parallel_acquisition(X, request, secret, stage_started):\n",
+        "count": 1
+      },
+      {
+        "after": "item=dict(role=role,argv=argv,timeout_seconds=SUPERVISION_CAPS[role],\n                original_entry_seconds=CAPS[role],directory=folder,",
+        "before": "item=dict(role=role,argv=argv,timeout_seconds=CAPS[role],directory=folder,",
+        "count": 1
+      },
+      {
+        "after": "need(now-parallel_started < 1230,\"complete independent preparation supervision window\")",
+        "before": "need(now-stage_started < 1200,\"whole parallel acquisition twenty-minute window\")",
+        "count": 1
+      },
+      {
+        "after": "secret_environment_saved=False,signed_URL_saved=False,timeout_seconds=item[\"timeout_seconds\"],\n            original_entry_seconds=item[\"original_entry_seconds\"],",
+        "before": "secret_environment_saved=False,signed_URL_saved=False,timeout_seconds=item[\"timeout_seconds\"],",
+        "count": 1
+      },
+      {
+        "after": "original_caps=CAPS,supervision_caps=SUPERVISION_CAPS,\n              whole_window_seconds=1230,native_numeric_qualification=False))",
+        "before": "original_caps=CAPS,whole_window_seconds=1200,native_numeric_qualification=False))",
+        "count": 1
+      },
+      {
+        "after": "original_caps=CAPS,supervision_caps=SUPERVISION_CAPS,\n        whole_window_seconds=ACQUIRE_SECONDS,source_oracle_qualification=False,",
+        "before": "original_caps=CAPS,whole_window_seconds=1200,source_oracle_qualification=False,",
+        "count": 1
+      },
+      {
+        "after": "branches=parallel_acquisition(X,request_fact,secret)",
+        "before": "branches=parallel_acquisition(X,request_fact,secret,started)",
+        "count": 1
+      },
+      {
+        "after": "and row[\"timeout_seconds\"]==SUPERVISION_CAPS[role]\n             and row[\"original_entry_seconds\"]==CAPS[role]\n",
+        "before": "and row[\"timeout_seconds\"]==CAPS[role]\n",
+        "count": 1
+      },
+      {
+        "after": "def acquire(X):\n    P,A=X[\"paths\"],X[\"A\"]\n    started=time.monotonic()\n    need(not P[\"actions\"].exists() and all(not P[k].exists() for k in (\"acquire\",\"producer\",\"retained\")),\n         \"all acquisition and checkout scopes fresh\")\n    P[\"actions\"].mkdir(mode=0o700)\n    report=dict(schema=SCHEMA+\".acquisition\",status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",\n        complete=False,current_context=X[\"job\"],input=X[\"input\"],paths={k:str(v) for k,v in P.items()},\n        original_caps=CAPS,supervision_caps=SUPERVISION_CAPS,\n        whole_window_seconds=ACQUIRE_SECONDS,source_oracle_qualification=False,\n        native_numeric_qualification=False,full_PyTorch_qualification=False,primary_failure=None)\n    secret=None\n    try:\n        with A.deadline(ACQUIRE_SECONDS,\"all preparation processes stopped and complete acquisition handoff\"):\n            secret=X[\"S\"].token()\n            report[\"resources\"]=X[\"S\"].resources(A,P[\"actions\"],X[\"CW\"][\"retained_file_bytes\"])\n            request,request_fact,selection=current_selection(X)\n            report.update(request=request,request_fact=request_fact,selection=selection)\n            branches=parallel_acquisition(X,request_fact,secret)\n            secret=None\n            with A.deadline(POST_READ_SECONDS,\"whole original acquisition reports and handoff\"):\n                report[\"processes\"]=branches\n                verify_processes(X,report)\n                expected=dict(artifact=\"PASS_COMPLETE_STOPPED_ARTIFACT_AND_ORIGIN_ONLY\",\n                              producer=\"PASS_COMPLETE_STOPPED_REAL_PRODUCER24_CHECKOUT\",\n                              retained=\"PASS_COMPLETE_STOPPED_RETAINED68_CHECKOUT\")\n                readbacks={}\n                for role in (\"artifact\",\"producer\"):\n                    summary=branches[role][\"original_stdout_value\"]\n                    key=\"acquisition_readback\" if role==\"artifact\" else \"checkout_readback\"\n                    path=P[\"actions\"]/\"readbacks\"/(role+\".json\")\n                    need(summary[\"status\"]==expected[role] and summary[key][\"path\"]==str(path),\n                         \"original successful branch and exact full readback\")\n                    raw=whole(path,summary[key])\n                    value=A.decode(raw)\n                    need(value[\"status\"]==expected[role] and value[\"context\"]==X[\"job\"]\n                         and value[\"request\"]==request,\"whole actual same-job branch readback\")\n                    readbacks[role]=dict(path=str(path),**identity(raw))\n                    report[role+\"_summary\"]=summary\n                original=branches[\"retained\"][\"original_stdout_value\"]\n                need(original[\"status\"]==expected[\"retained\"]\n                     and original[\"retained_root\"]==str(P[\"retained\"]/\"checkout\"),\n                     \"original retained68 branch success\")\n                retained_raw=whole(P[\"retained\"]/\"REPORT.json\",original[\"report\"])\n                retained_report=A.decode(retained_raw)\n                need(retained_report[\"complete\"] is True and retained_report[\"current_context\"]==X[\"job\"]\n                     and retained_report[\"expected_commit\"]==X[\"W\"][\"retained_commit\"],\n                     \"whole retained68 stopped report\")\n                report[\"retained_summary\"]=original\n                art=A.decode(whole(readbacks[\"artifact\"][\"path\"],readbacks[\"artifact\"]))\n                prod=A.decode(whole(readbacks[\"producer\"][\"path\"],readbacks[\"producer\"]))\n                need(art[\"artifact_root\"]==str(P[\"acquire\"]/\"artifact\")\n                     and art[\"artifact_archive\"][\"path\"]==str(P[\"acquire\"]/\"artifact.zip\")\n                     and art[\"origin\"][\"path\"]==str(P[\"acquire\"]/\"origin.json\")\n                     and prod[\"producer_checkout\"]==str(P[\"producer\"]/\"checkout\"),\n                     \"all supplied original acquisition trees have their exact independent paths\")\n                origin_raw=whole(art[\"origin\"][\"path\"],art[\"origin\"],64 << 20)\n                origin=A.decode(origin_raw)\n                need(origin[\"producer\"][\"context10\"][\"GITHUB_SHA\"]==request[\"producer\"][\"head_sha\"]\n                     and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ID\"]==str(request[\"producer\"][\"run_id\"])\n                     and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ATTEMPT\"]==str(request[\"producer\"][\"run_attempt\"]),\n                     \"real producer context remains historical and matches the selected GitHub run\")\n                report.update(status=\"PASS_COMPLETE_PARALLEL_REAL_ACQUISITION\",complete=True,\n                    readbacks=readbacks,origin=art[\"origin\"],producer_checkout=prod[\"producer_checkout\"],\n                    artifact_root=art[\"artifact_root\"],artifact_archive=art[\"artifact_archive\"][\"path\"],\n                    retained_root=original[\"retained_root\"])\n    except BaseException as error:\n        report.update(status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",complete=False,\n                      primary_failure=safe_failure(X,error,\"acquisition-entry\"))\n    finally:\n        secret=None\n        report[\"elapsed_seconds\"]=time.monotonic()-started\n        if report[\"elapsed_seconds\"]>=ACQUIRE_SECONDS:\n            report.update(status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",complete=False)\n        report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n    print(json.dumps(dict(status=report[\"status\"],complete=report[\"complete\"],report=report[\"report\"],\n        native_numeric_qualification=False),sort_keys=True),flush=True)\n    return 0 if report[\"complete\"] else 1\n",
+        "before": "def acquire(X):\n    P,A=X[\"paths\"],X[\"A\"]\n    started=time.monotonic()\n    need(not P[\"actions\"].exists() and all(not P[k].exists() for k in (\"acquire\",\"producer\",\"retained\")),\n         \"all acquisition and checkout scopes fresh\")\n    P[\"actions\"].mkdir(mode=0o700)\n    report=dict(schema=SCHEMA+\".acquisition\",status=\"FAIL_COMPLETE_PARALLEL_ACQUISITION\",\n        complete=False,current_context=X[\"job\"],input=X[\"input\"],paths={k:str(v) for k,v in P.items()},\n        original_caps=CAPS,supervision_caps=SUPERVISION_CAPS,\n        whole_window_seconds=ACQUIRE_SECONDS,source_oracle_qualification=False,\n        native_numeric_qualification=False,full_PyTorch_qualification=False,primary_failure=None)\n    secret=None\n    try:\n        secret=X[\"S\"].token()\n        report[\"resources\"]=X[\"S\"].resources(A,P[\"actions\"],X[\"CW\"][\"retained_file_bytes\"])\n        request,request_fact,selection=current_selection(X)\n        report.update(request=request,request_fact=request_fact,selection=selection)\n        branches=parallel_acquisition(X,request_fact,secret)\n        secret=None\n        report[\"processes\"]=branches\n        verify_processes(X,report)\n        expected=dict(artifact=\"PASS_COMPLETE_STOPPED_ARTIFACT_AND_ORIGIN_ONLY\",\n                      producer=\"PASS_COMPLETE_STOPPED_REAL_PRODUCER24_CHECKOUT\",\n                      retained=\"PASS_COMPLETE_STOPPED_RETAINED68_CHECKOUT\")\n        readbacks={}\n        for role in (\"artifact\",\"producer\"):\n            summary=branches[role][\"original_stdout_value\"]\n            key=\"acquisition_readback\" if role==\"artifact\" else \"checkout_readback\"\n            path=P[\"actions\"]/\"readbacks\"/(role+\".json\")\n            need(summary[\"status\"]==expected[role] and summary[key][\"path\"]==str(path),\n                 \"original successful branch and exact full readback\")\n            raw=whole(path,summary[key])\n            value=A.decode(raw)\n            need(value[\"status\"]==expected[role] and value[\"context\"]==X[\"job\"]\n                 and value[\"request\"]==request,\"whole actual same-job branch readback\")\n            readbacks[role]=dict(path=str(path),**identity(raw))\n            report[role+\"_summary\"]=summary\n        original=branches[\"retained\"][\"original_stdout_value\"]\n        need(original[\"status\"]==expected[\"retained\"]\n             and original[\"retained_root\"]==str(P[\"retained\"]/\"checkout\"),\n             \"original retained68 branch success\")\n        retained_raw=whole(P[\"retained\"]/\"REPORT.json\",original[\"report\"])\n        retained_report=A.decode(retained_raw)\n        need(retained_report[\"complete\"] is True and retained_report[\"current_context\"]==X[\"job\"]\n             and retained_report[\"expected_commit\"]==X[\"W\"][\"retained_commit\"],\n             \"whole retained68 stopped report\")\n        report[\"retained_summary\"]=original\n        art=A.decode(whole(readbacks[\"artifact\"][\"path\"],readbacks[\"artifact\"]))\n        prod=A.decode(whole(readbacks[\"producer\"][\"path\"],readbacks[\"producer\"]))\n        need(art[\"artifact_root\"]==str(P[\"acquire\"]/\"artifact\")\n             and art[\"artifact_archive\"][\"path\"]==str(P[\"acquire\"]/\"artifact.zip\")\n             and art[\"origin\"][\"path\"]==str(P[\"acquire\"]/\"origin.json\")\n             and prod[\"producer_checkout\"]==str(P[\"producer\"]/\"checkout\"),\n             \"all supplied original acquisition trees have their exact independent paths\")\n        origin_raw=whole(art[\"origin\"][\"path\"],art[\"origin\"],64 << 20)\n        origin=A.decode(origin_raw)\n        need(origin[\"producer\"][\"context10\"][\"GITHUB_SHA\"]==request[\"producer\"][\"head_sha\"]\n             and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ID\"]==str(request[\"producer\"][\"run_id\"])\n             and origin[\"producer\"][\"context10\"][\"GITHUB_RUN_ATTEMPT\"]==str(request[\"producer\"][\"run_attempt\"]),\n             \"real producer context remains historical and matches the selected GitHub run\")\n        report.update(status=\"PASS_COMPLETE_PARALLEL_REAL_ACQUISITION\",complete=True,\n            readbacks=readbacks,origin=art[\"origin\"],producer_checkout=prod[\"producer_checkout\"],\n            artifact_root=art[\"artifact_root\"],artifact_archive=art[\"artifact_archive\"][\"path\"],\n            retained_root=original[\"retained_root\"])\n    except BaseException as error:\n        report[\"primary_failure\"]=safe_failure(X,error,\"acquisition-entry\")\n    finally:\n        secret=None\n        report[\"elapsed_seconds\"]=time.monotonic()-started\n        report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n    print(json.dumps(dict(status=report[\"status\"],complete=report[\"complete\"],report=report[\"report\"],\n        native_numeric_qualification=False),sort_keys=True),flush=True)\n    return 0 if report[\"complete\"] else 1\n",
+        "count": 1
+      },
+      {
+        "after": "        with stage_deadline(SETUP_SECONDS,\"complete fixed wrapper bootstrap\"):\n            X=setup(args.repository,args.input,args.input_sha256)\n",
+        "before": "        X=setup(args.repository,args.input,args.input_sha256)\n",
+        "count": 1
+      },
+      {
+        "after": "        with stage_deadline(20,\"complete final acquisition report retention\"):\n            report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n",
+        "before": "        report[\"report\"]=save(P[\"actions\"]/\"acquisition.json\",report)\n",
+        "count": 1
+      },
+      {
+        "after": "def prepare_preflight(X):\n",
+        "before": "def preflight(X):\n",
+        "count": 1
+      },
+      {
+        "after": "    return F,argv\n\ndef preflight(X, prepared):\n    F,argv=prepared\n    before=sys.argv\n    try:\n        sys.argv=argv\n",
+        "before": "    before=sys.argv\n    try:\n        sys.argv=argv\n",
+        "count": 1
+      },
+      {
+        "after": "def prepare_execute(X):\n",
+        "before": "def execute(X):\n",
+        "count": 1
+      },
+      {
+        "after": "    return C,XC,args\n\ndef execute(X, prepared):\n    C,XC,args=prepared\n    return C.execute_controller(XC,args)\n",
+        "before": "    return C.execute_controller(XC,args)\n",
+        "count": 1
+      },
+      {
+        "after": "        prepared=None\n        with stage_deadline(SETUP_SECONDS,\"complete fixed wrapper and original entry preparation\"):\n            X=setup(args.repository,args.input,args.input_sha256)\n            if args.mode==\"execute\":\n                prepared=prepare_execute(X)\n            elif args.mode==\"preflight\":\n                prepared=prepare_preflight(X)\n",
+        "before": "        with stage_deadline(SETUP_SECONDS,\"complete fixed wrapper bootstrap\"):\n            X=setup(args.repository,args.input,args.input_sha256)\n",
+        "count": 1
+      },
+      {
+        "after": "            return preflight(X,prepared)\n",
+        "before": "            return preflight(X)\n",
+        "count": 1
+      },
+      {
+        "after": "            return execute(X,prepared)\n",
+        "before": "            return execute(X)\n",
+        "count": 1
+      }
+    ],
+    "workflow_operations": [
+      {
+        "after": 7,
+        "before": 10,
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "0",
+          "timeout-minutes"
+        ]
+      },
+      {
+        "after": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest ! -e \"$portable_actions_driver\"\nmkdir -m 700 \"$portable_actions_driver\"\nset +e\nenv -u HEPTATORCH_ACQUISITION_TOKEN python3.12 -I -S -B - \"$GITHUB_WORKSPACE\" \"$portable_actions_driver\" >\"$portable_actions_driver/initial.stdout\" 2>\"$portable_actions_driver/initial.stderr\" <<'PY'\nimport hashlib, json, os, signal, stat, sys, traceback\nfrom pathlib import Path\nroot=Path(sys.argv[1]).absolute()\ndirectory=Path(sys.argv[2]).absolute()\nexpected={\"path\":\"continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\",\"blob_sha\":\"ba063ed6bca58d17d006ea1a4fdf229755672884\",\"bytes\":156183,\"sha256\":\"45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f\"}\ndef need(ok,message):\n    if not ok:\n        raise ValueError(message)\ndef identity(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw,usedforsecurity=False).hexdigest(),\n                bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef whole(path,pin):\n    need(path.resolve()==path and all(not q.is_symlink() for q in (path,*path.parents)), \"ordinary complete input path\")\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=8<<20, \"complete bounded compile input\")\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read((8<<20)+1)\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    need(len(raw)==before.st_size and all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields),\n         \"whole bytes and all nine physical fields\")\n    got=identity(raw)\n    need(all(type(pin[k]) is type(got[k]) and pin[k]==got[k] for k in got), \"all three fixed complete identities\")\n    return raw\nresult=dict(schema=\"heptatorch.portable-power.metadata-actions.initial-compile.v1\",\n            status=\"FAIL_COMPLETE_ACTIONS_COMPILE\",complete=False,actual_CPython=True,actual_HIA=False,actual_Torch=False,\n            native_numeric_qualification=False,full_PyTorch_qualification=False,files=[],compiled=[])\ncode=1\ndef expired(signum,frame):\n    raise TimeoutError(\"complete initial Python compilation deadline\")\nsignal.signal(signal.SIGALRM,expired)\nsignal.setitimer(signal.ITIMER_REAL,20)\ntry:\n    need(\"HEPTATORCH_ACQUISITION_TOKEN\" not in os.environ, \"initial compiler has no acquisition token\")\n    need(sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12) and sys.flags.isolated==1\n         and sys.flags.no_site==1 and sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0,\n         \"real isolated CPython3.12\")\n    need(Path.cwd()==root and root.resolve()==root and Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()==root,\n         \"real current workspace\")\n    W=json.loads(whole(root/expected[\"path\"],expected))\n    rows=W[\"files\"]\n    need([p[\"path\"] for p in rows]==sorted({p[\"path\"] for p in rows})\n         and len(rows)==W[\"file_count\"] and sum(p[\"bytes\"] for p in rows)==W[\"file_bytes\"]\n         and sum(p[\"path\"].endswith(\".py\") for p in rows)==W[\"python_count\"], \"whole runtime closure census\")\n    for pin in rows:\n        need(set(pin)=={\"path\",\"blob_sha\",\"bytes\",\"sha256\"} and not Path(pin[\"path\"]).is_absolute()\n             and \"..\" not in Path(pin[\"path\"]).parts, \"fixed relative input\")\n        raw=whole(root/pin[\"path\"],pin)\n        result[\"files\"].append(pin)\n        if pin[\"path\"].endswith(\".py\"):\n            compile(raw,str(root/pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n            result[\"compiled\"].append(pin[\"path\"])\n    result.update(status=\"PASS_COMPLETE_ACTIONS_COMPILE\",complete=True,input=expected)\n    code=0\nexcept BaseException as error:\n    result[\"failure\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nfinally:\n    signal.setitimer(signal.ITIMER_REAL,0)\nsignal.setitimer(signal.ITIMER_REAL,5)\nraw=(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ntarget=directory/\"initial-report.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(raw)\nneed(target.read_bytes()==raw,\"complete initial compile report reread\")\nprint(json.dumps(dict(status=result[\"status\"],complete=result[\"complete\"],report=dict(path=str(target),**identity(raw))),sort_keys=True))\nsignal.setitimer(signal.ITIMER_REAL,0)\nraise SystemExit(code)\nPY\nportable_initial_exit=$?\nprintf '%s\\n' \"$portable_initial_exit\" >\"$portable_actions_driver/initial.exit\"\nif [ \"$portable_initial_exit\" -ne 0 ]; then exit \"$portable_initial_exit\"; fi\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode acquire --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f >\"$portable_actions_driver/acquire.stdout\" 2>\"$portable_actions_driver/acquire.stderr\"\nportable_acquire_exit=$?\nprintf '%s\\n' \"$portable_acquire_exit\" >\"$portable_actions_driver/acquire.exit\"\nexit \"$portable_acquire_exit\"\n",
+        "before": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest ! -e \"$portable_actions_driver\"\nmkdir -m 700 \"$portable_actions_driver\"\nset +e\nenv -u HEPTATORCH_ACQUISITION_TOKEN python3.12 -I -S -B - \"$GITHUB_WORKSPACE\" \"$portable_actions_driver\" >\"$portable_actions_driver/initial.stdout\" 2>\"$portable_actions_driver/initial.stderr\" <<'PY'\nimport hashlib, json, os, stat, sys, traceback\nfrom pathlib import Path\nroot=Path(sys.argv[1]).absolute()\ndirectory=Path(sys.argv[2]).absolute()\nexpected={\"path\":\"continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\",\"blob_sha\":\"468028253647bd61080377a3caaf05c2f10e14a3\",\"bytes\":154573,\"sha256\":\"a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1\"}\ndef need(ok,message):\n    if not ok:\n        raise ValueError(message)\ndef identity(raw):\n    return dict(blob_sha=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw,usedforsecurity=False).hexdigest(),\n                bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef whole(path,pin):\n    need(path.resolve()==path and all(not q.is_symlink() for q in (path,*path.parents)), \"ordinary complete input path\")\n    before=path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=8<<20, \"complete bounded compile input\")\n    with path.open(\"rb\") as stream:\n        opened=os.fstat(stream.fileno())\n        raw=stream.read((8<<20)+1)\n        after=os.fstat(stream.fileno())\n    final=path.lstat()\n    fields=(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_uid\",\"st_gid\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")\n    need(len(raw)==before.st_size and all(getattr(before,k)==getattr(opened,k)==getattr(after,k)==getattr(final,k) for k in fields),\n         \"whole bytes and all nine physical fields\")\n    got=identity(raw)\n    need(all(type(pin[k]) is type(got[k]) and pin[k]==got[k] for k in got), \"all three fixed complete identities\")\n    return raw\nresult=dict(schema=\"heptatorch.portable-power.metadata-actions.initial-compile.v1\",\n            status=\"FAIL_COMPLETE_ACTIONS_COMPILE\",complete=False,actual_CPython=True,actual_HIA=False,actual_Torch=False,\n            native_numeric_qualification=False,full_PyTorch_qualification=False,files=[],compiled=[])\ncode=1\ntry:\n    need(\"HEPTATORCH_ACQUISITION_TOKEN\" not in os.environ, \"initial compiler has no acquisition token\")\n    need(sys.implementation.name==\"cpython\" and sys.version_info[:2]==(3,12) and sys.flags.isolated==1\n         and sys.flags.no_site==1 and sys.flags.dont_write_bytecode==1 and sys.flags.optimize==0,\n         \"real isolated CPython3.12\")\n    need(Path.cwd()==root and root.resolve()==root and Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()==root,\n         \"real current workspace\")\n    W=json.loads(whole(root/expected[\"path\"],expected))\n    rows=W[\"files\"]\n    need([p[\"path\"] for p in rows]==sorted({p[\"path\"] for p in rows})\n         and len(rows)==W[\"file_count\"] and sum(p[\"bytes\"] for p in rows)==W[\"file_bytes\"]\n         and sum(p[\"path\"].endswith(\".py\") for p in rows)==W[\"python_count\"], \"whole runtime closure census\")\n    for pin in rows:\n        need(set(pin)=={\"path\",\"blob_sha\",\"bytes\",\"sha256\"} and not Path(pin[\"path\"]).is_absolute()\n             and \"..\" not in Path(pin[\"path\"]).parts, \"fixed relative input\")\n        raw=whole(root/pin[\"path\"],pin)\n        result[\"files\"].append(pin)\n        if pin[\"path\"].endswith(\".py\"):\n            compile(raw,str(root/pin[\"path\"]),\"exec\",dont_inherit=True,optimize=0)\n            result[\"compiled\"].append(pin[\"path\"])\n    result.update(status=\"PASS_COMPLETE_ACTIONS_COMPILE\",complete=True,input=expected)\n    code=0\nexcept BaseException as error:\n    result[\"failure\"]=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\nraw=(json.dumps(result,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ntarget=directory/\"initial-report.json\"\nwith target.open(\"xb\") as stream:\n    stream.write(raw)\nneed(target.read_bytes()==raw,\"complete initial compile report reread\")\nprint(json.dumps(dict(status=result[\"status\"],complete=result[\"complete\"],report=dict(path=str(target),**identity(raw))),sort_keys=True))\nraise SystemExit(code)\nPY\nportable_initial_exit=$?\nprintf '%s\\n' \"$portable_initial_exit\" >\"$portable_actions_driver/initial.exit\"\nif [ \"$portable_initial_exit\" -ne 0 ]; then exit \"$portable_initial_exit\"; fi\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode acquire --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1 >\"$portable_actions_driver/acquire.stdout\" 2>\"$portable_actions_driver/acquire.stderr\"\nportable_acquire_exit=$?\nprintf '%s\\n' \"$portable_acquire_exit\" >\"$portable_actions_driver/acquire.exit\"\nexit \"$portable_acquire_exit\"\n",
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "1",
+          "run"
+        ]
+      },
+      {
+        "after": 24,
+        "before": 20,
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "1",
+          "timeout-minutes"
+        ]
+      },
+      {
+        "after": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest -d \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode preflight --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f >\"$portable_actions_driver/preflight.stdout\" 2>\"$portable_actions_driver/preflight.stderr\"\nportable_phase_exit=$?\nprintf '%s\\n' \"$portable_phase_exit\" >\"$portable_actions_driver/preflight.exit\"\nexit \"$portable_phase_exit\"\n",
+        "before": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest -d \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode preflight --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1 >\"$portable_actions_driver/preflight.stdout\" 2>\"$portable_actions_driver/preflight.stderr\"\nportable_phase_exit=$?\nprintf '%s\\n' \"$portable_phase_exit\" >\"$portable_actions_driver/preflight.exit\"\nexit \"$portable_phase_exit\"\n",
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "2",
+          "run"
+        ]
+      },
+      {
+        "after": 6,
+        "before": 5,
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "2",
+          "timeout-minutes"
+        ]
+      },
+      {
+        "after": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest -d \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode execute --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f >\"$portable_actions_driver/execute.stdout\" 2>\"$portable_actions_driver/execute.stderr\"\nportable_phase_exit=$?\nprintf '%s\\n' \"$portable_phase_exit\" >\"$portable_actions_driver/execute.exit\"\nexit \"$portable_phase_exit\"\n",
+        "before": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest -d \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode execute --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1 >\"$portable_actions_driver/execute.stdout\" 2>\"$portable_actions_driver/execute.stderr\"\nportable_phase_exit=$?\nprintf '%s\\n' \"$portable_phase_exit\" >\"$portable_actions_driver/execute.exit\"\nexit \"$portable_phase_exit\"\n",
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "3",
+          "run"
+        ]
+      },
+      {
+        "after": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\nmkdir -p \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode emit --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f 2>\"$portable_actions_driver/emit.stderr\"\nportable_emit_exit=$?\nprintf '%s\\n' \"$portable_emit_exit\" >\"$portable_actions_driver/emit.exit\"\nexit \"$portable_emit_exit\"\n",
+        "before": "set -eu\numask 077\ncd \"$GITHUB_WORKSPACE\"\nportable_actions_driver=\"$RUNNER_TEMP/heptatorch-i64-power-portable-actions-driver-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\nmkdir -p \"$portable_actions_driver\"\nset +e\npython3.12 -I -S -B \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py\" --mode emit --repository \"$GITHUB_WORKSPACE\" --input \"$GITHUB_WORKSPACE/continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json\" --input-sha256 a6a260267322161bb0f1238db0a4d6debb45b33667b42c1d3911c6b251e0b0d1 2>\"$portable_actions_driver/emit.stderr\"\nportable_emit_exit=$?\nprintf '%s\\n' \"$portable_emit_exit\" >\"$portable_actions_driver/emit.exit\"\nexit \"$portable_emit_exit\"\n",
+        "path": [
+          "jobs",
+          "portable-pytorch-source-oracle",
+          "steps",
+          "4",
+          "run"
+        ]
+      }
+    ]
+  },
+  "emitter": {
+    "after": "def emit_priority(E,directory,roles,output,priorities):\n    need(type(priorities) is list and len(set(priorities)) == len(priorities)\n         and set(priorities) <= {role for role,name in roles}, \"fixed priority roles\")\n    entries=[]\n    for role,name in roles:\n        path=directory/name\n        if not path.exists() and not path.is_symlink():\n            line=E.packet(\"MISSING\",dict(role=role,path=str(path),complete_file_retained=False))\n            entries.append(dict(role=role,mode=\"missing\",fact=None,index=line,complete=None,selected=line))\n            continue\n        raw,fact=E.read_complete(path)\n        index=E.packet(\"INDEX_ONLY\",dict(role=role,fact=fact,\n            complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,\n            reason=\"complete file retained; full console payload exceeds the available bounded budget\",\n            console_bytes_limit=E.LIMIT))\n        complete=None\n        if raw is not None:\n            parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b\"\"]\n            lines=[E.packet(\"COMPLETE\",dict(role=role,identity=fact[\"identity\"],parts=len(parts)))]\n            for ordinal,part in enumerate(parts):\n                lines.append(E.packet(\"PART\",dict(role=role,index=ordinal,bytes=len(part),\n                    sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode(\"ascii\"))))\n            complete=b\"\".join(lines)\n        entries.append(dict(role=role,mode=\"index-only\",fact=fact,index=index,\n                            complete=complete,selected=index))\n    used=sum(len(row[\"index\"]) for row in entries)\n    assert used<=E.LIMIT\n    # Reserve every complete index first; ordered failure and case roles receive payload first.\n    candidates=sorted((row for row in entries if row[\"complete\"] is not None),\n                      key=lambda row:(priorities.index(row[\"role\"]) if row[\"role\"] in priorities else len(priorities),\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))\n    for row in candidates:\n        extra=len(row[\"complete\"])-len(row[\"index\"])\n        if used+extra<=E.LIMIT:\n            used+=extra\n            row[\"mode\"]=\"complete\"\n            row[\"selected\"]=row[\"complete\"]\n    actual=0\n    for row in entries:\n        actual+=len(row[\"selected\"])\n        assert actual<=E.LIMIT\n        assert output.write(row[\"selected\"])==len(row[\"selected\"])\n    output.flush()\n    assert actual==used\n    return dict(schema=\"heptatorch.public4019-reductions.bounded-full-file-console-index.v1\",\n        status=\"COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE\",console_bytes_limit=E.LIMIT,\n        actual_console_bytes=actual,partial_JSON_payload_emitted=False,\n        entries=[dict(role=row[\"role\"],mode=row[\"mode\"],complete_file_fact=row[\"fact\"])\n                 for row in entries])\n\n\n",
+    "before": "def emit_priority(E,directory,roles,output,priorities):\n    need(type(priorities) is list and len(set(priorities)) == len(priorities)\n         and set(priorities) <= {role for role,name in roles}, \"fixed priority roles\")\n    entries=[]\n    for role,name in roles:\n        path=directory/name\n        if not path.exists() and not path.is_symlink():\n            line=E.packet(\"MISSING\",dict(role=role,path=str(path),complete_file_retained=False))\n            entries.append(dict(role=role,mode=\"missing\",fact=None,index=line,complete=None,selected=line))\n            continue\n        raw,fact=E.read_complete(path)\n        index=E.packet(\"INDEX_ONLY\",dict(role=role,fact=fact,\n            complete_local_file_retained=True,complete_file_read=True,partial_payload_emitted=False,\n            reason=\"complete file retained; full console payload exceeds the available bounded budget\",\n            console_bytes_limit=E.LIMIT))\n        complete=None\n        if raw is not None:\n            parts=[raw[i:i+24576] for i in range(0,len(raw),24576)] or [b\"\"]\n            lines=[E.packet(\"COMPLETE\",dict(role=role,identity=fact[\"identity\"],parts=len(parts)))]\n            for ordinal,part in enumerate(parts):\n                lines.append(E.packet(\"PART\",dict(role=role,index=ordinal,bytes=len(part),\n                    sha256=hashlib.sha256(part).hexdigest(),base64=base64.b64encode(part).decode(\"ascii\"))))\n            complete=b\"\".join(lines)\n        entries.append(dict(role=role,mode=\"index-only\",fact=fact,index=index,\n                            complete=complete,selected=index))\n    used=sum(len(row[\"index\"]) for row in entries)\n    assert used<=E.LIMIT\n    # Reserve every complete index first; smaller complete reports get payload priority.\n    candidates=sorted((row for row in entries if row[\"complete\"] is not None),\n                      key=lambda row:(0 if row[\"role\"] in priorities else 1,\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))\n    for row in candidates:\n        extra=len(row[\"complete\"])-len(row[\"index\"])\n        if used+extra<=E.LIMIT:\n            used+=extra\n            row[\"mode\"]=\"complete\"\n            row[\"selected\"]=row[\"complete\"]\n    actual=0\n    for row in entries:\n        actual+=len(row[\"selected\"])\n        assert actual<=E.LIMIT\n        assert output.write(row[\"selected\"])==len(row[\"selected\"])\n    output.flush()\n    assert actual==used\n    return dict(schema=\"heptatorch.public4019-reductions.bounded-full-file-console-index.v1\",\n        status=\"COMPLETE_FILES_RETAINED_WITH_BOUNDED_CONSOLE\",console_bytes_limit=E.LIMIT,\n        actual_console_bytes=actual,partial_JSON_payload_emitted=False,\n        entries=[dict(role=row[\"role\"],mode=row[\"mode\"],complete_file_fact=row[\"fact\"])\n                 for row in entries])\n\n\n",
+    "literals": [
+      {
+        "after": "key=lambda row:(priorities.index(row[\"role\"]) if row[\"role\"] in priorities else len(priorities),\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))",
+        "before": "key=lambda row:(0 if row[\"role\"] in priorities else 1,\n                                      len(row[\"complete\"])-len(row[\"index\"]),row[\"role\"]))",
+        "count": 1
+      },
+      {
+        "after": "# Reserve every complete index first; ordered failure and case roles receive payload first.",
+        "before": "# Reserve every complete index first; smaller complete reports get payload priority.",
+        "count": 1
+      }
+    ],
+    "source": {
+      "blob_sha": "04d8c458f6de2ba2481d7a2c1b1f770ea1b4160e",
+      "bytes": 21565,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "01d5b926bea1c47deaf9a11082beaac55d6ad753f3db17a56722a912f139bc19"
+    }
+  },
+  "execution_closure_rule": {
+    "additional": [
+      {
+        "blob_sha": "0f62a590613b03feb8c63efeae28e9820e2238fa",
+        "bytes": 1653,
+        "path": "continuation/pytorch_portable_source_oracle_v1/acquisition-v1/request-schema.json",
+        "sha256": "4c79f7ce05f3e4be5cd31fc50b27228fd60e8e8f7232b8e34323b21e4b5e25c5"
+      },
+      {
+        "blob_sha": "005c2002a5f26e8816cb667da781410b83ab6049",
+        "bytes": 46420,
+        "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py",
+        "sha256": "53bbb58107b2867fd9ec5730213a61732ed2aa60e34078c1e9fb07c5dd136b5c"
+      }
+    ],
+    "census": {
+      "bytes": 27424841,
+      "files": 190,
+      "python": 93
+    },
+    "current": [
+      {
+        "blob_sha": "732e884d9a1bcb7bde504f8e98bec171ceb993d3",
+        "bytes": 74373,
+        "path": "continuation/i64_tensor_power_v1/portable-metadata-workflow-v1/workflow-input.json",
+        "sha256": "1f4c15d7caa3a72e504b626026eea02ef96951129cabdb6909def1df3fa6dff1"
+      },
+      {
+        "blob_sha": "3b43432c3f4d020279adde045b52f99d75c4f1ed",
+        "bytes": 14042,
+        "path": "continuation/pytorch_portable_wheel_metadata_oracle_v1/acquisition-v1/input.json",
+        "sha256": "d64a0ac407debeb37c97f8ea8e67f60c29bbd0f316ac00ed71b62a823559a46a"
+      }
+    ],
+    "include_both_input_files": true,
+    "retained": {
+      "bytes": 17070606,
+      "commit": "fbacd3681ba12533e41ee1aba2cfc664490a526b",
+      "files": 68,
+      "tree": "60bdafdc7482e1fbdfa37f2077446ba664e59023"
+    },
+    "unique_by_exact_path_and_all_three_identities": true
+  },
+  "input": {
+    "blob_sha": "ba063ed6bca58d17d006ea1a4fdf229755672884",
+    "bytes": 156183,
+    "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow-input.json",
+    "sha256": "45effd5f43d56559a6857a3f4c9cb7922a60b3b04b1f93f310324d99c8cf272f"
+  },
+  "new_actual_actions_budget": {
+    "acquisition_body_seconds": 1370,
+    "acquisition_final_report_seconds": 20,
+    "acquisition_step_remaining_seconds": 5,
+    "actions_acquisition_seconds": 1440,
+    "actions_controller_seconds": 18960,
+    "actions_preflight_seconds": 360,
+    "cleanup_children": 3,
+    "cleanup_wait_seconds_per_child": 5,
+    "controller_step_remaining_seconds": 10,
+    "controller_wrapper_setup_seconds": 20,
+    "download_duration_or_future_success_claimed": false,
+    "explicit_acquisition_command_bound_seconds": 1435,
+    "initial_compile_seconds": 20,
+    "initial_report_seconds": 5,
+    "job_margin_minutes": 1,
+    "job_minutes": 360,
+    "old_controller_budget_retained_as_historical": true,
+    "original_controller_grace_seconds": 30,
+    "original_controller_seconds": 18900,
+    "original_entry_caps": {
+      "artifact": 1200,
+      "producer": 600,
+      "retained": 600
+    },
+    "original_preflight_seconds": 300,
+    "parallel_monitor_seconds": 1230,
+    "post_read_seconds": 60,
+    "preflight_wrapper_setup_seconds": 20,
+    "selection_proof_seconds": 60,
+    "setup_includes_complete_acquired_read_and_original_bootstrap": true,
+    "setup_seconds": 20,
+    "step_minutes": {
+      "current_checkout": 7,
+      "emission": 1,
+      "parallel_acquisition": 24,
+      "preflight": 6,
+      "supervised_controller": 316,
+      "upload": 5
+    },
+    "supervision_caps": {
+      "artifact": 1230,
+      "producer": 630,
+      "retained": 630
+    },
+    "total_step_minutes": 359
+  },
+  "new_emission": {
+    "all_original_files_kept": true,
+    "console_bytes": 2097152,
+    "original_controller_role_count": 23,
+    "original_controller_roles_retained_in_order": true,
+    "part_bytes": 24576,
+    "partial_payloads": false,
+    "priorities": [
+      "native-current-operation",
+      "native-failure",
+      "reference-failure",
+      "functional-failure",
+      "controller-failure",
+      "acquisition-failure",
+      "acquisition",
+      "acquisition-processes",
+      "preflight",
+      "initial-compile-report",
+      "outer-entry",
+      "driver-acquire-stderr",
+      "driver-preflight-stderr",
+      "driver-execute-stderr",
+      "native-transport",
+      "case-projection-failure",
+      "case-projection-index",
+      "values-scalar-zero-zero",
+      "values-scalar-zero-negative",
+      "values-scalar-one-min",
+      "values-scalar-negative-one-min",
+      "values-scalar-negative-one-min-odd",
+      "values-scalar-negative-one-max",
+      "values-scalar-min-min",
+      "values-scalar-min-zero",
+      "values-scalar-min-one",
+      "values-scalar-min-square",
+      "values-scalar-max-square",
+      "values-scalar-two-63",
+      "values-scalar-two-64",
+      "values-scalar-negative-two-63",
+      "values-scalar-three-max",
+      "values-scalar-negative-three-max-even",
+      "values-scalar-one-max",
+      "values-scalar-zero-max",
+      "values-scalar-negative-one-negative-odd",
+      "values-scalar-min-negative",
+      "values-all437-scalar-values-broadcast",
+      "values-mixed-dense-vector",
+      "values-scalar-left-matrix",
+      "values-scalar-exponent-matrix",
+      "values-broadcast-rank3",
+      "values-broadcast-rank5",
+      "values-gapped-left",
+      "values-permuted-left",
+      "values-both-permuted",
+      "values-zero-stride-left",
+      "values-zero-stride-right",
+      "values-overlapping-left",
+      "values-both-gapped",
+      "values-empty-rank2",
+      "values-empty-rank5",
+      "values-same-handle",
+      "values-shared-storage",
+      "reference-case-scalar-zero-zero",
+      "reference-case-scalar-zero-negative",
+      "reference-case-scalar-one-min",
+      "reference-case-scalar-negative-one-min",
+      "reference-case-scalar-negative-one-min-odd",
+      "reference-case-scalar-negative-one-max",
+      "reference-case-scalar-min-min",
+      "reference-case-scalar-min-zero",
+      "reference-case-scalar-min-one",
+      "reference-case-scalar-min-square",
+      "reference-case-scalar-max-square",
+      "reference-case-scalar-two-63",
+      "reference-case-scalar-two-64",
+      "reference-case-scalar-negative-two-63",
+      "reference-case-scalar-three-max",
+      "reference-case-scalar-negative-three-max-even",
+      "reference-case-scalar-one-max",
+      "reference-case-scalar-zero-max",
+      "reference-case-scalar-negative-one-negative-odd",
+      "reference-case-scalar-min-negative",
+      "reference-case-all437-scalar-values-broadcast",
+      "reference-case-mixed-dense-vector",
+      "reference-case-scalar-left-matrix",
+      "reference-case-scalar-exponent-matrix",
+      "reference-case-broadcast-rank3",
+      "reference-case-broadcast-rank5",
+      "reference-case-gapped-left",
+      "reference-case-permuted-left",
+      "reference-case-both-permuted",
+      "reference-case-zero-stride-left",
+      "reference-case-zero-stride-right",
+      "reference-case-overlapping-left",
+      "reference-case-both-gapped",
+      "reference-case-empty-rank2",
+      "reference-case-empty-rank5",
+      "reference-case-same-handle",
+      "reference-case-shared-storage",
+      "native-case-scalar-zero-zero",
+      "native-case-scalar-zero-negative",
+      "native-case-scalar-one-min",
+      "native-case-scalar-negative-one-min",
+      "native-case-scalar-negative-one-min-odd",
+      "native-case-scalar-negative-one-max",
+      "native-case-scalar-min-min",
+      "native-case-scalar-min-zero",
+      "native-case-scalar-min-one",
+      "native-case-scalar-min-square",
+      "native-case-scalar-max-square",
+      "native-case-scalar-two-63",
+      "native-case-scalar-two-64",
+      "native-case-scalar-negative-two-63",
+      "native-case-scalar-three-max",
+      "native-case-scalar-negative-three-max-even",
+      "native-case-scalar-one-max",
+      "native-case-scalar-zero-max",
+      "native-case-scalar-negative-one-negative-odd",
+      "native-case-scalar-min-negative",
+      "native-case-all437-scalar-values-broadcast",
+      "native-case-mixed-dense-vector",
+      "native-case-scalar-left-matrix",
+      "native-case-scalar-exponent-matrix",
+      "native-case-broadcast-rank3",
+      "native-case-broadcast-rank5",
+      "native-case-gapped-left",
+      "native-case-permuted-left",
+      "native-case-both-permuted",
+      "native-case-zero-stride-left",
+      "native-case-zero-stride-right",
+      "native-case-overlapping-left",
+      "native-case-both-gapped",
+      "native-case-empty-rank2",
+      "native-case-empty-rank5",
+      "native-case-same-handle",
+      "native-case-shared-storage",
+      "reference-scalar-zero-zero-method-actual",
+      "reference-scalar-zero-zero-function-actual",
+      "reference-scalar-zero-zero-operator-actual",
+      "reference-scalar-zero-negative-method-actual",
+      "reference-scalar-zero-negative-function-actual",
+      "reference-scalar-zero-negative-operator-actual",
+      "reference-scalar-one-min-method-actual",
+      "reference-scalar-one-min-function-actual",
+      "reference-scalar-one-min-operator-actual",
+      "reference-scalar-negative-one-min-method-actual",
+      "reference-scalar-negative-one-min-function-actual",
+      "reference-scalar-negative-one-min-operator-actual",
+      "reference-scalar-negative-one-min-odd-method-actual",
+      "reference-scalar-negative-one-min-odd-function-actual",
+      "reference-scalar-negative-one-min-odd-operator-actual",
+      "reference-scalar-negative-one-max-method-actual",
+      "reference-scalar-negative-one-max-function-actual",
+      "reference-scalar-negative-one-max-operator-actual",
+      "reference-scalar-min-min-method-actual",
+      "reference-scalar-min-min-function-actual",
+      "reference-scalar-min-min-operator-actual",
+      "reference-scalar-min-zero-method-actual",
+      "reference-scalar-min-zero-function-actual",
+      "reference-scalar-min-zero-operator-actual",
+      "reference-scalar-min-one-method-actual",
+      "reference-scalar-min-one-function-actual",
+      "reference-scalar-min-one-operator-actual",
+      "reference-scalar-min-square-method-actual",
+      "reference-scalar-min-square-function-actual",
+      "reference-scalar-min-square-operator-actual",
+      "reference-scalar-max-square-method-actual",
+      "reference-scalar-max-square-function-actual",
+      "reference-scalar-max-square-operator-actual",
+      "reference-scalar-two-63-method-actual",
+      "reference-scalar-two-63-function-actual",
+      "reference-scalar-two-63-operator-actual",
+      "reference-scalar-two-64-method-actual",
+      "reference-scalar-two-64-function-actual",
+      "reference-scalar-two-64-operator-actual",
+      "reference-scalar-negative-two-63-method-actual",
+      "reference-scalar-negative-two-63-function-actual",
+      "reference-scalar-negative-two-63-operator-actual",
+      "reference-scalar-three-max-method-actual",
+      "reference-scalar-three-max-function-actual",
+      "reference-scalar-three-max-operator-actual",
+      "reference-scalar-negative-three-max-even-method-actual",
+      "reference-scalar-negative-three-max-even-function-actual",
+      "reference-scalar-negative-three-max-even-operator-actual",
+      "reference-scalar-one-max-method-actual",
+      "reference-scalar-one-max-function-actual",
+      "reference-scalar-one-max-operator-actual",
+      "reference-scalar-zero-max-method-actual",
+      "reference-scalar-zero-max-function-actual",
+      "reference-scalar-zero-max-operator-actual",
+      "reference-scalar-negative-one-negative-odd-method-actual",
+      "reference-scalar-negative-one-negative-odd-function-actual",
+      "reference-scalar-negative-one-negative-odd-operator-actual",
+      "reference-scalar-min-negative-method-actual",
+      "reference-scalar-min-negative-function-actual",
+      "reference-scalar-min-negative-operator-actual",
+      "reference-all437-scalar-values-broadcast-method-actual",
+      "reference-all437-scalar-values-broadcast-function-actual",
+      "reference-all437-scalar-values-broadcast-operator-actual",
+      "reference-mixed-dense-vector-method-actual",
+      "reference-mixed-dense-vector-function-actual",
+      "reference-mixed-dense-vector-operator-actual",
+      "reference-scalar-left-matrix-method-actual",
+      "reference-scalar-left-matrix-function-actual",
+      "reference-scalar-left-matrix-operator-actual",
+      "reference-scalar-exponent-matrix-method-actual",
+      "reference-scalar-exponent-matrix-function-actual",
+      "reference-scalar-exponent-matrix-operator-actual",
+      "reference-broadcast-rank3-method-actual",
+      "reference-broadcast-rank3-function-actual",
+      "reference-broadcast-rank3-operator-actual",
+      "reference-broadcast-rank5-method-actual",
+      "reference-broadcast-rank5-function-actual",
+      "reference-broadcast-rank5-operator-actual",
+      "reference-gapped-left-method-actual",
+      "reference-gapped-left-function-actual",
+      "reference-gapped-left-operator-actual",
+      "reference-permuted-left-method-actual",
+      "reference-permuted-left-function-actual",
+      "reference-permuted-left-operator-actual",
+      "reference-both-permuted-method-actual",
+      "reference-both-permuted-function-actual",
+      "reference-both-permuted-operator-actual",
+      "reference-zero-stride-left-method-actual",
+      "reference-zero-stride-left-function-actual",
+      "reference-zero-stride-left-operator-actual",
+      "reference-zero-stride-right-method-actual",
+      "reference-zero-stride-right-function-actual",
+      "reference-zero-stride-right-operator-actual",
+      "reference-overlapping-left-method-actual",
+      "reference-overlapping-left-function-actual",
+      "reference-overlapping-left-operator-actual",
+      "reference-both-gapped-method-actual",
+      "reference-both-gapped-function-actual",
+      "reference-both-gapped-operator-actual",
+      "reference-empty-rank2-method-actual",
+      "reference-empty-rank2-function-actual",
+      "reference-empty-rank2-operator-actual",
+      "reference-empty-rank5-method-actual",
+      "reference-empty-rank5-function-actual",
+      "reference-empty-rank5-operator-actual",
+      "reference-same-handle-method-actual",
+      "reference-same-handle-function-actual",
+      "reference-same-handle-operator-actual",
+      "reference-shared-storage-method-actual",
+      "reference-shared-storage-function-actual",
+      "reference-shared-storage-operator-actual"
+    ],
+    "priority_count": 239,
+    "role_count": 415,
+    "roles": [
+      {
+        "relative": "REPORT.json",
+        "role": "controller-report",
+        "root": "controller"
+      },
+      {
+        "relative": "FAILURE.json",
+        "role": "controller-failure",
+        "root": "controller"
+      },
+      {
+        "relative": "entry-report.json",
+        "role": "outer-entry",
+        "root": "controller_transport"
+      },
+      {
+        "relative": "branches/complete-parallel-preparation.json",
+        "role": "parallel-preparation",
+        "root": "controller"
+      },
+      {
+        "relative": "oracle-binding.json",
+        "role": "oracle-binding",
+        "root": "controller"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "functional-report",
+        "root": "collector"
+      },
+      {
+        "relative": "FAILURE.json",
+        "role": "functional-failure",
+        "root": "collector"
+      },
+      {
+        "relative": "branches/hia/REPORT.json",
+        "role": "hia-REPORT.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/hia/monitor-report.json",
+        "role": "hia-monitor-report.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/hia/monitor-process.json",
+        "role": "hia-monitor-process.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/hia/outer-process/runner.json",
+        "role": "hia-outer-process-runner.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/hia/outer-process/runner.stderr",
+        "role": "hia-outer-process-runner.stderr",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/portable/REPORT.json",
+        "role": "portable-REPORT.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/portable/monitor-report.json",
+        "role": "portable-monitor-report.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/portable/monitor-process.json",
+        "role": "portable-monitor-process.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/portable/outer-process/runner.json",
+        "role": "portable-outer-process-runner.json",
+        "root": "controller"
+      },
+      {
+        "relative": "branches/portable/outer-process/runner.stderr",
+        "role": "portable-outer-process-runner.stderr",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/run/runner.json",
+        "role": "functional-run-runner.json",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/run/runner.stderr",
+        "role": "functional-run-runner.stderr",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/run/phase-record.json",
+        "role": "functional-run-phase-record.json",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/read/runner.json",
+        "role": "functional-read-runner.json",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/read/runner.stderr",
+        "role": "functional-read-runner.stderr",
+        "root": "controller"
+      },
+      {
+        "relative": "functional-processes/read/phase-record.json",
+        "role": "functional-read-phase-record.json",
+        "root": "controller"
+      },
+      {
+        "relative": "selection.json",
+        "role": "selection",
+        "root": "actions"
+      },
+      {
+        "relative": "acquisition.json",
+        "role": "acquisition",
+        "root": "actions"
+      },
+      {
+        "relative": "parallel-processes.json",
+        "role": "acquisition-processes",
+        "root": "actions"
+      },
+      {
+        "relative": "readbacks/artifact.json",
+        "role": "artifact-readback",
+        "root": "actions"
+      },
+      {
+        "relative": "readbacks/producer.json",
+        "role": "producer-readback",
+        "root": "actions"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "acquisition-original",
+        "root": "acquire"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "producer-checkout-original",
+        "root": "producer"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "retained-checkout-original",
+        "root": "retained"
+      },
+      {
+        "relative": "origin.json",
+        "role": "origin",
+        "root": "acquire"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "preflight",
+        "root": "preflight"
+      },
+      {
+        "relative": "native/FAILURE.json",
+        "role": "native-failure",
+        "root": "collector"
+      },
+      {
+        "relative": "native/current-operation-failure.json",
+        "role": "native-current-operation",
+        "root": "collector"
+      },
+      {
+        "relative": "native/REPORT.json",
+        "role": "native-report",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/FAILURE.json",
+        "role": "reference-failure",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/REPORT.json",
+        "role": "reference-report",
+        "root": "collector"
+      },
+      {
+        "relative": "native/transport/transport.json",
+        "role": "native-transport",
+        "root": "collector"
+      },
+      {
+        "relative": "native/transport/stderr.bin",
+        "role": "native-stderr",
+        "root": "collector"
+      },
+      {
+        "relative": "native/transport/stdout-after-responses.bin",
+        "role": "native-stdout-tail",
+        "root": "collector"
+      },
+      {
+        "relative": "REPORT.json",
+        "role": "oracle-report",
+        "root": "oracle"
+      },
+      {
+        "relative": "installation-readback.json",
+        "role": "portable-initial-readback",
+        "root": "controller"
+      },
+      {
+        "relative": "PROFILE.json",
+        "role": "profile-report",
+        "root": "profile"
+      },
+      {
+        "relative": "oracle-before.json",
+        "role": "oracle-before",
+        "root": "collector"
+      },
+      {
+        "relative": "oracle-after.json",
+        "role": "oracle-after",
+        "root": "collector"
+      },
+      {
+        "relative": "complete-case-index.json",
+        "role": "case-projection-index",
+        "root": "emission"
+      },
+      {
+        "relative": "projection-failure.json",
+        "role": "case-projection-failure",
+        "root": "emission"
+      },
+      {
+        "relative": "reference-request.json",
+        "role": "reference-request",
+        "root": "collector"
+      },
+      {
+        "relative": "metadata/run.json",
+        "role": "github-run",
+        "root": "acquire"
+      },
+      {
+        "relative": "metadata/jobs.json",
+        "role": "github-jobs",
+        "root": "acquire"
+      },
+      {
+        "relative": "metadata/job.json",
+        "role": "github-job",
+        "root": "acquire"
+      },
+      {
+        "relative": "metadata/artifact.json",
+        "role": "github-artifact",
+        "root": "acquire"
+      },
+      {
+        "relative": "processes/artifact/stdout",
+        "role": "acquisition-artifact-stdout",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/artifact/stderr",
+        "role": "acquisition-artifact-stderr",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/artifact/process.json",
+        "role": "acquisition-artifact-process.json",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/producer/stdout",
+        "role": "acquisition-producer-stdout",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/producer/stderr",
+        "role": "acquisition-producer-stderr",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/producer/process.json",
+        "role": "acquisition-producer-process.json",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/retained/stdout",
+        "role": "acquisition-retained-stdout",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/retained/stderr",
+        "role": "acquisition-retained-stderr",
+        "root": "actions"
+      },
+      {
+        "relative": "processes/retained/process.json",
+        "role": "acquisition-retained-process.json",
+        "root": "actions"
+      },
+      {
+        "relative": "initial.stdout",
+        "role": "driver-initial-stdout",
+        "root": "driver"
+      },
+      {
+        "relative": "initial.stderr",
+        "role": "driver-initial-stderr",
+        "root": "driver"
+      },
+      {
+        "relative": "initial.exit",
+        "role": "driver-initial-exit",
+        "root": "driver"
+      },
+      {
+        "relative": "acquire.stdout",
+        "role": "driver-acquire-stdout",
+        "root": "driver"
+      },
+      {
+        "relative": "acquire.stderr",
+        "role": "driver-acquire-stderr",
+        "root": "driver"
+      },
+      {
+        "relative": "acquire.exit",
+        "role": "driver-acquire-exit",
+        "root": "driver"
+      },
+      {
+        "relative": "preflight.stdout",
+        "role": "driver-preflight-stdout",
+        "root": "driver"
+      },
+      {
+        "relative": "preflight.stderr",
+        "role": "driver-preflight-stderr",
+        "root": "driver"
+      },
+      {
+        "relative": "preflight.exit",
+        "role": "driver-preflight-exit",
+        "root": "driver"
+      },
+      {
+        "relative": "execute.stdout",
+        "role": "driver-execute-stdout",
+        "root": "driver"
+      },
+      {
+        "relative": "execute.stderr",
+        "role": "driver-execute-stderr",
+        "root": "driver"
+      },
+      {
+        "relative": "execute.exit",
+        "role": "driver-execute-exit",
+        "root": "driver"
+      },
+      {
+        "relative": "acquire-failure.json",
+        "role": "entry-acquire-failure",
+        "root": "driver"
+      },
+      {
+        "relative": "retained-failure.json",
+        "role": "entry-retained-failure",
+        "root": "driver"
+      },
+      {
+        "relative": "preflight-failure.json",
+        "role": "entry-preflight-failure",
+        "root": "driver"
+      },
+      {
+        "relative": "execute-failure.json",
+        "role": "entry-execute-failure",
+        "root": "driver"
+      },
+      {
+        "relative": "emit-failure.json",
+        "role": "entry-emit-failure",
+        "root": "driver"
+      },
+      {
+        "relative": "cases/scalar-zero-zero.json",
+        "role": "values-scalar-zero-zero",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-zero-zero.json",
+        "role": "reference-case-scalar-zero-zero",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-zero-zero.json",
+        "role": "native-case-scalar-zero-zero",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-method-before.json",
+        "role": "reference-scalar-zero-zero-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-method-actual.json",
+        "role": "reference-scalar-zero-zero-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-function-before.json",
+        "role": "reference-scalar-zero-zero-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-function-actual.json",
+        "role": "reference-scalar-zero-zero-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-operator-before.json",
+        "role": "reference-scalar-zero-zero-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/000-operator-actual.json",
+        "role": "reference-scalar-zero-zero-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-zero-negative.json",
+        "role": "values-scalar-zero-negative",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-zero-negative.json",
+        "role": "reference-case-scalar-zero-negative",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-zero-negative.json",
+        "role": "native-case-scalar-zero-negative",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-method-before.json",
+        "role": "reference-scalar-zero-negative-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-method-actual.json",
+        "role": "reference-scalar-zero-negative-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-function-before.json",
+        "role": "reference-scalar-zero-negative-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-function-actual.json",
+        "role": "reference-scalar-zero-negative-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-operator-before.json",
+        "role": "reference-scalar-zero-negative-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/001-operator-actual.json",
+        "role": "reference-scalar-zero-negative-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-one-min.json",
+        "role": "values-scalar-one-min",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-one-min.json",
+        "role": "reference-case-scalar-one-min",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-one-min.json",
+        "role": "native-case-scalar-one-min",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-method-before.json",
+        "role": "reference-scalar-one-min-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-method-actual.json",
+        "role": "reference-scalar-one-min-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-function-before.json",
+        "role": "reference-scalar-one-min-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-function-actual.json",
+        "role": "reference-scalar-one-min-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-operator-before.json",
+        "role": "reference-scalar-one-min-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/002-operator-actual.json",
+        "role": "reference-scalar-one-min-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-one-min.json",
+        "role": "values-scalar-negative-one-min",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-one-min.json",
+        "role": "reference-case-scalar-negative-one-min",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-one-min.json",
+        "role": "native-case-scalar-negative-one-min",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-method-before.json",
+        "role": "reference-scalar-negative-one-min-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-method-actual.json",
+        "role": "reference-scalar-negative-one-min-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-function-before.json",
+        "role": "reference-scalar-negative-one-min-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-function-actual.json",
+        "role": "reference-scalar-negative-one-min-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-operator-before.json",
+        "role": "reference-scalar-negative-one-min-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/003-operator-actual.json",
+        "role": "reference-scalar-negative-one-min-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-one-min-odd.json",
+        "role": "values-scalar-negative-one-min-odd",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-one-min-odd.json",
+        "role": "reference-case-scalar-negative-one-min-odd",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-one-min-odd.json",
+        "role": "native-case-scalar-negative-one-min-odd",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-method-before.json",
+        "role": "reference-scalar-negative-one-min-odd-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-method-actual.json",
+        "role": "reference-scalar-negative-one-min-odd-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-function-before.json",
+        "role": "reference-scalar-negative-one-min-odd-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-function-actual.json",
+        "role": "reference-scalar-negative-one-min-odd-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-operator-before.json",
+        "role": "reference-scalar-negative-one-min-odd-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/004-operator-actual.json",
+        "role": "reference-scalar-negative-one-min-odd-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-one-max.json",
+        "role": "values-scalar-negative-one-max",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-one-max.json",
+        "role": "reference-case-scalar-negative-one-max",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-one-max.json",
+        "role": "native-case-scalar-negative-one-max",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-method-before.json",
+        "role": "reference-scalar-negative-one-max-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-method-actual.json",
+        "role": "reference-scalar-negative-one-max-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-function-before.json",
+        "role": "reference-scalar-negative-one-max-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-function-actual.json",
+        "role": "reference-scalar-negative-one-max-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-operator-before.json",
+        "role": "reference-scalar-negative-one-max-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/005-operator-actual.json",
+        "role": "reference-scalar-negative-one-max-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-min-min.json",
+        "role": "values-scalar-min-min",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-min-min.json",
+        "role": "reference-case-scalar-min-min",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-min-min.json",
+        "role": "native-case-scalar-min-min",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-method-before.json",
+        "role": "reference-scalar-min-min-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-method-actual.json",
+        "role": "reference-scalar-min-min-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-function-before.json",
+        "role": "reference-scalar-min-min-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-function-actual.json",
+        "role": "reference-scalar-min-min-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-operator-before.json",
+        "role": "reference-scalar-min-min-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/006-operator-actual.json",
+        "role": "reference-scalar-min-min-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-min-zero.json",
+        "role": "values-scalar-min-zero",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-min-zero.json",
+        "role": "reference-case-scalar-min-zero",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-min-zero.json",
+        "role": "native-case-scalar-min-zero",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-method-before.json",
+        "role": "reference-scalar-min-zero-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-method-actual.json",
+        "role": "reference-scalar-min-zero-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-function-before.json",
+        "role": "reference-scalar-min-zero-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-function-actual.json",
+        "role": "reference-scalar-min-zero-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-operator-before.json",
+        "role": "reference-scalar-min-zero-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/007-operator-actual.json",
+        "role": "reference-scalar-min-zero-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-min-one.json",
+        "role": "values-scalar-min-one",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-min-one.json",
+        "role": "reference-case-scalar-min-one",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-min-one.json",
+        "role": "native-case-scalar-min-one",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-method-before.json",
+        "role": "reference-scalar-min-one-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-method-actual.json",
+        "role": "reference-scalar-min-one-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-function-before.json",
+        "role": "reference-scalar-min-one-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-function-actual.json",
+        "role": "reference-scalar-min-one-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-operator-before.json",
+        "role": "reference-scalar-min-one-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/008-operator-actual.json",
+        "role": "reference-scalar-min-one-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-min-square.json",
+        "role": "values-scalar-min-square",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-min-square.json",
+        "role": "reference-case-scalar-min-square",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-min-square.json",
+        "role": "native-case-scalar-min-square",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-method-before.json",
+        "role": "reference-scalar-min-square-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-method-actual.json",
+        "role": "reference-scalar-min-square-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-function-before.json",
+        "role": "reference-scalar-min-square-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-function-actual.json",
+        "role": "reference-scalar-min-square-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-operator-before.json",
+        "role": "reference-scalar-min-square-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/009-operator-actual.json",
+        "role": "reference-scalar-min-square-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-max-square.json",
+        "role": "values-scalar-max-square",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-max-square.json",
+        "role": "reference-case-scalar-max-square",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-max-square.json",
+        "role": "native-case-scalar-max-square",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-method-before.json",
+        "role": "reference-scalar-max-square-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-method-actual.json",
+        "role": "reference-scalar-max-square-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-function-before.json",
+        "role": "reference-scalar-max-square-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-function-actual.json",
+        "role": "reference-scalar-max-square-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-operator-before.json",
+        "role": "reference-scalar-max-square-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/010-operator-actual.json",
+        "role": "reference-scalar-max-square-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-two-63.json",
+        "role": "values-scalar-two-63",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-two-63.json",
+        "role": "reference-case-scalar-two-63",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-two-63.json",
+        "role": "native-case-scalar-two-63",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-method-before.json",
+        "role": "reference-scalar-two-63-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-method-actual.json",
+        "role": "reference-scalar-two-63-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-function-before.json",
+        "role": "reference-scalar-two-63-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-function-actual.json",
+        "role": "reference-scalar-two-63-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-operator-before.json",
+        "role": "reference-scalar-two-63-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/011-operator-actual.json",
+        "role": "reference-scalar-two-63-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-two-64.json",
+        "role": "values-scalar-two-64",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-two-64.json",
+        "role": "reference-case-scalar-two-64",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-two-64.json",
+        "role": "native-case-scalar-two-64",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-method-before.json",
+        "role": "reference-scalar-two-64-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-method-actual.json",
+        "role": "reference-scalar-two-64-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-function-before.json",
+        "role": "reference-scalar-two-64-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-function-actual.json",
+        "role": "reference-scalar-two-64-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-operator-before.json",
+        "role": "reference-scalar-two-64-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/012-operator-actual.json",
+        "role": "reference-scalar-two-64-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-two-63.json",
+        "role": "values-scalar-negative-two-63",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-two-63.json",
+        "role": "reference-case-scalar-negative-two-63",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-two-63.json",
+        "role": "native-case-scalar-negative-two-63",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-method-before.json",
+        "role": "reference-scalar-negative-two-63-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-method-actual.json",
+        "role": "reference-scalar-negative-two-63-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-function-before.json",
+        "role": "reference-scalar-negative-two-63-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-function-actual.json",
+        "role": "reference-scalar-negative-two-63-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-operator-before.json",
+        "role": "reference-scalar-negative-two-63-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/013-operator-actual.json",
+        "role": "reference-scalar-negative-two-63-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-three-max.json",
+        "role": "values-scalar-three-max",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-three-max.json",
+        "role": "reference-case-scalar-three-max",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-three-max.json",
+        "role": "native-case-scalar-three-max",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-method-before.json",
+        "role": "reference-scalar-three-max-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-method-actual.json",
+        "role": "reference-scalar-three-max-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-function-before.json",
+        "role": "reference-scalar-three-max-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-function-actual.json",
+        "role": "reference-scalar-three-max-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-operator-before.json",
+        "role": "reference-scalar-three-max-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/014-operator-actual.json",
+        "role": "reference-scalar-three-max-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-three-max-even.json",
+        "role": "values-scalar-negative-three-max-even",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-three-max-even.json",
+        "role": "reference-case-scalar-negative-three-max-even",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-three-max-even.json",
+        "role": "native-case-scalar-negative-three-max-even",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-method-before.json",
+        "role": "reference-scalar-negative-three-max-even-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-method-actual.json",
+        "role": "reference-scalar-negative-three-max-even-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-function-before.json",
+        "role": "reference-scalar-negative-three-max-even-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-function-actual.json",
+        "role": "reference-scalar-negative-three-max-even-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-operator-before.json",
+        "role": "reference-scalar-negative-three-max-even-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/015-operator-actual.json",
+        "role": "reference-scalar-negative-three-max-even-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-one-max.json",
+        "role": "values-scalar-one-max",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-one-max.json",
+        "role": "reference-case-scalar-one-max",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-one-max.json",
+        "role": "native-case-scalar-one-max",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-method-before.json",
+        "role": "reference-scalar-one-max-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-method-actual.json",
+        "role": "reference-scalar-one-max-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-function-before.json",
+        "role": "reference-scalar-one-max-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-function-actual.json",
+        "role": "reference-scalar-one-max-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-operator-before.json",
+        "role": "reference-scalar-one-max-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/016-operator-actual.json",
+        "role": "reference-scalar-one-max-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-zero-max.json",
+        "role": "values-scalar-zero-max",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-zero-max.json",
+        "role": "reference-case-scalar-zero-max",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-zero-max.json",
+        "role": "native-case-scalar-zero-max",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-method-before.json",
+        "role": "reference-scalar-zero-max-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-method-actual.json",
+        "role": "reference-scalar-zero-max-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-function-before.json",
+        "role": "reference-scalar-zero-max-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-function-actual.json",
+        "role": "reference-scalar-zero-max-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-operator-before.json",
+        "role": "reference-scalar-zero-max-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/017-operator-actual.json",
+        "role": "reference-scalar-zero-max-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-negative-one-negative-odd.json",
+        "role": "values-scalar-negative-one-negative-odd",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-negative-one-negative-odd.json",
+        "role": "reference-case-scalar-negative-one-negative-odd",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-negative-one-negative-odd.json",
+        "role": "native-case-scalar-negative-one-negative-odd",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-method-before.json",
+        "role": "reference-scalar-negative-one-negative-odd-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-method-actual.json",
+        "role": "reference-scalar-negative-one-negative-odd-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-function-before.json",
+        "role": "reference-scalar-negative-one-negative-odd-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-function-actual.json",
+        "role": "reference-scalar-negative-one-negative-odd-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-operator-before.json",
+        "role": "reference-scalar-negative-one-negative-odd-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/018-operator-actual.json",
+        "role": "reference-scalar-negative-one-negative-odd-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-min-negative.json",
+        "role": "values-scalar-min-negative",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-min-negative.json",
+        "role": "reference-case-scalar-min-negative",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-min-negative.json",
+        "role": "native-case-scalar-min-negative",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-method-before.json",
+        "role": "reference-scalar-min-negative-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-method-actual.json",
+        "role": "reference-scalar-min-negative-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-function-before.json",
+        "role": "reference-scalar-min-negative-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-function-actual.json",
+        "role": "reference-scalar-min-negative-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-operator-before.json",
+        "role": "reference-scalar-min-negative-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/019-operator-actual.json",
+        "role": "reference-scalar-min-negative-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/all437-scalar-values-broadcast.json",
+        "role": "values-all437-scalar-values-broadcast",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/all437-scalar-values-broadcast.json",
+        "role": "reference-case-all437-scalar-values-broadcast",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/all437-scalar-values-broadcast.json",
+        "role": "native-case-all437-scalar-values-broadcast",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-method-before.json",
+        "role": "reference-all437-scalar-values-broadcast-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-method-actual.json",
+        "role": "reference-all437-scalar-values-broadcast-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-function-before.json",
+        "role": "reference-all437-scalar-values-broadcast-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-function-actual.json",
+        "role": "reference-all437-scalar-values-broadcast-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-operator-before.json",
+        "role": "reference-all437-scalar-values-broadcast-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/020-operator-actual.json",
+        "role": "reference-all437-scalar-values-broadcast-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/mixed-dense-vector.json",
+        "role": "values-mixed-dense-vector",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/mixed-dense-vector.json",
+        "role": "reference-case-mixed-dense-vector",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/mixed-dense-vector.json",
+        "role": "native-case-mixed-dense-vector",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-method-before.json",
+        "role": "reference-mixed-dense-vector-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-method-actual.json",
+        "role": "reference-mixed-dense-vector-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-function-before.json",
+        "role": "reference-mixed-dense-vector-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-function-actual.json",
+        "role": "reference-mixed-dense-vector-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-operator-before.json",
+        "role": "reference-mixed-dense-vector-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/021-operator-actual.json",
+        "role": "reference-mixed-dense-vector-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-left-matrix.json",
+        "role": "values-scalar-left-matrix",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-left-matrix.json",
+        "role": "reference-case-scalar-left-matrix",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-left-matrix.json",
+        "role": "native-case-scalar-left-matrix",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-method-before.json",
+        "role": "reference-scalar-left-matrix-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-method-actual.json",
+        "role": "reference-scalar-left-matrix-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-function-before.json",
+        "role": "reference-scalar-left-matrix-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-function-actual.json",
+        "role": "reference-scalar-left-matrix-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-operator-before.json",
+        "role": "reference-scalar-left-matrix-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/022-operator-actual.json",
+        "role": "reference-scalar-left-matrix-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/scalar-exponent-matrix.json",
+        "role": "values-scalar-exponent-matrix",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/scalar-exponent-matrix.json",
+        "role": "reference-case-scalar-exponent-matrix",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/scalar-exponent-matrix.json",
+        "role": "native-case-scalar-exponent-matrix",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-method-before.json",
+        "role": "reference-scalar-exponent-matrix-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-method-actual.json",
+        "role": "reference-scalar-exponent-matrix-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-function-before.json",
+        "role": "reference-scalar-exponent-matrix-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-function-actual.json",
+        "role": "reference-scalar-exponent-matrix-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-operator-before.json",
+        "role": "reference-scalar-exponent-matrix-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/023-operator-actual.json",
+        "role": "reference-scalar-exponent-matrix-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/broadcast-rank3.json",
+        "role": "values-broadcast-rank3",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/broadcast-rank3.json",
+        "role": "reference-case-broadcast-rank3",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/broadcast-rank3.json",
+        "role": "native-case-broadcast-rank3",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-method-before.json",
+        "role": "reference-broadcast-rank3-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-method-actual.json",
+        "role": "reference-broadcast-rank3-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-function-before.json",
+        "role": "reference-broadcast-rank3-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-function-actual.json",
+        "role": "reference-broadcast-rank3-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-operator-before.json",
+        "role": "reference-broadcast-rank3-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/024-operator-actual.json",
+        "role": "reference-broadcast-rank3-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/broadcast-rank5.json",
+        "role": "values-broadcast-rank5",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/broadcast-rank5.json",
+        "role": "reference-case-broadcast-rank5",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/broadcast-rank5.json",
+        "role": "native-case-broadcast-rank5",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-method-before.json",
+        "role": "reference-broadcast-rank5-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-method-actual.json",
+        "role": "reference-broadcast-rank5-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-function-before.json",
+        "role": "reference-broadcast-rank5-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-function-actual.json",
+        "role": "reference-broadcast-rank5-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-operator-before.json",
+        "role": "reference-broadcast-rank5-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/025-operator-actual.json",
+        "role": "reference-broadcast-rank5-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/gapped-left.json",
+        "role": "values-gapped-left",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/gapped-left.json",
+        "role": "reference-case-gapped-left",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/gapped-left.json",
+        "role": "native-case-gapped-left",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-method-before.json",
+        "role": "reference-gapped-left-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-method-actual.json",
+        "role": "reference-gapped-left-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-function-before.json",
+        "role": "reference-gapped-left-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-function-actual.json",
+        "role": "reference-gapped-left-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-operator-before.json",
+        "role": "reference-gapped-left-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/026-operator-actual.json",
+        "role": "reference-gapped-left-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/permuted-left.json",
+        "role": "values-permuted-left",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/permuted-left.json",
+        "role": "reference-case-permuted-left",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/permuted-left.json",
+        "role": "native-case-permuted-left",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-method-before.json",
+        "role": "reference-permuted-left-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-method-actual.json",
+        "role": "reference-permuted-left-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-function-before.json",
+        "role": "reference-permuted-left-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-function-actual.json",
+        "role": "reference-permuted-left-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-operator-before.json",
+        "role": "reference-permuted-left-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/027-operator-actual.json",
+        "role": "reference-permuted-left-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/both-permuted.json",
+        "role": "values-both-permuted",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/both-permuted.json",
+        "role": "reference-case-both-permuted",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/both-permuted.json",
+        "role": "native-case-both-permuted",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-method-before.json",
+        "role": "reference-both-permuted-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-method-actual.json",
+        "role": "reference-both-permuted-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-function-before.json",
+        "role": "reference-both-permuted-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-function-actual.json",
+        "role": "reference-both-permuted-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-operator-before.json",
+        "role": "reference-both-permuted-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/028-operator-actual.json",
+        "role": "reference-both-permuted-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/zero-stride-left.json",
+        "role": "values-zero-stride-left",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/zero-stride-left.json",
+        "role": "reference-case-zero-stride-left",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/zero-stride-left.json",
+        "role": "native-case-zero-stride-left",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-method-before.json",
+        "role": "reference-zero-stride-left-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-method-actual.json",
+        "role": "reference-zero-stride-left-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-function-before.json",
+        "role": "reference-zero-stride-left-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-function-actual.json",
+        "role": "reference-zero-stride-left-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-operator-before.json",
+        "role": "reference-zero-stride-left-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/029-operator-actual.json",
+        "role": "reference-zero-stride-left-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/zero-stride-right.json",
+        "role": "values-zero-stride-right",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/zero-stride-right.json",
+        "role": "reference-case-zero-stride-right",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/zero-stride-right.json",
+        "role": "native-case-zero-stride-right",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-method-before.json",
+        "role": "reference-zero-stride-right-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-method-actual.json",
+        "role": "reference-zero-stride-right-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-function-before.json",
+        "role": "reference-zero-stride-right-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-function-actual.json",
+        "role": "reference-zero-stride-right-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-operator-before.json",
+        "role": "reference-zero-stride-right-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/030-operator-actual.json",
+        "role": "reference-zero-stride-right-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/overlapping-left.json",
+        "role": "values-overlapping-left",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/overlapping-left.json",
+        "role": "reference-case-overlapping-left",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/overlapping-left.json",
+        "role": "native-case-overlapping-left",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-method-before.json",
+        "role": "reference-overlapping-left-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-method-actual.json",
+        "role": "reference-overlapping-left-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-function-before.json",
+        "role": "reference-overlapping-left-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-function-actual.json",
+        "role": "reference-overlapping-left-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-operator-before.json",
+        "role": "reference-overlapping-left-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/031-operator-actual.json",
+        "role": "reference-overlapping-left-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/both-gapped.json",
+        "role": "values-both-gapped",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/both-gapped.json",
+        "role": "reference-case-both-gapped",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/both-gapped.json",
+        "role": "native-case-both-gapped",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-method-before.json",
+        "role": "reference-both-gapped-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-method-actual.json",
+        "role": "reference-both-gapped-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-function-before.json",
+        "role": "reference-both-gapped-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-function-actual.json",
+        "role": "reference-both-gapped-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-operator-before.json",
+        "role": "reference-both-gapped-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/032-operator-actual.json",
+        "role": "reference-both-gapped-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/empty-rank2.json",
+        "role": "values-empty-rank2",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/empty-rank2.json",
+        "role": "reference-case-empty-rank2",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/empty-rank2.json",
+        "role": "native-case-empty-rank2",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-method-before.json",
+        "role": "reference-empty-rank2-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-method-actual.json",
+        "role": "reference-empty-rank2-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-function-before.json",
+        "role": "reference-empty-rank2-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-function-actual.json",
+        "role": "reference-empty-rank2-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-operator-before.json",
+        "role": "reference-empty-rank2-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/033-operator-actual.json",
+        "role": "reference-empty-rank2-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/empty-rank5.json",
+        "role": "values-empty-rank5",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/empty-rank5.json",
+        "role": "reference-case-empty-rank5",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/empty-rank5.json",
+        "role": "native-case-empty-rank5",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-method-before.json",
+        "role": "reference-empty-rank5-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-method-actual.json",
+        "role": "reference-empty-rank5-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-function-before.json",
+        "role": "reference-empty-rank5-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-function-actual.json",
+        "role": "reference-empty-rank5-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-operator-before.json",
+        "role": "reference-empty-rank5-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/034-operator-actual.json",
+        "role": "reference-empty-rank5-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/same-handle.json",
+        "role": "values-same-handle",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/same-handle.json",
+        "role": "reference-case-same-handle",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/same-handle.json",
+        "role": "native-case-same-handle",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-method-before.json",
+        "role": "reference-same-handle-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-method-actual.json",
+        "role": "reference-same-handle-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-function-before.json",
+        "role": "reference-same-handle-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-function-actual.json",
+        "role": "reference-same-handle-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-operator-before.json",
+        "role": "reference-same-handle-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/035-operator-actual.json",
+        "role": "reference-same-handle-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "cases/shared-storage.json",
+        "role": "values-shared-storage",
+        "root": "emission"
+      },
+      {
+        "relative": "reference/cases/shared-storage.json",
+        "role": "reference-case-shared-storage",
+        "root": "collector"
+      },
+      {
+        "relative": "native/cases/shared-storage.json",
+        "role": "native-case-shared-storage",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-method-before.json",
+        "role": "reference-shared-storage-method-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-method-actual.json",
+        "role": "reference-shared-storage-method-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-function-before.json",
+        "role": "reference-shared-storage-function-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-function-actual.json",
+        "role": "reference-shared-storage-function-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-operator-before.json",
+        "role": "reference-shared-storage-operator-before",
+        "root": "collector"
+      },
+      {
+        "relative": "reference/observations/036-operator-actual.json",
+        "role": "reference-shared-storage-operator-actual",
+        "root": "collector"
+      },
+      {
+        "relative": "FAILURE.json",
+        "role": "acquisition-failure",
+        "root": "acquire"
+      },
+      {
+        "relative": "network.json",
+        "role": "acquisition-network",
+        "root": "acquire"
+      },
+      {
+        "relative": "initial-report.json",
+        "role": "initial-compile-report",
+        "root": "driver"
+      }
+    ]
+  },
+  "old_inner_budget": {
+    "branch_caps": {
+      "hia": 4320,
+      "portable": 6720
+    },
+    "controller_bookkeeping_seconds": 90,
+    "controller_seconds": 18900,
+    "core_critical_seconds": 18600,
+    "guarded_critical_seconds": 18810,
+    "job_margin_minutes": 3,
+    "job_minutes": 360,
+    "outer_kill_grace": 30,
+    "parallel_acquisition_caps": {
+      "artifact_acquisition": 1200,
+      "producer_checkout": 600,
+      "retained_checkout": 600
+    },
+    "parallel_branch_finish_grace": 30,
+    "phase_caps": {
+      "functional_read": 4200,
+      "functional_run": 7800,
+      "hia": 4200,
+      "portable_initial_read": 2400,
+      "portable_run": 4200
+    },
+    "step_minutes": {
+      "current_checkout": 10,
+      "emission": 1,
+      "parallel_acquisition": 20,
+      "preflight": 5,
+      "supervised_controller": 316,
+      "upload": 5
+    },
+    "total_step_minutes": 357
+  },
+  "original_controller_roles": [
+    {
+      "relative": "REPORT.json",
+      "role": "controller-report",
+      "root": "controller"
+    },
+    {
+      "relative": "FAILURE.json",
+      "role": "controller-failure",
+      "root": "controller"
+    },
+    {
+      "relative": "entry-report.json",
+      "role": "outer-entry",
+      "root": "controller_transport"
+    },
+    {
+      "relative": "branches/complete-parallel-preparation.json",
+      "role": "parallel-preparation",
+      "root": "controller"
+    },
+    {
+      "relative": "oracle-binding.json",
+      "role": "oracle-binding",
+      "root": "controller"
+    },
+    {
+      "relative": "REPORT.json",
+      "role": "functional-report",
+      "root": "collector"
+    },
+    {
+      "relative": "FAILURE.json",
+      "role": "functional-failure",
+      "root": "collector"
+    },
+    {
+      "relative": "branches/hia/REPORT.json",
+      "role": "hia-REPORT.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/hia/monitor-report.json",
+      "role": "hia-monitor-report.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/hia/monitor-process.json",
+      "role": "hia-monitor-process.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/hia/outer-process/runner.json",
+      "role": "hia-outer-process-runner.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/hia/outer-process/runner.stderr",
+      "role": "hia-outer-process-runner.stderr",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/portable/REPORT.json",
+      "role": "portable-REPORT.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/portable/monitor-report.json",
+      "role": "portable-monitor-report.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/portable/monitor-process.json",
+      "role": "portable-monitor-process.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/portable/outer-process/runner.json",
+      "role": "portable-outer-process-runner.json",
+      "root": "controller"
+    },
+    {
+      "relative": "branches/portable/outer-process/runner.stderr",
+      "role": "portable-outer-process-runner.stderr",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/run/runner.json",
+      "role": "functional-run-runner.json",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/run/runner.stderr",
+      "role": "functional-run-runner.stderr",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/run/phase-record.json",
+      "role": "functional-run-phase-record.json",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/read/runner.json",
+      "role": "functional-read-runner.json",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/read/runner.stderr",
+      "role": "functional-read-runner.stderr",
+      "root": "controller"
+    },
+    {
+      "relative": "functional-processes/read/phase-record.json",
+      "role": "functional-read-phase-record.json",
+      "root": "controller"
+    }
+  ],
+  "program": {
+    "blob_sha": "005c2002a5f26e8816cb667da781410b83ab6049",
+    "bytes": 46420,
+    "path": "continuation/i64_tensor_power_v1/portable-metadata-actions-v1/workflow.py",
+    "sha256": "53bbb58107b2867fd9ec5730213a61732ed2aa60e34078c1e9fb07c5dd136b5c"
+  },
+  "program_origin": "New outer actions orchestration. Original acquisition, controller, portable reader, profile and finite cases are loaded from unchanged complete fixed files.",
+  "schema": "heptatorch.portable-power.actual-actions.complete-derivation.v1",
+  "scope": {
+    "CPython_execution": false,
+    "Git_fetch_execution": false,
+    "HIA_execution": false,
+    "Torch_execution": false,
+    "full_PyTorch_qualification": false,
+    "network_execution": false,
+    "numeric_qualification": false,
+    "old_ref_or_source_modified": false,
+    "selection_file_created": false
+  },
+  "unchanged_sources": {
+    "acquire": {
+      "blob_sha": "4c941627b0845f7a28d395ea89880e4ed7e7b5df",
+      "bytes": 24469,
+      "path": "continuation/pytorch_portable_wheel_metadata_oracle_v1/acquisition-v1/acquire_artifact.py",
+      "sha256": "12fdc263c3bae675692377a24505a06b8e9022f382d676761d2cffbd3d49c023"
+    },
+    "acquisition_input": {
+      "blob_sha": "3b43432c3f4d020279adde045b52f99d75c4f1ed",
+      "bytes": 14042,
+      "path": "continuation/pytorch_portable_wheel_metadata_oracle_v1/acquisition-v1/input.json",
+      "sha256": "d64a0ac407debeb37c97f8ea8e67f60c29bbd0f316ac00ed71b62a823559a46a"
+    },
+    "acquisition_support": {
+      "blob_sha": "696c33db7cb0a0228b69ab1d3b77edd5b911708e",
+      "bytes": 28045,
+      "path": "continuation/pytorch_portable_wheel_metadata_oracle_v1/acquisition-v1/support.py",
+      "sha256": "6d06bf5547cc8c4224b6a79362551e367d89d16b900b876a05592ecfd38949e2"
+    },
+    "base_workflow": {
+      "blob_sha": "04d8c458f6de2ba2481d7a2c1b1f770ea1b4160e",
+      "bytes": 21565,
+      "path": "tools/current_operator_profile_v1/workflow.py",
+      "sha256": "01d5b926bea1c47deaf9a11082beaac55d6ad753f3db17a56722a912f139bc19"
+    },
+    "cases": {
+      "blob_sha": "959cb89c7c4774fd51ac67920cd1076c317e1a65",
+      "bytes": 30123,
+      "path": "continuation/i64_tensor_power_v1/functional-v1/cases.json",
+      "sha256": "a5aec47157d911263b9657080c84ef8f5e3b364acce28dc3bab2d437277f1381"
+    },
+    "common": {
+      "blob_sha": "61f15f1e7451ff46d0d61e0c701ab6b5a40f3071",
+      "bytes": 16402,
+      "path": "continuation/pytorch_portable_source_oracle_v1/common.py",
+      "sha256": "487d207513ee5a58f000b898c15a2c09ff8835f0ccb08e3cfd95bf1c57506e2b"
+    },
+    "controller": {
+      "blob_sha": "accf4c80821200814eee57856668aee8061eaed7",
+      "bytes": 42142,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-workflow-v1/controller.py",
+      "sha256": "42867ce2e1ca66b2fbcd8c0a3ee08e4b1660165e3c3199e5e164795138f16cf8"
+    },
+    "controller_input": {
+      "blob_sha": "732e884d9a1bcb7bde504f8e98bec171ceb993d3",
+      "bytes": 74373,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-workflow-v1/workflow-input.json",
+      "sha256": "1f4c15d7caa3a72e504b626026eea02ef96951129cabdb6909def1df3fa6dff1"
+    },
+    "emitter": {
+      "blob_sha": "d45fe0ba7ca6e6c13ba38c7c9c1bd94924c44433",
+      "bytes": 16093,
+      "path": "continuation/retained_r46_hardsigmoid_source_v1/helpers/emit_complete_outputs.py",
+      "sha256": "337c3e7d3a3abf478b73aef1b91417fa8d243474f0e5489a9439eaa9f48c2e72"
+    },
+    "preflight": {
+      "blob_sha": "9d5cb30be51df675dad5a7a9d2e8f753f2f2aa2f",
+      "bytes": 8613,
+      "path": "continuation/i64_tensor_power_v1/portable-metadata-workflow-v1/preflight.py",
+      "sha256": "35440a2d3175a59b9308c06255dd649db145c3efec3f6d47ff5811b09510d9a0"
+    },
+    "producer_checkout": {
+      "blob_sha": "8ce2bb4949eb39440d5445a2d3df3b63741f2597",
+      "bytes": 18932,
+      "path": "continuation/pytorch_portable_wheel_metadata_oracle_v1/acquisition-v1/checkout_producer.py",
+      "sha256": "81b1e42e3b63216cff521406ded45f42a45753a885e4cff69330533a858954ef"
+    },
+    "supervisor": {
+      "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+      "bytes": 9586,
+      "path": "tests/current_runtime_process.py",
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    }
+  },
+  "workflow": {
+    "blob_sha": "98e4d2c9f56276990bc9775447ea87e02b5fa8aa",
+    "bytes": 26554,
+    "path": ".github/workflows/hia-i64-power-portable-metadata-native.yml",
+    "sha256": "9c0e5af8e1ab094d6bc832872ca0a87401306a30115467635b160bd5d06c6590"
+  }
+}
