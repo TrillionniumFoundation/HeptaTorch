@@ -1,0 +1,11 @@
+# Actual F64 leaf-gradient regression at original case14
+
+The original job51705019262/159835252329 at9a65d59 completed with failure. The complete2,208,886-byte terminal was captured once and retained as six exact parts. Its availability is169 complete UTF-8 roles,54 indexed roles and117 absent roles. None of the indexed bodies was reconstructed or downloaded again.
+
+Both actual cold summaries report4,230 functions and53 units, with the same16,232,448-byte native image SHA256 c9e09d424c33d8f330b754d69bf8ca9ba0207b0f1b17192aea16264305230164. The complete profile/object reports remain indexed; this observation does not independently reread those products. The original fixed Torch reference completed all28 cases and46 backward attempts. Its actual wheel build isd0f2af8b66b20da4baa50644c0cd3f887a2eae2e, distinct from frozen source semantics31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457.
+
+Both native images fail the first F64 case, ordinal14 float64/implicit-default. Complete original precomparison bodies are retained. Recursive comparison of every original comparable field finds exactly one difference: steps[0].gradients.x.version is0 in HIA and1 in the original Torch result. Both logical and physical gradient bytes are0000000000001040, the scalar binary64 value4; dtype, shape, strides, leaf state and other comparable fields match. The original shared-leaf add-mul reference at ordinal27 has x/z gradient version0; that later case was not reached by this run.
+
+The independent review passes381 observation checks over16 complete external records totaling2,284,917 bytes, including all six terminal parts and four complete extracted originals. It also checks15 complete stopped supervisor receipts, the four complete before/after native transport records (21/750 frames per image), all28 complete reference cases and16 available successful comparison bodies. Frame, Owner and ELF bodies are not independently fetched. Both original native failures remain failures, and the later installation stage was skipped.
+
+Replay the complete fixed entry with Function(entryRaw + ';return replayActualF64Case14')()(IO,H). IO.read must return the entire exact immutable body, and H.identity must compute the full UTF-8 Git blob identity, byte count and SHA256. No new native, Torch, protocol or memory test is executed by the reader. Qualification remains false.
