@@ -1,6 +1,6 @@
 # HeptaTorch HIA continuation — current verified state
 
-Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `310430553e00ed4a8d6116756b3fae1fabb27ee4`.
+Branch: `hia/continuation-20261215`. Implementation head before this evidence checkpoint: `6ab169d08e85a3387330b9a6323efe072d0ddef6`.
 
 **Full acceptance remains HOLD: 0 of 17 complete gates is closed.** The unchanged [ledger](../compatibility/full-acceptance.json) covers 2,590 native and 688 derivative declarations; no complete native declaration is qualified. Frozen source: `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`, version `2.15.0`. HIA function counts below are separate from complete PyTorch declaration coverage.
 
@@ -8,12 +8,37 @@ Branch: `hia/continuation-20261215`. Implementation head before this evidence ch
 
 | Commit | Implemented change | Verification and execution |
 | --- | --- | --- |
+| [6ab169d](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6ab169d08e85a3387330b9a6323efe072d0ddef6) | Complete actual775ed build, installation and three public native examples | Run51695040023/job159802519830 succeeded;69 root cross-checks,71 whole UTF-8 and6 whole binary bodies retained |
+| [e317bd2](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e317bd26ed9202d1fa2ed1cae65ed8293de1b3f2) | I64 pow HIA kernel, broadcast route and public Tensor/function/operator interfaces | Whole source and semantic reviews completed; deterministic Python source-map equality and client inverse failures are being corrected before actual execution qualification |
+| [9a65d59](https://github.com/TrillionniumFoundation/HeptaTorch/commit/9a65d59e708e627c96979840550597aaa5921bdd) | Combined original F64 native workload, installation and public examples on one two-cold profile | Run51705019262/job159835252329 queued at latest read; original28/46 and per-phase gates preserved |
 | [d28501a](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d28501abeb409fc2a4efaa2e89af0c0c6aa2b65a) | Actual portable-wheel export, fresh offline installation, complete installed-member inspection and the original three public examples | Root replay678 checks/94 whole inputs; [run51700756066](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51700756066), job159821323608 is queued at the recorded metadata read |
 | [d8bfcfd](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d8bfcfd759accb22943c1c89afefe8b1a81b3a08) | Native F64 private leaf-gradient accumulation now uses an out-of-place temporary buffer; complete unit18, profile producer and unchanged28-case/46-backward worker are published | Root replay628 checks/125 whole inputs; source2c1c,53 units,4,230 functions and22,463 external calls. Actual execution of this source remains pending |
 | [287c026](https://github.com/TrillionniumFoundation/HeptaTorch/commit/287c02681f447f66e913449422e607b039c97f0b) | Independent heptatorch_f64_leaf installation and public session factory bound to the complete new profile | Root replay545 checks/156 whole inputs; original14 clients,21 SOURCE controls and three public examples preserved |
 | [3104305](https://github.com/TrillionniumFoundation/HeptaTorch/commit/310430553e00ed4a8d6116756b3fae1fabb27ee4) | Complete observed two-image GC/Saved failure and independent producer results retained | One completed-job terminal capture,313 whole/469 indexed/138 unavailable roles; no full native qualification |
 
-The [F64 source and native package](../continuation/f64_shared_leaf_gradient_version_v1/README.md) changes one call inside f64dag_leaf_buffer_v1, while4,229 other complete functions remain byte-identical to775ed. Its complete source has53 units;44 original object expectations remain unchanged because unit18 is now changed as well. The installed [F64 factory](../tools/f64_leaf_profile_v1/README.md) performs the complete producer read on installation and opening, and passes the recorded native executable identity to every session. The next actual workflow will reuse one two-cold profile for the original backward workload, installation, original21 SOURCE controls and three public examples.
+The [F64 source and native package](../continuation/f64_shared_leaf_gradient_version_v1/README.md) changes one call inside f64dag_leaf_buffer_v1, while4,229 other complete functions remain byte-identical to775ed. Its complete source has53 units;44 original object expectations remain unchanged because unit18 is now changed as well. The installed [F64 factory](../tools/f64_leaf_profile_v1/README.md) performs the complete producer read on installation and opening, and passes the recorded native executable identity to every session. The combined workflow published at9a65d59 reuses one two-cold profile for the original backward workload, installation, original21 SOURCE controls and three public examples; its fixed job is queued at the latest recorded read.
+
+### Actual installed775ed result
+
+The [complete observed result](../continuation/actual_collector_terminal_recovery_v1/actual-results-v697/root-complete-observed-results.json) binds [run51695040023](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51695040023), job159802519830 at e088d2e. All five original phases passed. Actual CPython executed21 SOURCE controls. Each cold build compiled53 units and linked without object reuse; all54 processes per build exited zero with complete streams. Both16,232,448-byte native images have SHA256 `12f94033793691e11d306dc612d022b6a033b2723906070bb98ed9307b15c22a`. The source retains4,230 functions,43,453 blocks,199,759 instructions,22,463 external calls,45 original object identities and all14 limits.
+
+| Original installed case | Input | Actual loss | Actual gradient |
+| --- | --- | --- | --- |
+| F32 square-sum, default backward | [2] | 4 | [4] |
+| F64 square-sum, default backward | [1.5, -2] | 6.25 | [3, -4] |
+| F32 square-sum, selected leaf | [-3, 0, 2] | 13 | [-6, 0, 4] |
+
+Each case passed its13 functional checks, completed its original transport, and closed its session. Root independently checked loss and gradient bytes against exact finite values. The capture preserves71 whole UTF-8 bodies and6 whole binary frame files; two larger bodies are indexed and three failure-only bodies absent. The [byte-preserving decoder](../continuation/actual_collector_terminal_recovery_v1/whole-binary-frame-v1/decode.js) retains all original part/whole checks and exact base64 binary round-trips.
+
+Actual Torch was not executed in this job. The original28-case None workload, F64 repair2c1c, pow36fe and integrated successor retain their own execution gates.
+
+### Deterministic pow source-producer correction in progress
+
+Producer05bc directly compares complete three-field identities with mixed source71 records:60 entries have bytes/SHA256 and11 also have Git blob identity. Both maps therefore fail equality. The minimal successor preserves the exact71 paths and all originally fixed fields, including11 Git identities, using each record's original field set.
+
+A second failure is the client inverse: the generic replacement helper rejects a target already present inside its source, while all three following fragments contain prior. The successor requires a unique complete following fragment and verifies replacement restores the complete before-file identity. A real Python SOURCE run/read entry will exercise both corrected paths. Existing JavaScript derivation and semantic review do not qualify the failing Python producer.
+
+The independent integrated profile combines three complete HIA function deltas and both public operator interfaces. The [latest main boundary report](../continuation/main_default_refresh_v2/main-d32a955-source-and-merge-boundaries.json) confirms default main remains800 functions/15 units at d32a955. Future combination with the separate F32 parent64-unit package gives a65-unit union, beyond the fixed64-object bound; that combination needs explicit unit allocation and complete source/client composition.
 
 ### Newly observed GC/Saved result on the old775ed source
 
@@ -33,7 +58,7 @@ The explicit source profile, Python installation and public functional examples 
 | [713c514](https://github.com/TrillionniumFoundation/HeptaTorch/commit/713c51499099bf5d2209ba3aa19365e7ec48bbf2) | Public I64 Tensor.heaviside and top-level heaviside, three client files,789 added bytes,11 unchanged files | Actual public-interface qualification pending |
 | [8f853fc](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8f853fcfaab618faceb5005a02acc8ee438b32ed) | Independent installed Heaviside client variant over the same complete base build | The complete52-group functional program and actual workflow are published; execution is pending |
 | [90667ce](https://github.com/TrillionniumFoundation/HeptaTorch/commit/90667ce991696cf36b35d2a80a6d40995689ee57) | Complete GC53 cold success and both actual native failures retained | Three terminal jobs captured once;291 root consistency checks |
-| [e088d2e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e088d2efdb3632166eb69e0a18c58c653b656016) | Explicit build/install CI, five Makefile targets and usage documentation | [51695040023](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51695040023) /159802519830 queued at the recorded read |
+| [e088d2e](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e088d2efdb3632166eb69e0a18c58c653b656016) | Explicit build/install CI, five Makefile targets and usage documentation | [51695040023](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51695040023) /159802519830 succeeded; two cold builds,21 SOURCE controls and three installed native examples |
 | [c5130ee](https://github.com/TrillionniumFoundation/HeptaTorch/commit/c5130ee15f63e90ffa5fc48158ce035e9aaffb65) | Installed public I64 Heaviside:52 original groups,104 method/function main calls plus4 original continuations, complete metadata and cleanup comparison | Actual installed-interface execution pending |
 | [d0c8da9](https://github.com/TrillionniumFoundation/HeptaTorch/commit/d0c8da938b08c36d0ff547a9e0c86bf62595d744) | Independent actual installed Heaviside workflow over one base profile build | [51696693467](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51696693467) /159807995699 queued at the recorded read |
 | [b20e956](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b20e956ef59bebc67a0520e0a4d0737299ae92ea) | Complete native wheel exporter and installed package reader; original three public examples adapted to the bundle factory | Actual export, offline installation and relocated native execution pending |
@@ -110,7 +135,7 @@ The [complete observed result](../continuation/actual_collector_terminal_recover
 | Corrected reachable backward inputs | `71ece...` | 4,230 /43,413 /199,405 | 53 | SOURCE/two-cold pass; before/after/inputs fail Owner cleanup on both native images |
 | Ordered operator/input union | `acb9c813...` | 4,230 /43,415 /199,420 | 53 | SOURCE/two-cold pass; old native entry fails before workload at a configuration key |
 | Experimental empty-page baseline | `d34e2b86...` | 4,211 /43,237 /198,838 | 52 | SOURCE/two-cold pass; exact Saved successor passes before2 and after27, then final F64 shared-leaf comparison fails |
-| Combined operator/input/empty-page | `775ed658...` | 4,230 /43,453 /199,759 | 53 | Actual SOURCE/two-cold pass; GC/Saved native failed at the original None-family comparison, explicit installed-profile queued |
+| Combined operator/input/empty-page | `775ed658...` | 4,230 /43,453 /199,759 | 53 | Actual SOURCE/two-cold and three installed examples pass; GC/Saved native remains failed at the original None-family comparison |
 
 The combined source changes only aggregate,unit28 and manifest; other4,229 functions and52 units remain exact. Its build contract requires45 original objects and22,463 external/physical relocations. Original acb9 must keep its distinct46-object/22,398 contract.
 
@@ -168,6 +193,6 @@ Evidence: [v422](../continuation/actual_collector_terminal_recovery_v1/actual-re
 
 ## Recovery and evidence
 
-The [v112 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v112/overlay.json) retains90 closed completed-job budgets,156 closed legacy runs,102 fixed job specifications and all21 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. Read the current branch ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
+The [v113 overlay](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v113/overlay.json) retains91 closed completed-job budgets,156 closed legacy runs,103 fixed job specifications and all22 capture descriptors. Its [self-contained bootstrap](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v109/bootstrap.json) restores complete-part readers, strict metadata handling and publication helpers after a hosted runtime reset. Read the current branch ref and prove checkpoint ancestry before writing; never replace a newer head with an old checkpoint head.
 
 Original terminal and tool-wrapper streams are retained through complete immutable parts. Exact metadata preserves original JSON and decimal integer lexemes; unsafe nanosecond values must not be inferred from the older ordinary-JSON index decoder. Closed logs and artifacts must not be requested again. No periodic continuation automation is used.
