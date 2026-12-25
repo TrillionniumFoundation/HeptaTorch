@@ -1,0 +1,65 @@
+name: HIA ordinary F32 closed-f32-cfg capacity source and exact cold build
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-capacity-closed-f32-cfg-portable-cold-r46.yml'
+  pull_request:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/**'
+      - '.github/workflows/hia-ordinary-f32-capacity-closed-f32-cfg-portable-cold-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-f32-capacity-closed-f32-cfg-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-cold-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [closed-f32-cfg]
+    steps:
+      - name: Check out both complete fixed source namespaces
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/
+            /tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/
+            /.github/workflows/hia-ordinary-f32-capacity-closed-f32-cfg-portable-cold-r46.yml
+      - name: Verify whole source inverses and rebuild all 65 original cold products
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}"
+          mkdir -p "$task_root/logs"
+          python3 -I -B -S -c 'import hashlib; from pathlib import Path; pins=[["tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/LOCK.json",4453,"f8af0b424740752fa045ffc116b7d4e82b56eb585edaadd1f6431daf38750759"],["tools/current_runtime/ordinary_f32_api_conv_frac_adam_r46_v1/NAMESPACE.json",25338,"24fde0875fd61043c26f17070a53745dd45de8030fe81c3a219f9226fec78a55"],["tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/rebuild.py",16311,"ec9ccf2f9831554d834266fb06df14c54f4fbdb7964ae41f56f84d3b57cfa142"]]; [(len(Path(p).read_bytes())==n and hashlib.sha256(Path(p).read_bytes()).hexdigest()==s) or (_ for _ in ()).throw(AssertionError(p)) for p,n,s in pins]; print("PASS_FIXED_NAMESPACE_LOCKS_AND_ENTRYPOINT")'
+          python3 -I -B -S tools/current_runtime/ordinary_f32_capacity_closed_cfg_r46_v1/rebuild.py --output "$task_root/candidate" --variant "${{ matrix.variant }}" --build-native > "$task_root/logs/rebuild.stdout" 2> "$task_root/logs/rebuild.stderr"
+          cat "$task_root/logs/rebuild.stdout"
+      - name: Preserve complete candidate sources, inverses and cold process records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}/logs/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}/candidate/processes/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}/candidate/${{ matrix.variant }}/
+            ${{ runner.temp }}/heptatorch-ordinary-f32-capacity-closed-f32-cfg-${{ matrix.variant }}/candidate/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
