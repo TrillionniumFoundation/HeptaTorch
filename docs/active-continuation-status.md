@@ -1,63 +1,49 @@
-# HeptaTorch 持续 HIA 重写：当前实际状态
+# HeptaTorch HIA continuation — current verified checkpoint v130
 
-## 当前出口
+Branch: `hia/continuation-20261215`. Root remains the sole ref writer. Latest reviewed evidence before this checkpoint is `c56b8e12b89c5519d9cd364aa24eb1aa002fc14a`; latest complete HIA SOURCE successor is `6ecc6781233c8a3ccb18f164648c1c452afbc182`.
 
-分支为 `hia/continuation-20261215`，本记录之前的提交为 [4ca614b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4ca614b4119734ed75d8e155d54493564466b98d)。完整验收仍为 **HOLD，17门尚无PASS**。2590条native声明和688条derivative声明不作为全量兼容完成率。
+## Formal completion
 
-已发布SOURCE为4396函数／44792块／208963指令／64单元／24239外调。聚合Git `088b1cb3d951fc93d68838833d61f07f25dc2bac`，15383901字节，SHA-256 `960ae921ceee31fa92337971c1e204b7643c096232d3e1c4b5aefeea67401ae2`。Pool rank4后继已通过作者与root完整复放：33533检查／536完整对象／79349402字节，封存结果逐字一致。本次发布包含完整生产器、所有原29件胶囊和根复核结果。
+The full PyTorch rewrite remains **HOLD: 0 of 17 formal gates complete**. The unchanged continuation acceptance artifact is `compatibility/full-acceptance.json` (Git `155985affed67989754433a69c7c62c9378ba62f`, 26,430 bytes). Its native/derivative counts remain 2,590/688. SOURCE transformations, compiler exit records and conditional image estimates do not change that verdict. Frozen semantic PyTorch source `31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457` remains distinct from the old wheel build `d0f2af8b66b20da4baa50644c0cd3f887a2eae2e`.
 
-## 最新推送
+## Complete HIA work now published
 
-| 提交 | 完成内容 |
-| --- | --- |
-| [b1a8f4a1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/b1a8f4a1be849ae369292712048a41052eb38ee1) | 剩余九组CFG收敛：根56295检查／453完整对象／75345560字节。 |
-| [00eb59ad](https://github.com/TrillionniumFoundation/HeptaTorch/commit/00eb59adf7eefd01121137676e08975e85964149) | Conv mode→post-mode：根37616检查／502完整对象／78090332字节，完整复放逐字相等。 |
-| [ce5f8ef1](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ce5f8ef1269ecc3fbf828265dd2b190729c398c2) | 同一2MiB通道的完整gzip报告：根9180接线检查＋611组件检查，同行322项接口检查。 |
-| [3f3bfcf4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/3f3bfcf4dc4f216644043c80c78cd2980b1d6627) | 原combined完整失败日志、8段完整可见traceback及精确新作业登记。 |
-| [6df7a467](https://github.com/TrillionniumFoundation/HeptaTorch/commit/6df7a4676c418e44a5a185efa1a9a8c16ef079c6) | 4393链接失败的完整工具源码追溯：根1492检查／29完整原件／4735657字节。 |
-| [5644be61](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5644be613ab5974d246759bd6fe4991edbc94879) | Pool rank4完整SOURCE：根33533检查／536完整对象／79349402字节，完整正逆及所有原接口保持。 |
-| [5929f843](https://github.com/TrillionniumFoundation/HeptaTorch/commit/5929f843923d06ba406b0e0f705c3e3425880dfe) | 原reference进程身份诊断及469字节SOURCE记录补丁，原断言完整保留；尚未接线执行。 |
-| [ea57b395](https://github.com/TrillionniumFoundation/HeptaTorch/commit/ea57b395412e3368c4c775636e830fbec33a5513) | 五组F32胶囊的完整函数定位，根1356检查／74逻辑原件／4124030字节。 |
-| [8e6e7c20](https://github.com/TrillionniumFoundation/HeptaTorch/commit/8e6e7c20667029bb34838f790e31254b8ae6cabd) | 64对象ELF布局留存SOURCE，根1346完整复放和独立有限接口复核；原执行路径未替换。 |
-| [4ca614b4](https://github.com/TrillionniumFoundation/HeptaTorch/commit/4ca614b4119734ed75d8e155d54493564466b98d) | 另三组F32候选八目标全为exact before，六完整unit／693定义；根198检查／31原件／3013988字节。 |
-
-Conv参数链只修改原共享helper，保留36个块及全部计算；mode、post-mode分别减少598和718字节HIA。其余4395函数、63单元、旧ABI和14客户端保持。该SOURCE尚未取得新聚合的CPython、编译器、原生数值或镜像容量资格。4396两次冷构建仍固定早先Conv聚合1ec5b466，没有混入后来的remaining9、mode或Pool源码。
-
-Pool完整SOURCE详见 [READY-source.json](../continuation/main_f32_current86_pool_rank4_v1/READY-source.json) 与 [root-complete-source-replay.json](../continuation/main_f32_current86_pool_rank4_v1/root-complete-source-replay.json)。本层只改变pool2d，完整原b0–b13、rank4 gate、三个guard及唯一caller保持；其他4395函数和63单元保持。减少1427字节HIA、11块、10条指令和3个静态调用点，不转授原独立胶囊镜像收益。该root结果晚于v128快照，恢复后直接复用完整封存结果。
-
-## 实际失败和修复出口
-
-**安装证据输出。** 原run51742658390五阶段成功，但49件必需报告中只有42件完整、7件只有索引。完整packet需2464500字节，超过原2097152字节预算。新发射器仅在完整gzip packet更小时选压缩，分别验证原件、编码件和解码原件的三身份；原188角色、优先序、49项成功门、进程和停止函数、14项限制保持。实际49件是否完整装入预算，继续由[新workflow](../.github/workflows/hia-installed-profile-isolated-reader-gzip.yml)的固定run51764083101判断，原7个缺失正文没有重构。
-
-**4393链接。** 原run51747926549的64模块编译成功，cold-a linker退出2且双流完整为空。实际请求20739684字节，低于原32MiB上限；最大stack path475664加4096保留区为479760，不能用全部frame之和9101360代替路径。原image16 linker的完整HIA、九条指令正逆及filter说明容量越界也可产生exit2，但其他拒绝同样可产生2。固定canonical布局条件下推导镜像16912384字节，超原上限135168字节／33页；16份完整ELF相符，另48份正文和完整请求仍仅有索引，首实际拒绝门及完整image尚未证明。见[完整诊断](../continuation/main4393_link_failure_diagnosis_v1/READY.json)。
-
-**64对象布局记录SOURCE。** 新builder候选只插入一个observer和原unit row保存前的一次调用；13个原定义及main整个stack/link/success/error后缀逐字保持。根1346项／21完整路径／2725241字节复放通过，原16份ELF、合计474872字节重新完整解码；peer的113项源码接口与1360项已存header编码检查也逐字复放。所有u64按十进制字符串保存，普通解析失败仅进入该项observation；原link退出与双流保持。原48缺失对象不重构。仍待builder绑定、原布局物化、增加的完整报告体积与原输出预算核对、CPython和实际64对象执行。见[根完整复核](../continuation/main64_object_layout_observation_v1/root-complete-source-replay.json)。
-
-**原combined。** run51730739643／job159923686463／head8812648已completed/failure，73步骤均到终态，完整5511621字节终端已保存。Step47失败于首个optimizer/a native子进程严格收据门，尚未到该项reference启动；54–56分别为Sub12、Sub18、MSE binary20的reference初始化完整进程身份相等检查；66为固定27个permute的supervisor拒绝。见[可见失败正文](../continuation/actual_collector_terminal_recovery_v1/actual-original-combined-failures-v1/root-visible-failure-observation.json)。现有traceback不能确定54–56的哪一相等子式或字段不同。469字节的独立SOURCE记录补丁已通过root完整正逆复放，保存四个已计算身份对象，原两项断言和finish/read全函数保持。完整诊断192项检查／19原件／542569字节，源码112项／8原件／192233字节；独立peer的三个原caller及保存链149项／15原件／276857字节也经root复放逐字相等。实际不同字段仍未知，caller/input与证据通道尚未接线，未执行CPython或原生程序。见[完整根复核](../continuation/private_reference_process_identity_retention_v1/root-complete-source-replay.json)。
-
-## 固定作业与下一源码
-
-以下是本记录保留的元数据快照，状态可继续变化：
-
-| 运行 | 工作 | 状态 |
+| Work | Published commit | Complete root result |
 | --- | --- | --- |
-| 51749285212 | lazy Adam启动修复 | in_progress，前41步成功，当前第42步实际dtype alias检查 |
-| 51753297089 | exact31a CPU私有导入修复 | in_progress，前4步成功，当前第5步精确CPU源码构建与import origins |
-| 51754334443 | 4395两次冷构建 | in_progress，前5步成功，当前第6步完整SOURCE及两次cold |
-| 51760064148 | 4396 Conv两次冷构建 | queued |
-| 51764083101 | 原安装流程及完整gzip报告 | queued |
+| Pool rank-four successor | `5644be613ab5974d246759bd6fe4991edbc94879` | 33,533 checks; 536 complete files; 79,349,402 bytes. Already complete; do not replay. |
+| Dropout / IndexedAdd successor | `6ecc6781233c8a3ccb18f164648c1c452afbc182` | 69,506 checks; 597 complete files; 98,470,931 bytes; exact sealed finding. |
+| Separate Dropout interface peer | `5c42c8f11ccbd1f1afdee392e23c702f6000dd64` | 946 checks; 24 complete files; 1,131,619 bytes; finite static interface scope. |
+| Pure plus Shrink five-function composition | `61ea268fa0096e9a2d4bbdf433276af4be3543dd` | 30,948 checks; 65 complete files; 3,906,320 bytes; final full parent pending. |
+| Actual 4,395 stopped build diagnosis | `c56b8e12b89c5519d9cd364aa24eb1aa002fc14a` | 703 checks against the complete original terminal; actual link exit 2. |
 
-Pool rank4有限独立接口peer完成6179检查／45完整文件／2185842字节，完整大SOURCE的作者与root复放均已通过；Dropout／IndexedAdd后继继续准备完整组合。随后确定待接入的是Dropout／IndexedAdd CFG；原定位核过两个目标和九个scope正文，仍需当前64单元caller复核。五个旧F32容量胶囊的整函数定位显示：unit16 Shrink、pure及Gather/Concat仍有精确before；Shrink与pure重叠同一helper，不能直接串接。forward/clone已经是完整after；六前向入口已接入，但旧helper由十四前向后继替换。Pool/Dropout三目标尚未在其声明owner中定位。该定位不授caller、effect或原生资格，独立镜像节省不相加。
+The Dropout successor changes only `indexed_add` in unit15 and `view_previous_native_dropout` in unit27. All other 4,394 functions, 62 complete units, the entire unit19, original typed ABIs, owners, imports/exports, module DAG, 14 current clients and 14 limits remain. All82 SOURCE bytes invert exactly to Pool. Its aggregate is Git `5bc788844c9886dedd444ceec77960ea32c162d7`, 15,381,647 bytes, SHA-256 `b0047d59d4cff4d83bde22b6f7c6a2d08a55a40abb0217cd932a808c61ff8624`; census 4,396 functions / 44,776 blocks / 208,948 instructions / 64 units / 24,238 physical external calls. Actual CPython/compiler/linker/native execution of this successor remains pending.
 
-另三组完整定位已发布：[READY](../continuation/f32_capacity_three_preimage_review_v1/READY.json)。BatchNorm branch的1目标、closed F32 CFG的4目标、round/sign的3目标，在六个完整当前单元中全部等于原before。两个canonical alias目标完整正文也均匹配；该结果仅定位原文，没有转授当前全域caller/effect/import或native资格。Dropout／IndexedAdd作者正在完成完整组合闭环；Gather／Concat已封非执行准备，6槽bind、17参run/read，等最终父READY与大复放窗口。pure＋Shrink正在处理共享helper的精确组合。后续builder observation接线须保留原SOURCE82和输入准入，并核对完整报告预算。
+The pure/Shrink overlap is composed at the complete `cap_gelu_convert` block. Both complete composition orders agree; original kinds66/79/80 and guarded Shrink67/68, the original34 scope bodies and all original effects remain. The five-function change is +527 HIA bytes, −2 blocks, −40 instructions and −12 calls. These are source counts, not observed image savings. Final Gather parent and all64 caller gates remain pending.
 
-另读固定main b5cb0ade的完整验收文件、runtime目录和五份容量README；其验收仍HOLD、17门无PASS。这不是该main全部源码的新一轮审计。先前实际成功的集成86镜像为4230函数／53单元／16236544字节，SHA-256 `108730aa4f4e899e5c0f3c610976f0e44ed6d0e217c634da9b77120c765bad15`。原Heaviside52例和F64原28例资格只属于该镜像；语义源31a77fc9与旧参考wheel构建d0f2af8b分别记账。
+## Actual execution evidence
 
-## 恢复与预算
+Run `51754334443`, job `159994304327`, fixed head `6870c5542755258700a547c5334ea8d6660ea5d8`, completed with failure. All64 compiler process records are exit0 and each actual stderr is complete and empty. The65th process is link: exit2, 0.025873844 seconds, complete stdout/stderr empty. Its request is recorded as20,728,516 bytes, below the original33,554,432-byte cap; the whole request is INDEX-only. The complete terminal provides142 UTF8 bodies,15 binary bodies,124 INDEX and218 MISSING roles. All124 INDEX original JSON bodies and unsafe nanosecond lexemes are retained without Number rounding. Forty-nine object bodies and the exact linker rejection site remain unknown. No second-cold or common-success qualification is claimed.
 
-已关闭109个job日志预算和156个旧run预算，固定规格122份，完整抓取40份。每个固定job最多一次完整日志GET，关闭的日志和制品不重取。root是唯一ref写入者，发布核对预期head。
+| Pending exact task | Latest observed status |
+| --- | --- |
+| Startup/lazy Adam `51749285212` / `159978194339` | In progress;48 steps successful; original optimizer30 two-native/one-Torch step49 running. |
+| CPU private imports `51753297089` / `159990972074` | In progress; exactCPU source build/import-origin step5 running. |
+| Earlier4396 two-cold `51760064148` / `160012937862` | Queued; fixed earlier Conv-pair source, does not include later Pool/Dropout changes. |
+| Installed isolated gzip reader `51764083101` / `160025792379` | Queued;49 original whole-file gates remain. |
 
-[v129 INDEX](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v129/INDEX.json) 保留全部恢复对象和完成结果；Pool、进程身份候选、ELF记录候选及两组源码定位的root复放均已完成，恢复后不重复。大SOURCE窗口当前由Dropout／IndexedAdd作者持有，随后依次为root根复放、Gather组合。所有剩余完整子系统门继续以原验收文件为准。
+Completed log budgets: **110 exact job keys, 156 legacy runs**, with **122 exact registered specs and41 retained complete captures**. No retry of a closed log/artifact GET. The4395 registered prefix lacked a final slash; original capture paths preserve it, and a separate locator receipt records the intended directory. These are retained evidence paths, not a second capture.
+
+## Work ownership and remaining concrete boundaries
+
+1. `source33_branch_recovery` owns the single large SOURCE slot for Gather/Concat, after final Dropout parent f05faa4e/ae8517d9/64fce8f7/29e572d6. Root full Dropout review and publication are done. Next root reviews Gather once; pure/Shrink follows against its final pins.
+2. `native_activation` has completed the five-function component and18-argument integration design; it is preparing a small separate builder-materialization component. The old Conv/source82 and its full reader remain exact; only the new sibling82 map changes the builder. Final all64 observation bodies, their4MiB reader fit, unchanged2MiB emission fit and actual duration remain unobserved.
+3. `native_held_review` is preparing the additional eight already-located F32 target bodies. The historical BatchNorm scope expects the old1,042-byte vector_shape, while current remaining9 retains the989-byte optimized helper. Preserve the optimized helper and prove the explicit scope succession; do not bypass the original gate or restore an older function silently.
+4. Private reference identity retention is published SOURCE-only (`5929f843...`); the differing actual field remains unknown and explicit caller/admission binding remains pending. The original comparison assertions and all full process fields stay unchanged.
+5. ELF observer source is root reviewed (`8e6e7c...`), and complete small binding analysis is published `3a889e9357bcb48f9afb288fb369c001fe28f879` (455 checks/13 whole inputs/848,466 bytes). It establishes a new materialization requirement, not64 actual layouts or a capacity-cause result.
+
+## Recovery
+
+Use `continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v130/INDEX.json`. Restore the complete overlay andv109 bootstrap, then the dd7ee6c capture helper override, byte-preserving decoder, strict-number codec and publication lease helper. Keep all closed budgets and exact specs. Already-completed large SOURCE replays remain complete and must not be repeated after recovery. New pending jobs need one exact completed-job capture only after terminal metadata, followed by complete retained-body review. This checkpoint creates no scheduler, new workflow, test population or qualification claim.
 
 ## Earlier detailed implementation snapshot
 
