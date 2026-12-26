@@ -1,0 +1,199 @@
+name: Preserve fixed NLL Control artifact originals
+
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-fixed-artifact-preservation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-fixed-control-artifact-17881670740-${{ github.repository_id }}
+  cancel-in-progress: false
+
+jobs:
+  preserve-fixed-control-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PRESERVE_ROOT: ${{ github.workspace }}/fixed-control-artifact-preservation-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out only the fixed preservation inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        timeout-minutes: 5
+        with:
+          ref: ${{ github.sha }}
+          path: preservation-package
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py
+            /continuation/nll252_fixed_artifact_preservation_v1/input.json
+            /continuation/nll252_fixed_artifact_preservation_v1/test_preserve_artifact.py
+            /continuation/actual_nll252_control_source_readback_v1/actual-run51854646639-job160315310151/root-original-plain-readback-v1/bodies/11-TRANSPORT.json/0000.utf8.txt
+            /continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py
+
+      - name: Verify five complete identities before imports or execution
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+          assert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "preservation-package"
+          pins = json.loads(r'''[{"path":"continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py","blob_sha":"1475a28a52cc6cbd8163d615e75babe02cd52357","bytes":46845,"sha256":"038d1ced5325dfeeedba5e4fcf8a6ccfd4f91a84ddf6cf91f0958f3e318ad207"},{"path":"continuation/nll252_fixed_artifact_preservation_v1/input.json","blob_sha":"84371bfcf2fb5ae2ee015da49640d0ed3cd67012","bytes":5541,"sha256":"1a7fb249f859902085899ee48c241516d78597f5e0cfd76f8f80d8167cf174c8"},{"path":"continuation/nll252_fixed_artifact_preservation_v1/test_preserve_artifact.py","blob_sha":"61834c8ae14b0243e5fa76b7fc7fcc159abeaa78","bytes":9499,"sha256":"0b3472220e50c11a2d74fdb7f159582a5721bf59097419b24192d782068d3103"},{"path":"continuation/actual_nll252_control_source_readback_v1/actual-run51854646639-job160315310151/root-original-plain-readback-v1/bodies/11-TRANSPORT.json/0000.utf8.txt","blob_sha":"2a2da3b76439adfbb7cd2513bd8160b42ee5f224","bytes":6353,"sha256":"793b6512806ee5828aef87c2232e2bfcd7f7495c9700726ffb5146ca319b9ec1"},{"path":"continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py","blob_sha":"64e56fb15d933d104233e480540e03350797e108","bytes":17618,"sha256":"f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac"}]''')
+          facts = []
+          for pin in pins:
+              path = root / pin["path"]
+              assert not path.is_symlink()
+              before = os.lstat(path)
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+              raw = path.read_bytes()
+              after = os.lstat(path)
+              fields = ("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns")
+              assert all(getattr(before,k) == getattr(after,k) for k in fields)
+              actual = dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw,usedforsecurity=False).hexdigest(),
+                            bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+              assert actual == {k:pin[k] for k in actual}
+              if pin["path"].endswith(("/preserve_artifact.py","/test_preserve_artifact.py")):
+                  compile(raw,str(path),"exec")
+              facts.append(dict(pin=pin,physical={k:getattr(after,k) for k in fields}))
+          diag = Path(os.environ["GITHUB_WORKSPACE"]) / "fixed-control-preservation-supervision"
+          assert not diag.exists()
+          diag.mkdir(mode=0o700)
+          (diag/"ADMISSION.json").write_bytes((json.dumps(dict(schema="heptatorch.fixed-control-artifact.admission.v1",
+              complete=True,files=facts,compiled_programs=2,source_execution=False),sort_keys=True,indent=2)+"\n").encode())
+          PY
+
+      - name: Check finite transport cases and preserve one exact artifact
+        timeout-minutes: 22
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -I -S -B - <<'PY'
+          import hashlib, json, os, signal, stat, subprocess, sys, time
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "preservation-package"
+          scope = Path(os.environ["PRESERVE_ROOT"])
+          diag = Path(os.environ["GITHUB_WORKSPACE"]) / "fixed-control-preservation-supervision"
+          assert diag.is_dir() and not scope.exists()
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3,12)
+          token = os.environ.pop("GITHUB_TOKEN",None)
+          assert isinstance(token,str) and token
+          base_env = dict(os.environ)
+          deadline = time.monotonic()+1200
+          rows, streams = [], []
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw,usedforsecurity=False).hexdigest(),
+                          bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+          def save(name,raw):
+              path = diag/name
+              with path.open("xb") as h:
+                  os.chmod(path,0o600)
+                  h.write(raw)
+                  h.flush()
+                  os.fsync(h.fileno())
+              return dict(path=str(path),**identity(raw))
+          def group_alive(pid):
+              try:
+                  os.killpg(pid,0)
+                  return True
+              except ProcessLookupError:
+                  return False
+          def launch(role,argv,production):
+              remaining = deadline-time.monotonic()
+              assert remaining > 0
+              env = dict(base_env)
+              if production:
+                  env["GITHUB_TOKEN"] = token
+              started = time.monotonic()
+              process = subprocess.Popen(argv,cwd=root,env=env,stdin=subprocess.DEVNULL,
+                  stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+              env.pop("GITHUB_TOKEN",None)
+              timed_out = False
+              try:
+                  stdout,stderr = process.communicate(timeout=remaining)
+              except subprocess.TimeoutExpired:
+                  timed_out = True
+                  try:
+                      os.killpg(process.pid,signal.SIGTERM)
+                  except ProcessLookupError:
+                      pass
+                  try:
+                      stdout,stderr = process.communicate(timeout=10)
+                  except subprocess.TimeoutExpired:
+                      try:
+                          os.killpg(process.pid,signal.SIGKILL)
+                      except ProcessLookupError:
+                          pass
+                      stdout,stderr = process.communicate(timeout=10)
+              normal = not timed_out and process.returncode == 0 and not group_alive(process.pid)
+              row = dict(role=role,argv=list(argv),pid=process.pid,cwd=str(root),
+                  budget_seconds=remaining,shared_deadline_seconds=1200,cleanup_seconds_each=10,
+                  elapsed_seconds=time.monotonic()-started,returncode=process.returncode,
+                  timed_out=timed_out,stdout_eof=True,stderr_eof=True,process_group_gone=not group_alive(process.pid),
+                  normal_stop=normal,stdout=save(role+".stdout",stdout),stderr=save(role+".stderr",stderr))
+              rows.append(row)
+              streams.append((stdout,stderr))
+              save(role+".json",(json.dumps(row,sort_keys=True,indent=2,allow_nan=False)+"\n").encode())
+              return normal
+          commands = [
+              ("finite",(sys.executable,"-I","-S","-B",str(root/"continuation/nll252_fixed_artifact_preservation_v1/test_preserve_artifact.py"),str(root/"continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py")),False),
+              ("preserve",(sys.executable,"-I","-S","-B",str(root/"continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py"),
+                  "--repository",str(root),"--input",str(root/"continuation/nll252_fixed_artifact_preservation_v1/input.json"),
+                  "--input-sha256","1a7fb249f859902085899ee48c241516d78597f5e0cfd76f8f80d8167cf174c8","--output",str(scope)),True)]
+          ok = True
+          for role,argv,production in commands:
+              if not launch(role,argv,production):
+                  ok = False
+                  break
+          if len(rows) == 2 and rows[1]["normal_stop"]:
+              assert all(r["normal_stop"] for r in rows)
+          else:
+              ok = False
+          summary = dict(schema="heptatorch.fixed-control-artifact.supervision.v1",rows=rows,
+                         both_processes_normal_stop=ok,shared_deadline_seconds=1200,
+                         original_tests_or_executables_run=False)
+          save("SUPERVISION.json",(json.dumps(summary,sort_keys=True,indent=2,allow_nan=False)+"\n").encode())
+          out = b"".join(x[0] for x in streams)
+          err = b"".join(x[1] for x in streams)
+          if len(out)+len(err) > 2*1024*1024:
+              save("CONSOLE_LIMIT.json",(json.dumps(dict(status="FAIL_COMPLETE_CONSOLE_BUDGET",
+                  stdout_bytes=len(out),stderr_bytes=len(err),limit=2*1024*1024,
+                  originals_and_streams_retained=True,no_INDEX_fallback=True),sort_keys=True)+"\n").encode())
+              sys.stderr.write("FAIL_COMPLETE_CONSOLE_BUDGET; originals and streams retained in this artifact.\n")
+              raise SystemExit(1)
+          sys.stdout.buffer.write(out)
+          sys.stdout.buffer.flush()
+          sys.stderr.buffer.write(err)
+          sys.stderr.buffer.flush()
+          raise SystemExit(0 if ok else 1)
+          PY
+
+      - name: Retain the original archive members and complete new diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 5
+        with:
+          name: fixed-control-originals-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.PRESERVE_ROOT }}/
+            ${{ github.workspace }}/fixed-control-preservation-supervision/
+          if-no-files-found: warn
+          compression-level: 9
+          retention-days: 7
+          include-hidden-files: false
