@@ -1,0 +1,242 @@
+{
+  "schema": "heptatorch.archive-selected-output.finite-ci-source-derivation.v1",
+  "status": "COMPLETE_STATIC_SOURCE_DERIVATION_ONLY",
+  "before": {
+    "path": ".github/workflows/hia-archive-custody-finite-tests.yml",
+    "blob_sha": "aa18295432e886fdf93321d2d11b8ff89f584e45",
+    "bytes": 5126,
+    "sha256": "1c0e9a3bbdd05833232b29ac19bed7c25dbe5cb54cbbbcef2c992d4a9a1cbffe"
+  },
+  "after": {
+    "path": "continuation/main64_recovery_archive_selected_output_v1/finite-ci-v1/candidate/hia-archive-selected-output-finite-tests.yml",
+    "blob_sha": "2472439cec9b7a2a77ee79b8bee79adda8c2ecec",
+    "bytes": 5170,
+    "sha256": "2c96a8d2dd150203b66ef6d02a15d032a12e4bf2e3da964c3f268e45d9445995"
+  },
+  "canonical_target": ".github/workflows/hia-archive-selected-output-finite-tests.yml",
+  "complete_before_source": "name: HIA archive custody nine finite storage tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-archive-custody-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_custody_v1/archive_custody.py'\n      - 'continuation/main64_recovery_archive_custody_v1/test_archive_custody.py'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-archive-custody-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  archive-custody-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout exact finite storage test sources\n        timeout-minutes: 3\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-archive-custody-finite-tests.yml\n            continuation/main64_recovery_archive_custody_v1/archive_custody.py\n            continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\n      - name: Verify complete pins and run nine isolated storage fixtures\n        timeout-minutes: 3\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, importlib.util, json, os, pathlib, sys, time, unittest\n          assert sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).absolute()\n          pins = [{\"path\":\"continuation/main64_recovery_archive_custody_v1/archive_custody.py\",\"blob_sha\":\"09699a21309518a93072a4fa57166c6c0e001c18\",\"bytes\":44197,\"sha256\":\"7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178\"},{\"path\":\"continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\",\"blob_sha\":\"21a3b63ba2aa1d51342164b1bc981d8a760df2eb\",\"bytes\":12119,\"sha256\":\"b19ff92e4fd5f9bf4ead8ac71414ee6a555129201109bf889bb0823d4fddddb8\"}]\n          for pin in pins:\n              raw = (root / pin[\"path\"]).read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[k] == pin[k] for k in observed), \"complete pinned test input\"\n          spec = importlib.util.spec_from_file_location(\"archive_custody_finite\", root / pins[1][\"path\"])\n          module = importlib.util.module_from_spec(spec)\n          spec.loader.exec_module(module)\n          suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n          def cases(value):\n              if isinstance(value, unittest.TestSuite):\n                  return [case for child in value for case in cases(child)]\n              return [value.id()]\n          observed_cases = sorted(cases(suite))\n          expected_cases = [\"archive_custody_finite.ArchiveCustodyTests.\" + name for name in [\"test_complete_run_and_fresh_independent_read\",\"test_unselected_payload_corruption_is_not_a_summary_check\",\"test_selected_mutation_after_saved_is_rejected\",\"test_physical_mode_and_nlink_and_extra_file_are_not_ignored\",\"test_duplicate_missing_extra_and_unsafe_members_fail\",\"test_xz_truncation_checksum_and_trailing_garbage_fail\",\"test_saved_ledger_report_and_archive_must_all_be_current\",\"test_duplicate_json_and_nonfinite_rejected\",\"test_first_tool_alias_uses_all_equal_identities_not_basename\"]]\n          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 9\n          started = time.monotonic()\n          result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\n          passed = (result.wasSuccessful() and result.testsRun == 9 and not result.skipped\n                    and not result.expectedFailures and not result.unexpectedSuccesses)\n          record = dict(schema=\"heptatorch.archive-custody.finite-tests.v1\",\n                        status=\"PASS_NINE_FINITE_STORAGE_TESTS\" if passed else \"FAIL_FINITE_STORAGE_TESTS\",\n                        program=pins[0], tests=pins[1], python=sys.version,\n                        cases=observed_cases, declared=9, tests_run=result.testsRun,\n                        failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),\n                        expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),\n                        invocation_attempted=True, returned=True, exit_code=0 if passed else 1,\n                        elapsed_seconds=time.monotonic()-started,\n                        production_archive_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)\n          raise SystemExit(0 if passed else 1)\n          PY\n",
+  "complete_after_source": "name: HIA archive selected-output five finite selector tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-archive-selected-output-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_selected_output_v1/recover_selected.py'\n      - 'continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-archive-selected-output-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  archive-selected-output-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout exact finite selector test sources\n        timeout-minutes: 3\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-archive-selected-output-finite-tests.yml\n            continuation/main64_recovery_archive_selected_output_v1/recover_selected.py\n            continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py\n      - name: Verify complete pins and run five isolated selector fixtures\n        timeout-minutes: 3\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, importlib.util, json, os, pathlib, sys, time, unittest\n          assert sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).absolute()\n          pins = [{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/recover_selected.py\",\"blob_sha\":\"f57b85196f7cf8d8d7558ec167fe981c7c993eee\",\"bytes\":27058,\"sha256\":\"8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a\"},{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py\",\"blob_sha\":\"29b7dca3aeff576ba0e9ffc42ed49fb71edde124\",\"bytes\":4765,\"sha256\":\"c7e5b8ed9e1a55bb0162cfc55bac5e53dc6ff68520865b6b0c6086eff5ab048a\"}]\n          for pin in pins:\n              raw = (root / pin[\"path\"]).read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[k] == pin[k] for k in observed), \"complete pinned test input\"\n          spec = importlib.util.spec_from_file_location(\"archive_selected_output_finite\", root / pins[1][\"path\"])\n          module = importlib.util.module_from_spec(spec)\n          spec.loader.exec_module(module)\n          suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n          def cases(value):\n              if isinstance(value, unittest.TestSuite):\n                  return [case for child in value for case in cases(child)]\n              return [value.id()]\n          observed_cases = sorted(cases(suite))\n          expected_cases = [\"archive_selected_output_finite.SelectedOutputTests.\" + name for name in [\"test_all_six_original_selector_controls\",\"test_selected_group_complete_copy_and_independent_compare\",\"test_changed_current_body_mode_and_extra_leaf_fail\",\"test_missing_or_changed_original_still_fails\",\"test_tool_uses_full_identity_aliases_and_original755_output\"]]\n          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 5\n          started = time.monotonic()\n          result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\n          passed = (result.wasSuccessful() and result.testsRun == 5 and not result.skipped\n                    and not result.expectedFailures and not result.unexpectedSuccesses)\n          record = dict(schema=\"heptatorch.archive-selected-output.finite-tests.v1\",\n                        status=\"PASS_FIVE_FINITE_SELECTOR_TESTS\" if passed else \"FAIL_FINITE_SELECTOR_TESTS\",\n                        program=pins[0], tests=pins[1], python=sys.version,\n                        cases=observed_cases, declared=5, tests_run=result.testsRun,\n                        failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),\n                        expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),\n                        invocation_attempted=True, returned=True, exit_code=0 if passed else 1,\n                        elapsed_seconds=time.monotonic()-started,\n                        production_archive_executed=False, production_worker_executed=False,\n                        custody_subprocess_executed=False, SOURCE_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)\n          raise SystemExit(0 if passed else 1)\n          PY\n",
+  "literal_regions": [
+    {
+      "label": "workflow name",
+      "before": "name: HIA archive custody nine finite storage tests\n",
+      "after": "name: HIA archive selected-output five finite selector tests\n"
+    },
+    {
+      "label": "trigger paths",
+      "before": "      - '.github/workflows/hia-archive-custody-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_custody_v1/archive_custody.py'\n      - 'continuation/main64_recovery_archive_custody_v1/test_archive_custody.py'\n",
+      "after": "      - '.github/workflows/hia-archive-selected-output-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_selected_output_v1/recover_selected.py'\n      - 'continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py'\n"
+    },
+    {
+      "label": "isolated concurrency group",
+      "before": "  group: hia-archive-custody-finite-${{ github.ref }}-${{ github.sha }}\n",
+      "after": "  group: hia-archive-selected-output-finite-${{ github.ref }}-${{ github.sha }}\n"
+    },
+    {
+      "label": "job key",
+      "before": "  archive-custody-finite:\n",
+      "after": "  archive-selected-output-finite:\n"
+    },
+    {
+      "label": "checkout name",
+      "before": "      - name: Checkout exact finite storage test sources\n",
+      "after": "      - name: Checkout exact finite selector test sources\n"
+    },
+    {
+      "label": "minimal sparse checkout",
+      "before": "            .github/workflows/hia-archive-custody-finite-tests.yml\n            continuation/main64_recovery_archive_custody_v1/archive_custody.py\n            continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\n",
+      "after": "            .github/workflows/hia-archive-selected-output-finite-tests.yml\n            continuation/main64_recovery_archive_selected_output_v1/recover_selected.py\n            continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py\n"
+    },
+    {
+      "label": "test step name",
+      "before": "      - name: Verify complete pins and run nine isolated storage fixtures\n",
+      "after": "      - name: Verify complete pins and run five isolated selector fixtures\n"
+    },
+    {
+      "label": "explicit CPython312",
+      "before": "          assert sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n",
+      "after": "          assert sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n"
+    },
+    {
+      "label": "complete two source identities",
+      "before": "          pins = [{\"path\":\"continuation/main64_recovery_archive_custody_v1/archive_custody.py\",\"blob_sha\":\"09699a21309518a93072a4fa57166c6c0e001c18\",\"bytes\":44197,\"sha256\":\"7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178\"},{\"path\":\"continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\",\"blob_sha\":\"21a3b63ba2aa1d51342164b1bc981d8a760df2eb\",\"bytes\":12119,\"sha256\":\"b19ff92e4fd5f9bf4ead8ac71414ee6a555129201109bf889bb0823d4fddddb8\"}]\n",
+      "after": "          pins = [{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/recover_selected.py\",\"blob_sha\":\"f57b85196f7cf8d8d7558ec167fe981c7c993eee\",\"bytes\":27058,\"sha256\":\"8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a\"},{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py\",\"blob_sha\":\"29b7dca3aeff576ba0e9ffc42ed49fb71edde124\",\"bytes\":4765,\"sha256\":\"c7e5b8ed9e1a55bb0162cfc55bac5e53dc6ff68520865b6b0c6086eff5ab048a\"}]\n"
+    },
+    {
+      "label": "test module namespace",
+      "before": "          spec = importlib.util.spec_from_file_location(\"archive_custody_finite\", root / pins[1][\"path\"])\n",
+      "after": "          spec = importlib.util.spec_from_file_location(\"archive_selected_output_finite\", root / pins[1][\"path\"])\n"
+    },
+    {
+      "label": "exact five existing methods",
+      "before": "          expected_cases = [\"archive_custody_finite.ArchiveCustodyTests.\" + name for name in [\"test_complete_run_and_fresh_independent_read\",\"test_unselected_payload_corruption_is_not_a_summary_check\",\"test_selected_mutation_after_saved_is_rejected\",\"test_physical_mode_and_nlink_and_extra_file_are_not_ignored\",\"test_duplicate_missing_extra_and_unsafe_members_fail\",\"test_xz_truncation_checksum_and_trailing_garbage_fail\",\"test_saved_ledger_report_and_archive_must_all_be_current\",\"test_duplicate_json_and_nonfinite_rejected\",\"test_first_tool_alias_uses_all_equal_identities_not_basename\"]]\n",
+      "after": "          expected_cases = [\"archive_selected_output_finite.SelectedOutputTests.\" + name for name in [\"test_all_six_original_selector_controls\",\"test_selected_group_complete_copy_and_independent_compare\",\"test_changed_current_body_mode_and_extra_leaf_fail\",\"test_missing_or_changed_original_still_fails\",\"test_tool_uses_full_identity_aliases_and_original755_output\"]]\n"
+    },
+    {
+      "label": "suite count five",
+      "before": "          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 9\n",
+      "after": "          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 5\n"
+    },
+    {
+      "label": "executed count five",
+      "before": "          passed = (result.wasSuccessful() and result.testsRun == 9 and not result.skipped\n",
+      "after": "          passed = (result.wasSuccessful() and result.testsRun == 5 and not result.skipped\n"
+    },
+    {
+      "label": "new finite result schema and status",
+      "before": "          record = dict(schema=\"heptatorch.archive-custody.finite-tests.v1\",\n                        status=\"PASS_NINE_FINITE_STORAGE_TESTS\" if passed else \"FAIL_FINITE_STORAGE_TESTS\",\n",
+      "after": "          record = dict(schema=\"heptatorch.archive-selected-output.finite-tests.v1\",\n                        status=\"PASS_FIVE_FINITE_SELECTOR_TESTS\" if passed else \"FAIL_FINITE_SELECTOR_TESTS\",\n"
+    },
+    {
+      "label": "declared count five",
+      "before": "                        cases=observed_cases, declared=9, tests_run=result.testsRun,\n",
+      "after": "                        cases=observed_cases, declared=5, tests_run=result.testsRun,\n"
+    },
+    {
+      "label": "explicit source-only execution boundary",
+      "before": "                        production_archive_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n",
+      "after": "                        production_archive_executed=False, production_worker_executed=False,\n                        custody_subprocess_executed=False, SOURCE_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n"
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "program": {
+    "path": "continuation/main64_recovery_archive_selected_output_v1/recover_selected.py",
+    "blob_sha": "f57b85196f7cf8d8d7558ec167fe981c7c993eee",
+    "bytes": 27058,
+    "sha256": "8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a"
+  },
+  "tests": {
+    "path": "continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py",
+    "blob_sha": "29b7dca3aeff576ba0e9ffc42ed49fb71edde124",
+    "bytes": 4765,
+    "sha256": "c7e5b8ed9e1a55bb0162cfc55bac5e53dc6ff68520865b6b0c6086eff5ab048a"
+  },
+  "component_READY": {
+    "path": "continuation/main64_recovery_archive_selected_output_v1/READY-source-worker.json",
+    "blob_sha": "771af64fd668c22298a2d25fce80f818c0612b9f",
+    "bytes": 33277,
+    "sha256": "4ec577f0715312f3b5695b1ca126be4e2a6a1b60c02623b3f75ba0a7a2c311b0"
+  },
+  "program_and_tests_unchanged": true,
+  "inline": {
+    "text": "import hashlib, importlib.util, json, os, pathlib, sys, time, unittest\nassert sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\nassert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nroot = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).absolute()\npins = [{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/recover_selected.py\",\"blob_sha\":\"f57b85196f7cf8d8d7558ec167fe981c7c993eee\",\"bytes\":27058,\"sha256\":\"8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a\"},{\"path\":\"continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py\",\"blob_sha\":\"29b7dca3aeff576ba0e9ffc42ed49fb71edde124\",\"bytes\":4765,\"sha256\":\"c7e5b8ed9e1a55bb0162cfc55bac5e53dc6ff68520865b6b0c6086eff5ab048a\"}]\nfor pin in pins:\n    raw = (root / pin[\"path\"]).read_bytes()\n    observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                    blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n    assert all(observed[k] == pin[k] for k in observed), \"complete pinned test input\"\nspec = importlib.util.spec_from_file_location(\"archive_selected_output_finite\", root / pins[1][\"path\"])\nmodule = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\nsuite = unittest.defaultTestLoader.loadTestsFromModule(module)\ndef cases(value):\n    if isinstance(value, unittest.TestSuite):\n        return [case for child in value for case in cases(child)]\n    return [value.id()]\nobserved_cases = sorted(cases(suite))\nexpected_cases = [\"archive_selected_output_finite.SelectedOutputTests.\" + name for name in [\"test_all_six_original_selector_controls\",\"test_selected_group_complete_copy_and_independent_compare\",\"test_changed_current_body_mode_and_extra_leaf_fail\",\"test_missing_or_changed_original_still_fails\",\"test_tool_uses_full_identity_aliases_and_original755_output\"]]\nassert observed_cases == sorted(expected_cases) and suite.countTestCases() == 5\nstarted = time.monotonic()\nresult = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\npassed = (result.wasSuccessful() and result.testsRun == 5 and not result.skipped\n          and not result.expectedFailures and not result.unexpectedSuccesses)\nrecord = dict(schema=\"heptatorch.archive-selected-output.finite-tests.v1\",\n              status=\"PASS_FIVE_FINITE_SELECTOR_TESTS\" if passed else \"FAIL_FINITE_SELECTOR_TESTS\",\n              program=pins[0], tests=pins[1], python=sys.version,\n              cases=observed_cases, declared=5, tests_run=result.testsRun,\n              failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),\n              expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),\n              invocation_attempted=True, returned=True, exit_code=0 if passed else 1,\n              elapsed_seconds=time.monotonic()-started,\n              production_archive_executed=False, production_worker_executed=False,\n              custody_subprocess_executed=False, SOURCE_executed=False, native_executed=False,\n              full_PyTorch_qualification=False)\nprint(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)\nraise SystemExit(0 if passed else 1)\n",
+    "identity": {
+      "blob_sha": "042ed43247c581aac005e269da1e016a125249e8",
+      "bytes": 3286,
+      "sha256": "2e4f45fa902f21c703db1a0f9837da4ed5f0eff94e38687f373bfd175637302b"
+    },
+    "quoted_delimiter": "PY",
+    "ends_with_LF": true,
+    "Python_executed": false
+  },
+  "test_domain": {
+    "class": "SelectedOutputTests",
+    "module": "archive_selected_output_finite",
+    "methods": [
+      "test_all_six_original_selector_controls",
+      "test_selected_group_complete_copy_and_independent_compare",
+      "test_changed_current_body_mode_and_extra_leaf_fail",
+      "test_missing_or_changed_original_still_fails",
+      "test_tool_uses_full_identity_aliases_and_original755_output"
+    ],
+    "expected_count": 5,
+    "subtests_do_not_expand_declared_method_count": true,
+    "extra_or_missing_method_is_failure": true,
+    "skip_expected_failure_unexpected_success_are_failure": true
+  },
+  "checkout": {
+    "paths": [
+      ".github/workflows/hia-archive-selected-output-finite-tests.yml",
+      "continuation/main64_recovery_archive_selected_output_v1/recover_selected.py",
+      "continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py"
+    ],
+    "complete_test_dependencies": [
+      {
+        "path": "continuation/main64_recovery_archive_selected_output_v1/recover_selected.py",
+        "blob_sha": "f57b85196f7cf8d8d7558ec167fe981c7c993eee",
+        "bytes": 27058,
+        "sha256": "8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a"
+      },
+      {
+        "path": "continuation/main64_recovery_archive_selected_output_v1/test_selected_output.py",
+        "blob_sha": "29b7dca3aeff576ba0e9ffc42ed49fb71edde124",
+        "bytes": 4765,
+        "sha256": "c7e5b8ed9e1a55bb0162cfc55bac5e53dc6ff68520865b6b0c6086eff5ab048a"
+      }
+    ],
+    "production_archive_or_input_or_custody_program_in_checkout": false,
+    "worker_imports": "Only standard-library modules; all production archive loading is inside functions not called by these tests.",
+    "test_worker_calls": [
+      "WorkerBudget",
+      "fact",
+      "pin",
+      "select_group",
+      "select_tools",
+      "selection_controls",
+      "stable"
+    ]
+  },
+  "unchanged_protection": {
+    "branch": "hia/continuation-20261215",
+    "workflow_dispatch": true,
+    "permissions": {
+      "contents": "read"
+    },
+    "cancel_in_progress": false,
+    "checkout_action": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+    "checkout_ref": "github.sha",
+    "persist_credentials": false,
+    "fetch_depth": 1,
+    "isolated_CPython_flags": [
+      "-I",
+      "-S",
+      "-B"
+    ],
+    "stdout_stderr": "Ordinary real process stdout/stderr are not redirected, suppressed, indexed, replaced or trimmed.",
+    "nonzero_exit": "set -euo pipefail; source/hash/import/discovery errors fail directly; result failure exits1; GNU timeout's nonzero status is not masked.",
+    "limits": {
+      "test_seconds": 120,
+      "timeout_kill_after_seconds": 10,
+      "checkout_step_minutes": 3,
+      "test_step_minutes": 3,
+      "job_minutes": 6
+    },
+    "context_expressions": [
+      {
+        "key": "concurrency.group",
+        "names": [
+          "github.ref",
+          "github.sha"
+        ]
+      },
+      {
+        "key": "jobs.archive-selected-output-finite.steps.with.ref",
+        "names": [
+          "github.sha"
+        ]
+      }
+    ],
+    "expressions_identical_to_reference": true,
+    "no_job_level_runner_context": true
+  },
+  "explicit_changes": "The16 complete literal regions change finite workflow identity/paths, two source pins, test class/method/count/status, add an explicit CPython implementation-name assertion and add false production-worker/custody/SOURCE flags. All remaining bytes are the reference workflow.",
+  "no_production_gate_change": true,
+  "executed": {
+    "source_text_relation_checks": 72,
+    "Python_import_compile": 0,
+    "synthetic_test_runs": 0,
+    "production_archive_or_custody_or_SOURCE": 0,
+    "old_CLOSED_entries": 0,
+    "workflow_runs": 0,
+    "Actions_requests": 0,
+    "ref_updates": 0
+  },
+  "pending": [
+    "Independent finite source review",
+    "Root publication/activation decision",
+    "First actual five-test CI result with complete stdout/stderr and real exit",
+    "All production archive, selected86,900-second fit,1GiB full-root fit and SOURCE/native/numerical gates"
+  ],
+  "review_entry": null
+}
