@@ -1,5 +1,9 @@
 # 当前 HIA 重写审计
 
+## R46 revision58 当前状态
+
+[七项增量与剩余 blocker](r46-seven-increment-progress.md)已更新至 main `e949865a`：25 个静态包、3905 个物理文件；七项组合为 4415 函数 / 64 单元 / 82 源 / 14 客户端。五项 CI 已成功，新增七项 CI 在本快照中排队。完整 SOURCE、冷构建、新镜像行为及 17 类完整契约继续执行；完整验收保持 HOLD。下文保留此前各候选的历史观察，其“运行中”或“排队”描述以本节链接中的最新状态为准。
+
 ## R46 revision45：BatchNorm与Shrink增量已发布，加权NLL实际编译减小，四项顺序静态整合完成
 
 最新已发布的已验证候选是 `ee6cebe7`。[AdamW 完整源码与原始记录包](../tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md)已在 [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79) 推至 main：**74文件／8,201,708字节，4375个HIA函数／64单元，完整82源／14客户端**。

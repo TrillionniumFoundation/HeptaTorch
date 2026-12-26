@@ -1,5 +1,9 @@
 # Reproducible native build and historical toolchain profiles
 
+## R46 revision58 current implementation status
+
+[Seven published increments and remaining gates](r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. The previous five-case CI passed; the seven-case CI is queued in this snapshot. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+
 The default application source is the canonical 800-function, fifteen-unit HIA
 runtime. Start with [current-runtime.md](current-runtime.md) and its actual
 [qualification record](../validation/current-runtime800/native-execution-20261208/README.md)

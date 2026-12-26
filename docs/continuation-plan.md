@@ -1,5 +1,9 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## R46 revision58 current implementation status
+
+[Seven published increments and remaining gates](r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. The previous five-case CI passed; the seven-case CI is queued in this snapshot. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+
 ## Cumulative backward-error gradient semantics
 
 The [backward-error entry](../tools/current_runtime/rankn_error_grad_r41_v2/README.md) passes all **39 supervised phases** through `make native-error-grad-v2-reproduce`. The sixteen frozen saved-version/freed-graph scenarios improve from 0/16 to 16/16, with 32 matched error events and all lifetime/wire checks passing. Seven complete source inverses, 42 cold compilations and one link retain every preceding F64, complex184, seed, leaf, historical2130/protocol14 and launcher population on the same image.

@@ -1,5 +1,9 @@
 # HeptaTorch
 
+## R46 revision58 current implementation status
+
+[Seven published increments and remaining gates](docs/r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. The previous five-case CI passed; the seven-case CI is queued in this snapshot. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+
 ## Current HIA implementation and published qualification
 
 The latest published qualified candidate is `ee6cebe7`. The complete [AdamW source and recorded qualification package](tools/current_runtime/ordinary_f32_api_adamw_r46_v1/README.md) is in [11bfb775](https://github.com/TrillionniumFoundation/HeptaTorch/commit/11bfb7758544c9a160dd5c4a964018c593519e79): **74 files / 8,201,708 bytes**, 4,375 HIA functions across 64 units, complete 82-file source and 14-file client reconstruction.

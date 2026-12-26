@@ -1,5 +1,9 @@
 # Current HIA implementation and remaining contracts
 
+## R46 revision58 current implementation status
+
+[Seven published increments and remaining gates](r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. The previous five-case CI passed; the seven-case CI is queued in this snapshot. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+
 ## Public HIA source chain for GELU
 
 The [recorded call-partition entry](../tools/current_runtime/joint_call_partition_r36_v1/README.md) reconstructs the exact 31-unit parent from the public Joint3892 development source. It replays 62 fixed moves, preserves all 3,847 HIA function bodies, and recovers all 29 original core modules byte for byte. Three negative controls reject an existing output directory, changed move records and a changed parent manifest before candidate publication.
