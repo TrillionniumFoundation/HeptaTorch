@@ -1,0 +1,132 @@
+name: Fixed original NLL252 reference-only originals and custody
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-fixed-reference-only.yml'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: nll252-fixed-reference-only-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  fixed-reference-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout the complete fixed reference-only sources
+        timeout-minutes: 2
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-nll252-fixed-reference-only.yml
+            compatibility/pytorch-official-wheel-members.json
+            compatibility/pytorch-oracle-lock.json
+            compatibility/pytorch-reference-requirements.txt
+            compatibility/upstream-lock.json
+            continuation/nll252_current_runtime_control_layout_v1/controls/comparator.py
+            continuation/nll252_current_runtime_control_layout_v1/controls/CONTROL_SEMANTIC_LOCK.json
+            continuation/nll252_current_runtime_control_layout_v1/controls/PLAN.json
+            continuation/nll252_current_runtime_control_layout_v1/controls/worker.py
+            continuation/nll252_current_runtime_control_layout_v1/reference-environment-location-v1/root-reference-only-resource-bounds.json
+            continuation/nll252_fixed_reference_only_v1/contract.py
+            continuation/nll252_fixed_reference_only_v1/finite_tests.py
+            continuation/nll252_fixed_reference_only_v1/prepare.py
+            continuation/nll252_fixed_reference_only_v1/reference_custody.py
+            continuation/nll252_fixed_reference_only_v1/reference.py
+            continuation/nll252_fixed_reference_only_v1/retain.py
+            continuation/nll252_fixed_reference_only_v1/run.py
+            tests/current_runtime_process.py
+            tests/pinned_reference_custody.py
+            tests/prepare_independent_reference_wheel.py
+            tests/pytorch_oracle.py
+            continuation/nll252_fixed_reference_only_v1/input.json
+      - name: Verify all source bytes and declare fresh independent paths
+        timeout-minutes: 1
+        run: |
+          set -euo pipefail
+          umask 022
+          printf 'NLL_REFERENCE_OUTPUT=%s/nll252-reference-%s-%s\n' "$RUNNER_TEMP" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+          printf 'NLL_REFERENCE_RETENTION=%s/nll252-reference-retained-%s-%s\n' "$RUNNER_TEMP" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+          python3.12 -B - <<'PY'
+          import hashlib, json, os, pathlib, sys
+          assert sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
+          assert __debug__ and sys.dont_write_bytecode and not os.environ.get("ATEN_CPU_CAPABILITY")
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          pins = [{"path":"compatibility/pytorch-official-wheel-members.json","blob_sha":"6f9073c409a3d7abcbe2475635a7c4f4254ef1f9","bytes":2227036,"sha256":"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"},{"path":"compatibility/pytorch-oracle-lock.json","blob_sha":"e6518f36fb7065145d6b2746e458b9d389b662ca","bytes":5018,"sha256":"ca2e54ce65083bbe0ab3d47b6878971271765ab35a9dd70725fa345fceed3944"},{"path":"compatibility/pytorch-reference-requirements.txt","blob_sha":"ca2a75b08583618df47b76febea18e00bf104e80","bytes":447,"sha256":"cd49cdce73d64b096d08b346f171d13c29fd1c40b40e3845383b05c9ac4a0b89"},{"path":"compatibility/upstream-lock.json","blob_sha":"8f4933f0e641d12eaaaefdfc72a2412d80296176","bytes":2743,"sha256":"d204c5a8268a0d0f0a1dd162b5e0ab184beee83310bcad643b084deb691f3f49"},{"path":"continuation/nll252_current_runtime_control_layout_v1/controls/comparator.py","blob_sha":"940be8fbbba9eb0cd87d248145a7f1d0d5b4f3d9","bytes":3279,"sha256":"5d1b0d0ee8ef12d32259c05d891f17409c853344dd7a96efb521032f6603f05c"},{"path":"continuation/nll252_current_runtime_control_layout_v1/controls/CONTROL_SEMANTIC_LOCK.json","blob_sha":"cf6bd6885f2be850f3e8ba0b30e65f9075ed13c4","bytes":275874,"sha256":"cc95411fbaee935c1f00cfc3143a3239184fbb71c4ec65a9895234ff08496234"},{"path":"continuation/nll252_current_runtime_control_layout_v1/controls/PLAN.json","blob_sha":"a9649dffdee858e5af1dacb707041fd2cac24d11","bytes":276644,"sha256":"1e6917c43801a7be33d50e6cbcccbd1080c71045c699891e9db876bff065a1f3"},{"path":"continuation/nll252_current_runtime_control_layout_v1/controls/worker.py","blob_sha":"8684cb5d211d521802e6dad4088b57e7b5c7c726","bytes":10564,"sha256":"e0dfde0c2f167045fdcbd330e326f86f51cce6477b89b47e00c2c8aca395c4d8"},{"path":"continuation/nll252_current_runtime_control_layout_v1/reference-environment-location-v1/root-reference-only-resource-bounds.json","blob_sha":"5eb9fb74c3e73950bf436625184296b1d19f2b0d","bytes":3131,"sha256":"d72acaebc3d58763017764e31b0e543dcb82382b59ea748e4e192587138dfe76"},{"path":"continuation/nll252_fixed_reference_only_v1/contract.py","blob_sha":"1a4caa8b38b2f02cf2742941b90f096809d4529e","bytes":14780,"sha256":"5c100dc4e9dc04c020ea0481f4cde9f8b4de5240186a225d37c12e8d0f9855ff"},{"path":"continuation/nll252_fixed_reference_only_v1/finite_tests.py","blob_sha":"2cf4d291065cb772bbd0421eca48a7d9ee3c539f","bytes":18550,"sha256":"884e0f7e29a09e763ca8db95853b1ea494a6908f87888534dd67f116332bacba"},{"path":"continuation/nll252_fixed_reference_only_v1/prepare.py","blob_sha":"e71b930a8d1c6172ade32c2f2c401254a40a58a5","bytes":4463,"sha256":"f76de885d5d302139926d9331a9126a64f779dac89ad7d333f9875d25456a501"},{"path":"continuation/nll252_fixed_reference_only_v1/reference_custody.py","blob_sha":"47afbbd01596a7fcacdac91344343828b306d4da","bytes":53061,"sha256":"bd70f8ecdbc0b51512e155a836bbaf1d2614b2671e348180f5690a5acb1733a8"},{"path":"continuation/nll252_fixed_reference_only_v1/reference.py","blob_sha":"b60c25d7bc442d8dec025d5e4c3d92928547d626","bytes":6790,"sha256":"7e1dde4b4ecad78082ff9cfee896143b64c2967c0f16c9bbb0786766062dbaf5"},{"path":"continuation/nll252_fixed_reference_only_v1/retain.py","blob_sha":"6624c6e35724663dccdbba900ace2d03a14c349e","bytes":14132,"sha256":"e4a8f82c7ca4e5ba6f0a92159b8dc6920c7b7ad93deccd358b3e40e76cf83982"},{"path":"continuation/nll252_fixed_reference_only_v1/run.py","blob_sha":"b2d4e7dc83fe801a5f794a49e37562e17314d958","bytes":29993,"sha256":"f856febfe06666c283efd7fa3264583cdd4f2a3a400aa0cb7c67757ccff70bdd"},{"path":"tests/current_runtime_process.py","blob_sha":"d4341ebeaea9423433f92b1ea19807445a843724","bytes":9586,"sha256":"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"},{"path":"tests/pinned_reference_custody.py","blob_sha":"bd8f02a22ebee134580e87781352fe9f00a06598","bytes":52536,"sha256":"fa91a644b8743493ed6ed8f29da966494983cf5eed7300faa715ee4e08c7212e"},{"path":"tests/prepare_independent_reference_wheel.py","blob_sha":"d3947affc98b20e4767d14c2f84026d35c9636dd","bytes":4634,"sha256":"33622d27709d77e9beb983404acfda31c7c6665839090b501ef5fd284d8f5cd8"},{"path":"tests/pytorch_oracle.py","blob_sha":"14c26ef34b885b0e1ab3c7059effe0c6db1ca2b8","bytes":61783,"sha256":"ef8fe89aa7dbff4ee03f9d5762d2736a3648d9e48e97ad5df7bec615676f04ae"},{"path":"continuation/nll252_fixed_reference_only_v1/input.json","blob_sha":"48cc9d9356019e32da13bfa430cc42c092189957","bytes":13684,"sha256":"6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936"}]
+          for pin in pins:
+              path = root / pin["path"]
+              assert path.resolve(strict=True) == path and path.is_file() and not path.is_symlink()
+              before = path.stat()
+              raw = path.read_bytes()
+              after = path.stat()
+              assert (before.st_dev, before.st_ino, before.st_mode, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (after.st_dev, after.st_ino, after.st_mode, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+              assert all(observed[key] == pin[key] for key in observed), pin["path"]
+              if path.suffix == ".py": compile(raw, str(path), "exec", dont_inherit=True, optimize=0)
+          print(json.dumps(dict(status="COMPLETE_FIXED_SOURCE_INPUTS_ONLY", files=len(pins), python_files=13, native_qualification=False), sort_keys=True), flush=True)
+          PY
+      - name: Finite source gates and fresh real CPython3.12 reference environment
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" setup --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Install the unchanged original official Torch URL and hash
+        timeout-minutes: 11
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" install-torch --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Install the unchanged original support requirements
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" install-support --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Prepare the full original wheel and installed entities without Torch import
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" prepare --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Supervise the unchanged fixed252 reference branch within the original 300 second custody gate
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" reference --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Independently read every original reference body and full physical provenance
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/run.py" read --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936
+      - name: Retain all present raw originals and modes in a fully checked carrier
+        if: ${{ always() }}
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          umask 022
+          python3.12 -B "continuation/nll252_fixed_reference_only_v1/retain.py" --repository "$GITHUB_WORKSPACE" --output "$NLL_REFERENCE_OUTPUT" --input "$GITHUB_WORKSPACE/continuation/nll252_fixed_reference_only_v1/input.json" --input-sha256 6bcdd7fbf242f9a7bc63fc53648707baf59cd6e39856c558aaeb5883751b4936 --retention "$NLL_REFERENCE_RETENTION"
+      - name: Preserve the whole carrier and index even after an earlier failure
+        if: ${{ always() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nll252-fixed-reference-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.NLL_REFERENCE_RETENTION }}/reference-originals.tar.gz
+            ${{ env.NLL_REFERENCE_RETENTION }}/INDEX.json
+            ${{ env.NLL_REFERENCE_RETENTION }}/RETENTION.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
