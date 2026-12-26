@@ -1,0 +1,75 @@
+name: HIA archive custody nine finite storage tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-archive-custody-finite-tests.yml'
+      - 'continuation/main64_recovery_archive_custody_v1/archive_custody.py'
+      - 'continuation/main64_recovery_archive_custody_v1/test_archive_custody.py'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-archive-custody-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  archive-custody-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact finite storage test sources
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-archive-custody-finite-tests.yml
+            continuation/main64_recovery_archive_custody_v1/archive_custody.py
+            continuation/main64_recovery_archive_custody_v1/test_archive_custody.py
+      - name: Verify complete pins and run nine isolated storage fixtures
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, sys, time, unittest
+          assert sys.version_info[:2] == (3, 12), "CPython3.12 required"
+          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).absolute()
+          pins = [{"path":"continuation/main64_recovery_archive_custody_v1/archive_custody.py","blob_sha":"09699a21309518a93072a4fa57166c6c0e001c18","bytes":44197,"sha256":"7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178"},{"path":"continuation/main64_recovery_archive_custody_v1/test_archive_custody.py","blob_sha":"21a3b63ba2aa1d51342164b1bc981d8a760df2eb","bytes":12119,"sha256":"b19ff92e4fd5f9bf4ead8ac71414ee6a555129201109bf889bb0823d4fddddb8"}]
+          for pin in pins:
+              raw = (root / pin["path"]).read_bytes()
+              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                              blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+              assert all(observed[k] == pin[k] for k in observed), "complete pinned test input"
+          spec = importlib.util.spec_from_file_location("archive_custody_finite", root / pins[1]["path"])
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+          def cases(value):
+              if isinstance(value, unittest.TestSuite):
+                  return [case for child in value for case in cases(child)]
+              return [value.id()]
+          observed_cases = sorted(cases(suite))
+          expected_cases = ["archive_custody_finite.ArchiveCustodyTests." + name for name in ["test_complete_run_and_fresh_independent_read","test_unselected_payload_corruption_is_not_a_summary_check","test_selected_mutation_after_saved_is_rejected","test_physical_mode_and_nlink_and_extra_file_are_not_ignored","test_duplicate_missing_extra_and_unsafe_members_fail","test_xz_truncation_checksum_and_trailing_garbage_fail","test_saved_ledger_report_and_archive_must_all_be_current","test_duplicate_json_and_nonfinite_rejected","test_first_tool_alias_uses_all_equal_identities_not_basename"]]
+          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 9
+          started = time.monotonic()
+          result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)
+          passed = (result.wasSuccessful() and result.testsRun == 9 and not result.skipped
+                    and not result.expectedFailures and not result.unexpectedSuccesses)
+          record = dict(schema="heptatorch.archive-custody.finite-tests.v1",
+                        status="PASS_NINE_FINITE_STORAGE_TESTS" if passed else "FAIL_FINITE_STORAGE_TESTS",
+                        program=pins[0], tests=pins[1], python=sys.version,
+                        cases=observed_cases, declared=9, tests_run=result.testsRun,
+                        failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),
+                        expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),
+                        invocation_attempted=True, returned=True, exit_code=0 if passed else 1,
+                        elapsed_seconds=time.monotonic()-started,
+                        production_archive_executed=False, native_executed=False,
+                        full_PyTorch_qualification=False)
+          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)
+          raise SystemExit(0 if passed else 1)
+          PY
