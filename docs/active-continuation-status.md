@@ -4,6 +4,10 @@ Branch: `hia/continuation-20261215`.
 
 ## Current execution and acceptance
 
+### C4 actual result: reviewed once admission published
+
+The exact C4 run51936264684/job160576392888 now has completed/success run and job metadata, including all five recorded steps. Root has verified the new fixed once driver, its seven-region complete forward/inverse derivation and original eight canonical state keys. The independent source33 review completed 91 direct SOURCE relations. The new 102-path lease and root durable reservation preserve all earlier closed calls. This checkpoint authorizes one original log capture and one b608 read-and-preserve entry; C4 static and eight-case finite results are still unconsumed at this reservation checkpoint. Metadata success alone does not satisfy either result gate.
+
 ### requires_grad original result preserved: PASS static SOURCE only
 
 Run51917116053/job160515496418 completed the fixed original read-and-preserve path exactly once. Its 48,570-byte original terminal and 14,151-byte report were preserved, and all 18 reader gates passed. The report contains 23 fields and the original verifier contains 16; it reports isolated CPython3.12.3, the 41-file/1,236,030-byte SOURCE inventory, the exact 1,584-byte client change and 13 other complete clients preserved. The fixed program has 14 candidate-client compile calls plus the original verifier's additional Tensor compile; the 33 Python-source inventory is not a count of executed tests.
