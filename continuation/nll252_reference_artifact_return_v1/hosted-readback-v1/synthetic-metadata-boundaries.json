@@ -1,0 +1,331 @@
+{
+  "schema": "heptatorch.nll252.reference-artifact.hosted-new-parser.synthetic-boundaries.v1",
+  "status": "CLOSED_PURE_METADATA_ONLY",
+  "helper_names": [
+    "need",
+    "object",
+    "same",
+    "keys",
+    "id",
+    "fields",
+    "count",
+    "identity",
+    "exactID",
+    "cleanLine",
+    "collectPackets"
+  ],
+  "helper_source_identity": {
+    "blob_sha": "6e560c42ccb812e27e237a8d8324abc5f532e992",
+    "bytes": 6854,
+    "sha256": "c400923d3b833d8125fc433adf86f9ca39eda94cd5b98644112390e0cc17e8d7"
+  },
+  "helper_source": "const IDS=[\"blob_sha\",\"bytes\",\"sha256\"],PART=400000,LIMITS={console_bytes:2097152,manifest_bytes:2097152,receipt_bytes:65536},PHYSICAL_PART_MAX=1048;\nfunction need(x,m){if(!x)throw Error(\"reference-artifact-hosted: \"+m);}\n\nfunction object(x){return !!x&&typeof x===\"object\"&&!Array.isArray(x);}\n\nfunction same(a,b){\n if(Object.is(a,b))return true;\n if(typeof a!==typeof b||!a||!b||typeof a!==\"object\"||Array.isArray(a)!==Array.isArray(b))return false;\n const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();\n return ak.length===bk.length&&ak.every((k,i)=>k===bk[i]&&same(a[k],b[k]));\n}\n\nfunction keys(v,k){return object(v)&&same(Object.keys(v).sort(),k.slice().sort());}\n\nfunction id(v){need(object(v)&&/^[a-f0-9]{40}$/.test(v.blob_sha)&&/^[a-f0-9]{64}$/.test(v.sha256)&&Number.isSafeInteger(v.bytes)&&v.bytes>=0,\"whole three identity\");return Object.fromEntries(IDS.map(k=>[k,v[k]]));}\n\nfunction fields(v,names,label){need(keys(v,names),label+\": exact fields\");}\n\nfunction count(v,lo,hi,label){need(typeof v===\"number\"&&Number.isSafeInteger(v)&&!Object.is(v,-0)&&v>=lo&&v<=hi,label+\": bounded safe integer\");return v;}\n\nfunction identity(v,max=Number.MAX_SAFE_INTEGER){id(v);count(v.bytes,0,max,\"identity bytes\");return id(v);}\n\nfunction exactID(v,max=Number.MAX_SAFE_INTEGER){fields(v,IDS,\"exact three identity\");return identity(v,max);}\n\nfunction cleanLine(raw){return raw.replace(/^\\ufeff?\\d{4}-\\d\\d-\\d\\dT\\S+Z /,\"\").replace(/\\r$/,\"\");}\n\nfunction collectPackets(terminal,J){\n const groups=[],roles=new Set();let active=null,phase=0,partOrdinal=0,wireBytes=0,groupDepth=0,unmatched=0,echoLines=0,at=0,lineNumber=0,error=null,unterminatedPacketLines=0,truncatedTail=null;\n for(const piece of terminal.match(/[^\\n]*\\n|[^\\n]+$/g)||[]){\n  lineNumber++;const start=at;at+=piece.length;\n  const line=cleanLine(piece.endsWith(\"\\n\")?piece.slice(0,-1):piece);\n  if(line.startsWith(\"##[group]\")){groupDepth++;echoLines++;continue;}\n  if(line===\"##[endgroup]\"){if(groupDepth)groupDepth--;else unmatched++;echoLines++;continue;}\n  if(groupDepth){echoLines++;continue;}\n  if(!line.startsWith(\"OWNED_LEAF-\"))continue;\n  if(!piece.endsWith(\"\\n\"))unterminatedPacketLines++;\n  let frameStarted=false,jsonParsed=false;\n  try{\n   const match=/^OWNED_LEAF-(COMPLETE|PART) (.+)$/.exec(line);need(match,\"only complete/PART framing; no INDEX or MISSING substitution\");frameStarted=true;\n   const parsed=J.parseBody(match[2]),v=parsed.value,kind=match[1];jsonParsed=true;\n   need(parsed.unsafe_integer_lexemes.length===0&&object(v),\"exact safe packet JSON\");\n   for(let i=0;i<line.length;i++)need(line.charCodeAt(i)<128,\"original packet ASCII\");\n   wireBytes+=H.utf8(line+\"\\n\").length;need(wireBytes<=LIMITS.console_bytes,\"entire original2MiB packet set\");\n   if(kind===\"COMPLETE\"){\n    need(!active||active.complete,\"no new group after incomplete prior group\");\n    need(typeof v.role===\"string\"&&!roles.has(v.role),\"one complete header per role\");\n    const isPart=/^reference-return-part-[0-9]{6}$/.test(v.role);\n    const max=isPart?PART:v.role===\"reference-return-MANIFEST\"?LIMITS.manifest_bytes:LIMITS.receipt_bytes;\n    need(isPart||[\"reference-return-MANIFEST\",\"reference-return-RECEIPT\",\"reference-return-FAILURE\"].includes(v.role),\"fixed new role domain\");\n    if(v.encoding===undefined)fields(v,[\"role\",\"identity\",\"parts\"],\"raw COMPLETE\");\n    else{fields(v,[\"role\",\"identity\",\"parts\",\"encoding\",\"encoded_identity\",\"compression_level\",\"gzip_mtime\"],\"gzip COMPLETE\");\n     need(v.encoding===\"gzip\"&&v.compression_level===9&&v.gzip_mtime===0,\"original gzip9/mtime0\");\n     exactID(v.encoded_identity,LIMITS.console_bytes);\n    }\n    exactID(v.identity,max);const encoded=v.encoding===undefined?v.identity:v.encoded_identity;\n    count(v.parts,1,Math.max(1,Math.ceil(LIMITS.console_bytes/24576)),\"wire part count\");\n    need(v.parts===Math.max(1,Math.ceil(encoded.bytes/24576)),\"exact24576-byte partition\");\n    if(isPart){need(phase===0&&partOrdinal<PHYSICAL_PART_MAX&&v.role===\"reference-return-part-\"+String(partOrdinal).padStart(6,\"0\"),\"first-seen physical part order, not logical-file cap\");partOrdinal++;}\n    else if(v.role===\"reference-return-MANIFEST\"){need(phase===0&&partOrdinal>0,\"manifest follows complete physical parts\");phase=1;}\n    else if(v.role===\"reference-return-RECEIPT\"){need(phase===1,\"receipt follows complete manifest\");phase=2;}\n    else{need(groups.length===0&&phase===0,\"failure is sole alternate stream\");phase=3;}\n    active={role:v.role,header:v,lines:[line],parts_seen:0,encoded_bytes:0,complete:false,start,end:at,start_line:lineNumber,end_line:lineNumber};\n    groups.push(active);roles.add(v.role);\n   }else{\n    fields(v,[\"role\",\"index\",\"bytes\",\"sha256\",\"base64\"],\"PART\");\n    need(active&&!active.complete&&v.role===active.role,\"one current noninterleaved group\");\n    count(v.index,0,active.header.parts-1,\"part index\");need(v.index===active.parts_seen,\"strict nonduplicate part ordinal\");\n    const e=active.header.encoding===undefined?active.header.identity:active.header.encoded_identity;\n    const n=e.bytes===0?0:Math.min(24576,e.bytes-v.index*24576);\n    count(v.bytes,0,24576,\"wire bytes\");need(v.bytes===n&&typeof v.sha256===\"string\"&&/^[0-9a-f]{64}$/.test(v.sha256),\"exact wire size/hash\");\n    need(typeof v.base64===\"string\"&&v.base64.length===4*Math.ceil(n/3)&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(v.base64),\"canonical base64 packet shape\");\n    const alphabet=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\n    if(v.base64.endsWith(\"==\"))need((alphabet.indexOf(v.base64[v.base64.length-3])&15)===0,\"zero two-pad bits\");\n    else if(v.base64.endsWith(\"=\"))need((alphabet.indexOf(v.base64[v.base64.length-2])&3)===0,\"zero one-pad bits\");\n    active.lines.push(line);active.parts_seen++;active.encoded_bytes+=n;active.end=at;active.end_line=lineNumber;\n    if(active.parts_seen===active.header.parts){need(active.encoded_bytes===e.bytes,\"complete encoded length\");active.complete=true;}\n   }\n  }catch(e){if(frameStarted&&!jsonParsed&&!piece.endsWith(\"\\n\")&&at===terminal.length)truncatedTail={line:lineNumber,start,end:at,code:\"TRUNCATED_FINAL_PACKET_JSON\",message:String(e?.message||e)};else error={line:lineNumber,message:String(e?.message||e),code:\"INVALID_PACKET_FRAMING\"};break;}\n }\n return{groups,wireBytes,phase,part_count:partOrdinal,echo_lines:echoLines,open_echo_groups:groupDepth,unmatched_group_ends:unmatched,unterminated_packet_lines:unterminatedPacketLines,truncated_final_json:truncatedTail,error,\n  all_groups_complete:groups.every(g=>g.complete),complete_packet_set:!error&&!truncatedTail&&groupDepth===0&&unmatched===0&&unterminatedPacketLines===0&&phase===2&&groups.every(g=>g.complete),\n  sole_failure:!error&&!truncatedTail&&groupDepth===0&&unmatched===0&&unterminatedPacketLines===0&&phase===3&&groups.length===1&&groups[0].complete};\n}\n",
+  "fixtures": [
+    {
+      "name": "zero_packets",
+      "raw": "unrelated terminal text\n",
+      "expect": {
+        "groups": 0,
+        "error": false,
+        "complete": false
+      }
+    },
+    {
+      "name": "script_echo_excluded",
+      "raw": "##[group]Run command\nOWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\nOWNED_LEAF-PART {\"role\":\"reference-return-part-000000\",\"index\":0,\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"base64\":\"\"}\n##[endgroup]\n",
+      "expect": {
+        "groups": 0,
+        "error": false,
+        "complete": false
+      }
+    },
+    {
+      "name": "available_real_empty_group_without_manifest",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\nOWNED_LEAF-PART {\"role\":\"reference-return-part-000000\",\"index\":0,\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"base64\":\"\"}\n",
+      "expect": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "first_complete": true
+      }
+    },
+    {
+      "name": "truncated_final_PART_JSON",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\nOWNED_LEAF-PART {\"role\":",
+      "expect": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "truncated": true
+      }
+    },
+    {
+      "name": "INDEX_substitution_rejected",
+      "raw": "OWNED_LEAF-INDEX_ONLY {\"role\":\"reference-return-MANIFEST\"}\n",
+      "expect": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-part-000000",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":400001,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1,\"encoding\":\"gzip\",\"encoded_identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"compression_level\":9,\"gzip_mtime\":0}\n",
+      "expect": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-MANIFEST",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-MANIFEST\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":2097153,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1,\"encoding\":\"gzip\",\"encoded_identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"compression_level\":9,\"gzip_mtime\":0}\n",
+      "expect": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-FAILURE",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-FAILURE\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":65537,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1,\"encoding\":\"gzip\",\"encoded_identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"compression_level\":9,\"gzip_mtime\":0}\n",
+      "expect": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      }
+    },
+    {
+      "name": "duplicate_complete_header_rejected",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\nOWNED_LEAF-PART {\"role\":\"reference-return-part-000000\",\"index\":0,\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"base64\":\"\"}\nOWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\n",
+      "expect": {
+        "groups": 1,
+        "error": true,
+        "complete": false
+      }
+    },
+    {
+      "name": "new_group_before_prior_parts_rejected",
+      "raw": "OWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000000\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\nOWNED_LEAF-COMPLETE {\"role\":\"reference-return-part-000001\",\"identity\":{\"blob_sha\":\"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\",\"bytes\":0,\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},\"parts\":1}\n",
+      "expect": {
+        "groups": 1,
+        "error": true,
+        "complete": false
+      }
+    }
+  ],
+  "outcomes": [
+    {
+      "name": "zero_packets",
+      "input_identity": {
+        "blob_sha": "244e0e1ee54858d0d5ba81d903903af50d8606db",
+        "bytes": 24,
+        "sha256": "7eb1ecffb112fb98a62ae3c77241ddb77253406917013dc7c448c487e7593fb9"
+      },
+      "expected": {
+        "groups": 0,
+        "error": false,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": false,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "script_echo_excluded",
+      "input_identity": {
+        "blob_sha": "6a4d0857814d5cb521a5049d8cfdd45dad9d8c44",
+        "bytes": 421,
+        "sha256": "8deb45ed59178cbb18d2811fe1b75328532afb3ce96b25f599680af00e240bce"
+      },
+      "expected": {
+        "groups": 0,
+        "error": false,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": false,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "available_real_empty_group_without_manifest",
+      "input_identity": {
+        "blob_sha": "e9a0050b4be0c5e537b976cf6f7240ea2ffe2b91",
+        "bytes": 387,
+        "sha256": "6e07252e6a36166317bef6889def3f9dce83e404f245d588d13868dc7238ce5b"
+      },
+      "expected": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "first_complete": true
+      },
+      "observed": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "first_complete": true,
+        "truncated": false
+      }
+    },
+    {
+      "name": "truncated_final_PART_JSON",
+      "input_identity": {
+        "blob_sha": "e97162ea3abd058bcebea2196dc5867910a7544e",
+        "bytes": 247,
+        "sha256": "ed8fe7731bf5fa541eaa0ec26f0f8667e9f92850f32d9f13320aacdbef6407d0"
+      },
+      "expected": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "truncated": true
+      },
+      "observed": {
+        "groups": 1,
+        "error": false,
+        "complete": false,
+        "first_complete": false,
+        "truncated": true
+      }
+    },
+    {
+      "name": "INDEX_substitution_rejected",
+      "input_identity": {
+        "blob_sha": "2768cbc9efcd4a7a7e229d55f9a52536b18b4811",
+        "bytes": 59,
+        "sha256": "9bb321e8eacaef14c4f75809f5a5716a91aa3a5df0284cfe42cf1e92675ba0e5"
+      },
+      "expected": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": true,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-part-000000",
+      "input_identity": {
+        "blob_sha": "3756d3f4acfe51ea1fd817d5d17f0d95b3c48ee9",
+        "bytes": 444,
+        "sha256": "b2e86e7f3bf92a8634babfd23dc45d1393a699f883cd905df6ab640b2a2427ea"
+      },
+      "expected": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": true,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-MANIFEST",
+      "input_identity": {
+        "blob_sha": "d50c0de1f8bdda48c28f195b777e9dbaae7289b5",
+        "bytes": 442,
+        "sha256": "4150d2734fbdb0580442674dac115b7db9f911382f404210a47867e41b00d0d2"
+      },
+      "expected": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": true,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "bound_before_gzip_reference-return-FAILURE",
+      "input_identity": {
+        "blob_sha": "ce83e181fbae1cc1f1879aaa27ea2e8e7ca3adaa",
+        "bytes": 439,
+        "sha256": "1042bdfc8450a23e6f5b098104ed8e3cf0d7603922b65f88e7fee7bbdabc78cf"
+      },
+      "expected": {
+        "groups": 0,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 0,
+        "error": true,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    },
+    {
+      "name": "duplicate_complete_header_rejected",
+      "input_identity": {
+        "blob_sha": "542c2cb637bfe0d8e260b058bfe13327c9613036",
+        "bytes": 610,
+        "sha256": "87550b7faa146c57417d0a6cdf7974c26b382f6af23abdf741413221be40bad5"
+      },
+      "expected": {
+        "groups": 1,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 1,
+        "error": true,
+        "complete": false,
+        "first_complete": true,
+        "truncated": false
+      }
+    },
+    {
+      "name": "new_group_before_prior_parts_rejected",
+      "input_identity": {
+        "blob_sha": "1267fceb857b858f412214f12db572974c83b560",
+        "bytes": 446,
+        "sha256": "36bcb3dc39e256d21d1e97465a3d51c95a1468da40300bc5f2b1606e10781d62"
+      },
+      "expected": {
+        "groups": 1,
+        "error": true,
+        "complete": false
+      },
+      "observed": {
+        "groups": 1,
+        "error": true,
+        "complete": false,
+        "first_complete": false,
+        "truncated": false
+      }
+    }
+  ],
+  "checks": 32,
+  "pure_new_collectPackets_calls": 10,
+  "strict_codec_note": "Fixture metadata contains only small safe integers and is parsed with a fixture-only JSON.parse adapter. The frozen d71 codec, gzip and packet decoder were not invoked.",
+  "reader_factory_calls": 0,
+  "readAndSave_calls": 0,
+  "saver_calls": 0,
+  "original_log_or_archive_GETs": 0,
+  "real_body_cases": 0,
+  "physical_part_cap": 1048,
+  "logical_file_cap": 600
+}
