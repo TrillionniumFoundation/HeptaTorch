@@ -1,0 +1,92 @@
+name: HIA owner27 dead block parameters static replay
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_hia_owner27_dead_block_parameters_static_r46_v1/**'
+      - '.github/workflows/hia-owner27-dead-block-parameters-static.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hia-owner27-dead-block-parameters-static-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  static-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PACKAGE_ROOT: tools/current_runtime/ordinary_hia_owner27_dead_block_parameters_static_r46_v1
+    steps:
+      - name: Check out the complete static package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_hia_owner27_dead_block_parameters_static_r46_v1/
+            /.github/workflows/hia-owner27-dead-block-parameters-static.yml
+      - name: Replay original projection and recorded objects
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-owner27-dead-block-parameters"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -B -S - "$PACKAGE_ROOT" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          for name, size, digest in [["LOCK.json",1019,"5e223fc06e4f6d638086bd49a70f98391c368634707332dea4eb8f326c1a67ae"],["PACKAGE_MANIFEST.json",24486,"bf8ac6c875d9ea9895fae693ead8a89307dca82bab84760645e73bcec67ee52f"],["replay_local_static.py",13985,"9506068aa5805e56636c43074531c9f7368fa62e55d7a8042d8e3c466a87ef71"]]:
+              raw = (root / name).read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, name
+          print("PASS_FIXED_LOCK_AND_DECLARED_RUNNER")
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-owner27-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S "$PACKAGE_ROOT/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          raw = (root / "result/REPORT.json").read_bytes()
+          assert len(raw) == 8851
+          assert hashlib.sha256(raw).hexdigest() == "fa094d7ffb1b79794f8c4e314a31f044812a0b52fc51effb46b0af53a5b63dea"
+          r = json.loads(raw)
+          assert r["status"] == "PASS_FINAL4415_OWNER27_DEAD_BLOCK_PARAMETERS_PORTABLE_STATIC_ONLY"
+          assert (r["functions"], r["signatures"], r["blocks"], r["operations"]) == (116, 244, 1651, 7316)
+          assert (r["removed_parameters"], r["changed_functions"], r["structural_regressions"]) == (434, 62, 14)
+          assert r["recorded_text_delta"] == -31298 and r["recorded_object_delta"] == -31304
+          assert r["relocations"] == {"before": 981, "after": 981}
+          for key in ("source_admission_executed", "compiler_executed", "full_cold_executed", "native_Torch_GC_executed"):
+              assert r[key] is False, key
+          assert r["linked_image_saving"] is None and r["behavior_qualification"] is None
+          summary = {"status": "PASS_EXACT_DECLARED_STATIC_CLI_AND_FROZEN_REPORT",
+                     "report_sha256": hashlib.sha256(raw).hexdigest(), "new_native_qualification": False}
+          (root / "SUMMARY.json").write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(summary, sort_keys=True))
+          PY
+      - name: Preserve complete replay logs and reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner27-dead-block-parameters-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-owner27-dead-block-parameters/logs/
+            ${{ runner.temp }}/heptatorch-owner27-dead-block-parameters/result/REPORT.json
+            ${{ runner.temp }}/heptatorch-owner27-dead-block-parameters/SUMMARY.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
