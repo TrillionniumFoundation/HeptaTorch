@@ -1,0 +1,57 @@
+name: HIA NLL252 reference artifact twelve finite storage tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-reference-artifact-return-finite-tests.yml'
+      - 'continuation/nll252_reference_artifact_return_v1/return_artifact.py'
+      - 'continuation/nll252_reference_artifact_return_v1/input-unbound-template.json'
+      - 'continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py'
+      - 'continuation/nll252_reference_artifact_return_v1/test_return_artifact.py'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-nll252-reference-artifact-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  reference-artifact-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact finite artifact storage test sources
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-nll252-reference-artifact-return-finite-tests.yml
+            continuation/nll252_reference_artifact_return_v1/return_artifact.py
+            continuation/nll252_reference_artifact_return_v1/input-unbound-template.json
+            continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py
+            continuation/nll252_reference_artifact_return_v1/test_return_artifact.py
+      - name: Verify complete pins and run twelve isolated storage fixtures
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'
+          import hashlib, os, pathlib, runpy, sys
+          assert sys.platform == "linux" and sys.implementation.name == "cpython"
+          assert sys.version_info[:2] == (3, 12) and __debug__
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          pins = [{"path":"continuation/nll252_reference_artifact_return_v1/return_artifact.py","blob_sha":"69b0b8aae3e88ef986c0e713399a37a630a326f1","bytes":84504,"sha256":"3413f52e1135a9f36164612365bc493b9009e9ad46824aabe3f7095995b4551f"},{"path":"continuation/nll252_reference_artifact_return_v1/input-unbound-template.json","blob_sha":"b0850c5802b5609ab2bd5f3aacd3af556f5f0038","bytes":9110,"sha256":"28e3a4ddd144e6a2e05cdb8ef317245c1fc1e7d29985127382124d6ae4df0b53"},{"path":"continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py","blob_sha":"1475a28a52cc6cbd8163d615e75babe02cd52357","bytes":46845,"sha256":"038d1ced5325dfeeedba5e4fcf8a6ccfd4f91a84ddf6cf91f0958f3e318ad207"},{"path":"continuation/nll252_reference_artifact_return_v1/test_return_artifact.py","blob_sha":"1bda40c125e2dfc3ab04574096fecf68948f5954","bytes":27701,"sha256":"a29dcb614f5e4ad4cb515f7e604d5c12238dfa68c3d5780fef33ab9b0536614a"}]
+          for pin in pins:
+              path = root / pin["path"]
+              assert not path.is_symlink() and path.resolve(strict=True) == path
+              raw = path.read_bytes()
+              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                              blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+              assert all(observed[key] == pin[key] for key in observed), "whole finite input before import"
+          sys.argv = [str(root / pins[3]["path"]), "--repository", str(root)]
+          runpy.run_path(sys.argv[0], run_name="__main__")
+          PY
