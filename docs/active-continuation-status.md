@@ -4,7 +4,13 @@ Branch: `hia/continuation-20261215`.
 
 ## Current execution and acceptance
 
-### requires_grad original result: durable one-call admission
+### requires_grad original result preserved: PASS static SOURCE only
+
+Run51917116053/job160515496418 completed the fixed original read-and-preserve path exactly once. Its 48,570-byte original terminal and 14,151-byte report were preserved, and all 18 reader gates passed. The report contains 23 fields and the original verifier contains 16; it reports isolated CPython3.12.3, the 41-file/1,236,030-byte SOURCE inventory, the exact 1,584-byte client change and 13 other complete clients preserved. The fixed program has 14 candidate-client compile calls plus the original verifier's additional Tensor compile; the 33 Python-source inventory is not a count of executed tests.
+
+The saver preserved 63 available bodies (1,625,005 UTF-8 bytes), including fixed SOURCE authorities. These are not 63 test outputs. Four capture outputs and 132 entry outputs have 136 durable metadata journals. The original log GET and bound entry are permanently CLOSED at1/1, including after any state restoration. The independent saved-body peer is in progress. No production SOURCE, cold, native13 or numerical qualification is transferred; formal acceptance remains HOLD0/17. C4 and item/len originals remain unconsumed, with completed/success metadata; the three NLL finite targets await original setup-failure diagnosis.
+
+### Earlier requires_grad reservation checkpoint (superseded by preserved actual result)
 
 Independent SOURCE peer review is complete: 130 direct source relations, five-region whole forward/inverse and all fixed original interfaces. The complete peer and companion path lease are included in this checkpoint. A single later metadata observation also records item/len and C4 as completed/success; path, retained-carrier and hosted-Node targets completed/failure with only their setup step listed. No original result or setup failure cause is inferred from that metadata.
 

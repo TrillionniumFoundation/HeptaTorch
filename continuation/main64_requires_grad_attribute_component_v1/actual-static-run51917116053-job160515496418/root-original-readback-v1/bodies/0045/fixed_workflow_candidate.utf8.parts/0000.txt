@@ -1,0 +1,162 @@
+name: HIA current4403 requires_grad attribute static SOURCE verification
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-requires-grad-attribute-static-source.yml'
+      - 'continuation/main64_requires_grad_attribute_component_v1/static/verify_current_source.py'
+      - 'continuation/main64_requires_grad_attribute_component_v1/static/input.json'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-requires-grad-attribute-static-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  requires-grad-static:
+    if: ${{ github.ref == 'refs/heads/hia/continuation-20261215' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact requires_grad SOURCE inputs
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: source-package
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-requires-grad-attribute-static-source.yml
+            continuation/main64_nll_public_api_source_v1/after/client/heptatorch/_functional.py
+            continuation/main64_nll_public_api_source_v1/after/client/heptatorch/nn.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/__init__.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional_binary.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional_complex.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional_ops.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional_partition.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_functional_selection.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_grad_mode.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_hooks.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_native.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_rankn.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/_tensor.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/nn.py
+            continuation/main64_requires_grad_attribute_component_v1/after/client/heptatorch/optim.py
+            continuation/main64_requires_grad_attribute_component_v1/before/client/heptatorch/_tensor.py
+            continuation/main64_requires_grad_attribute_component_v1/before/native-regression/CLIENT14_MANIFEST.json
+            continuation/main64_requires_grad_attribute_component_v1/client14-manifest.json
+            continuation/main64_requires_grad_attribute_component_v1/donor/INDEPENDENT_VERIFIER.py
+            continuation/main64_requires_grad_attribute_component_v1/donor/REAL_NATIVE_REGRESSION_UNBOUND.json
+            continuation/main64_requires_grad_attribute_component_v1/donor/TRANSFORM.py
+            continuation/main64_requires_grad_attribute_component_v1/donor/main/_tensor.py
+            continuation/main64_requires_grad_attribute_component_v1/donor/upstream/THPVariable_set_requires_grad.cpp
+            continuation/main64_requires_grad_attribute_component_v1/donor/upstream/error_messages.h
+            continuation/main64_requires_grad_attribute_component_v1/native-regression/CLIENT14_MANIFEST.json
+            continuation/main64_requires_grad_attribute_component_v1/native-regression/input-unbound.json
+            continuation/main64_requires_grad_attribute_component_v1/native-regression/regression_real_native.py
+            continuation/main64_requires_grad_attribute_component_v1/static/input.json
+            continuation/main64_requires_grad_attribute_component_v1/static/verify_current_source.py
+            continuation/main64_source_batch_header_scan_reuse_v1/observing-source-v1/input.json
+            continuation/main_f32_current86_adamw_v1/after/heptatorch/optim.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/__init__.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_functional_binary.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_functional_complex.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_functional_ops.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_functional_partition.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_functional_selection.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_grad_mode.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_hooks.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_native.py
+            continuation/main_f32_current86_client_union_v1/after/heptatorch/_rankn.py
+      - name: Verify complete pins and run isolated requires_grad SOURCE checker
+        timeout-minutes: 3
+        shell: bash
+        working-directory: source-package
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s bash --noprofile --norc -euo pipefail <<'SOURCE_CHECK'
+          source_root="$GITHUB_WORKSPACE/source-package"
+          output_root="$RUNNER_TEMP/requires-grad-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python3.12 -I -S -B - "$source_root" <<'PY'
+          import hashlib, json, os, pathlib, stat, sys
+          assert sys.platform == 'linux' and sys.implementation.name == 'cpython'
+          assert sys.version_info[:2] == (3, 12) and __debug__ and sys.flags.optimize == 0
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(sys.argv[1])
+          assert root.is_absolute() and root.resolve(strict=True) == root and root.is_dir()
+          INPUT = {"path":"continuation/main64_requires_grad_attribute_component_v1/static/input.json","blob_sha":"1368881912d79b4df1e2a44b11d3cbd7d3ce40d2","bytes":17475,"sha256":"5eecb39f8b95c3f455caf387845e991efd5a6c7bebcb1d7ffb7029e9f562cf9f"}
+          PROGRAM = {"path":"continuation/main64_requires_grad_attribute_component_v1/static/verify_current_source.py","blob_sha":"6fed545d4b63ef0f45d8601606180536fce52215","bytes":14265,"sha256":"3209f285be93c1a9faba0ce9ac1ad70e0c56a7cfedbc9086d978345b35e1ffec"}
+          def whole(pin):
+              assert set(pin) == {'path', 'blob_sha', 'bytes', 'sha256'}
+              relative = pin['path']
+              assert type(relative) is str and relative and not pathlib.PurePosixPath(relative).is_absolute()
+              assert pathlib.PurePosixPath(relative).as_posix() == relative
+              assert all(part not in ('', '.', '..') for part in relative.split('/'))
+              assert type(pin['bytes']) is int and pin['bytes'] >= 0
+              path = root
+              for part in relative.split('/'):
+                  path = path / part
+                  assert not path.is_symlink()
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  before = os.fstat(fd)
+                  assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin['bytes']
+                  with os.fdopen(fd, 'rb', closefd=False) as stream:
+                      raw = stream.read(pin['bytes'] + 1)
+                  after = os.fstat(fd)
+                  assert all(getattr(before, key) == getattr(after, key) for key in
+                             ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+                  observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                                  blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest())
+                  assert observed == {key: pin[key] for key in observed}, 'whole fixed source identity'
+                  return raw
+              finally:
+                  os.close(fd)
+          fixed = json.loads(whole(INPUT))
+          assert fixed['schema'] == 'heptatorch.current4403.requires-grad-attribute.static-input.v1'
+          assert fixed['status'] == 'SOURCE_ONLY_NOT_EXECUTED' and fixed['program'] == PROGRAM
+          pins = fixed['files']
+          assert type(pins) is list and len(pins) == fixed['file_count'] == 41
+          paths = [pin['path'] for pin in pins]
+          assert paths == sorted(set(paths)) and INPUT['path'] not in paths
+          assert sum(pin['bytes'] for pin in pins) == fixed['full_file_bytes'] == 1236030
+          assert sum(pin['path'].endswith('.py') for pin in pins) == fixed['python_files'] == 33
+          assert [pin for pin in pins if pin['path'] == PROGRAM['path']] == [PROGRAM]
+          assert fixed['HIA_payloads_in_roster'] == 0 and fixed['regression_execution_authorized'] is False
+          assert fixed['source_or_cold_or_native_or_Torch_or_original_controller_execution_authorized'] is False
+          for pin in pins:
+              whole(pin)
+          print('Verified 41 complete pinned SOURCE files (1236030 bytes, 33 Python) and the separate 17475-byte input.', flush=True)
+          PY
+          python3.12 -I -S -B "$source_root/continuation/main64_requires_grad_attribute_component_v1/static/verify_current_source.py" \
+            --repository-root "$source_root" \
+            --input "continuation/main64_requires_grad_attribute_component_v1/static/input.json" \
+            --input-sha256 5eecb39f8b95c3f455caf387845e991efd5a6c7bebcb1d7ffb7029e9f562cf9f \
+            --output "$output_root"
+          python3.12 -I -S -B - "$output_root/REPORT.json" <<'REPORT'
+          import base64, hashlib, json, os, pathlib, stat, sys
+          report = pathlib.Path(sys.argv[1])
+          fd = os.open(report, os.O_RDONLY | os.O_NOFOLLOW)
+          try:
+              before = os.fstat(fd)
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+              with os.fdopen(fd, 'rb', closefd=False) as stream:
+                  raw = stream.read(before.st_size + 1)
+              after = os.fstat(fd)
+              assert len(raw) == before.st_size
+              assert all(getattr(before, key) == getattr(after, key) for key in
+                         ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+          finally:
+              os.close(fd)
+          raw.decode('utf-8', errors='strict')
+          envelope = dict(schema='heptatorch.current4403.requires-grad-attribute.complete-report-envelope.v1',
+                          artifact='REPORT.json', encoding='base64', bytes=len(raw),
+                          sha256=hashlib.sha256(raw).hexdigest(),
+                          blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest(),
+                          base64=base64.b64encode(raw).decode('ascii'))
+          print(json.dumps(envelope, sort_keys=True, separators=(',', ':'), allow_nan=False), flush=True)
+          REPORT
+          SOURCE_CHECK
