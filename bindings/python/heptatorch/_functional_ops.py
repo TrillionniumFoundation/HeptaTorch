@@ -1,7 +1,7 @@
 """Top-level Tensor operations using the existing native method domains."""
 from ._tensor import Tensor
 
-__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul", "abs", "absolute", "square", "reciprocal", "numel", "is_floating_point", "is_complex"]
+__all__ = ["neg", "relu", "sqrt", "exp", "log", "sigmoid", "tanh", "clone", "matmul", "abs", "absolute", "square", "reciprocal", "numel", "is_floating_point", "is_complex", "is_nonzero"]
 
 
 def _tensor(input, name="input"):
@@ -89,3 +89,8 @@ def is_complex(input):
     """Query the native complex dtype category."""
     return _tensor(input).is_complex()
 
+
+
+def is_nonzero(input):
+    """Return the native truth value of a single Tensor element."""
+    return _tensor(input).is_nonzero()

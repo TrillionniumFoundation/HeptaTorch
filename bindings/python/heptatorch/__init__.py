@@ -68,3 +68,6 @@ __all__ += ["no_grad", "enable_grad", "set_grad_enabled", "is_grad_enabled"]
 
 from ._tensor import set_warn_always, is_warn_always_enabled
 __all__ += ["set_warn_always", "is_warn_always_enabled"]
+
+from ._functional_ops import is_nonzero
+__all__ += ["is_nonzero"]

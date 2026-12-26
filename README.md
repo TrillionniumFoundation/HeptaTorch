@@ -35,28 +35,38 @@ from the matching current96 client's SOURCE qualification.
 
 ## Current source assembly and cold build
 
-The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md), and [current96 finalizer bridge](tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,788 blocks**, **209,988 instructions**, and **24,227 external calls**. Every final file is checked against its complete byte identity.
+The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 matching client files** from five pinned packages: the [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md), [current96 finalizer bridge](tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/README.md), and [complex state and typed scalar truth](tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,805 blocks**, **210,106 instructions**, and **24,240 external calls**. Every final file is checked against its complete byte identity.
 
-The matching current96 client now determines the physical dtype before attaching
-an F32 graph finalizer. Only F32 tensors enter the owned-graph probe, and a failed
-wrap releases its public reference. Eight finite complex-factory cases match the
-fixed reference; two injected native errors and six normal dtype controls retain
-the expected cleanup. The original F32 Mean, next-functions and variable-traversal
-regressions also pass with complete native streams and Owner replays.
-The matching client tensor is 143,885 bytes with SHA256
-`cd02be525a14ed5ce0c423d46ad41ea8dba947d4ccb7a6791de267d877e76801`.
+The new increment supports complex `requires_grad_()` changes both on fresh
+tensors and on the recorded existing gradient/graph states. The two separate
+twelve-case populations match their fixed references. The matching client keeps
+the physical-dtype F32 finalizer guard and its failure cleanup.
 
-The bridge passed the eighth direct SOURCE obligation, preserving all 82 source
-files, the original 45 complete inverses and fourteen limits. The published
-assembly command has actually reconstructed all 82 source and 14 client files,
-including the four package replays, with exit code zero under the original
-3,000-second / 4-GiB envelope. This assembly run did not compile or execute a
-native image. The [application record](docs/r46-current96-finalizer-bridge-main-application.json)
-links the complete assembly authority and the separate SOURCE authority.
-The four recorded complex command90 setter refusals remain distinct from the
-eight successful factory cases.
+Scalar truth now reads the actual native dtype and payload. Both the matching
+current96 client and the canonical binding pass all **149 contract inputs in
+three call forms**, plus the complete original fifteen-clause
+`test_is_nonzero` method. The earlier negative-zero failures are retained with
+their original 148/149 results. Canonical application changes exactly four
+binding files and preserves the complete fourteen-file inverse.
 
-The new HIA repair corrects the shared dimension validation of an omitted-dimension Mean node. It recognizes the exact legitimate kind-63324 marker and clears bit 56 only in the local validation argument. The original stored descriptor and the common validator remain unchanged; illegal marked headers retain their original rejection.
+A fresh **64-compiler plus one-linker build** produced the **16,441,344-byte**
+native executable with SHA-256
+`ef3ea3b2d6b5cff5bc9dbf6d60379d973cec91fc5aaedf6f9719a8a27a321711`.
+Its measured stack path is **456,768 bytes**, and its stack requirement including
+reserve is **460,864 bytes**. The original fourteen limits remain enforced.
+
+The separate actual **SOURCE11** run completed all eleven direct obligations
+and preserved the original 45 complete parent inverses. Its original runtime
+records and completion bind this exact 82+14 endpoint. The portable package
+contains **1,042 files / 29,278,646 bytes**; its declared CLI has actually
+reconstructed the sources and replayed the recorded compiler, native, Owner and
+SOURCE evidence with exit code zero. That replay starts no new compiler, native
+image, Torch or SOURCE admission process. The unavailable historical 49-gate
+chain and the full seventeen subsystem contracts retain their own completion
+requirements. Scalar-protocol rollforward and the subsequent uint8 and
+six-dtype gradient-state repairs remain separate increments.
+
+The earlier HIA repair corrects the shared dimension validation of an omitted-dimension Mean node. It recognizes the exact legitimate kind-63324 marker and clears bit 56 only in the local validation argument. The original stored descriptor and the common validator remain unchanged; illegal marked headers retain their original rejection.
 
 The preceding omitted-Mean source repair passed all **seven direct SOURCE obligations**, including the original 45 complete parent inverses. A fresh **64-compiler plus one-linker build** completed without reusing objects. Sixty-three object files retain their previous bytes; the repaired owner02 object changes. The new executable is **16,433,152 bytes**, SHA-256 `1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca`, leaving **344,064 bytes** under the original 16 MiB image limit. Its measured stack path is **456,768 bytes**, with **460,864 bytes** required including reserve. All fourteen original limits remain enforced.
 

@@ -1,5 +1,50 @@
 # Scalar protocol corrections
 
+## Current96 complex state and scalar truth
+
+The [complex state and scalar truth package](../tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/README.md)
+adds the original fresh-complex, existing-complex-state and typed-truth
+transformations to the published current96 bridge. Its 1,042 files / 29,278,646
+bytes retain the original transformations, independent verifiers, complete
+82-source / fourteen-client inverses, all fourteen limits, actual execution
+records and prior failures.
+
+| Actual population | Result |
+| --- | --- |
+| Fresh complex command90 state changes | All 12 recorded cases match. |
+| Existing complex gradient and graph states | All 12 recorded cases match. |
+| Canonical scalar truth | All 149 inputs in three forms and the original 15-clause method pass. |
+| Matching current96 scalar truth | The same complete 149-input population and original method pass. |
+| Earlier negative-zero candidates | Both original 148/149 failures remain preserved. |
+
+The new native image was built by 64 original compiler invocations and one
+original linker invocation. All 65 finished successfully. Its complete bytes
+are 16,441,344 / SHA256
+`ef3ea3b2d6b5cff5bc9dbf6d60379d973cec91fc5aaedf6f9719a8a27a321711`.
+The complete runtime contains 4,415 functions, 44,805 blocks, 210,106
+instructions and 24,240 external calls in 64 units. The stack path is 456,768
+bytes, with 460,864 bytes required including reserve.
+
+A separate actual SOURCE11 run completed all eleven direct obligations,
+including the original 45 parent inverses. Its 28,000-byte source result has
+SHA256 `308841c95c6a0aad4004d9e5800384fe38ef9c58b710d5e31ed7e740fca7ca54`;
+the separately executed completion record is 5,081 bytes /
+`565488d4bd6a510769aa787cb31ace7bcd2ac910d461a16a780abbef3e9facf3`.
+The original 21,600-second source envelope and separate 600-second / 4-GiB
+completion envelope were preserved. Both actual jobs finished with exit code
+zero, complete durable streams and empty stderr.
+
+The declared portable CLI also finished successfully. Its result is an
+offline reconstruction and replay of the fixed records; it does not repeat
+native compilation, native behavior, Torch execution or SOURCE admission.
+Canonical application updates exactly `__init__.py`, `_functional_ops.py`,
+`_native.py` and `_tensor.py`; the matching current96 client remains a separate
+fourteen-file context. The original unavailable historical chain and full
+subsystem qualifications remain open where their evidence is missing.
+
+The next scalar-protocol and uint8 / six-dtype gradient-state candidates are
+kept outside this SOURCE11 package until their separate integration completes.
+
 ## Current96 complex finalizer bridge
 
 The matching current96 client now probes physical dtype with query96 mode6

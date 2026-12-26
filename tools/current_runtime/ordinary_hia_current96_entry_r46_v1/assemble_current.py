@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble all64, Mean v4 and the omitted-Mean backward repair into the current 82+14 files."""
+"""Assemble five fixed packages, including complex leaf state and six-dtype scalar truth."""
 import argparse,hashlib,json,os,stat,subprocess,sys,types
 from pathlib import Path
 
@@ -45,6 +45,7 @@ def main():
     parser.add_argument("--mean-package",type=Path)
     parser.add_argument("--marker-package",type=Path)
     parser.add_argument("--bridge-package",type=Path)
+    parser.add_argument("--complex-package",type=Path)
     parser.add_argument("--compiler",type=Path)
     parser.add_argument("--linker",type=Path)
     args=parser.parse_args()
@@ -69,7 +70,7 @@ def main():
     expected=json.loads(package["FINAL96.json"])
     manifest_raw=package["manifest.json"]
     deps={}
-    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package),("bridge",args.bridge_package)):
+    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package),("bridge",args.bridge_package),("complex",args.complex_package)):
         spec=inputs["dependencies"][name]
         path=argument.absolute() if argument else root.parent/spec["directory"]
         need(not out.is_relative_to(path) and not path.is_relative_to(out),"separate output and packages")
@@ -115,6 +116,7 @@ def main():
         need(result.returncode==0 and not stderr,"stage failed: "+name)
     try:
         for name,(path,spec,saved) in deps.items():
+            if name=="complex": continue  # Executed once below with the exact assembled bridge8 input.
             destination=out/"replay"/name
             run_stage(name,[sys.executable,"-I","-B","-S",path/"replay_local_static.py",
                             "--output",destination],spec["timeout_seconds"])
@@ -175,13 +177,33 @@ def main():
         client,bridge_report=bridge_module.apply_client14(client,bridge_path)
         write(out/"FINALIZER_BRIDGE_APPLICATION.json",encode(bridge_report))
         report["finalizer_client_bridge_application"]=pin(read(out/"FINALIZER_BRIDGE_APPLICATION.json"))
-        need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"marker complete manifest")
+        need(pin(source["tools/current_runtime/source/manifest.json"])==inputs["bridge8"]["source82"]["tools/current_runtime/source/manifest.json"],"complete bridge8 manifest")
         write(out/"MARKER_APPLICATION.json",encode(marker_report))
         report["mean_omitted_marker_application"]=pin(read(out/"MARKER_APPLICATION.json"))
         need({name for name in source if source[name]!=before_source[name]}
              =={runtime_name,owner_name,"tools/current_runtime/source/units/scan3920v1_02.hepta",
                 "tools/current_runtime/source/manifest.json"},
              "only runtime, owner27, marker owner02 and manifest change")
+        need({n:pin(b) for n,b in source.items()}==inputs["bridge8"]["source82"] and
+             {n:pin(b) for n,b in client.items()}==inputs["bridge8"]["client14"],"whole bridge8 input before new ordered stages")
+        base_directory=out/"base-bridge8"
+        for dirname,tree in (("source82",source),("client14",client)):
+            for name,raw in sorted(tree.items()): write(base_directory/dirname/relative(name),raw)
+        write(base_directory/"ASSEMBLED_FILES.json",encode(inputs["bridge8"]))
+        complex_path,complex_spec,_=deps["complex"]
+        complex_output=out/"replay"/"complex"
+        run_stage("complex",[sys.executable,"-I","-B","-S",complex_path/"replay_local_static.py",
+                            "--base-assembly",base_directory,"--output",complex_output],
+                  complex_spec["timeout_seconds"])
+        complex_report=json.loads(read(complex_output/"REPORT.json"))
+        need(complex_report["status"]==complex_spec["expected_status"],"complete complex state/truth static replay")
+        report["stages"][-1]["report"]=pin(read(complex_output/"REPORT.json"))
+        source={p.relative_to(complex_output/"source82").as_posix():read(p)
+                for p in (complex_output/"source82").rglob("*") if p.is_file()}
+        client={p.relative_to(complex_output/"client14").as_posix():read(p)
+                for p in (complex_output/"client14").rglob("*") if p.is_file()}
+        report["complex_state_and_truth_application"]=pin(read(complex_output/"APPLICATION.json"))
+        need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"final complete complex/truth manifest")
         for tree,expected_tree in ((source,expected["source82"]),(client,expected["client14"])):
             for name,raw in tree.items():
                 need(pin(raw)==expected_tree[name],"final whole-file identity "+name)
@@ -198,7 +220,7 @@ def main():
                                   for body in parsed["definitions"].values()
                                   for target in module.CALL.findall(body))
                   for entry,raw,parsed in units}
-        need(external==expected["per_unit_external_calls"] and sum(external.values())==24227,
+        need(external==expected["per_unit_external_calls"] and sum(external.values())==24240,
              "all external calls")
         for dirname,tree in (("source82",source),("client14",client)):
             for name,raw in sorted(tree.items()):

@@ -1633,8 +1633,40 @@ class Tensor:
             if pending:
                 _dispatch_scalar_requires_grad_warning()
             return result
+    def _is_nonzero_native(self):
+        """Read one guarded scalar truth result from the native runtime."""
+        with self._session._gate:
+            try:
+                row = self._session.native.command(96, self._session._handle(self), 8)
+            except NativeError as error:
+                if error.status == 63326:
+                    raise RuntimeError(
+                        "Boolean value of Tensor with no values is ambiguous") from None
+                if error.status == 63327:
+                    raise RuntimeError(
+                        "Boolean value of Tensor with more than one value is ambiguous") from None
+                raise
+            if row.payload or row.value not in (0, 1):
+                with self._session.native._lock:
+                    NativeSession._abort(self._session.native)
+                raise ProtocolError("invalid native scalar truth response")
+            return bool(row.value)
+
+    def is_nonzero(self):
+        """Return whether the single logical Tensor element is nonzero."""
+        with self._session._gate:
+            meta = self.metadata()
+            if (not self._rankn and len(meta.shape) <= 4
+                    and meta.dtype in (float32, float64, bool_dtype, int64, complex64, complex128)):
+                return self._is_nonzero_native()
+            if meta.numel == 0:
+                raise RuntimeError("Boolean value of Tensor with no values is ambiguous")
+            if meta.numel != 1:
+                raise RuntimeError("Boolean value of Tensor with more than one value is ambiguous")
+            return bool(self.item())
+
     def __bool__(self):
-        return bool(self.item())
+        return self.is_nonzero()
 
 
 def tensor(data, *, session, **options):

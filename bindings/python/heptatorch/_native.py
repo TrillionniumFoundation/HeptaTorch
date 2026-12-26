@@ -111,7 +111,7 @@ def _encode(commands):
         wide |= opcode in (71, 72, 79)
         if opcode == 96 and len(command) > 2:
             query = _word(command[2])
-            inspect |= query in (2, 4, 5, 6)
+            inspect |= query in (2, 4, 5, 6, 8)
             storage |= query == 3
         words = []
         for value in command:

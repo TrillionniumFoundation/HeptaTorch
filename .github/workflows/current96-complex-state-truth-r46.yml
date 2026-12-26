@@ -1,0 +1,175 @@
+name: Current96 complex state and typed truth
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
+      - '.github/workflows/current96-complex-state-truth-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current96-complex-state-truth-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - name: Check out the five fixed source packages and current entry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
+            /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
+            /bindings/python/heptatorch/
+            /.github/workflows/current96-complex-state-truth-r46.yml
+      - name: Replay the complete static transforms and original actual records
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-complex-state-truth"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12)
+          root=Path(sys.argv[1])
+          for name,size,digest in [
+              ("LOCK.json",280974,"c9a3a645dcd70ce1580a48fc8ccdcb0b8bf125086109fa0d2180d4f8884178bb"),
+              ("replay_local_static.py",9690,"55d1f1734e3fe9b0fda56ef87927c09c19d815ac11a629903e538cedcabf60eb"),
+          ]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-complex-state-truth-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S "$package_root/replay_local_static.py" --output "$task_root/replay" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/replay" "$package_root" <<'PY'
+          import hashlib,json,sys,types
+          from pathlib import Path
+          result,package=map(Path,sys.argv[1:])
+          r=json.loads((result/"REPORT.json").read_bytes())
+          assert r["status"]=="PASS_CURRENT96_COMPLEX90_STATE_TYPED_TRUTH_PORTABLE"
+          assert (r["source_files"],r["client_files"],r["canonical_files"],r["unit_count"])==(82,14,14,64)
+          assert (r["functions"],r["external_calls"])==(4415,24240)
+          assert r["source11"]["recorded"] and not r["source11"]["rerun"]
+          assert not r["this_CLI_compiler_native_Torch_SOURCE_or_cold_executed"]
+          assert not r["full_pytorch_rewrite_complete"]
+          a=json.loads((result/"APPLICATION.json").read_bytes())
+          assert a["complete82_and_both14_inverse"] and a["complete_original_proofs"]
+          assert a["alternate_order_whole82_equal"] and a["published_bridge_three_edit_full_inverse"]
+          assert a["fresh90_original_client14"]["heptatorch/_tensor.py"]!=a["published_bridge8_client14"]["heptatorch/_tensor.py"]
+          e=json.loads((result/"RECORDED_EXECUTIONS.json").read_bytes())
+          assert e["status"]=="PASS_EXISTING_COMPLETE_RECORDS_RECOMPUTED"
+          assert e["complete_control_inverses"]==5 and e["complete_request_launch_inverses"]==7
+          assert len(e["packaging_failure_repairs"])>=4
+          assert e["complex_state_cases"]==e["complex_fresh_cases"]==12
+          for name,frames,owners in (("state12",880,26),("fresh12",148,26),("canonical149",2201,16),("bridge149",3521,16)):
+              assert e["wire"][name]["frames"]==frames and e["wire"][name]["owner_reads"]==owners
+              assert e["wire"][name]["complete_eight_tables_and84_words"]
+          for name in ("canonical149","bridge149"):
+              assert e["truth"][name]["passed"]==149 and e["truth"][name]["original_clauses"]==15
+          for name in ("truth-v2-failed-canonical","truth-v2-failed-bridge"):
+              assert e["truth"][name]["passed"]==148
+              assert e["truth"][name]["differences"]==["float64-raw-scalar-1"]
+              assert e["authorities"][name]["exit_code"]==1
+          cold=e["cold"]
+          assert (cold["actual_compilers"],cold["actual_linkers"])==(64,1)
+          assert not cold["objects_reused"] and cold["objects_and_stack_recomputed"]
+          assert cold["native"]=={"bytes":16441344,"sha256":"ef3ea3b2d6b5cff5bc9dbf6d60379d973cec91fc5aaedf6f9719a8a27a321711"}
+          assert len(cold["all14_limits"])==14 and cold["all14_limits"]["image_bytes"]==16777216
+          assert cold["stack"]["maximum_path_bytes"]==456768
+          entry=Path("tools/current_runtime/ordinary_hia_current96_entry_r46_v1")
+          generated=result/"current96-entry-candidate"
+          names={p.relative_to(generated).as_posix() for p in generated.rglob("*") if p.is_file()}
+          assert len(names)==8
+          for n in names:assert (entry/n).read_bytes()==(generated/n).read_bytes(),n
+          d=types.ModuleType("data");d.__file__=str(package/"PORTABLE_DATA.py")
+          exec(compile((package/"PORTABLE_DATA.py").read_bytes(),d.__file__,"exec"),d.__dict__)
+          data=d.Data(package);spec=data.obj("truth/spec.json")
+          # Only the exact published truth spans are checked on later canonical
+          # files; unrelated methods remain outside this finite qualification.
+          canonical=Path("bindings/python")
+          for item in spec["client_edits"]["canonical"]:
+              raw=(canonical/item["file"]).read_bytes()
+              assert raw.count(item["after"].encode())==1,item["file"]
+          for n,tail in spec["client_appends"].items():
+              assert (canonical/n).read_bytes().count(tail.encode())==1,n
+          print("PASS_COMPLETE_ORIGINAL_TRANSFORMS_RECORDED_RESULTS_AND_CANONICAL_TRUTH_SPANS")
+          PY
+      - name: Assemble the published current96 entry with its exact five packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-complex-state-truth"
+          python_bin="$(command -v python3)"
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-complex-state-entry-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=3000s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py \
+            --output "$task_root/entry" \
+            < /dev/null > "$task_root/logs/entry.stdout" 2> "$task_root/logs/entry.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/entry.stdout"
+          cat "$task_root/logs/entry.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/replay" "$task_root/entry" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          a,b=map(Path,sys.argv[1:])
+          def tree(root):
+              return {p.relative_to(root).as_posix():(len(p.read_bytes()),hashlib.sha256(p.read_bytes()).hexdigest())
+                      for p in root.rglob("*") if p.is_file()}
+          for name,count in (("source82",82),("client14",14)):
+              assert tree(a/name)==tree(b/name) and len(tree(b/name))==count
+          report=json.loads((b/"REPORT.json").read_bytes())
+          assert report["native_executed"] is False
+          print("PASS_ACTUAL_PUBLISHED_ENTRY_COMPLETE82_AND14")
+          PY
+      - name: Preserve complete reports and both task logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current96-complex-state-truth-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-complex-state-truth/logs/
+            ${{ runner.temp }}/heptatorch-complex-state-truth/replay/REPORT.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/replay/APPLICATION.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/replay/CANONICAL_APPLICATION.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/replay/RECORDED_EXECUTIONS.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/replay/CURRENT96_ENTRY_WHOLE_FORWARD_INVERSE.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/entry/REPORT.json
+            ${{ runner.temp }}/heptatorch-complex-state-truth/entry/ASSEMBLED_FILES.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
