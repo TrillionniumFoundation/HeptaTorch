@@ -36,11 +36,17 @@ The complete [local-computation SOURCE candidate package](../continuation/main64
 
 The new [fixed Control artifact saver](../continuation/nll252_fixed_artifact_preservation_v1/preserve_artifact.py) and its eight-test/workflow draft are also published for review. This separate read-only task binds artifact17881670740, all12 original members/3288626 bytes and one465349-byte ZIP GET with fixed SHA256. It checks complete ZIP/member bytes, paths, types and CRC, then stores400000-byte pieces. Root completed33 source/workflow checks, including exact original packet functions and a corrected secret-value assertion. Its [independently reviewed storage workflow](../continuation/nll252_fixed_artifact_preservation_v1/root-activation-release.json) is now activated, with a durable one-download intent and no automatic rerun after an attempted or unknown download. The eight synthetic tests run first. Actual finite results, original ZIP bytes and all12 original members remain unverified until the new exact job completes and its full output is read. The new preservation [run51881496031](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51881496031), job160401642272, is registered at a2ef033b and was queued as last observed. Its original log has not been fetched and its new fixed-role reader is being prepared. Original Control FAIL_SOURCE_RETURN remains unchanged.
 
+## Local-computation production bindings
+
+The new [materializer and cold-build binding package](../continuation/main64_recovery_archive_local_compute_source_cold_v1/binding-v1/HANDOFF.json) is published. It binds the actual finite-tested Batch4f231 and helper8251 through M7d9b4/MIc055 and Q414040/QIde63. Root verified all complete forward/inverse source and input relations: two M header changes, five Q header changes, six MI fields and nine QI fields. All34 original M/Q function bodies remain identical. Materializer runtime contains1169 files/160 Python/161128281 bytes; cold runtime contains1173 files/163 Python/161638216 bytes. All1165 and1167 retained complete descriptors respectively preserve their key order and values.
+
+The successor stdout fixture retains all11 test names and nine whole methods. Its other two methods now validate the complete new-Q-to-old-Q header inverse and the actual new Batch program/input arguments. These successor stdout tests have not yet run. The independent peer completed248 static checks and independently reconstructed both runtime unions. Original9 stages,16 phases,14 limits,600-second batch budget and output/physical/independent-read gates remain. Canonical production activation waits for the reviewed workflow/collector tail; no new SOURCE or two-cold pass is claimed.
+
 ## Durable continuation
 
 Prior source, binding and review history remains in the [v194 immutable checkpoint](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v194/INDEX.json). All CLOSED invocation budgets remain closed. Root remains the sole ref, actual-capture and original-reader writer. Each actual target keeps its exact run/job/head and source authorities.
 
-All remote code commits remain intact. The latest [v204 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v204/INDEX.json) preserves the complete original computation finite-test log and its verified20+3 PASS result; the original log GET is CLOSED.
+All remote code commits remain intact. The latest [v205 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v205/INDEX.json) publishes the complete materializer/cold-build bindings and their independent review; canonical production activation is pending tail integration.
 
 ## Earlier detailed implementation snapshot
 
