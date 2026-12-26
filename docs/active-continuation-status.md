@@ -22,11 +22,13 @@ The old stdout job51866652503/160353863986 ran11 tests:10 passed and one fixture
 
 The older4400 job51844703399/160283331687 passed both build-only reports then failed the original whole output-root1GiB gate; its original calls are CLOSED. Power stages0..38 remain preserved, including222 owners with eight zero-count owner tables. Stage039 is CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY, with no valid next Power reservation.
 
+The [Control plain-result saver](../continuation/actual_nll252_control_source_readback_v1/plain-result-persistence-v1/READY-source.json) now has root and independent source review. It preserves the actual plain return, all verified original bodies, empty UTF8, separate binary/base64 identities, exact integer markers and every original metadata field. Its44 finite storage assertions were run only by its author. Actual Control reader and saver calls remain unused; no source/native qualification is granted.
+
 ## Durable continuation
 
 Prior source, binding and review history remains in the [v194 immutable checkpoint](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v194/INDEX.json). All CLOSED invocation budgets remain closed. Root remains the sole ref, actual-capture and original-reader writer. Each actual target keeps its exact run/job/head and source authorities.
 
-All remote code commits remain intact. The latest [v196 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v196/INDEX.json) publishes the exact archive reader reservation and complete five-test success evidence.
+All remote code commits remain intact. The latest [v197 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v197/INDEX.json) publishes the reviewed Control plain-result preservation component before the one original readback.
 
 ## Earlier detailed implementation snapshot
 
