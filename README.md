@@ -12,9 +12,17 @@ With CPython 3.12 or newer, assemble into a fresh directory:
 python3 -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py --output /tmp/heptatorch-current96
 ```
 
-The entry's README documents the optional fresh cold build with the pinned HIA compiler and linker. The current Python client is written separately to `client14/`; `source82/` retains the exact complete source snapshot. Full SOURCE admission and same-image cumulative behavior qualification are being completed separately. All **17 full subsystem contracts**, the **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements; no full-contract admission is inferred from a successful build.
+The entry's README documents the optional fresh cold build with the pinned HIA compiler and linker. The current Python client is written separately to `client14/`; `source82/` retains the exact complete source snapshot. The current96 source has now passed its six direct SOURCE obligations and complete terminal readback, including all 96 file identities and 45 full parent inverses. Same-image cumulative behavior qualification is still in progress. All **17 full subsystem contracts**, the **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements; no full-contract admission is inferred from a successful build.
 
 [The earlier seven-increment status](docs/r46-seven-increment-progress.md) records its historical static packages and CI results. The sections below retain independently scoped historical qualifications, including the earlier fully qualified bounded candidate.
+
+## Tensor.item scalar error contract
+
+The [item v5 package](tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/README.md) contains the complete one-method fix and its actual finite validation. Non-singleton tensors now raise `RuntimeError` with the actual element count. The original session gate, single element-count observation, value read and scalar decoding are preserved.
+
+On the same current96 native image, the frozen v4 client failed all four original error samples plus the separate empty-Tensor contract; v5 passed all five. Both versions retained eight positive calls, with sixteen original cross-backend scalar comparisons. Each actual run and its fresh replay checked all 83 wire frames and 28 complete Owner observations. The 407-file package includes an offline replay CLI and the exact complete fourteen-file client inverse.
+
+The same complete method change is applied to the current `bindings/python/heptatorch/_tensor.py`, with an independent AST check and a whole-file inverse. The current binding and frozen v5 client remain distinct snapshots; the native observations above apply to the frozen v5 snapshot. [Validation scope and source progress](docs/r46-current96-source-and-item-progress.md).
 
 ## Current HIA implementation and published qualification
 

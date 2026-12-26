@@ -1,0 +1,101 @@
+name: Tensor item error contract
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/tensor-item-error-contract-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-item-error-contract-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the complete item package and current binding
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/tensor-item-error-contract-r46.yml
+      - name: Replay all recorded item evidence and check the current method
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-item"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(94439,"b4f03cb730a70cd40d0484018d34c212d092dc2edeb8479308602edd290f4dfc"),
+              "replay_local_static.py":(12619,"28f5633db068d5685d20a3ca0ee64f7dc32ab198d07880398712ff2c4c620d50"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-item-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_PORTABLE_ITEM_V5_STATIC_REPLAY"
+          assert (report["package_files"],report["client_members"],report["source_members_unchanged"])==(407,14,82)
+          assert report["original_comparer_checks"]==16
+          assert report["recorded_actual"]["v4"]["contract_failures"]==5
+          assert report["recorded_actual"]["v5"]["contract_failures"]==0
+          assert all(v is False for v in report["executed_now"].values())
+          assert report["all17_closed"] is False
+          t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          classes=[n for n in ast.parse(raw).body if isinstance(n,ast.ClassDef) and n.name=="Tensor"]
+          assert len(classes)==1
+          methods=[n for n in classes[0].body if isinstance(n,ast.FunctionDef) and n.name=="item"]
+          assert len(methods)==1
+          method=methods[0];lines=raw.splitlines(keepends=True)
+          assert b"".join(lines[method.lineno-1:method.end_lineno])==t["AFTER"].encode()
+          print("PASS_RECORDED_ITEM_EVIDENCE_AND_CURRENT_METHOD")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-item-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-item/logs/
+            ${{ runner.temp }}/heptatorch-item/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

@@ -691,8 +691,9 @@ class Tensor:
 
     def item(self):
         with self._session._gate:
-            if self.numel() != 1:
-                raise ValueError("item() requires exactly one Tensor element")
+            count = self.numel()
+            if count != 1:
+                raise RuntimeError(f"a Tensor with {count} elements cannot be converted to Scalar")
             meta, raw = self._values()
             values = struct.unpack("<" + meta.dtype.format, raw)
             return complex(*values) if meta.dtype in (complex64, complex128) else values[0]
