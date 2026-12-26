@@ -88,13 +88,21 @@ Archive custody finite job51869328826/160362454839 passed all9 tests; selected-o
 
 The older4400 job51844703399/160283331687 passed both build-only reports and then failed the1GiB whole-output-root gate. Its image bodies are INDEX_ONLY, so it supplies no complete common or numerical qualification.
 
+## Bounded main-thread diagnosis candidate
+
+The [new diagnostic candidate](../continuation/main64_source_batch_main_thread_diagnostic_v1/READY-diagnostic-candidate.json) observes only the own process's main thread filename, function and line. It preserves the complete original Batch and input, uses runpy with the original inner arguments, and leaves real wrapper/runpy traceback frames visible. Its own file is created exclusively inside the original counted process root, with mode0600 and one link. The maximum file is65536 bytes including line endings:2048 header +20 samples of3072 +2048 footer. Samples are scheduled every30 seconds through570; missed, late, truncated, partial or capacity-limited records remain incomplete.
+
+The [root source review](../continuation/main64_source_batch_main_thread_diagnostic_v1/root-candidate-source-review.json) verifies all20 complete authorities totaling1520024 bytes and36 direct relationships, including the seven-region complete workflow inverse. The [publication addendum](../continuation/main64_source_batch_main_thread_diagnostic_v1/HANDOFF-publication-addendum.json) records the exact15 finite fixture methods and the candidate's original-source relationship. The candidate finite CI uses only three runtime files totaling51785 bytes, a120-second command plus10-second termination allowance, and a6-minute job. No Python test has yet run and its canonical finite workflow is not activated in this source publication.
+
+Production Q, W and the SOURCE workflow are unchanged. A production diagnostic still requires an explicit wrapper command, input/runtime cascade and complete sidecar retention: the original536 roles do not automatically carry the new file. Sampling itself does not prove a hotspot, a speedup or a600-second fit. Full original600-second supervision remains a future integration requirement.
+
 ## Durable continuation
 
 Root remains the sole ref writer and sole actual capture/original-reader owner. Every new actual target must carry its exact10-field target, six-field capture spec, observed run/job/head metadata and complete immutable source authorities. Existing CLOSED calls are never replayed.
 
 Power stages0..38 remain preserved, including37 successful cases plus profile/owner stages and222 owners with eight zero-count owner tables. Stage039 remains CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY; no validated next Power reservation exists.
 
-All remote code commits remain intact. The latest [v212 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v212/INDEX.json) adds the reviewed HEADER reader and complete original-body storage binding, plus the real queued NLL finite target; every earlier original closure and implementation remains preserved.
+All remote code commits remain intact. The latest [v213 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v213/INDEX.json) adds the bounded diagnostic source candidate and finite fixtures while preserving the queued HEADER and NLL targets, all current implementation and every CLOSED original budget.
 
 ## Earlier detailed implementation snapshot
 

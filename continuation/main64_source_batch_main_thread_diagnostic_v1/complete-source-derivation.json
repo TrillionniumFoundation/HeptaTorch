@@ -1,0 +1,480 @@
+{
+  "schema": "heptatorch.fixed-source-batch.own-main-thread-diagnostic.complete-source-derivation.v1",
+  "status": "COMPLETE_STATIC_CANDIDATE_NOT_EXECUTED",
+  "program": {
+    "pin": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py",
+      "blob_sha": "1360fe740a1722d0537dcbb29f1678f8a4c009c6",
+      "bytes": 21913,
+      "sha256": "f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2"
+    },
+    "complete_source": "#!/usr/bin/env python3\n\"\"\"Fixed SOURCE-batch diagnostic candidate; never a SOURCE qualification.\n\nThe original files and complete inner argv are preserved. runpy startup and\none own-process sampling thread are added. Uncaught exceptions retain their\nreal wrapper/runpy traceback frames. Diagnostic text never enters stdout or\nstderr. No signal handler or process cleanup handler is installed. The caller\nmust retain the original 600-second supervisor without an additional allowance.\n\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport hashlib\nimport json\nimport os\nimport runpy\nimport stat\nimport sys\nimport threading\nimport time\nfrom pathlib import Path\n\nPREFIX = \"continuation/main64_source_batch_main_thread_diagnostic_v1\"\nBATCH = {\"path\":\"continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/batch_source.py\",\"blob_sha\":\"061a2f8152c3c0cd783f9bc60d328b77e7903248\",\"bytes\":58290,\"sha256\":\"355a4f3ad3c836e5433b8475add887c1540e9c085005114953d42d4fb86fc012\"}\nBATCH_INPUT = {\"path\":\"continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/input.json\",\"blob_sha\":\"193fb0cbb183e095043abe046ca3c8a65b976d86\",\"bytes\":342477,\"sha256\":\"626edc4b18667d0c2406b32609b3ac0b6054425e042a621c7f4553f8114a30ff\"}\nSCHEMA = \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.v1\"\nINPUT_SCHEMA = SCHEMA + \".input\"\nINTERVAL_NS = 30_000_000_000\nMAX_SAMPLES = 20\nMAX_BYTES = 65_536\nHEADER_BYTES = 2_048\nFOOTER_BYTES = 2_048\nSAMPLE_BYTES = 3_072\nMAX_DEPTH = 64\nFILENAME_BYTES = 240\nFUNCTION_BYTES = 80\nLATE_NS = 1_000_000_000\nJOIN_SECONDS = 0.1\nBASENAME = \"main-thread-samples.jsonl\"\nPOLICY = {\n    \"interval_seconds\": 30, \"maximum_samples\": 20,\n    \"scheduled_seconds\": list(range(0, 600, 30)),\n    \"maximum_file_bytes\": 65_536, \"maximum_header_bytes\": 2_048,\n    \"maximum_footer_bytes\": 2_048, \"maximum_sample_bytes\": 3_072,\n    \"maximum_frame_depth\": 64, \"maximum_filename_utf8_bytes\": 240,\n    \"maximum_function_utf8_bytes\": 80, \"late_threshold_seconds\": 1,\n    \"join_seconds\": 0.1, \"supervisor_seconds_unchanged\": 600,\n    \"scope_phases\": [\"source-batch\", \"source-batch-read\"],\n    \"main_thread_fields\": [\"filename\", \"function\", \"line\"],\n    \"all_original_physical_reads_required\": True,\n    \"source_qualification_claimed\": False,\n}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    need(type(raw) is bytes, \"complete immutable bytes\")\n    return {\"blob_sha\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef encode(value):\n    return (json.dumps(value, sort_keys=True, separators=(\",\", \":\"),\n                       ensure_ascii=True, allow_nan=False) + \"\\n\").encode(\"utf-8\")\n\n\ndef strict_json(raw):\n    def pairs(rows):\n        result = {}\n        for key, value in rows:\n            need(key not in result, \"duplicate diagnostic input key\")\n            result[key] = value\n        return result\n\n    def invalid(value):\n        raise ValueError(\"nonfinite diagnostic input value\")\n\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs,\n                      parse_constant=invalid)\n\n\ndef physical(value):\n    return (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,\n            value.st_size, value.st_mtime_ns, value.st_ctime_ns)\n\n\ndef existing_directory(path):\n    need(isinstance(path, Path), \"directory Path\")\n    need(path.is_absolute() and path.resolve(strict=True) == path,\n         \"canonical absolute directory\")\n    cursor = Path(path.anchor)\n    for part in path.parts[1:]:\n        cursor = cursor / part\n        row = cursor.lstat()\n        need(stat.S_ISDIR(row.st_mode) and not stat.S_ISLNK(row.st_mode),\n             \"directory has no symlink component\")\n    return path\n\n\ndef read_file(path, maximum):\n    need(type(maximum) is int and maximum >= 0, \"integer complete file bound\")\n    existing_directory(path.parent)\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n         \"single-link regular source\")\n    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)\n    try:\n        opened = os.fstat(fd)\n        need(physical(opened) == physical(before) and opened.st_size <= maximum,\n             \"fixed complete file before read\")\n        with os.fdopen(fd, \"rb\", closefd=False) as stream:\n            raw = stream.read(maximum + 1)\n        after = os.fstat(fd)\n        need(physical(after) == physical(opened)\n             and physical(path.lstat()) == physical(after)\n             and len(raw) == before.st_size and len(raw) <= maximum,\n             \"complete stable file read\")\n        return raw\n    finally:\n        os.close(fd)\n\n\ndef read_fixed(path, pin):\n    need(set(pin) == {\"path\", \"blob_sha\", \"bytes\", \"sha256\"}, \"exact fixed pin\")\n    raw = read_file(path, pin[\"bytes\"])\n    need(identity(raw) == {key: pin[key] for key in (\"blob_sha\", \"bytes\", \"sha256\")},\n         \"complete fixed three identities\")\n    return raw\n\n\ndef original_arguments(values):\n    need(type(values) is list and len(values) == 13\n         and all(type(value) is str and \"\\0\" not in value for value in values),\n         \"original complete thirteen argv words\")\n    need(values[1::2] == [\"--repository\", \"--input\", \"--input-sha256\",\n                         \"--scope\", \"--output\", \"--mode\"],\n         \"exact original option order\")\n    repository = existing_directory(Path(values[2]))\n    scope = existing_directory(Path(values[8]))\n    need(values[0] == str(repository / BATCH[\"path\"])\n         and values[4] == str(repository / BATCH_INPUT[\"path\"])\n         and values[6] == BATCH_INPUT[\"sha256\"]\n         and values[10] == str(scope / \"source-cascade\")\n         and values[12] in (\"run\", \"read\"),\n         \"fixed original Batch input, output and mode\")\n    need(Path.cwd() == repository, \"original Q child working directory\")\n    phase = \"source-batch\" if values[12] == \"run\" else \"source-batch-read\"\n    directory = existing_directory(scope / \"processes\" / phase)\n    need(stat.S_IMODE(directory.stat().st_mode) == 0o700,\n         \"original private supervisor process directory\")\n    return repository, scope, phase, directory\n\n\ndef bind(args):\n    need(sys.platform == \"linux\" and sys.implementation.name == \"cpython\"\n         and sys.version_info[:2] == (3, 12)\n         and sys.flags.isolated == 1 and sys.flags.no_site == 1\n         and sys.flags.dont_write_bytecode == 1 and sys.flags.optimize == 0,\n         \"fixed CPython3.12 -I -S -B with assertions enabled\")\n    need(threading.current_thread() is threading.main_thread(),\n         \"only the executing own main thread\")\n    need(args.original and args.original[0] == \"--\", \"explicit original argv delimiter\")\n    values = args.original[1:]\n    repository, scope, phase, directory = original_arguments(values)\n    input_path = Path(args.diagnostic_input)\n    need(input_path == repository / PREFIX / \"input.json\", \"fixed diagnostic input path\")\n    raw = read_file(input_path, 32_768)\n    need(type(args.diagnostic_input_sha256) is str\n         and hashlib.sha256(raw).hexdigest() == args.diagnostic_input_sha256,\n         \"whole diagnostic input sha256\")\n    document = strict_json(raw)\n    need(set(document) == {\"schema\", \"program\", \"original_batch\", \"original_input\",\n                          \"policy\", \"sources\", \"qualification\"},\n         \"exact diagnostic input keys\")\n    need(document[\"schema\"] == INPUT_SCHEMA\n         and document[\"original_batch\"] == BATCH\n         and document[\"original_input\"] == BATCH_INPUT\n         and document[\"policy\"] == POLICY\n         and document[\"qualification\"] == {\n             \"diagnostic_only\": True, \"SOURCE\": False, \"native\": False, \"numerical\": False},\n         \"fixed diagnostic-only authority and unchanged original cap\")\n    self_pin = document[\"program\"]\n    need(self_pin[\"path\"] == PREFIX + \"/sample_main_thread.py\"\n         and Path(__file__).resolve(strict=True) == repository / self_pin[\"path\"],\n         \"fixed complete executing wrapper path\")\n    read_fixed(repository / self_pin[\"path\"], self_pin)\n    read_fixed(repository / BATCH[\"path\"], BATCH)\n    read_fixed(repository / BATCH_INPUT[\"path\"], BATCH_INPUT)\n    return values, phase, directory, identity(raw)\n\n\nclass OwnedFile:\n    \"\"\"Exclusive same-root regular file; no record-write retries.\"\"\"\n    def __init__(self, path):\n        existing_directory(path.parent)\n        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW\n        self.fd = os.open(path, flags, 0o600)\n        self.path = path\n        self.size = 0\n        self.closed = False\n        try:\n            self.first = os.fstat(self.fd)\n            need(stat.S_ISREG(self.first.st_mode) and self.first.st_nlink == 1\n                 and stat.S_IMODE(self.first.st_mode) == 0o600\n                 and self.first.st_size == 0\n                 and physical(path.lstat()) == physical(self.first),\n                 \"new private diagnostic file\")\n        except BaseException:\n            os.close(self.fd)\n            self.closed = True\n            raise\n\n    def write(self, raw):\n        need(not self.closed and type(raw) is bytes\n             and self.size + len(raw) <= MAX_BYTES, \"hard diagnostic byte bound\")\n        before = os.fstat(self.fd)\n        need((before.st_dev, before.st_ino, before.st_nlink,\n              stat.S_IMODE(before.st_mode), before.st_size)\n             == (self.first.st_dev, self.first.st_ino, 1, 0o600, self.size)\n             and physical(self.path.lstat()) == physical(before),\n             \"same private diagnostic carrier before write\")\n        count = os.write(self.fd, raw)\n        self.size += count\n        after = os.fstat(self.fd)\n        need(count == len(raw) and after.st_size == self.size\n             and physical(self.path.lstat()) == physical(after),\n             \"whole diagnostic record write\")\n        return count\n\n    def close(self):\n        if not self.closed:\n            self.closed = True\n            os.close(self.fd)\n\n\nclass RecordWriter:\n    \"\"\"Bounded JSONL accounting includes actual LF bytes.\"\"\"\n    def __init__(self, sink):\n        self.sink = sink\n        self.bytes = 0\n        self.samples = 0\n        self.header_written = False\n        self.footer_written = False\n        self.broken = False\n        self.limit_reached = False\n\n    def _emit(self, value, maximum):\n        if self.broken:\n            return False\n        raw = encode(value)\n        if len(raw) > maximum or self.bytes + len(raw) > MAX_BYTES:\n            self.limit_reached = True\n            return False\n        try:\n            count = self.sink.write(raw)\n        except Exception:\n            self.broken = True\n            return False\n        if type(count) is not int or count != len(raw):\n            self.broken = True\n            return False\n        self.bytes += count\n        return True\n\n    def header(self, value):\n        need(not self.header_written and not self.footer_written, \"single first header\")\n        ok = self._emit(value, HEADER_BYTES)\n        self.header_written = ok\n        return ok\n\n    def sample(self, value):\n        need(self.header_written and not self.footer_written, \"sample after header\")\n        if self.samples >= MAX_SAMPLES:\n            self.limit_reached = True\n            return False\n        ok = self._emit(value, SAMPLE_BYTES)\n        if ok:\n            self.samples += 1\n        return ok\n\n    def footer(self, value):\n        need(self.header_written and not self.footer_written, \"single last footer\")\n        ok = self._emit(value, FOOTER_BYTES)\n        self.footer_written = ok\n        return ok\n\n\ndef bounded_text(value, maximum):\n    need(type(value) is str, \"frame text\")\n    raw = value.encode(\"utf-8\", errors=\"backslashreplace\")\n    if len(raw) <= maximum:\n        return raw.decode(\"utf-8\"), False\n    return raw[:maximum].decode(\"utf-8\", errors=\"ignore\"), True\n\n\ndef frame_rows(main_ident, frame_provider):\n    \"\"\"Select only own main ident; never read locals/globals or source lines.\"\"\"\n    mapping = frame_provider()\n    try:\n        frame = mapping.get(main_ident)\n    finally:\n        del mapping\n    rows = []\n    text_truncated = False\n    depth_limited = False\n    available = frame is not None\n    next_frame = None\n    try:\n        while frame is not None and len(rows) < MAX_DEPTH:\n            code = frame.f_code\n            filename, first = bounded_text(code.co_filename, FILENAME_BYTES)\n            function, second = bounded_text(code.co_name, FUNCTION_BYTES)\n            line = frame.f_lineno\n            need(type(line) is int and line >= 0, \"integer Python source line\")\n            rows.append({\"filename\": filename, \"function\": function, \"line\": line})\n            text_truncated = text_truncated or first or second\n            next_frame = frame.f_back\n            frame = next_frame\n            next_frame = None\n            del code\n        depth_limited = frame is not None\n    finally:\n        frame = None\n        next_frame = None\n    return rows, available, text_truncated, depth_limited\n\n\ndef sample_value(slot, elapsed_ns, main_ident, frame_provider):\n    rows, available, text_truncated, depth_limited = frame_rows(main_ident, frame_provider)\n    value = {\n        \"kind\": \"sample\",\n        \"slot\": slot,\n        \"scheduled_microseconds\": slot * (INTERVAL_NS // 1000),\n        \"observed_microseconds\": elapsed_ns // 1000,\n        \"lateness_microseconds\": max(0, elapsed_ns - slot * INTERVAL_NS) // 1000,\n        \"main_thread_available\": available,\n        \"frames\": rows, \"frame_order\": \"current_to_callers\",\n        \"text_truncated\": text_truncated, \"depth_limit_reached\": depth_limited,\n        \"record_limit_reached\": False,\n        \"complete_stack\": available and not text_truncated and not depth_limited,\n    }\n    while len(encode(value)) > SAMPLE_BYTES and value[\"frames\"]:\n        value[\"frames\"].pop()\n        value[\"record_limit_reached\"] = True\n        value[\"complete_stack\"] = False\n    need(len(encode(value)) <= SAMPLE_BYTES, \"bounded sample metadata\")\n    return value\n\n\ndef schedule_choice(elapsed_ns, next_slot):\n    need(type(elapsed_ns) is int and elapsed_ns >= 0\n         and type(next_slot) is int and 0 <= next_slot <= MAX_SAMPLES,\n         \"bounded monotonic schedule\")\n    if next_slot >= MAX_SAMPLES:\n        return None, [], 0\n    if elapsed_ns < next_slot * INTERVAL_NS:\n        return None, [], next_slot * INTERVAL_NS - elapsed_ns\n    latest = elapsed_ns // INTERVAL_NS\n    if latest >= MAX_SAMPLES:\n        return None, list(range(next_slot, MAX_SAMPLES)), 0\n    return latest, list(range(next_slot, latest)), 0\n\n\nclass MainThreadSampler:\n    def __init__(self, sink, phase, original_argv, input_identity):\n        self.sink = sink\n        self.writer = RecordWriter(sink)\n        self.phase = phase\n        self.argv_sha256 = hashlib.sha256(encode(original_argv)).hexdigest()\n        self.input_identity = input_identity\n        self.main_ident = threading.main_thread().ident\n        need(self.main_ident == threading.get_ident(), \"own executing main ident\")\n        self.stop_event = threading.Event()\n        self.thread = None\n        self.began_ns = None\n        self.slots = []\n        self.missed = []\n        self.late = []\n        self.stack_incomplete = False\n        self.snapshot_failed = False\n        self.horizon_reached = False\n\n    def start(self):\n        self.began_ns = time.monotonic_ns()\n        ok = self.writer.header({\n            \"kind\": \"header\", \"schema\": SCHEMA, \"phase\": self.phase,\n            \"pid\": os.getpid(), \"own_main_thread_ident\": self.main_ident,\n            \"input_identity\": self.input_identity,\n            \"original_batch_sha256\": BATCH[\"sha256\"],\n            \"original_input_sha256\": BATCH_INPUT[\"sha256\"],\n            \"original_argv_sha256\": self.argv_sha256,\n            \"interval_seconds\": 30, \"maximum_samples\": MAX_SAMPLES,\n            \"first_scheduled_second\": 0, \"last_scheduled_second\": 570,\n            \"maximum_file_bytes\": MAX_BYTES, \"maximum_sample_bytes\": SAMPLE_BYTES,\n            \"diagnostic_only\": True, \"SOURCE_qualification\": False,\n        })\n        need(ok, \"complete bounded diagnostic header before original launch\")\n        self.thread = threading.Thread(target=self._observe, name=\"fixed-own-main-sampler\",\n                                       daemon=True)\n        self.thread.start()\n\n    def _observe(self):\n        next_slot = 0\n        try:\n            while not self.stop_event.is_set() and next_slot < MAX_SAMPLES:\n                elapsed_ns = max(0, time.monotonic_ns() - self.began_ns)\n                slot, missed, wait_ns = schedule_choice(elapsed_ns, next_slot)\n                self.missed.extend(missed)\n                if slot is None:\n                    if wait_ns:\n                        if self.stop_event.wait(wait_ns / 1_000_000_000):\n                            break\n                        continue\n                    self.horizon_reached = bool(missed) or next_slot >= MAX_SAMPLES\n                    break\n                value = sample_value(slot, elapsed_ns, self.main_ident, sys._current_frames)\n                if not self.writer.sample(value):\n                    break\n                self.slots.append(slot)\n                if elapsed_ns - slot * INTERVAL_NS >= LATE_NS:\n                    self.late.append(slot)\n                self.stack_incomplete = self.stack_incomplete or not value[\"complete_stack\"]\n                next_slot = slot + 1\n            if next_slot >= MAX_SAMPLES:\n                self.horizon_reached = True\n        except BaseException:\n            # No exception text, values or locals are recorded. A sampling\n            # exception must not invoke threading.excepthook on original stderr.\n            self.snapshot_failed = True\n\n    def stop(self, outcome):\n        self.stop_event.set()\n        if self.thread is not None:\n            self.thread.join(timeout=JOIN_SECONDS)\n            if self.thread.is_alive():\n                # No concurrent close/footer race and no additional wait.\n                # The daemon/descriptor die with this same process. A missing\n                # footer always means INCOMPLETE, even if all records are valid.\n                return\n        elapsed_ns = max(0, time.monotonic_ns() - self.began_ns) if self.began_ns is not None else 0\n        due = min(MAX_SAMPLES, elapsed_ns // INTERVAL_NS + 1)\n        unobserved = sorted(set(range(due)) - set(self.slots))\n        reasons = []\n        if unobserved:\n            reasons.append(\"scheduled_slots_unobserved\")\n        if self.late:\n            reasons.append(\"late_sample_observations\")\n        if self.stack_incomplete:\n            reasons.append(\"stack_or_text_truncated\")\n        if self.snapshot_failed:\n            reasons.append(\"snapshot_failed\")\n        if self.writer.broken:\n            reasons.append(\"partial_or_failed_file_write\")\n        if self.writer.limit_reached:\n            reasons.append(\"byte_or_record_limit_reached\")\n        if self.horizon_reached or len(self.slots) >= MAX_SAMPLES:\n            reasons.append(\"sampling_horizon_reached\")\n        if self.writer.header_written:\n            self.writer.footer({\n                \"kind\": \"footer\", \"schema\": SCHEMA,\n                \"status\": \"INCOMPLETE_SAMPLES\" if reasons else \"COMPLETE_OBSERVED_WINDOW_ONLY\",\n                \"reason_flags\": reasons, \"original_outcome_category\": outcome,\n                \"observed_microseconds\": elapsed_ns // 1000,\n                \"slots\": self.slots, \"missed_slots\": unobserved, \"late_slots\": self.late,\n                \"sample_count\": len(self.slots),\n                \"file_bytes_before_footer\": self.writer.bytes,\n                \"diagnostic_only\": True, \"SOURCE_qualification\": False,\n                \"native_qualification\": False, \"numerical_qualification\": False,\n                \"sampling_delay_cause_known\": False,\n            })\n        self.sink.close()\n\n\ndef run_original(original_argv, sampler):\n    \"\"\"Private tiny-fixture seam; production calls only after exact bind.\"\"\"\n    old_argv = sys.argv\n    outcome = \"not_entered\"\n    try:\n        sampler.start()\n        sys.argv = list(original_argv)\n        outcome = \"entered\"\n        try:\n            runpy.run_path(original_argv[0], run_name=\"__main__\")\n            outcome = \"returned\"\n        except SystemExit:\n            outcome = \"SystemExit\"\n            raise\n        except BaseException:\n            outcome = \"exception\"\n            raise\n    finally:\n        sys.argv = old_argv\n        try:\n            sampler.stop(outcome)\n        except Exception:\n            # Diagnostic cleanup failure cannot replace the original return,\n            # SystemExit or exception. Missing/partial footer is INCOMPLETE.\n            # KeyboardInterrupt/SystemExit arising here are not intercepted.\n            pass\n\n\ndef parse_cli(values):\n    need(type(values) is list and len(values) == 18\n         and values[0] == \"--diagnostic-input\"\n         and values[2] == \"--diagnostic-input-sha256\"\n         and values[4] == \"--\", \"exact wrapper options and original delimiter\")\n    return argparse.Namespace(diagnostic_input=values[1],\n                              diagnostic_input_sha256=values[3],\n                              original=values[4:])\n\n\ndef main():\n    args = parse_cli(sys.argv[1:])\n    original_argv, phase, directory, input_identity = bind(args)\n    sink = OwnedFile(directory / BASENAME)\n    sampler = MainThreadSampler(sink, phase, original_argv, input_identity)\n    try:\n        run_original(original_argv, sampler)\n    finally:\n        # Never close underneath a live sampler. Do not alter the original\n        # result to report diagnostic close errors through original streams.\n        if sampler.thread is None or not sampler.thread.is_alive():\n            try:\n                sink.close()\n            except OSError:\n                pass\n    return 0\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "authorship": "new fixed standalone diagnostic; no source body edited"
+  },
+  "input": {
+    "pin": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/input.json",
+      "blob_sha": "5c5f76dd19bfd1f9143e27baffbe908773fe49ac",
+      "bytes": 3373,
+      "sha256": "292cc3a384ec1ffdc51233e7f20cf08a59e4fdcdc519d5fd52dca73eedf7e59f"
+    },
+    "complete_source": "{\n  \"schema\": \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.v1.input\",\n  \"program\": {\n    \"path\": \"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\",\n    \"blob_sha\": \"1360fe740a1722d0537dcbb29f1678f8a4c009c6\",\n    \"bytes\": 21913,\n    \"sha256\": \"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2\"\n  },\n  \"original_batch\": {\n    \"path\": \"continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/batch_source.py\",\n    \"blob_sha\": \"061a2f8152c3c0cd783f9bc60d328b77e7903248\",\n    \"bytes\": 58290,\n    \"sha256\": \"355a4f3ad3c836e5433b8475add887c1540e9c085005114953d42d4fb86fc012\"\n  },\n  \"original_input\": {\n    \"path\": \"continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/input.json\",\n    \"blob_sha\": \"193fb0cbb183e095043abe046ca3c8a65b976d86\",\n    \"bytes\": 342477,\n    \"sha256\": \"626edc4b18667d0c2406b32609b3ac0b6054425e042a621c7f4553f8114a30ff\"\n  },\n  \"policy\": {\n    \"interval_seconds\": 30,\n    \"maximum_samples\": 20,\n    \"scheduled_seconds\": [\n      0,\n      30,\n      60,\n      90,\n      120,\n      150,\n      180,\n      210,\n      240,\n      270,\n      300,\n      330,\n      360,\n      390,\n      420,\n      450,\n      480,\n      510,\n      540,\n      570\n    ],\n    \"maximum_file_bytes\": 65536,\n    \"maximum_header_bytes\": 2048,\n    \"maximum_footer_bytes\": 2048,\n    \"maximum_sample_bytes\": 3072,\n    \"maximum_frame_depth\": 64,\n    \"maximum_filename_utf8_bytes\": 240,\n    \"maximum_function_utf8_bytes\": 80,\n    \"late_threshold_seconds\": 1,\n    \"join_seconds\": 0.1,\n    \"supervisor_seconds_unchanged\": 600,\n    \"scope_phases\": [\n      \"source-batch\",\n      \"source-batch-read\"\n    ],\n    \"main_thread_fields\": [\n      \"filename\",\n      \"function\",\n      \"line\"\n    ],\n    \"all_original_physical_reads_required\": true,\n    \"source_qualification_claimed\": false\n  },\n  \"sources\": {\n    \"Q\": {\n      \"blob_sha\": \"b1b0e8c76700dd3e68d715ed67fb80f24833e0e2\",\n      \"bytes\": 59908,\n      \"path\": \"continuation/main64_source_batch_header_scan_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"sha256\": \"f8578b67ab4455c6376a55205937560a3da05c2a0e4b6785f9db6b1f1b8c2d4e\"\n    },\n    \"W\": {\n      \"path\": \"continuation/main64_source_batch_header_scan_reuse_v1/outer-source-adapter-v1/workflow-input.json\",\n      \"blob_sha\": \"0163641bb255160ff5d65890b04c0c45c8299565\",\n      \"bytes\": 462893,\n      \"sha256\": \"4ab11e7cbb05881f0367edaff098eb4494f27d0897e1f46516eb4d62e1677ca2\"\n    },\n    \"workflow\": {\n      \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n      \"blob_sha\": \"7bcbf1a4a8ac71025976cb7ffba6a719165f5bdf\",\n      \"bytes\": 296587,\n      \"sha256\": \"d0b05f4f3366727b17ec69a36c2644abd005857cb320ead2289ba223be1efae7\"\n    },\n    \"supervisor\": {\n      \"path\": \"tests/current_runtime_process.py\",\n      \"blob_sha\": \"d4341ebeaea9423433f92b1ea19807445a843724\",\n      \"bytes\": 9586,\n      \"sha256\": \"36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523\"\n    },\n    \"utility\": {\n      \"path\": \"continuation/integrated_root_seed_profile_v1/build.py\",\n      \"blob_sha\": \"65b261e0e5d5ca121a974bd6c77d16839705ff46\",\n      \"bytes\": 82855,\n      \"sha256\": \"487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42\"\n    }\n  },\n  \"qualification\": {\n    \"diagnostic_only\": true,\n    \"SOURCE\": false,\n    \"native\": false,\n    \"numerical\": false\n  }\n}\n"
+  },
+  "finite_tests": {
+    "pin": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py",
+      "blob_sha": "5477ef7ac97a200bc8433e93d20364432ed59590",
+      "bytes": 27932,
+      "sha256": "ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670"
+    },
+    "complete_source": "#!/usr/bin/env python3\n\"\"\"Finite tiny-fixture tests only. Never execute the fixed SOURCE Batch.\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport ast\nimport contextlib\nimport hashlib\nimport io\nimport json\nimport os\nimport signal\nimport stat\nimport sys\nimport tempfile\nimport threading\nimport time\nimport types\nimport unittest\nimport weakref\nfrom pathlib import Path\n\nPROGRAM = {\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\",\"blob_sha\":\"1360fe740a1722d0537dcbb29f1678f8a4c009c6\",\"bytes\":21913,\"sha256\":\"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2\"}\nMETHODS = (\n    \"test_fixed_policy_and_original_authorities\",\n    \"test_complete_reads_require_three_identities_and_no_links\",\n    \"test_exact_original_argv_and_counted_sidecar_location\",\n    \"test_frame_selection_and_no_locals_or_other_threads\",\n    \"test_utf8_depth_and_record_truncation_are_explicit\",\n    \"test_schedule_skips_delayed_slots_without_replay\",\n    \"test_exact_65536_byte_budget_and_twenty_sample_limit\",\n    \"test_partial_and_failed_writes_cannot_publish_complete_footer\",\n    \"test_exclusive_regular_mode_and_real_file_cap\",\n    \"test_real_own_thread_stops_with_only_bounded_rows\",\n    \"test_runpy_preserves_inner_argv_streams_pid_and_restores_context\",\n    \"test_original_exit_and_exceptions_propagate_with_real_frames\",\n    \"test_diagnostic_cleanup_failure_does_not_replace_original_result\",\n    \"test_no_external_inspection_signal_or_source_gate_replacement\",\n    \"test_footer_marks_missed_late_horizon_and_no_qualification\",\n)\nD = None\nWRAPPER_RAW = None\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef identity(raw):\n    return {\"blob_sha\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest(),\n            \"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef read_pin(repository, pin):\n    path = repository / pin[\"path\"]\n    need(path.resolve(strict=True) == path and not path.is_symlink(), \"exact finite source path\")\n    before = path.stat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"finite regular source\")\n    raw = path.read_bytes()\n    after = path.stat()\n    need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)\n         == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns),\n         \"finite source stable\")\n    need(identity(raw) == {key: pin[key] for key in (\"blob_sha\", \"bytes\", \"sha256\")},\n         \"complete finite source three identities before import\")\n    return raw\n\n\nclass MemorySink:\n    def __init__(self, *, partial_at=None, fail_at=None):\n        self.raw = bytearray()\n        self.calls = 0\n        self.closed = False\n        self.partial_at = partial_at\n        self.fail_at = fail_at\n        self.sample_ready = threading.Event()\n\n    def write(self, raw):\n        if self.closed:\n            raise OSError(\"closed finite sink\")\n        self.calls += 1\n        if self.calls == self.fail_at:\n            raise OSError(\"finite write failure\")\n        if self.calls == self.partial_at:\n            self.raw.extend(raw[:3])\n            return 3\n        self.raw.extend(raw)\n        if b'\"kind\":\"sample\"' in raw:\n            self.sample_ready.set()\n        return len(raw)\n\n    def close(self):\n        self.closed = True\n\n\nclass StubSampler:\n    def __init__(self, *, fail_stop=False):\n        self.started = False\n        self.outcomes = []\n        self.fail_stop = fail_stop\n\n    def start(self):\n        self.started = True\n\n    def stop(self, outcome):\n        self.outcomes.append(outcome)\n        if self.fail_stop:\n            raise OSError(\"finite diagnostic cleanup failure\")\n\n\nclass Frame:\n    def __init__(self, filename=\"current.py\", name=\"current\", line=7, parent=None):\n        self.f_code = types.SimpleNamespace(co_filename=filename, co_name=name)\n        self.f_lineno = line\n        self.f_back = parent\n\n    @property\n    def f_locals(self):\n        raise AssertionError(\"locals must never be read\")\n\n    @property\n    def f_globals(self):\n        raise AssertionError(\"globals must never be read\")\n\n\nclass Poison:\n    def __getattr__(self, name):\n        raise AssertionError(\"a non-main frame was inspected\")\n\n\ndef padded(kind, size, slot=None):\n    value = {\"kind\": kind, \"padding\": \"\"}\n    if slot is not None:\n        value[\"slot\"] = slot\n    count = size - len(D.encode(value))\n    need(count >= 0, \"finite padding size\")\n    value[\"padding\"] = \"x\" * count\n    need(len(D.encode(value)) == size, \"exact finite encoded byte size\")\n    return value\n\n\ndef fixture(directory, text):\n    path = directory / \"tiny_program.py\"\n    path.write_text(text, encoding=\"utf-8\")\n    return path\n\n\nclass FiniteMainThreadDiagnostics(unittest.TestCase):\n    def test_fixed_policy_and_original_authorities(self):\n        self.assertEqual(D.BATCH[\"blob_sha\"], \"061a2f8152c3c0cd783f9bc60d328b77e7903248\")\n        self.assertEqual(D.BATCH_INPUT[\"blob_sha\"], \"193fb0cbb183e095043abe046ca3c8a65b976d86\")\n        self.assertEqual(D.HEADER_BYTES + D.MAX_SAMPLES * D.SAMPLE_BYTES + D.FOOTER_BYTES,\n                         D.MAX_BYTES)\n        self.assertEqual(D.MAX_BYTES, 65_536)\n        self.assertEqual(D.INTERVAL_NS, 30_000_000_000)\n        self.assertEqual(D.POLICY[\"scheduled_seconds\"], list(range(0, 600, 30)))\n        self.assertEqual(D.POLICY[\"supervisor_seconds_unchanged\"], 600)\n        self.assertEqual(D.POLICY[\"main_thread_fields\"], [\"filename\", \"function\", \"line\"])\n        self.assertFalse(D.POLICY[\"source_qualification_claimed\"])\n        self.assertEqual(D.strict_json(b'{\"n\":9007199254740993123}')[\"n\"], 9007199254740993123)\n        with self.assertRaises(ValueError):\n            D.strict_json(b'{\"n\":1,\"n\":2}')\n        with self.assertRaises(ValueError):\n            D.strict_json(b'{\"n\":NaN}')\n\n    def test_complete_reads_require_three_identities_and_no_links(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp).resolve()\n            path = root / \"raw.bin\"\n            raw = b\"tiny\\0\\xff\\n\"\n            path.write_bytes(raw)\n            pin = {\"path\": \"raw.bin\", **identity(raw)}\n            self.assertEqual(D.read_fixed(path, pin), raw)\n            for key, value in ((\"sha256\", \"0\" * 64), (\"blob_sha\", \"0\" * 40),\n                               (\"bytes\", len(raw) - 1)):\n                wrong = dict(pin)\n                wrong[key] = value\n                with self.assertRaises(ValueError):\n                    D.read_fixed(path, wrong)\n            link = root / \"symlink\"\n            link.symlink_to(path.name)\n            with self.assertRaises(ValueError):\n                D.read_fixed(link, pin)\n            hard = root / \"hardlink\"\n            os.link(path, hard)\n            with self.assertRaises(ValueError):\n                D.read_fixed(path, pin)\n\n    def test_exact_original_argv_and_counted_sidecar_location(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp).resolve()\n            repo, scope = root / \"repository\", root / \"scope\"\n            repo.mkdir()\n            scope.mkdir()\n            for phase in (\"source-batch\", \"source-batch-read\"):\n                (scope / \"processes\" / phase).mkdir(mode=0o700, parents=True)\n            old_cwd = Path.cwd()\n            os.chdir(repo)\n            try:\n                original = [str(repo / D.BATCH[\"path\"]),\n                            \"--repository\", str(repo),\n                            \"--input\", str(repo / D.BATCH_INPUT[\"path\"]),\n                            \"--input-sha256\", D.BATCH_INPUT[\"sha256\"],\n                            \"--scope\", str(scope),\n                            \"--output\", str(scope / \"source-cascade\"),\n                            \"--mode\", \"run\"]\n                got = D.original_arguments(original)\n                self.assertEqual(got, (repo, scope, \"source-batch\", scope / \"processes/source-batch\"))\n                read = original[:-1] + [\"read\"]\n                self.assertEqual(D.original_arguments(read)[2], \"source-batch-read\")\n                parsed = D.parse_cli([\"--diagnostic-input\", \"/fixed/input\",\n                                     \"--diagnostic-input-sha256\", \"f\" * 64, \"--\", *original])\n                self.assertEqual(parsed.original, [\"--\", *original])\n                for index, value in ((0, \"/wrong.py\"), (4, \"/wrong.json\"),\n                                     (6, \"0\" * 64), (10, str(scope / \"elsewhere\")),\n                                     (12, \"other\")):\n                    wrong = list(original)\n                    wrong[index] = value\n                    with self.assertRaises(ValueError):\n                        D.original_arguments(wrong)\n                with self.assertRaises(ValueError):\n                    D.original_arguments(original + [\"extra\"])\n                with self.assertRaises(ValueError):\n                    D.parse_cli([\"--diagnostic-input\", \"/fixed/input\",\n                                 \"--diagnostic-input-sha256\", \"f\" * 64, \"wrong\", *original])\n            finally:\n                os.chdir(old_cwd)\n\n    def test_frame_selection_and_no_locals_or_other_threads(self):\n        current = Frame(\"one.py\", \"one\", 17, Frame(\"two.py\", \"two\", 23))\n        ref = weakref.ref(current)\n        rows, available, truncated, limited = D.frame_rows(51, lambda: {51: current, 52: Poison()})\n        self.assertTrue(available)\n        self.assertFalse(truncated or limited)\n        self.assertEqual(rows, [{\"filename\": \"one.py\", \"function\": \"one\", \"line\": 17},\n                                {\"filename\": \"two.py\", \"function\": \"two\", \"line\": 23}])\n        del current\n        self.assertIsNone(ref())\n        local_secret = \"finite-local-value-must-not-be-recorded\"\n        raw = D.encode(D.sample_value(0, 0, threading.get_ident(), sys._current_frames))\n        self.assertNotIn(local_secret.encode(), raw)\n        for row in json.loads(raw)[\"frames\"]:\n            self.assertEqual(set(row), {\"filename\", \"function\", \"line\"})\n        self.assertFalse(D.frame_rows(51, lambda: {52: Poison()})[1])\n\n    def test_utf8_depth_and_record_truncation_are_explicit(self):\n        filename = \"\\u03bb\" * 1000\n        function = \"\\u4e2d\" * 1000\n        text, cut = D.bounded_text(filename, 239)\n        self.assertTrue(cut)\n        self.assertLessEqual(len(text.encode(\"utf-8\")), 239)\n        self.assertEqual(text.encode().decode(), text)\n        top = None\n        for _ in range(70):\n            top = Frame(filename, function, 99, top)\n        value = D.sample_value(0, 1, 1, lambda: {1: top})\n        self.assertTrue(value[\"text_truncated\"])\n        self.assertTrue(value[\"depth_limit_reached\"])\n        self.assertTrue(value[\"record_limit_reached\"])\n        self.assertFalse(value[\"complete_stack\"])\n        self.assertLessEqual(len(D.encode(value)), D.SAMPLE_BYTES)\n        self.assertGreater(len(value[\"frames\"]), 0)\n        for row in value[\"frames\"]:\n            self.assertLessEqual(len(row[\"filename\"].encode()), D.FILENAME_BYTES)\n            self.assertLessEqual(len(row[\"function\"].encode()), D.FUNCTION_BYTES)\n        safe, _ = D.bounded_text(\"\\ud800\", 10)\n        self.assertEqual(safe.encode().decode(), safe)\n\n\n    def test_schedule_skips_delayed_slots_without_replay(self):\n        step = D.INTERVAL_NS\n        self.assertEqual(D.schedule_choice(0, 0), (0, [], 0))\n        self.assertEqual(D.schedule_choice(step - 1, 1), (None, [], 1))\n        self.assertEqual(D.schedule_choice(step + 7, 1), (1, [], 0))\n        self.assertEqual(D.schedule_choice(3 * step + 7, 1), (3, [1, 2], 0))\n        self.assertEqual(D.schedule_choice(20 * step, 18), (None, [18, 19], 0))\n        self.assertEqual(D.schedule_choice(21 * step, 20), (None, [], 0))\n        with self.assertRaises(ValueError):\n            D.schedule_choice(-1, 0)\n        with self.assertRaises(ValueError):\n            D.schedule_choice(0, 21)\n\n    def test_exact_65536_byte_budget_and_twenty_sample_limit(self):\n        sink = MemorySink()\n        writer = D.RecordWriter(sink)\n        self.assertTrue(writer.header(padded(\"header\", D.HEADER_BYTES)))\n        for slot in range(20):\n            self.assertTrue(writer.sample(padded(\"sample\", D.SAMPLE_BYTES, slot)))\n        self.assertFalse(writer.sample({\"kind\": \"sample\", \"slot\": 20}))\n        self.assertTrue(writer.limit_reached)\n        self.assertTrue(writer.footer(padded(\"footer\", D.FOOTER_BYTES)))\n        self.assertEqual(writer.bytes, 65_536)\n        self.assertEqual(len(sink.raw), 65_536)\n        self.assertEqual(sink.calls, 22)\n        lines = bytes(sink.raw).splitlines(keepends=True)\n        self.assertEqual([len(line) for line in lines], [2048] + [3072] * 20 + [2048])\n        self.assertTrue(all(line.endswith(b\"\\n\") for line in lines))\n        with self.assertRaises(ValueError):\n            writer.sample({\"kind\": \"sample\"})\n        with self.assertRaises(ValueError):\n            writer.header({\"kind\": \"header\"})\n\n    def test_partial_and_failed_writes_cannot_publish_complete_footer(self):\n        for sink in (MemorySink(partial_at=2), MemorySink(fail_at=2)):\n            writer = D.RecordWriter(sink)\n            self.assertTrue(writer.header({\"kind\": \"header\"}))\n            self.assertFalse(writer.sample({\"kind\": \"sample\", \"slot\": 0}))\n            self.assertTrue(writer.broken)\n            self.assertFalse(writer.footer({\"kind\": \"footer\", \"status\": \"COMPLETE\"}))\n            self.assertNotIn(b'\"kind\":\"footer\"', bytes(sink.raw))\n            self.assertLess(len(sink.raw), D.MAX_BYTES)\n            self.assertEqual(sink.calls, 2)\n        writer = D.RecordWriter(MemorySink())\n        self.assertFalse(writer.header(padded(\"header\", D.HEADER_BYTES + 1)))\n        self.assertTrue(writer.limit_reached)\n        self.assertFalse(writer.header_written)\n\n    def test_exclusive_regular_mode_and_real_file_cap(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp).resolve()\n            path = root / \"sample.jsonl\"\n            sink = D.OwnedFile(path)\n            try:\n                self.assertEqual(sink.write(b\"x\" * D.MAX_BYTES), D.MAX_BYTES)\n                with self.assertRaises(ValueError):\n                    sink.write(b\"x\")\n                self.assertEqual(path.stat().st_size, D.MAX_BYTES)\n                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)\n                self.assertEqual(path.stat().st_nlink, 1)\n            finally:\n                sink.close()\n            with self.assertRaises(FileExistsError):\n                D.OwnedFile(path)\n            link = root / \"alias\"\n            link.symlink_to(path.name)\n            with self.assertRaises(FileExistsError):\n                D.OwnedFile(link)\n            self.assertEqual(path.read_bytes(), b\"x\" * D.MAX_BYTES)\n\n    def test_real_own_thread_stops_with_only_bounded_rows(self):\n        sink = MemorySink()\n        sampler = D.MainThreadSampler(sink, \"source-batch\", [\"/tiny\", \"--finite\"],\n                                      identity(b\"finite input\"))\n        old_streams = (sys.stdout, sys.stderr)\n        old_timer = signal.getitimer(signal.ITIMER_REAL)\n        sampler.start()\n        observed = sink.sample_ready.wait(2.0)\n        sampler.stop(\"finite_fixture_returned\")\n        self.assertTrue(observed, \"finite first sample observed within two seconds\")\n        self.assertFalse(sampler.thread.is_alive())\n        self.assertEqual((sys.stdout, sys.stderr), old_streams)\n        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), old_timer)\n        self.assertTrue(sink.closed)\n        rows = [json.loads(line) for line in bytes(sink.raw).splitlines()]\n        self.assertEqual(rows[0][\"kind\"], \"header\")\n        self.assertEqual(rows[-1][\"kind\"], \"footer\")\n        self.assertEqual(rows[0][\"own_main_thread_ident\"], threading.get_ident())\n        self.assertEqual(rows[0][\"pid\"], os.getpid())\n        samples = [row for row in rows if row[\"kind\"] == \"sample\"]\n        self.assertEqual([row[\"slot\"] for row in samples], [0])\n        for row in samples:\n            self.assertLessEqual(len(D.encode(row)), D.SAMPLE_BYTES)\n            for frame in row[\"frames\"]:\n                self.assertEqual(set(frame), {\"filename\", \"function\", \"line\"})\n        self.assertLessEqual(len(sink.raw), D.MAX_BYTES)\n        self.assertFalse(rows[-1][\"SOURCE_qualification\"])\n        self.assertFalse(rows[-1][\"native_qualification\"])\n        self.assertFalse(rows[-1][\"sampling_delay_cause_known\"])\n\n\n    def test_runpy_preserves_inner_argv_streams_pid_and_restores_context(self):\n        with tempfile.TemporaryDirectory() as temp:\n            path = fixture(Path(temp), (\n                \"import json, os, sys\\n\"\n                \"def f(x: int) -> str:\\n    return str(x)\\n\"\n                \"print(json.dumps({'argv':sys.argv,'file':__file__,'name':__name__,\"\n                \"'pid':os.getpid(),'cwd':os.getcwd(),'future_not_inherited':\"\n                \"f.__annotations__['x'] is int,'optimize':sys.flags.optimize,\"\n                \"'main_file':sys.modules['__main__'].__file__}))\\n\"\n                \"sys.stderr.write('finite raw stderr\\\\n')\\n\"))\n            original = [str(path), \"--verbatim\", \"space value\", \"\\u03bb\"]\n            before_argv, before_main = sys.argv, sys.modules[\"__main__\"]\n            before_cwd, before_path = Path.cwd(), list(sys.path)\n            before_timer = signal.getitimer(signal.ITIMER_REAL)\n            sampler = StubSampler()\n            stdout, stderr = io.StringIO(), io.StringIO()\n            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):\n                D.run_original(original, sampler)\n            value = json.loads(stdout.getvalue())\n            self.assertEqual(value[\"argv\"], original)\n            self.assertEqual(value[\"file\"], str(path))\n            self.assertEqual(value[\"main_file\"], str(path))\n            self.assertEqual(value[\"name\"], \"__main__\")\n            self.assertEqual(value[\"pid\"], os.getpid())\n            self.assertEqual(value[\"cwd\"], str(before_cwd))\n            self.assertEqual(value[\"optimize\"], 0)\n            self.assertTrue(value[\"future_not_inherited\"])\n            self.assertEqual(stderr.getvalue(), \"finite raw stderr\\n\")\n            self.assertIs(sys.argv, before_argv)\n            self.assertIs(sys.modules[\"__main__\"], before_main)\n            self.assertEqual(Path.cwd(), before_cwd)\n            self.assertEqual(sys.path, before_path)\n            self.assertEqual(signal.getitimer(signal.ITIMER_REAL), before_timer)\n            self.assertTrue(sampler.started)\n            self.assertEqual(sampler.outcomes, [\"returned\"])\n\n    def test_original_exit_and_exceptions_propagate_with_real_frames(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp)\n            before = sys.argv\n            path = fixture(root, \"import sys\\nsys.stderr.write('before exit\\\\n')\\nraise SystemExit(7)\\n\")\n            stderr = io.StringIO()\n            sampler = StubSampler()\n            with contextlib.redirect_stderr(stderr):\n                with self.assertRaises(SystemExit) as caught:\n                    D.run_original([str(path)], sampler)\n            self.assertEqual(caught.exception.code, 7)\n            self.assertEqual(stderr.getvalue(), \"before exit\\n\")\n            self.assertEqual(sampler.outcomes, [\"SystemExit\"])\n            self.assertIs(sys.argv, before)\n            fixture(root, \"import sys\\nsys.stderr.write('before failure\\\\n')\\nraise ValueError('finite sentinel')\\n\")\n            sampler = StubSampler()\n            stderr = io.StringIO()\n            names = []\n            with contextlib.redirect_stderr(stderr):\n                try:\n                    D.run_original([str(path)], sampler)\n                except ValueError as error:\n                    self.assertEqual(str(error), \"finite sentinel\")\n                    tb = error.__traceback__\n                    while tb is not None:\n                        names.append(tb.tb_frame.f_code.co_filename)\n                        tb = tb.tb_next\n                    del tb\n                else:\n                    self.fail(\"original ValueError did not propagate\")\n            self.assertEqual(stderr.getvalue(), \"before failure\\n\")\n            self.assertIn(str(path), names)\n            self.assertTrue(any(\"runpy\" in name for name in names))\n            self.assertIn(str(Path(D.__file__)), names)\n            self.assertEqual(sampler.outcomes, [\"exception\"])\n            self.assertIs(sys.argv, before)\n\n    def test_diagnostic_cleanup_failure_does_not_replace_original_result(self):\n        with tempfile.TemporaryDirectory() as temp:\n            root = Path(temp)\n            path = fixture(root, \"value = 1\\n\")\n            sampler = StubSampler(fail_stop=True)\n            D.run_original([str(path)], sampler)\n            self.assertEqual(sampler.outcomes, [\"returned\"])\n            fixture(root, \"raise RuntimeError('original finite error')\\n\")\n            sampler = StubSampler(fail_stop=True)\n            with self.assertRaisesRegex(RuntimeError, \"^original finite error$\"):\n                D.run_original([str(path)], sampler)\n            self.assertEqual(sampler.outcomes, [\"exception\"])\n\n    def test_no_external_inspection_signal_or_source_gate_replacement(self):\n        tree = ast.parse(WRAPPER_RAW.decode(\"utf-8\"), filename=PROGRAM[\"path\"])\n        attributes = [node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)]\n        for forbidden in (\"f_locals\", \"f_globals\", \"f_builtins\", \"signal\", \"setitimer\",\n                          \"alarm\", \"kill\", \"killpg\", \"ptrace\", \"fork\", \"Popen\", \"execv\"):\n            self.assertNotIn(forbidden, attributes)\n        imported = []\n        for node in ast.walk(tree):\n            if isinstance(node, ast.Import):\n                imported.extend(item.name for item in node.names)\n            if isinstance(node, ast.ImportFrom):\n                imported.append(node.module)\n        self.assertNotIn(\"subprocess\", imported)\n        self.assertNotIn(\"ctypes\", imported)\n        self.assertNotIn(\"faulthandler\", imported)\n        self.assertEqual(attributes.count(\"_current_frames\"), 1)\n        self.assertEqual(attributes.count(\"run_path\"), 1)\n        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]\n        self.assertFalse(any(isinstance(node.func, ast.Attribute)\n                             and node.func.attr in (\"bind\", \"run_source\", \"read_source\",\n                                                    \"check_sources\", \"execute\")\n                             for node in calls))\n        self.assertFalse(any(isinstance(node, ast.Constant) and isinstance(node.value, str)\n                             and \"/proc/\" in node.value for node in ast.walk(tree)))\n        self.assertEqual(sorted(name for name in dir(type(self)) if name.startswith(\"test_\")),\n                         sorted(METHODS))\n\n    def test_footer_marks_missed_late_horizon_and_no_qualification(self):\n        cases = (\n            ([0], [], False, False, 0, \"COMPLETE_OBSERVED_WINDOW_ONLY\", None),\n            ([3], [], False, False, 91, \"INCOMPLETE_SAMPLES\", \"scheduled_slots_unobserved\"),\n            ([0], [0], False, False, 0, \"INCOMPLETE_SAMPLES\", \"late_sample_observations\"),\n            ([0], [], True, False, 0, \"INCOMPLETE_SAMPLES\", \"stack_or_text_truncated\"),\n            (list(range(20)), [], False, True, 571,\n             \"INCOMPLETE_SAMPLES\", \"sampling_horizon_reached\"),\n        )\n        for slots, late, truncated, horizon, seconds, status, flag in cases:\n            with self.subTest(flag=flag):\n                sink = MemorySink()\n                sampler = D.MainThreadSampler(sink, \"source-batch\", [\"/tiny\"], identity(b\"tiny\"))\n                sampler.began_ns = time.monotonic_ns() - seconds * 1_000_000_000\n                self.assertTrue(sampler.writer.header({\"kind\": \"header\"}))\n                for slot in slots:\n                    self.assertTrue(sampler.writer.sample({\"kind\": \"sample\", \"slot\": slot}))\n                sampler.slots = list(slots)\n                sampler.late = list(late)\n                sampler.stack_incomplete = truncated\n                sampler.horizon_reached = horizon\n                sampler.stop(\"finite_fixture\")\n                footer = json.loads(bytes(sink.raw).splitlines()[-1])\n                self.assertEqual(footer[\"kind\"], \"footer\")\n                self.assertEqual(footer[\"status\"], status)\n                if flag is not None:\n                    self.assertIn(flag, footer[\"reason_flags\"])\n                self.assertFalse(footer[\"SOURCE_qualification\"])\n                self.assertFalse(footer[\"native_qualification\"])\n                self.assertFalse(footer[\"numerical_qualification\"])\n                self.assertFalse(footer[\"sampling_delay_cause_known\"])\n                self.assertLessEqual(len(sink.raw), D.MAX_BYTES)\n\n\ndef main():\n    global D, WRAPPER_RAW\n    parser = argparse.ArgumentParser(allow_abbrev=False, description=__doc__)\n    parser.add_argument(\"--repository\", required=True)\n    parser.add_argument(\"--input\", required=True)\n    parser.add_argument(\"--input-sha256\", required=True)\n    args = parser.parse_args()\n    need(sys.platform == \"linux\" and sys.implementation.name == \"cpython\"\n         and sys.version_info[:2] == (3, 12) and sys.flags.isolated == 1\n         and sys.flags.no_site == 1 and sys.flags.dont_write_bytecode == 1\n         and sys.flags.optimize == 0, \"finite Linux CPython3.12 -I -S -B\")\n    repository = Path(args.repository).resolve(strict=True)\n    raw = Path(args.input).read_bytes()\n    need(len(raw) <= 32_768 and hashlib.sha256(raw).hexdigest() == args.input_sha256,\n         \"complete finite input sha256 and bound\")\n    document = json.loads(raw)\n    need(document[\"schema\"] == \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.finite-input.v1\"\n         and document[\"program\"] == PROGRAM\n         and document[\"test_names\"] == list(METHODS)\n         and document[\"production_SOURCE_calls\"] == 0\n         and document[\"actual_reader_calls\"] == 0,\n         \"fixed finite-only schema and exact test names\")\n    test_raw = read_pin(repository, document[\"test_program\"])\n    need(Path(__file__).resolve(strict=True) == repository / document[\"test_program\"][\"path\"]\n         and test_raw == Path(__file__).read_bytes(), \"whole executing finite test\")\n    WRAPPER_RAW = read_pin(repository, PROGRAM)\n    D = types.ModuleType(\"fixed_main_diagnostic_under_test\")\n    D.__file__ = str(repository / PROGRAM[\"path\"])\n    exec(compile(WRAPPER_RAW, D.__file__, \"exec\", dont_inherit=True, optimize=0), D.__dict__)\n    actual = sorted(name for name in FiniteMainThreadDiagnostics.__dict__ if name.startswith(\"test_\"))\n    need(actual == sorted(METHODS) and len(METHODS) == 15, \"exact fifteen finite methods\")\n    suite = unittest.TestSuite(FiniteMainThreadDiagnostics(name) for name in METHODS)\n    result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\n    ok = (result.wasSuccessful() and result.testsRun == len(METHODS)\n          and not result.skipped and not result.expectedFailures and not result.unexpectedSuccesses)\n    report = {\n        \"schema\": \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.finite-result.v1\",\n        \"status\": \"PASS_FINITE_DIAGNOSTIC_TESTS_ONLY\" if ok else \"FAIL_FINITE_DIAGNOSTIC_TESTS\",\n        \"program\": PROGRAM, \"test_program\": document[\"test_program\"],\n        \"tests\": result.testsRun, \"test_names\": list(METHODS),\n        \"failures\": len(result.failures), \"errors\": len(result.errors),\n        \"skipped\": len(result.skipped), \"expected_failures\": len(result.expectedFailures),\n        \"unexpected_successes\": len(result.unexpectedSuccesses),\n        \"actual_CPython312\": True, \"production_SOURCE_calls\": 0,\n        \"actual_reader_calls\": 0, \"native_calls\": 0, \"qualification_claimed\": False,\n    }\n    print(json.dumps(report, sort_keys=True, allow_nan=False))\n    return 0 if ok else 1\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+    "methods": [
+      "test_fixed_policy_and_original_authorities",
+      "test_complete_reads_require_three_identities_and_no_links",
+      "test_exact_original_argv_and_counted_sidecar_location",
+      "test_frame_selection_and_no_locals_or_other_threads",
+      "test_utf8_depth_and_record_truncation_are_explicit",
+      "test_schedule_skips_delayed_slots_without_replay",
+      "test_exact_65536_byte_budget_and_twenty_sample_limit",
+      "test_partial_and_failed_writes_cannot_publish_complete_footer",
+      "test_exclusive_regular_mode_and_real_file_cap",
+      "test_real_own_thread_stops_with_only_bounded_rows",
+      "test_runpy_preserves_inner_argv_streams_pid_and_restores_context",
+      "test_original_exit_and_exceptions_propagate_with_real_frames",
+      "test_diagnostic_cleanup_failure_does_not_replace_original_result",
+      "test_no_external_inspection_signal_or_source_gate_replacement",
+      "test_footer_marks_missed_late_horizon_and_no_qualification"
+    ],
+    "execution_count": 0,
+    "production_SOURCE_calls": 0
+  },
+  "finite_input": {
+    "pin": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json",
+      "blob_sha": "6b8cf38feaa9abb7394e42b8bae88dd636c02fc6",
+      "bytes": 1940,
+      "sha256": "0499a06ec24fb6d070378058c7b943152d6de5771721e17b8affdf15ed503733"
+    },
+    "raw": "{\n  \"schema\": \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.finite-input.v1\",\n  \"program\": {\n    \"path\": \"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\",\n    \"blob_sha\": \"1360fe740a1722d0537dcbb29f1678f8a4c009c6\",\n    \"bytes\": 21913,\n    \"sha256\": \"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2\"\n  },\n  \"test_program\": {\n    \"path\": \"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py\",\n    \"blob_sha\": \"5477ef7ac97a200bc8433e93d20364432ed59590\",\n    \"bytes\": 27932,\n    \"sha256\": \"ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670\"\n  },\n  \"test_names\": [\n    \"test_fixed_policy_and_original_authorities\",\n    \"test_complete_reads_require_three_identities_and_no_links\",\n    \"test_exact_original_argv_and_counted_sidecar_location\",\n    \"test_frame_selection_and_no_locals_or_other_threads\",\n    \"test_utf8_depth_and_record_truncation_are_explicit\",\n    \"test_schedule_skips_delayed_slots_without_replay\",\n    \"test_exact_65536_byte_budget_and_twenty_sample_limit\",\n    \"test_partial_and_failed_writes_cannot_publish_complete_footer\",\n    \"test_exclusive_regular_mode_and_real_file_cap\",\n    \"test_real_own_thread_stops_with_only_bounded_rows\",\n    \"test_runpy_preserves_inner_argv_streams_pid_and_restores_context\",\n    \"test_original_exit_and_exceptions_propagate_with_real_frames\",\n    \"test_diagnostic_cleanup_failure_does_not_replace_original_result\",\n    \"test_no_external_inspection_signal_or_source_gate_replacement\",\n    \"test_footer_marks_missed_late_horizon_and_no_qualification\"\n  ],\n  \"production_SOURCE_calls\": 0,\n  \"actual_reader_calls\": 0,\n  \"native_calls\": 0,\n  \"supervision\": {\n    \"test_seconds\": 120,\n    \"cleanup_seconds\": 10,\n    \"job_minutes\": 6,\n    \"originals_unchanged\": true\n  },\n  \"scope\": \"15 tiny fixture methods; no B/BI read or execution, no original SOURCE/native/actual.\"\n}\n",
+    "value": {
+      "schema": "heptatorch.fixed-source-batch.own-main-thread-diagnostic.finite-input.v1",
+      "program": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py",
+        "blob_sha": "1360fe740a1722d0537dcbb29f1678f8a4c009c6",
+        "bytes": 21913,
+        "sha256": "f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2"
+      },
+      "test_program": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py",
+        "blob_sha": "5477ef7ac97a200bc8433e93d20364432ed59590",
+        "bytes": 27932,
+        "sha256": "ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670"
+      },
+      "test_names": [
+        "test_fixed_policy_and_original_authorities",
+        "test_complete_reads_require_three_identities_and_no_links",
+        "test_exact_original_argv_and_counted_sidecar_location",
+        "test_frame_selection_and_no_locals_or_other_threads",
+        "test_utf8_depth_and_record_truncation_are_explicit",
+        "test_schedule_skips_delayed_slots_without_replay",
+        "test_exact_65536_byte_budget_and_twenty_sample_limit",
+        "test_partial_and_failed_writes_cannot_publish_complete_footer",
+        "test_exclusive_regular_mode_and_real_file_cap",
+        "test_real_own_thread_stops_with_only_bounded_rows",
+        "test_runpy_preserves_inner_argv_streams_pid_and_restores_context",
+        "test_original_exit_and_exceptions_propagate_with_real_frames",
+        "test_diagnostic_cleanup_failure_does_not_replace_original_result",
+        "test_no_external_inspection_signal_or_source_gate_replacement",
+        "test_footer_marks_missed_late_horizon_and_no_qualification"
+      ],
+      "production_SOURCE_calls": 0,
+      "actual_reader_calls": 0,
+      "native_calls": 0,
+      "supervision": {
+        "test_seconds": 120,
+        "cleanup_seconds": 10,
+        "job_minutes": 6,
+        "originals_unchanged": true
+      },
+      "scope": "15 tiny fixture methods; no B/BI read or execution, no original SOURCE/native/actual."
+    }
+  },
+  "finite_workflow": {
+    "before": {
+      "pin": {
+        "path": ".github/workflows/hia-archive-custody-finite-tests.yml",
+        "blob_sha": "aa18295432e886fdf93321d2d11b8ff89f584e45",
+        "bytes": 5126,
+        "sha256": "1c0e9a3bbdd05833232b29ac19bed7c25dbe5cb54cbbbcef2c992d4a9a1cbffe"
+      },
+      "raw": "name: HIA archive custody nine finite storage tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-archive-custody-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_custody_v1/archive_custody.py'\n      - 'continuation/main64_recovery_archive_custody_v1/test_archive_custody.py'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-archive-custody-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  archive-custody-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout exact finite storage test sources\n        timeout-minutes: 3\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-archive-custody-finite-tests.yml\n            continuation/main64_recovery_archive_custody_v1/archive_custody.py\n            continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\n      - name: Verify complete pins and run nine isolated storage fixtures\n        timeout-minutes: 3\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, importlib.util, json, os, pathlib, sys, time, unittest\n          assert sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).absolute()\n          pins = [{\"path\":\"continuation/main64_recovery_archive_custody_v1/archive_custody.py\",\"blob_sha\":\"09699a21309518a93072a4fa57166c6c0e001c18\",\"bytes\":44197,\"sha256\":\"7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178\"},{\"path\":\"continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\",\"blob_sha\":\"21a3b63ba2aa1d51342164b1bc981d8a760df2eb\",\"bytes\":12119,\"sha256\":\"b19ff92e4fd5f9bf4ead8ac71414ee6a555129201109bf889bb0823d4fddddb8\"}]\n          for pin in pins:\n              raw = (root / pin[\"path\"]).read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[k] == pin[k] for k in observed), \"complete pinned test input\"\n          spec = importlib.util.spec_from_file_location(\"archive_custody_finite\", root / pins[1][\"path\"])\n          module = importlib.util.module_from_spec(spec)\n          spec.loader.exec_module(module)\n          suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n          def cases(value):\n              if isinstance(value, unittest.TestSuite):\n                  return [case for child in value for case in cases(child)]\n              return [value.id()]\n          observed_cases = sorted(cases(suite))\n          expected_cases = [\"archive_custody_finite.ArchiveCustodyTests.\" + name for name in [\"test_complete_run_and_fresh_independent_read\",\"test_unselected_payload_corruption_is_not_a_summary_check\",\"test_selected_mutation_after_saved_is_rejected\",\"test_physical_mode_and_nlink_and_extra_file_are_not_ignored\",\"test_duplicate_missing_extra_and_unsafe_members_fail\",\"test_xz_truncation_checksum_and_trailing_garbage_fail\",\"test_saved_ledger_report_and_archive_must_all_be_current\",\"test_duplicate_json_and_nonfinite_rejected\",\"test_first_tool_alias_uses_all_equal_identities_not_basename\"]]\n          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 9\n          started = time.monotonic()\n          result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\n          passed = (result.wasSuccessful() and result.testsRun == 9 and not result.skipped\n                    and not result.expectedFailures and not result.unexpectedSuccesses)\n          record = dict(schema=\"heptatorch.archive-custody.finite-tests.v1\",\n                        status=\"PASS_NINE_FINITE_STORAGE_TESTS\" if passed else \"FAIL_FINITE_STORAGE_TESTS\",\n                        program=pins[0], tests=pins[1], python=sys.version,\n                        cases=observed_cases, declared=9, tests_run=result.testsRun,\n                        failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),\n                        expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),\n                        invocation_attempted=True, returned=True, exit_code=0 if passed else 1,\n                        elapsed_seconds=time.monotonic()-started,\n                        production_archive_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)\n          raise SystemExit(0 if passed else 1)\n          PY\n"
+    },
+    "after": {
+      "pin": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/workflow-candidate.yml",
+        "blob_sha": "c8fa7ba9a9bd00623de67c9298c24bd8e27ee367",
+        "bytes": 3605,
+        "sha256": "6e82caba489ca9bb1090bfb4eff4ab5e779e86b39d8588534189f7d3f832fda8"
+      },
+      "canonical_activation_path": ".github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml",
+      "raw": "name: HIA SOURCE own-main-thread fifteen finite diagnostic tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json'\n  workflow_dispatch: {}\npermissions:\n  contents: read\nconcurrency:\n  group: hia-source-main-thread-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  source-main-thread-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout exact finite diagnostic test sources\n        timeout-minutes: 3\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          persist-credentials: false\n          fetch-depth: 1\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml\n            continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\n            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py\n            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json\n      - name: Verify complete pins and run fifteen isolated diagnostic fixtures\n        timeout-minutes: 3\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, os, pathlib, runpy, sys\n          assert sys.platform == \"linux\" and sys.implementation.name == \"cpython\"\n          assert sys.version_info[:2] == (3, 12) and __debug__\n          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve(strict=True)\n          pins = [{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\",\"blob_sha\":\"1360fe740a1722d0537dcbb29f1678f8a4c009c6\",\"bytes\":21913,\"sha256\":\"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2\"},{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py\",\"blob_sha\":\"5477ef7ac97a200bc8433e93d20364432ed59590\",\"bytes\":27932,\"sha256\":\"ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670\"},{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json\",\"blob_sha\":\"6b8cf38feaa9abb7394e42b8bae88dd636c02fc6\",\"bytes\":1940,\"sha256\":\"0499a06ec24fb6d070378058c7b943152d6de5771721e17b8affdf15ed503733\"}]\n          for pin in pins:\n              path = root / pin[\"path\"]\n              assert not path.is_symlink() and path.resolve(strict=True) == path\n              raw = path.read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[key] == pin[key] for key in observed), \"whole finite input before import\"\n          sys.argv = [str(root / pins[1][\"path\"]), \"--repository\", str(root),\n                      \"--input\", str(root / pins[2][\"path\"]), \"--input-sha256\", pins[2][\"sha256\"]]\n          runpy.run_path(sys.argv[0], run_name=\"__main__\")\n          PY\n"
+    },
+    "complete_literal_edits": [
+      {
+        "before": "name: HIA archive custody nine finite storage tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-archive-custody-finite-tests.yml'\n      - 'continuation/main64_recovery_archive_custody_v1/archive_custody.py'\n      - 'continuation/main64_recovery_archive_custody_v1/test_archive_custody.py'\n  workflow_dispatch: {}\n",
+        "after": "name: HIA SOURCE own-main-thread fifteen finite diagnostic tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py'\n      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json'\n  workflow_dispatch: {}\n"
+      },
+      {
+        "before": "  group: hia-archive-custody-finite-${{ github.ref }}-${{ github.sha }}\n",
+        "after": "  group: hia-source-main-thread-finite-${{ github.ref }}-${{ github.sha }}\n"
+      },
+      {
+        "before": "  archive-custody-finite:\n",
+        "after": "  source-main-thread-finite:\n"
+      },
+      {
+        "before": "      - name: Checkout exact finite storage test sources\n",
+        "after": "      - name: Checkout exact finite diagnostic test sources\n"
+      },
+      {
+        "before": "            .github/workflows/hia-archive-custody-finite-tests.yml\n            continuation/main64_recovery_archive_custody_v1/archive_custody.py\n            continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\n",
+        "after": "            .github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml\n            continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\n            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py\n            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json\n"
+      },
+      {
+        "before": "      - name: Verify complete pins and run nine isolated storage fixtures\n",
+        "after": "      - name: Verify complete pins and run fifteen isolated diagnostic fixtures\n"
+      },
+      {
+        "before": "        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, importlib.util, json, os, pathlib, sys, time, unittest\n          assert sys.version_info[:2] == (3, 12), \"CPython3.12 required\"\n          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).absolute()\n          pins = [{\"path\":\"continuation/main64_recovery_archive_custody_v1/archive_custody.py\",\"blob_sha\":\"09699a21309518a93072a4fa57166c6c0e001c18\",\"bytes\":44197,\"sha256\":\"7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178\"},{\"path\":\"continuation/main64_recovery_archive_custody_v1/test_archive_custody.py\",\"blob_sha\":\"21a3b63ba2aa1d51342164b1bc981d8a760df2eb\",\"bytes\":12119,\"sha256\":\"b19ff92e4fd5f9bf4ead8ac71414ee6a555129201109bf889bb0823d4fddddb8\"}]\n          for pin in pins:\n              raw = (root / pin[\"path\"]).read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[k] == pin[k] for k in observed), \"complete pinned test input\"\n          spec = importlib.util.spec_from_file_location(\"archive_custody_finite\", root / pins[1][\"path\"])\n          module = importlib.util.module_from_spec(spec)\n          spec.loader.exec_module(module)\n          suite = unittest.defaultTestLoader.loadTestsFromModule(module)\n          def cases(value):\n              if isinstance(value, unittest.TestSuite):\n                  return [case for child in value for case in cases(child)]\n              return [value.id()]\n          observed_cases = sorted(cases(suite))\n          expected_cases = [\"archive_custody_finite.ArchiveCustodyTests.\" + name for name in [\"test_complete_run_and_fresh_independent_read\",\"test_unselected_payload_corruption_is_not_a_summary_check\",\"test_selected_mutation_after_saved_is_rejected\",\"test_physical_mode_and_nlink_and_extra_file_are_not_ignored\",\"test_duplicate_missing_extra_and_unsafe_members_fail\",\"test_xz_truncation_checksum_and_trailing_garbage_fail\",\"test_saved_ledger_report_and_archive_must_all_be_current\",\"test_duplicate_json_and_nonfinite_rejected\",\"test_first_tool_alias_uses_all_equal_identities_not_basename\"]]\n          assert observed_cases == sorted(expected_cases) and suite.countTestCases() == 9\n          started = time.monotonic()\n          result = unittest.TextTestRunner(verbosity=2, stream=sys.stderr).run(suite)\n          passed = (result.wasSuccessful() and result.testsRun == 9 and not result.skipped\n                    and not result.expectedFailures and not result.unexpectedSuccesses)\n          record = dict(schema=\"heptatorch.archive-custody.finite-tests.v1\",\n                        status=\"PASS_NINE_FINITE_STORAGE_TESTS\" if passed else \"FAIL_FINITE_STORAGE_TESTS\",\n                        program=pins[0], tests=pins[1], python=sys.version,\n                        cases=observed_cases, declared=9, tests_run=result.testsRun,\n                        failures=len(result.failures), errors=len(result.errors), skipped=len(result.skipped),\n                        expected_failures=len(result.expectedFailures), unexpected_successes=len(result.unexpectedSuccesses),\n                        invocation_attempted=True, returned=True, exit_code=0 if passed else 1,\n                        elapsed_seconds=time.monotonic()-started,\n                        production_archive_executed=False, native_executed=False,\n                        full_PyTorch_qualification=False)\n          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)\n          raise SystemExit(0 if passed else 1)\n          PY\n",
+        "after": "        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'\n          import hashlib, os, pathlib, runpy, sys\n          assert sys.platform == \"linux\" and sys.implementation.name == \"cpython\"\n          assert sys.version_info[:2] == (3, 12) and __debug__\n          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\n          root = pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve(strict=True)\n          pins = [{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py\",\"blob_sha\":\"1360fe740a1722d0537dcbb29f1678f8a4c009c6\",\"bytes\":21913,\"sha256\":\"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2\"},{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py\",\"blob_sha\":\"5477ef7ac97a200bc8433e93d20364432ed59590\",\"bytes\":27932,\"sha256\":\"ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670\"},{\"path\":\"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json\",\"blob_sha\":\"6b8cf38feaa9abb7394e42b8bae88dd636c02fc6\",\"bytes\":1940,\"sha256\":\"0499a06ec24fb6d070378058c7b943152d6de5771721e17b8affdf15ed503733\"}]\n          for pin in pins:\n              path = root / pin[\"path\"]\n              assert not path.is_symlink() and path.resolve(strict=True) == path\n              raw = path.read_bytes()\n              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),\n                              blob_sha=hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest())\n              assert all(observed[key] == pin[key] for key in observed), \"whole finite input before import\"\n          sys.argv = [str(root / pins[1][\"path\"]), \"--repository\", str(root),\n                      \"--input\", str(root / pins[2][\"path\"]), \"--input-sha256\", pins[2][\"sha256\"]]\n          runpy.run_path(sys.argv[0], run_name=\"__main__\")\n          PY\n"
+      }
+    ],
+    "forward_and_inverse": true,
+    "execution_count": 0
+  },
+  "original_sources": {
+    "Q": {
+      "blob_sha": "b1b0e8c76700dd3e68d715ed67fb80f24833e0e2",
+      "bytes": 59908,
+      "path": "continuation/main64_source_batch_header_scan_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py",
+      "sha256": "f8578b67ab4455c6376a55205937560a3da05c2a0e4b6785f9db6b1f1b8c2d4e"
+    },
+    "W": {
+      "path": "continuation/main64_source_batch_header_scan_reuse_v1/outer-source-adapter-v1/workflow-input.json",
+      "blob_sha": "0163641bb255160ff5d65890b04c0c45c8299565",
+      "bytes": 462893,
+      "sha256": "4ab11e7cbb05881f0367edaff098eb4494f27d0897e1f46516eb4d62e1677ca2"
+    },
+    "workflow": {
+      "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+      "blob_sha": "7bcbf1a4a8ac71025976cb7ffba6a719165f5bdf",
+      "bytes": 296587,
+      "sha256": "d0b05f4f3366727b17ec69a36c2644abd005857cb320ead2289ba223be1efae7"
+    },
+    "supervisor": {
+      "path": "tests/current_runtime_process.py",
+      "blob_sha": "d4341ebeaea9423433f92b1ea19807445a843724",
+      "bytes": 9586,
+      "sha256": "36e3432deac48085ba0586c85547cee8432d1533c5915238db2439b43dbca523"
+    },
+    "utility": {
+      "path": "continuation/integrated_root_seed_profile_v1/build.py",
+      "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+      "bytes": 82855,
+      "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+    }
+  },
+  "original_batch": {
+    "path": "continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/batch_source.py",
+    "blob_sha": "061a2f8152c3c0cd783f9bc60d328b77e7903248",
+    "bytes": 58290,
+    "sha256": "355a4f3ad3c836e5433b8475add887c1540e9c085005114953d42d4fb86fc012"
+  },
+  "original_input": {
+    "path": "continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/input.json",
+    "blob_sha": "193fb0cbb183e095043abe046ca3c8a65b976d86",
+    "bytes": 342477,
+    "sha256": "626edc4b18667d0c2406b32609b3ac0b6054425e042a621c7f4553f8114a30ff"
+  },
+  "unchanged_original_body_policy": "B061a/BI193fb and every original SOURCE/HIA/client/limit/phase/role remain the pinned originals. No existing production entry or canonical workflow is edited by this package.",
+  "integration_plan": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_v1/integration-plan.json",
+    "blob_sha": "13cb71d774e28d047bf1e98fc3513436aabe0d3d",
+    "bytes": 20293,
+    "sha256": "62c8328b490c2111d6034609ccc0ec7de7dfeb2a154a1095eefbb4821a725e10"
+  },
+  "policy": {
+    "interval_seconds": 30,
+    "maximum_samples": 20,
+    "scheduled_seconds": [
+      0,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180,
+      210,
+      240,
+      270,
+      300,
+      330,
+      360,
+      390,
+      420,
+      450,
+      480,
+      510,
+      540,
+      570
+    ],
+    "maximum_file_bytes": 65536,
+    "maximum_header_bytes": 2048,
+    "maximum_footer_bytes": 2048,
+    "maximum_sample_bytes": 3072,
+    "maximum_frame_depth": 64,
+    "maximum_filename_utf8_bytes": 240,
+    "maximum_function_utf8_bytes": 80,
+    "late_threshold_seconds": 1,
+    "join_seconds": 0.1,
+    "supervisor_seconds_unchanged": 600,
+    "scope_phases": [
+      "source-batch",
+      "source-batch-read"
+    ],
+    "main_thread_fields": [
+      "filename",
+      "function",
+      "line"
+    ],
+    "all_original_physical_reads_required": true,
+    "source_qualification_claimed": false
+  },
+  "capacity_proof": {
+    "header_bytes": 2048,
+    "sample_records": 20,
+    "sample_bytes_each": 3072,
+    "footer_bytes": 2048,
+    "total": 65536,
+    "inclusive_LF": true,
+    "own_file_writes_only": true,
+    "heap_or_RSS_bound_claimed": false
+  },
+  "source_checks": {
+    "kind": "direct JavaScript text/identity/metadata relationships; not Python compilation or execution",
+    "count": 48,
+    "checks": [
+      {
+        "label": "complete wrapper identity",
+        "passed": true
+      },
+      {
+        "label": "complete tests identity",
+        "passed": true
+      },
+      {
+        "label": "complete input identity",
+        "passed": true
+      },
+      {
+        "label": "complete finite workflow identity",
+        "passed": true
+      },
+      {
+        "label": "2048+20*3072+2048 exact65536",
+        "passed": true
+      },
+      {
+        "label": "exact20 scheduled slots0..570",
+        "passed": true
+      },
+      {
+        "label": "original600 remains fixed",
+        "passed": true
+      },
+      {
+        "label": "exact original B complete pin present",
+        "passed": true
+      },
+      {
+        "label": "exact original BI complete pin present",
+        "passed": true
+      },
+      {
+        "label": "whole original B read remains before runpy",
+        "passed": true
+      },
+      {
+        "label": "whole original BI read remains before runpy",
+        "passed": true
+      },
+      {
+        "label": "exact fixed thirteen-word inner argv",
+        "passed": true
+      },
+      {
+        "label": "same repository cwd gate",
+        "passed": true
+      },
+      {
+        "label": "sidecar confined to original phase process directory",
+        "passed": true
+      },
+      {
+        "label": "exclusive nofollow cloexec carrier",
+        "passed": true
+      },
+      {
+        "label": "single-link mode600 carrier",
+        "passed": true
+      },
+      {
+        "label": "no record write retries",
+        "passed": true
+      },
+      {
+        "label": "sample count cap",
+        "passed": true
+      },
+      {
+        "label": "actual byte bound at file write",
+        "passed": true
+      },
+      {
+        "label": "complete JSONL record byte bound",
+        "passed": true
+      },
+      {
+        "label": "single own main ident",
+        "passed": true
+      },
+      {
+        "label": "only main selected from frame map",
+        "passed": true
+      },
+      {
+        "label": "frame refs explicitly dropped",
+        "passed": true
+      },
+      {
+        "label": "frame fields exact",
+        "passed": true
+      },
+      {
+        "label": "no f_locals or f_globals attr read",
+        "passed": true
+      },
+      {
+        "label": "one own-process frames API",
+        "passed": true
+      },
+      {
+        "label": "no subprocess, kill, signal, timer or proc inspection",
+        "passed": true
+      },
+      {
+        "label": "absolute-slot no catch-up schedule",
+        "passed": true
+      },
+      {
+        "label": "fixed bounded thread join",
+        "passed": true
+      },
+      {
+        "label": "no close under live sampler",
+        "passed": true
+      },
+      {
+        "label": "real exceptions are re-raised",
+        "passed": true
+      },
+      {
+        "label": "argv restored in finally",
+        "passed": true
+      },
+      {
+        "label": "no wrapper stdout/stderr writes or redirection",
+        "passed": true
+      },
+      {
+        "label": "fifteen explicit test definitions",
+        "passed": true
+      },
+      {
+        "label": "finite count/no-skip/no-xfail explicit",
+        "passed": true
+      },
+      {
+        "label": "tests compile exact wrapper without inherited future/optimization",
+        "passed": true
+      },
+      {
+        "label": "tests do not invoke production main",
+        "passed": true
+      },
+      {
+        "label": "finite CI120+10,6min unchanged",
+        "passed": true
+      },
+      {
+        "label": "finiteCI only3 whole runtime inputs",
+        "passed": true
+      },
+      {
+        "label": "finite permissions read only",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "unique finite workflow inverse region",
+        "passed": true
+      },
+      {
+        "label": "whole finite workflow inverse aa182",
+        "passed": true
+      }
+    ]
+  },
+  "limitations": [
+    "No Python or tests were run by this author.",
+    "Uncaught real wrapper/runpy frames are retained; byte-identical direct-start traceback is not claimed.",
+    "Sampling is not hotspot attribution, CPU fraction, a600-second fit guarantee or SOURCE/native/numerical qualification.",
+    "Any scheduled absence, late sample, cap or truncated record/stack yields incomplete diagnostic evidence.",
+    "The runtime/source/wiring actual target is unbound. Only root can prepare and activate an independent target.",
+    "The unchanged536 roles do not by themselves carry this sidecar; explicit retention/readback integration remains pending."
+  ],
+  "calls": {
+    "SOURCE": 0,
+    "Python": 0,
+    "tests": 0,
+    "native": 0,
+    "original_entries": 0,
+    "actual_readers": 0,
+    "logs": 0,
+    "archives": 0,
+    "ref_writes": 0
+  }
+}
