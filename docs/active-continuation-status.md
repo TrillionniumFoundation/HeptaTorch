@@ -1,4 +1,4 @@
-# Active HIA continuation — capture-only twelve-case successor reviewed
+# Active HIA continuation — twelve-case capture bound and reserved
 
 Branch: `hia/continuation-20261215`.
 
@@ -12,7 +12,9 @@ The separate twelve-case target run51977981635/job160707657873 remains unused at
 
 The fixed package includes 65 private admission cases and [three private runtime paths](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-source-v1/private_capture_only_end_to_end_result.json) with 93 passing assertions: complete capture, transport stop and journal readback failure. These private tests exercise preservation order and blocked reentry; the original twelve-case finite result is still pending.
 
-A [new conditional capture-only release](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-v1/root-capture-only-release.json) is included. The controller remains release:null until exact binding, a new durable intent, publication and fresh source/state checks. The old combined driver must not be invoked. The [separate reference inspector](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/saved-capture-reference-v1/inspect_saved_capture.js) remains SAVED_CAPTURE_BINDING=null pending independent review and genuine capture/closure pins.
+The new capture-only controller is now exactly bound to its specific release. The [complete binding review](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-bound-source-v1/root-complete-release-binding-review.json) verifies the sole config-literal change and its whole-file inverse. The [current SOURCE lease](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-v1/root-fresh-source-path-lease.json) verifies 25 existing paths and records nine new publication paths. The [unused-state inspection](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-v1/root-preinitialization-state-inspection.json) finds all thirteen original keys and four legacy keys absent, with neither target stop present; counters remain uninitialized.
+
+The [new durable once intent](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/root-capture-only-v1/root-durable-once-intent.json) preserves the completed metadata and the same original key family. Fresh publication/ref/state verification is required immediately before the sole capture, after which all actual carriers, journals and closure must be published. The old combined driver must not be called. The separately published [90-relation inspector peer](../continuation/main64_scalar_frontend_source_v1/two-function-identity-finite-v1/actual-run51977981635-job160707657873/saved-capture-reference-v1/peer-held-saved-capture-reference-source-review.json) accepts the UNBOUND read-only implementation; its genuine capture/closure literal still requires narrow binding review before actual finite assessment.
 
 ## Production SOURCE blocker and reviewed successor
 
@@ -34,7 +36,7 @@ Carrier51959625676/job160649686539 has completed/failure metadata after prefligh
 
 Full rewrite acceptance remains **HOLD0/17**:10 groups IN_PROGRESS and7 OPEN. The frozen PyTorch contract has2590 native declarations and688 derivative declarations; no complete declaration is qualified by these finite SOURCE results. SOURCE600 completion, two independent64-object cold builds, native behavior, numerical parity and full PyTorch replacement remain open.
 
-Use the [v274 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v274/INDEX.json) for the captured evidence, current call states and published source authorities. The historical implementation snapshot below is byte-for-byte unchanged.
+Use the [v275 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v275/INDEX.json) for the captured evidence, current call states and published source authorities. The historical implementation snapshot below is byte-for-byte unchanged.
 
 ## Earlier detailed implementation snapshot
 
