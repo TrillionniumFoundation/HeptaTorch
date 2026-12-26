@@ -21,7 +21,7 @@ import types
 import unittest
 
 ADAPTER = {"path":"continuation/main64_source_cli_success_stdout_adapter_v1/source_success_stdout.py","blob_sha":"c133b3b980da4e41bde5ed0853e0130df29a17e7","bytes":10314,"sha256":"fbc3dac9291191e901998fb74db9f822ec4974f5af5f25c4b53c7f86a5174047"}
-Q_CANDIDATE = {"path":"continuation/main64_source_cli_success_stdout_adapter_v1/cold-source-adapter-v1/qualify_two_cold.py","blob_sha":"82013622f792e8f83664830004a2ffd4572cf03b","bytes":52176,"sha256":"a5fdaa1bc6ed483fe3d4fd79047906f2ba2253b7ae14adf4e49f481b18ae9da5"}
+Q_CANDIDATE = {"path":"continuation/main64_source_cli_success_stdout_adapter_v1/cold-source-adapter-v1/qualify_two_cold.py","blob_sha":"443827fa7775e723eeff1cd91352d241b85a8751","bytes":57467,"sha256":"eddc59a9b67bc6f12af1d348aa6d2375d32e2c042ed2619c371f6a1d23120d14"}
 Q_BEFORE = {"path":"continuation/main64_nll_projection_reverse_reuse_v1/cold-source-adapter-v1/qualify_two_cold.py","blob_sha":"af7cbd815f49803d2bc5e1c9b8960f0a3262ed17","bytes":51543,"sha256":"b41e0b294fe0466445738c0cf38b96960c061ef47dbbf507436f3c68a2c16bdb"}
 TEST_STATUS = "TEST_ADAPTER_ONLY"
 REPOSITORY = None
@@ -60,6 +60,34 @@ def simple_constants(raw):
                 except (ValueError, TypeError):
                     pass
     return result
+
+
+# Restore the complete, independently pinned stdout-adapter parent before
+# applying its unchanged eleven-method contract to diagnostic additions.
+Q_DIAGNOSTIC_PARENT = {"path":"continuation/main64_source_cli_success_stdout_adapter_v1/cold-source-adapter-v1/qualify_two_cold.py","blob_sha":"82013622f792e8f83664830004a2ffd4572cf03b","bytes":52176,"sha256":"a5fdaa1bc6ed483fe3d4fd79047906f2ba2253b7ae14adf4e49f481b18ae9da5"}
+DIAGNOSTIC_EXACT_EDITS = [{"before":"def output_tree(P, custody, output):\n    names = [name for name in P.inventory(output) if name not in (\"REPORT.json\", \"FAILURE.json\")]\n    rows, total = {}, 0\n    for name in names:\n        path = P.relative(output, name)\n        raw = custody.read(path, limit=64 << 20)\n        rows[name] = dict(path=str(path), **P.identity(raw))\n        total += len(raw)\n        require(total <= 1 << 30, \"original whole output tree1GiB limit\")\n    require(names == [name for name in P.inventory(output)\n                     if name not in (\"REPORT.json\", \"FAILURE.json\")],\n            \"complete stable output membership\")\n    return dict(files=rows, count=len(rows), bytes=total,\n                file_limit_bytes=64 << 20, total_limit_bytes=1 << 30)\n","after":"def output_tree(P, custody, output):\n    names = [name for name in P.inventory(output) if name not in (\"REPORT.json\", \"FAILURE.json\")]\n    rows, total, first_exceeded = {}, 0, None\n    all_initial_files_read = membership_stable = stable_reread = False\n    secondary = secondary_exception = None\n    phase, current_name = \"whole-file-read\", None\n    try:\n        for name in names:\n            current_name = name\n            path = P.relative(output, name)\n            raw = custody.read(path, limit=64 << 20)\n            rows[name] = dict(path=str(path), **P.identity(raw))\n            total += len(raw)\n            if total > 1 << 30 and first_exceeded is None:\n                prefix = dict(files=dict(rows), physical_custody={\n                    key: custody.files[str(P.relative(output, key))] for key in rows})\n                first_exceeded = dict(\n                    path=str(path), relative_path=name,\n                    prefix_count=len(rows), prefix_bytes=total,\n                    prefix_names=list(rows), prefix_identity=P.identity(P.encode(prefix)))\n        all_initial_files_read = True\n        phase, current_name = \"membership-recheck\", None\n        require(names == [name for name in P.inventory(output)\n                          if name not in (\"REPORT.json\", \"FAILURE.json\")],\n                \"complete stable output membership\")\n        membership_stable = True\n        if first_exceeded is not None:\n            phase = \"whole-custody-reread\"\n            custody.stable()\n            stable_reread = True\n    except (OSError, ValueError) as error:\n        if first_exceeded is None:\n            raise\n        secondary_exception = error\n        secondary = dict(phase=phase, relative_path=current_name,\n                         type_module=type(error).__module__,\n                         type=type(error).__name__, message=str(error),\n                         traceback=traceback.format_exc())\n    if first_exceeded is not None:\n        complete = all_initial_files_read and membership_stable and stable_reread and secondary is None\n        groups, identities = {}, {}\n        for name, row in rows.items():\n            group = name.split(\"/\", 1)[0]\n            summary = groups.setdefault(group, dict(count=0, bytes=0))\n            summary[\"count\"] += 1\n            summary[\"bytes\"] += row[\"bytes\"]\n            key = (row[\"bytes\"], row[\"sha256\"], row[\"blob_sha\"])\n            identities.setdefault(key, []).append(name)\n        same_identity = [\n            dict(bytes=key[0], sha256=key[1], blob_sha=key[2], paths=paths)\n            for key, paths in sorted(identities.items()) if len(paths) > 1]\n        audit = dict(\n            schema=\"heptatorch.output-tree-budget-failure.v2\",\n            root=str(output), files=rows, count=len(rows), bytes=total,\n            file_limit_bytes=64 << 20, total_limit_bytes=1 << 30,\n            observed_excess_bytes=total - (1 << 30),\n            total_root_bytes=total if complete else None,\n            first_exceeded=first_exceeded,\n            initial_inventory_count=len(names),\n            initial_unread_names=[name for name in names if name not in rows],\n            observed_top_level_groups=groups,\n            same_observed_whole_file_identity_groups=same_identity,\n            observed_physical_custody={\n                name: custody.files[str(P.relative(output, name))] for name in rows},\n            first_prefix_records_reconstruct_from_prefix_names=True,\n            excluded_top_level=[\"REPORT.json\", \"FAILURE.json\"],\n            ledger_complete=complete,\n            completeness=\"complete\" if complete else \"partial_after_first_overflow\",\n            complete_initial_inventory_read=all_initial_files_read,\n            complete_original_root_read=all_initial_files_read and membership_stable,\n            complete_original_root_membership_stable=membership_stable,\n            every_original_file_stable_reread=stable_reread,\n            secondary_error=secondary,\n            no_evidence_removed_or_reclassified=True,\n            deduplication_performed=False, compression_performed=False,\n            qualification_transferred=False)\n        error = ValueError(\"original whole output tree1GiB limit\")\n        error.complete_output_tree_audit = audit\n        if secondary_exception is not None:\n            raise error from secondary_exception\n        raise error\n    return dict(files=rows, count=len(rows), bytes=total,\n                file_limit_bytes=64 << 20, total_limit_bytes=1 << 30)\n"},{"before":"                       linked_HIA_image_executed=False)\n        try:\n            P.put_report(output / \"FAILURE.json\", failure)\n","after":"                       linked_HIA_image_executed=False)\n        if type(error) is ValueError and hasattr(error, \"complete_output_tree_audit\"):\n            audit = error.complete_output_tree_audit\n            failure[\"complete_output_tree_budget_audit\"] = audit\n            failure[\"output_tree_budget_audit_preservation\"] = dict(\n                full_audit_in_this_record=True, ledger_complete=audit[\"ledger_complete\"],\n                original_report_limit_bytes=64 << 20)\n            full_failure_raw = P.encode(failure)\n            if len(full_failure_raw) > 64 << 20:\n                del failure[\"complete_output_tree_budget_audit\"]\n                first = audit[\"first_exceeded\"]\n                failure[\"output_tree_budget_audit_preservation\"] = dict(\n                    full_audit_in_this_record=False, complete_ledger_saved=False,\n                    ledger_computation_complete=audit[\"ledger_complete\"],\n                    original_report_limit_bytes=64 << 20,\n                    full_failure_encoded_bytes=len(full_failure_raw),\n                    unsaved_complete_audit_identity=P.identity(P.encode(audit)),\n                    first_exceeded_summary={key: first.get(key) for key in (\n                        \"path\", \"relative_path\", \"prefix_count\", \"prefix_bytes\", \"prefix_identity\")},\n                    secondary_audit_storage_issue=dict(\n                        phase=\"before_original_put_report\",\n                        reason=\"whole failure record with audit exceeds original 64 MiB report bound\"),\n                    audit_saved_path=None, truncated_audit_claimed_complete=False)\n        try:\n            P.put_report(output / \"FAILURE.json\", failure)\n"}]
+
+def restore_diagnostic_parent(raw):
+    expected = {key: Q_CANDIDATE[key] for key in ("blob_sha", "bytes", "sha256")}
+    if identity(raw) != expected:
+        raise AssertionError("complete diagnostic candidate identity")
+    text = raw.decode("utf-8")
+    for edit in reversed(DIAGNOSTIC_EXACT_EDITS):
+        if text.count(edit["after"]) != 1:
+            raise AssertionError("unique complete diagnostic after fragment")
+        text = text.replace(edit["after"], edit["before"], 1)
+    parent = text.encode("utf-8")
+    expected = {key: Q_DIAGNOSTIC_PARENT[key] for key in ("blob_sha", "bytes", "sha256")}
+    if identity(parent) != expected:
+        raise AssertionError("complete 52176-byte stdout-adapter parent identity")
+    rebuilt = text
+    for edit in DIAGNOSTIC_EXACT_EDITS:
+        if rebuilt.count(edit["before"]) != 1:
+            raise AssertionError("unique complete diagnostic before fragment")
+        rebuilt = rebuilt.replace(edit["before"], edit["after"], 1)
+    if rebuilt.encode("utf-8") != raw:
+        raise AssertionError("complete diagnostic forward inverse")
+    return parent
 
 
 class AdapterContractTests(unittest.TestCase):
@@ -237,6 +265,7 @@ class AdapterContractTests(unittest.TestCase):
 
     def test_q_exact_inverse_and_all_untouched_functions(self):
         before, after = pinned(Q_BEFORE), pinned(Q_CANDIDATE)
+        after = restore_diagnostic_parent(after)
         before_functions, after_functions = functions(before), functions(after)
         self.assertEqual(set(before_functions), set(after_functions))
         changed = {name for name in before_functions
@@ -293,7 +322,7 @@ class AdapterContractTests(unittest.TestCase):
         args = (Path("/test-only/repository"), Path("/test-only/retained"), TestP,
                 {"main_recovery_input": {"path": "main-input.json", "sha256": "test"},
                  "main_recovery_program": {"path": "main.py"}},
-                {"fixed": {"recovery_input": {"path": "recovery-input.json"},
+                {"fixed": {"recovery_input": {"path": "recovery-input.json", "sha256": "TEST_ONLY_RECOVERY_INPUT"},
                            "recovery_driver": {"path": "recovery.py"}}},
                 Path("/test-only/output"), "/test-only/python3.12")
         old, new = command_function(before)(*args), command_function(after)(*args)

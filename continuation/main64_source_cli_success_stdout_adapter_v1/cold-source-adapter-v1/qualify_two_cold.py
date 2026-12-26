@@ -623,16 +623,85 @@ def compare_builds(A, custody, C, builds, *, expected_original_objects, expected
 
 def output_tree(P, custody, output):
     names = [name for name in P.inventory(output) if name not in ("REPORT.json", "FAILURE.json")]
-    rows, total = {}, 0
-    for name in names:
-        path = P.relative(output, name)
-        raw = custody.read(path, limit=64 << 20)
-        rows[name] = dict(path=str(path), **P.identity(raw))
-        total += len(raw)
-        require(total <= 1 << 30, "original whole output tree1GiB limit")
-    require(names == [name for name in P.inventory(output)
-                     if name not in ("REPORT.json", "FAILURE.json")],
-            "complete stable output membership")
+    rows, total, first_exceeded = {}, 0, None
+    all_initial_files_read = membership_stable = stable_reread = False
+    secondary = secondary_exception = None
+    phase, current_name = "whole-file-read", None
+    try:
+        for name in names:
+            current_name = name
+            path = P.relative(output, name)
+            raw = custody.read(path, limit=64 << 20)
+            rows[name] = dict(path=str(path), **P.identity(raw))
+            total += len(raw)
+            if total > 1 << 30 and first_exceeded is None:
+                prefix = dict(files=dict(rows), physical_custody={
+                    key: custody.files[str(P.relative(output, key))] for key in rows})
+                first_exceeded = dict(
+                    path=str(path), relative_path=name,
+                    prefix_count=len(rows), prefix_bytes=total,
+                    prefix_names=list(rows), prefix_identity=P.identity(P.encode(prefix)))
+        all_initial_files_read = True
+        phase, current_name = "membership-recheck", None
+        require(names == [name for name in P.inventory(output)
+                          if name not in ("REPORT.json", "FAILURE.json")],
+                "complete stable output membership")
+        membership_stable = True
+        if first_exceeded is not None:
+            phase = "whole-custody-reread"
+            custody.stable()
+            stable_reread = True
+    except (OSError, ValueError) as error:
+        if first_exceeded is None:
+            raise
+        secondary_exception = error
+        secondary = dict(phase=phase, relative_path=current_name,
+                         type_module=type(error).__module__,
+                         type=type(error).__name__, message=str(error),
+                         traceback=traceback.format_exc())
+    if first_exceeded is not None:
+        complete = all_initial_files_read and membership_stable and stable_reread and secondary is None
+        groups, identities = {}, {}
+        for name, row in rows.items():
+            group = name.split("/", 1)[0]
+            summary = groups.setdefault(group, dict(count=0, bytes=0))
+            summary["count"] += 1
+            summary["bytes"] += row["bytes"]
+            key = (row["bytes"], row["sha256"], row["blob_sha"])
+            identities.setdefault(key, []).append(name)
+        same_identity = [
+            dict(bytes=key[0], sha256=key[1], blob_sha=key[2], paths=paths)
+            for key, paths in sorted(identities.items()) if len(paths) > 1]
+        audit = dict(
+            schema="heptatorch.output-tree-budget-failure.v2",
+            root=str(output), files=rows, count=len(rows), bytes=total,
+            file_limit_bytes=64 << 20, total_limit_bytes=1 << 30,
+            observed_excess_bytes=total - (1 << 30),
+            total_root_bytes=total if complete else None,
+            first_exceeded=first_exceeded,
+            initial_inventory_count=len(names),
+            initial_unread_names=[name for name in names if name not in rows],
+            observed_top_level_groups=groups,
+            same_observed_whole_file_identity_groups=same_identity,
+            observed_physical_custody={
+                name: custody.files[str(P.relative(output, name))] for name in rows},
+            first_prefix_records_reconstruct_from_prefix_names=True,
+            excluded_top_level=["REPORT.json", "FAILURE.json"],
+            ledger_complete=complete,
+            completeness="complete" if complete else "partial_after_first_overflow",
+            complete_initial_inventory_read=all_initial_files_read,
+            complete_original_root_read=all_initial_files_read and membership_stable,
+            complete_original_root_membership_stable=membership_stable,
+            every_original_file_stable_reread=stable_reread,
+            secondary_error=secondary,
+            no_evidence_removed_or_reclassified=True,
+            deduplication_performed=False, compression_performed=False,
+            qualification_transferred=False)
+        error = ValueError("original whole output tree1GiB limit")
+        error.complete_output_tree_audit = audit
+        if secondary_exception is not None:
+            raise error from secondary_exception
+        raise error
     return dict(files=rows, count=len(rows), bytes=total,
                 file_limit_bytes=64 << 20, total_limit_bytes=1 << 30)
 
@@ -744,6 +813,28 @@ def run(bound, output):
                        phase=phase, type=type(error).__name__, message=str(error),
                        traceback=traceback.format_exc(), numerical_qualification=False,
                        linked_HIA_image_executed=False)
+        if type(error) is ValueError and hasattr(error, "complete_output_tree_audit"):
+            audit = error.complete_output_tree_audit
+            failure["complete_output_tree_budget_audit"] = audit
+            failure["output_tree_budget_audit_preservation"] = dict(
+                full_audit_in_this_record=True, ledger_complete=audit["ledger_complete"],
+                original_report_limit_bytes=64 << 20)
+            full_failure_raw = P.encode(failure)
+            if len(full_failure_raw) > 64 << 20:
+                del failure["complete_output_tree_budget_audit"]
+                first = audit["first_exceeded"]
+                failure["output_tree_budget_audit_preservation"] = dict(
+                    full_audit_in_this_record=False, complete_ledger_saved=False,
+                    ledger_computation_complete=audit["ledger_complete"],
+                    original_report_limit_bytes=64 << 20,
+                    full_failure_encoded_bytes=len(full_failure_raw),
+                    unsaved_complete_audit_identity=P.identity(P.encode(audit)),
+                    first_exceeded_summary={key: first.get(key) for key in (
+                        "path", "relative_path", "prefix_count", "prefix_bytes", "prefix_identity")},
+                    secondary_audit_storage_issue=dict(
+                        phase="before_original_put_report",
+                        reason="whole failure record with audit exceeds original 64 MiB report bound"),
+                    audit_saved_path=None, truncated_audit_claimed_complete=False)
         try:
             P.put_report(output / "FAILURE.json", failure)
         except BaseException as secondary:
