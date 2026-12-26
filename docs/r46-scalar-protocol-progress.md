@@ -1,6 +1,6 @@
-# Scalar protocol corrections: item, length and index
+# Scalar protocol corrections: item, length, index and integer conversion
 
-The current binding includes three implemented scalar protocol corrections:
+The current binding includes four implemented scalar protocol corrections:
 
 | Method | Product change | Recorded actual validation |
 | --- | --- | --- |
@@ -8,6 +8,59 @@ The current binding includes three implemented scalar protocol corrections:
 | `Tensor.__len__()` | Raise `TypeError("len() of a 0-d tensor")` for scalar tensors. | Four original F32 eager method bodies and twelve original assertions pass for both versions; three separate scalar call forms change from failure to success. |
 
 | `Tensor.__index__()` | Accept one-element int64/bool tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
+
+| `Tensor.__int__()` | Convert one native-backed element to a Python integer; preserve floating unbounded conversion and checked complex-to-int64 errors. | 96 contract inputs in three forms: all 288 calls match; the missing-protocol baseline fails all 288. |
+
+## Integer scalar conversion
+
+The new `__int__` method adds 727 bytes plus one separating newline. It uses the
+existing session gate, one element-count observation and the unchanged
+`item()` scalar read. Empty and multiple-element tensors raise the pinned
+`ValueError`. Floating values use Python's unbounded integer conversion;
+complex values follow the checked int64 path, including nonzero imaginary
+parts, nonfinite real parts and the exact signed 64-bit boundary. The integral
+slot does not inherit the floating slot's requires-grad warning.
+
+The [integer package](../tools/current_runtime/ordinary_tensor_integral_scalar_static_r46_v1/MANIFEST.json)
+contains 77 files / 3,046,705 bytes and retains all 96 literal contract inputs
+across six exposed dtypes. Each input runs through builtin, bound-method and
+unbound-method forms. All 288 candidate observations match the unchanged fixed
+reference and original comparison machinery; all 288 missing-protocol baseline
+failures remain recorded. These are explicit contract cases, with no claim
+that the complete upstream Dynamo or mixed-cast tests ran in this increment.
+
+The baseline and candidate use the same previously identified `5a506b0f...`
+HIA image. They record 194 and 1,238 complete protocol frames respectively.
+Each actual run has fourteen complete Owner observations, six checks of all
+eight live tables and 576 checks of every input descriptor's 84 words. Both
+complete streams and all Owner observations match a fresh native process;
+all native and replay children terminate cleanly. The Python 3.12 versus 3.14
+AST-format discrepancy found in the first packaging attempt is retained with
+its full repair; it changed only serialization checks, with no rerun or change
+to the numerical observations.
+
+The [canonical application record](r46-current-integral-main-application.json)
+binds the exact method insertion to parent
+`7181b902b5b688456797871f9536c068b0bf437a`. The independent verifier checks both
+the original frozen client and current main, proves the full inverse, and
+retains every other source byte and AST node. Existing `item()`, `__len__()`
+and `__index__()` methods remain intact. The resulting canonical Tensor is
+68,285 bytes, SHA256
+`09142936779a66bb710607c339eb84724f3cbaba993233d94b5b5f816fec52aa`.
+
+Run the published recorded-evidence check in a fresh directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_tensor_integral_scalar_static_r46_v1/replay_local_static.py --output build/integral-contract-records
+```
+
+The declared CLI has actually completed with exit code zero. It verifies every
+physical file, all 123 logical evidence members, the complete client inverse,
+four independent rejection controls and six original process authorities.
+The [integer workflow](../.github/workflows/tensor-integral-scalar-r46.yml)
+checks this replay and the complete current method under its original
+1,200-second / 4-GiB envelope. Shell and both inline Python syntax checks passed;
+hosted CI is tracked separately.
 
 ## Scalar index protocol
 
@@ -20,8 +73,9 @@ The [index package](../tools/current_runtime/ordinary_tensor_index_scalar_contra
 contains 75 files, totalling 8,094,310 bytes. Its recorded actual reference uses
 the same pinned CPython 3.12.16 / PyTorch 2.15.0+cpu environment with the eleven
 original provenance checks. The explicit contract matrix covers all six exposed
-dtypes, ranks zero through four, empty and multiple-element tensors, accepted
-integer/boolean singletons, and the three Python invocation forms. These are
+dtypes, ranks zero, one, two and four, empty and multiple-element tensors,
+accepted integer/boolean singletons, and the exact six operation modes named
+`index`, `list`, `range`, `repeat`, `slice`, and `direct` in the fixed catalog. These are
 contract-derived cases; no original Dynamo test method was executed.
 
 The missing-protocol baseline fails all 101 cases. The complete candidate

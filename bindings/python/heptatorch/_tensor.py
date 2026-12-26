@@ -698,6 +698,20 @@ class Tensor:
             values = struct.unpack("<" + meta.dtype.format, raw)
             return complex(*values) if meta.dtype in (complex64, complex128) else values[0]
 
+    def __int__(self):
+        with self._session._gate:
+            if self.numel() != 1:
+                raise ValueError("only one element tensors can be converted to Python scalars")
+            value = self.item()
+            if isinstance(value, complex):
+                # Complex tensors use checked int64 conversion in the native API.
+                if (value.imag != 0 or not math.isfinite(value.real)
+                        or not -(1 << 63) <= value.real < (1 << 63)):
+                    raise RuntimeError("value cannot be converted to type int64_t without overflow")
+                return int(value.real)
+            # Floating tensors use Python's unbounded integer conversion.
+            return int(value)
+
     @property
     def real(self):
         """Return a native shared-storage real component view."""

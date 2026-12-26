@@ -1,0 +1,114 @@
+name: Tensor integral scalar contract
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_integral_scalar_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/tensor-integral-scalar-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-integral-scalar-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the complete integral scalar package and current binding
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_integral_scalar_static_r46_v1/
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/tensor-integral-scalar-r46.yml
+      - name: Replay all recorded integral evidence and check the current method
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-integral"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_integral_scalar_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(16872,"2071e1b10c9839d5f2e11d0a68d30d71b46fcf035754f823b7d0dbcb772fb1f3"),
+              "replay_local_static.py":(19444,"a1bede32fd3ae7d6066a05419c471b1182c72b74e51e4482cfa91b810e76cb94"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-integral-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_PORTABLE_INTEGRAL_SCALAR_STATIC_REPLAY"
+          assert (report["package_files"],report["client_members"])==(77,14)
+          assert report["source82_HIA_unchanged"] is True
+          assert report["new_method_bytes"]==727 and report["insertion_bytes"]==728
+          assert report["contract_cases"]==96 and report["protocol_forms"]==288
+          assert report["actual_contract_matrix_not_whole_upstream_tests"] is True
+          assert report["Dynamo_or_mixed_cast_tests_executed"] is False
+          assert report["recorded_actual"]["baseline"]["contract_failures"]==288
+          assert report["recorded_actual"]["candidate"]["contract_failures"]==0
+          assert report["recorded_actual"]["baseline"]["frames"]==194
+          assert report["recorded_actual"]["candidate"]["frames"]==1238
+          for version in ("baseline","candidate"):
+              assert report["recorded_actual"][version]["owner_reads"]==14
+              assert report["recorded_actual"][version]["input84_checks"]==576
+          assert all(v is False for v in report["executed_now"].values())
+          assert report["all17_closed"] is False
+          t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          classes=[n for n in ast.parse(raw).body if isinstance(n,ast.ClassDef) and n.name=="Tensor"]
+          assert len(classes)==1
+          methods=[n for n in classes[0].body if isinstance(n,ast.FunctionDef) and n.name=="__int__"]
+          assert len(methods)==1
+          method=methods[0];lines=raw.splitlines(keepends=True)
+          assert b"".join(lines[method.lineno-1:method.end_lineno])==t["METHOD"].encode()
+          v={};exec(compile((root/"code/INDEPENDENT_VERIFIER.py").read_bytes(),str(root/"code/INDEPENDENT_VERIFIER.py"),"exec"),v)
+          parent=t["inverse"](raw)
+          assert t["transform"](parent)==raw
+          v["verify"](parent,raw)
+          print("PASS_RECORDED_INTEGRAL_EVIDENCE_AND_CURRENT_METHOD")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-integral-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-integral/logs/
+            ${{ runner.temp }}/heptatorch-integral/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
