@@ -1,0 +1,191 @@
+{
+  "schema": "heptatorch.nll252.path-order.checkout-pin-source-correction.v1",
+  "status": "PREPARED_SOURCE_ONLY_NOT_ACTIVATED",
+  "scope": "One checkout action SHA on the path-order finite workflow. No other workflow or registered target is modified.",
+  "canonical_path": ".github/workflows/hia-nll252-path-order-finite.yml",
+  "candidate": {
+    "path": "continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/checkout-pin-repair-v1/workflow-candidate.yml",
+    "blob_sha": "5be34cbb83e915dc2b332f4e5191f818233c418e",
+    "bytes": 9781,
+    "sha256": "5852ddf6af024df488d8dafea96fb37aeefb3a6e7604546b293bd918dcc3b9a7"
+  },
+  "complete_before": {
+    "pin": {
+      "path": ".github/workflows/hia-nll252-path-order-finite.yml",
+      "blob_sha": "39a8de5e3e954075cd4c39275b57f26f2fc74add",
+      "bytes": 9781,
+      "sha256": "13a0167979a11bd5a77f6fdca441df4e445d4765ae870d4cae57eb9786a51c58"
+    },
+    "raw": "name: HIA NLL252 POSIX path-order finite tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-nll252-path-order-finite.yml'\n      - 'continuation/nll252_fixed_reference_only_v1/retain.py'\n      - 'continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/read_and_save.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/path-order-fixtures.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/input-unbound-template.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/input-unbound-template.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py'\n      - 'continuation/nll252_reference_artifact_return_v1/return_artifact.py'\n  workflow_dispatch:\npermissions:\n  contents: read\nconcurrency:\n  group: hia-nll252-path-order-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  path-order-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout fixed finite SOURCE inputs\n        uses: actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5\n        with:\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-nll252-path-order-finite.yml\n            continuation/nll252_fixed_reference_only_v1/retain.py\n            continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/read_and_save.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/path-order-fixtures.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/input-unbound-template.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/input-unbound-template.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py\n            continuation/nll252_reference_artifact_return_v1/return_artifact.py\n      - name: Verify complete fixed finite SOURCE identities\n        id: preflight\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=5s 30s python3.12 -I -S -B - \"$PWD\" <<'PY'\n          import hashlib, json, os, stat, sys\n          from pathlib import Path, PurePosixPath\n          def need(value, message):\n              if not value:\n                  raise ValueError(\"fixed path-order finite preflight: \" + message)\n          need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n               and sys.flags.isolated == 1 and sys.flags.no_site == 1\n               and sys.flags.optimize == 0 and sys.dont_write_bytecode,\n               \"CPython3.12 isolated no-site no-optimization no-bytecode\")\n          root = Path(sys.argv[1]).resolve(strict=True)\n          def identity(raw):\n              return dict(blob_sha=hashlib.sha1(\n                  b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw,\n                  usedforsecurity=False).hexdigest(),\n                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n          def whole(pin, maximum):\n              relative = pin[\"path\"]\n              q = PurePosixPath(relative)\n              need(type(relative) is str and str(q) == relative and not q.is_absolute()\n                   and all(x not in (\"\", \".\", \"..\") for x in q.parts), \"canonical relative path\")\n              p = root / relative\n              need(p.resolve(strict=True) == p and root in p.parents, \"exact repository path\")\n              before = p.lstat()\n              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n                   and before.st_size <= maximum, \"bounded regular singly-linked file\")\n              fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)\n              try:\n                  opened = os.fstat(fd)\n                  fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n                  need(all(getattr(opened, k) == getattr(before, k) for k in fields), \"same opened file\")\n                  chunks = []\n                  count = 0\n                  while True:\n                      chunk = os.read(fd, min(65536, maximum + 1 - count))\n                      if not chunk:\n                          break\n                      chunks.append(chunk)\n                      count += len(chunk)\n                      need(count <= maximum, \"whole file bound\")\n                  final = os.fstat(fd)\n              finally:\n                  os.close(fd)\n              after = p.lstat()\n              need(all(getattr(x, k) == getattr(before, k) for x in (final, after) for k in fields),\n                   \"unchanged complete physical read\")\n              raw = b\"\".join(chunks)\n              need(identity(raw) == {k: pin[k] for k in (\"blob_sha\", \"bytes\", \"sha256\")},\n                   \"complete three identities\")\n              need(raw.decode(\"utf-8\").encode(\"utf-8\") == raw, \"whole UTF8\")\n              return raw\n          roster_pin = {\"path\":\"continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json\",\"blob_sha\":\"ad4f292204ad4b6db277a40c34de839ff68a9374\",\"bytes\":7561,\"sha256\":\"6de1a1c6bc01cbbc16a83adbc7f30aa920fc02d91e819649d3605d11c244ef2d\"}\n          roster = json.loads(whole(roster_pin, 65536))\n          need(roster[\"schema\"] == \"heptatorch.nll252.path-order-repair.finite-runtime-roster.v1\"\n               and roster[\"status\"] == \"SOURCE_PREPARED_NOT_EXECUTED\"\n               and roster[\"files_count\"] == 11 and roster[\"total_bytes\"] == 422508\n               and roster[\"python_files\"] == 4 and roster[\"javascript_files\"] == 3,\n               \"fixed complete finite roster\")\n          files = roster[\"files\"]\n          need(len(files) == 11 and len({p[\"path\"] for p in files}) == 11, \"eleven distinct sources\")\n          bodies = {p[\"path\"]: whole(p, 1000000) for p in files}\n          need(sum(len(x) for x in bodies.values()) == 422508, \"whole source byte census\")\n          need(sum(p.endswith(\".py\") for p in bodies) == 4\n               and sum(p.endswith(\".js\") for p in bodies) == 3, \"runtime language inventory\")\n          need(roster[\"fixed_method_counts\"] == {\"python\": 8, \"javascript\": 8}\n               and roster[\"actual_target\"] is None and roster[\"canonical_workflow\"] is None,\n               \"source-only roster retained\")\n          print(json.dumps(dict(\n              schema=\"heptatorch.nll252.path-order-repair.finite-preflight.v1\",\n              status=\"PASS_COMPLETE_FIXED_SOURCE_IDENTITIES\",\n              roster_identity={k: roster_pin[k] for k in (\"blob_sha\", \"bytes\", \"sha256\")},\n              files=11, bytes=422508, Python_inventory=4, JavaScript_inventory=3,\n              actual_Python=dict(implementation=sys.implementation.name,\n                                version=list(sys.version_info[:3]),\n                                isolated=sys.flags.isolated, no_site=sys.flags.no_site,\n                                optimize=sys.flags.optimize),\n              fixture_executed=False, production_consumer_executed=False,\n              archive_or_network_accessed=False),\n              sort_keys=True, separators=(\",\", \":\"), allow_nan=False), flush=True)\n          PY\n      - name: Run eight Python path-order contract tests\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B \\\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py \\\n            --repository \"$PWD\" --input continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json \\\n            --input-sha256 404b09b77c9f1e269addf93310c1089efc5a0aa8eec7613019ee67949148838f\n      - name: Run eight JavaScript path-order contract tests\n        if: ${{ always() && !cancelled() && steps.preflight.outcome == 'success' }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=2s 5s env -u NODE_OPTIONS -u NODE_PATH node --version\n          timeout --signal=TERM --kill-after=10s 120s env -u NODE_OPTIONS -u NODE_PATH node \\\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js \\\n            --repository \"$PWD\" --input continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json \\\n            --input-sha256 404b09b77c9f1e269addf93310c1089efc5a0aa8eec7613019ee67949148838f\n"
+  },
+  "complete_after": {
+    "pin": {
+      "path": "continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/checkout-pin-repair-v1/workflow-candidate.yml",
+      "blob_sha": "5be34cbb83e915dc2b332f4e5191f818233c418e",
+      "bytes": 9781,
+      "sha256": "5852ddf6af024df488d8dafea96fb37aeefb3a6e7604546b293bd918dcc3b9a7"
+    },
+    "raw": "name: HIA NLL252 POSIX path-order finite tests\non:\n  push:\n    branches: [hia/continuation-20261215]\n    paths:\n      - '.github/workflows/hia-nll252-path-order-finite.yml'\n      - 'continuation/nll252_fixed_reference_only_v1/retain.py'\n      - 'continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/read_and_save.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/path-order-fixtures.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/input-unbound-template.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/input-unbound-template.json'\n      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py'\n      - 'continuation/nll252_reference_artifact_return_v1/return_artifact.py'\n  workflow_dispatch:\npermissions:\n  contents: read\nconcurrency:\n  group: hia-nll252-path-order-finite-${{ github.ref }}-${{ github.sha }}\n  cancel-in-progress: false\njobs:\n  path-order-finite:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 6\n    steps:\n      - name: Checkout fixed finite SOURCE inputs\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            .github/workflows/hia-nll252-path-order-finite.yml\n            continuation/nll252_fixed_reference_only_v1/retain.py\n            continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/read_and_save.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/path-order-fixtures.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/input-unbound-template.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/input-unbound-template.json\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py\n            continuation/nll252_reference_artifact_return_v1/return_artifact.py\n      - name: Verify complete fixed finite SOURCE identities\n        id: preflight\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=5s 30s python3.12 -I -S -B - \"$PWD\" <<'PY'\n          import hashlib, json, os, stat, sys\n          from pathlib import Path, PurePosixPath\n          def need(value, message):\n              if not value:\n                  raise ValueError(\"fixed path-order finite preflight: \" + message)\n          need(sys.implementation.name == \"cpython\" and sys.version_info[:2] == (3, 12)\n               and sys.flags.isolated == 1 and sys.flags.no_site == 1\n               and sys.flags.optimize == 0 and sys.dont_write_bytecode,\n               \"CPython3.12 isolated no-site no-optimization no-bytecode\")\n          root = Path(sys.argv[1]).resolve(strict=True)\n          def identity(raw):\n              return dict(blob_sha=hashlib.sha1(\n                  b\"blob \" + str(len(raw)).encode(\"ascii\") + b\"\\0\" + raw,\n                  usedforsecurity=False).hexdigest(),\n                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n          def whole(pin, maximum):\n              relative = pin[\"path\"]\n              q = PurePosixPath(relative)\n              need(type(relative) is str and str(q) == relative and not q.is_absolute()\n                   and all(x not in (\"\", \".\", \"..\") for x in q.parts), \"canonical relative path\")\n              p = root / relative\n              need(p.resolve(strict=True) == p and root in p.parents, \"exact repository path\")\n              before = p.lstat()\n              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n                   and before.st_size <= maximum, \"bounded regular singly-linked file\")\n              fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)\n              try:\n                  opened = os.fstat(fd)\n                  fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_nlink\")\n                  need(all(getattr(opened, k) == getattr(before, k) for k in fields), \"same opened file\")\n                  chunks = []\n                  count = 0\n                  while True:\n                      chunk = os.read(fd, min(65536, maximum + 1 - count))\n                      if not chunk:\n                          break\n                      chunks.append(chunk)\n                      count += len(chunk)\n                      need(count <= maximum, \"whole file bound\")\n                  final = os.fstat(fd)\n              finally:\n                  os.close(fd)\n              after = p.lstat()\n              need(all(getattr(x, k) == getattr(before, k) for x in (final, after) for k in fields),\n                   \"unchanged complete physical read\")\n              raw = b\"\".join(chunks)\n              need(identity(raw) == {k: pin[k] for k in (\"blob_sha\", \"bytes\", \"sha256\")},\n                   \"complete three identities\")\n              need(raw.decode(\"utf-8\").encode(\"utf-8\") == raw, \"whole UTF8\")\n              return raw\n          roster_pin = {\"path\":\"continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/runtime-roster.json\",\"blob_sha\":\"ad4f292204ad4b6db277a40c34de839ff68a9374\",\"bytes\":7561,\"sha256\":\"6de1a1c6bc01cbbc16a83adbc7f30aa920fc02d91e819649d3605d11c244ef2d\"}\n          roster = json.loads(whole(roster_pin, 65536))\n          need(roster[\"schema\"] == \"heptatorch.nll252.path-order-repair.finite-runtime-roster.v1\"\n               and roster[\"status\"] == \"SOURCE_PREPARED_NOT_EXECUTED\"\n               and roster[\"files_count\"] == 11 and roster[\"total_bytes\"] == 422508\n               and roster[\"python_files\"] == 4 and roster[\"javascript_files\"] == 3,\n               \"fixed complete finite roster\")\n          files = roster[\"files\"]\n          need(len(files) == 11 and len({p[\"path\"] for p in files}) == 11, \"eleven distinct sources\")\n          bodies = {p[\"path\"]: whole(p, 1000000) for p in files}\n          need(sum(len(x) for x in bodies.values()) == 422508, \"whole source byte census\")\n          need(sum(p.endswith(\".py\") for p in bodies) == 4\n               and sum(p.endswith(\".js\") for p in bodies) == 3, \"runtime language inventory\")\n          need(roster[\"fixed_method_counts\"] == {\"python\": 8, \"javascript\": 8}\n               and roster[\"actual_target\"] is None and roster[\"canonical_workflow\"] is None,\n               \"source-only roster retained\")\n          print(json.dumps(dict(\n              schema=\"heptatorch.nll252.path-order-repair.finite-preflight.v1\",\n              status=\"PASS_COMPLETE_FIXED_SOURCE_IDENTITIES\",\n              roster_identity={k: roster_pin[k] for k in (\"blob_sha\", \"bytes\", \"sha256\")},\n              files=11, bytes=422508, Python_inventory=4, JavaScript_inventory=3,\n              actual_Python=dict(implementation=sys.implementation.name,\n                                version=list(sys.version_info[:3]),\n                                isolated=sys.flags.isolated, no_site=sys.flags.no_site,\n                                optimize=sys.flags.optimize),\n              fixture_executed=False, production_consumer_executed=False,\n              archive_or_network_accessed=False),\n              sort_keys=True, separators=(\",\", \":\"), allow_nan=False), flush=True)\n          PY\n      - name: Run eight Python path-order contract tests\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B \\\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.py \\\n            --repository \"$PWD\" --input continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json \\\n            --input-sha256 404b09b77c9f1e269addf93310c1089efc5a0aa8eec7613019ee67949148838f\n      - name: Run eight JavaScript path-order contract tests\n        if: ${{ always() && !cancelled() && steps.preflight.outcome == 'success' }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=2s 5s env -u NODE_OPTIONS -u NODE_PATH node --version\n          timeout --signal=TERM --kill-after=10s 120s env -u NODE_OPTIONS -u NODE_PATH node \\\n            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/test_path_order.js \\\n            --repository \"$PWD\" --input continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-tests/input.json \\\n            --input-sha256 404b09b77c9f1e269addf93310c1089efc5a0aa8eec7613019ee67949148838f\n"
+  },
+  "complete_literal_transform": {
+    "before": "        uses: actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5\n",
+    "after": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n",
+    "occurrences": 1,
+    "forward_whole_equals_after": true,
+    "inverse_whole_equals_before": true,
+    "changed_line_count": 1,
+    "source_bytes_before": 9781,
+    "source_bytes_after": 9781,
+    "all_nonliteral_bytes_unchanged": true
+  },
+  "saved_failure_source": {
+    "complete_terminal": {
+      "path": "continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-actual-run51921494413-job160529536075/capture/f9f662a476e5b29945ebe7f174bb282793c3cb10/160529536075/complete-terminal.txt",
+      "blob_sha": "f586476dd066325e548fab677db4ba92f2469d71",
+      "bytes": 1902,
+      "sha256": "69f35b3c537ab99be1b2f078873ab93aec99a5a17e7fbd833c49bc63bc856add"
+    },
+    "read_method": "Fixed 71a no-cache Git blob whole read; all three identities checked; no original log GET or entry.",
+    "failure_phase": "Prepare all required actions / Getting action download info",
+    "message": "Unable to resolve action `actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5`, unable to find version `d234913e924b03b670ac6a65944fa780b9fd59b5`",
+    "no_checkout_preflight_Python_or_JS_result_observed": true,
+    "no_claim_about_other_carrier_or_node_original_failure_causes": true
+  },
+  "official_metadata": {
+    "access": "Two read-only public actions/checkout Git commit metadata requests; no Actions run, job, log, artifact, workflow dispatch, or ref mutation.",
+    "good": {
+      "request_url": "https://api.github.com/repos/actions/checkout/git/commits/d23441a48e516b6c34aea4fa41551a30e30af803",
+      "complete_API_UTF8": "{\"sha\":\"d23441a48e516b6c34aea4fa41551a30e30af803\",\"node_id\":\"C_kwDOC8ppZdoAKGQyMzQ0MWE0OGU1MTZiNmMzNGFlYTRmYTQxNTUxYTMwZTMwYWY4MDM\",\"url\":\"https://api.github.com/repos/actions/checkout/git/commits/d23441a48e516b6c34aea4fa41551a30e30af803\",\"html_url\":\"https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803\",\"author\":{\"name\":\"Aiqiao Yan\",\"email\":\"55104035+aiqiaoy@users.noreply.github.com\",\"date\":\"2026-07-16T19:43:33Z\"},\"committer\":{\"name\":\"GitHub\",\"email\":\"noreply@github.com\",\"date\":\"2026-07-16T19:43:33Z\"},\"tree\":{\"sha\":\"f8632066738fbaeb50e02febf46852ea4f048e40\",\"url\":\"https://api.github.com/repos/actions/checkout/git/trees/f8632066738fbaeb50e02febf46852ea4f048e40\"},\"message\":\"backport fixes to releases-v6 (#2527)\",\"parents\":[{\"sha\":\"f93ca50bde35f63a65c67fc94cc8821ead20e631\",\"url\":\"https://api.github.com/repos/actions/checkout/git/commits/f93ca50bde35f63a65c67fc94cc8821ead20e631\",\"html_url\":\"https://github.com/actions/checkout/commit/f93ca50bde35f63a65c67fc94cc8821ead20e631\"}],\"verification\":{\"verified\":true,\"reason\":\"valid\",\"signature\":\"-----BEGIN PGP SIGNATURE-----\\n\\nwsFcBAABCAAQBQJqWTRlCRC1aQ7uu5UhlAAAbggQAJqgtuIthjQyKQK7vA8auoHi\\nrkSzKxqbffbkAyAISt8chddiL29JlJB3cBjBhRLqSi8FnVDv5R7qrz64LnFtgyQA\\nlR+PJMuKMqPtA5S0rQF6ftsWx52e0+JkC8pS0Xtc5hwdZxwWXlaY5IumpvDeczfE\\nj3DPEe/Ke0LYt3+NW1s/ijb27HgU8ORLTanA2Clr43NUuCWzgSuKtsdpUggtpPBd\\nUfKAzpj8FIX1vUMKRKKNMa804YPrEKbIeFUHAFfgl4+uiMAtTBGrrY/lnjvfqJDb\\nbxiUEUq3fEgbrJCy0jOdNVugATk83ZUmqmw2HpVvsgMMNYVbjEtRsIc4WTtTygNZ\\n1odronMrpwtwqwueW325rMVgm9m4fRAjwTPl68oa53AWSSXXMRMdoiMI8b8pj5dt\\nap3Ywln7QMR+NeO9Gl0PKFQS6kIPvYgHTW3rXCB5l7Ukb5gLfHLbcoCyAsVH6xtf\\n2+Gxd5SccSUNols4N4otD7R/62KS83OzoNljpD/zSWJOJ43LVSMU2cFdGWeUipZw\\n9IJ0IIrVNSmP2Nh9RWcvmRGPTTd5EhAKvlBi5dOOmxnYrboqlQAyaPgi5fD7z7mA\\nqnWbDdclhgoTf1ZnMJUa4W+p0cWNZxJyg5qb+SFafDOrY1fu8WxJ5wsK/B7gOd08\\nMpRlqyxtHvmZIez5N9j/\\n=GBlY\\n-----END PGP SIGNATURE-----\\n\",\"payload\":\"tree f8632066738fbaeb50e02febf46852ea4f048e40\\nparent f93ca50bde35f63a65c67fc94cc8821ead20e631\\nauthor Aiqiao Yan <55104035+aiqiaoy@users.noreply.github.com> 1784231013 -0400\\ncommitter GitHub <noreply@github.com> 1784231013 -0400\\n\\nbackport fixes to releases-v6 (#2527)\",\"verified_at\":\"2026-07-16T19:43:34Z\"}}",
+      "returned_SHA": "d23441a48e516b6c34aea4fa41551a30e30af803",
+      "returned_tree": {
+        "sha": "f8632066738fbaeb50e02febf46852ea4f048e40",
+        "url": "https://api.github.com/repos/actions/checkout/git/trees/f8632066738fbaeb50e02febf46852ea4f048e40"
+      },
+      "returned_message": "backport fixes to releases-v6 (#2527)",
+      "tool_isError": false,
+      "exact_SHA_match": true,
+      "reported_verification": true,
+      "verification_note": "GitHub-reported metadata only; no independent signature operation performed."
+    },
+    "bad": {
+      "request_url": "https://api.github.com/repos/actions/checkout/git/commits/d234913e924b03b670ac6a65944fa780b9fd59b5",
+      "complete_tool_error": {
+        "content": [
+          {
+            "type": "text",
+            "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#get-a-commit-object\",\"status\":\"404\"}"
+          }
+        ],
+        "structuredContent": {
+          "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/commits#get-a-commit-object\",\"status\":\"404\"}",
+          "error_code": "NOT_FOUND",
+          "error_data": {
+            "message": "Not Found",
+            "documentation_url": "https://docs.github.com/rest/git/commits#get-a-commit-object",
+            "status": "404"
+          }
+        },
+        "isError": true
+      },
+      "reported_status": "404",
+      "meaning": "The exact full SHA is not resolvable through the official Git commit endpoint in this observation, consistent with the saved runner resolution failure. No claim that it never existed."
+    }
+  },
+  "unchanged_workflow_comparisons": [
+    {
+      "role": "C4_canonical",
+      "source": {
+        "path": ".github/workflows/hia-int-scalar-static-source.yml",
+        "blob_sha": "2895982c55c4c8d44a84447d4ffad20d5d4b216f",
+        "bytes": 29570,
+        "sha256": "f1b43e4bf39e782e720d2808e831dad1ad453e55eb8d4ff6cbb9ae90e6a87d8b"
+      },
+      "whole_SOURCE_identity_verified": true,
+      "checkout_lines": [
+        {
+          "line": 51,
+          "text": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        }
+      ],
+      "all_checkout_full_SHA": "d23441a48e516b6c34aea4fa41551a30e30af803",
+      "source_changed_here": false
+    },
+    {
+      "role": "scalar_cold_canonical",
+      "source": {
+        "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+        "blob_sha": "4517af780cd21df793c8e80fa0b8e967c6e00ae4",
+        "bytes": 307418,
+        "sha256": "5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832"
+      },
+      "whole_SOURCE_identity_verified": true,
+      "checkout_lines": [
+        {
+          "line": 1276,
+          "text": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        },
+        {
+          "line": 2542,
+          "text": "        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        }
+      ],
+      "all_checkout_full_SHA": "d23441a48e516b6c34aea4fa41551a30e30af803",
+      "source_changed_here": false
+    }
+  ],
+  "previously_successful_source_comparison": {
+    "source": {
+      "path": ".github/workflows/hia-requires-grad-attribute-static-source.yml",
+      "blob_sha": "0755c79372c010c750a0b16d7e90743d3490e910",
+      "bytes": 11581,
+      "sha256": "c741ecb5739bb2edcc82fb6a4fa0df4d04e4623769140917d26dc03ddfc6bc41"
+    },
+    "exact_checkout_line": 23,
+    "full_SHA": "d23441a48e516b6c34aea4fa41551a30e30af803",
+    "whole_source_read": true,
+    "actual_success_is_root_supplied_context_not_reexecuted_here": true
+  },
+  "exact_invariants": [
+    "Workflow name, push/path filters, permissions, job name, runner, checkout ref and sparse paths are preserved byte for byte.",
+    "Runtime/source pins, preflight, Python and JS fixture programs, report contracts and all budgets are preserved byte for byte.",
+    "C4 canonical289598 and scalar cold4517 already use the resolvable full SHA; both remain untouched.",
+    "The registered scalar cd6 target and old path original closure remain immutable.",
+    "Any later root activation produces a separately registered target and separately reviewed readback binding; this candidate does not retry the closed path invocation."
+  ],
+  "authoring": {
+    "SOURCE_Git_blob_READs_for_path_C4_scalar": 3,
+    "official_public_commit_metadata_requests": 2,
+    "original_log_GETs": 0,
+    "entry_calls": 0,
+    "reader_calls": 0,
+    "CI_dispatches": 0,
+    "CI_reruns": 0,
+    "Python_calls": 0,
+    "fixture_calls": 0,
+    "syntax_compile_calls": 0,
+    "ref_writes": 0,
+    "candidate_source_created_and_whole_read_back": true
+  },
+  "publication": {
+    "owner": "root",
+    "new_candidate_path": "continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/checkout-pin-repair-v1/workflow-candidate.yml",
+    "overwrite_canonical_here": false,
+    "independent_SOURCE_review_and_root_publication_pending": true,
+    "actual_target_created_here": false
+  },
+  "qualification": {
+    "setup_failure_identified": true,
+    "finite_PASS_claimed": false,
+    "native_qualification": false,
+    "numerical_qualification": false
+  },
+  "source_delivery_files": [
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/checkout-pin-repair-v1/workflow-candidate.yml",
+      "blob_sha": "5be34cbb83e915dc2b332f4e5191f818233c418e",
+      "bytes": 9781,
+      "sha256": "5852ddf6af024df488d8dafea96fb37aeefb3a6e7604546b293bd918dcc3b9a7"
+    }
+  ],
+  "this_document_role": "Complete derivation, official metadata provenance, SOURCE comparisons and compact handoff; no additional READY or test package."
+}

@@ -1,12 +1,12 @@
-# Active HIA continuation — scalar SOURCE and two cold activation
+# Active HIA continuation — scalar cold and finite CI repairs
 
 Branch: `hia/continuation-20261215`.
 
 ## Current checkpoint
 
-This publication activates the already reviewed scalar C4 cold workflow: the sole canonical replacement is `.github/workflows/hia-main4396-observing-source-two-cold.yml`, from `30bbf8d` to the exact `4517af7` candidate. The root prerequisite review accepts the separately preserved CALL finite result and the explicit corrected-reference assessment of the complete C4 originals. All 1,255 current inputs, the canonical predecessor, 68 retained inputs and their fixed commit/tree were checked. No new SOURCE, cold, native or numerical result is asserted by activating the workflow.
+Publication cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f activated the already reviewed scalar C4 cold workflow: the sole canonical replacement is `.github/workflows/hia-main4396-observing-source-two-cold.yml`, from `30bbf8d` to the exact `4517af7` candidate. The root prerequisite review accepts the separately preserved CALL finite result and the explicit corrected-reference assessment of the complete C4 originals. All 1,255 current inputs, the canonical predecessor, 68 retained inputs and their fixed commit/tree were checked. No new SOURCE, cold, native or numerical result is asserted by activating the workflow.
 
-The [root activation release](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-activation-release.json), [complete prerequisite review](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-prerequisite-review.json) and [fresh path lease](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-source-lease.json) fix the exact candidate and inputs. A new collector stays UNBOUND until genuine Actions metadata supplies the new run, job and activation head.
+The [root activation release](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-activation-release.json), [complete prerequisite review](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-prerequisite-review.json) and [fresh path lease](../continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-source-lease.json) fix the exact candidate and inputs. Genuine Actions metadata now fixes run51944837061/job160603345579, attempt1 at cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f; both were queued in the preserved observation. Its new exact binding is under preparation and original calls remain0/0. See the [complete metadata observation](../continuation/main64_scalar_frontend_cold_v1/actual-run51944837061-job160603345579/root-activation-metadata-observation.json).
 
 ## C4 admission and the fixed method boundary
 
@@ -25,13 +25,22 @@ The original C4 log GET and b608 entry remain permanently CLOSED at 1/1. Its sav
 | CALL tokens, 51911289401 / 160496938754 | 1 / 1, permanently CLOSED | Original finite PASS12; complete saved-body peer accepted. |
 | requires_grad, 51917116053 / 160515496418 | 1 / 1, permanently CLOSED | PASS static SOURCE only; 18 gates, 63 preserved bodies and independent review. |
 | C4 integer admission, 51936264684 / 160576392888 | 1 / 1, permanently CLOSED | Original entry incomplete; corrected-reference independent C4 admission accepted as described above. |
-| item/len, 51925543427 / 160542564927 | 0 / 0 | The same __ge__ reference error also exists in its reader and registry. Its unused binding is being corrected while keeping the original target and counters. |
-| NLL path, 51921494413 / 160529536075 | 0 / 0, individually reserved | Completed setup failure; sole original log and fixed entry are next. |
+| item/len, 51925543427 / 160542564927 | 0 / 0 | Reader and registry reference correction, independent peer and root SOURCE release accepted. Same-target once-successor remains under preparation; original counters and keys are unchanged. |
+| Original NLL path, 51921494413 / 160529536075 | 1 / 1, permanently CLOSED | Complete setup-failure result preserved. No preflight or finite test output. |
 | NLL retained carrier, 51924662846 / 160539776748 | 0 / 0, individually reserved | Completed setup failure; sole original log and fixed entry are next. |
 | NLL hosted Node, 51928232940 / 160551077698 | 0 / 0, individually reserved | Completed setup failure; sole original log and fixed entry are next. |
-| New scalar cold workflow | No target bound yet | Bind genuine metadata at this activation commit; preserve SOURCE and both cold originals under the existing limits. |
+| Scalar cold, 51944837061 / 160603345579 at cd6e63c | 0 / 0 | Genuine target observed queued. Exact new collector binding under preparation. |
+| Checkout-corrected NLL path workflow | New target pending | Observe this publication's genuine run/job/head, then prepare its separate binding. |
 
-The [three fixed NLL once source](../continuation/nll252_reference_artifact_return_v1/three-finite-root-once-source-v1/HANDOFF.json) and its independent review are published with separate durable reservations. Root selects one target at a time. The six original counter strings, exact entries, 71a no-cache IO, journal-before-readback ordering and all prior closed transports are preserved. Setup-failure metadata does not supply a finite-test result or identify the setup cause.
+The [three fixed NLL once source](../continuation/nll252_reference_artifact_return_v1/three-finite-root-once-source-v1/HANDOFF.json) and its independent review are published with separate durable reservations. Root selects the remaining carrier and Node targets one at a time after the preceding original has returned or closed. The six original counter strings, exact entries, 71a no-cache IO, journal-before-readback ordering and all prior closed transports are preserved. Carrier and Node setup-failure metadata still requires their original logs to determine each cause. The path cause is now directly established by its complete saved terminal.
+
+## Path setup repair and item/len SOURCE correction
+
+The original path invocation returned `COMPLETE_CAPTURED_PATH_ORDER_FINITE_CI_NON_SUCCESS`. Its 4 capture outputs,59 entry outputs and63 durable journals are preserved, including SAVE-RECEIPT. The27 available bodies total617954bytes and include frozen SOURCE; this is not27 test outputs. The1902-byte original terminal records failure resolving `actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5` before checkout or tests. No preflight, Python-eight or JavaScript-eight result exists. See the [complete failed result summary](../continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-actual-run51921494413-job160529536075/root-once-v1/root-post-save-summary.json).
+
+This checkpoint changes only that checkout line to the officially resolved full SHA `d23441a48e516b6c34aea4fa41551a30e30af803`. All other workflow bytes and all11 fixed runtime input identities remain unchanged. The [source review and activation](../continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/checkout-pin-repair-v1/root-source-review-and-activation.json) records complete forward/inverse comparison, independent peer and fresh path lease. The change creates a separately observed new target; the original path calls remain permanently CLOSED. C4 and the scalar cold canonical already used this valid SHA, correcting the earlier metadata-only suggestion that all pins were identical.
+
+The [item/len correction](../continuation/main64_item_len_error_component_v1/collector-ge-boundary-source-v1/HANDOFF.json) changes only the erroneous __ge__ reference in the reader and registered contract, then propagates exact pins. Its [root release](../continuation/main64_item_len_error_component_v1/collector-ge-boundary-source-v1/root-corrected-collector-release.json) applies to the same unused target and original state keys. Six older once SOURCE files are published as provenance without authority to invoke the superseded entry. The new once source needs independent review and a durable root reservation before its sole original calls.
 
 ## Implementation and acceptance scope
 
