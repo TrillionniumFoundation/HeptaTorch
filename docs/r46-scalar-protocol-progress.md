@@ -11,6 +11,52 @@ The current binding includes six implemented scalar protocol corrections:
 | `Tensor.__float__()` | Convert one native-backed element to float with the pinned complex/count errors; reserve the shared warning before conversion and dispatch it after the body. | The original 109-call population passes again; the initial 218-comparer evidence and the current 109-comparer regression are retained separately. |
 | `Tensor.__complex__()` | Convert one native-backed element through Python complex conversion, sharing floating conversion's warning and body-error priority. | 96 contract inputs in three forms: all 288 match; the complete original mixed method passes seven equality and eleven exception assertions. |
 
+## Complex literal gradient admission
+
+The canonical `_literal` factory now accepts `complex64` and `complex128`
+with `requires_grad=True`. Its only product change adds the two dtype names to
+the existing floating-dtype tuple: 23 source bytes. Native command97, shape and
+payload encoding, the other scalar methods and the process-wide warning
+control are unchanged. Command90 `requires_grad_` is a separate operation.
+
+The [complete package](../tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1/MANIFEST.json)
+contains 130 files / 3,447,092 bytes. Twelve fresh candidate sessions on the
+16,433,152-byte native image `1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca`
+match all 46 reference observations. Five original overflow/warning groups
+contribute 20 observations; seven explicitly added finite complex64/complex128
+scalar, count, no-grad and overflow groups contribute 26. Every complete
+request/response stream and Owner observation has a clean fresh-process replay.
+The original factory failure and the one earlier comparison failure caused by
+a different observer path are retained. That comparison was resolved by
+capturing the reference at the actual observer path, with the comparer unchanged.
+
+The actual native observations bind the included fourteen-file candidate,
+whose Tensor file is 71,946 bytes / `5cab61a36a2f18c7d81b0516094bbd0c94c9acc1d36b9c5a295035ea82351300`.
+The same exact transform applies to main after global warning control: the
+72,872-byte file becomes 72,895 bytes /
+`e20bae0fa84211df6b7213488972d0438a43d0c9749725f1f98ea03bb629061f`.
+A complete forward and reverse comparison preserves every other byte. The
+[canonical application record](r46-current-complex-literal-main-application.json)
+binds this integration to parent `fb5077ddf9bc116257fa04a1358d03bffee01883`.
+The global warning exports and state remain intact; the package's actual runs
+use the default warning policy.
+
+With a fresh output directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1/replay_local_static.py --output build/complex-literal-records
+```
+
+This declared CLI completed with exit code zero and no stderr. It verifies the
+130 files, the complete client inverse, four independent rejection controls,
+28 recorded authorities and 594 logical evidence files. It replays recorded
+evidence; it does not execute Torch, the native binary, SOURCE or cold build.
+The [workflow](../.github/workflows/complex-grad-literal-r46.yml) also checks the
+current canonical guard, under the original 1,200-second / 4-GiB replay budget.
+Its shell and both Python blocks passed syntax checks. Hosted CI completion is
+tracked independently. This increment retains the original fourteen limits and
+all seventeen subsystem qualification requirements.
+
 ## Global warning control
 
 The canonical module now exports `set_warn_always(b)` and

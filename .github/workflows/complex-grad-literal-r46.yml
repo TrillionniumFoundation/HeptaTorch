@@ -1,0 +1,113 @@
+name: Complex literal gradient admission
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/complex-grad-literal-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: complex-grad-literal-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the literal package and current client
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1/
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/complex-grad-literal-r46.yml
+      - name: Replay recorded evidence and check the current literal guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-complex-grad-literal"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(30579,"f530aa0c206b6cb479450f7f924ceb2db5a05217dcda91d653ebc7786e49b8ca"),
+              "replay_local_static.py":(23472,"c9048b6dc941479497286d5a72b9aa46c7ce976a778d9010aef2e5b910d4039b"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-complex-grad-literal-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys,types
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_PORTABLE_COMPLEX_GRAD_LITERAL_STATIC_REPLAY"
+          assert report["package_files"]==130 and report["complete14_inverse"]
+          assert report["changed_function"]=="_literal" and report["source_inserted_bytes"]==23
+          assert (report["whole_function_before_bytes"],report["whole_function_after_bytes"])==(790,813)
+          assert report["unchanged_client_files"]==13
+          assert (report["actual_native_groups"],report["actual_native_observations"])==(12,46)
+          assert (report["original_overflow_groups"],report["original_overflow_observations"])==(5,20)
+          assert report["explicit_dtype_fixture_observations"]==26
+          assert report["original_factory_baseline_failed"] and report["original_reference_path_failure_preserved"]
+          assert report["actual_authorities"]==28 and len(report["independent_negatives"])==4
+          assert report["raw_binary_frames_and_owner_uint64_unchanged"]
+          assert report["all_original_14_limits_preserved"] and report["command90_changed"] is False
+          assert report["global_warning_state_and_scalar_methods_unchanged"]
+          assert all(v is False for v in report["executed_now"].values())
+          assert report["all17_closed"] is False and report["full_SOURCE_qualified"] is False
+          def load(name,relative):
+              m=types.ModuleType(name);m.__file__=str(root/relative)
+              exec(compile((root/relative).read_bytes(),m.__file__,"exec"),m.__dict__)
+              return m
+          t=load("literal_current_transform","code/TRANSFORM.py")
+          v=load("literal_current_verify","code/INDEPENDENT_VERIFIER.py")
+          current=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          before=t.inverse(current)
+          assert t.transform(before)==current
+          facts=v.verify(before,current)
+          assert facts["additional_dtype_names"]==["complex64","complex128"]
+          assert facts["all_other_source_bytes_identical"] and facts["requires_grad_method_and_command90_unchanged"]
+          print("PASS_LITERAL_RECORDED_EVIDENCE_AND_CURRENT_SINGLE_GUARD")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: complex-grad-literal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-complex-grad-literal/logs/
+            ${{ runner.temp }}/heptatorch-complex-grad-literal/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

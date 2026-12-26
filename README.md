@@ -22,6 +22,17 @@ observations match, including strict bool arguments, shared process state,
 warning-as-error behavior and restoration of the default once state. The
 484 original comparisons and all complete native/Owner replays are retained.
 
+The literal factory now admits `complex64` and `complex128` inputs with
+`requires_grad=True`. The exact 23-byte guard extension preserves the existing
+native command97 encoding and all scalar/warning behavior. Five previously
+blocked overflow/warning groups now pass all 20 observations, and seven separate
+finite dtype groups pass another 26. Each complete native stream and Owner
+observation is reproduced in a fresh process of the pinned `1d25bfc9...` image.
+The [literal admission package](tools/current_runtime/ordinary_complex_grad_literal_static_r46_v1/README.md)
+retains the baseline failure, fixed reference, full client inverse and executable
+recorded-evidence check. This is distinct from command90 `requires_grad_` and
+from the matching current96 client's SOURCE qualification.
+
 ## Current source assembly and cold build
 
 The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), and [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,788 blocks**, **209,988 instructions**, and **24,227 external calls**. Every final file is checked against its complete byte identity.

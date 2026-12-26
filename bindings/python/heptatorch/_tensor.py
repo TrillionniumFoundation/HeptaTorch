@@ -225,7 +225,7 @@ def _literal(raw, shape, dtype, requires_grad, command_count=1):
     """One typed constructor; its sole configuration/data payload follows all records."""
     if len(raw) != math.prod(shape) * dtype.itemsize:
         raise ValueError("complete literal byte extent does not match its shape")
-    if requires_grad and dtype not in (float32, float64):
+    if requires_grad and dtype not in (float32, float64, complex64, complex128):
         raise TypeError("only floating-point tensors can require gradients")
     data_offset = 32 + 64 * command_count + 64
     if data_offset + len(raw) > MAX_BODY_BYTES:
