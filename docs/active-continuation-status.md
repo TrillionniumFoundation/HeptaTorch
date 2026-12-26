@@ -8,7 +8,7 @@ This checkpoint activates the independently reviewed own-main-thread diagnostic 
 
 The fixed continuation acceptance remains **HOLD0/17**, with ten gates IN_PROGRESS and seven OPEN. Its formal acceptance blob remains `155985affed67989754433a69c7c62c9378ba62f`. The 2,590 native and 688 derivative declarations are inventory counts, not implementation completion percentages. SOURCE completion, two complete cold builds, native numerical parity and full PyTorch compatibility remain unproved for this new workflow.
 
-The previously observed main snapshot `cbdeb71629e72cdded411b084b8a218a3af03f95` had eleven IN_PROGRESS and six OPEN gates, also HOLD0/17. The [read-only observation](../continuation/actual_collector_terminal_recovery_v1/main-observation-cbdeb716/REPORT.json) preserves that exact snapshot. It does not transfer main's code or claims into this fixed continuation.
+The latest read-only main observation is `adeaab4c17ebe6afe4b66e47a68a8990650ff8aa`. Its complete formal document still reports HOLD0/17, eleven IN_PROGRESS and six OPEN, with whole_rewrite_complete=false. Its focused current-runtime PASS declaration explicitly closes no full gate. The [complete read-only observation](../continuation/actual_collector_terminal_recovery_v1/main-observation-adeaab4c/REPORT.json) preserves the raw acceptance file and exact ref/commit. Root did not execute that candidate or transfer its claims into this fixed continuation; main is unchanged by this work.
 
 ## Actual diagnostic15 prerequisite passed
 
@@ -31,6 +31,8 @@ The new complete collector is `0939fcae045143a8039a33b191b0a63da18ab008`. It acc
 ## Actual production diagnostic result and SOURCE cost work
 
 The complete terminal is1,717,474 bytes. All90 available UTF8 original bodies totaling8,502,775 bytes are preserved through105 physical body parts. Together with the derived finding, index and session, the reader returned110 physical saved files. The [closure](../continuation/main64_source_batch_main_thread_diagnostic_cold_v1/actual-run51903631958-job160472624066/root-original-call-closure.json) contains125 unique physical outputs including the capture and entry intent. The [root saved-original review](../continuation/main64_source_batch_main_thread_diagnostic_cold_v1/actual-run51903631958-job160472624066/root-complete-saved-original-review.json) verifies every available body and identity.
+
+The [second independent complete-original review](../continuation/main64_source_batch_main_thread_diagnostic_cold_v1/actual-run51903631958-job160472624066/peer-native-activation-complete-saved-original-review.json) directly verifies all90 bodies,105 physical parts and8,502,775 bytes, including21 empty original streams. Its278 checks confirm twelve completed build phases before the Batch timeout, eleven stdout tests and ten HEADER tests; it does not promote SOURCE or cold completion.
 
 The original Batch runner reports **600.0589441850001 seconds**, timeout600, timed_out=true, exit_code=-9 and forced_cleanup=true. Both streams reached EOF, no cleanup error remained and no running descendant remained. The source-batch-read sidecar and both cold builds are unavailable. The SOURCE blocker therefore remains open.
 
@@ -76,7 +78,7 @@ The preceding [HEADER run51888341044](https://github.com/TrillionniumFoundation/
 
 All earlier actual log transports and bound entries remain permanently closed. Published Power stages0..38 and their originals remain; interrupted stage039 is CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY with no next reservation. No retry or re-entry is allowed on a lost original result. New targets require exact real metadata, one durable log reservation, one durable entry reservation and an awaited per-pin journal.
 
-All remote code commits remain intact. The latest [v224 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v224/INDEX.json) preserves complete production diagnostic originals, closes that one-shot readback and publishes the actual reference-consumer HOSTED binding. SOURCE performance, artifact return and native numerical acceptance remain unresolved. Formal acceptance remains HOLD0/17.
+All remote code commits remain intact. Latest evidence checkpoint is based on `1bb696e979c6c85b7f75c9d7a8640479c81b3aea` and publishes the independent complete-original diagnostic review plus the exact read-only main snapshot; no production workflow, source helper, original target or formal acceptance changes in this checkpoint.
 
 ## Earlier detailed implementation snapshot
 
