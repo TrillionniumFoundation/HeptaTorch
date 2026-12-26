@@ -1,0 +1,56 @@
+name: HIA SOURCE own-main-thread fifteen finite diagnostic tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml'
+      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py'
+      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py'
+      - 'continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-source-main-thread-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  source-main-thread-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact finite diagnostic test sources
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-source-main-thread-diagnostic-finite-tests.yml
+            continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py
+            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py
+            continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json
+      - name: Verify complete pins and run fifteen isolated diagnostic fixtures
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'
+          import hashlib, os, pathlib, runpy, sys
+          assert sys.platform == "linux" and sys.implementation.name == "cpython"
+          assert sys.version_info[:2] == (3, 12) and __debug__
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          pins = [{"path":"continuation/main64_source_batch_main_thread_diagnostic_v1/sample_main_thread.py","blob_sha":"1360fe740a1722d0537dcbb29f1678f8a4c009c6","bytes":21913,"sha256":"f5e9965224ac016e5c76a7a72f869ffad14fa05808d15e5b541202e6a81135e2"},{"path":"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/test_main_thread_diagnostic.py","blob_sha":"5477ef7ac97a200bc8433e93d20364432ed59590","bytes":27932,"sha256":"ba3a943ef92f9a2d947535daf7a97aac9dde8d10af0685e9ef94149f1fd42670"},{"path":"continuation/main64_source_batch_main_thread_diagnostic_v1/finite-tests/input.json","blob_sha":"6b8cf38feaa9abb7394e42b8bae88dd636c02fc6","bytes":1940,"sha256":"0499a06ec24fb6d070378058c7b943152d6de5771721e17b8affdf15ed503733"}]
+          for pin in pins:
+              path = root / pin["path"]
+              assert not path.is_symlink() and path.resolve(strict=True) == path
+              raw = path.read_bytes()
+              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                              blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+              assert all(observed[key] == pin[key] for key in observed), "whole finite input before import"
+          sys.argv = [str(root / pins[1]["path"]), "--repository", str(root),
+                      "--input", str(root / pins[2]["path"]), "--input-sha256", pins[2]["sha256"]]
+          runpy.run_path(sys.argv[0], run_name="__main__")
+          PY
