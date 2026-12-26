@@ -1,0 +1,177 @@
+name: HIA PureShrink scope identity reuse five finite SOURCE tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-ps-scope-identity-reuse-finite-tests.yml'
+      - 'continuation/main64_source_scope_identity_reuse_v1/complete-source-derivation.json'
+      - 'continuation/main64_source_scope_identity_reuse_v1/finite-tests/input.json'
+      - 'continuation/main64_source_scope_identity_reuse_v1/finite-tests/runtime-roster.json'
+      - 'continuation/main64_source_scope_identity_reuse_v1/finite-tests/test_scope_records.py'
+      - 'continuation/main64_source_scope_identity_reuse_v1/pure_shrink_apply_source.py'
+      - 'continuation/main_f32_actual_source_recovery_v1/recover_source.py'
+      - 'continuation/main_f32_current86_pure_shrink_v1/apply_source.py'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-ps-scope-identity-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  ps-scope-identity-finite:
+    if: ${{ github.ref == 'refs/heads/hia/continuation-20261215' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact PureShrink scope identity SOURCE fixtures
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: source-package
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-ps-scope-identity-reuse-finite-tests.yml
+            continuation/main64_source_scope_identity_reuse_v1/complete-source-derivation.json
+            continuation/main64_source_scope_identity_reuse_v1/finite-tests/input.json
+            continuation/main64_source_scope_identity_reuse_v1/finite-tests/runtime-roster.json
+            continuation/main64_source_scope_identity_reuse_v1/finite-tests/test_scope_records.py
+            continuation/main64_source_scope_identity_reuse_v1/pure_shrink_apply_source.py
+            continuation/main_f32_actual_source_recovery_v1/recover_source.py
+            continuation/main_f32_current86_pure_shrink_v1/apply_source.py
+      - name: Verify complete pins and run five PureShrink scope fixtures
+        timeout-minutes: 3
+        shell: bash
+        working-directory: source-package
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s bash --noprofile --norc -euo pipefail <<'SOURCE_CHECK'
+          source_root="$GITHUB_WORKSPACE/source-package"
+          output_root="$RUNNER_TEMP/ps-scope-identity-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir "$output_root"
+          python3.12 -I -S -B - "$source_root" <<'PREFLIGHT'
+          import hashlib, json, os, pathlib, stat, sys
+          assert sys.platform == 'linux' and sys.implementation.name == 'cpython'
+          assert sys.version_info[:2] == (3, 12) and __debug__ and sys.flags.optimize == 0
+          assert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(sys.argv[1])
+          assert root.is_absolute() and root.resolve(strict=True) == root and root.is_dir()
+          INPUT = {"path":"continuation/main64_source_scope_identity_reuse_v1/finite-tests/input.json","blob_sha":"34b7b6e555d8a7ccd35e10c519f147fece0dff9f","bytes":3700,"sha256":"1631f5b63dd1a5d9a81ef0370079ee752b1ee34989f952d331170267eb82a592"}
+          PROGRAM = {"path":"continuation/main64_source_scope_identity_reuse_v1/finite-tests/test_scope_records.py","blob_sha":"79d1bc9b25cb6a2a42c89a3c3124a08f5a61c532","bytes":23039,"sha256":"e08af065a7b2a190d10c230066dd225a17192738b2464529985063a7443ad475"}
+          ROSTER = {"path":"continuation/main64_source_scope_identity_reuse_v1/finite-tests/runtime-roster.json","blob_sha":"ce205d9cae896bc4aa1de9973d1353a1237a7b1d","bytes":3180,"sha256":"9aafcf98e1b551e94d5342adbabda9651193512fa74e1290c00ee9fe85591052"}
+          def whole(pin):
+              assert set(pin) == {'path', 'blob_sha', 'bytes', 'sha256'}
+              relative = pin['path']
+              assert type(relative) is str and relative and not pathlib.PurePosixPath(relative).is_absolute()
+              assert pathlib.PurePosixPath(relative).as_posix() == relative
+              assert all(part not in ('', '.', '..') for part in relative.split('/'))
+              assert type(pin['bytes']) is int and pin['bytes'] >= 0
+              path = root
+              for part in relative.split('/'):
+                  path = path / part
+                  assert not path.is_symlink()
+              fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  before = os.fstat(fd)
+                  assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and before.st_size == pin['bytes']
+                  with os.fdopen(fd, 'rb', closefd=False) as stream:
+                      raw = stream.read(pin['bytes'] + 1)
+                  after = os.fstat(fd)
+                  assert all(getattr(before, key) == getattr(after, key) for key in
+                             ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+                  observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                                  blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest())
+                  assert observed == {key: pin[key] for key in observed}, 'whole fixed source identity'
+                  return raw
+              finally:
+                  os.close(fd)
+          roster = json.loads(whole(ROSTER))
+          fixed = json.loads(whole(INPUT))
+          assert fixed['schema'] == 'heptatorch.ps-scope-local-identity.finite-input.v1'
+          assert roster['schema'] == 'heptatorch.ps-scope-local-identity.runtime-roster.v1'
+          assert fixed['program'] == roster['program'] == PROGRAM and roster['input'] == INPUT
+          assert fixed['scope'] == roster['scope'] == 'EXACT_SCOPE_RECORDS_BLOCK_AND_COMPLETE_SOURCE_INVERSE_ONLY'
+          assert fixed['budget'] == roster['budget'] == dict(process_seconds=120, kill_grace_seconds=10,
+                                                                  job_minutes=6, result_bytes=2097152)
+          assert fixed['methods'] == roster['methods'] == ["test_complete_single_region_inverse_and_other_functions","test_scope34_complete_values_bytes_and_unchanged_inputs","test_exact_hash_sequence_and_independent_following","test_original_errors_and_order","test_fresh_return_containers_and_repeated_calls"]
+          assert fixed['profile'] == roster['profile'] == 'PURE_SHRINK_SCOPE_RECORDS_FIVE_FINITE_ONLY'
+          assert fixed['qualification'] == roster['qualification'] == dict(full_verify_hia_executed=False,
+              production_SOURCE_executed=False, native_executed=False, performance_measured=False,
+              actual_600_second_fit=False)
+          pins = fixed['files']
+          paths = [pin['path'] for pin in pins]
+          assert paths == sorted(set(paths)) and INPUT['path'] not in paths and ROSTER['path'] not in paths
+          assert len(pins) == fixed['file_count'] == 5
+          assert sum(pin['bytes'] for pin in pins) == fixed['source_bytes'] == 223400
+          assert sum(pin['path'].endswith('.py') for pin in pins) == fixed['python_files'] == 4
+          assert [pin for pin in pins if pin['path'] == PROGRAM['path']] == [PROGRAM]
+          expected = {}
+          for pin in (*fixed['sources'].values(), PROGRAM):
+              assert pin['path'] not in expected or expected[pin['path']] == pin
+              expected[pin['path']] = pin
+          assert pins == [expected[path] for path in sorted(expected)]
+          assert roster['files'] == sorted(pins + [INPUT], key=lambda pin: pin['path'])
+          assert roster['file_count'] == 6 and roster['python_count'] == 4
+          assert roster['full_file_bytes'] == 227100
+          compiled = 0
+          for pin in pins:
+              raw = whole(pin)
+              raw.decode('utf-8', errors='strict')
+              if pin['path'].endswith('.py'):
+                  compile(raw, str(root / pin['path']), 'exec', dont_inherit=True, optimize=0)
+                  compiled += 1
+          assert compiled == 4
+          preflight = dict(schema='heptatorch.ps-scope-local-identity.finite-preflight.v1',
+                           status='PASS_COMPLETE_FIXED_SOURCE_INPUTS',
+                           source_files_verified=5, input_bytes=INPUT['bytes'], roster_bytes=ROSTER['bytes'],
+                           checkout_runtime_files=6, full_source_bytes=fixed['source_bytes'],
+                           python_source_inventory=4, all_declared_python_compiled=True,
+                           qualification_claimed=False, scope=fixed['scope'])
+          print(json.dumps(preflight, sort_keys=True, separators=(',', ':'), allow_nan=False), flush=True)
+          PREFLIGHT
+          set +e
+          python3.12 -I -S -B "$source_root/continuation/main64_source_scope_identity_reuse_v1/finite-tests/test_scope_records.py" \
+            --root "$source_root" \
+            --input "continuation/main64_source_scope_identity_reuse_v1/finite-tests/input.json" \
+            --input-blob-sha "34b7b6e555d8a7ccd35e10c519f147fece0dff9f" \
+            --input-bytes 3700 \
+            --input-sha256 "1631f5b63dd1a5d9a81ef0370079ee752b1ee34989f952d331170267eb82a592" | tee "$output_root/FINITE.stdout"
+          finite_statuses=( "${PIPESTATUS[@]}" )
+          set -e
+          python3.12 -I -S -B - "$output_root/FINITE.stdout" <<'FINITE_STDOUT'
+          import base64, hashlib, json, os, pathlib, stat, sys
+          path = pathlib.Path(sys.argv[1])
+          fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+          try:
+              before = os.fstat(fd)
+              assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+              assert 0 <= before.st_size <= 2097152
+              with os.fdopen(fd, 'rb', closefd=False) as stream:
+                  raw = stream.read(before.st_size + 1)
+              after = os.fstat(fd)
+              final = path.lstat()
+              assert len(raw) == before.st_size
+              assert all(getattr(before, key) == getattr(after, key) == getattr(final, key) for key in
+                         ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+          finally:
+              os.close(fd)
+          raw.decode('utf-8', errors='strict')
+          envelope = dict(schema='heptatorch.ps-scope-local-identity.complete-finite-stdout.v1',
+                          artifact='FINITE.stdout', encoding='base64', bytes=len(raw),
+                          sha256=hashlib.sha256(raw).hexdigest(),
+                          blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest(),
+                          base64=base64.b64encode(raw).decode('ascii'))
+          encoded = json.dumps(envelope, sort_keys=True, separators=(',', ':'), allow_nan=False) + '\n'
+          assert len(encoded.encode('utf-8')) <= 2097152
+          print(encoded, end='', flush=True)
+          FINITE_STDOUT
+          printf 'Finite test exit: %s; stdout tee exit: %s\n' "${finite_statuses[0]}" "${finite_statuses[1]}"
+          if [[ "${finite_statuses[0]}" -ne 0 ]]; then
+            exit "${finite_statuses[0]}"
+          fi
+          if [[ "${finite_statuses[1]}" -ne 0 ]]; then
+            exit "${finite_statuses[1]}"
+          fi
+          SOURCE_CHECK
