@@ -8,7 +8,9 @@ The current canonical SOURCE/two-cold workflow is the externally published HEADE
 
 The latest [root failure diagnosis](../continuation/actual_main4403_header_scan_source_cold_readback_v1/actual-run51888341044-job160423647177/root-original-readback-v1/root-failure-diagnosis.json) establishes the actual HEADER batch timeout at600.1024083699999 seconds. Exactly one original log GET and one bound entry completed; both are permanently CLOSED_NO_REPLAY. The earlier local-computation run51884884624 and its600.056873433-second failure remain preserved as prior evidence.
 
-Full acceptance remains **HOLD0/17**: ten gates IN_PROGRESS and seven OPEN. The formal acceptance file remains at blob `155985affed67989754433a69c7c62c9378ba62f`. The current work closes finite implementation and original-evidence blockers; native numerical execution and full PyTorch compatibility still require their own complete results.
+On this fixed continuation, full acceptance remains **HOLD0/17**: ten gates IN_PROGRESS and seven OPEN. The formal acceptance file remains at blob `155985affed67989754433a69c7c62c9378ba62f`. The current work closes finite implementation and original-evidence blockers; native numerical execution and full PyTorch compatibility still require their own complete results.
+
+The independently updated [main snapshot at cbdeb716](../continuation/actual_collector_terminal_recovery_v1/main-observation-cbdeb716/REPORT.json) has eleven gates IN_PROGRESS and six OPEN, with frontend-dispatch newly IN_PROGRESS. Its complete original acceptance file still reports HOLD, whole_pytorch_rewrite_complete=false and no full gate closed. This read-only observation preserves the difference between main and the frozen continuation; it does not transfer main's reported native case results into the current fixed image or modify its source authorities.
 
 ## Complete local-computation SOURCE failure
 
@@ -132,13 +134,21 @@ The artifact finite target has a [complete bound reader release](../continuation
 
 The already completed reference-source twelve-test pass also has an [independent saved-body review](../continuation/nll252_fixed_reference_only_v1/finite-actual-run51891247710-job160432956871/na/peer-native-activation-complete-saved-finite-review.json). Its244 checks confirm the complete original30738-byte terminal, ten bodies/log slices totaling109934 bytes and25 saved physical paths. This confirms the earlier finite result and does not reopen its CLOSED capture or entry.
 
+## Original reference log reader ready for its exact target
+
+The [bound log-reader release](../continuation/nll252_fixed_reference_only_v1/actual-run51898436881-job160455982423/root-bound-log-reader-release.json) now binds only original reference run51898436881/job160455982423/headf7c8336d. Root read21 whole paths/497778 bytes and verified113 source relationships; the [independent peer](../continuation/nll252_fixed_reference_only_v1/actual-run51898436881-job160455982423/peer-source33-reference-log-reader-review.json) checked175. Its actual run/job metadata was last observed queued, with no original capture or entry call.
+
+The single entry reads and saves the complete original capture, intent, registration, tool response and terminal, then every detected JSON payload and its original timestamped log span. It preserves pretty JSON, LF/CRLF, unsafe integer lexemes and original negative zero. Every immutable pin is journaled by an awaited callback before complete readback. Bodies up to550000 bytes are actual whole blobs; larger bodies use400000-byte physical pieces and complete manifests. No uncreated logical whole blob is returned as a real file.
+
+The unchanged retainer saves and prints the same original RETENTION encoding. The new reader preserves the observed payload directly and requires the exact15-field receipt contract and20 structural relationships before selecting a receipt. That payload remains a log observation until the separate archive consumer compares it with the physical RETENTION bytes. Original job failure, ambiguous or incomplete receipts and missing files remain explicit. The stronger all-success convenience flag is not the only storage-consumer admission rule: a structurally valid failed-task or INCOMPLETE receipt retains its real payload pin for a separately verified artifact binding. Existing45-minute/300-second/210-second/60-second reference limits remain.
+
 ## Durable continuation
 
 Root remains the sole ref writer and sole actual capture/original-reader owner. Every new actual target must carry its exact10-field target, six-field capture spec, observed run/job/head metadata and complete immutable source authorities. Existing CLOSED calls are never replayed.
 
 Power stages0..38 remain preserved, including37 successful cases plus profile/owner stages and222 owners with eight zero-count owner tables. Stage039 remains CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY; no validated next Power reservation exists.
 
-All remote code commits remain intact. The latest [v218 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v218/INDEX.json) publishes the fully reviewed main-thread source integration without activation, the two genuine new job registrations, the artifact finite bound reader and its independent peer, and the independent saved-body review of the prior actual NLL12 pass. All prior CLOSED evidence and original limits remain.
+All remote code commits remain intact. The latest [v219 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v219/INDEX.json) publishes the independently reviewed fixed reference log reader, its unchanged scanner and once-only release, plus an exact read-only observation of current main acceptance. All prior source, actual finite results, permanent CLOSED evidence and original limits remain.
 
 ## Earlier detailed implementation snapshot
 
