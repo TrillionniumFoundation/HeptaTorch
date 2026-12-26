@@ -54,6 +54,14 @@ M, Q and W contain respectively 1,171/162/161,177,157, 1,177/166/161,714,662 and
 
 The [source publication release](../continuation/main64_source_batch_fourteen_call_tokens_cold_v1/root-source-publication-release.json) preserves canonical production `30bbf8dbf0829bfceb825581b9b8a3f40a11a74f`. Candidate `c84d4a724c449d78e54db01110f1823c592e97cc` requires the new actual finite PASS and a fresh activation lease. SOURCE completion, two cold builds and numerical qualification remain pending.
 
+### Exact finite12 original readback prepared
+
+The [new bound reader package](../continuation/main64_source_batch_fourteen_call_tokens_v1/finite-actual-run51911289401-job160496938754/HANDOFF.json) is now published for run51911289401/job160496938754/head `cc4d34f1bd6ccc2b8640f52ff2e265412bc2441f` only. Its [root source review](../continuation/main64_source_batch_fourteen_call_tokens_v1/finite-actual-run51911289401-job160496938754/root-complete-bound-reader-review.json) records 192 direct checks across the complete source derivation and declared output contract; the [independent peer](../continuation/main64_source_batch_fourteen_call_tokens_v1/finite-actual-run51911289401-job160496938754/peer-held-finite-readback-source-review.json) records 375 direct static relations with no definite blocker.
+
+The [release](../continuation/main64_source_batch_fourteen_call_tokens_v1/finite-actual-run51911289401-job160496938754/root-bound-read-and-preserve-release.json) requires both the exact run and job to be completed before a single original log GET and a single reader/saver entry. It binds the existing `71a54c5cb04350df0ccb3e4ecdbd43bfc3d78a38` bare IO to the two new capture/preservation scopes, with CREATE, awaited pin journal and complete GET in that order. Up to four concurrent capture notifications journal synchronously. Raw original bodies are preserved as immutable files and are excluded from the global metadata cache.
+
+Finite PASS requires the complete merged terminal, the exact sixteen-field report, twelve ordered unittest diagnostics, all bad counters positive zero, and completed-success run, job and named test step. The report's eight sources/888,448 bytes and separate 10,538-byte input remain distinct from the nine-file/898,986-byte runtime. Fourteen fixed SOURCE bodies are retained with `execution_output_observed:false`; no separate preflight JSON, PID/EOF or physical split streams are invented. Both new targets remain queued without a runner at the latest metadata check. Their original GET and entry budgets remain unused.
+
 ## Actual fixed252 reference run and retained log
 
 [Run51898436881](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51898436881), job160455982423, attempt1, used head `f7c8336d0e2f4e91d7c3ef919195b091a0e283be`. All original workflow steps, including the unchanged reference worker, independent original-body reading, retention and artifact upload, completed successfully.
@@ -94,7 +102,7 @@ The preceding [HEADER run51888341044](https://github.com/TrillionniumFoundation/
 
 All earlier actual log transports and bound entries remain permanently closed. Published Power stages0..38 and their originals remain; interrupted stage039 is CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY with no next reservation. No retry or re-entry is allowed on a lost original result. New targets require exact real metadata, one durable log reservation, one durable entry reservation and an awaited per-pin journal.
 
-All remote code commits remain intact. Latest code checkpoint is based on `cc4d34f1bd6ccc2b8640f52ff2e265412bc2441f` and publishes complete reviewed production CALL-token propagation with the new real finite target metadata. Production canonical and native acceptance remain unchanged.
+All remote code commits remain intact. Latest code checkpoint is based on `c67672b205c9f111935e03f728c82ff857478328` and publishes the independently reviewed complete finite12 reader/saver binding and explicit journal-first IO admission for its exact new target. No original transport or entry has been called; production canonical and native acceptance remain unchanged.
 
 ## Earlier detailed implementation snapshot
 
