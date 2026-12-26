@@ -2,6 +2,8 @@
 
 ## Archive SOURCE workflow activation
 
+The activated f3c6cf59 workflow has exact new run 51875452043 / job 160382223098 registered with its own uncalled capture and reader budget. The original archive-custody finite job 51869328826 / 160362454839 is now independently read from its single complete retained log: all nine exact tests executed, all nine stderr results are OK, failures/errors/skips/expected failures/unexpected successes are zero, and the complete JSON record agrees. This is finite storage-test qualification only; production archive recovery, SOURCE, two cold builds, numerical execution and full PyTorch acceptance remain pending.
+
 The canonical SOURCE/two-cold workflow now binds the complete archive-selected recovery chain, new materializer/cold driver, fixed stdout test fixture, Outer/PF contract and exact 1200-path current checkout. Its runtime is 1198 files / 181 Python sources / 162927644 bytes, with the original retained68 checkout separate. Root and independent reviews preserve the original source domains, 16 phases, 64 units, 14 limits, 536 roles, 209 priorities and 25 required whole roles.
 
 The new collector reader preserves both original custody/worker stdout packets and removes only the impossible receipt.cwd comparison; working directory remains an explicit producer-source contract. The reader remains unbound until the new exact run/job is registered. Actual eleven-test, production archive, SOURCE, full output-root fit and two-cold results are pending. The old stdout 10-pass/1-error result and all closed invocation budgets remain immutable. Full acceptance stays HOLD0/17.
@@ -76,7 +78,7 @@ The active [five-CLI success-summary SOURCE and two-cold binding](../continuatio
 
 The [unified Power stage publisher](../continuation/power_complete_evidence_reader_v1/durable-stages-v1/publication-helper-unified-v1/root-activation-release.json) preserves every returned original result part and a complete receipt, increments case counts only for case stages, and creates deferred fixed-entry reservations. Case36 remains nonterminal; only the independently verified final result and its complete preceding chain stop new reservations. Root55 direct/pure checks and independent193 static/83 pure-metadata assertions passed. The source and reviews are now published, with root activation after this publication; no original reader or asynchronous publisher was replayed by those checks.
 
-All remote code commits remain intact. The latest [v193 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v193/INDEX.json) records the archive SOURCE workflow activation, repaired collector reader source and closed original stdout failure.
+All remote code commits remain intact. The latest [v194 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v194/INDEX.json) registers the exact new archive SOURCE CI target and preserves the complete nine-test success log.
 
 The new SOURCE actual reader5720674d3d3c4e678d0c7696051bd98f522e3f73 is CLOSED_READ_COMPLETE, one invocation used. Its [root closure](../continuation/actual_main4397_aggregate_parse_source_cold_readback_v1/actual-v1783/root-read-closure.json) supersedes the earlier v147 reserved/zero snapshot. Neither that entry nor the original job log may be replayed. The complete finding,32 physical collection parts and collection manifest are retained without reconstructing missing reports.
 
