@@ -2,7 +2,7 @@
 
 ## Current96 source, native build and training example
 
-The [current96 entry](../tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles the complete **4,415-function / 64-unit** HIA source and its matching **14-file client v4**. The 82 source files and all client files are checked byte for byte. SOURCE admission and a fresh 64-compiler / one-linker build have completed successfully. The image is 16,433,152 bytes, SHA-256 `5a506b0f1858a1d98b72f670c5b19fd42e171c32a07fc1aaa31ce2587bb0a60c`, within the unchanged fourteen build limits.
+The [current96 entry](../tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles the complete **4,415-function / 64-unit** HIA source and its matching **14-file client** from six fixed packages. Every one of the 82 source files and 14 client files is checked byte for byte. The six-stage source entry has actually completed successfully. The separate original 64-compiler / one-linker cold build produced the 16,445,440-byte image, SHA-256 `e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c`, within the unchanged fourteen limits. SOURCE11 belongs to the fixed five-package parent; the sixth endpoint's SOURCE12 remains pending in this publication.
 
 Use CPython 3.12 or newer. Assemble the source with:
 
@@ -26,9 +26,9 @@ After the native build, run the matching client and executable together:
 make current96-example
 ```
 
-The [example](../examples/current96_tensor.py) checks all 96 input identities and the native image before and after its run. It imports the assembled client, executes multiplication, sum, backward and SGD in the native HIA process, and checks the results. Its actual execution returned loss `13.0`, gradient `[4.0, 6.0]` and post-SGD values `[1.5, 2.25]`. All 38 request/response frames were independently checked; the process closed with exit zero, clean EOF and no stderr. The [execution record](../validation/current96-example-r46/RESULT.json) and [complete raw frames](../validation/current96-example-r46/FRAMES.json) preserve that finite result.
+The [example](../examples/current96_tensor.py) checks all 96 input identities and the native image before and after its run. It imports the assembled client, executes multiplication, sum, backward and SGD in the native HIA process, and checks the results. Its recorded historical `5a506b0f...` execution returned loss `13.0`, gradient `[4.0, 6.0]` and post-SGD values `[1.5, 2.25]`. All 38 request/response frames were independently checked; the process closed with exit zero, clean EOF and no stderr. The [execution record](../validation/current96-example-r46/RESULT.json) and [complete raw frames](../validation/current96-example-r46/FRAMES.json) preserve that finite result.
 
-Set `HT_CURRENT96_TRACE=/absolute/path/to/new-trace-directory` to retain complete wire traces. The example consumes an existing cold build; it does not rebuild the image each time. The Make wiring was checked for all three targets, and `current96-example` was actually executed. The assembly and 65-process cold build were executed separately through the same published entry.
+Set `HT_CURRENT96_TRACE=/absolute/path/to/new-trace-directory` to retain complete wire traces. The example consumes an existing cold build; it does not rebuild the image each time. The original Make wiring was checked for all three targets, and the historical `current96-example` was actually executed on its recorded image. The current six-stage source entry and the new endpoint's original 65-process cold build have separate complete execution records. The historical example result remains bound to its original image.
 
 Same-image cumulative qualification continues independently of this training example. All 17 full subsystem contracts retain their original requirements. The [earlier seven-increment status](r46-seven-increment-progress.md) preserves its historical static packages and hosted results.
 

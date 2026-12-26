@@ -1,6 +1,45 @@
 # Scalar protocol corrections
 
-## Current96 complex state and scalar truth
+## Current96 scalar, requires-grad and uint8 integration
+
+The [sixth package](../tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/README.md)
+is applied through the complete six-stage entry. Its 491 physical files retain
+4,144 logical records, original transforms, both composition orders, prior
+failures and all fourteen build limits. The endpoint has 82 source files,
+14 matching client files and 4,415 HIA functions in 64 units: 44,808 blocks,
+210,156 instructions and 24,245 external calls.
+
+The native image is 16,445,440 bytes / SHA256
+`e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c`.
+All 64 original compilations and one link completed successfully. The stack
+path is 457,552 bytes, with 461,648 bytes including reserve. The scalar
+rollforward, three gradient-state HIA functions and two uint8 constants
+retain their complete source and client inverses.
+
+Matching validation covers requires-grad26/full original 919-byte method/two
+uint8 controls; uint8-index52 with all 416 observations; index101; truth149
+in three forms plus the fifteen-clause method; warning242/484 comparisons;
+separate gradient71/27 backward calls; four original length methods/twelve
+assertions and three scalar forms; integral96 and complex96 in three forms;
+float106 plus three error-first calls; and the full 894-byte mixed-complex
+method. Canonical validation separately passes requires-grad26/full original
+method/two controls and the original52/416 conversion observations. Its
+two-file overlay preserves twelve canonical files. Both the failed release
+adapter and corrected explicit-release adapter are retained.
+
+The independent package CLI and all six children of the complete entry
+actually returned zero, retaining their original 1,200-second and 3,000-second
+envelopes and 4-GiB memory limits. Complete recorded compiler/native/Owner
+evidence is replayed offline. The new CI explicitly checks
+`PENDING_SOURCE12`; hosted workflow outcomes are tracked independently.
+
+SOURCE11 remains bound to the immutable five-package parent. The sixth
+endpoint's SOURCE12 will be bound after its actual complete result and
+completion. AdamW/small-sum, uint8 fill, same-image cumulative qualification
+and all seventeen full subsystem contracts remain separate work.
+See the [main application record](r46-current96-scalar-requires-uint8-main-application.json).
+
+## Previous SOURCE11 complex state and scalar truth
 
 The [complex state and scalar truth package](../tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/README.md)
 adds the original fresh-complex, existing-complex-state and typed-truth
@@ -42,8 +81,8 @@ Canonical application updates exactly `__init__.py`, `_functional_ops.py`,
 fourteen-file context. The original unavailable historical chain and full
 subsystem qualifications remain open where their evidence is missing.
 
-The next scalar-protocol and uint8 / six-dtype gradient-state candidates are
-kept outside this SOURCE11 package until their separate integration completes.
+The subsequent scalar-protocol, uint8 and six-dtype gradient-state integration
+is published separately above. This SOURCE11 package remains immutable.
 
 ## Current96 complex finalizer bridge
 
@@ -88,7 +127,7 @@ The current binding includes six implemented scalar protocol corrections:
 | --- | --- | --- |
 | `Tensor.item()` | Raise the pinned PyTorch `RuntimeError` with the actual element count when numel differs from one. | Four original error inputs, eight positive calls, one separate empty contract; five previous errors become zero. |
 | `Tensor.__len__()` | Raise `TypeError("len() of a 0-d tensor")` for scalar tensors. | Four original F32 eager method bodies and twelve original assertions pass for both versions; three separate scalar call forms change from failure to success. |
-| `Tensor.__index__()` | Accept one-element int64/bool tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
+| `Tensor.__index__()` | Accept one-element int64/bool/uint8 tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
 | `Tensor.__int__()` | Convert one native-backed element to a Python integer; preserve floating unbounded conversion and checked complex-to-int64 errors. | 96 contract inputs in three forms: all 288 calls match; the missing-protocol baseline fails all 288. |
 | `Tensor.__float__()` | Convert one native-backed element to float with the pinned complex/count errors; reserve the shared warning before conversion and dispatch it after the body. | The original 109-call population passes again; the initial 218-comparer evidence and the current 109-comparer regression are retained separately. |
 | `Tensor.__complex__()` | Convert one native-backed element through Python complex conversion, sharing floating conversion's warning and body-error priority. | 96 contract inputs in three forms: all 288 match; the complete original mixed method passes seven equality and eleven exception assertions. |

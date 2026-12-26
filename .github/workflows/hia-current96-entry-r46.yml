@@ -6,6 +6,10 @@ on:
       - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
       - 'tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/**'
+      - 'tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/**'
       - '.github/workflows/hia-current96-entry-r46.yml'
   workflow_dispatch:
 
@@ -31,6 +35,10 @@ jobs:
             /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
             /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
             /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
+            /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/
             /.github/workflows/hia-current96-entry-r46.yml
       - name: Execute the complete current96 assembly
         shell: bash
@@ -46,9 +54,9 @@ jobs:
           assert sys.version_info >= (3, 12)
           root=Path(sys.argv[1])
           expected={
-              "LOCK.json":(232,"92d39c2dadd8a4e8a06032d37d27e86c2ff78b1c3c4156387fe01e56655b9bf3"),
-              "PACKAGE_MANIFEST.json":(881,"21cca643b55025a6fe228fcdc290f5f59c9ef24f4a22322171db5107a27c20c1"),
-              "assemble_current.py":(13500,"2225fad6a09610ca5a393d63b69c2712ad39f1962eea1924a8ba96b509be33c7"),
+              "LOCK.json":(244,"e6e0dd6b78e018c5181576e3d2d35882e62b2cd813e955782f98233b749b1194"),
+              "PACKAGE_MANIFEST.json":(881,"ed1328831274553ec3409e759f4a5302ece6c4e5f53f9dd117d3245687de4f7e"),
+              "assemble_current.py":(18523,"f9131473f4780b50a21ffc50904b21df41441a076882b1a846eaa3ac2711fbdc"),
           }
           for name,(size,sha) in expected.items():
               b=(root/name).read_bytes()
@@ -73,8 +81,9 @@ jobs:
           r=json.loads((Path(sys.argv[1])/"REPORT.json").read_bytes())
           assert r["status"]=="PASS_CURRENT96_SOURCE_ASSEMBLY"
           assert r["all96_expected_bytes_equal"] and r["all_inputs_and_outputs_unchanged"]
-          assert (r["source_files"],r["client_files"],r["unit_count"],r["functions"],r["external_calls"])==(82,14,64,4415,24227)
-          assert [s["name"] for s in r["stages"]]==["all64","mean"]
+          assert (r["source_files"],r["client_files"],r["unit_count"],r["functions"],r["external_calls"])==(82,14,64,4415,24245)
+          assert [s["name"] for s in r["stages"]]==["all64","mean","marker","bridge","complex","scalar"]
+          assert all(s["exit_code"]==0 and s["stderr"]["bytes"]==0 and s["stdout_EOF"] and s["stderr_EOF"] for s in r["stages"])
           for key in ("compiler_executed","linker_executed","native_executed","torch_executed","source_admission_executed","full_pytorch_rewrite_complete"):
               assert r[key] is False,key
           print("PASS_EXACT_CURRENT96_SOURCE_ASSEMBLY")
@@ -91,6 +100,10 @@ jobs:
             ${{ runner.temp }}/heptatorch-current96/result/ASSEMBLED_FILES.json
             ${{ runner.temp }}/heptatorch-current96/result/replay/all64/REPORT.json
             ${{ runner.temp }}/heptatorch-current96/result/replay/mean/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/marker/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/bridge/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/complex/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/scalar/REPORT.json
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 6

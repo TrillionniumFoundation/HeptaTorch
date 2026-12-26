@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble five fixed packages, including complex leaf state and six-dtype scalar truth."""
+"""Assemble six fixed packages with scalar protocols, requires-grad state and uint8 transport."""
 import argparse,hashlib,json,os,stat,subprocess,sys,types
 from pathlib import Path
 
@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--marker-package",type=Path)
     parser.add_argument("--bridge-package",type=Path)
     parser.add_argument("--complex-package",type=Path)
+    parser.add_argument("--scalar-package",type=Path)
     parser.add_argument("--compiler",type=Path)
     parser.add_argument("--linker",type=Path)
     args=parser.parse_args()
@@ -70,7 +71,7 @@ def main():
     expected=json.loads(package["FINAL96.json"])
     manifest_raw=package["manifest.json"]
     deps={}
-    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package),("bridge",args.bridge_package),("complex",args.complex_package)):
+    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package),("bridge",args.bridge_package),("complex",args.complex_package),("scalar",args.scalar_package)):
         spec=inputs["dependencies"][name]
         path=argument.absolute() if argument else root.parent/spec["directory"]
         need(not out.is_relative_to(path) and not path.is_relative_to(out),"separate output and packages")
@@ -116,7 +117,7 @@ def main():
         need(result.returncode==0 and not stderr,"stage failed: "+name)
     try:
         for name,(path,spec,saved) in deps.items():
-            if name=="complex": continue  # Executed once below with the exact assembled bridge8 input.
+            if name in ("complex","scalar"): continue  # Each runs once below with its exact preceding 82+14 input.
             destination=out/"replay"/name
             run_stage(name,[sys.executable,"-I","-B","-S",path/"replay_local_static.py",
                             "--output",destination],spec["timeout_seconds"])
@@ -203,7 +204,27 @@ def main():
         client={p.relative_to(complex_output/"client14").as_posix():read(p)
                 for p in (complex_output/"client14").rglob("*") if p.is_file()}
         report["complex_state_and_truth_application"]=pin(read(complex_output/"APPLICATION.json"))
-        need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"final complete complex/truth manifest")
+        need({n:pin(b) for n,b in source.items()}==inputs["source11"]["source82"] and
+             {n:pin(b) for n,b in client.items()}==inputs["source11"]["client14"],
+             "complete frozen SOURCE11 before sixth stage")
+        scalar_base=out/"base-source11"
+        for dirname,tree in (("source82",source),("client14",client)):
+            for name,raw in sorted(tree.items()): write(scalar_base/dirname/relative(name),raw)
+        write(scalar_base/"ASSEMBLED_FILES.json",encode(inputs["source11"]))
+        scalar_path,scalar_spec,_=deps["scalar"]
+        scalar_output=out/"replay"/"scalar"
+        run_stage("scalar",[sys.executable,"-I","-B","-S",scalar_path/"replay_local_static.py",
+                            "--base-assembly",scalar_base,"--complex-package",complex_path,
+                            "--output",scalar_output],scalar_spec["timeout_seconds"])
+        scalar_report=json.loads(read(scalar_output/"REPORT.json"))
+        need(scalar_report["status"]==scalar_spec["expected_status"],"complete sixth static replay")
+        report["stages"][-1]["report"]=pin(read(scalar_output/"REPORT.json"))
+        source={p.relative_to(scalar_output/"source82").as_posix():read(p)
+                for p in (scalar_output/"source82").rglob("*") if p.is_file()}
+        client={p.relative_to(scalar_output/"client14").as_posix():read(p)
+                for p in (scalar_output/"client14").rglob("*") if p.is_file()}
+        report["scalar_requires_uint8_application"]=pin(read(scalar_output/"APPLICATION.json"))
+        need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"final complete scalar/requires/uint8 manifest")
         for tree,expected_tree in ((source,expected["source82"]),(client,expected["client14"])):
             for name,raw in tree.items():
                 need(pin(raw)==expected_tree[name],"final whole-file identity "+name)
@@ -220,7 +241,7 @@ def main():
                                   for body in parsed["definitions"].values()
                                   for target in module.CALL.findall(body))
                   for entry,raw,parsed in units}
-        need(external==expected["per_unit_external_calls"] and sum(external.values())==24240,
+        need(external==expected["per_unit_external_calls"] and sum(external.values())==24245,
              "all external calls")
         for dirname,tree in (("source82",source),("client14",client)):
             for name,raw in sorted(tree.items()):

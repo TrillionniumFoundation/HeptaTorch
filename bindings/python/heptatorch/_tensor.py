@@ -113,10 +113,11 @@ class DType(Enum):
     float64 = 4
     complex64 = 7
     complex128 = 8
+    uint8 = 9
 
     @property
     def format(self):
-        return {0: "f", 1: "?", 2: "q", 4: "d", 7: "ff", 8: "dd"}[self.value]
+        return {0: "f", 1: "?", 2: "q", 4: "d", 7: "ff", 8: "dd", 9: "B"}[self.value]
 
     @property
     def itemsize(self):
@@ -130,6 +131,7 @@ float32, float64, int64, bool_dtype = (
     DType.float32, DType.float64, DType.int64, DType.bool
 )
 complex64, complex128 = DType.complex64, DType.complex128
+uint8 = DType.uint8
 
 
 def _flag(value, name):
@@ -662,7 +664,17 @@ class Tensor:
         flag = _flag(requires_grad, "requires_grad")
         with self._session._gate:
             handle = self._session._handle(self)
-            row = self._session.native.command(90, handle, flag)
+            try:
+                row = self._session.native.command(90, handle, flag)
+            except NativeError as error:
+                if error.status == 13:
+                    raise RuntimeError(
+                        "you can only change requires_grad flags of leaf variables. "
+                        "If you want to use a computed variable in a subgraph that "
+                        "doesn't require differentiation use var_no_grad = var.detach().") from None
+                if error.status == 5 and flag == 1 and self.dtype.value in (1, 2, 9):
+                    raise RuntimeError("only Tensors of floating point dtype can require gradients") from None
+                raise
             if row.value != handle or row.payload:
                 raise ProtocolError("requires_grad_ changed the public handle")
             return self
@@ -1606,7 +1618,7 @@ class Tensor:
     def __index__(self):
         with self._session._gate:
             metadata = self.metadata()
-            if metadata.dtype not in (int64, bool_dtype) or metadata.numel != 1:
+            if metadata.dtype not in (int64, bool_dtype, uint8) or metadata.numel != 1:
                 raise TypeError(
                     "only integer tensors of a single element can be converted to an index")
             return int(self.item())

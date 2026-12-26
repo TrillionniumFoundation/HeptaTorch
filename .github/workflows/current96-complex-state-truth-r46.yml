@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
       - '.github/workflows/current96-complex-state-truth-r46.yml'
   workflow_dispatch:
@@ -20,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     steps:
-      - name: Check out the five fixed source packages and current entry
+      - name: Check out the frozen five packages and the sixth entry derivation
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 1
@@ -32,6 +33,7 @@ jobs:
             /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
             /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
             /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/
             /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
             /bindings/python/heptatorch/
             /.github/workflows/current96-complex-state-truth-r46.yml
@@ -107,7 +109,29 @@ jobs:
           generated=result/"current96-entry-candidate"
           names={p.relative_to(generated).as_posix() for p in generated.rglob("*") if p.is_file()}
           assert len(names)==8
-          for n in names:assert (entry/n).read_bytes()==(generated/n).read_bytes(),n
+          sixth=Path("tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1")
+          dm=types.ModuleType("sixth_data");dm.__file__=str(sixth/"PORTABLE_DATA.py")
+          exec(compile((sixth/"PORTABLE_DATA.py").read_bytes(),dm.__file__,"exec"),dm.__dict__)
+          sd=dm.Data(sixth,package);sd.verify_files()
+          for n in names:assert (generated/n).read_bytes()==sd.raw("parent-entry/"+n),n
+          em=types.ModuleType("sixth_entry");em.__file__=str(sixth/"integration/ENTRY_PREPARATION.py")
+          exec(compile(Path(em.__file__).read_bytes(),em.__file__,"exec"),em.__dict__)
+          current,inverse=em.derive(sixth,sd.obj("preflight/APPLICATION.json"),sd)
+          assert set(current)==names and inverse["original_complete_cold65_tail_byte_identical"]
+          assert inverse["declared_timeout_seconds"]==3000 and inverse["memory_max_bytes"]==4294967296
+          for row in inverse["files"]:
+              before=row["whole_before"].encode();after=row["whole_after"].encode()
+              assert before==(generated/row["name"]).read_bytes() and after==current[row["name"]]
+              for start,end,offset,oldkey,newkey in (
+                  (before,after,"before_offset","whole_before","whole_after"),
+                  (after,before,"after_offset","whole_after","whole_before")):
+                  rebuilt=start
+                  for edit in sorted(row["exact_edits"],key=lambda v:v[offset],reverse=True):
+                      pos=edit[offset];a=edit[oldkey].encode();b=edit[newkey].encode()
+                      assert rebuilt[pos:pos+len(a)]==a
+                      rebuilt=rebuilt[:pos]+b+rebuilt[pos+len(a):]
+                  assert rebuilt==end
+          for n in names:assert (entry/n).read_bytes()==current[n],n
           d=types.ModuleType("data");d.__file__=str(package/"PORTABLE_DATA.py")
           exec(compile((package/"PORTABLE_DATA.py").read_bytes(),d.__file__,"exec"),d.__dict__)
           data=d.Data(package);spec=data.obj("truth/spec.json")
@@ -121,7 +145,7 @@ jobs:
               assert (canonical/n).read_bytes().count(tail.encode())==1,n
           print("PASS_COMPLETE_ORIGINAL_TRANSFORMS_RECORDED_RESULTS_AND_CANONICAL_TRUTH_SPANS")
           PY
-      - name: Assemble the published current96 entry with its exact five packages
+      - name: Assemble the frozen SOURCE11 predecessor with its exact five packages
         shell: bash
         run: |
           set -euo pipefail
@@ -133,7 +157,12 @@ jobs:
             --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
             --property=MemoryMax=4294967296 --property=RuntimeMaxSec=3000s \
             --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
-            "$python_bin" -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py \
+            "$python_bin" -I -B -S "$task_root/replay/current96-entry-candidate/assemble_current.py" \
+            --all64-package "$GITHUB_WORKSPACE/tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1" \
+            --mean-package "$GITHUB_WORKSPACE/tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2" \
+            --marker-package "$GITHUB_WORKSPACE/tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1" \
+            --bridge-package "$GITHUB_WORKSPACE/tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1" \
+            --complex-package "$GITHUB_WORKSPACE/tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1" \
             --output "$task_root/entry" \
             < /dev/null > "$task_root/logs/entry.stdout" 2> "$task_root/logs/entry.stderr"
           task_status=$?
@@ -152,7 +181,7 @@ jobs:
               assert tree(a/name)==tree(b/name) and len(tree(b/name))==count
           report=json.loads((b/"REPORT.json").read_bytes())
           assert report["native_executed"] is False
-          print("PASS_ACTUAL_PUBLISHED_ENTRY_COMPLETE82_AND14")
+          print("PASS_FROZEN_SOURCE11_ENTRY_COMPLETE82_AND14")
           PY
       - name: Preserve complete reports and both task logs
         if: always()

@@ -1,0 +1,233 @@
+name: Current96 scalar requires-grad and uint8
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - 'bindings/python/heptatorch/__init__.py'
+      - '.github/workflows/current96-scalar-requires-uint8-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current96-scalar-requires-uint8-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - name: Check out the six fixed packages and matching entry
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
+            /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
+            /bindings/python/heptatorch/
+            /.github/workflows/current96-scalar-requires-uint8-r46.yml
+      - name: Reconstruct the frozen SOURCE11 parent
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-scalar-requires-uint8"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          parent_root="tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1"
+          "$python_bin" -I -B -S - "$parent_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [
+              ("LOCK.json",280974,"c9a3a645dcd70ce1580a48fc8ccdcb0b8bf125086109fa0d2180d4f8884178bb"),
+              ("replay_local_static.py",9690,"55d1f1734e3fe9b0fda56ef87927c09c19d815ac11a629903e538cedcabf60eb"),
+          ]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-sixth-parent-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S "$parent_root/replay_local_static.py" --output "$task_root/parent" \
+            < /dev/null > "$task_root/logs/parent.stdout" 2> "$task_root/logs/parent.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/parent.stdout"
+          cat "$task_root/logs/parent.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/parent/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_COMPLEX90_STATE_TYPED_TRUTH_PORTABLE"
+          assert (r["source_files"],r["client_files"],r["unit_count"],r["functions"],r["external_calls"])==(82,14,64,4415,24240)
+          assert r["source11"]["recorded"] and not r["source11"]["rerun"]
+          assert not r["this_CLI_compiler_native_Torch_SOURCE_or_cold_executed"]
+          PY
+      - name: Apply the sixth package and replay all original recorded evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-scalar-requires-uint8"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1"
+          parent_root="tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          for name,size,digest in [
+              ("LOCK.json",104017,"eb915ec63f9a74cb9ab6c3f74c340a1d92cace79b5c0045b755ebbedd18a2f22"),
+              ("replay_local_static.py",4646,"a8e595f8d5ea3bb4b6b462305d0b2ee3eaa5430214e472f0a960c9e085115947"),
+          ]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-sixth-replay-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S "$package_root/replay_local_static.py" \
+            --base-assembly "$task_root/parent" --complex-package "$parent_root" --output "$task_root/replay" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/replay" "$package_root" "$parent_root" <<'PY'
+          import hashlib,json,sys,types
+          from pathlib import Path
+          result,package,parent=map(Path,sys.argv[1:])
+          def obj(name):return json.loads((result/name).read_bytes())
+          r=obj("REPORT.json")
+          assert r["status"]=="PASS_CURRENT96_SCALAR_REQUIRES_UINT8_PORTABLE"
+          assert (r["source_files"],r["client_files"],r["canonical_files"],r["unit_count"])==(82,14,14,64)
+          assert (r["functions"],r["blocks"],r["instructions"],r["external_calls"])==(4415,44808,210156,24245)
+          assert not r["this_CLI_compiler_native_Torch_SOURCE_or_cold_executed"] and not r["full_PyTorch_qualification"]
+          assert r["source11_frozen_unchanged"]
+          a=obj("APPLICATION.json");c=obj("CANONICAL_COMPLETE14_FORWARD_INVERSE.json")
+          assert a["canonical_changes"]==["heptatorch/_tensor.py","heptatorch/__init__.py"]
+          assert c["complete_two_order_inverse"] and c["full_four_context_AST_inverse"] and len(c["unchanged_twelve"])==12
+          e=obj("RECORDED_EXECUTIONS.json")
+          assert e["status"]=="PASS_SIXTH_EXISTING_RECORDED_EXECUTIONS"
+          assert not e["this_replay_executes_compiler_native_Torch_SOURCE_or_cold"]
+          assert e["requires_grad"]["cases"]==e["requires_grad"]["matched"]==26
+          assert e["requires_grad"]["baseline_mismatches"]==4 and e["requires_grad"]["original_method_bytes"]==919
+          assert e["canonical"]["canonical26"]==26 and e["canonical"]["extra_uint8"]==2
+          assert e["canonical"]["original52_cases"]==52 and e["canonical"]["original52_observations"]==416
+          assert e["canonical"]["failed1371_frames_preserved"] and e["canonical"]["release_bookkeeping_only"]
+          assert not e["canonical"]["product_GC_repair"] and not e["canonical"]["canonical_SOURCE_admission"]
+          for n,frames,owners in (("canonical26",1372,58),("canonical52",1716,107),("requires26",2054,58),("uint8-index52",2665,107),("index101",746,204),("truth149",3521,16)):
+              w=e["wire"][n];assert (w["frames"],w["owner_reads"])==(frames,owners)
+              assert w["full_original_replays"] and w["all_eight_tables_and_descriptor84_words"]
+          assert e["scalar_regressions"]["uint8-index52"]["observations"]==416
+          assert len(e["scalar_regressions"]["uint8-index52"]["prior_failures"])==9
+          assert e["scalar_regressions"]["index101"]["cases"]==101
+          assert e["scalar_regressions"]["truth149"]["cases"]==149 and e["scalar_regressions"]["truth149"]["original_clauses"]==15
+          sf=e["scalar_five"]
+          assert sf["length-whole-after-native-v1"]==dict(original_assertions=12,original_methods=4,scalar_forms=3)
+          for n,count in (("integral-whole-after-native-v1",768),("complex-matrix-after-native-v1",558)):
+              assert (sf[n]["cases"],sf[n]["forms"],sf[n]["original_assertions"])==(96,288,count)
+          assert sf["complex-matrix-after-native-v1"]["whole_mixed_method"]
+          assert sf["float-normal-after-native-v1"]["cases"]==106 and sf["float-warning_error_first-after-native-v1"]["cases"]==3
+          wg=e["warning_gradient"];assert (wg["warning_observations"],wg["gradient_observations"],wg["gradient_backward_calls"])==(242,71,27)
+          assert (wg["original_warning_comparisons"],wg["whole_math_pow_methods"],wg["whole_math_pow_assertions"])==(484,7,21)
+          assert wg["baseline_failures_preserved"]==185 and wg["gradient_projection"]=="none"
+          cold=e["cold"];assert (cold["compilers"],cold["linkers"])==(64,1)
+          assert cold["all_objects_reread"] and not cold["objects_reused"]
+          assert cold["native"]==dict(bytes=16445440,sha256="e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c")
+          assert cold["all14_limits"]==r["all14_limits"] and len(r["all14_limits"])==14
+          assert cold["stack"]["maximum_path_bytes"]==457552
+          s=obj("RECORDED_SOURCE.json")
+          assert s["status"]=="PENDING_SOURCE12"and not s["recorded"]
+          generated=result/"current96-entry-candidate";entry=Path("tools/current_runtime/ordinary_hia_current96_entry_r46_v1")
+          names={p.relative_to(generated).as_posix()for p in generated.rglob("*")if p.is_file()};assert len(names)==8
+          for n in names:assert (generated/n).read_bytes()==(entry/n).read_bytes(),n
+          dm=types.ModuleType("sixth_ci_data");dm.__file__=str(package/"PORTABLE_DATA.py")
+          exec(compile((package/"PORTABLE_DATA.py").read_bytes(),dm.__file__,"exec"),dm.__dict__)
+          d=dm.Data(package,parent);ct=d.load("canonical_requires","canonical/TRANSFORM.py");cv=d.load("canonical_requires_verify","canonical/INDEPENDENT_VERIFIER.py")
+          ut=d.load("canonical_uint8","canonical-union/TRANSFORM.py");gt=d.load("matching_requires","requires/TRANSFORM.py")
+          canonical_root=Path("bindings/python");current={n:(canonical_root/n).read_bytes()for n in d.obj("parent/INDEX.json")["canonical14"]}
+          for edit in ut.EDITS:assert current[edit["file"]].count(edit["after"].encode())==1,edit["label"]
+          previous=ut.reverse(current);assert ut.apply(previous)==current
+          tensor=previous["heptatorch/_tensor.py"];before=ct.inverse(tensor);assert ct.transform(before)==tensor
+          cv.verify(before,tensor,gt.CLIENT["after"].encode())
+          print("PASS_SIXTH_COMPLETE_RECORDED_RESULTS_CANONICAL_SPANS_AND_ENTRY_BYTES")
+          PY
+      - name: Run the complete declared six-package entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-scalar-requires-uint8"
+          python_bin="$(command -v python3)"
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-sixth-entry-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=3000s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py \
+            --output "$task_root/entry" \
+            < /dev/null > "$task_root/logs/entry.stdout" 2> "$task_root/logs/entry.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/entry.stdout"
+          cat "$task_root/logs/entry.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/replay" "$task_root/entry" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          a,b=map(Path,sys.argv[1:])
+          def tree(root):
+              return {p.relative_to(root).as_posix():(len(p.read_bytes()),hashlib.sha256(p.read_bytes()).hexdigest()) for p in root.rglob('*') if p.is_file()}
+          for name,count in (("source82",82),("client14",14)):assert tree(a/name)==tree(b/name) and len(tree(b/name))==count
+          r=json.loads((b/"REPORT.json").read_bytes())
+          assert r["status"]=="PASS_CURRENT96_SOURCE_ASSEMBLY"
+          assert [x["name"]for x in r["stages"]]==["all64","mean","marker","bridge","complex","scalar"]
+          assert all(x["exit_code"]==0 and x["stderr"]["bytes"]==0 and x["stdout_EOF"] and x["stderr_EOF"]for x in r["stages"])
+          assert r["all96_expected_bytes_equal"] and r["all_inputs_and_outputs_unchanged"] and r["typed64_owners_ABI_DAG_checked"]
+          for k in ("compiler_executed","linker_executed","native_executed","torch_executed","source_admission_executed","full_pytorch_rewrite_complete"):assert r[k] is False
+          assert (r["functions"],r["blocks"],r["instructions"],r["external_calls"])==(4415,44808,210156,24245)
+          print("PASS_ACTUAL_DECLARED_SIX_PACKAGE_ENTRY_COMPLETE82_AND14")
+          PY
+      - name: Preserve complete reports and all task logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current96-scalar-requires-uint8-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/logs/
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/parent/REPORT.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/REPORT.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/APPLICATION.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/CANONICAL_COMPLETE14_FORWARD_INVERSE.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/RECORDED_EXECUTIONS.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/RECORDED_SOURCE.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/replay/CURRENT96_ENTRY_WHOLE_FORWARD_INVERSE.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/entry/REPORT.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/entry/ASSEMBLED_FILES.json
+            ${{ runner.temp }}/heptatorch-scalar-requires-uint8/entry/logs/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

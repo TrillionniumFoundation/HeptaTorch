@@ -1,0 +1,35 @@
+"""Validate recorded SOURCE12 and completion, without executing any SOURCE gate."""
+import hashlib,json
+def need(v,m):
+ if not v:raise ValueError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def replay(D,application):
+ boundary=D.obj("PACKAGE_BOUNDARY.json")
+ if boundary["actual_SOURCE12"]is None:
+  return dict(status="PENDING_SOURCE12",recorded=False,SOURCE_executed_by_replay=False,actual=None)
+ contract_spec=D.obj("SOURCE12_RECORD_CONTRACT.json")
+ S=D.obj("source12/SOURCE_PROOF.json")
+ need(S["after"]==application["source82"]and S["client_after"]==application["client14"]and S["limits"]==application["original14_limits"],"actual SOURCE12 complete96 and limits")
+ need(S["status"]=="PASS_SOURCE_ONLY"and(S["source_files"],S["client_files"],S["unit_count"],S["functions"],S["blocks"],S["instructions"],S["external_calls_after"])==(82,14,64,4415,44808,210156,24245),"actual SOURCE12 endpoint")
+ need(S["current_direct_semantic_revision"]and S["all_original14_limits_preserved"]and not S["historical_uncached_49_gate_completion_claimed"]and not S["missing_original_SOURCE_or_cold_receipts_recreated"]and not S["compiler_linker_native_or_Torch_executed"]and S["current_cold_completion"]is None,"actual direct SOURCE boundary")
+ obligations=contract_spec["obligations"]
+ need(len(obligations)==12 and len(set(obligations))==12 and set(S["obligations"])==set(obligations),"all twelve explicit SOURCE obligations")
+ parent=D.obj("parent/SOURCE11.json")
+ need(set(parent["obligations"])<set(obligations)and len(parent["obligations"])==11,"all original SOURCE11 labels retained")
+ for n,e in S["obligations"].items():D.original("source12/obligations/"+n+".json",e)
+ for name,key in(("ALL_SOURCE_INPUTS_AND_CURRENT_PHYSICAL_IDENTITIES.json","all_inputs"),("ORIGINAL_UNAVAILABLE_HISTORY_AND_NEW_OBLIGATION_MAP.json","original_missing_history"),("SOURCE_ADMISSION.py","source_module")):D.original("source12/"+name,S[key])
+ for key,name in(("controller","SOURCE_CONTROLLER.py"),("admission_request","SOURCE_ADMISSION_REQUEST.json"),("raw_stdin","BOUND_SOURCE_STDIN.json"),("launch_contract","SOURCE_LAUNCH_CONTRACT.json")):D.original("source12/"+name,S["source_authority"][key])
+ runtime=D.obj("authority/source12/request.json");exit_record=D.obj("authority/source12/exit.json")
+ launch=D.obj("source12/SOURCE_LAUNCH_CONTRACT.json");completion=D.obj("source12/COMPLETION_REPORT.json")
+ need(runtime["executable"]==launch["executable"]and runtime["args"]==launch["args"],"actual SOURCE executable and argv")
+ for key in("timeout_seconds","memory_max_bytes","cpu_quota_percent","cwd","default_cwd","env","nice"):need(runtime.get(key)==launch["resources"][key],"actual SOURCE resource "+key)
+ need(launch["resources"]["timeout_seconds"]==21600 and launch["resources"]["memory_max_bytes"]is None and launch["resources"]["cpu_quota_percent"]is None,"original SOURCE budget")
+ need(D.raw("authority/source12/stdin.bin")==D.raw("source12/BOUND_SOURCE_STDIN.json"),"complete actual SOURCE stdin")
+ need(completion["authority"]["job_id"]==runtime["job_id"]and completion["authority"]["nonce"]==runtime["launch_nonce"],"completion binds actual source process")
+ D.original("source12/SOURCE_PROOF.json",completion["source"])
+ need(completion["source_authority"]==S["source_authority"]and completion["terminal_record"]["status"]=="PASS_SOURCE_ONLY","complete source authority and terminal")
+ terminal=json.loads(D.raw("authority/source12/stdout.log").decode().rstrip().splitlines()[-1])
+ D.original("source12/SOURCE_PROOF.json",terminal["source"])
+ need(terminal==completion["terminal_record"]and exit_record["exit_code"]==0 and completion["no_SOURCE_or_native_gate_reexecuted"],"original full source stdout and completion")
+ need(boundary["actual_SOURCE12"]==D.index["source12/SOURCE_PROOF.json"]["original"],"explicit actual source record identity")
+ return dict(status=S["status"],original=D.index["source12/SOURCE_PROOF.json"]["original"],recorded=True,rerun=False,obligations=obligations,all_original_obligation_records_preserved=True,actual_resources=launch["resources"],completion=D.index["source12/COMPLETION_REPORT.json"]["original"],SOURCE_executed_by_replay=False,full_PyTorch_qualification=False)

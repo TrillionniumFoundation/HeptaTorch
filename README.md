@@ -35,42 +35,46 @@ from the matching current96 client's SOURCE qualification.
 
 ## Current source assembly and cold build
 
-The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 matching client files** from five pinned packages: the [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md), [current96 finalizer bridge](tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/README.md), and [complex state and typed scalar truth](tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,805 blocks**, **210,106 instructions**, and **24,240 external calls**. Every final file is checked against its complete byte identity.
+The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md)
+assembles **82 source files and 14 matching client files from six pinned
+packages**. The sixth [scalar, requires-grad and uint8 package](tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/README.md)
+extends the fixed five-package SOURCE11 endpoint. Its HIA source contains
+**4,415 functions in 64 typed units**, **44,808 blocks**, **210,156 instructions**
+and **24,245 external calls**. Every final source and client byte is checked.
 
-The new increment supports complex `requires_grad_()` changes both on fresh
-tensors and on the recorded existing gradient/graph states. The two separate
-twelve-case populations match their fixed references. The matching client keeps
-the physical-dtype F32 finalizer guard and its failure cleanup.
+The matching endpoint incorporates the scalar protocols and warning state,
+six-dtype `requires_grad_` state/error repair, and uint8 construction and
+scalar/index conversion. The separate canonical overlay changes two files and
+preserves the other twelve. Complete transformations are checked in both
+original composition orders.
 
-Scalar truth now reads the actual native dtype and payload. Both the matching
-current96 client and the canonical binding pass all **149 contract inputs in
-three call forms**, plus the complete original fifteen-clause
-`test_is_nonzero` method. The earlier negative-zero failures are retained with
-their original 148/149 results. Canonical application changes exactly four
-binding files and preserves the complete fourteen-file inverse.
+| Actual finite matching-client population | Result |
+| --- | --- |
+| Gradient state | requires-grad26, the complete original 919-byte method and two uint8 controls pass. |
+| uint8 scalar/index conversion | All 52 inputs across eight observations match: 416/416. |
+| Index and scalar truth | index101; truth149 in three forms and the original fifteen-clause method pass. |
+| Warning control | All 242 observations and 484 comparisons match; seven complete math-pow methods retain 21 assertions. |
+| Gradient-warning ordering | 71 separate observations and 27 backward calls pass. |
+| Length and scalar protocols | Four original length methods/twelve assertions plus three scalar forms; integral96 and complex96 in three forms; float106 plus three error-first calls; and the complete original mixed-complex method pass. |
 
-A fresh **64-compiler plus one-linker build** produced the **16,441,344-byte**
-native executable with SHA-256
-`ef3ea3b2d6b5cff5bc9dbf6d60379d973cec91fc5aaedf6f9719a8a27a321711`.
-Its measured stack path is **456,768 bytes**, and its stack requirement including
-reserve is **460,864 bytes**. The original fourteen limits remain enforced.
+The separate canonical endpoint passes the 52-input/416-observation conversion
+population and the 26-case gradient-state population with the full original
+method and two uint8 controls. The explicit-release adapter correction and its
+earlier failed Owner result are both retained.
 
-The separate actual **SOURCE11** run completed all eleven direct obligations
-and preserved the original 45 complete parent inverses. Its original runtime
-records and completion bind this exact 82+14 endpoint. The portable package
-contains **1,042 files / 29,278,646 bytes**; its declared CLI has actually
-reconstructed the sources and replayed the recorded compiler, native, Owner and
-SOURCE evidence with exit code zero. That replay starts no new compiler, native
-image, Torch or SOURCE admission process. The unavailable historical 49-gate
-chain and the full seventeen subsystem contracts retain their own completion
-requirements. Scalar-protocol rollforward and the subsequent uint8 and
-six-dtype gradient-state repairs remain separate increments.
+A fresh **64-compiler plus one-linker build** produced the **16,445,440-byte**
+image with SHA-256
+`e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c`.
+All 65 processes finished successfully without object reuse. The measured stack
+path is **457,552 bytes**, with **461,648 bytes** required including reserve.
+All fourteen original limits remain enforced.
 
-The earlier HIA repair corrects the shared dimension validation of an omitted-dimension Mean node. It recognizes the exact legitimate kind-63324 marker and clears bit 56 only in the local validation argument. The original stored descriptor and the common validator remain unchanged; illegal marked headers retain their original rejection.
-
-The preceding omitted-Mean source repair passed all **seven direct SOURCE obligations**, including the original 45 complete parent inverses. A fresh **64-compiler plus one-linker build** completed without reusing objects. Sixty-three object files retain their previous bytes; the repaired owner02 object changes. The new executable is **16,433,152 bytes**, SHA-256 `1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca`, leaving **344,064 bytes** under the original 16 MiB image limit. Its measured stack path is **456,768 bytes**, with **460,864 bytes** required including reserve. All fourteen original limits remain enforced.
-
-Six separate actual behavior runs use this new image and its matching fourteen client files. They cover the original **20 Mean gradient specifications** with **60 Mean calls, 40 backward calls and 40 original assertions**, eight original Mean reduction calls, one original generic `next_functions` method, four selected F32 truth assertions, one original generic variable-traversal/GC method, and thirteen finite `requires_grad` setter cases. The gradient run reproduces **7,314 complete wire frames and 203 complete Owner observations** in a fresh native process. The [repair record](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md) retains the original status-9 failure, exact source inverses and the limits of each test population.
+The sixth package contains **491 files / 27,230,641 bytes**. Its independent
+portable CLI actually completed under the original 1,200-second / 4-GiB
+envelope. The complete declared six-stage entry also actually completed under
+its 3,000-second / 4-GiB envelope: all six children returned zero with complete
+streams and empty stderr, and all 96 final files matched exactly. These
+offline commands reconstruct sources and replay existing execution records.
 
 With CPython 3.12 or newer, assemble into a fresh directory:
 
@@ -78,11 +82,25 @@ With CPython 3.12 or newer, assemble into a fresh directory:
 python3 -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py --output /tmp/heptatorch-current96
 ```
 
-The Makefile provides `current96-source`, `current96-native` and `current96-example`. The [build guide](docs/build.md) gives the toolchain arguments and output directories. The source command reconstructs and checks all 96 files; supplying the pinned compiler and linker adds a fresh cold build and checks the new executable identity. The original training-example report remains available as [historical 5a506b0f-image evidence](validation/current96-example-r46/RESULT.json).
+The Makefile provides `current96-source`, `current96-native` and
+`current96-example`. The [build guide](docs/build.md) identifies the toolchain
+and output directories. The source is written to `source82/` and its matching
+frozen client to `client14/`. The original training-example result remains
+[historical 5a506b0f-image evidence](validation/current96-example-r46/RESULT.json).
 
-The source is written to `source82/` and the matching frozen client to `client14/`. Same-image cumulative qualification remains open. The six earlier finite behavior runs and the additional bridge cases cover their named populations; all Mean graph/lifetime contracts, the complete 3,918-case or 35-group populations, and the complete matching-client API remain open. All **17 full subsystem contracts**, **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements.
+The fixed parent retains its completed **SOURCE11** and all 45 complete parent
+inverses. The sixth endpoint's separate **SOURCE12** is pending in this
+publication. The eleven-obligation record stays bound to the original
+five-package endpoint. AdamW/small-sum and uint8-fill repairs are subsequent
+independent increments.
 
-[The earlier seven-increment status](docs/r46-seven-increment-progress.md) records its historical static packages and CI results. The sections below retain independently scoped historical qualifications, including the earlier fully qualified bounded candidate.
+Same-image cumulative qualification continues. The complete 3,918-case
+population, all **17 full subsystem contracts**, **2,590 native declarations**
+and **688 derivative declarations** retain their original requirements.
+The [main application record](docs/r46-current96-scalar-requires-uint8-main-application.json),
+[scalar record](docs/r46-scalar-protocol-progress.md) and
+[earlier seven-increment status](docs/r46-seven-increment-progress.md) identify
+the exact populations and historical results.
 
 ## Tensor.item scalar error contract
 

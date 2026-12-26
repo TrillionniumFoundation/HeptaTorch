@@ -93,7 +93,15 @@ jobs:
           methods=[x for x in classes[0].body if isinstance(x,ast.FunctionDef) and x.name=="__index__"]
           assert len(methods)==1
           m=methods[0];lines=raw.splitlines(keepends=True)
-          assert b"".join(lines[m.lineno-1:m.end_lineno])+b"\n"==t["ADDED"]
+          current=b"".join(lines[m.lineno-1:m.end_lineno])+b"\n"
+          original_guard=b"metadata.dtype not in (int64, bool_dtype) or metadata.numel != 1"
+          uint8_guard=b"metadata.dtype not in (int64, bool_dtype, uint8) or metadata.numel != 1"
+          # Preserve the original 101-case method through the exact, separately
+          # qualified uint8 acceptance splice. No other method byte may differ.
+          assert t["ADDED"].count(original_guard)==1
+          expected=t["ADDED"].replace(original_guard,uint8_guard,1)
+          assert current==expected and current.count(uint8_guard)==1
+          assert current.replace(uint8_guard,original_guard,1)==t["ADDED"]
           print("PASS_RECORDED_INDEX_CONTRACT_AND_CURRENT_METHOD")
           PY
       - name: Preserve complete replay report and logs
