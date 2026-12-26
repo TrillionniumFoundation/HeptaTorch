@@ -2,13 +2,14 @@
 
 ## Scalar protocol corrections
 
-The canonical binding now has the pinned PyTorch scalar error contracts for
-`Tensor.item()` and `Tensor.__len__()`. The latest length correction preserves
-four original eager method bodies and twelve original assertions, and fixes all
-three scalar call forms. Its actual native runs include 47 complete frames and
-seventeen full Owner observations per version, with a fresh process replay.
-See [the scalar protocol record](docs/r46-scalar-protocol-progress.md) for the
-exact scope, complete evidence and reproduction command.
+The canonical binding now implements the pinned scalar contracts for
+`Tensor.item()`, `Tensor.__len__()` and `Tensor.__index__()`. The index increment
+matches all 101 explicit contract inputs: 43 accepted and 58 refused, with 202
+original cross-backend comparisons. Its complete native runs and fresh replays
+retain all wire frames, full Owner observations and descriptor/table checks.
+The existing item and length corrections are preserved. See
+[the scalar protocol record](docs/r46-scalar-protocol-progress.md) for each
+method's exact scope, complete evidence and reproduction command.
 
 ## Current source assembly and cold build
 

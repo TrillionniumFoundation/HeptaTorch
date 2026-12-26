@@ -1492,6 +1492,14 @@ class Tensor:
             raise TypeError("len() of a 0-d tensor")
         return shape[0]
 
+    def __index__(self):
+        with self._session._gate:
+            metadata = self.metadata()
+            if metadata.dtype not in (int64, bool_dtype) or metadata.numel != 1:
+                raise TypeError(
+                    "only integer tensors of a single element can be converted to an index")
+            return int(self.item())
+
     def __bool__(self):
         return bool(self.item())
 

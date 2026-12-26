@@ -1,0 +1,111 @@
+name: Tensor scalar index contract
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_index_scalar_contract_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/tensor-index-scalar-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-index-scalar-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out scalar index evidence and current binding
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_index_scalar_contract_static_r46_v1/
+            /tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/original/common_utils.py
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/tensor-index-scalar-r46.yml
+      - name: Replay recorded index behavior and verify the current method
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-index"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_index_scalar_contract_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(16397,"361391d9a862b68fd77b91b690d1d33d4cee14b9f4c2951024fad9a12cbeaff7"),
+              "replay_local_static.py":(16369,"05b3d6eff6744c547001b46ff4b6519d6c01e3330352ded87885a225a74bf4ad"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-index-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          r=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert r["status"]=="PASS_PORTABLE_CANONICAL_INDEX_STATIC_REPLAY"
+          assert (r["package_files"],r["client_members"])==(75,14)
+          assert r["method_added_bytes"]==342 and r["reference_cases"]==101
+          assert (r["accepted"],r["rejected"])==(43,58)
+          assert r["original_assertEqual_comparisons"]==202
+          assert r["recorded_actual"]["baseline"]["contract_failures"]==101
+          assert r["recorded_actual"]["candidate"]["contract_matches"]==101
+          assert r["recorded_actual"]["candidate"]["contract_failures"]==0
+          assert r["recorded_actual"]["baseline"]["frames"]==204
+          assert r["recorded_actual"]["candidate"]["frames"]==434
+          for version in ("baseline","candidate"):
+              assert r["recorded_actual"][version]["owner_reads"]==204
+              assert r["recorded_actual"][version]["input84_and_all8_checks"]==101
+          assert r["original_Dynamo_tests_executed"] is False
+          assert r["full_SOURCE_qualification"] is False
+          assert all(x is False for x in r["executed_now"].values())
+          t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          classes=[x for x in ast.parse(raw).body if isinstance(x,ast.ClassDef) and x.name=="Tensor"]
+          assert len(classes)==1
+          methods=[x for x in classes[0].body if isinstance(x,ast.FunctionDef) and x.name=="__index__"]
+          assert len(methods)==1
+          m=methods[0];lines=raw.splitlines(keepends=True)
+          assert b"".join(lines[m.lineno-1:m.end_lineno])+b"\n"==t["ADDED"]
+          print("PASS_RECORDED_INDEX_CONTRACT_AND_CURRENT_METHOD")
+          PY
+      - name: Preserve complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-index-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-index/logs/
+            ${{ runner.temp }}/heptatorch-index/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
