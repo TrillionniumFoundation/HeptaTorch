@@ -1,0 +1,200 @@
+import ast,copy,difflib,hashlib,json,os,re,stat,sys,traceback,types
+from pathlib import Path
+F9=("st_dev","st_ino","st_mode","st_nlink","st_uid","st_gid","st_size","st_mtime_ns","st_ctime_ns")
+def enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def ep(e):return {k:e[k]for k in("bytes","sha256")}
+qraw=sys.stdin.buffer.read();q=json.loads(qraw);O=Path(q["output"])
+assert O.is_absolute()and not O.exists()and q["host"]=="site_B_"
+assert all(q[k]is None for k in("actual_source","actual_cold","actual_native","actual_upstream_score"))
+watch={};products={}
+def audit(e,a):
+ if e.startswith(("subprocess.","socket.","ctypes.","os.exec","os.spawn"))or e in("os.system","os.fork","os.forkpty"):raise AssertionError(("static_only",e))
+ if e=="open":
+  p,m,f=a;w=isinstance(m,str)and any(x in m for x in"wax+")or isinstance(f,int)and f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)
+  if w:assert not isinstance(p,int)and Path(os.fsdecode(p)).absolute().is_relative_to(O),(e,p)
+ if e=="os.mkdir":assert Path(a[0]).absolute().is_relative_to(O)
+ if e in("os.remove","os.rmdir","os.rename","os.link","os.symlink"):raise AssertionError(e)
+sys.addaudithook(audit);O.mkdir(parents=True)
+def read(e):
+ p=Path(e["path"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))
+ with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),"rb")as f:
+  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1
+  b=f.read();z=os.fstat(f.fileno())
+ ph={k:str(getattr(a,k))for k in F9}
+ assert ph=={k:str(getattr(z,k))for k in F9}=={k:str(getattr(p.lstat(),k))for k in F9}
+ assert pin(b)==ep(e),(str(p),pin(b),ep(e))
+ row=dict(path=str(p),**pin(b),physical=ph);assert str(p)not in watch or watch[str(p)]==row
+ watch[str(p)]=row;return b
+def put(n,b):
+ if not isinstance(b,bytes):b=b.encode()if isinstance(b,str)else enc(b)
+ p=O/n;assert p.is_relative_to(O)and".."not in p.parts;p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+ assert p.read_bytes()==b
+ d=dict(path=str(p),**pin(b));products[n]=d;return d
+def mod(n,e):
+ raw=read(e);m=types.ModuleType(n);m.__file__=e["path"];exec(compile(raw,e["path"],"exec"),m.__dict__);return m
+def inv(a,b):
+ aa=a.decode();bb=b.decode();al=aa.splitlines(True);bl=bb.splitlines(True);ap=[0];bp=[0]
+ for l in al:ap.append(ap[-1]+len(l))
+ for l in bl:bp.append(bp[-1]+len(l))
+ edits=[]
+ for tag,i,j,k,l in difflib.SequenceMatcher(None,al,bl,autojunk=False).get_opcodes():
+  if tag!="equal":edits.append(dict(offset=bp[k],before_offset=ap[i],after_offset=bp[k],before="".join(al[i:j]),after="".join(bl[k:l])))
+ r=aa
+ for e in edits:
+  p=e["offset"];assert r[p:p+len(e["before"])]==e["before"];r=r[:p]+e["after"]+r[p+len(e["before"]):]
+ assert r==bb
+ for e in reversed(edits):
+  p=e["offset"];assert r[p:p+len(e["after"])]==e["after"];r=r[:p]+e["before"]+r[p+len(e["after"]):]
+ assert r==aa
+ ans=dict(before=pin(a),after=pin(b),whole_before=aa,whole_after=bb,edits=edits,whole_forward_reverse=True)
+ assert json.loads(enc(ans))==ans;return ans
+try:
+ assert read(q["controller"])==Path(__file__).read_bytes()
+ cp=put("CONTROLLER.py",read(q["controller"]));qp=put("REQUEST.json",qraw)
+ S=json.loads(read(q["parent_index"]));I=json.loads(read(q["original_intake"]))
+ assert S["status"]=="STATIC_TREE_ONLY_NOT_SOURCE_PROOF_OR_COMPLETED_PARENT"and S["functions"]==4410 and S["external_calls"]==24231 and S["unit_count"]==64
+ assert len(S["source82"])==82 and len(S["client14"])==14
+ assert I["source82"]=={k:ep(e)for k,e in S["source82"].items()}and I["client14"]=={k:ep(e)for k,e in S["client14"].items()}
+ assert I["status_63326_63327_occurrences"]==[]
+ M=mod("fixed_builder",q["builder"]);P=mod("fixed_typed_parser",q["parser"]);T=mod("fixed_transform",q["transform"]);V=mod("independent_verifier",q["verifier"])
+ assert M.LIMITS==q["limits"]and len(M.LIMITS)==14
+ units={n:read(e)for n,e in q["units"].items()};U={n:M.parse_source(raw,unit=True)for n,raw in units.items()}
+ assert set(units)=={"scan3920v1_27","f32_f64_fill_joint_partition_r40_v1_extra_1","scan3920v1_28"}
+ for n,raw in units.items():
+  rel="tools/current_runtime/source/units/"+n+".hepta";assert pin(raw)==ep(S["source82"][rel])==I["units"][rel]["whole"]
+  assert U[n]["functions"]==I["units"][rel]["defined"]and len(U[n]["imports"])==I["units"][rel]["imports"]and U[n]["blocks"]==I["units"][rel]["blocks"]
+  assert set(U[n]["exports"])==set(U[n]["definitions"])
+ CL={n:read(e)for n,e in q["clients"].items()}
+ assert set(CL)=={"heptatorch/_tensor.py","heptatorch/_native.py"}
+ for n,b in CL.items():assert pin(b)==ep(S["client14"][n])
+ defs={};sig={}
+ for p in U.values():
+  for n,b in p["definitions"].items():assert n not in defs;defs[n]=b
+  for n,s in p["signatures"].items():assert n not in sig or sig[n]==s;sig[n]=s
+ before={n:defs[n]for n in("publicinspect_typed_dispatch_v1","publicinspect_frame_v1")}
+ new,newcl,delta=T.transform(defs,CL)
+ assert {n for n in defs if defs[n]!=new[n]}==set(before)and set(new)-set(defs)=={T.HELPER_NAME}
+ assert T.reverse(new,newcl,json.loads(enc(delta)))==(defs,CL)
+ afterunits=dict(units)
+ for owner,target in(("scan3920v1_27","publicinspect_typed_dispatch_v1"),("f32_f64_fill_joint_partition_r40_v1_extra_1","publicinspect_frame_v1")):
+  assert afterunits[owner].count(before[target])==1
+  afterunits[owner]=afterunits[owner].replace(before[target],new[target])
+ owner="scan3920v1_27";oldline=("exports("+",".join(U[owner]["exports"])+")\n").encode();newline=("exports("+",".join(U[owner]["exports"]+[T.HELPER_NAME])+")\n").encode()
+ assert afterunits[owner].count(oldline)==1
+ afterunits[owner]=afterunits[owner].replace(oldline,newline)+new[T.HELPER_NAME]
+ AU={n:M.parse_source(b,unit=True)for n,b in afterunits.items()}
+ for n in U:
+  a=U[n];b=AU[n]
+  assert b["imports"]==a["imports"]and all(b["signatures"][f]==s for f,s in a["signatures"].items())
+  assert [x for x in b["signatures"]if x in a["signatures"]]==list(a["signatures"])
+  assert [x for x in b["exports"]if x in a["exports"]]==a["exports"]
+  for f,raw in a["definitions"].items():assert b["definitions"][f]==new[f]
+ assert set(AU[owner]["definitions"])-set(U[owner]["definitions"])=={T.HELPER_NAME}
+ assert len(AU[owner]["signatures"])==242 and len(AU["f32_f64_fill_joint_partition_r40_v1_extra_1"]["signatures"])==256
+ assert afterunits["scan3920v1_28"]==units["scan3920v1_28"]
+ sig[T.HELPER_NAME]=M.signature(M.HEADER.match(new[T.HELPER_NAME]))
+ contracts={}
+ for n,row in I["functions"].items():
+  raw=row["whole_body"].encode();assert pin(raw)==ep(row["body"])
+  s=M.signature(M.HEADER.match(raw));assert n not in sig or sig[n]==s
+  if n in defs:assert defs[n]==raw
+  contracts[n]=raw.decode()
+ decoded={n:tuple(tuple(x.decode()for x in part)for part in s)for n,s in sig.items()}
+ proof=V.verify(P,{n:b.decode()for n,b in before.items()},{n:new[n].decode()for n in before},new[T.HELPER_NAME].decode(),CL,newcl,decoded,contracts)
+ proof_pin=put("COMPLETE_TYPED_GUARD_PROTOCOL_AND_F32_TRUTH_PROOF.json",proof)
+ # Complete current caller bodies are rechecked in the three cached full units.
+ caller_scope={}
+ for target,rows in I["callers"].items():
+  actual=[]
+  for on,p in U.items():
+   for fn,b in p["definitions"].items():
+    count=sum(x.decode()==target for x in M.CALL.findall(b))
+    if count:actual.append(dict(owner="tools/current_runtime/source/units/"+on+".hepta",caller=fn,count=count,whole=pin(b)))
+  expected=[{k:e[k]for k in("owner","caller","count","whole")}for e in rows]
+  assert sorted(actual,key=lambda e:(e["owner"],e["caller"]))==sorted(expected,key=lambda e:(e["owner"],e["caller"]))
+  for e in rows:
+   body=defs[e["caller"]];assert pin(body)==ep(e["body"])
+   caller_scope[e["caller"]]=dict(original=e,body=put("callers/"+e["caller"]+".hepta",body),typed_ABI=repr(sig[e["caller"]]),whole_body=body.decode())
+ for n,row in I["functions"].items():put("contracts/"+n+".hepta",row["whole_body"])
+ assert U[owner]["definitions"]["native_f32_owned_graph_query_r46_v1"]==AU[owner]["definitions"]["native_f32_owned_graph_query_r46_v1"]
+ scope=put("CALLER_GUARD_AND_QUERY8_SCOPE.json",dict(contracts=I["functions"],actual_callers=caller_scope,
+     inherited_all64_caller_search=q["original_intake"],site_B__reread_three_complete_units=True,
+     original_query7_whole_unchanged=pin(new["native_f32_owned_graph_query_r46_v1"]),
+     query=dict(opcode=96,mode=8,magic="HTINSP01",single_frame_bytes=96,response_bytes=32,response_payload_bytes=0),
+     native_F32_rank0_to4=True,cardinality_checked_before_tget=True,
+     original_nonF32_bool_continuation_preserved=True,Owner_byte_invariance_qualification=None))
+ dp=put("FUNCTION_AND_CLIENT_EXACT_INVERSE.json",delta);whole_units={};fnfiles={};cap={}
+ for n in("scan3920v1_27","f32_f64_fill_joint_partition_r40_v1_extra_1"):
+  a=U[n];b=AU[n];old=units[n];now=afterunits[n]
+  def counts(p,raw):return dict(functions=p["functions"],signatures=len(p["signatures"]),blocks=p["blocks"],instructions=p["instructions"],source_bytes=len(raw))
+  cap[n]=dict(before=counts(a,old),after=counts(b,now))
+  wi=inv(old,now);wi.update(owner=n,limits=M.LIMITS);whole_units[n]=put("units/"+n+"_WHOLE_INVERSE.json",wi)
+  put("units/before/"+n+".hepta",old);put("units/after/"+n+".hepta",now)
+ for n in before:
+  fnfiles[n]=dict(before=put("functions/before/"+n+".hepta",before[n]),after=put("functions/after/"+n+".hepta",new[n]),typed_ABI=repr(sig[n]))
+ fnfiles[T.HELPER_NAME]=dict(after=put("functions/new/"+T.HELPER_NAME+".hepta",new[T.HELPER_NAME]),typed_ABI=repr(sig[T.HELPER_NAME]))
+ clients={}
+ for n,old in CL.items():
+  now=newcl[n];compile(now,n,"exec")
+  clients[n]=dict(before=put("client/before/"+n,old),after=put("client/after/"+n,now),inverse=put("client/"+Path(n).name+"_WHOLE_INVERSE.json",inv(old,now)))
+ # Exact old failure and full API streams; original durable six files are not relabelled as site_B_ reads.
+ H=json.loads(read(q["cached_history"]));hist=[]
+ for h in H["jobs"]:
+  st=h["actual_status"];streams=h["actual_streams"];assert st["job_id"]==streams["job_id"]
+  assert st["state"]in("succeeded","failed")and st["output_complete"]and st["output_durable"]
+  for n in("stdout","stderr"):
+   s=streams[n];raw=bytes.fromhex(s["bytes_hex"])
+   assert s["text"].encode()==raw and s["offset"]==0 and s["next_offset"]==s["size"]==len(raw)and s["eof"]
+   assert st["log_bytes"][n]==dict(seen=len(raw),stored=len(raw))
+   put("history/"+st["job_id"]+"/"+n+".log",raw)
+  assert json.loads(h["launch"]["stdin"])==h["request"]
+  hist.append(dict(job_id=st["job_id"],nonce=st["launch_nonce"],exit_code=st["exit_code"],original_durable_root="source_A/.local/state/hepta-runtime-mac-worker/jobs/"+st["job_id"],site_B__durable_six_reread=False))
+ assert [x["exit_code"]for x in hist]==[1,0]
+ history=put("CACHED_INTAKE_FAILURE_AND_REPAIR.json",dict(original=H,jobs=hist,controller_inverse=inv(H["jobs"][0]["controller_whole"].encode(),H["jobs"][1]["controller_whole"].encode()),request_inverse=inv(H["jobs"][0]["launch"]["stdin"].encode(),H["jobs"][1]["launch"]["stdin"].encode())))
+ refs=json.loads(read(q["fixed_references"]))
+ for f in refs["files"]:
+  raw=f["whole_utf8"].encode();assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==f["git_blob"]
+ test=next(f["whole_utf8"]for f in refs["files"]if f["path"]=="test/test_torch.py")
+ assert test.count(refs["original_method"])==1 and refs["original_method_specs"]==15 and refs["unchanged_default_f32_specs"]==4
+ refs_pin=put("FIXED_UPSTREAM_MAPPING.json",refs)
+ apply_code=read(q["complete_parent_apply"]);compile(apply_code,q["complete_parent_apply"]["path"],"exec")
+ apply_pin=put("COMPLETE_PARENT_APPLY_PREPARED_NOT_EXECUTED.py",apply_code)
+ if q.get("pure_tree_functions"):put("PURE_TREE_FUNCTIONS.py",read(q["pure_tree_functions"]))
+ prepared=put("PARENT82_14_BINDING_AND_APPLICATION_BOUNDARY.json",dict(parent=q["parent_index"],source82_before=S["source82"],client14_before=S["client14"],
+     site_B__materialized_source_members=[e["path"]for e in q["units"].values()],site_B__materialized_client_members=[e["path"]for e in q["clients"].values()],
+     source82_whole_rebuild_executed=False,full82_14_inverse_execution=False,prepared_complete_apply=apply_pin,
+     exact_local_unit_inverses=whole_units,exact_local_client_inverses={n:e["inverse"]for n,e in clients.items()},
+     unchanged_parent_members_are_identity_pins_not_fresh_reads=True,actual4410_running_job_not_modified=True))
+ ext=lambda p:sum(t.decode()in p["imports"]for body in p["definitions"].values()for t in M.CALL.findall(body))
+ edelta=sum(ext(AU[n])-ext(U[n])for n in U)
+ local_after={ "tools/current_runtime/source/units/"+n+".hepta":pin(afterunits[n])for n in("scan3920v1_27","f32_f64_fill_joint_partition_r40_v1_extra_1")}
+ index=put("STATIC_LOCAL_SOURCE_INDEX.json",dict(status="LOCAL_STATIC_F32_TRUTH_DELTA_NOT_COMPLETE_TREE_OR_SOURCE_PROOF",parent=q["parent_index"],source_files=82,client_files=14,unit_count=64,functions_derived=4411,external_calls_derived=24231+edelta,after=local_after,changed_clients={n:pin(b)for n,b in newcl.items()},limits=M.LIMITS,local_capacities=cap,complete_parent_apply=apply_pin,actual_source=None,actual_cold=None,actual_native=None))
+ measurement_contract={}
+ for n in("scan3920v1_27",):
+  a=U[n];b=AU[n];changed={f:fnfiles[f]for f in a["definitions"]if a["definitions"][f]!=b["definitions"][f]}
+  new_names=set(b["definitions"])-set(a["definitions"])
+  slots=[dict(name=f,ordinal=i,signature=repr(a["signatures"][f]))for i,f in enumerate(a["signatures"])if f in a["imports"]]
+  assert slots==[dict(name=f,ordinal=i,signature=repr(b["signatures"][f]))for i,f in enumerate(b["signatures"])if f in a["imports"]]
+  measurement_contract=dict(owner=n,parent_index=q["parent_index"],limits=M.LIMITS,
+     before=dict(whole=pin(units[n]),counts=cap[n]["before"]),after=dict(whole=pin(afterunits[n]),counts=cap[n]["after"]),
+     changed_functions=changed,changed_function_abis={f:repr(a["signatures"][f])for f in changed},
+     new_functions={f:fnfiles[f]["after"]for f in new_names},new_function_abis={f:repr(b["signatures"][f])for f in new_names},
+     new_imports=[],new_import_providers={},new_exported_functions=[f for f in b["exports"]if f not in a["exports"]],
+     exports_before=a["exports"],exports_after=b["exports"],unchanged_external_import_slots=slots,
+     whole_owner_inverse=whole_units[n],symbol_names=sorted(set(a["definitions"])|set(b["definitions"])),
+     external_call_sites=dict(before=ext(a),after=ext(b)))
+ mc=put("OWNER27_MEASUREMENT_SOURCE_CONTRACT.json",measurement_contract)
+ for p,e in list(watch.items()):read(e)
+ ledger=put("ALL_INPUTS.json",watch)
+ report=put("REPORT.json",dict(status="PASS_DESKTOP_LOCAL_STATIC_F32_TRUTH_IMPLEMENTATION",host="site_B_",controller=cp,request=qp,transform=q["transform"],verifier=q["verifier"],parser=q["parser"],source_index=index,
+     functions=fnfiles,whole_owner_inverses=whole_units,client_inverses=clients,typed_proof=proof_pin,scope=scope,function_client_inverse=dp,
+     capacities=cap,derived_functions=4411,derived_external_calls=24231+edelta,measurement_contract=mc,
+     parent82_14_boundary=prepared,full_parent_restored_on_site_B_=False,old_intake_history=history,upstream_mapping=refs_pin,all_inputs=ledger,
+     original14limits=M.LIMITS,actual_source=None,actual_cold=None,actual_compiler=None,actual_native=None,actual_upstream_score=None))
+ h=put("HANDOFF.json",dict(status="ISOLATED_DESKTOP_STATIC_F32_TRUTH_PROPOSAL_ONLY",report=report,source_index=index,transform=q["transform"],verifier=q["verifier"],parser=q["parser"],functions=fnfiles,scope=scope,effects=proof_pin,whole_owner_inverses=whole_units,clients=clients,measurement_contract=mc,parent82_14_boundary=prepared,old_history=history,all_inputs=ledger,controller=cp,request=qp,actual_compiler=None,actual_source=None,actual_cold=None,actual_native=None))
+ print(json.dumps(dict(status="PASS_LOCAL_STATIC_ONLY",handoff=h,report=report,source_index=index,functions_derived=4411,external_calls_derived=24231+edelta,complete_parent_rebuild_executed=False),sort_keys=True),flush=True)
+except BaseException as e:
+ put("FAILURE.json",dict(status="FAIL_LOCAL_STATIC_PROPOSAL",error_type=type(e).__name__,message=str(e),traceback=traceback.format_exc(),controller=q.get("controller"),request=pin(qraw),all_inputs=watch,outputs=products))
+ traceback.print_exc();raise

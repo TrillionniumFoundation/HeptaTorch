@@ -1,0 +1,21 @@
+{
+  "base_commit": "1ffb541fa7e8103beace1a5fee7267d299a4b3b9",
+  "main_graph_owners_api_absent": true,
+  "main_native_runtime_qualification": null,
+  "native_query8_required": true,
+  "patches": [
+    {
+      "after": "    def _is_nonzero_f32_native(self):\n        \"\"\"Use the guarded native scalar-truth query; callers hold the session gate.\"\"\"\n        with self._session._gate:\n            try:\n                row = self._session.native.command(96, self._session._handle(self), 8)\n            except NativeError as error:\n                if error.status == 63326:\n                    raise RuntimeError(\n                        \"Boolean value of Tensor with no values is ambiguous\") from None\n                if error.status == 63327:\n                    raise RuntimeError(\n                        \"Boolean value of Tensor with more than one value is ambiguous\") from None\n                raise\n            if row.payload or row.value not in (0, 1):\n                with self._session.native._lock:\n                    NativeSession._abort(self._session.native)\n                raise ProtocolError(\"invalid native scalar truth response\")\n            return bool(row.value)\n\n\n    def is_nonzero(self):\n        \"\"\"Return the native truth value of an ordinary rank 0..4 F32 Tensor.\"\"\"\n        with self._session._gate:\n            meta = self.metadata()\n            if self._rankn or meta.dtype != float32 or len(meta.shape) > 4:\n                raise NotImplementedError(\n                    \"is_nonzero currently supports ordinary rank 0..4 float32 Tensors\")\n            return self._is_nonzero_f32_native()\n\n    def __bool__(self):\n        with self._session._gate:\n            meta = self.metadata()\n            if not self._rankn and meta.dtype == float32 and len(meta.shape) <= 4:\n                return self._is_nonzero_f32_native()\n            if meta.numel != 1:\n                raise ValueError(\"item() requires exactly one Tensor element\")\n            meta, raw = self._values()\n            values = struct.unpack(\"<\" + meta.dtype.format, raw)\n            return bool(complex(*values) if meta.dtype in (complex64, complex128) else values[0])\n",
+      "before": "    def __bool__(self):\n        return bool(self.item())\n",
+      "file": "heptatorch/_tensor.py",
+      "offset": 66880
+    },
+    {
+      "after": "inspect |= query in (2, 4, 5, 6, 8)",
+      "before": "inspect |= query in (2, 4, 5, 6)",
+      "file": "heptatorch/_native.py",
+      "offset": 3445
+    }
+  ],
+  "requires_grad_getter_setter_deleter_unchanged": true
+}

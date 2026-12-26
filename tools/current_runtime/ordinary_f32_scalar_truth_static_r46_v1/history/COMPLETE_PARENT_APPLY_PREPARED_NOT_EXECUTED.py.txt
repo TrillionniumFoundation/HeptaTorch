@@ -1,0 +1,52 @@
+"""Prepared complete-parent application. No filesystem or backend operations.
+Requires the entire exact 82/14 parent as caller-provided byte maps.
+This module is not an actual source admission and is not executed by the site_B_
+local proposal, which has only the pinned changed-unit and contract material.
+"""
+import hashlib,json
+RR="tools/current_runtime/source/runtime.hepta"
+MR="tools/current_runtime/source/manifest.json"
+PRE="tools/current_runtime/source/"
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def apply(source82,client14,index,M,T,independent_tree):
+ assert len(source82)==82 and len(client14)==14
+ assert {k:pin(v)for k,v in source82.items()}=={k:{z:e[z]for z in("bytes","sha256")}for k,e in index["source82"].items()}
+ assert {k:pin(v)for k,v in client14.items()}=={k:{z:e[z]for z in("bytes","sha256")}for k,e in index["client14"].items()}
+ B=independent_tree(source82);assert B["runtime"]["functions"]==4410 and B["external_calls"]==24231
+ F,C,delta=T.transform(B["runtime"]["definitions"],client14)
+ changed={n for n in B["runtime"]["definitions"]if F[n]!=B["runtime"]["definitions"][n]}
+ assert changed=={"publicinspect_typed_dispatch_v1","publicinspect_frame_v1"}
+ now=dict(source82)
+ for n in sorted(changed):
+  owner=B["owners"][n];path=B["units"][owner]["rel"];old=B["runtime"]["definitions"][n]
+  for p in(path,RR):
+   assert now[p].count(old)==1
+   now[p]=now[p].replace(old,F[n])
+ owner="scan3920v1_27";path=B["units"][owner]["rel"]
+ oldline=("exports("+",".join(B["units"][owner]["parsed"]["exports"])+")\n").encode()
+ newline=("exports("+",".join(B["units"][owner]["parsed"]["exports"]+[T.HELPER_NAME])+")\n").encode()
+ assert now[path].count(oldline)==1
+ now[path]=now[path].replace(oldline,newline)+F[T.HELPER_NAME];now[RR]+=F[T.HELPER_NAME]
+ m=json.loads(source82[MR]);m["name"]+="_f32_scalar_truth_query8_r46_v1"
+ rp=M.parse_source(now[RR]);m["runtime"].update({k:rp[k]for k in("functions","blocks","instructions")})
+ m["runtime"]["sha256"]=pin(now[RR])["sha256"]
+ for u in m["units"]:u["sha256"]=pin(now[PRE+u["path"]])["sha256"]
+ now[MR]=enc(m);N=independent_tree(now)
+ assert N["runtime"]["definitions"]==F and N["runtime"]["functions"]==4411 and N["edges"]==B["edges"]
+ for name,owner in B["owners"].items():
+  assert N["owners"][name]==owner and N["runtime"]["signatures"][name]==B["runtime"]["signatures"][name]
+ for owner,u in B["units"].items():
+  assert N["units"][owner]["parsed"]["imports"]==u["parsed"]["imports"]
+  if owner not in("scan3920v1_27","f32_f64_fill_joint_partition_r40_v1_extra_1"):assert N["units"][owner]["raw"]==u["raw"]
+ assert T.reverse(F,C,json.loads(enc(delta)))==(B["runtime"]["definitions"],client14)
+ edits={p:dict(before=source82[p].decode(),after=now[p].decode())for p in source82 if source82[p]!=now[p]}
+ ce={p:dict(before=client14[p].decode(),after=C[p].decode())for p in client14 if client14[p]!=C[p]}
+ assert set(edits)=={RR,MR,PRE+"units/scan3920v1_27.hepta",PRE+"units/f32_f64_fill_joint_partition_r40_v1_extra_1.hepta"}
+ assert set(ce)=={"heptatorch/_tensor.py","heptatorch/_native.py"}
+ back=dict(now);bc=dict(C)
+ for p,e in edits.items():assert back[p]==e["after"].encode();back[p]=e["before"].encode()
+ for p,e in ce.items():assert bc[p]==e["after"].encode();bc[p]=e["before"].encode()
+ assert back==source82 and bc==client14
+ return now,C,dict(source_edits=edits,client_edits=ce,function_delta=delta,full82_14_reverse_verified=True,
+    functions=N["runtime"]["functions"],external_calls=N["external_calls"],source_admission=False)

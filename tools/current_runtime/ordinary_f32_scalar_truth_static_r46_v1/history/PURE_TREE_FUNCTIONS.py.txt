@@ -1,0 +1,57 @@
+def independent_tree(files):
+ assert len(files)==82
+ mf=json.loads(files[MR]);rp=M.parse_source(files[RR]);units={};owner={};providers={};imports={}
+ assert pin(files[RR])["sha256"]==mf["runtime"]["sha256"]
+ assert all(rp[k]==mf["runtime"][k]for k in("functions","blocks","instructions"))
+ assert len(mf["units"])==64 and mf["units"][0]["name"]=="rng03"and mf["units"][-1]["name"]=="owners"
+ for entry in mf["units"]:
+  name=entry["name"];assert name not in units
+  rel=PRE+entry["path"];raw=files[rel];assert pin(raw)["sha256"]==entry["sha256"]
+  up=M.parse_source(raw,unit=True);units[name]=dict(entry=entry,rel=rel,raw=raw,parsed=up)
+  if name in M.SUPPORT:assert pin(raw)["sha256"]==M.SUPPORT[name]
+  else:
+   assert set(up["exports"])==set(up["definitions"])
+   for fn,b in up["definitions"].items():assert fn not in owner and rp["definitions"][fn]==b;owner[fn]=name
+  for fn in up["exports"]:assert fn not in providers;providers[fn]=(name,up["signatures"][fn])
+  imports[name]=up["imports"]
+ assert set(owner)==set(rp["definitions"])
+ edges={}
+ for name,u in units.items():
+  dep=set()
+  for fn,sig in imports[name].items():
+   assert fn in providers;provider,actual=providers[fn];assert provider!=name and sig==actual;dep.add(provider)
+  edges[name]=dep
+ seen=set();visiting=set()
+ def visit(name):
+  assert name not in visiting,("module cycle",name)
+  if name in seen:return
+  visiting.add(name)
+  for dep in sorted(edges[name]):visit(dep)
+  visiting.remove(name);seen.add(name)
+ for name in units:visit(name)
+ external=sum(t.decode()in u["parsed"]["imports"]for u in units.values()for b in u["parsed"]["definitions"].values()for t in M.CALL.findall(b))
+ return dict(runtime=rp,units=units,owners=owner,edges={n:sorted(v)for n,v in edges.items()},external_calls=external)
+
+
+def caps(tree):
+ out={}
+ for owner,u in tree["units"].items():
+  p=u["parsed"];b=u["raw"]
+  assert len(b)<=M.LIMITS["source_bytes"]and len(p["signatures"])<=M.LIMITS["functions"]
+  assert p["blocks"]<=M.LIMITS["blocks"]and p["instructions"]<=M.LIMITS["instructions"]
+  for n,raw in p["definitions"].items():
+   assert raw.count(b"\nblock ")<=M.LIMITS["blocks_per_function"]
+   s=p["signatures"][n];assert len(s[0])<=M.LIMITS["parameters"]and len(s[1])<=M.LIMITS["results"]
+  out[owner]=dict(functions=p["functions"],signatures=len(p["signatures"]),blocks=p["blocks"],instructions=p["instructions"],source_bytes=len(b),whole=pin(b))
+ return out
+
+
+def callers(tree,target):
+ ans={}
+ for owner,u in tree["units"].items():
+  if owner in M.SUPPORT:continue
+  for fn,b in u["parsed"]["definitions"].items():
+   count=sum(x.decode()==target for x in M.CALL.findall(b))
+   if count:ans[owner+"::"+fn]=dict(call_count=count,typed_ABI=repr(u["parsed"]["signatures"][fn]),whole=pin(b))
+ return ans
+
