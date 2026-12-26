@@ -1,0 +1,279 @@
+{
+  "schema": "heptatorch.main-thread-diagnostic.capture-storage-compatibility.v1",
+  "status": "SOURCE_CORRECTION_NO_ACTUAL_INVOCATION",
+  "root_identified_defect": "The unactivated reader rejected valid complete original whole-file terminal captures produced by the fixed dd7ee helper for short logs.",
+  "source_capture_helper": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js",
+    "blob_sha": "dd7ee6c40f184be10af67bec3038eca9cbb4548b",
+    "bytes": 6192,
+    "sha256": "6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"
+  },
+  "complete_source_capture_helper": "function createCompletedJobCaptureFactory(H,IO,G,fetchLog,load,store,allowedSpecs,notify=()=>{}){\n const repo=\"TrillionniumFoundation/HeptaTorch\";\n const equal=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.blob_sha===b.blob_sha;\n async function saveComplete(prefix,name,raw){\n  const id=H.identity(raw),pins=[];\n  if(id.bytes<=550000){const pin=await IO.put(prefix+name,raw);return {value:{identity:id,storage:\"whole-file\",pin},pins:[pin]};}\n  const chunks=[];let start=0,size=0;\n  for(let i=0;i<raw.length;){const cp=raw.codePointAt(i),units=cp>65535?2:1,bytes=cp<128?1:cp<2048?2:cp<65536?3:4;\n   if(size+bytes>400000){chunks.push(raw.slice(start,i));start=i;size=0;}size+=bytes;i+=units;}\n  if(start<raw.length)chunks.push(raw.slice(start));\n  let offset=0;const rows=[];\n  for(let start=0;start<chunks.length;start+=4){const batch=chunks.slice(start,start+4);const results=await Promise.allSettled(batch.map((part,j)=>IO.put(prefix+name+\".parts/\"+String(start+j).padStart(4,\"0\")+\".txt\",part)));for(let j=0;j<results.length;j++){const result=results[j];if(result.status!==\"fulfilled\")throw result.reason;const pin=result.value;pins.push(pin);rows.push({ordinal:start+j,byte_offset:offset,pin});offset+=pin.bytes;}}\n  if(offset!==id.bytes||chunks.join(\"\")!==raw||!equal(H.identity(chunks.join(\"\")),id))throw Error(\"whole UTF8 physical parts mismatch\");\n  const manifest={schema:\"heptatorch.complete-UTF8-physical-parts.v1\",logical_path:prefix+name,whole_identity:id,parts:rows,whole_forward_join_verified:true,partial_body_not_substituted:true};\n  const pin=await IO.json(prefix+name+\".complete-manifest.json\",manifest);pins.push(pin);\n  return {value:{identity:id,storage:\"complete-UTF8-parts\",manifest:pin,parts:rows},pins};\n }\n return async function capture(spec){\n  const authorized=allowedSpecs.find(x=>x.run===spec.run&&x.job===spec.job&&x.head===spec.head&&x.workflow_path===spec.workflow_path&&x.job_name===spec.job_name&&x.prefix===spec.prefix);\n  if(!authorized)throw Error(\"unregistered exact completed-job capture\");\n  if((load(\"R92:LogGETStops\")??[]).includes(spec.run))throw Error(\"closed legacy run budget\");\n  const jobKey=String(spec.run)+\":\"+String(spec.job);\n  const key=\"R309:JobCapture:\"+jobKey,existing=load(key);\n  if(existing)return {capture:existing.capture,status:existing.status,terminal:existing.terminal,reused:true};\n  if(load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"existing durable job intent: no retry\");\n  const stops=load(\"R309:JobLogGETStops\")??[];\n  if(stops.includes(jobKey))throw Error(\"one-log-GET stop for exact job \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"closed legacy run transport \"+spec.run);\n  const meta=await Promise.allSettled([G.getJSON(\"/actions/runs/\"+spec.run),G.getJSON(\"/actions/runs/\"+spec.run+\"/jobs?per_page=100\")]);\n  if(meta.some(x=>x.status!==\"fulfilled\"))throw Error(\"terminal metadata unavailable\");\n  const run=meta[0].value,job=meta[1].value.jobs?.find(x=>x.id===spec.job);\n  if(!job)throw Error(\"exact terminal job missing from run jobs\");\n  if(run.id!==spec.run||run.head_sha!==spec.head||job.head_sha!==spec.head||job.run_id!==spec.run\n     ||run.path!==spec.workflow_path||job.name!==spec.job_name||job.status!==\"completed\"\n     ||![\"in_progress\",\"completed\"].includes(run.status)||run.run_attempt!==1||job.run_attempt!==run.run_attempt)\n    throw Error(\"exact terminal run/job/head/workflow required\");\n  const intent={schema:\"heptatorch.actual-completed-job.one-GET-intent.v1\",repository:repo,...spec,maximum_log_GETs:1,qualification_claimed:false,run_metadata:run,job_metadata:job,\n    interrupted_after_intent_requires_transport_stop_without_retry:true};\n  const intentPin=await IO.json(spec.prefix+\"capture-intent.json\",intent);\n  const latestStops=load(\"R309:JobLogGETStops\")??[];\n  if(latestStops.includes(jobKey)||load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"job transport reserved during metadata retention \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"legacy run transport closed during metadata retention \"+spec.run);\n  store(\"R309:JobLogGETStops\",[...new Set([...latestStops,jobKey])]);store(\"R309:JobCaptureIntent:\"+jobKey,intentPin);\n  notify({terminal_capture_intent:intentPin,run:spec.run,job:spec.job,maximum_log_GETs:1});\n  let response,transportError=null;\n  try{response=await fetchLog({repo_full_name:repo,job_id:spec.job});}\n  catch(error){transportError=String(error);response={isError:true,transport_error:transportError};}\n  store(\"R309:JobCaptureResponse:\"+jobKey,response);\n  const wrapper=await saveComplete(spec.prefix,\"complete-tool-response.json\",JSON.stringify(response,null,2)+\"\\n\");\n  let terminal=null,pins=[intentPin,...wrapper.pins],status,reason=null;\n  const raw=response.structuredContent?.content;\n  if(response.isError||typeof raw!==\"string\"||raw.length===0){\n    status=\"TRANSPORT_STOP_NO_QUALIFICATION\";reason=transportError??\"tool error or missing complete raw UTF8 terminal\";\n  }else{\n    const retained=await saveComplete(spec.prefix,\"complete-terminal.txt\",raw);\n    terminal=retained.value;pins.push(...retained.pins);store(\"R309:JobTerminalRaw:\"+jobKey,raw);\n    status=\"COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION\";\n  }\n  const summary={schema:\"heptatorch.actual-completed-job.capture.v1\",run:spec.run,job:spec.job,head:spec.head,\n    workflow_path:spec.workflow_path,job_name:spec.job_name,run_attempt:run.run_attempt,status,qualification_claimed:false,\n    observed_run_status:run.status,other_jobs_need_not_be_complete:true,legacy_run_budgets_unchanged:true,\n    maximum_log_GETs:1,prefix:spec.prefix,intent:intentPin,wrapper:wrapper.value,terminal,\n    transport_stop_reason:reason,original_run_conclusion:run.conclusion,original_job_conclusion:job.conclusion,\n    original_failure_steps:job.steps.filter(s=>s.conclusion===\"failure\"),\n    log_GET_count:1};\n  const capturePin=await IO.json(spec.prefix+\"capture.json\",summary);pins.push(capturePin);\n  const full={...summary,capture:capturePin,pins};store(key,full);\n  return {capture:capturePin,status,terminal,pin_count:pins.length,original_failure_steps:summary.original_failure_steps};\n };\n}",
+  "before_reader": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/read_capture.js",
+    "blob_sha": "5bc00b20a67a59a0dd3a2f8fa13d5b4f8bc4a0d8",
+    "bytes": 72086,
+    "sha256": "5278ddf7f179135c06954e7a8bc1c3aa7beb52054fd0c88b5262876bb80c13cb"
+  },
+  "after_reader": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_capture.js",
+    "blob_sha": "0939fcae045143a8039a33b191b0a63da18ab008",
+    "bytes": 73246,
+    "sha256": "706e595277d0e287d19735928e6339d76fcf68194de618cbaccf23eb5550a105"
+  },
+  "before_input": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/input-template.json",
+    "blob_sha": "ad0c1db0a62c122091888eff399d037567221934",
+    "bytes": 32392,
+    "sha256": "f90595eab76500a430800f1789ad269b34810ed5f2a7a3c219a876a780902513"
+  },
+  "after_input": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/input-template.json",
+    "blob_sha": "7f75da8a0c9df24bf68cd0d94c2e082f9bd10f63",
+    "bytes": 32392,
+    "sha256": "09e57d8866de9d25f69bdc0add1b5f210e440ae4bd4b2b6f90edc477d6685ae6"
+  },
+  "complete_reader_literal": {
+    "name": "accept both exact original dd7ee terminal storage carriers without changing body gates",
+    "count": 1,
+    "before": "    const terminal = cap.terminal;\n    need(terminal && terminal.storage === \"complete-UTF8-parts\" &&\n      Array.isArray(terminal.parts) && terminal.parts.length > 0, \"complete terminal parts\");\n    id(terminal.identity);\n    const manifestRaw = await whole(IO, terminal.manifest, inventory);\n    const manifest = codec.parseBody(manifestRaw).value;\n    need(manifest.schema === \"heptatorch.complete-UTF8-physical-parts.v1\" &&\n      sameID(manifest.whole_identity, terminal.identity) &&\n      same(manifest.parts, terminal.parts) && manifest.whole_forward_join_verified === true &&\n      manifest.partial_body_not_substituted === true, \"whole terminal manifest and complete ordered list\");\n    const textParts = [];\n    let offset = 0;\n    for (let n = 0; n < terminal.parts.length; n++) {\n      const row = terminal.parts[n];\n      need(row.ordinal === n && row.byte_offset === offset && row.pin.bytes <= 400000,\n        \"exact terminal part order and byte offsets\");\n      const raw = await whole(IO, row.pin, inventory);\n      textParts.push(raw); offset += row.pin.bytes;\n    }\n    const terminalRaw = textParts.join(\"\");\n    need(offset === terminal.identity.bytes && sameID(H.identity(terminalRaw), terminal.identity),\n      \"complete new terminal all three identities\");\n",
+    "after": "    const terminal = cap.terminal;\n    need(terminal && (terminal.storage === \"whole-file\" ||\n      terminal.storage === \"complete-UTF8-parts\"), \"complete original terminal storage\");\n    id(terminal.identity);\n    need(cap.prefix === T.capture_prefix, \"terminal carrier uses the exact registered capture prefix\");\n    const terminalPath = T.capture_prefix + \"complete-terminal.txt\";\n    let terminalRaw;\n    if (terminal.storage === \"whole-file\") {\n      id(terminal.pin);\n      need(terminal.pin.path === terminalPath &&\n        sameID(terminal.pin, terminal.identity) && terminal.identity.bytes <= 550000,\n        \"original capture whole-file locator, complete identity and original small-storage bound\");\n      terminalRaw = await whole(IO, terminal.pin, inventory);\n    } else {\n      need(Array.isArray(terminal.parts) && terminal.parts.length > 0 &&\n        terminal.manifest && terminal.manifest.path === terminalPath + \".complete-manifest.json\",\n        \"complete terminal parts and exact manifest locator\");\n      const manifestRaw = await whole(IO, terminal.manifest, inventory);\n      const manifest = codec.parseBody(manifestRaw).value;\n      need(manifest.schema === \"heptatorch.complete-UTF8-physical-parts.v1\" &&\n        manifest.logical_path === terminalPath &&\n        sameID(manifest.whole_identity, terminal.identity) &&\n        same(manifest.parts, terminal.parts) && manifest.whole_forward_join_verified === true &&\n        manifest.partial_body_not_substituted === true, \"whole terminal manifest and complete ordered list\");\n      const textParts = [];\n      let offset = 0;\n      for (let n = 0; n < terminal.parts.length; n++) {\n        const row = terminal.parts[n];\n        id(row.pin);\n        need(row.ordinal === n && row.byte_offset === offset &&\n          row.pin.path === terminalPath + \".parts/\" + String(n).padStart(4, \"0\") + \".txt\" &&\n          row.pin.bytes > 0 && row.pin.bytes <= 400000 &&\n          row.pin.bytes <= terminal.identity.bytes - offset,\n          \"exact terminal part path, order, byte offsets and original part boundary\");\n        const raw = await whole(IO, row.pin, inventory);\n        textParts.push(raw); offset += row.pin.bytes;\n      }\n      terminalRaw = textParts.join(\"\");\n      need(offset === terminal.identity.bytes, \"complete terminal part byte sum\");\n    }\n    need(sameID(H.identity(terminalRaw), terminal.identity),\n      \"complete new terminal all three identities\");\n"
+  },
+  "input_field": {
+    "field": "reader",
+    "before": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_capture.js",
+      "blob_sha": "5bc00b20a67a59a0dd3a2f8fa13d5b4f8bc4a0d8",
+      "bytes": 72086,
+      "sha256": "5278ddf7f179135c06954e7a8bc1c3aa7beb52054fd0c88b5262876bb80c13cb"
+    },
+    "after": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_capture.js",
+      "blob_sha": "0939fcae045143a8039a33b191b0a63da18ab008",
+      "bytes": 73246,
+      "sha256": "706e595277d0e287d19735928e6339d76fcf68194de618cbaccf23eb5550a105"
+    }
+  },
+  "complete_forward_inverse_verified": true,
+  "full_original_bb0_derivation_reader_literals": 16,
+  "full_original_HEADER_input_field_derivation_count": 18,
+  "protected_complete_original_reader_regions_unchanged": 7,
+  "complete_contract": {
+    "capture_helper_source": {
+      "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js",
+      "blob_sha": "dd7ee6c40f184be10af67bec3038eca9cbb4548b",
+      "bytes": 6192,
+      "sha256": "6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"
+    },
+    "accepted": [
+      "whole-file",
+      "complete-UTF8-parts"
+    ],
+    "exact_terminal_logical_path": "registered target.capture_prefix + complete-terminal.txt",
+    "whole_file_maximum_bytes": 550000,
+    "physical_part_maximum_bytes": 400000,
+    "whole_file_full_pin_and_identity": true,
+    "parts_complete_manifest_and_full_identity": true,
+    "exact_manifest_and_ordered_part_paths": true,
+    "all_original_packet_and_qualification_gates_unchanged": true,
+    "no_new_global_terminal_limit": true,
+    "shared_original_console_packet_cap_bytes": 2097152,
+    "actual_capture_or_factory_called": false
+  },
+  "unchanged_execution_roles": [
+    "Q",
+    "QI",
+    "Outer",
+    "PF",
+    "W",
+    "stdout_tests",
+    "YAML",
+    "diagnostic_jsonl"
+  ],
+  "unchanged_execution_pins": {
+    "Q": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/cold-source-adapter-v1/qualify_two_cold.py",
+      "blob_sha": "e6fd88e8c2099bd76c62edf443f98dab6f6c704d",
+      "bytes": 61452,
+      "sha256": "08691fe9c8cf0bd281410898f8c671cd5ce46a39542f8d1935d8f0953d4b6a64"
+    },
+    "QI": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/cold-source-adapter-v1/input.json",
+      "blob_sha": "4d0112beb8bf7dffc543bfa85ac9677db56cfe33",
+      "bytes": 384323,
+      "sha256": "4d75bc7dfa5bf7b47d5131b48acc9baa7afa9c7184706875b4977f408e3ac576"
+    },
+    "Outer": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/outer-source-adapter-v1/workflow.py",
+      "blob_sha": "218875bed5ffcab1e044d5356e5b8e18d1ea20f9",
+      "bytes": 56060,
+      "sha256": "23356ae8f9c766cfc1207eb00da238e0d389f2810ae0c383ced73520c7c8ae54"
+    },
+    "PF": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/outer-source-adapter-v1/preflight.py",
+      "blob_sha": "a03f1e95eb85f1cab591beab77236f54d5fb5689",
+      "bytes": 31293,
+      "sha256": "5a7d05d276f515c963e805dc31b5cc6b62e548f9c6e78a18c2d165362ae40911"
+    },
+    "W": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/outer-source-adapter-v1/workflow-input.json",
+      "blob_sha": "ec9816fc1dfa4f45d6d0fcf5f2659c54d93f6b42",
+      "bytes": 466513,
+      "sha256": "b75e096eca09d8a1ee6e6edeaab8979f7b05c4000ebc64b9da9a91ea3b805162"
+    },
+    "stdout_tests": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/tests/test_source_success_stdout.py",
+      "blob_sha": "92126a7af5f467ab33c2d4dc770ec545977b3d40",
+      "bytes": 55751,
+      "sha256": "683c21d0eb1a143dcae2893ee5c9946d36e9a1155e427300b0d91ce3ead48e04"
+    },
+    "YAML": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/workflow-binding-v1/workflow-candidate.yml",
+      "blob_sha": "30bbf8dbf0829bfceb825581b9b8a3f40a11a74f",
+      "bytes": 300018,
+      "sha256": "b9b81a2a458291df547f6fef62468d142ed6e69225ceefd14f28c46dae208cbb"
+    },
+    "diagnostic_jsonl": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_main_thread_jsonl.js",
+      "blob_sha": "fb2018dee4544f9674877cee3257d373f07b5fc5",
+      "bytes": 15164,
+      "sha256": "a1698ebf9334bc4521c16260ae9334e7701d8e983c10e4135a2d8aefc6ee0986"
+    }
+  },
+  "before_metadata_aliases": [
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/read_capture.js",
+      "blob_sha": "5bc00b20a67a59a0dd3a2f8fa13d5b4f8bc4a0d8",
+      "bytes": 72086,
+      "sha256": "5278ddf7f179135c06954e7a8bc1c3aa7beb52054fd0c88b5262876bb80c13cb"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/input-template.json",
+      "blob_sha": "ad0c1db0a62c122091888eff399d037567221934",
+      "bytes": 32392,
+      "sha256": "f90595eab76500a430800f1789ad269b34810ed5f2a7a3c219a876a780902513"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/SOURCE-REVIEW.json",
+      "blob_sha": "f2982588e0fe55bd24952ae209e2534638f9e5c6",
+      "bytes": 45709,
+      "sha256": "139529899043522a12537fc4f62ba2b92d0ea944666468a53f48d0244566d3b2"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/diagnostic-role-contract.json",
+      "blob_sha": "caab8f5265454e4f8d846c7cd83993d2ded9321f",
+      "bytes": 202967,
+      "sha256": "3cfea3d9a33d5f823121dd16183c091d3192d1bd2f4d09a5bb7df96385746dee"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/future-actual-binding-plan.json",
+      "blob_sha": "245c6e9445809447ab70cf576620d50dcf7174e2",
+      "bytes": 3681,
+      "sha256": "3df8c2ad4a2ccf9d0794f4e78c42edb1ee0bb58ad8b49a7c2abdd7b098d77ee1"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/README.md",
+      "blob_sha": "5b11461918308e4049a6934e418bead7a6582efb",
+      "bytes": 8083,
+      "sha256": "e74760e9676ef4c6b08180091829782c990513ea3f6edfee0903fedc8e76fe96"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/complete-derivation.json.parts.json",
+      "blob_sha": "ad464478aef4b752de4d9e4833e8ecd9d53bec46",
+      "bytes": 3314,
+      "sha256": "705947b40848ec72ed637f977f5c3b73f1f38e5b67fd321f4c8a9f0baafd3dd2"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/review-input.json",
+      "blob_sha": "ab08158a53b5b722e479c7a959e2f6a3c3683d2f",
+      "bytes": 16995,
+      "sha256": "80cb6d4c7386366fcb0cbbbde15b33bb663c733cc2f8220e2e4007baf473ec00"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/placement.json",
+      "blob_sha": "a691888a6ef269c81d3de9e0282768b239a5e3f7",
+      "bytes": 728276,
+      "sha256": "d51d887eabf09c20fb119bec016da81ed1f243d80342865ad4d0a494500baf64"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/READY-source-diagnostic-integration.json",
+      "blob_sha": "82c0fa4a61a45132db6f884f25dd5d7500060ba7",
+      "bytes": 32567,
+      "sha256": "7c8221549745c3f4f5375bdde8092ca9e31b551d02f5d9e14214137203578b0b"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/HANDOFF.json",
+      "blob_sha": "9e399f1e3e00451134a82d4b97681b5b71e2f9b3",
+      "bytes": 22066,
+      "sha256": "4432218ca16971bfbfd80b31202d070e49bd3f012e8cf723b48002e0648e3bef"
+    }
+  ],
+  "corrected_metadata": {
+    "contract": {
+      "before": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/diagnostic-role-contract.json",
+        "blob_sha": "caab8f5265454e4f8d846c7cd83993d2ded9321f",
+        "bytes": 202967,
+        "sha256": "3cfea3d9a33d5f823121dd16183c091d3192d1bd2f4d09a5bb7df96385746dee"
+      },
+      "after": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/diagnostic-role-contract.json",
+        "blob_sha": "5edcdb6f9ba9c548a16a205ee8245e7d0d26018d",
+        "bytes": 203975,
+        "sha256": "3990996fc8444b78af01f0db0a5b514c93c2abf69ebe2f05d7597d79bead895d"
+      },
+      "fields": [
+        "readback.program",
+        "readback.input_template",
+        "readback.capture_terminal_storage"
+      ]
+    },
+    "future_binding": {
+      "before": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/future-actual-binding-plan.json",
+        "blob_sha": "245c6e9445809447ab70cf576620d50dcf7174e2",
+        "bytes": 3681,
+        "sha256": "3df8c2ad4a2ccf9d0794f4e78c42edb1ee0bb58ad8b49a7c2abdd7b098d77ee1"
+      },
+      "after": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/future-actual-binding-plan.json",
+        "blob_sha": "b92282da5281cfca78321b66339b9c68046b31a0",
+        "bytes": 4645,
+        "sha256": "96b697ba8cd530120963da1746fd2ef66f1e4e738d67c485aeba2a0265d69cd2"
+      },
+      "fields": [
+        "program",
+        "input_template",
+        "capture_terminal_storage"
+      ]
+    },
+    "README": {
+      "before": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/before-capture-storage-v1/README.md",
+        "blob_sha": "5b11461918308e4049a6934e418bead7a6582efb",
+        "bytes": 8083,
+        "sha256": "e74760e9676ef4c6b08180091829782c990513ea3f6edfee0903fedc8e76fe96"
+      },
+      "after": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/README.md",
+        "blob_sha": "a5893ad31ad15a531dbee8c942a9a7eca22560e1",
+        "bytes": 9319,
+        "sha256": "732f6d84caed637aadccb33c7ea0cc88af7e84026da8a7fc0955656e83f773ad"
+      },
+      "complete_appended_literal": "\n## Complete terminal storage compatibility\n\nThe original fixed capture helper dd7ee stores complete terminal UTF8 as `whole-file` at up to 550,000 bytes and as `complete-UTF8-parts` above that boundary. The first unactivated collector candidate accepted only the parts form; its complete source and input are retained under `before-capture-storage-v1/`.\n\nThe corrected collector accepts both original carriers. It checks the exact registered prefix and `complete-terminal.txt` path, the complete whole-file pin and identity, or the complete manifest, logical path, ordered physical part paths and offsets, each positive part at most 400,000 bytes, the cumulative byte boundary, and the joined whole identity. All original packet parsing, raw-body getters, 536 baseline roles, 538-role binding, diagnostic observations, SOURCE/native gates and budgets are unchanged. The 550,000-byte value is the original capture storage-form boundary, not an increase to the original 2 MiB console packet admission. No new global terminal ceiling is introduced.\n\nThis correction was checked by whole-source forward/inverse relationships and static source contracts only. No capture helper, actual reader factory, read method or old entry was invoked.\n"
+    }
+  },
+  "static_delta_relations": 86,
+  "static_review": {
+    "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/SOURCE-REVIEW.json",
+    "blob_sha": "93b825059e842e8dc4c6f3e3b87463d806668859",
+    "bytes": 53163,
+    "sha256": "34a36e6a6d4b79d9eb0fc4529ef098b14f73545413b7f72cf04b30bb66b48590"
+  },
+  "no_actual_target_or_entry_created": true,
+  "actual_capture_helper_calls": 0,
+  "actual_factory_calls": 0,
+  "actual_reader_calls": 0,
+  "original_600_and14_limits_and2MiB_unchanged": true,
+  "numerical_native_or_formal_qualification": false
+}
