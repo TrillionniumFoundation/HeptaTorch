@@ -32,7 +32,7 @@ NLL 共享级联保留两个模式的全部 44 块、45 / 76 个有序事件、�
 
 ## CI 的实际状态
 
-[五项工作流 51881933808](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51881933808)的五个静态 job 全部成功。加入 NLL 与图分类的[七项工作流 51885160269](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51885160269)在本快照读取时为 **七项排队，尚无完成结论**。
+[五项工作流 51881933808](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51881933808)的五个静态 job 全部成功。加入 NLL 与图分类的[七项工作流 51885160269](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51885160269)已完成 **七项全部成功**。新增 NLL 与图分类的完整 hosted 日志分别为 44,650 和 44,790 字节，均复现原完整报告哈希；七份保存 artifact 的 API 身份已核对。[实际 CI 结果](r46-seven-static-ci-result.json)记录每个 job 与全部步骤结论。
 
 七项工作流逐个运行已发布的声明 CLI，核对固定 LOCK、入口和完整报告哈希，并保存完整日志。新增两项保持每进程 **180 秒 / 4 GiB**；前五项各自原资源界限保持。工作流只由 push 或手动 dispatch 触发，没有周期续研安排。静态 CI 不增加原生资格。
 
