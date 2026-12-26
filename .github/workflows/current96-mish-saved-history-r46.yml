@@ -1,0 +1,258 @@
+name: Current96 Mish same-image assembly
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/**'
+      - 'tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/**'
+      - '.github/workflows/current96-mish-saved-history-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current96-mish-saved-history-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  static-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - name: Check out the fixed source packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
+            /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
+            /tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/
+            /tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/
+            /tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/
+            /.github/workflows/current96-mish-saved-history-r46.yml
+      - name: Reconstruct the fixed SOURCE12 six-package base
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-storage-dtypes"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -S -B - "tools/current_runtime/ordinary_hia_current96_entry_r46_v1" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [["assemble_current.py",18523,"f9131473f4780b50a21ffc50904b21df41441a076882b1a846eaa3ac2711fbdc"],["LOCK.json",244,"186ce88a67ce5ebb661747d5381f235d10eacfd9cc13db38f172902e32280539"]]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-storage-base-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=3000s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py --output "$task_root/base" \
+            < /dev/null > "$task_root/logs/base.stdout" 2> "$task_root/logs/base.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/base.stdout"
+          cat "$task_root/logs/base.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -S -B - "$task_root/base/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_SOURCE_ASSEMBLY"
+          assert (r["functions"],r["blocks"],r["instructions"],r["external_calls"])==(4415,44808,210156,24245)
+          assert r["all96_expected_bytes_equal"] and r["typed64_owners_ABI_DAG_checked"] and r["all_inputs_and_outputs_unchanged"]
+          assert [s["name"] for s in r["stages"]]==["all64","mean","marker","bridge","complex","scalar"]
+          assert all(s["exit_code"]==0 and s["stderr"]["bytes"]==0 and s["stdout_EOF"] and s["stderr_EOF"] for s in r["stages"])
+          for k in ("compiler_executed","linker_executed","native_executed","torch_executed","source_admission_executed","full_pytorch_rewrite_complete"):assert r[k] is False
+          PY
+      - name: Apply the complete storage dtype source and both client deltas
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-storage-dtypes"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -S -B - "tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [["apply.py",14402,"456881bac75ace489c921c2740d94591852fe70e27427ee864b9b3c3d04d7779"],["LOCK.json",1183,"95aca67941d8caad8c38da0fedd12b498cf2501335178b097ca06918e6c0bcc0"],["PACKAGE_MANIFEST.json",97568,"3d322adbb682b2f3416a2c77669e6dc6d6143ffb0317b7d7e05c35239f1258ff"]]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-storage-storage-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/apply.py --base-assembly "$task_root/base" --output "$task_root/storage" \
+            < /dev/null > "$task_root/logs/storage.stdout" 2> "$task_root/logs/storage.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/storage.stdout"
+          cat "$task_root/logs/storage.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -S -B - "$task_root/storage/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_STORAGE_DTYPE_ASSEMBLY"
+          assert (r["source_files"],r["matching_client_files"],r["canonical_client_files"],r["unit_count"])==(82,14,14,64)
+          assert r["counts"]=={"functions":4415,"blocks":44827,"instructions":210217,"external_calls":24254}
+          for k in ("all110_expected_bytes_equal","typed64_owners_ABI_DAG_checked","whole_source_and_both_client_trees_forward_inverse","all_original_logical_bytes_restored","all_inputs_and_outputs_unchanged"):assert r[k] is True
+          for k in ("cold_executed","compiler_executed","linker_executed","native_executed","torch_executed","full_PyTorch_qualification"):assert r[k] is False
+          assert r["new_SOURCE_admission"] is None and r["cold_status"] is None
+          assert len(r["changed_functions"])==7 and len(r["changed_owners"])==5
+          assert r["recorded_native"]=={"bytes":16453632,"sha256":"411b8f25b2f357812911436dfede34ebfdfdaec619e53b1c0655548a6e4edfaa"}
+          seen=set()
+          for row in r["recorded_behavior"]:
+              seen.add((row["client"],row["population"]))
+              if row["population"]==680:
+                  assert row["status"]=="FAIL_ALL680_FILL_NATIVE_GAPS"
+                  assert row["counts"]=={"captured":480,"matched":480,"original_assertions_matched":960,"unsupported":200,"creation_failed":0,"capture_failed":0}
+              else:
+                  assert row["population"]==444 and row["status"]=="PASS_REDUCED_BOUNDARY_NATIVE"
+                  assert row["counts"]=={"observed":444,"matched":444}
+          assert seen=={(c,n) for c in ("canonical","matching") for n in (680,444)}
+          print("PASS_STORAGE_DTYPE_COMPLETE82_CLIENT28_AND_RECORDED_SCOPE")
+          PY
+      - name: Apply the signed integer scalar client delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-storage-dtypes"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -S -B - "tools/current_runtime/ordinary_current96_signed_scalar_r46_v1" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [["apply.py",10210,"046def8fd6b359aafec5c8a4377d537d6e5d031326e91c65a277ba41dabe1c8b"],["LOCK.json",919,"340995a3b881a144946b52a709404a2312da2c2436544eceddfe51997bcc4128"],["PACKAGE_MANIFEST.json",32772,"37e45306d65a59277f4ad2701fcd27394e3ee886e3a9a18430e4cbb84fb5fd5e"]]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-signed-scalar-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=2147483648 --property=RuntimeMaxSec=120s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/apply.py --base-assembly "$task_root/storage" --output "$task_root/signed-scalar" \
+            < /dev/null > "$task_root/logs/signed-scalar.stdout" 2> "$task_root/logs/signed-scalar.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/signed-scalar.stdout"
+          cat "$task_root/logs/signed-scalar.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -S -B - "$task_root/signed-scalar/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_SIGNED_SCALAR_ASSEMBLY"
+          assert (r["source_files"],r["matching_client_files"],r["canonical_client_files"])==(82,14,14)
+          assert r["counts"]=={"functions":4415,"blocks":44827,"instructions":210217,"external_calls":24254}
+          for k in ("source82_unchanged","all110_expected_bytes_equal","two_client_inverses_verified","original_typed64_checked"):assert r[k] is True
+          assert r["changed_client_files"]==["canonical/heptatorch/_tensor.py","matching/heptatorch/_tensor.py"] and r["unchanged_client_files"]==26
+          assert r["recorded_native"]=={"bytes":16453632,"sha256":"411b8f25b2f357812911436dfede34ebfdfdaec619e53b1c0655548a6e4edfaa"}
+          assert r["recorded_scope"]["integer1464_each"]==1464 and r["recorded_scope"]["half444_each"]==444
+          assert r["recorded_scope"]["all680_matched_each"]==480 and r["recorded_scope"]["all680_unsupported_each"]==200
+          for k in ("compiler_executed","linker_executed","native_executed","torch_executed","full_PyTorch_qualification"):assert r[k] is False
+          assert r["new_SOURCE_admission"] is None and r["logical_records_restored"]==28
+          print("PASS_SIGNED_SCALAR_COMPLETE82_CLIENT28_AND_RECORDED_SCOPE")
+          PY
+      - name: Apply the isolated Mish source delta and replay the same-image records
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-storage-dtypes"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -S -B - "tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [["apply.py",10090,"ad74bdfead773f7bb8ed885b4be394d85557ca06f28931fd345190bfdd7c4bf6"],["LOCK.json",1067,"db68fd68e46673c7f165a4217ae44e3760f3117488f744c32740997fedd00a83"],["PACKAGE_MANIFEST.json",168024,"9f7a4967a50b1a04e55f66e1384aefa2143e79b777bd19c1bfd6af769985deda"]]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-mish-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/apply.py --base-assembly "$task_root/signed-scalar" --output "$task_root/mish" \
+            < /dev/null > "$task_root/logs/mish.stdout" 2> "$task_root/logs/mish.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/mish.stdout"
+          cat "$task_root/logs/mish.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -S -B - "$task_root/mish/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_MISH_P1_ASSEMBLY"
+          assert (r["source_files"],r["matching_client_files"],r["canonical_client_files"])==(82,14,14)
+          assert r["counts"]=={"functions":4415,"blocks":44830,"instructions":210314,"external_calls":24275}
+          for k in ("all110_expected_bytes_equal","complete_source82_forward_inverse","both_P1_client14_unchanged","original_typed64_checked"):assert r[k] is True
+          assert r["changed_functions"]==["dropout_saved_failure_source32_r46_v1"] and r["changed_owners"]==["layernorm_interface_r46_v1"]
+          assert set(r["changed_source_files"])=={"tools/current_runtime/source/runtime.hepta","tools/current_runtime/source/manifest.json","tools/current_runtime/source/units/layernorm_interface_r46_v1.hepta"}
+          assert r["unchanged_client_files"]==28 and r["logical_records_restored"]==460
+          assert r["recorded_native"]=={"bytes":16457728,"sha256":"9b606d3b812a23d5fd8aa9bb8b54600631a873d9a1d96f7d1fc1f318de29eb43"}
+          assert r["recorded3918"]=={"cases":3918,"passed":3918,"groups":19,"actual_jobs":31}
+          seen=set()
+          for label,row in r["recorded_dtype_scope"].items():
+              kind,client=label.rsplit("-",1);seen.add((kind,client))
+              if kind=="all680":assert (row["cases"],row["matched"],row["unsupported"],row["expected_exit_code"])==(680,480,200,1)
+              elif kind=="half444":assert (row["cases"],row["matched"],row["unsupported"],row["expected_exit_code"])==(444,444,0,0)
+              else:assert kind=="integer1464" and (row["cases"],row["matched"],row["unsupported"],row["expected_exit_code"])==(1464,1464,0,0)
+          assert seen=={(k,c)for k in("all680","half444","integer1464")for c in("canonical","matching")}
+          for k in ("compiler_executed","linker_executed","native_executed","Torch_executed","full_PyTorch_qualification"):assert r[k] is False
+          assert r["actual_SOURCE_admission"] is None
+          print("PASS_MISH_COMPLETE82_UNCHANGED_P1_CLIENT28_AND_RECORDED_SAME_IMAGE_SCOPE")
+          PY
+      - name: Preserve complete reports and task logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current96-mish-saved-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-storage-dtypes/logs/
+            ${{ runner.temp }}/heptatorch-storage-dtypes/base/REPORT.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/base/logs/
+            ${{ runner.temp }}/heptatorch-storage-dtypes/storage/REPORT.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/storage/ASSEMBLED_FILES.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/storage/COMPLETE_STATIC_DELTA_VERIFICATION.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/signed-scalar/REPORT.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/signed-scalar/ASSEMBLED_FILES.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/mish/REPORT.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/mish/ASSEMBLED_FILES.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

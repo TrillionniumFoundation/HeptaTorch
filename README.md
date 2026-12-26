@@ -46,6 +46,20 @@ The [signed scalar package](tools/current_runtime/ordinary_current96_signed_scal
 
 The [signed scalar build guide](docs/r46-current96-signed-scalar.md) gives the three-stage assembly command and exact behavior scope. The [actual assembly record](validation/current96-signed-scalar-r46/ASSEMBLY.json) binds the public entry to all 110 output identities. The published storage package has also been independently cold-built through its declared optional compiler/linker path, reproducing `411b8f25…` with all 65 original child processes successful; that [actual cold record](validation/current96-storage-dtypes-r46/ASSEMBLY.json) retains the original fourteen limits.
 
+### Mish saved-history increment
+
+The [Mish source increment](tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/README.md) applies one guarded history-node query correction to the signed-scalar P1 assembly. Its complete 82-file output contains **4,415 functions, 44,830 blocks, 210,314 instructions, and 24,275 external calls** across the original 64 typed units. Both P1 client trees remain unchanged.
+
+The resulting `9b606d…` native image passes **3,918/3,918** original cumulative comparisons in 19 groups. Independent executions on that same image match 1,464 signed-scalar and 444 half-precision cases per client. Its original 680-case fill runs retain their recorded 480 matches and 200 unsupported cases per client. The [complete change record](docs/r46-current96-mish-saved-history.md) links the exact source delta, original cold build, full comparisons, and actual portable CLI result.
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/apply.py \
+  --base-assembly build/current96-signed-scalar \
+  --output build/current96-mish
+```
+
+The portable entry verifies all source and client identities and restores the recorded native evidence. The native test runs and complete source admission retain their separately stated scope.
+
 ## Assemble, build, and run
 
 Use **CPython 3.12 or newer** on the supported Linux x86-64 build host. Assemble the development source:
@@ -78,7 +92,7 @@ The default canonical application and older Make targets retain their separately
 
 The [acceptance ledger](compatibility/full-acceptance.json) retains all original requirements. Current work advances the shared source/runtime, same-image cumulative regressions, and remaining native view, mutation, and autograd behavior.
 
-The small-sum/uint8 candidate passed its two separate 182-check fill populations and the original AdamW 124-case comparison. Its completed original 3,918-case cumulative run matched 3,912 cases, retaining six Mish saved-history query differences. A separate native query repair matched all 152 original Mish cases; the cumulative suite is being rerun on a newly combined image. Tensor iteration retains its 106-case reference and remaining rank-transition, multi-output-view, and gradient-version work.
+The small-sum/uint8 candidate passed its two separate 182-check fill populations and the original AdamW 124-case comparison. The combined storage/P1/Mish image `9b606d3b812a23d5fd8aa9bb8b54600631a873d9a1d96f7d1fc1f318de29eb43` now passes all 3,918 original cumulative comparisons on that same image. The prior six Mish saved-history differences and their original failed records remain preserved. Tensor iteration retains its 106-case reference and remaining rank-transition, multi-output-view, and gradient-version work.
 
 The full contracts cover:
 
@@ -103,6 +117,7 @@ make full-acceptance
 | [Current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/) | Assemble six pinned stages, build with fixed tools, and pair the client/image |
 | [Sixth source package](tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/) | Current scalar/state/uint8 source, recorded evidence, and SOURCE12 admission |
 | [Storage dtype increment](tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/) | Native integer storage, half-precision clients, complete deltas, and recorded 480/680 plus 444 observations |
+| [Mish saved-history increment](tools/current_runtime/ordinary_current96_mish_saved_history_r46_v1/) | One HIA query correction, unchanged P1 clients, and 3,918 same-image comparisons |
 | [Python binding](bindings/python/) | Tensor and module interfaces to the native process |
 | [HIA runtime work](tools/current_runtime/) | Implementations, composition tools, and reproducible source/build records |
 | [Tests](tests/) and [validation](validation/) | Fixed references, complete observations, native wire/Owner checks, and executions |
