@@ -5,9 +5,10 @@ import json
 from pathlib import Path
 import sys
 
-INDEX_SHA256 = "7b26f10103aa10420b97128e1f32fcf6550f77f07c6b6a19bb60db353ebd2294"
-NATIVE_SHA256 = "5a506b0f1858a1d98b72f670c5b19fd42e171c32a07fc1aaa31ce2587bb0a60c"
-NATIVE_BYTES = 16433152
+INDEX_SHA256 = "82f2352733c432a3ade02b552869e2d52712777e0febe1c8eac5712ebd14c87b"
+INDEX_BYTES = 44281
+NATIVE_SHA256 = "e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c"
+NATIVE_BYTES = 16445440
 
 
 def require(condition, message):
@@ -50,7 +51,7 @@ def main():
     repository = Path(__file__).resolve().parents[1]
     index_path = repository / "tools/current_runtime/ordinary_hia_current96_entry_r46_v1/FINAL96.json"
     raw = index_path.read_bytes()
-    require(len(raw) == 44248 and hashlib.sha256(raw).hexdigest() == INDEX_SHA256,
+    require(len(raw) == INDEX_BYTES and hashlib.sha256(raw).hexdigest() == INDEX_SHA256,
             "published complete current96 index")
     index = json.loads(raw)
     report = json.loads((build / "REPORT.json").read_bytes())
@@ -78,7 +79,7 @@ def main():
                            "after_sgd": [1.5, 2.25], "native_object_audit": True},
                 "native forward, backward and SGD example results")
     check_inputs(build, index)
-    result.update(native_sha256=NATIVE_SHA256, client="current96-v4",
+    result.update(native_sha256=NATIVE_SHA256, client="current96-scalar-v6",
                   source_files=82, client_files=14,
                   scope="single native training example")
     print(json.dumps(result, sort_keys=True))
