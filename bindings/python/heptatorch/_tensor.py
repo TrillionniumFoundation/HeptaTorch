@@ -24,6 +24,22 @@ def _warn_transpose_once(key, message):
             _TRANSPOSE_WARNED.add(key)
 
 
+_SCALAR_REQUIRES_GRAD_WARNED = False
+_SCALAR_REQUIRES_GRAD_WARNING_LOCK = threading.Lock()
+
+
+def _warn_scalar_requires_grad_once():
+    global _SCALAR_REQUIRES_GRAD_WARNED
+    with _SCALAR_REQUIRES_GRAD_WARNING_LOCK:
+        if _SCALAR_REQUIRES_GRAD_WARNED:
+            return
+        _SCALAR_REQUIRES_GRAD_WARNED = True
+    warnings.warn(
+        "Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n"
+        "Consider using tensor.detach() first.",
+        UserWarning, stacklevel=3)
+
+
 _REDUCTION_UNSPECIFIED = object()
 
 
@@ -1513,6 +1529,21 @@ class Tensor:
                 raise TypeError(
                     "only integer tensors of a single element can be converted to an index")
             return int(self.item())
+
+    def __float__(self):
+        from ._grad_mode import is_grad_enabled
+        with self._session._gate:
+            metadata = self.metadata()
+            if metadata.requires_grad and is_grad_enabled():
+                _warn_scalar_requires_grad_once()
+            if metadata.numel != 1:
+                raise ValueError("only one element tensors can be converted to Python scalars")
+            value = self.item()
+            if isinstance(value, complex):
+                if value.imag != 0:
+                    raise RuntimeError("value cannot be converted to type double without overflow")
+                value = value.real
+            return float(value)
 
     def __bool__(self):
         return bool(self.item())

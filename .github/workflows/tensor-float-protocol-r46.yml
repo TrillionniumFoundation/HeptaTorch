@@ -1,0 +1,116 @@
+name: Tensor floating scalar protocol
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/tensor-float-protocol-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-float-protocol-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out floating scalar evidence and current binding
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/
+            /tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/original/common_utils.py
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/tensor-float-protocol-r46.yml
+      - name: Replay recorded floating behavior and verify the current method
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-float"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(14009,"e1278e41b6b2e2946ab2822bfecb7d0cb386b8dd33594f17fe552770b5c1562b"),
+              "replay_local_static.py":(19344,"0ddbbf1bb20c9fecfa3f809326f195c2d4bf760c905a9f77c56a355dfbf4db75"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-float-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          r=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert r["status"]=="PASS_PORTABLE_SCALAR_FLOAT_STATIC_REPLAY"
+          assert (r["package_files"],r["client_members"])==(63,14)
+          assert r["changed_methods"]==["Tensor.__float__"] and r["added_warning_helpers"]==1
+          assert r["contract_derived_cases"]==109 and r["original_comparison_calls"]==218
+          assert r["fixed_reference_predicates"]==11 and r["actual_authorities"]==10
+          expected={
+              "before_normal":(106,106,666,214),
+              "after_normal":(106,0,1062,214),
+              "before_warning_error_first":(3,3,20,8),
+              "after_warning_error_first":(3,0,29,8),
+          }
+          for label,(cases,failures,frames,owners) in expected.items():
+              v=r["recorded_actual"][label]
+              assert (v["cases"],v["failures"],v["frames"],v["Owner_reads"])==(cases,failures,frames,owners)
+              assert v["all8_and_input84_checks"]==cases
+              assert (v["native_exit"],v["replay_exit"])==(0,0)
+          assert r["exact_warning_suffix_projection_only"] and r["whole_inverse"]
+          assert r["original_Dynamo_test_methods_executed"] is False
+          assert r["set_warn_always_API_implemented"] is False and r["all17_closed"] is False
+          assert all(x is False for x in r["executed_now"].values())
+          t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
+          v={};exec(compile((root/"code/INDEPENDENT_VERIFIER.py").read_bytes(),str(root/"code/INDEPENDENT_VERIFIER.py"),"exec"),v)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          parent=t["inverse"](raw)
+          assert t["transform"](parent)==raw
+          facts=v["verify"](parent,raw,(root/"upstream/tools/autograd/templates/python_variable_methods.cpp").read_bytes(),
+              (root/"upstream/torch/headeronly/util/TypeCast.h").read_bytes(),(root/"upstream/torch/headeronly/util/overflows.h").read_bytes())
+          assert facts["helper"]["bytes"]==527 and facts["method"]["bytes"]==668
+          assert facts["complete_inverse"] and facts["native_item_is_only_value_source"]
+          print("PASS_RECORDED_FLOAT_PROTOCOL_AND_CURRENT_METHOD")
+          PY
+      - name: Preserve complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-float-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-float/logs/
+            ${{ runner.temp }}/heptatorch-float/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

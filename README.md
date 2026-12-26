@@ -2,14 +2,15 @@
 
 ## Scalar protocol corrections
 
-The canonical binding implements the pinned contracts for `Tensor.item()`,
-`Tensor.__len__()`, `Tensor.__index__()` and `Tensor.__int__()`. Integer conversion
-now matches all 96 contract inputs in three invocation forms (288 actual calls),
-including floating-to-unbounded-integer and checked complex-to-int64 behavior.
-The preceding index matrix matches all 101 cases. Existing scalar corrections
-remain intact, and each complete native stream and Owner observation is retained
-with its fresh-process replay. See [the scalar protocol record](docs/r46-scalar-protocol-progress.md)
-for exact scope, complete evidence and reproduction commands.
+The canonical binding now implements the pinned contracts for `Tensor.item()`,
+`Tensor.__len__()`, `Tensor.__index__()`, `Tensor.__int__()` and `Tensor.__float__()`.
+The floating increment matches all 109 recorded calls, including fresh-process
+warning-as-error behavior, with 218 original comparer calls. Integer conversion
+matches 288 calls and index conversion matches 101 cases. Complete native wire
+streams, Owner observations and earlier failures remain available alongside the
+exact per-method integration inverses. See
+[the scalar protocol record](docs/r46-scalar-protocol-progress.md) for scope,
+evidence and reproduction commands.
 
 ## Current source assembly and cold build
 

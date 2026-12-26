@@ -1,6 +1,6 @@
-# Scalar protocol corrections: item, length, index and integer conversion
+# Scalar protocol corrections
 
-The current binding includes four implemented scalar protocol corrections:
+The current binding includes five implemented scalar protocol corrections:
 
 | Method | Product change | Recorded actual validation |
 | --- | --- | --- |
@@ -10,6 +10,71 @@ The current binding includes four implemented scalar protocol corrections:
 | `Tensor.__index__()` | Accept one-element int64/bool tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
 
 | `Tensor.__int__()` | Convert one native-backed element to a Python integer; preserve floating unbounded conversion and checked complex-to-int64 errors. | 96 contract inputs in three forms: all 288 calls match; the missing-protocol baseline fails all 288. |
+
+| `Tensor.__float__()` | Convert one native-backed element to float, enforce exact complex/count errors, and emit the default requires-grad warning once. | 106 ordinary calls plus three fresh-process warning-error calls; all 109 match, with 218 original comparer calls. |
+
+## Floating scalar conversion
+
+The floating protocol adds a 668-byte method and a 527-byte warning helper.
+The method reads the existing native metadata and scalar value under the session
+gate. It accepts supported real values and complex values with zero imaginary
+component, preserves signed zero and nonfinite floating values, and raises the
+pinned count or complex-overflow error when required. The gradient warning is
+checked before the element-count error and is suppressed by the existing
+`no_grad` mode. The once flag is consumed before Python warning dispatch; the
+warning lock is released before dispatch, including when warnings are configured
+as exceptions.
+
+The [floating package](../tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/MANIFEST.json)
+contains 63 physical files / 4,704,723 bytes. Its explicit catalog includes six
+exposed dtypes, raw little-endian values, signed zero, subnormal and maximum
+finite values, infinities and NaNs, int64 boundary inputs, selected higher-rank
+singletons and offset aliases. The recorded population is 106 normal calls and
+three calls in a separate fresh warning-error process. It is an explicit
+contract matrix; the package does not claim execution of original Dynamo test
+methods.
+
+All 109 candidate observations match the fixed reference. The preserved
+missing-protocol baseline fails all 109. The original
+`common_utils.TestCase.assertEqual` comparer runs 218 calls across both versions.
+The normal baseline/candidate streams contain 666/1,062 frames and 214 complete
+Owner observations each; the fresh warning-error baseline/candidate streams
+contain 20/29 frames and eight complete Owner observations each. Every case
+checks all eight live tables and the complete input descriptor. All complete
+streams and every Owner observation are verified again in fresh native
+processes of the same recorded `5a506b0f...` image. All native children and their
+replays terminate cleanly.
+
+Warning comparisons retain the complete raw observations. They remove only the
+single exact trailing C++ internal source-location suffix from reference
+`UserWarning` text; warning type, body, order, count and all other exceptions
+remain exact. The default once behavior is implemented here. The separate
+`set_warn_always` API remains outside this increment.
+
+The [current-main application record](r46-current-float-main-application.json)
+binds integration to parent `aac9b6e564dd83f179991ad0b4f86a276a3a2110`.
+The original transform and independent verifier reproduce the frozen candidate
+and apply the same helper and method to current main. Removing those additions
+restores all 68,285 original bytes, including all 105 existing Tensor methods.
+The resulting canonical file is 69,480 bytes, SHA256
+`8e44e44d4e75ec5b2cb0c7387c974518d92169ab95f4702bb19c877c8f89a960`.
+
+Run the complete recorded check in a fresh output directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/replay_local_static.py --output build/float-contract-records
+```
+
+The declared CLI has actually passed with exit code zero. Its ten recorded
+process authorities include the first offline-checker failure: that checker
+omitted the already existing native no-grad off/read/restore frames. The full
+repair now verifies each exact `60130(0) / read / 60130(1)` triple and both
+responses, preserving the original numerical results, full control inverses
+and all raw records. It adds no numerical command or fallback. The
+[floating workflow](../.github/workflows/tensor-float-protocol-r46.yml) runs the
+portable replay and independently verifies the complete current helper and
+method under the original 1,200-second / 4-GiB envelope. Shell and both inline
+Python syntax checks passed; hosted CI completion is tracked separately.
 
 ## Integer scalar conversion
 
