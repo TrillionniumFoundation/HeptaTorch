@@ -124,13 +124,19 @@ The preceding [HEADER run51888341044](https://github.com/TrillionniumFoundation/
 
 All earlier actual log transports and bound entries remain permanently closed. Published Power stages0..38 and their originals remain; interrupted stage039 is CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY with no next reservation. No retry or re-entry is allowed on a lost original result. New targets require exact real metadata, one durable log reservation, one durable entry reservation and an awaited per-pin journal.
 
-All remote code commits remain intact. The current requires_grad SOURCE core is now published with complete original-NLL-to-attribute derivations and independent review. The production workflow remains 30bb and is not activated by this publication. The actual CALL-token finite and requires_grad STATIC targets remain queued; no new actual invocation has been made. The fixed reference artifact consumer failure is preserved and CLOSED_NO_REPLAY. Full acceptance remains HOLD 0/17.
+All remote code commits remain intact. The requires_grad SOURCE core is published at d0669f8. Its complete outer SOURCE candidate is awaiting the final independent review, and the fixed STATIC collector is now published with a completed-target-only root release. Both new finite/static targets remain queued, with zero original log GETs and zero entry calls. The fixed reference artifact failure is CLOSED_NO_REPLAY; its path-component ordering repair is under independent SOURCE review. Full acceptance remains HOLD 0/17.
 
 ## requires_grad SOURCE core publication
 
 The complete 23-path core adds the 1,584-byte existing property setter/deleter through the original NLL intermediate, with exact inverse transformations and separate original and final client domains. The producer runtime is 1,141 files / 142 Python files / 159,356,632 bytes; the Batch runtime is 1,152 / 149 / 160,393,096. There is one changed current client and two changed SOURCE paths, with every HIA unit, 14 limit, six binding slots, nine stages, 600-second deadline and all 96 physical output checks retained.
 
 Root complete source review: `continuation/main64_requires_grad_attribute_source_v1/binding-v1/root-complete-core-source-review.json` (`28aef3e2fe5a123a22f66581ae56c9a0fda34131`). Independent peer: `continuation/main64_requires_grad_attribute_source_v1/binding-v1/peer-native-activation-attribute-source-core-review.json` (`6d92aa5933ad8318e035f90219bce6e1fd860014`). Source publication release: `continuation/main64_requires_grad_attribute_source_v1/binding-v1/root-core-source-publication-release.json` (`4b7ec8788a3ef8c491239ce85847adff0aacf2a6`). The core is SOURCE-only and does not establish Python, cold, native, Torch or numerical execution. Outer integration and both new actual prerequisites remain pending. The whole-rewrite gate remains **HOLD 0/17**.
+
+## requires_grad STATIC result collector
+
+The fixed collector for run `51917116053`, job `160515496418`, head `31b8eb0b5a66e67ba323484cf9b77b85af2e88c3` is published after whole-source root and independent review. It preserves the complete original pretty REPORT bytes from the verified seven-field envelope, the CLI pointer, complete terminal and tool response, capture and source authorities. The 23-field report, 16-field verifier, run/job/step success and 41-source-file contract remain exact. SOURCE bodies are not presented as observed execution outputs.
+
+Root release: `continuation/main64_requires_grad_attribute_component_v1/actual-static-run51917116053-job160515496418/root-static-collector-release.json` (`cea549951c6e7c24394b39ec555a8097012abb39`). Independent review: `continuation/main64_requires_grad_attribute_component_v1/actual-static-run51917116053-job160515496418/peer-native-activation-static-collector-review.json` (`ee75e99f69157db52cbb3f986005dba5394ac585`). The completed-target gate, exact bare no-cache IO, immediate awaited pin journals and external one-call reservations are mandatory. Actual log GETs and bound entry calls remain **0**; no STATIC PASS or downstream qualification has been inferred from publication.
 
 ## Earlier detailed implementation snapshot
 
