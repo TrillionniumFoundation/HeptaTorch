@@ -1,0 +1,144 @@
+name: HIA NLL252 retained failure carrier finite tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-retained-carrier-finite.yml'
+      - 'continuation/nll252_fixed_reference_only_v1/actual-run51898436881-job160455982423/root-reference-log-readback-v1/documents/0011/payload.json'
+      - 'continuation/nll252_reference_artifact_return_v1/actual-return-run51906495055-job160481662778/root-original-readback-v1/transport/0000.utf8'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/artifact-object-projection-proof.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/bound-consumer-input.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-api-artifacts-list.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-artifact-object-raw-projection.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/registered-original-artifact.json'
+      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/input.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/runtime-roster.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/test_retained_carrier.py'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/input-unbound-template.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/recover_retained_artifact.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hia-nll252-retained-carrier-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  retained-carrier-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout fixed finite SOURCE inputs
+        uses: actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-nll252-retained-carrier-finite.yml
+            continuation/nll252_fixed_reference_only_v1/actual-run51898436881-job160455982423/root-reference-log-readback-v1/documents/0011/payload.json
+            continuation/nll252_reference_artifact_return_v1/actual-return-run51906495055-job160481662778/root-original-readback-v1/transport/0000.utf8
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/artifact-object-projection-proof.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/bound-consumer-input.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-api-artifacts-list.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-artifact-object-raw-projection.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/registered-original-artifact.json
+            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/return_artifact.py
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/input.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/runtime-roster.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/test_retained_carrier.py
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/input-unbound-template.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/recover_retained_artifact.py
+      - name: Verify complete fixed finite SOURCE identities
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 30s python3.12 -I -S -B - "$PWD" <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path, PurePosixPath
+          def need(value, message):
+              if not value:
+                  raise ValueError("fixed retained-carrier finite preflight: " + message)
+          need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
+               and sys.flags.isolated == 1 and sys.flags.no_site == 1
+               and sys.flags.optimize == 0 and sys.dont_write_bytecode,
+               "CPython3.12 isolated no-site no-optimization no-bytecode")
+          root = Path(sys.argv[1]).resolve(strict=True)
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(
+                  b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw,
+                  usedforsecurity=False).hexdigest(),
+                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          def whole(pin, maximum):
+              relative = pin["path"]
+              q = PurePosixPath(relative)
+              need(type(relative) is str and str(q) == relative and not q.is_absolute()
+                   and all(x not in ("", ".", "..") for x in q.parts), "canonical relative path")
+              p = root / relative
+              need(p.resolve(strict=True) == p and root in p.parents, "exact repository path")
+              before = p.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                   and before.st_size <= maximum, "bounded regular singly-linked file")
+              fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  opened = os.fstat(fd)
+                  fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
+                  need(all(getattr(opened, k) == getattr(before, k) for k in fields), "same opened file")
+                  chunks = []
+                  count = 0
+                  while True:
+                      chunk = os.read(fd, min(65536, maximum + 1 - count))
+                      if not chunk:
+                          break
+                      chunks.append(chunk)
+                      count += len(chunk)
+                      need(count <= maximum, "whole file bound")
+                  final = os.fstat(fd)
+              finally:
+                  os.close(fd)
+              after = p.lstat()
+              need(all(getattr(x, k) == getattr(before, k) for x in (final, after) for k in fields),
+                   "unchanged complete physical read")
+              raw = b"".join(chunks)
+              need(identity(raw) == {k: pin[k] for k in ("blob_sha", "bytes", "sha256")},
+                   "complete three identities")
+              need(raw.decode("utf-8").encode("utf-8") == raw, "whole UTF8")
+              return raw
+          roster_pin = {"path":"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/runtime-roster.json","blob_sha":"8ed9b4935c91e4427acfe6c04d81d6c0577db264","bytes":6037,"sha256":"340c3899d1278998b490a47849e7753d42203f97385e97668bf6dd2487870b2c"}
+          roster = json.loads(whole(roster_pin, 65536))
+          need(roster["schema"] == "heptatorch.nll252.retained-failure-carrier.finite-roster.v1"
+               and roster["file_count"] == 12 and roster["bytes"] == 271171
+               and roster["python_files"] == 3 and roster["sources_checked_by_test"] == 11
+               and roster["source_bytes_checked_by_test"] == 264520,
+               "fixed complete retained-carrier finite roster")
+          files = roster["files"]
+          need(len(files) == 12 and len({p["path"] for p in files}) == 12, "twelve distinct sources")
+          bodies = {p["path"]: whole(p, 1000000) for p in files}
+          need(sum(len(x) for x in bodies.values()) == 271171, "whole source byte census")
+          need(sum(p.endswith(".py") for p in bodies) == 3
+               and sum(p.endswith(".js") for p in bodies) == 0, "runtime language inventory")
+          need(len(roster["methods"]) == 12 and len(set(roster["methods"])) == 12
+               and roster["actual_execution"] is False and roster["workflow_candidate"] is None
+               and roster["activation_by_root_only"] is True,
+               "source-only fixed roster retained")
+          print(json.dumps(dict(
+              schema="heptatorch.nll252.retained-failure-carrier.finite-preflight.v1",
+              status="PASS_COMPLETE_FIXED_SOURCE_IDENTITIES",
+              roster_identity={k: roster_pin[k] for k in ("blob_sha", "bytes", "sha256")},
+              files=12, bytes=271171, Python_inventory=3, JavaScript_inventory=0,
+              actual_Python=dict(implementation=sys.implementation.name,
+                                version=list(sys.version_info[:3]),
+                                isolated=sys.flags.isolated, no_site=sys.flags.no_site,
+                                optimize=sys.flags.optimize),
+              fixture_executed=False, production_consumer_executed=False,
+              archive_or_network_accessed=False),
+              sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
+          PY
+      - name: Run twelve retained carrier contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B \
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/test_retained_carrier.py \
+            --repository "$PWD" --input continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-tests/input.json \
+            --input-sha256 643204e47140e193283be10160c3c8ed9037867c48c322924c57fec08f96a95c
