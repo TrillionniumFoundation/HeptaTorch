@@ -58,6 +58,14 @@ The reference workflow remains unactivated. Its unchanged single-worker limit is
 
 The [independent external-successor review](../continuation/main64_source_batch_header_scan_reuse_v1/peer-source33-static-review.json) verifies the complete12 changed files, bounded complete-input HEADER reuse, original fixed consumers and complete source/input inverses. Current workflow inputs contain1201 files,184 Python sources and163039674 bytes; original536 roles,209 priorities,25 required outputs and600-second Batch limit remain. The full64-unit HEADER test timing and SOURCE result remain unqualified. The separate [bounded diagnostic proposal](../continuation/main64_source_batch_local_compute_reuse_v1/performance-diagnosis-v1/saved-run51884884624-source-batch-diagnosis.json) preserves the earlier failed target's uncertainty; the current new target has zero original log or entry calls.
 
+## HEADER result binding and pending finite run
+
+The [new HEADER reader release](../continuation/actual_main4403_header_scan_source_cold_readback_v1/actual-run51888341044-job160423647177/root-bound-reader-release.json) binds only run 51888341044 / job 160423647177 at head 1efed4b529c00c40b242cc143365bba8a44beabd. Root verified 49 complete source files totaling 5535140 bytes, 66 direct relationships, and all 41 required existing paths. The independent binding peer records 152 direct checks. The input's 13 changed fields and entry's 12 complete replacements reconstruct their exact predecessor bytes in both directions; the original archive reader remains unchanged.
+
+The original-body saver is bound to this new target and preserves all available original bodies in the sole entry invocation. HEADER's ten finite methods must be assessed from the complete actual preflight report and streams; the old reader's compact finding does not interpret the added HEADER field. The latest observed run and job are both queued, with zero original log GETs and zero entry calls. Both must complete before those calls are reserved.
+
+The separate [NLL finite registered target](../continuation/nll252_fixed_reference_only_v1/finite-actual-run51891247710-job160432956871/registered-target.json) records run 51891247710 / job 160432956871 at 828a46fbf5c53fdaed81747450cde508c779d1a0. It is also queued, with no original output read. Its shell-driven finite workflow supplies the original Actions terminal and step metadata; it does not create an independent supervised runner receipt or separate physical stdout/stderr files.
+
 ## Original NLL controls placed for current-runtime integration
 
 The [six-source layout](../continuation/nll252_current_runtime_control_layout_v1/layout-manifest.json) now places the complete original PLAN, semantic lock, worker, comparator and the two exact Owner helpers at their explicit logical paths. All six bodies total590316 bytes and are unchanged. The [root review](../continuation/nll252_current_runtime_control_layout_v1/root-source-layout-review.json) checks all whole identities, original artifact equality,252 ordered cases and comparison policy, the PLAN-relative Owner path, adjacent owner_client identity, and all unresolved runtime fields. The twelve original artifact files were also independently recomputed at3288626 bytes, retaining152 unsafe integer lexemes without rounding.
@@ -86,7 +94,7 @@ Root remains the sole ref writer and sole actual capture/original-reader owner. 
 
 Power stages0..38 remain preserved, including37 successful cases plus profile/owner stages and222 owners with eight zero-count owner tables. Stage039 remains CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY; no validated next Power reservation exists.
 
-All remote code commits remain intact. The latest [v211 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v211/INDEX.json) retains the complete current NLL source package, finite workflow release, registered HEADER target, all prior failure originals and every CLOSED original budget.
+All remote code commits remain intact. The latest [v212 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v212/INDEX.json) adds the reviewed HEADER reader and complete original-body storage binding, plus the real queued NLL finite target; every earlier original closure and implementation remains preserved.
 
 ## Earlier detailed implementation snapshot
 
