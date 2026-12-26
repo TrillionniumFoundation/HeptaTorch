@@ -6,11 +6,8 @@ The current binding includes five implemented scalar protocol corrections:
 | --- | --- | --- |
 | `Tensor.item()` | Raise the pinned PyTorch `RuntimeError` with the actual element count when numel differs from one. | Four original error inputs, eight positive calls, one separate empty contract; five previous errors become zero. |
 | `Tensor.__len__()` | Raise `TypeError("len() of a 0-d tensor")` for scalar tensors. | Four original F32 eager method bodies and twelve original assertions pass for both versions; three separate scalar call forms change from failure to success. |
-
 | `Tensor.__index__()` | Accept one-element int64/bool tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
-
 | `Tensor.__int__()` | Convert one native-backed element to a Python integer; preserve floating unbounded conversion and checked complex-to-int64 errors. | 96 contract inputs in three forms: all 288 calls match; the missing-protocol baseline fails all 288. |
-
 | `Tensor.__float__()` | Convert one native-backed element to float, enforce exact complex/count errors, and emit the default requires-grad warning once. | 106 ordinary calls plus three fresh-process warning-error calls; all 109 match, with 218 original comparer calls. |
 
 ## Floating scalar conversion

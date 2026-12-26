@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble the published HIA all64 and Mean increments into the exact current 82+14 files."""
+"""Assemble all64, Mean v4 and the omitted-Mean backward repair into the current 82+14 files."""
 import argparse,hashlib,json,os,stat,subprocess,sys,types
 from pathlib import Path
 
@@ -43,6 +43,7 @@ def main():
     parser.add_argument("--output",type=Path,required=True)
     parser.add_argument("--all64-package",type=Path)
     parser.add_argument("--mean-package",type=Path)
+    parser.add_argument("--marker-package",type=Path)
     parser.add_argument("--compiler",type=Path)
     parser.add_argument("--linker",type=Path)
     args=parser.parse_args()
@@ -67,7 +68,7 @@ def main():
     expected=json.loads(package["FINAL96.json"])
     manifest_raw=package["manifest.json"]
     deps={}
-    for name,argument in (("all64",args.all64_package),("mean",args.mean_package)):
+    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package)):
         spec=inputs["dependencies"][name]
         path=argument.absolute() if argument else root.parent/spec["directory"]
         need(not out.is_relative_to(path) and not path.is_relative_to(out),"separate output and packages")
@@ -159,11 +160,20 @@ def main():
         need(restored==source[runtime_name],"whole runtime forward/reverse")
         source[runtime_name]=runtime
         source[owner_name]=new_owner
-        source["tools/current_runtime/source/manifest.json"]=manifest_raw
+        marker_path=deps["marker"][0]
+        source["tools/current_runtime/source/manifest.json"]=read(marker_path/"source/manifest.before.json")
         client={name:read(mean/"client14"/relative(name)) for name in expected["client14"]}
+        marker_module=types.ModuleType("current96_mean_marker")
+        marker_module.__file__=str(marker_path/"marker.py")
+        exec(compile(deps["marker"][2]["marker.py"],marker_module.__file__,"exec"),marker_module.__dict__)
+        source,client,marker_report=marker_module.apply_to_source(source,client,marker_path)
+        need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"marker complete manifest")
+        write(out/"MARKER_APPLICATION.json",encode(marker_report))
+        report["mean_omitted_marker_application"]=pin(read(out/"MARKER_APPLICATION.json"))
         need({name for name in source if source[name]!=before_source[name]}
-             =={runtime_name,owner_name,"tools/current_runtime/source/manifest.json"},
-             "only runtime, owner27 and manifest change")
+             =={runtime_name,owner_name,"tools/current_runtime/source/units/scan3920v1_02.hepta",
+                "tools/current_runtime/source/manifest.json"},
+             "only runtime, owner27, marker owner02 and manifest change")
         for tree,expected_tree in ((source,expected["source82"]),(client,expected["client14"])):
             for name,raw in tree.items():
                 need(pin(raw)==expected_tree[name],"final whole-file identity "+name)
