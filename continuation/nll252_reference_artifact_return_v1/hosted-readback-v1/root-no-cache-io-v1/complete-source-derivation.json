@@ -1,0 +1,139 @@
+{
+  "schema": "heptatorch.reference-artifact.no-cache-IO.complete-source-derivation.v1",
+  "status": "COMPLETE_SOURCE_ADAPTER_WITH_SYNTHETIC_IO_CHECKS_ONLY",
+  "before": {
+    "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/root-no-cache-io-v1/before/create-before-load-filter.js",
+    "blob_sha": "2ece75e4766b5a3820fb15bd47a805d38f6a6d7d",
+    "bytes": 6353,
+    "sha256": "e93b8c38487ffa9ae11c681a01d584b02c58a262d876b6b81f39847d68bf1b40"
+  },
+  "after": {
+    "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/root-no-cache-io-v1/create.js",
+    "blob_sha": "71a54c5cb04350df0ccb3e4ecdbd43bfc3d78a38",
+    "bytes": 6381,
+    "sha256": "bdee2e7b70995cd6971baeeaab1feb47bb8c90748b6a9e2149ad2a2b3497fa76"
+  },
+  "complete_before": "function createReferenceArtifactNoCacheIO(H, T, options) {\n\"use strict\";\nconst REPOSITORY = \"TrillionniumFoundation/HeptaTorch\";\nconst MAX_PHYSICAL_BYTES = 1048576;\nconst FIXED_WHEEL = {\"original\":{\"path\":\"compatibility/pytorch-official-wheel-members.json\",\"blob_sha\":\"6f9073c409a3d7abcbe2475635a7c4f4254ef1f9\",\"bytes\":2227036,\"sha256\":\"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"},\"manifest\":{\"path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.complete-manifest.json\",\"blob_sha\":\"472013b13b0d6c972a099a6e6fd4b4d3e79eb4c3\",\"bytes\":3020,\"sha256\":\"1124bd59c5206d6b7e6b11b2e21579863bcd1626d98e7af555189d4e250c34c3\"},\"logical_path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json\"};\nconst policy = Object.freeze({raw_body_cache_bytes:0,functions_store_evidence_bodies:false});\nconst counts = {Git_blob_GETs:0,Git_blob_CREATEs:0,whole_source_part_reconstructions:0};\nfunction need(ok,message){if(!ok)throw Error(\"reference-artifact-no-cache-IO: \"+message);}\nfunction sameID(a,b){return !!a&&!!b&&[\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);}\nfunction samePin(a,b){return sameID(a,b)&&a.path===b.path;}\nfunction validPath(path){return typeof path===\"string\"&&path!==\"\"&&!path.startsWith(\"/\")&&!path.includes(\"\\\\\")&&!path.includes(\"\\0\")&&path.split(\"/\").every(s=>s!==\"\"&&s!==\".\"&&s!==\"..\");}\nfunction pin(p){need(p&&validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0,\"complete immutable relative four-field pin\");}\nneed(H&&typeof H.identity===\"function\"&&typeof H.utf8===\"function\"&&T&&typeof T.fetch===\"function\"&&typeof T.create===\"function\",\"explicit identity and Git blob capabilities only\");\nneed(options&&Array.isArray(options.write_prefixes)&&options.write_prefixes.length>0&&options.write_prefixes.length<=2,\"exact caller capture and preservation write scopes\");\nconst prefixes=options.write_prefixes.slice();\nfor(const prefix of prefixes)need(typeof prefix===\"string\"&&prefix.startsWith(\"continuation/\")&&prefix.endsWith(\"/\")&&validPath(prefix.slice(0,-1)),\"canonical continuation write prefix\");\nneed(new Set(prefixes).size===prefixes.length,\"distinct exact write scopes\");\nasync function physicalRead(p){\n pin(p);need(p.bytes<=MAX_PHYSICAL_BYTES,\"logical aggregate requires its published physical carrier\");\n counts.Git_blob_GETs++;\n const response=await T.fetch({repository_full_name:REPOSITORY,blob_sha:p.blob_sha});\n need(response&&!response.isError&&typeof response.structuredContent?.content===\"string\",\"complete Git blob UTF8 response\");\n const raw=response.structuredContent.content;\n need(sameID(H.identity(raw),p),\"full returned Git blob three-identity equality\");\n return raw;\n}\nasync function read(p){\n pin(p);\n if(p.bytes<=MAX_PHYSICAL_BYTES)return await physicalRead(p);\n need(samePin(p,FIXED_WHEEL.original),\"only unchanged fixed SOURCE wheel manifest has a large-source carrier\");\n const manifestRaw=await physicalRead(FIXED_WHEEL.manifest),manifest=JSON.parse(manifestRaw);\n need(manifest.schema===\"heptatorch.complete-UTF8-physical-parts.v1\"&&manifest.logical_path===FIXED_WHEEL.logical_path&&sameID(manifest.whole_identity,p)&&manifest.whole_forward_join_verified===true&&manifest.partial_body_not_substituted===true,\"complete published fixed SOURCE manifest\");\n need(Array.isArray(manifest.parts)&&manifest.parts.length===6,\"six fixed original SOURCE parts\");\n let raw=\"\",offset=0;\n for(let ordinal=0;ordinal<manifest.parts.length;ordinal++){\n  const row=manifest.parts[ordinal];\n  need(row&&row.ordinal===ordinal&&row.byte_offset===offset&&row.pin.path===FIXED_WHEEL.logical_path+\".parts/\"+String(ordinal).padStart(4,\"0\")+\".txt\"&&row.pin.bytes>0&&row.pin.bytes<=400000,\"exact ordered SOURCE part path and bound\");\n  const part=await physicalRead(row.pin);raw+=part;offset+=row.pin.bytes;\n }\n need(offset===p.bytes&&sameID(H.identity(raw),p),\"entire original SOURCE identity after physical join\");\n counts.whole_source_part_reconstructions++;\n return raw;\n}\nasync function put(path,raw){\n need(validPath(path)&&prefixes.some(prefix=>path.startsWith(prefix)),\"write must remain inside the exact caller capture or preservation scope\");\n need(typeof raw===\"string\",\"complete UTF8 or explicit ASCII base64 carrier\");\n const p={path,...H.identity(raw)};pin(p);\n need(p.bytes<=MAX_PHYSICAL_BYTES,\"caller must split complete output before CREATE\");\n counts.Git_blob_CREATEs++;\n const response=await T.create({repository_full_name:REPOSITORY,content:raw,encoding:\"utf-8\"});\n need(response&&!response.isError&&response.structuredContent?.sha===p.blob_sha,\"CREATE returned the exact computed Git blob\");\n // Deliberately no GET here: the reader awaits its external durable onSeal\n // before the complete readback. No body is stored in a map or global store.\n return p;\n}\nfunction forCapture(onSeal){\n need(typeof onSeal===\"function\",\"capture needs its own immediate pin journal\");\n return Object.freeze({evidence_cache_policy:policy,read,\n  put:async(path,raw)=>{\n   const p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture write readback\");\n   return p;\n  },\n  json:async(path,value)=>{\n   const raw=JSON.stringify(value,null,2)+\"\\n\",p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture JSON readback\");\n   return p;\n  }});\n}\nreturn Object.freeze({evidence_cache_policy:policy,read,put,forCapture,stats:()=>({...counts})});\n}\nfunction createReferenceArtifactMetadataOnlyCaptureStore(rootLoad,rootStore) {\n\"use strict\";\nif(typeof rootLoad!==\"function\"||typeof rootStore!==\"function\")throw Error(\"explicit root metadata store required\");\nconst blocked=/^R309:Job(?:CaptureResponse|TerminalRaw):/;\nreturn Object.freeze({\n load:key=>rootLoad(key),\n store:(key,value)=>{\n  if(blocked.test(key))return rootStore(key,{raw_body_cache_omitted:true,reason:\"complete originals are preserved in immutable Git physical files\",evidence_cache_policy:{raw_body_cache_bytes:0,functions_store_evidence_bodies:false}});\n  return rootStore(key,value);\n }\n});\n}\n",
+  "complete_after": "function createReferenceArtifactNoCacheIO(H, T, options) {\n\"use strict\";\nconst REPOSITORY = \"TrillionniumFoundation/HeptaTorch\";\nconst MAX_PHYSICAL_BYTES = 1048576;\nconst FIXED_WHEEL = {\"original\":{\"path\":\"compatibility/pytorch-official-wheel-members.json\",\"blob_sha\":\"6f9073c409a3d7abcbe2475635a7c4f4254ef1f9\",\"bytes\":2227036,\"sha256\":\"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"},\"manifest\":{\"path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.complete-manifest.json\",\"blob_sha\":\"472013b13b0d6c972a099a6e6fd4b4d3e79eb4c3\",\"bytes\":3020,\"sha256\":\"1124bd59c5206d6b7e6b11b2e21579863bcd1626d98e7af555189d4e250c34c3\"},\"logical_path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json\"};\nconst policy = Object.freeze({raw_body_cache_bytes:0,functions_store_evidence_bodies:false});\nconst counts = {Git_blob_GETs:0,Git_blob_CREATEs:0,whole_source_part_reconstructions:0};\nfunction need(ok,message){if(!ok)throw Error(\"reference-artifact-no-cache-IO: \"+message);}\nfunction sameID(a,b){return !!a&&!!b&&[\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);}\nfunction samePin(a,b){return sameID(a,b)&&a.path===b.path;}\nfunction validPath(path){return typeof path===\"string\"&&path!==\"\"&&!path.startsWith(\"/\")&&!path.includes(\"\\\\\")&&!path.includes(\"\\0\")&&path.split(\"/\").every(s=>s!==\"\"&&s!==\".\"&&s!==\"..\");}\nfunction pin(p){need(p&&validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0,\"complete immutable relative four-field pin\");}\nneed(H&&typeof H.identity===\"function\"&&typeof H.utf8===\"function\"&&T&&typeof T.fetch===\"function\"&&typeof T.create===\"function\",\"explicit identity and Git blob capabilities only\");\nneed(options&&Array.isArray(options.write_prefixes)&&options.write_prefixes.length>0&&options.write_prefixes.length<=2,\"exact caller capture and preservation write scopes\");\nconst prefixes=options.write_prefixes.slice();\nfor(const prefix of prefixes)need(typeof prefix===\"string\"&&prefix.startsWith(\"continuation/\")&&prefix.endsWith(\"/\")&&validPath(prefix.slice(0,-1)),\"canonical continuation write prefix\");\nneed(new Set(prefixes).size===prefixes.length,\"distinct exact write scopes\");\nasync function physicalRead(p){\n pin(p);need(p.bytes<=MAX_PHYSICAL_BYTES,\"logical aggregate requires its published physical carrier\");\n counts.Git_blob_GETs++;\n const response=await T.fetch({repository_full_name:REPOSITORY,blob_sha:p.blob_sha});\n need(response&&!response.isError&&typeof response.structuredContent?.content===\"string\",\"complete Git blob UTF8 response\");\n const raw=response.structuredContent.content;\n need(sameID(H.identity(raw),p),\"full returned Git blob three-identity equality\");\n return raw;\n}\nasync function read(p){\n pin(p);\n if(p.bytes<=MAX_PHYSICAL_BYTES)return await physicalRead(p);\n need(samePin(p,FIXED_WHEEL.original),\"only unchanged fixed SOURCE wheel manifest has a large-source carrier\");\n const manifestRaw=await physicalRead(FIXED_WHEEL.manifest),manifest=JSON.parse(manifestRaw);\n need(manifest.schema===\"heptatorch.complete-UTF8-physical-parts.v1\"&&manifest.logical_path===FIXED_WHEEL.logical_path&&sameID(manifest.whole_identity,p)&&manifest.whole_forward_join_verified===true&&manifest.partial_body_not_substituted===true,\"complete published fixed SOURCE manifest\");\n need(Array.isArray(manifest.parts)&&manifest.parts.length===6,\"six fixed original SOURCE parts\");\n let raw=\"\",offset=0;\n for(let ordinal=0;ordinal<manifest.parts.length;ordinal++){\n  const row=manifest.parts[ordinal];\n  need(row&&row.ordinal===ordinal&&row.byte_offset===offset&&row.pin.path===FIXED_WHEEL.logical_path+\".parts/\"+String(ordinal).padStart(4,\"0\")+\".txt\"&&row.pin.bytes>0&&row.pin.bytes<=400000,\"exact ordered SOURCE part path and bound\");\n  const part=await physicalRead(row.pin);raw+=part;offset+=row.pin.bytes;\n }\n need(offset===p.bytes&&sameID(H.identity(raw),p),\"entire original SOURCE identity after physical join\");\n counts.whole_source_part_reconstructions++;\n return raw;\n}\nasync function put(path,raw){\n need(validPath(path)&&prefixes.some(prefix=>path.startsWith(prefix)),\"write must remain inside the exact caller capture or preservation scope\");\n need(typeof raw===\"string\",\"complete UTF8 or explicit ASCII base64 carrier\");\n const p={path,...H.identity(raw)};pin(p);\n need(p.bytes<=MAX_PHYSICAL_BYTES,\"caller must split complete output before CREATE\");\n counts.Git_blob_CREATEs++;\n const response=await T.create({repository_full_name:REPOSITORY,content:raw,encoding:\"utf-8\"});\n need(response&&!response.isError&&response.structuredContent?.sha===p.blob_sha,\"CREATE returned the exact computed Git blob\");\n // Deliberately no GET here: the reader awaits its external durable onSeal\n // before the complete readback. No body is stored in a map or global store.\n return p;\n}\nfunction forCapture(onSeal){\n need(typeof onSeal===\"function\",\"capture needs its own immediate pin journal\");\n return Object.freeze({evidence_cache_policy:policy,read,\n  put:async(path,raw)=>{\n   const p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture write readback\");\n   return p;\n  },\n  json:async(path,value)=>{\n   const raw=JSON.stringify(value,null,2)+\"\\n\",p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture JSON readback\");\n   return p;\n  }});\n}\nreturn Object.freeze({evidence_cache_policy:policy,read,put,forCapture,stats:()=>({...counts})});\n}\nfunction createReferenceArtifactMetadataOnlyCaptureStore(rootLoad,rootStore) {\n\"use strict\";\nif(typeof rootLoad!==\"function\"||typeof rootStore!==\"function\")throw Error(\"explicit root metadata store required\");\nconst blocked=/^R309:Job(?:CaptureResponse|TerminalRaw):/;\nreturn Object.freeze({\n load:key=>blocked.test(key)?undefined:rootLoad(key),\n store:(key,value)=>{\n  if(blocked.test(key))return rootStore(key,{raw_body_cache_omitted:true,reason:\"complete originals are preserved in immutable Git physical files\",evidence_cache_policy:{raw_body_cache_bytes:0,functions_store_evidence_bodies:false}});\n  return rootStore(key,value);\n }\n});\n}\n",
+  "literal_delta": {
+    "before": " load:key=>rootLoad(key),",
+    "after": " load:key=>blocked.test(key)?undefined:rootLoad(key),",
+    "forward_and_inverse": true
+  },
+  "source_purpose": "Dedicated immutable Git blob IO for the future HOSTED reference artifact reader. No global raw-body cache; original packet/reader/consumer code unchanged.",
+  "tool_capabilities": {
+    "fetch": "github_fetch_blob(repository_full_name,blob_sha)",
+    "create": "github_create_blob(repository_full_name,content,encoding=utf-8)"
+  },
+  "complete_source_wheel_transport": {
+    "original": {
+      "path": "compatibility/pytorch-official-wheel-members.json",
+      "blob_sha": "6f9073c409a3d7abcbe2475635a7c4f4254ef1f9",
+      "bytes": 2227036,
+      "sha256": "0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0"
+    },
+    "manifest": {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.complete-manifest.json",
+      "blob_sha": "472013b13b0d6c972a099a6e6fd4b4d3e79eb4c3",
+      "bytes": 3020,
+      "sha256": "1124bd59c5206d6b7e6b11b2e21579863bcd1626d98e7af555189d4e250c34c3"
+    },
+    "logical_path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json"
+  },
+  "original_source_wheel_carrier": {
+    "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/SOURCE.json",
+    "blob_sha": "0e8a1efd7b59fe3019903935ace3709fb0eec1c2",
+    "bytes": 4142,
+    "sha256": "d69d4f03a8fd5cac57550ad4ba8f2df16472aedd1c037e92903c15eb21ff359e"
+  },
+  "published_source_part_files": [
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0000.txt",
+      "blob_sha": "7fc1e8008426273b95dc134cca92d3ac04ec8fd8",
+      "bytes": 400000,
+      "sha256": "e3b00cd2b24976a0400d1647ccea743c70125ce96bfaa2fb0aa8d25fa1282847"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0001.txt",
+      "blob_sha": "afff74435fa26106493979bdaa15de73a9faddcc",
+      "bytes": 400000,
+      "sha256": "b93471e483e07132fa9b373826d6292ed9b91a8d9d130dd0391641773f52f257"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0002.txt",
+      "blob_sha": "e0806c8fa2ae5fcfb861f6a18b3f10313d011958",
+      "bytes": 400000,
+      "sha256": "a9d70a8864b9a533292319d847fc2d4aadfc8b3b3cb73e0dc87d74e6da8f67c0"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0003.txt",
+      "blob_sha": "04d43cea1d33d335255b5cac49764b6930ec4646",
+      "bytes": 400000,
+      "sha256": "a6fed8727940c1b4b7e2f6fb64c7022404dd4b7b2b4d1a544fdb0cbdc6500c44"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0004.txt",
+      "blob_sha": "79fbdcbc08ca2d03a8a1572f20e1cd7d11f15639",
+      "bytes": 400000,
+      "sha256": "90c8079062afca7640b92bb53cecf2412f516db1081eed1356e1b30ae32b0bc5"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.parts/0005.txt",
+      "blob_sha": "c59aa29c758271911da0e850fe6c7721b072baa3",
+      "bytes": 227036,
+      "sha256": "84aaea4cb0a4f8ad1dcebb954f15670aa55e012349658858c24350470eb211d4"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.complete-manifest.json",
+      "blob_sha": "472013b13b0d6c972a099a6e6fd4b4d3e79eb4c3",
+      "bytes": 3020,
+      "sha256": "1124bd59c5206d6b7e6b11b2e21579863bcd1626d98e7af555189d4e250c34c3"
+    },
+    {
+      "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/SOURCE.json",
+      "blob_sha": "0e8a1efd7b59fe3019903935ace3709fb0eec1c2",
+      "bytes": 4142,
+      "sha256": "d69d4f03a8fd5cac57550ad4ba8f2df16472aedd1c037e92903c15eb21ff359e"
+    }
+  ],
+  "interfaces": {
+    "factory": "createReferenceArtifactNoCacheIO(H,T,{write_prefixes:[capturePrefix,preservationPrefix]})",
+    "read": "Full immutable read and all three identities every time; no stored body is consulted.",
+    "put": "One exact Git CREATE; returns pin without GET. The unchanged HOSTED reader performs await onSeal then whole readback.",
+    "forCapture": "Wrapper for unchanged dd7 capture factory: CREATE, external metadata-only pin journal, complete GET comparison, then return pin.",
+    "captureStore": "createReferenceArtifactMetadataOnlyCaptureStore(rootLoad,rootStore) prevents reads and writes of R309 raw tool/terminal cache keys while preserving original once budgets and metadata."
+  },
+  "unchanged_original_capture_source": {
+    "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js",
+    "blob_sha": "dd7ee6c40f184be10af67bec3038eca9cbb4548b",
+    "bytes": 6192,
+    "sha256": "6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"
+  },
+  "synthetic_checker": {
+    "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/root-no-cache-io-v1/test_synthetic_io.js",
+    "blob_sha": "4357448b2edb314aa209ea42c229ad8059ed9edb",
+    "bytes": 5108,
+    "sha256": "27a9a19c991f342c1db6d7f4852a1c9f9da8e1e2d9e6412abce1d9ad868f2666"
+  },
+  "synthetic_report": {
+    "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/root-no-cache-io-v1/SYNTHETIC-IO-CHECKS.json",
+    "blob_sha": "b49fee5a7a5bfd96cb5270f3db0de77634bbf60b",
+    "bytes": 3846,
+    "sha256": "49eafc025f6c63ed477a22318b749117097da345e396d6197ebcf2f7b0c63ad0"
+  },
+  "synthetic_fixture_scope": {
+    "cases": 10,
+    "assertions": 25,
+    "source_IO_factory_executed": true,
+    "real_Git_or_network_calls": 0,
+    "reader_factory_calls": 0,
+    "original_capture_calls": 0,
+    "consumer_calls": 0,
+    "large_fixed_wheel_source_read": false,
+    "closed_no_fixture_replay_as_peer": true
+  },
+  "actual_binding": null,
+  "actual_calls": 0,
+  "native_qualification": false,
+  "numerical_qualification": false
+}

@@ -1,0 +1,219 @@
+function createMainThreadDiagnosticPreservation(H) {
+  "use strict";
+  const FIXED = {"reader":{"path":"continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_capture.js","blob_sha":"0939fcae045143a8039a33b191b0a63da18ab008","bytes":73246,"sha256":"706e595277d0e287d19735928e6339d76fcf68194de618cbaccf23eb5550a105"},"reader_input_template":{"path":"continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/input-template.json","blob_sha":"7f75da8a0c9df24bf68cd0d94c2e082f9bd10f63","bytes":32392,"sha256":"09e57d8866de9d25f69bdc0add1b5f210e440ae4bd4b2b6f90edc477d6685ae6"},"saver":{"path":"continuation/actual_main4400_cfg_reuse_source_cold_readback_v1/actual-run51844703399-job160283331687/root-preserve-original-bodies.js","blob_sha":"77f605ef163852c4f77162bff73dabffa7a88f4c","bytes":7105,"sha256":"615233cbd9062d3f52f59572756426133da8b5dcc5208eb28f54838045cf5d62"},"strict_integer_codec":{"path":"continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js","blob_sha":"d71afe3c33ec76534d196951a98409513fd7d636","bytes":9309,"sha256":"be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c"},"capture_factory_source":{"path":"continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js","blob_sha":"dd7ee6c40f184be10af67bec3038eca9cbb4548b","bytes":6192,"sha256":"6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"},"binding_plan":{"path":"continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/future-actual-binding-plan.json","blob_sha":"b92282da5281cfca78321b66339b9c68046b31a0","bytes":4645,"sha256":"96b697ba8cd530120963da1746fd2ef66f1e4e738d67c485aeba2a0265d69cd2"}};
+  const INPUT_CHANGES = ["target","capture_binding","workflow","binding_complete","activation_binding","registered_target","capture_spec","actual_invocation_registry","preparation_sources","required_future_binding"];
+  const KEYS = ["blob_sha", "bytes", "sha256"];
+  const TARGET_KEYS = ["repository","ref","run_id","run_attempt","job_id","head_sha",
+    "workflow_path","job_name","capture_prefix","workflow_name"];
+  const OPTIONAL_ROLES = ["build-source-batch-main-thread-samples-jsonl",
+    "build-source-batch-read-main-thread-samples-jsonl"];
+  let invocationStarted = false;
+  function need(ok, message) {
+    if (!ok) throw Error("main-thread-diagnostic-preservation: " + message);
+  }
+  function same(a, b) {
+    if (typeof a !== typeof b) return false;
+    if (Object.is(a, b)) return true;
+    if (a === null || b === null || typeof a !== "object" ||
+        Array.isArray(a) !== Array.isArray(b)) return false;
+    const ak=Object.keys(a).sort(), bk=Object.keys(b).sort();
+    return ak.length===bk.length && ak.every((key,n)=>key===bk[n] && same(a[key],b[key]));
+  }
+  function sameID(a,b) { return !!a && !!b && KEYS.every(key=>a[key]===b[key]); }
+  function path(value) {
+    return typeof value==="string" && value.startsWith("continuation/") &&
+      !value.includes("\\") && !value.includes("\0") &&
+      !value.startsWith("/") && value.split("/").every(x=>x!=="" && x!=="." && x!=="..");
+  }
+  function pin(value) {
+    need(value && path(value.path) && /^[0-9a-f]{40}$/.test(value.blob_sha) &&
+      /^[0-9a-f]{64}$/.test(value.sha256) &&
+      Number.isSafeInteger(value.bytes) && value.bytes>=0, "complete immutable source pin");
+  }
+  async function whole(IO,value) {
+    pin(value);
+    const raw=await IO.read(value);
+    need(typeof raw==="string" && sameID(H.identity(raw),value), "whole three-identity source "+value.path);
+    return raw;
+  }
+  function safe(codec, raw, label) {
+    const parsed=codec.parseBody(raw);
+    need(parsed.unsafe_integer_lexemes.length===0, "safe exact binding metadata "+label);
+    return parsed.value;
+  }
+  async function readAndPreserve(IO,bindingPin,capturePin,onSeal) {
+    need(!invocationStarted, "this factory invocation is already CLOSED; no retry");
+    invocationStarted=true;
+    // This guard is only local. Root must durably reserve and close the real
+    // run:job invocation before calling, including a thrown or lost return.
+    need(H && typeof H.identity==="function" && IO &&
+      typeof IO.read==="function" && typeof IO.put==="function" &&
+      typeof onSeal==="function", "complete immutable IO and awaited root journal");
+    const bindingRaw=await whole(IO,bindingPin), B=JSON.parse(bindingRaw);
+    need(B.schema==="heptatorch.main-thread-diagnostic.reader-preservation-binding.v1" &&
+      B.state==="BOUND_AWAITING_CAPTURE_ROOT_ONLY" && B.binding_complete===true &&
+      B.capture===null && B.actual_execution_claimed===false &&
+      B.target && B.registered_target && B.reader_input && B.capture_spec &&
+      typeof B.preservation_prefix==="string",
+      "UNBOUND preparation cannot read a capture or instantiate the reader");
+    for (const [key,value] of Object.entries(FIXED))
+      need(same(B[key],value),"fixed unchanged dependency "+key);
+    const T=B.target;
+    need(same(Object.keys(T).sort(),TARGET_KEYS.slice().sort()) &&
+      T.repository==="TrillionniumFoundation/HeptaTorch" &&
+      T.ref==="refs/heads/hia/continuation-20261215" &&
+      Number.isSafeInteger(T.run_id) && T.run_id>0 &&
+      Number.isSafeInteger(T.job_id) && T.job_id>0 &&
+      T.run_attempt===1 && /^[0-9a-f]{40}$/.test(T.head_sha) &&
+      T.workflow_path===".github/workflows/hia-main4396-observing-source-two-cold.yml" &&
+      T.job_name==="main4396-source-cold" &&
+      typeof T.workflow_name==="string" && T.workflow_name.length>0 &&
+      typeof T.capture_prefix==="string", "future real ten-field exact target");
+    pin(B.registered_target); pin(B.reader_input);
+    need(B.registered_target.path.endsWith("/registered-target.json"),"registered target path");
+    const base=B.registered_target.path.slice(0,-"registered-target.json".length);
+    need(base.endsWith("/actual-run"+T.run_id+"-job"+T.job_id+"/") &&
+      T.capture_prefix===base+"capture/"+T.head_sha+"/"+T.job_id+"/" &&
+      B.reader_input.path===base+"input-pending-capture.json" &&
+      bindingPin.path===base+"preservation-input.json" &&
+      B.preservation_prefix===base+"root-original-readback-v1/",
+      "one actual base, exact capture storage and complete original preservation root");
+    pin(capturePin);
+    need(capturePin.path===T.capture_prefix+"capture.json",
+      "exact root-supplied capture locator before any capture read");
+    const spec={run:T.run_id,job:T.job_id,head:T.head_sha,
+      workflow_path:T.workflow_path,job_name:T.job_name,prefix:T.capture_prefix};
+    need(same(B.capture_spec,spec) &&
+      same(B.once,{maximum_entry_calls:1,root_owns_durable_reservation:true,
+        on_throw_or_unknown_return:"CLOSED_NO_RETRY",local_guard_is_not_persistent:true}) &&
+      B.require_completed_run_and_job===true &&
+      B.qualification_granted===false,"one invocation and no qualification authorization");
+    const codecRaw=await whole(IO,FIXED.strict_integer_codec);
+    const codec=Function(codecRaw+";return createStoppedDiagnosticSourceDecoder;")()(H);
+    const exactB=safe(codec,bindingRaw,"preservation input");
+    need(same(exactB,B),"whole preservation metadata parses exactly");
+    const originalTemplate=safe(codec,await whole(IO,FIXED.reader_input_template),"original reader template");
+    const I=safe(codec,await whole(IO,B.reader_input),"new reader input");
+    const R=safe(codec,await whole(IO,B.registered_target),"registered target");
+    need(same(Object.keys(I).sort(),Object.keys(originalTemplate).sort()),
+      "complete original reader input schema without hidden extra fields");
+    for (const key of Object.keys(originalTemplate))
+      if (!INPUT_CHANGES.includes(key))
+        need(same(I[key],originalTemplate[key]),"unchanged whole reader field "+key);
+    need(I.binding_complete===true && I.capture===null && I.actual_execution_claimed===false &&
+      same(I.reader,FIXED.reader) && same(I.target,T) &&
+      same(I.registered_target,B.registered_target) && same(I.capture_spec,spec) &&
+      same(R.target,T) && same(R.spec,spec),
+      "genuine registry target and spec, not any historical target substitution");
+    need(I.activation_binding && typeof I.activation_binding==="object" &&
+      same(I.activation_binding.registered_target,B.registered_target) &&
+      I.activation_binding.capture_and_reader_root_exclusive===true &&
+      I.activation_binding.on_failure_or_lost_return==="CLOSED_NO_RETRY",
+      "explicit future root activation binding and closed invocation boundary");
+    need(same(I.workflow,originalTemplate.workflow) &&
+      I.roles_contract.roles===538 && I.roles_contract.original_roles===536 &&
+      I.roles_contract.optional_diagnostic_roles===2 &&
+      I.roles_contract.priorities===209 && I.roles_contract.required_whole===25 &&
+      I.phases.length===16 && I.batch.stage_order.length===9 && I.batch.seconds_each===600 &&
+      I.build_scope.units===64 && I.build_scope.tool_processes_per_build===65 &&
+      I.report_limits.shared_emitted_console_bytes===2097152 &&
+      I.report_limits.output_tree_bytes===1073741824,
+      "fixed diagnostic workflow and all original execution/source/transport boundaries");
+    const cap=safe(codec,await whole(IO,capturePin),"capture");
+    need(cap.schema==="heptatorch.actual-completed-job.capture.v1" &&
+      cap.run===T.run_id && cap.job===T.job_id && cap.head===T.head_sha &&
+      cap.run_attempt===T.run_attempt && cap.workflow_path===T.workflow_path &&
+      cap.job_name===T.job_name && cap.prefix===T.capture_prefix &&
+      cap.status==="COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION" &&
+      cap.qualification_claimed===false && cap.log_GET_count===1 && cap.maximum_log_GETs===1 &&
+      cap.observed_run_status==="completed" && cap.intent &&
+      cap.intent.path===T.capture_prefix+"capture-intent.json",
+      "sole complete original capture with actual original conclusion fields");
+    const intent=safe(codec,await whole(IO,cap.intent),"original one-GET intent");
+    need(intent.schema==="heptatorch.actual-completed-job.one-GET-intent.v1" &&
+      intent.repository===T.repository && Object.keys(spec).every(key=>intent[key]===spec[key]) &&
+      intent.maximum_log_GETs===1 && intent.qualification_claimed===false &&
+      intent.interrupted_after_intent_requires_transport_stop_without_retry===true,
+      "whole original transport intent, never a newly synthesized acquisition");
+    const run=intent.run_metadata,job=intent.job_metadata;
+    need(run && job && run.id===T.run_id && run.head_sha===T.head_sha &&
+      run.run_attempt===T.run_attempt && run.path===T.workflow_path &&
+      run.head_branch==="hia/continuation-20261215" && run.event==="push" &&
+      job.id===T.job_id && job.run_id===T.run_id && job.head_sha===T.head_sha &&
+      job.run_attempt===T.run_attempt && job.name===T.job_name &&
+      run.status==="completed" && job.status==="completed" &&
+      cap.original_run_conclusion===run.conclusion &&
+      cap.original_job_conclusion===job.conclusion &&
+      Array.isArray(job.steps) &&
+      same(cap.original_failure_steps,job.steps.filter(row=>row.conclusion==="failure")),
+      "both complete original metadata records; failure conclusions are preserved");
+    const readerRaw=await whole(IO,FIXED.reader);
+    const saverRaw=await whole(IO,FIXED.saver);
+    const reader=Function(readerRaw+";return createMainThreadMain4403Readback;")()(H);
+    const save=Function(saverRaw)();
+    // This is the only reader.read. Both original carrier formats and all
+    // 536 original gates / two optional diagnostic roles remain inside 0939.
+    const result=await reader.read(IO,B.reader_input,capturePin);
+    need(result && result.finding &&
+      result.finding.schema==="heptatorch.fixed-main4403-main-thread-capture-readback.finding.v1" &&
+      same(result.finding.target,T) && same(result.finding.capture,capturePin) &&
+      Array.isArray(result.finding.roles) && result.finding.roles.length===538 &&
+      new Set(result.finding.roles.map(row=>row.role)).size===538 &&
+      OPTIONAL_ROLES.every(role=>result.finding.roles.some(row=>row.role===role)),
+      "original complete finding and exact role domain");
+    // The unchanged 77f saver calls getWhole exactly once for each verified
+    // role, including empty/binary/footerless JSONL bodies, and the common
+    // getter once. It never calls getJSON or reparses an original for saving.
+    // Every physical part/index pin is immediately awaited in onSeal.
+    const saved=await save(result,IO,H,B.preservation_prefix,onSeal);
+    const diagnosticOriginals=OPTIONAL_ROLES.map(role=>{
+      const original=result.finding.roles.find(row=>row.role===role);
+      const persisted=saved.value.roles.find(row=>row.role===role)||null;
+      const observation=result.finding.main_thread_diagnostics.find(row=>row.role===role);
+      return {role,availability:original.availability,
+        original_body_verified:original.original_body_verified,
+        original_identity:original.identity,original_preserved:persisted!==null,
+        storage: persisted ? {storage_encoding:persisted.storage_encoding,
+          carrier_identity:persisted.carrier_identity,parts:persisted.parts} : null,
+        diagnostic_status:observation ? observation.status : null,
+        missing_or_incomplete_not_reconstructed:true,
+        diagnostic_status_changes_SOURCE_qualification:false};
+    });
+    const receipt={
+      schema:"heptatorch.main-thread-diagnostic.read-and-preserve.receipt.v1",
+      status:"COMPLETE_AVAILABLE_ORIGINAL_BODIES_SAVED_NO_QUALIFICATION",
+      target:T,registered_target:B.registered_target,binding:bindingPin,
+      reader:FIXED.reader,reader_input:B.reader_input,saver:FIXED.saver,
+      capture:capturePin,capture_intent:cap.intent,
+      capture_terminal_storage:cap.terminal.storage,
+      original_reader_status:result.finding.status,
+      original_run_conclusion:cap.original_run_conclusion,
+      original_job_conclusion:cap.original_job_conclusion,
+      index:saved.index,original_body_roles:saved.value.original_body_roles,
+      diagnostic_originals:diagnosticOriginals,
+      calls:{reader_read:1,saver:1,getWhole:"once per original_body_verified role",
+        getCompleteColdReport:1,getJSON:0,getMainThreadDiagnostics:0},
+      root_owns_persistent_once_control:true,
+      old_actual_entry_or_getter_called:false,Actions_or_archive_requested:false,
+      raw_originals_not_JSON_reencoded:true,
+      finding_is_derived_original_77f_encoding:true,
+      no_exact_negative_zero_claim_for_derived_finding:true,
+      original_raw_numbers_and_unsafe_integer_lexemes_retained:true,
+      original536_SOURCE_gates_unchanged:true,qualification_granted:false};
+    const receiptRaw=JSON.stringify(receipt,null,2)+"\n";
+    need(H.identity(receiptRaw).bytes<=400000,"small preservation receipt");
+    const receiptPath=B.preservation_prefix+"READBACK-SESSION.json";
+    const receiptPin=await IO.put(receiptPath,receiptRaw);
+    need(receiptPin.path===receiptPath && sameID(receiptPin,H.identity(receiptRaw)),
+      "complete preservation receipt identity");
+    await onSeal({kind:"readback-session",pin:receiptPin,index:saved.index});
+    // No original accessors escape: recovery uses already journaled immutable
+    // parts, never a second reader/getter/entry after failure or a lost return.
+    return {schema:"heptatorch.main-thread-diagnostic.saved-result.v1",
+      receipt:receiptPin,index:saved.index,value:saved.value,pins:saved.pins.concat([receiptPin]),
+      index_parts:saved.index_parts,finding:saved.finding,
+      diagnostic_originals:diagnosticOriginals,qualification_granted:false,
+      root_must_close_without_retry:true};
+  }
+  return Object.freeze({readAndPreserve});
+}
