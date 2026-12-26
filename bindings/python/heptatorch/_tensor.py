@@ -1489,7 +1489,7 @@ class Tensor:
     def __len__(self):
         shape = self.shape
         if not shape:
-            raise TypeError("len() is undefined for a scalar Tensor")
+            raise TypeError("len() of a 0-d tensor")
         return shape[0]
 
     def __bool__(self):

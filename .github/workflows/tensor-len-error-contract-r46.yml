@@ -1,0 +1,109 @@
+name: Tensor len error contract
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_len_error_contract_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - '.github/workflows/tensor-len-error-contract-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-len-error-contract-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the complete len package and current binding
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_len_error_contract_static_r46_v1/
+            /bindings/python/heptatorch/_tensor.py
+            /.github/workflows/tensor-len-error-contract-r46.yml
+      - name: Replay all recorded len evidence and check the current method
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-len"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_len_error_contract_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(16683,"d3fb5eef0935b83d00c18bd3b722414b9826341eadf156f70e35f9c946c54fd5"),
+              "replay_local_static.py":(18110,"b1a3030079bb35d91560c87723444418ecb44a4f26feb110d3d4d353b2128023"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-len-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_PORTABLE_LENGTH_V6_STATIC_REPLAY"
+          assert (report["package_files"],report["client_members"])==(76,14)
+          assert report["source82_HIA_unchanged"] is True
+          assert report["method_bytes"]==[166,149]
+          assert report["original_positive_eager_methods"]==4
+          assert report["original_positive_assertions_per_native"]==12
+          assert report["scalar_contract_forms"]==3
+          assert report["Dynamo_compiled_pass_or_setup_executed"] is False
+          assert report["recorded_actual"]["v5"]["contract_failures"]==3
+          assert report["recorded_actual"]["v6"]["contract_failures"]==0
+          for version in ("v5","v6"):
+              assert report["recorded_actual"][version]["frames"]==47
+              assert report["recorded_actual"][version]["owner_reads"]==17
+          assert all(v is False for v in report["executed_now"].values())
+          assert report["all17_closed"] is False
+          t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          classes=[n for n in ast.parse(raw).body if isinstance(n,ast.ClassDef) and n.name=="Tensor"]
+          assert len(classes)==1
+          methods=[n for n in classes[0].body if isinstance(n,ast.FunctionDef) and n.name=="__len__"]
+          assert len(methods)==1
+          method=methods[0];lines=raw.splitlines(keepends=True)
+          assert b"".join(lines[method.lineno-1:method.end_lineno])==t["AFTER"].encode()
+          print("PASS_RECORDED_LENGTH_EVIDENCE_AND_CURRENT_METHOD")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-len-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-len/logs/
+            ${{ runner.temp }}/heptatorch-len/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

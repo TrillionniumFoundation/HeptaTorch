@@ -1,5 +1,15 @@
 # HeptaTorch
 
+## Scalar protocol corrections
+
+The canonical binding now has the pinned PyTorch scalar error contracts for
+`Tensor.item()` and `Tensor.__len__()`. The latest length correction preserves
+four original eager method bodies and twelve original assertions, and fixes all
+three scalar call forms. Its actual native runs include 47 complete frames and
+seventeen full Owner observations per version, with a fresh process replay.
+See [the scalar protocol record](docs/r46-scalar-protocol-progress.md) for the
+exact scope, complete evidence and reproduction command.
+
 ## Current source assembly and cold build
 
 The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md), published in [e6c4ae83](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e6c4ae83cda883e3edc7d3f7e1cc5a32e6a6708b), assembles the complete current **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md) and [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md). The resulting HIA source contains **4,415 functions in 64 typed units**, with **24,227 external calls**. Every final file is checked against its complete byte identity.
