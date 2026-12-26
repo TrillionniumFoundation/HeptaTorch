@@ -1,0 +1,20 @@
+[
+  {
+    "new": "    def _attach_native_tensor_finalizer(self, tensor):\n        if tensor._graph_variable_finalizer is not None or tensor._rankn:\n            return\n        typed = self.native.command(96, tensor._handle, 6)\n        if len(typed.payload) != 40:\n            raise ProtocolError(\"incomplete native finalizer dtype metadata\")\n        code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n        try:\n            dtype = DType(code)\n        except ValueError as error:\n            raise ProtocolError(\"unsupported native finalizer dtype\") from error\n        if (typed.value != code or width != dtype.itemsize or not incarnation\n                or leaf not in (0, 1, 2) or view not in (0, 1)\n                or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n            raise ProtocolError(\"invalid native finalizer dtype metadata\")\n        if dtype is not float32:\n            return\n        if self.native._graph_probe(tensor._handle, 3):\n            tensor._graph_variable_finalizer = weakref.finalize(\n                tensor, _release_native_graph_lease, weakref.ref(self),\n                tensor._handle)\n",
+    "old": "    def _attach_native_tensor_finalizer(self, tensor):\n        if tensor._graph_variable_finalizer is not None or tensor._rankn:\n            return\n        if self.native._graph_probe(tensor._handle, 3):\n            tensor._graph_variable_finalizer = weakref.finalize(\n                tensor, _release_native_graph_lease, weakref.ref(self),\n                tensor._handle)\n"
+  },
+  {
+    "new": "        result = Tensor(self, handle, _key=_TOKEN)\n        result._rankn = rankn\n        try:\n            self._attach_native_tensor_finalizer(result)\n        except BaseException:\n            finalizer = result._graph_variable_finalizer\n            if finalizer is not None:\n                finalizer.detach()\n            result._released = True\n            if not self.closed:\n                try:\n                    self._release_owned_public_reference(handle, rankn=rankn)\n                except BaseException:\n                    try:\n                        with self.native._lock:\n                            NativeSession._abort(self.native)\n                    finally:\n                        self._clear_native_graph_owners()\n            raise\n        self._tensors[handle] = result\n        return result\n",
+    "old": "        result = Tensor(self, handle, _key=_TOKEN)\n        result._rankn = rankn\n        self._attach_native_tensor_finalizer(result)\n        self._tensors[handle] = result\n        return result\n"
+  },
+  {
+    "new": "    def item(self):\n        with self._session._gate:\n            count = self.numel()\n            if count != 1:\n                raise RuntimeError(f\"a Tensor with {count} elements cannot be converted to Scalar\")\n            meta, raw = self._values()\n            values = struct.unpack(\"<\" + meta.dtype.format, raw)\n            return complex(*values) if meta.dtype in (complex64, complex128) else values[0]\n",
+    "old": "    def item(self):\n        with self._session._gate:\n            if self.numel() != 1:\n                raise ValueError(\"item() requires exactly one Tensor element\")\n            meta, raw = self._values()\n            values = struct.unpack(\"<\" + meta.dtype.format, raw)\n            return complex(*values) if meta.dtype in (complex64, complex128) else values[0]\n",
+    "origin": {
+      "commit": "804331829e2430acf32a27842357706c73ab5f35",
+      "method": "Tensor.item",
+      "path": "bindings/python/heptatorch/_tensor.py",
+      "repository": "TrillionniumFoundation/HeptaTorch"
+    }
+  }
+]

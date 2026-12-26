@@ -29,3 +29,7 @@ All stage stdout and stderr are saved in logs/. REPORT.json states which stages 
 ## Scope
 
 This entry makes the current source and cold build reproducible from the published increments. The source includes the bounded Mean/client v4 lifetime fix and the omitted-dimension Mean backward validation repair. The expected image is SHA256 1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca. The original generic dimension validator and all fourteen original limits are preserved. The previous eight entry files are archived in the marker package, together with the complete assembler code inverse. Tensor.item client v5 work is a separate increment. Full PyTorch API, device, dtype and behavioral parity remain subject to the repository's complete acceptance matrix. SOURCE admission and native behavior qualification are recorded separately; this entry does not infer them from a successful build.
+
+## Finalizer client bridge candidate
+
+This entry adds the exact current96 finalizer client bridge after the original Mean marker. The original 82 HIA files, 14 limits, compiler/linker pins and expected native image are unchanged. The bridge dependency runs only its offline static replay. This derived entry has not been run as a whole; its actual SOURCE, cold and behavior bindings remain separate.

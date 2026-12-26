@@ -44,6 +44,7 @@ def main():
     parser.add_argument("--all64-package",type=Path)
     parser.add_argument("--mean-package",type=Path)
     parser.add_argument("--marker-package",type=Path)
+    parser.add_argument("--bridge-package",type=Path)
     parser.add_argument("--compiler",type=Path)
     parser.add_argument("--linker",type=Path)
     args=parser.parse_args()
@@ -68,7 +69,7 @@ def main():
     expected=json.loads(package["FINAL96.json"])
     manifest_raw=package["manifest.json"]
     deps={}
-    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package)):
+    for name,argument in (("all64",args.all64_package),("mean",args.mean_package),("marker",args.marker_package),("bridge",args.bridge_package)):
         spec=inputs["dependencies"][name]
         path=argument.absolute() if argument else root.parent/spec["directory"]
         need(not out.is_relative_to(path) and not path.is_relative_to(out),"separate output and packages")
@@ -167,6 +168,13 @@ def main():
         marker_module.__file__=str(marker_path/"marker.py")
         exec(compile(deps["marker"][2]["marker.py"],marker_module.__file__,"exec"),marker_module.__dict__)
         source,client,marker_report=marker_module.apply_to_source(source,client,marker_path)
+        bridge_path=deps["bridge"][0]
+        bridge_module=types.ModuleType("current96_finalizer_bridge")
+        bridge_module.__file__=str(bridge_path/"APPLY_CLIENT_BRIDGE.py")
+        exec(compile(deps["bridge"][2]["APPLY_CLIENT_BRIDGE.py"],bridge_module.__file__,"exec"),bridge_module.__dict__)
+        client,bridge_report=bridge_module.apply_client14(client,bridge_path)
+        write(out/"FINALIZER_BRIDGE_APPLICATION.json",encode(bridge_report))
+        report["finalizer_client_bridge_application"]=pin(read(out/"FINALIZER_BRIDGE_APPLICATION.json"))
         need(source["tools/current_runtime/source/manifest.json"]==manifest_raw,"marker complete manifest")
         write(out/"MARKER_APPLICATION.json",encode(marker_report))
         report["mean_omitted_marker_application"]=pin(read(out/"MARKER_APPLICATION.json"))

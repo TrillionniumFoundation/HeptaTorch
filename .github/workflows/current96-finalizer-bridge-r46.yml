@@ -1,0 +1,115 @@
+name: Current96 finalizer client bridge
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/**'
+      - '.github/workflows/current96-finalizer-bridge-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current96-finalizer-bridge-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the finalizer bridge package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/
+            /.github/workflows/current96-finalizer-bridge-r46.yml
+      - name: Replay original records and prepare the exact current96 entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-current96-finalizer-bridge"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(298460,"da5b21f0472e77ba40f7420d9bc506affce13f7ba30f59b874b226a911fe90ea"),
+              "replay_local_static.py":(21899,"b6373ba31e72c31e39047612bfe6f8505aceb0811199770081be3774a15eebce"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-current96-finalizer-bridge-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys,types
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_CURRENT96_FINALIZER_BRIDGE_PORTABLE_STATIC_AND_RECORDED_EVIDENCE"
+          assert report["client_files"]==14 and report["changed_clients"]==1
+          assert (report["factory_matches"],report["command90_blockers"])==(8,4)
+          assert (report["fault_errors"],report["normal_dtype_controls"])==(2,6)
+          assert len(report["negative_controls"])==4
+          expected={"factory":(114,26),"fault":(92,6),"f32-mean8":(470,20),
+                    "f32-next_functions":(253,5),"f32-variable_traverse":(64,5)}
+          for name,(frames,owners) in expected.items():
+              row=report["wire_and_owner"][name]
+              assert (row["original_frames"],row["owner_reads"])==(frames,owners)
+              assert row["eight_tables_and_all84_checked"]
+          assert len(report["actual_original_authorities"])==10
+          for name in ("baseline","packaging-v1","packaging-v2"):
+              assert report["actual_original_authorities"][name]["exit_code"]==1
+          assert report["native_SHA256"]=="1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca"
+          assert report["original14_limits"]["image_bytes"]==16777216
+          assert len(report["original14_limits"])==14
+          assert all(report[k] is False for k in (
+              "entry_actual_assembly_run","this_CLI_native_executed","this_CLI_Torch_executed",
+              "this_CLI_compiler_executed","this_CLI_SOURCE_or_cold_executed",
+              "full_pytorch_rewrite_complete"))
+          inverse=json.loads((Path(sys.argv[2])/"CURRENT96_ENTRY_WHOLE_FORWARD_INVERSE.json").read_bytes())
+          assert len(inverse["files"])==8 and inverse["source82_unchanged"]
+          assert inverse["source_execution"] is inverse["cold_execution"] is inverse["whole_entry_execution"] is None
+          before=json.loads((root/"integration/current96-before/FINAL96.json").read_bytes())
+          after=json.loads((Path(sys.argv[2])/"current96-entry-candidate/FINAL96.json").read_bytes())
+          assert before["source82"]==after["source82"] and before["original14_limits"]==after["original14_limits"]
+          assert [n for n in before["client14"] if before["client14"][n]!=after["client14"][n]]==["heptatorch/_tensor.py"]
+          assert after["client14"]["heptatorch/_tensor.py"]=={
+              "bytes":143885,"sha256":"cd02be525a14ed5ce0c423d46ad41ea8dba947d4ccb7a6791de267d877e76801"}
+          print("PASS_FINALIZER_BRIDGE_ORIGINAL_RECORDS_AND_PREPARED_ENTRY")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current96-finalizer-bridge-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-current96-finalizer-bridge/logs/
+            ${{ runner.temp }}/heptatorch-current96-finalizer-bridge/result/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96-finalizer-bridge/result/CURRENT96_ENTRY_WHOLE_FORWARD_INVERSE.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

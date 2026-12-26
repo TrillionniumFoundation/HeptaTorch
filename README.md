@@ -35,11 +35,30 @@ from the matching current96 client's SOURCE qualification.
 
 ## Current source assembly and cold build
 
-The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), and [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,788 blocks**, **209,988 instructions**, and **24,227 external calls**. Every final file is checked against its complete byte identity.
+The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md), [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md), [omitted-Mean backward repair](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md), and [current96 finalizer bridge](tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/README.md). The complete HIA source has **4,415 functions in 64 typed units**, **44,788 blocks**, **209,988 instructions**, and **24,227 external calls**. Every final file is checked against its complete byte identity.
+
+The matching current96 client now determines the physical dtype before attaching
+an F32 graph finalizer. Only F32 tensors enter the owned-graph probe, and a failed
+wrap releases its public reference. Eight finite complex-factory cases match the
+fixed reference; two injected native errors and six normal dtype controls retain
+the expected cleanup. The original F32 Mean, next-functions and variable-traversal
+regressions also pass with complete native streams and Owner replays.
+The matching client tensor is 143,885 bytes with SHA256
+`cd02be525a14ed5ce0c423d46ad41ea8dba947d4ccb7a6791de267d877e76801`.
+
+The bridge passed the eighth direct SOURCE obligation, preserving all 82 source
+files, the original 45 complete inverses and fourteen limits. The published
+assembly command has actually reconstructed all 82 source and 14 client files,
+including the four package replays, with exit code zero under the original
+3,000-second / 4-GiB envelope. This assembly run did not compile or execute a
+native image. The [application record](docs/r46-current96-finalizer-bridge-main-application.json)
+links the complete assembly authority and the separate SOURCE authority.
+The four recorded complex command90 setter refusals remain distinct from the
+eight successful factory cases.
 
 The new HIA repair corrects the shared dimension validation of an omitted-dimension Mean node. It recognizes the exact legitimate kind-63324 marker and clears bit 56 only in the local validation argument. The original stored descriptor and the common validator remain unchanged; illegal marked headers retain their original rejection.
 
-The repaired source passed all **seven direct SOURCE obligations**, including the original 45 complete parent inverses. A fresh **64-compiler plus one-linker build** completed without reusing objects. Sixty-three object files retain their previous bytes; the repaired owner02 object changes. The new executable is **16,433,152 bytes**, SHA-256 `1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca`, leaving **344,064 bytes** under the original 16 MiB image limit. Its measured stack path is **456,768 bytes**, with **460,864 bytes** required including reserve. All fourteen original limits remain enforced.
+The preceding omitted-Mean source repair passed all **seven direct SOURCE obligations**, including the original 45 complete parent inverses. A fresh **64-compiler plus one-linker build** completed without reusing objects. Sixty-three object files retain their previous bytes; the repaired owner02 object changes. The new executable is **16,433,152 bytes**, SHA-256 `1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca`, leaving **344,064 bytes** under the original 16 MiB image limit. Its measured stack path is **456,768 bytes**, with **460,864 bytes** required including reserve. All fourteen original limits remain enforced.
 
 Six separate actual behavior runs use this new image and its matching fourteen client files. They cover the original **20 Mean gradient specifications** with **60 Mean calls, 40 backward calls and 40 original assertions**, eight original Mean reduction calls, one original generic `next_functions` method, four selected F32 truth assertions, one original generic variable-traversal/GC method, and thirteen finite `requires_grad` setter cases. The gradient run reproduces **7,314 complete wire frames and 203 complete Owner observations** in a fresh native process. The [repair record](tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/README.md) retains the original status-9 failure, exact source inverses and the limits of each test population.
 
@@ -51,7 +70,7 @@ python3 -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assem
 
 The Makefile provides `current96-source`, `current96-native` and `current96-example`. The [build guide](docs/build.md) gives the toolchain arguments and output directories. The source command reconstructs and checks all 96 files; supplying the pinned compiler and linker adds a fresh cold build and checks the new executable identity. The original training-example report remains available as [historical 5a506b0f-image evidence](validation/current96-example-r46/RESULT.json).
 
-The source is written to `source82/` and the matching frozen client to `client14/`. Same-image cumulative qualification remains open. These six finite behavior runs do not qualify complex tensor construction, all Mean graph/lifetime contracts, the complete 3,918-case or 35-group populations, or all APIs of the matching client. All **17 full subsystem contracts**, **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements.
+The source is written to `source82/` and the matching frozen client to `client14/`. Same-image cumulative qualification remains open. The six earlier finite behavior runs and the additional bridge cases cover their named populations; all Mean graph/lifetime contracts, the complete 3,918-case or 35-group populations, and the complete matching-client API remain open. All **17 full subsystem contracts**, **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements.
 
 [The earlier seven-increment status](docs/r46-seven-increment-progress.md) records its historical static packages and CI results. The sections below retain independently scoped historical qualifications, including the earlier fully qualified bounded candidate.
 

@@ -1,0 +1,48 @@
+{
+  "after": {
+    "bytes": 143885,
+    "sha256": "cd02be525a14ed5ce0c423d46ad41ea8dba947d4ccb7a6791de267d877e76801"
+  },
+  "before": {
+    "bytes": 142445,
+    "sha256": "9f4b284ac0771a215d70443cab8ddfbd7c37ac97383359cacbbdedceee483d96"
+  },
+  "methods": {
+    "Tensor.item": {
+      "after": {
+        "bytes": 410,
+        "sha256": "85a0014fe67fdd20b6377c3ac4e77e892b8d5e0ba500ade23b16bfabce5409db"
+      },
+      "before": {
+        "bytes": 363,
+        "sha256": "2501619a1d4234dccc3ee92364ed56b36e8ab355842a6ad64f8573efcf5f05a9"
+      },
+      "whole_after": "    def item(self):\n        with self._session._gate:\n            count = self.numel()\n            if count != 1:\n                raise RuntimeError(f\"a Tensor with {count} elements cannot be converted to Scalar\")\n            meta, raw = self._values()\n            values = struct.unpack(\"<\" + meta.dtype.format, raw)\n            return complex(*values) if meta.dtype in (complex64, complex128) else values[0]\n",
+      "whole_before": "    def item(self):\n        with self._session._gate:\n            if self.numel() != 1:\n                raise ValueError(\"item() requires exactly one Tensor element\")\n            meta, raw = self._values()\n            values = struct.unpack(\"<\" + meta.dtype.format, raw)\n            return complex(*values) if meta.dtype in (complex64, complex128) else values[0]\n"
+    },
+    "TensorSession._attach_native_tensor_finalizer": {
+      "after": {
+        "bytes": 1144,
+        "sha256": "6840de6583ec791f02c3edcd9e516e2547dfd11ad0612444d3edfd6c6c8bf145"
+      },
+      "before": {
+        "bytes": 373,
+        "sha256": "b3724b0cd1850ce06d55ac4dc229626b9b5729571f422989bb9c5c4ba2ba4941"
+      },
+      "whole_after": "    def _attach_native_tensor_finalizer(self, tensor):\n        if tensor._graph_variable_finalizer is not None or tensor._rankn:\n            return\n        typed = self.native.command(96, tensor._handle, 6)\n        if len(typed.payload) != 40:\n            raise ProtocolError(\"incomplete native finalizer dtype metadata\")\n        code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n        try:\n            dtype = DType(code)\n        except ValueError as error:\n            raise ProtocolError(\"unsupported native finalizer dtype\") from error\n        if (typed.value != code or width != dtype.itemsize or not incarnation\n                or leaf not in (0, 1, 2) or view not in (0, 1)\n                or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n            raise ProtocolError(\"invalid native finalizer dtype metadata\")\n        if dtype is not float32:\n            return\n        if self.native._graph_probe(tensor._handle, 3):\n            tensor._graph_variable_finalizer = weakref.finalize(\n                tensor, _release_native_graph_lease, weakref.ref(self),\n                tensor._handle)\n",
+      "whole_before": "    def _attach_native_tensor_finalizer(self, tensor):\n        if tensor._graph_variable_finalizer is not None or tensor._rankn:\n            return\n        if self.native._graph_probe(tensor._handle, 3):\n            tensor._graph_variable_finalizer = weakref.finalize(\n                tensor, _release_native_graph_lease, weakref.ref(self),\n                tensor._handle)\n"
+    },
+    "TensorSession._wrap": {
+      "after": {
+        "bytes": 1359,
+        "sha256": "865f72ee2f308b34ac9930ad05d75be362c8f45f777c649e40f31664c75e1e6e"
+      },
+      "before": {
+        "bytes": 737,
+        "sha256": "8ba40cdff8b5f89694a5840fc132120e4b633ed56e1802e4e7c655ad2df3ab9e"
+      },
+      "whole_after": "    def _wrap(self, row, *, rankn=False):\n        handle = row.value\n        if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \\\n                or (handle >> 24) & 255 != 1:\n            raise ProtocolError(\"native operation did not return a public Tensor handle\")\n        found = self._tensors.get(handle)\n        if found is not None:\n            if found._released:\n                raise ProtocolError(\"native operation republished a released handle\")\n            found._rankn = found._rankn or rankn\n            return found\n        result = Tensor(self, handle, _key=_TOKEN)\n        result._rankn = rankn\n        try:\n            self._attach_native_tensor_finalizer(result)\n        except BaseException:\n            finalizer = result._graph_variable_finalizer\n            if finalizer is not None:\n                finalizer.detach()\n            result._released = True\n            if not self.closed:\n                try:\n                    self._release_owned_public_reference(handle, rankn=rankn)\n                except BaseException:\n                    try:\n                        with self.native._lock:\n                            NativeSession._abort(self.native)\n                    finally:\n                        self._clear_native_graph_owners()\n            raise\n        self._tensors[handle] = result\n        return result\n",
+      "whole_before": "    def _wrap(self, row, *, rankn=False):\n        handle = row.value\n        if row.payload or not 0 < handle < 1 << 64 or not handle >> 32 \\\n                or (handle >> 24) & 255 != 1:\n            raise ProtocolError(\"native operation did not return a public Tensor handle\")\n        found = self._tensors.get(handle)\n        if found is not None:\n            if found._released:\n                raise ProtocolError(\"native operation republished a released handle\")\n            found._rankn = found._rankn or rankn\n            return found\n        result = Tensor(self, handle, _key=_TOKEN)\n        result._rankn = rankn\n        self._attach_native_tensor_finalizer(result)\n        self._tensors[handle] = result\n        return result\n"
+    }
+  }
+}

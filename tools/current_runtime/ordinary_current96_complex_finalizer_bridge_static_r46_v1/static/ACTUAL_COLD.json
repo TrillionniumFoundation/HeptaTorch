@@ -1,0 +1,2927 @@
+{
+  "actual_cold_job": {
+    "actual_request": {
+      "allow_detached_fallback": true,
+      "allow_job_network": true,
+      "args": [
+        "-I",
+        "-B",
+        "-S",
+        "-c",
+        "import contextlib,hashlib,io,json,os,stat,sys,traceback,types\nfrom pathlib import Path\nqraw=sys.stdin.buffer.read();q=json.loads(qraw);out=Path(q[\"output\"]);out.mkdir(parents=True,exist_ok=False);expected_child=out/\"cold\";seen=[];inputs={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},str(p);inputs[str(p)]=pin(b);return b\ndef put(n,b):\n p=out/n;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n return dict(path=str(p),**pin(b))\ndef audit(ev,a):\n if ev==\"subprocess.Popen\":\n  exe,argv,cwd,env=a;name=\"stack-module-compiler\"if len(seen)<64 else\"stack-linker-session\";expected=str(expected_child/\"toolchain\"/name)\n  assert len(seen)<65 and exe==expected and argv==[expected]and str(cwd)==str(expected_child)and env=={\"PATH\":\"\"}\n  seen.append(dict(executable=exe,argv=argv,cwd=str(cwd),env=env))\n elif ev.startswith((\"socket.\",\"os.exec\",\"os.spawn\"))or ev in(\"os.system\",\"os.fork\",\"os.forkpty\"):raise AssertionError(ev)\n if ev==\"open\":\n  p,m,f=a;w=isinstance(m,str)and any(c in m for c in\"wax+\")or isinstance(f,int)and f&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)\n  if w:\n   if isinstance(p,int):assert p>=3 and stat.S_ISFIFO(os.fstat(p).st_mode)\n   else:assert isinstance(p,(str,bytes,os.PathLike))and Path(os.fsdecode(p)).absolute().is_relative_to(out)\n if ev in(\"os.mkdir\",\"os.remove\",\"os.rmdir\",\"os.rename\",\"os.chmod\"):\n  assert Path(os.fsdecode(a[0])).absolute().is_relative_to(out)\n  if ev==\"os.rename\":assert Path(os.fsdecode(a[1])).absolute().is_relative_to(out)\nsys.addaudithook(audit)\ntry:\n cp=put(\"CONTROLLER.py\",q[\"program\"].encode());qp=put(\"REQUEST.json\",qraw);ix=json.loads(read(q[\"source_index\"]));base=json.loads(read(q[\"object_reference_report\"]))\n old_qraw=read(q[\"original_input_request\"]);old_q=json.loads(old_qraw);old_c=old_q[\"program\"];rebuilt=old_c\n for e in q[\"controller_edits\"]:\n  assert e[\"count\"]==1 and rebuilt.count(e[\"before\"])==1 and rebuilt.index(e[\"before\"])==e[\"before_position\"];rebuilt=rebuilt.replace(e[\"before\"],e[\"after\"],1)\n assert rebuilt==q[\"program\"]\n for e in reversed(q[\"controller_edits\"]):\n  assert rebuilt.count(e[\"after\"])==1;rebuilt=rebuilt.replace(e[\"after\"],e[\"before\"],1)\n assert rebuilt==old_c\n cj=put(\"CONTROLLER_COMPLETE_FORWARD_REVERSE.json\",enc(dict(whole_before=old_c,whole_after=q[\"program\"],edits=q[\"controller_edits\"],complete_reverse_equal=True)))\n qj=put(\"REQUEST_COMPLETE_FORWARD_REVERSE.json\",enc(dict(whole_before_utf8=old_qraw.decode(),whole_after_utf8=qraw.decode(),fields=[dict(key=k,before_exists=k in old_q,before=old_q.get(k),after_exists=k in q,after=q.get(k))for k in sorted(set(old_q)|set(q))if old_q.get(k)!=q.get(k)or(k in old_q)!=(k in q)])))\n original_launch=json.loads(read(q[\"original_runtime_request\"]))\n assert original_launch[\"args\"]==[\"-I\",\"-B\",\"-S\",\"-c\",old_c]and original_launch[\"executable\"]==\"/usr/bin/python3\"\n assert original_launch[\"timeout_seconds\"]==600 and original_launch[\"memory_max_bytes\"]==4294967296 and original_launch[\"cpu_quota_percent\"]is None and original_launch[\"env\"]=={}and original_launch[\"nice\"]==0 and original_launch[\"cwd\"]is None\n put(\"ORIGINAL_RESOURCE_AND_EXACT_REUSE.json\",enc(dict(original_runtime_request=q[\"original_runtime_request\"],new_outer=dict(timeout_seconds=600,memory_max_bytes=4294967296,cpu_quota_percent=None,cwd=None,env={},nice=0),new_children=dict(count=65,compiler=64,linker=1,timeout_seconds_each=120),original_builder_whole_bytes_preserved=True)))\n parent=json.loads(read(old_q[\"source_index\"]));H=json.loads(read(q[\"static_handoff\"]));R=json.loads(read(H[\"report\"]));inverse=json.loads(read(H[\"inverse\"]))\n assert H[\"status\"]==R[\"status\"]==\"PASS_ISOLATED_OMITTED_MEAN_MARKER_STATIC_REPAIR\"and H[\"index\"]==q[\"source_index\"]\n assert R[\"after_counts\"]==dict(functions=4415,blocks=44788,instructions=209988)and R[\"external_calls\"]==24227\n for key in(\"transform\",\"verifier\",\"proof\",\"scope\"):read(H[key])\n keys=set(ix[\"source82\"]);assert keys==set(parent[\"source82\"])==set(inverse[\"after_source82\"])==set(inverse[\"before_source82\"])\n changed=set()\n for key in sorted(keys):\n  a=read(parent[\"source82\"][key]);b=read(ix[\"source82\"][key]);assert pin(a)==inverse[\"before_source82\"][key]and pin(b)==inverse[\"after_source82\"][key]\n  if a!=b:changed.add(key)\n assert changed=={\"tools/current_runtime/source/runtime.hepta\",\"tools/current_runtime/source/manifest.json\",\"tools/current_runtime/source/units/scan3920v1_02.hepta\"}\n assert set(ix[\"client14\"])==set(parent[\"client14\"])and len(ix[\"client14\"])==14\n for key in sorted(ix[\"client14\"]):\n  assert read(ix[\"client14\"][key])==read(parent[\"client14\"][key]);assert pin(read(ix[\"client14\"][key]))==inverse[\"client14_after\"][key]==inverse[\"client14_before\"][key]\n owner_key=\"tools/current_runtime/source/units/scan3920v1_02.hepta\"\n assert read(H[\"before_owner\"])==read(parent[\"source82\"][owner_key])and read(H[\"after_owner\"])==read(ix[\"source82\"][owner_key])\n assert q[\"changed_owner\"]==\"scan3920v1_02\"and q[\"limits\"]==old_q[\"limits\"]==R[\"limits\"]\n assert q[\"compiler\"]==old_q[\"compiler\"]and q[\"linker\"]==old_q[\"linker\"]\n assert q[\"builder\"]==ix[\"source82\"][\"tools/current_runtime/build.py\"]and read(q[\"builder\"])==read(old_q[\"builder\"])\n assert len(ix[\"source82\"])==82 and len(ix[\"client14\"])==14\n for e in list(ix[\"source82\"].values())+list(ix[\"client14\"].values()):read(e)\n br=read(q[\"builder\"]);M=types.ModuleType(\"original_complete_build\");M.__file__=q[\"builder\"][\"path\"];exec(compile(br,M.__file__,\"exec\"),M.__dict__)\n assert M.LIMITS==q[\"limits\"] and M.COMPILER==q[\"compiler\"][\"sha256\"]and M.LINKER==q[\"linker\"][\"sha256\"]\n read(q[\"compiler\"]);read(q[\"linker\"]);mf=ix[\"source82\"][\"tools/current_runtime/source/manifest.json\"]\n argv=[\"--manifest\",mf[\"path\"],\"--source-root\",str(Path(mf[\"path\"]).parent),\"--compiler\",q[\"compiler\"][\"path\"],\"--linker\",q[\"linker\"][\"path\"],\"--output\",str(expected_child)]\n put(\"ORIGINAL_BUILDER_ARGV.json\",enc(argv));stdout=io.StringIO();stderr=io.StringIO()\n with contextlib.redirect_stdout(stdout),contextlib.redirect_stderr(stderr):result=M.main(argv)\n put(\"original-builder.stdout\",stdout.getvalue().encode());put(\"original-builder.stderr\",stderr.getvalue().encode())\n assert result==0 and not stderr.getvalue(),\"original main failed\"\n report_raw=(expected_child/\"build.json\").read_bytes();r=json.loads(report_raw)\n assert r[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\"and r[\"objects_reused\"]is False and len(r[\"units\"])==64 and len(r[\"processes\"])==len(seen)==65\n assert r[\"all_inputs_unchanged\"]and r[\"functions\"]==r[\"complete_core_bodies_matched\"]==4415 and r[\"units_planned\"]==64 and r[\"blocks\"]==44788 and r[\"instructions\"]==209988\n original={x[\"name\"]:x for x in base[\"units\"]};assert len(original)==64 and set(original)=={x[\"name\"]for x in r[\"units\"]};unchanged=[];changed_unit=None\n for unit in r[\"units\"]:\n  old=original[unit[\"name\"]];source_key=\"tools/current_runtime/source/units/\"+unit[\"name\"]+\".hepta\"\n  assert unit[\"source_sha256\"]==ix[\"source82\"][source_key][\"sha256\"]and old[\"source\"][\"sha256\"]==parent[\"source82\"][source_key][\"sha256\"]\n  if unit[\"name\"]==q[\"changed_owner\"]:\n   assert changed_unit is None;changed_unit=dict(before=old,after=unit)\n  else:\n   assert unit[\"source_sha256\"]==old[\"source\"][\"sha256\"]and unit[\"object_sha256\"]==old[\"object\"][\"sha256\"]and unit[\"object_bytes\"]==old[\"object\"][\"bytes\"];unchanged.append(unit[\"name\"])\n assert len(unchanged)==63 and changed_unit is not None\n for p in r[\"processes\"]:assert p[\"started\"]and p[\"exit_code\"]==0 and p[\"stdout_EOF\"]and p[\"stderr_EOF\"]and p[\"stderr_bytes\"]==0\n image=(expected_child/\"heptatorch\").read_bytes()\n assert r[\"native_sha256\"]==pin(image)[\"sha256\"]and r[\"native_bytes\"]==len(image)and r[\"limits\"]==q[\"limits\"]\n assert r[\"stack\"][\"maximum_path_bytes\"]<=q[\"limits\"][\"stack_path_bytes\"]and len(image)<=q[\"limits\"][\"image_bytes\"]\n for p,e in inputs.items():assert pin(Path(p).read_bytes())==e\n rp=put(\"REPORT.json\",enc(dict(status=\"PASS_ORIGINAL_COMPLETE64_COLD_BUILD_MEAN_MARKER_REPAIR\",source_index=q[\"source_index\"],static_handoff=q[\"static_handoff\"],original_builder=q[\"builder\"],controller=cp,request=qp,controller_whole_inverse=cj,request_whole_inverse=qj,original_build_report=dict(path=str(expected_child/\"build.json\"),**pin(report_raw)),native=dict(path=str(expected_child/\"heptatorch\"),**pin(image)),objects_reused=False,new_compiler_processes=64,new_linker_processes=1,all63_unchanged_object_identities_match_reference=True,changed_owner_actual_object=changed_unit,unchanged_owner_names=unchanged,reference=q[\"object_reference_report\"],old_reference_native=base[\"native\"],old_reference_stack=base[\"stack\"],all82_source_and14_client_identities_unchanged=True,original14_limits=M.LIMITS,stack=r[\"stack\"],actual_child_requests=seen,inputs=put(\"ALL_INPUTS.json\",enc(inputs)),SOURCE_historical_admission=None,native_behavior_executed=False,whole_PyTorch_rewrite_complete=False)))\n print(json.dumps(dict(status=\"PASS_ORIGINAL_COMPLETE64_COLD_BUILD_MEAN_MARKER_REPAIR\",report=rp,native=dict(path=str(expected_child/\"heptatorch\"),**pin(image)),compiler_processes=64,linker_processes=1),sort_keys=True),flush=True)\nexcept BaseException:\n put(\"FAILURE.txt\",traceback.format_exc().encode());put(\"FAILED_INPUTS.json\",enc(inputs));raise\n"
+      ],
+      "cpu_quota_percent": null,
+      "cwd": null,
+      "default_cwd": "p008_001",
+      "env": {},
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "job_dir": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004",
+      "job_id": "p022_00000000000000004",
+      "launch_nonce": "p032_000000000000000000000000030",
+      "memory_max_bytes": 4294967296,
+      "nice": 0,
+      "platform": "linux",
+      "request_digest": "cd29de6894519ab328ae0f9f43dd71fb346ad564836ceeaa7815dc1b84f66f96",
+      "request_fingerprint": "cd29de6894519ab328ae0f9f43dd71fb346ad564836ceeaa7815dc1b84f66f96",
+      "stdin_path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/stdin.bin",
+      "terminal_publication_protocol": 1,
+      "timeout_seconds": 600,
+      "unit": "hepta-runtime-job-p022_00000000000000004"
+    },
+    "complete_raw_identity": {
+      "exit.json": {
+        "bytes": 499,
+        "sha256": "f526c86ca8b0345ed32ac2f2cc2765e2eb1e8eb698e3b01d4ce9512aeb57d9c1"
+      },
+      "exit.witness.json": {
+        "bytes": 208,
+        "sha256": "7205d5a10d39bc55bb1c9b1ee1b46ac4156ccddcabc3ee418da7ccad20278efb"
+      },
+      "request.json": {
+        "bytes": 11148,
+        "sha256": "563f03f30b46d18121551a6e85af93809026ce881143ea9abe64b1e170af09bc"
+      },
+      "stderr.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin.bin": {
+        "bytes": 20637,
+        "sha256": "8056ce7ed29c775aef234b278c8d57e22ab5d277de6b9b1b77bf623c917ec74b"
+      },
+      "stdout.log": {
+        "bytes": 549,
+        "sha256": "e91a5fd26888e14377f067d5da0d084d7b9eee3cd839c977af1ebb699e28cbd9"
+      }
+    },
+    "job_id": "p022_00000000000000004",
+    "nonce": "p032_000000000000000000000000030",
+    "six": {
+      "exit.json": {
+        "bytes": 499,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/exit.json",
+        "sha256": "f526c86ca8b0345ed32ac2f2cc2765e2eb1e8eb698e3b01d4ce9512aeb57d9c1"
+      },
+      "exit.witness.json": {
+        "bytes": 208,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/exit.witness.json",
+        "sha256": "7205d5a10d39bc55bb1c9b1ee1b46ac4156ccddcabc3ee418da7ccad20278efb"
+      },
+      "request.json": {
+        "bytes": 11148,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/request.json",
+        "sha256": "563f03f30b46d18121551a6e85af93809026ce881143ea9abe64b1e170af09bc"
+      },
+      "stderr.log": {
+        "bytes": 0,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin.bin": {
+        "bytes": 20637,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/stdin.bin",
+        "sha256": "8056ce7ed29c775aef234b278c8d57e22ab5d277de6b9b1b77bf623c917ec74b"
+      },
+      "stdout.log": {
+        "bytes": 549,
+        "path": "p008_001/.local/state/hepta-runtime-mac-worker/jobs/p022_00000000000000004/stdout.log",
+        "sha256": "e91a5fd26888e14377f067d5da0d084d7b9eee3cd839c977af1ebb699e28cbd9"
+      }
+    },
+    "terminal": {
+      "at_unix_ms": 1798268429099,
+      "cancelled": false,
+      "exit_code": 0,
+      "job_id": "p022_00000000000000004",
+      "launch_nonce": "p032_000000000000000000000000030",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 549,
+          "stored": 549
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "terminal_record": {
+      "compiler_processes": 64,
+      "linker_processes": 1,
+      "native": {
+        "bytes": 16433152,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/heptatorch",
+        "sha256": "1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca"
+      },
+      "report": {
+        "bytes": 36701,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/REPORT.json",
+        "sha256": "a0b17c00fed668b045e3dc8d6bb06a4bd57893f20a639c21f41f5635f0fed564"
+      },
+      "status": "PASS_ORIGINAL_COMPLETE64_COLD_BUILD_MEAN_MARKER_REPAIR"
+    }
+  },
+  "all65_ELF_products_reread": true,
+  "all65_child_processes_reread": true,
+  "all96_final_source_inputs_match": true,
+  "behavior_qualified": false,
+  "cold_built_before_new_direct_source_admission": true,
+  "external_calls": 24227,
+  "functions": 4415,
+  "limits": {
+    "blocks": 2560,
+    "blocks_per_function": 256,
+    "functions": 256,
+    "image_bytes": 16777216,
+    "instructions": 8192,
+    "link_bytes": 33554432,
+    "object_bytes": 1048576,
+    "objects": 64,
+    "parameters": 16,
+    "results": 3,
+    "source_bytes": 1048576,
+    "stack_bytes": 8388608,
+    "stack_path_bytes": 8384512,
+    "stack_reserve_bytes": 4096
+  },
+  "native": {
+    "bytes": 16433152,
+    "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/heptatorch",
+    "sha256": "1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca"
+  },
+  "native_behavior_executed": false,
+  "no_old_cancelled_or_failed_cold_qualification_inherited": true,
+  "objects_reused": false,
+  "original_build_report": {
+    "bytes": 105188,
+    "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/build.json",
+    "sha256": "7e19f0fede92081e2d0bfa82f78415fcf75234e2edd9ef9c13d5c58135c2e466"
+  },
+  "original_report": {
+    "bytes": 36701,
+    "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/REPORT.json",
+    "sha256": "a0b17c00fed668b045e3dc8d6bb06a4bd57893f20a639c21f41f5635f0fed564"
+  },
+  "per_unit_external_calls": {
+    "alpha_f64_partition_r39_v1": 182,
+    "alpha_view_partition_r40_v1": 64,
+    "alpha_view_partition_r40_v1_extra_1": 52,
+    "complex_ad_high_r46_v1": 101,
+    "complex_ad_low_r46_v1": 256,
+    "complex_sum_r46_v1": 43,
+    "f32_f64_fill_joint_partition_r40_v1": 37,
+    "f32_f64_fill_joint_partition_r40_v1_extra_1": 666,
+    "f64_bcast_union_r38_v1": 516,
+    "f64_normalization_kernel_r46_v1": 138,
+    "f64_normalization_low_r46_v1": 106,
+    "f64_normalization_math_r46_v1": 72,
+    "f64_view_dag_low_v1": 58,
+    "hardsigmoid_inplace_f64_low_r46_v1": 65,
+    "hardsigmoid_inplace_history_low_r46_v1": 28,
+    "hardsigmoid_inplace_r46_v1": 299,
+    "hardswish_inplace_math_r46_v1": 13,
+    "hardswish_inplace_r46_v1": 54,
+    "integration3941_partition_r40_v1": 579,
+    "layernorm_contract_low_r46_v1": 177,
+    "layernorm_incoming_low_r46_v1": 8,
+    "layernorm_interface_r46_v1": 528,
+    "layernorm_math_r46_v1": 259,
+    "normalization_activation_bridge_r46_v1": 2,
+    "normalization_activation_interop_high_r46_v1": 90,
+    "normalization_activation_interop_low_r46_v1": 363,
+    "normalization_cast_forward_r46_v1": 30,
+    "normalization_cast_high_r46_v1": 183,
+    "normalization_cast_low_r46_v1": 223,
+    "numeric_capacity_partition_r40_v1": 74,
+    "owners": 34,
+    "rankn_mul_pair_r41_v1": 224,
+    "resize_inplace_storage_v1": 56,
+    "rng03": 0,
+    "scan3920v1_00": 0,
+    "scan3920v1_01": 309,
+    "scan3920v1_02": 468,
+    "scan3920v1_03": 519,
+    "scan3920v1_04": 692,
+    "scan3920v1_05": 107,
+    "scan3920v1_06": 9,
+    "scan3920v1_07": 460,
+    "scan3920v1_08": 852,
+    "scan3920v1_09": 667,
+    "scan3920v1_10": 149,
+    "scan3920v1_11": 790,
+    "scan3920v1_12": 856,
+    "scan3920v1_13": 530,
+    "scan3920v1_14": 311,
+    "scan3920v1_15": 721,
+    "scan3920v1_16": 432,
+    "scan3920v1_17": 677,
+    "scan3920v1_18": 1634,
+    "scan3920v1_19": 733,
+    "scan3920v1_20": 816,
+    "scan3920v1_21": 836,
+    "scan3920v1_22": 754,
+    "scan3920v1_23": 595,
+    "scan3920v1_24": 195,
+    "scan3920v1_25": 972,
+    "scan3920v1_26": 605,
+    "scan3920v1_27": 983,
+    "scan3920v1_28": 1275,
+    "silu_inplace_f32_forward_v1": 700
+  },
+  "processes": 65,
+  "products": [
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "rng03",
+      "object": {
+        "bytes": 29384,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/rng03.o",
+        "sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1"
+      },
+      "process": {
+        "elapsed_seconds": 0.01853944499816862,
+        "exit_code": 0,
+        "input_bytes": 23515,
+        "input_sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865",
+        "name": "rng03",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 29384,
+        "stdout_sha256": "d462d241e7c3082167b61ccb7b4e6a60eeb94c242dbb69e242fd57b822b9f2a1"
+      },
+      "source": {
+        "bytes": 23515,
+        "sha256": "7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/rng03.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_00",
+      "object": {
+        "bytes": 462576,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_00.o",
+        "sha256": "5f1e40eb9500c17da06d595d1968fb1f420fada35f8a311ee4042ddb2c53586a"
+      },
+      "process": {
+        "elapsed_seconds": 0.3228310939994117,
+        "exit_code": 0,
+        "input_bytes": 453042,
+        "input_sha256": "65aee2eb695ba229c8458c0c867d179aaaf3d0d283d4b78bcc8d3abb5c24ede8",
+        "name": "scan3920v1_00",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 462576,
+        "stdout_sha256": "5f1e40eb9500c17da06d595d1968fb1f420fada35f8a311ee4042ddb2c53586a"
+      },
+      "source": {
+        "bytes": 453042,
+        "sha256": "65aee2eb695ba229c8458c0c867d179aaaf3d0d283d4b78bcc8d3abb5c24ede8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_00.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_01",
+      "object": {
+        "bytes": 622880,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_01.o",
+        "sha256": "ed6e8c2bcd7f91530cf6643f28da2642c1d8d2039180e423a83cf32fc90234e6"
+      },
+      "process": {
+        "elapsed_seconds": 0.4003186949994415,
+        "exit_code": 0,
+        "input_bytes": 523071,
+        "input_sha256": "ceee71308d7b4a67e1912d0c48e22baa3b8ec0ce031a083e606122c6e8b795aa",
+        "name": "scan3920v1_01",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 622880,
+        "stdout_sha256": "ed6e8c2bcd7f91530cf6643f28da2642c1d8d2039180e423a83cf32fc90234e6"
+      },
+      "source": {
+        "bytes": 523071,
+        "sha256": "ceee71308d7b4a67e1912d0c48e22baa3b8ec0ce031a083e606122c6e8b795aa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_01.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_02",
+      "object": {
+        "bytes": 686616,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_02.o",
+        "sha256": "269abd20f435612d933b0cec1120fec03ed934dd72ce9d3164f0eb3d25e73df2"
+      },
+      "process": {
+        "elapsed_seconds": 0.4213146420006524,
+        "exit_code": 0,
+        "input_bytes": 543410,
+        "input_sha256": "5ddd4ee77e0eb2298576f7c4959626ac473553fa948442182af905b6780580c3",
+        "name": "scan3920v1_02",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 686616,
+        "stdout_sha256": "269abd20f435612d933b0cec1120fec03ed934dd72ce9d3164f0eb3d25e73df2"
+      },
+      "source": {
+        "bytes": 543410,
+        "sha256": "5ddd4ee77e0eb2298576f7c4959626ac473553fa948442182af905b6780580c3"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_02.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_03",
+      "object": {
+        "bytes": 549448,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_03.o",
+        "sha256": "f569c511aec1353776c881e2c2f1b58f0053a50fd8dc695d3f13f791d4b0f778"
+      },
+      "process": {
+        "elapsed_seconds": 0.37713962999987416,
+        "exit_code": 0,
+        "input_bytes": 494254,
+        "input_sha256": "a056b61ebc70cc625758547bb2121f6bd27a09dc20559ddbf61649897409ff47",
+        "name": "scan3920v1_03",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 549448,
+        "stdout_sha256": "f569c511aec1353776c881e2c2f1b58f0053a50fd8dc695d3f13f791d4b0f778"
+      },
+      "source": {
+        "bytes": 494254,
+        "sha256": "a056b61ebc70cc625758547bb2121f6bd27a09dc20559ddbf61649897409ff47"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_03.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_04",
+      "object": {
+        "bytes": 642224,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_04.o",
+        "sha256": "86ea5f3b7c6d4e5642067c699ca597e372ca242f81069e886bc078a3e0f87e3a"
+      },
+      "process": {
+        "elapsed_seconds": 0.40571712000019033,
+        "exit_code": 0,
+        "input_bytes": 523543,
+        "input_sha256": "180825e2c32fa432e2e4ff9f84955f4c3f655ae5fc48746e17be7c8138beb88b",
+        "name": "scan3920v1_04",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 642224,
+        "stdout_sha256": "86ea5f3b7c6d4e5642067c699ca597e372ca242f81069e886bc078a3e0f87e3a"
+      },
+      "source": {
+        "bytes": 523543,
+        "sha256": "180825e2c32fa432e2e4ff9f84955f4c3f655ae5fc48746e17be7c8138beb88b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_04.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_05",
+      "object": {
+        "bytes": 506664,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_05.o",
+        "sha256": "82fae9f5db3e4da027a17923cc6cf6fef9493709378af7ddd7b2718afc7693c2"
+      },
+      "process": {
+        "elapsed_seconds": 0.4255435689992737,
+        "exit_code": 0,
+        "input_bytes": 537683,
+        "input_sha256": "f731e2132d55b242b6acbf2ca27a33d4a2149dfcd178432d97b54b603e1b1806",
+        "name": "scan3920v1_05",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 506664,
+        "stdout_sha256": "82fae9f5db3e4da027a17923cc6cf6fef9493709378af7ddd7b2718afc7693c2"
+      },
+      "source": {
+        "bytes": 537683,
+        "sha256": "f731e2132d55b242b6acbf2ca27a33d4a2149dfcd178432d97b54b603e1b1806"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_05.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_06",
+      "object": {
+        "bytes": 176120,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_06.o",
+        "sha256": "6cf560c885e87c9277b690885004503116d40fd0e74087a786a8eefb15380c95"
+      },
+      "process": {
+        "elapsed_seconds": 0.22495781599718612,
+        "exit_code": 0,
+        "input_bytes": 281727,
+        "input_sha256": "401537e612f30de1a305cc68c3b1e075ac214c7985aa2607e7ade810a67c6f03",
+        "name": "scan3920v1_06",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 176120,
+        "stdout_sha256": "6cf560c885e87c9277b690885004503116d40fd0e74087a786a8eefb15380c95"
+      },
+      "source": {
+        "bytes": 281727,
+        "sha256": "401537e612f30de1a305cc68c3b1e075ac214c7985aa2607e7ade810a67c6f03"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_06.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_07",
+      "object": {
+        "bytes": 371024,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_07.o",
+        "sha256": "2a2fe1fbe36ccc6d38185b3f054a45bd3c1ede00409ba9daeb4975b76f29cd71"
+      },
+      "process": {
+        "elapsed_seconds": 0.2205950749994372,
+        "exit_code": 0,
+        "input_bytes": 293278,
+        "input_sha256": "b924a0bd568ca938e9c2f044d0239f93a98174ddf935b0f578bece9b6a250a5a",
+        "name": "scan3920v1_07",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 371024,
+        "stdout_sha256": "2a2fe1fbe36ccc6d38185b3f054a45bd3c1ede00409ba9daeb4975b76f29cd71"
+      },
+      "source": {
+        "bytes": 293278,
+        "sha256": "b924a0bd568ca938e9c2f044d0239f93a98174ddf935b0f578bece9b6a250a5a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_07.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_08",
+      "object": {
+        "bytes": 554168,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_08.o",
+        "sha256": "470124a8f47f9e74688b8529d68e8299c007499b76456e523fbad7d0416c3b8c"
+      },
+      "process": {
+        "elapsed_seconds": 0.3425035799991747,
+        "exit_code": 0,
+        "input_bytes": 457804,
+        "input_sha256": "7384e2e377c292802c90762666180d6232a1c21c7cfb3f74ef7f6de119916dbe",
+        "name": "scan3920v1_08",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 554168,
+        "stdout_sha256": "470124a8f47f9e74688b8529d68e8299c007499b76456e523fbad7d0416c3b8c"
+      },
+      "source": {
+        "bytes": 457804,
+        "sha256": "7384e2e377c292802c90762666180d6232a1c21c7cfb3f74ef7f6de119916dbe"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_08.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_09",
+      "object": {
+        "bytes": 521560,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_09.o",
+        "sha256": "ce914fd1f6412739f5ed4734c26f3b4f8efc0285183f3a44c603a39004d9e1b0"
+      },
+      "process": {
+        "elapsed_seconds": 0.3325723729976744,
+        "exit_code": 0,
+        "input_bytes": 413615,
+        "input_sha256": "bab0166723c303578f9a0dc320fbda2df73973d4eb65e2ec9adc5551b6830a55",
+        "name": "scan3920v1_09",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 521560,
+        "stdout_sha256": "ce914fd1f6412739f5ed4734c26f3b4f8efc0285183f3a44c603a39004d9e1b0"
+      },
+      "source": {
+        "bytes": 413615,
+        "sha256": "bab0166723c303578f9a0dc320fbda2df73973d4eb65e2ec9adc5551b6830a55"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_09.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_10",
+      "object": {
+        "bytes": 95896,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_10.o",
+        "sha256": "f63ea6ecb21e0927b1ca85c8b43bc42a16faebc8e6361f7fca348b5ed31c5bbb"
+      },
+      "process": {
+        "elapsed_seconds": 0.04956145699907211,
+        "exit_code": 0,
+        "input_bytes": 67294,
+        "input_sha256": "e16e6128f755d0826f292d13f040bbf8f022f0e2e516f2f40f3af50cc9bdb27f",
+        "name": "scan3920v1_10",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 95896,
+        "stdout_sha256": "f63ea6ecb21e0927b1ca85c8b43bc42a16faebc8e6361f7fca348b5ed31c5bbb"
+      },
+      "source": {
+        "bytes": 67294,
+        "sha256": "e16e6128f755d0826f292d13f040bbf8f022f0e2e516f2f40f3af50cc9bdb27f"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_10.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_11",
+      "object": {
+        "bytes": 556800,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_11.o",
+        "sha256": "891e90efa1b80b556019c49aada246d90da153c7ea0c70cd276cad4ac2bb3846"
+      },
+      "process": {
+        "elapsed_seconds": 0.3644112049987598,
+        "exit_code": 0,
+        "input_bytes": 435802,
+        "input_sha256": "ca737dade0a1c26f3a76c20af58869a3ee35c37de35b9a71637f3210e87c663e",
+        "name": "scan3920v1_11",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 556800,
+        "stdout_sha256": "891e90efa1b80b556019c49aada246d90da153c7ea0c70cd276cad4ac2bb3846"
+      },
+      "source": {
+        "bytes": 435802,
+        "sha256": "ca737dade0a1c26f3a76c20af58869a3ee35c37de35b9a71637f3210e87c663e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_11.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_12",
+      "object": {
+        "bytes": 609440,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_12.o",
+        "sha256": "4d600ff7770ba58e6d2ce8a1ebb6d6dbbb1510f1134ed1bfb7c3cabc9b4a79d8"
+      },
+      "process": {
+        "elapsed_seconds": 0.4020765549976204,
+        "exit_code": 0,
+        "input_bytes": 529187,
+        "input_sha256": "075c4aa056d6031012661546dc18cce870fd8054f423b513752035b3cbf13cb7",
+        "name": "scan3920v1_12",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 609440,
+        "stdout_sha256": "4d600ff7770ba58e6d2ce8a1ebb6d6dbbb1510f1134ed1bfb7c3cabc9b4a79d8"
+      },
+      "source": {
+        "bytes": 529187,
+        "sha256": "075c4aa056d6031012661546dc18cce870fd8054f423b513752035b3cbf13cb7"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_12.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_13",
+      "object": {
+        "bytes": 352088,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_13.o",
+        "sha256": "13d9b988559507a5373c6ba906203a57a6bc88b1509844bec8bed8b841b74a6b"
+      },
+      "process": {
+        "elapsed_seconds": 0.21951840499968966,
+        "exit_code": 0,
+        "input_bytes": 284263,
+        "input_sha256": "a4698f7fbe383e1397cd1de3275a3c2ea61ae4bed342101e357301d818f84b85",
+        "name": "scan3920v1_13",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 352088,
+        "stdout_sha256": "13d9b988559507a5373c6ba906203a57a6bc88b1509844bec8bed8b841b74a6b"
+      },
+      "source": {
+        "bytes": 284263,
+        "sha256": "a4698f7fbe383e1397cd1de3275a3c2ea61ae4bed342101e357301d818f84b85"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_13.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_14",
+      "object": {
+        "bytes": 277584,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_14.o",
+        "sha256": "fc7445f59ffd9a866980211797f7d5e8d3d88efb5c0e9666b359310807bc4d1f"
+      },
+      "process": {
+        "elapsed_seconds": 0.16755775500132586,
+        "exit_code": 0,
+        "input_bytes": 198870,
+        "input_sha256": "ec16600d8434e48a4a1dfe1e4384c68f6d95934a82c47279306ea0a45eb160ec",
+        "name": "scan3920v1_14",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 277584,
+        "stdout_sha256": "fc7445f59ffd9a866980211797f7d5e8d3d88efb5c0e9666b359310807bc4d1f"
+      },
+      "source": {
+        "bytes": 198870,
+        "sha256": "ec16600d8434e48a4a1dfe1e4384c68f6d95934a82c47279306ea0a45eb160ec"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_14.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_15",
+      "object": {
+        "bytes": 685784,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_15.o",
+        "sha256": "d183b472d26da11d7ee769fa564ec1b7e31bda5a94aef80171854383ef4aa2ec"
+      },
+      "process": {
+        "elapsed_seconds": 0.4177659439992567,
+        "exit_code": 0,
+        "input_bytes": 478610,
+        "input_sha256": "af01f584ecedbd33f072d45b5107568e77b18e7b4fb6943144916c89b9e6764a",
+        "name": "scan3920v1_15",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 685784,
+        "stdout_sha256": "d183b472d26da11d7ee769fa564ec1b7e31bda5a94aef80171854383ef4aa2ec"
+      },
+      "source": {
+        "bytes": 478610,
+        "sha256": "af01f584ecedbd33f072d45b5107568e77b18e7b4fb6943144916c89b9e6764a"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_15.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_16",
+      "object": {
+        "bytes": 449272,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_16.o",
+        "sha256": "028660225e0f7e8efb03df4732da802c0e6e6f9dc3d9bfadbb23ac9a95618a0e"
+      },
+      "process": {
+        "elapsed_seconds": 0.2703317369996512,
+        "exit_code": 0,
+        "input_bytes": 337564,
+        "input_sha256": "656afb923323cecfd0c6ee6c9fde19d62a717a9f0cb4facbbe1a408f1dece543",
+        "name": "scan3920v1_16",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 449272,
+        "stdout_sha256": "028660225e0f7e8efb03df4732da802c0e6e6f9dc3d9bfadbb23ac9a95618a0e"
+      },
+      "source": {
+        "bytes": 337564,
+        "sha256": "656afb923323cecfd0c6ee6c9fde19d62a717a9f0cb4facbbe1a408f1dece543"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_16.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_17",
+      "object": {
+        "bytes": 570960,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_17.o",
+        "sha256": "61467ae291c9016d191dbca1b83a1c4f5facb758326c0c64c449aec66c4a353f"
+      },
+      "process": {
+        "elapsed_seconds": 0.30808671500199125,
+        "exit_code": 0,
+        "input_bytes": 373071,
+        "input_sha256": "f8e94c208702e2f7deec7e5a0e0ed6777335f943c302696cb8307e6efc924a19",
+        "name": "scan3920v1_17",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 570960,
+        "stdout_sha256": "61467ae291c9016d191dbca1b83a1c4f5facb758326c0c64c449aec66c4a353f"
+      },
+      "source": {
+        "bytes": 373071,
+        "sha256": "f8e94c208702e2f7deec7e5a0e0ed6777335f943c302696cb8307e6efc924a19"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_17.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_18",
+      "object": {
+        "bytes": 694104,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_18.o",
+        "sha256": "cc888fab01011b4b7e6a7fac6dc2167912cc7f3956b6de2c727157f5ac63dd35"
+      },
+      "process": {
+        "elapsed_seconds": 0.4315164059989911,
+        "exit_code": 0,
+        "input_bytes": 584587,
+        "input_sha256": "16db723abc340584b476fa50c2cd2b58f8bda086dbff9b37b13fedb2713641bb",
+        "name": "scan3920v1_18",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 694104,
+        "stdout_sha256": "cc888fab01011b4b7e6a7fac6dc2167912cc7f3956b6de2c727157f5ac63dd35"
+      },
+      "source": {
+        "bytes": 584587,
+        "sha256": "16db723abc340584b476fa50c2cd2b58f8bda086dbff9b37b13fedb2713641bb"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_18.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_19",
+      "object": {
+        "bytes": 540096,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_19.o",
+        "sha256": "8804ac262d2a137a2f9adcf74c5af8766d3b0bdbff44c8d662c4351741f2e292"
+      },
+      "process": {
+        "elapsed_seconds": 0.3068094820009719,
+        "exit_code": 0,
+        "input_bytes": 397610,
+        "input_sha256": "86284ce98d1efd2cfc9f020840b6cd457cad6d5affc864e3edd912aa9be50466",
+        "name": "scan3920v1_19",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 540096,
+        "stdout_sha256": "8804ac262d2a137a2f9adcf74c5af8766d3b0bdbff44c8d662c4351741f2e292"
+      },
+      "source": {
+        "bytes": 397610,
+        "sha256": "86284ce98d1efd2cfc9f020840b6cd457cad6d5affc864e3edd912aa9be50466"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_19.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_20",
+      "object": {
+        "bytes": 659784,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_20.o",
+        "sha256": "204a88b369b134402beda3df6f5adfdd87487cd445cd008039e658a3ea7adc2f"
+      },
+      "process": {
+        "elapsed_seconds": 0.3888972870008729,
+        "exit_code": 0,
+        "input_bytes": 489631,
+        "input_sha256": "43fbccf1ae2c33ca3e9a67a7bc0c5931297f322767ddaa148ee0dd03dea88cea",
+        "name": "scan3920v1_20",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 659784,
+        "stdout_sha256": "204a88b369b134402beda3df6f5adfdd87487cd445cd008039e658a3ea7adc2f"
+      },
+      "source": {
+        "bytes": 489631,
+        "sha256": "43fbccf1ae2c33ca3e9a67a7bc0c5931297f322767ddaa148ee0dd03dea88cea"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_20.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_21",
+      "object": {
+        "bytes": 573440,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_21.o",
+        "sha256": "416f05de1d7f47727f65c902c3220e9396b346a2c398ae243a0dea2489875869"
+      },
+      "process": {
+        "elapsed_seconds": 0.33953144200131646,
+        "exit_code": 0,
+        "input_bytes": 420965,
+        "input_sha256": "23a11a487847a0ed75cf47f11b8270fa05173dd52931c32cf2acd56db217db9d",
+        "name": "scan3920v1_21",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 573440,
+        "stdout_sha256": "416f05de1d7f47727f65c902c3220e9396b346a2c398ae243a0dea2489875869"
+      },
+      "source": {
+        "bytes": 420965,
+        "sha256": "23a11a487847a0ed75cf47f11b8270fa05173dd52931c32cf2acd56db217db9d"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_21.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_22",
+      "object": {
+        "bytes": 448368,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_22.o",
+        "sha256": "cbd86a68af0d94cc5c618835b85a94733ac59290a654fc7c70cd8e91f4b35433"
+      },
+      "process": {
+        "elapsed_seconds": 0.22314746499978355,
+        "exit_code": 0,
+        "input_bytes": 262846,
+        "input_sha256": "f8d2b49342d508e4a0527f9c97608281b330ab2f8d7028f6a658cbe7bccabff4",
+        "name": "scan3920v1_22",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 448368,
+        "stdout_sha256": "cbd86a68af0d94cc5c618835b85a94733ac59290a654fc7c70cd8e91f4b35433"
+      },
+      "source": {
+        "bytes": 262846,
+        "sha256": "f8d2b49342d508e4a0527f9c97608281b330ab2f8d7028f6a658cbe7bccabff4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_22.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_23",
+      "object": {
+        "bytes": 428064,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_23.o",
+        "sha256": "ae8752036f7b0e6b7aab7aa8486997e7805d3cd37c52ffef99ec1f82fc8068b6"
+      },
+      "process": {
+        "elapsed_seconds": 0.21768292400156497,
+        "exit_code": 0,
+        "input_bytes": 267538,
+        "input_sha256": "17480cc527d349954ff54dddfc986c93b4f5e4547d1887ca5116e44f29fd8dfe",
+        "name": "scan3920v1_23",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 428064,
+        "stdout_sha256": "ae8752036f7b0e6b7aab7aa8486997e7805d3cd37c52ffef99ec1f82fc8068b6"
+      },
+      "source": {
+        "bytes": 267538,
+        "sha256": "17480cc527d349954ff54dddfc986c93b4f5e4547d1887ca5116e44f29fd8dfe"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_23.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_24",
+      "object": {
+        "bytes": 147976,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_24.o",
+        "sha256": "7fe155902de8d9aef95ed2f1454d4e7a400df0ca8e021876cddd5c7507c76143"
+      },
+      "process": {
+        "elapsed_seconds": 0.08432814299885649,
+        "exit_code": 0,
+        "input_bytes": 117504,
+        "input_sha256": "cc1b42c69da409a4205d312502e621bc2e4324e80fae906e166eb8b88255f9ed",
+        "name": "scan3920v1_24",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 147976,
+        "stdout_sha256": "7fe155902de8d9aef95ed2f1454d4e7a400df0ca8e021876cddd5c7507c76143"
+      },
+      "source": {
+        "bytes": 117504,
+        "sha256": "cc1b42c69da409a4205d312502e621bc2e4324e80fae906e166eb8b88255f9ed"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_24.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_25",
+      "object": {
+        "bytes": 780184,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_25.o",
+        "sha256": "cc6a6ac7365332562df0c1d4f04e6c928bbdc0a050cf8eee5303ab6493439584"
+      },
+      "process": {
+        "elapsed_seconds": 0.4077596320021257,
+        "exit_code": 0,
+        "input_bytes": 482603,
+        "input_sha256": "9c46c0bb991ec0733f0399b8e436feedfee01f7cb7b65fd8365e2bc39a33195e",
+        "name": "scan3920v1_25",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 780184,
+        "stdout_sha256": "cc6a6ac7365332562df0c1d4f04e6c928bbdc0a050cf8eee5303ab6493439584"
+      },
+      "source": {
+        "bytes": 482603,
+        "sha256": "9c46c0bb991ec0733f0399b8e436feedfee01f7cb7b65fd8365e2bc39a33195e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_25.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_26",
+      "object": {
+        "bytes": 627032,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_26.o",
+        "sha256": "f7bc0b18566f336bb2279ba16f3fa452bc151786dcd97c5684c04a94c82fd2bb"
+      },
+      "process": {
+        "elapsed_seconds": 0.4029355479979131,
+        "exit_code": 0,
+        "input_bytes": 463783,
+        "input_sha256": "31bfd16dda4714b684b719ed3df4fd4554659d9a907fd857379f1d7a484cb485",
+        "name": "scan3920v1_26",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 627032,
+        "stdout_sha256": "f7bc0b18566f336bb2279ba16f3fa452bc151786dcd97c5684c04a94c82fd2bb"
+      },
+      "source": {
+        "bytes": 463783,
+        "sha256": "31bfd16dda4714b684b719ed3df4fd4554659d9a907fd857379f1d7a484cb485"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_26.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_27",
+      "object": {
+        "bytes": 925760,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_27.o",
+        "sha256": "d0e8901ed9ba1637c391716a90a76ff9f0588c5f774b8227949f999e26c12dd4"
+      },
+      "process": {
+        "elapsed_seconds": 0.5006416159994842,
+        "exit_code": 0,
+        "input_bytes": 629278,
+        "input_sha256": "083ccd5511d0df8a4d5027857221b2c8aa71a62f69e0592976f54b9cd3df7b66",
+        "name": "scan3920v1_27",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 925760,
+        "stdout_sha256": "d0e8901ed9ba1637c391716a90a76ff9f0588c5f774b8227949f999e26c12dd4"
+      },
+      "source": {
+        "bytes": 629278,
+        "sha256": "083ccd5511d0df8a4d5027857221b2c8aa71a62f69e0592976f54b9cd3df7b66"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_27.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "scan3920v1_28",
+      "object": {
+        "bytes": 821936,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_28.o",
+        "sha256": "cd397c65b31b55b393db55415864492f413d27ab5527c952d40806a15ee572c0"
+      },
+      "process": {
+        "elapsed_seconds": 0.4238472389988601,
+        "exit_code": 0,
+        "input_bytes": 505717,
+        "input_sha256": "ddb39993795dbeb60c45c4188349654d493743e69f5067ca0c8173cf0494dc8c",
+        "name": "scan3920v1_28",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 821936,
+        "stdout_sha256": "cd397c65b31b55b393db55415864492f413d27ab5527c952d40806a15ee572c0"
+      },
+      "source": {
+        "bytes": 505717,
+        "sha256": "ddb39993795dbeb60c45c4188349654d493743e69f5067ca0c8173cf0494dc8c"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/scan3920v1_28.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "silu_inplace_f32_forward_v1",
+      "object": {
+        "bytes": 575128,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/silu_inplace_f32_forward_v1.o",
+        "sha256": "03217fb0a86de8ceee2e5d7753dd64d0fc3a40cd6c5e563c7b7568c1be247f43"
+      },
+      "process": {
+        "elapsed_seconds": 0.3564344799997343,
+        "exit_code": 0,
+        "input_bytes": 464304,
+        "input_sha256": "f4eabb55cae70ef4e7845bdfa7a2a35fff2e96a8b0128c243c38dbe5ca936768",
+        "name": "silu_inplace_f32_forward_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 575128,
+        "stdout_sha256": "03217fb0a86de8ceee2e5d7753dd64d0fc3a40cd6c5e563c7b7568c1be247f43"
+      },
+      "source": {
+        "bytes": 464304,
+        "sha256": "f4eabb55cae70ef4e7845bdfa7a2a35fff2e96a8b0128c243c38dbe5ca936768"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/silu_inplace_f32_forward_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "resize_inplace_storage_v1",
+      "object": {
+        "bytes": 45080,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/resize_inplace_storage_v1.o",
+        "sha256": "e700c6404247e1b8569868a066a9f075943b0972c648c089c3a3be65785c6f5a"
+      },
+      "process": {
+        "elapsed_seconds": 0.022620757998083718,
+        "exit_code": 0,
+        "input_bytes": 31843,
+        "input_sha256": "2197276b31a7eb2c0659d1a762183bf6d21accdfdd64c893691ea8572d567a2f",
+        "name": "resize_inplace_storage_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 45080,
+        "stdout_sha256": "e700c6404247e1b8569868a066a9f075943b0972c648c089c3a3be65785c6f5a"
+      },
+      "source": {
+        "bytes": 31843,
+        "sha256": "2197276b31a7eb2c0659d1a762183bf6d21accdfdd64c893691ea8572d567a2f"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/resize_inplace_storage_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f64_bcast_union_r38_v1",
+      "object": {
+        "bytes": 753360,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_bcast_union_r38_v1.o",
+        "sha256": "b8f68390ed8e1cb19d45f60a36f3c79a885c78e9131b393a30f1a95c0a2f7263"
+      },
+      "process": {
+        "elapsed_seconds": 0.4433827499997278,
+        "exit_code": 0,
+        "input_bytes": 586885,
+        "input_sha256": "4c28a4a377c959746c852503a65b680e3a6a1346d0497d443dbe15736f5544af",
+        "name": "f64_bcast_union_r38_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 753360,
+        "stdout_sha256": "b8f68390ed8e1cb19d45f60a36f3c79a885c78e9131b393a30f1a95c0a2f7263"
+      },
+      "source": {
+        "bytes": 586885,
+        "sha256": "4c28a4a377c959746c852503a65b680e3a6a1346d0497d443dbe15736f5544af"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_bcast_union_r38_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f64_view_dag_low_v1",
+      "object": {
+        "bytes": 53520,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_view_dag_low_v1.o",
+        "sha256": "4cc89933368fb7442aba03dde8bcf41a51c8588ab61840792abe8f2d0f52f135"
+      },
+      "process": {
+        "elapsed_seconds": 0.046622934998595156,
+        "exit_code": 0,
+        "input_bytes": 48773,
+        "input_sha256": "32f9efc6cc77bb4024069ae77af65ec4bed1fe4adbf85aeb7ca7e52d70c93b49",
+        "name": "f64_view_dag_low_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 53520,
+        "stdout_sha256": "4cc89933368fb7442aba03dde8bcf41a51c8588ab61840792abe8f2d0f52f135"
+      },
+      "source": {
+        "bytes": 48773,
+        "sha256": "32f9efc6cc77bb4024069ae77af65ec4bed1fe4adbf85aeb7ca7e52d70c93b49"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_view_dag_low_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "alpha_f64_partition_r39_v1",
+      "object": {
+        "bytes": 391416,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_f64_partition_r39_v1.o",
+        "sha256": "8943f208c09be0ed69a53daccc9c9dd9c7febd960d67417e409bbd1e6e3cac49"
+      },
+      "process": {
+        "elapsed_seconds": 0.31776017700030934,
+        "exit_code": 0,
+        "input_bytes": 431757,
+        "input_sha256": "fd9c2ed111846f888597a504be9404f902480237949a6f571178e19c3c920dc4",
+        "name": "alpha_f64_partition_r39_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 391416,
+        "stdout_sha256": "8943f208c09be0ed69a53daccc9c9dd9c7febd960d67417e409bbd1e6e3cac49"
+      },
+      "source": {
+        "bytes": 431757,
+        "sha256": "fd9c2ed111846f888597a504be9404f902480237949a6f571178e19c3c920dc4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_f64_partition_r39_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "alpha_view_partition_r40_v1",
+      "object": {
+        "bytes": 142776,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_view_partition_r40_v1.o",
+        "sha256": "64831e47e6ccefa37f0dc3478863627af5fa07d2bdbfede0c5ee0532645380e8"
+      },
+      "process": {
+        "elapsed_seconds": 0.10457256799782044,
+        "exit_code": 0,
+        "input_bytes": 138993,
+        "input_sha256": "5108a87decba03b23cf1b84e83c961afaf76c78f76920134052d85674e0f7367",
+        "name": "alpha_view_partition_r40_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 142776,
+        "stdout_sha256": "64831e47e6ccefa37f0dc3478863627af5fa07d2bdbfede0c5ee0532645380e8"
+      },
+      "source": {
+        "bytes": 138993,
+        "sha256": "5108a87decba03b23cf1b84e83c961afaf76c78f76920134052d85674e0f7367"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_view_partition_r40_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "alpha_view_partition_r40_v1_extra_1",
+      "object": {
+        "bytes": 53104,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_view_partition_r40_v1_extra_1.o",
+        "sha256": "3ea66e551cab842d115cd7e63cd34193d5c82d864030dcf7af2cab656b0dc4df"
+      },
+      "process": {
+        "elapsed_seconds": 0.033135474997834535,
+        "exit_code": 0,
+        "input_bytes": 40856,
+        "input_sha256": "d31f3bc04e75ddef5bb58f6c7da3bf3e9d0de6998fcfb6b259888330c91033d9",
+        "name": "alpha_view_partition_r40_v1_extra_1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 53104,
+        "stdout_sha256": "3ea66e551cab842d115cd7e63cd34193d5c82d864030dcf7af2cab656b0dc4df"
+      },
+      "source": {
+        "bytes": 40856,
+        "sha256": "d31f3bc04e75ddef5bb58f6c7da3bf3e9d0de6998fcfb6b259888330c91033d9"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/alpha_view_partition_r40_v1_extra_1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f32_f64_fill_joint_partition_r40_v1",
+      "object": {
+        "bytes": 93664,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f32_f64_fill_joint_partition_r40_v1.o",
+        "sha256": "59217277525c3d2f75469e319a419467946cc934079b66fdbbb5041b13a20713"
+      },
+      "process": {
+        "elapsed_seconds": 0.11026128100274946,
+        "exit_code": 0,
+        "input_bytes": 125522,
+        "input_sha256": "1f5baf5f86036d4441d8656d1a69d128b5f2e40836d73f6ecfc4d49d7e2993cc",
+        "name": "f32_f64_fill_joint_partition_r40_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 93664,
+        "stdout_sha256": "59217277525c3d2f75469e319a419467946cc934079b66fdbbb5041b13a20713"
+      },
+      "source": {
+        "bytes": 125522,
+        "sha256": "1f5baf5f86036d4441d8656d1a69d128b5f2e40836d73f6ecfc4d49d7e2993cc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f32_f64_fill_joint_partition_r40_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f32_f64_fill_joint_partition_r40_v1_extra_1",
+      "object": {
+        "bytes": 785784,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f32_f64_fill_joint_partition_r40_v1_extra_1.o",
+        "sha256": "05b6738be8f1cc7f58f363ce9e90d2a87218e3d2b75f8e198a0aced98740559b"
+      },
+      "process": {
+        "elapsed_seconds": 0.463149721002992,
+        "exit_code": 0,
+        "input_bytes": 559855,
+        "input_sha256": "df79d4b1247e6977112e397a328531d13ec0ac1cacfc5dfa31d696e7c508afb8",
+        "name": "f32_f64_fill_joint_partition_r40_v1_extra_1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 785784,
+        "stdout_sha256": "05b6738be8f1cc7f58f363ce9e90d2a87218e3d2b75f8e198a0aced98740559b"
+      },
+      "source": {
+        "bytes": 559855,
+        "sha256": "df79d4b1247e6977112e397a328531d13ec0ac1cacfc5dfa31d696e7c508afb8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f32_f64_fill_joint_partition_r40_v1_extra_1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "integration3941_partition_r40_v1",
+      "object": {
+        "bytes": 379152,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/integration3941_partition_r40_v1.o",
+        "sha256": "fa2bf55868d62a26bda0c82ffa833fa2e4d10302f977afde704c775d0dbfa669"
+      },
+      "process": {
+        "elapsed_seconds": 0.2198570260006818,
+        "exit_code": 0,
+        "input_bytes": 278143,
+        "input_sha256": "23bae44ecb06268af74ff28616d16b21025ae74a7d6cc7b00e4f4da15852655e",
+        "name": "integration3941_partition_r40_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 379152,
+        "stdout_sha256": "fa2bf55868d62a26bda0c82ffa833fa2e4d10302f977afde704c775d0dbfa669"
+      },
+      "source": {
+        "bytes": 278143,
+        "sha256": "23bae44ecb06268af74ff28616d16b21025ae74a7d6cc7b00e4f4da15852655e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/integration3941_partition_r40_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "numeric_capacity_partition_r40_v1",
+      "object": {
+        "bytes": 95800,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/numeric_capacity_partition_r40_v1.o",
+        "sha256": "7da71446005f09f401144fd7d49bcb625c1609c192e0a7be4aec83c02f7de61a"
+      },
+      "process": {
+        "elapsed_seconds": 0.07657223600108409,
+        "exit_code": 0,
+        "input_bytes": 93867,
+        "input_sha256": "518c66533ca0f9fcf2f668a797d021adbf8e79c115ba5cae117cde669e2f5513",
+        "name": "numeric_capacity_partition_r40_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 95800,
+        "stdout_sha256": "7da71446005f09f401144fd7d49bcb625c1609c192e0a7be4aec83c02f7de61a"
+      },
+      "source": {
+        "bytes": 93867,
+        "sha256": "518c66533ca0f9fcf2f668a797d021adbf8e79c115ba5cae117cde669e2f5513"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/numeric_capacity_partition_r40_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "rankn_mul_pair_r41_v1",
+      "object": {
+        "bytes": 169408,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/rankn_mul_pair_r41_v1.o",
+        "sha256": "250f0c70e13eb8d5834495f25664222ae30a9083beefdb18c04d5b6d0d9b814b"
+      },
+      "process": {
+        "elapsed_seconds": 0.11029195999799413,
+        "exit_code": 0,
+        "input_bytes": 138475,
+        "input_sha256": "54c7157f9bb134586e4b6f0fe80980ead5545507865a0e5207c8f733d95beb80",
+        "name": "rankn_mul_pair_r41_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 169408,
+        "stdout_sha256": "250f0c70e13eb8d5834495f25664222ae30a9083beefdb18c04d5b6d0d9b814b"
+      },
+      "source": {
+        "bytes": 138475,
+        "sha256": "54c7157f9bb134586e4b6f0fe80980ead5545507865a0e5207c8f733d95beb80"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/rankn_mul_pair_r41_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "complex_sum_r46_v1",
+      "object": {
+        "bytes": 22616,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_sum_r46_v1.o",
+        "sha256": "04226f9b6d33f2d9787d6e58859c8fdd96dfa9b4d4332fc9ad91f3092ad8313f"
+      },
+      "process": {
+        "elapsed_seconds": 0.012309363002714235,
+        "exit_code": 0,
+        "input_bytes": 14823,
+        "input_sha256": "8f13108ee7409086e7f39b683e5e38efeb40880dd0c46fb51bf1fe7db0489913",
+        "name": "complex_sum_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 22616,
+        "stdout_sha256": "04226f9b6d33f2d9787d6e58859c8fdd96dfa9b4d4332fc9ad91f3092ad8313f"
+      },
+      "source": {
+        "bytes": 14823,
+        "sha256": "8f13108ee7409086e7f39b683e5e38efeb40880dd0c46fb51bf1fe7db0489913"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_sum_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "complex_ad_low_r46_v1",
+      "object": {
+        "bytes": 96304,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_ad_low_r46_v1.o",
+        "sha256": "d9c1d48ef765345ab35449cab2c62afe02401cb58bdaf6fbc4d323a55e6eeba6"
+      },
+      "process": {
+        "elapsed_seconds": 0.06726982400141424,
+        "exit_code": 0,
+        "input_bytes": 82238,
+        "input_sha256": "82b73ed5a85fdc829fa2ed74f3000c79ed065f5fe8b02217be325790aa18058d",
+        "name": "complex_ad_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 96304,
+        "stdout_sha256": "d9c1d48ef765345ab35449cab2c62afe02401cb58bdaf6fbc4d323a55e6eeba6"
+      },
+      "source": {
+        "bytes": 82238,
+        "sha256": "82b73ed5a85fdc829fa2ed74f3000c79ed065f5fe8b02217be325790aa18058d"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_ad_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "complex_ad_high_r46_v1",
+      "object": {
+        "bytes": 48632,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_ad_high_r46_v1.o",
+        "sha256": "4b4d776c02c8192eee456209f7e51330ba2be4c9273eb8a9d19adc4b723d19d4"
+      },
+      "process": {
+        "elapsed_seconds": 0.024179620999348117,
+        "exit_code": 0,
+        "input_bytes": 27722,
+        "input_sha256": "fe77df036f36297ae85d89a374f5d3a548b30a4dd264a0623aa5df7dfddbd640",
+        "name": "complex_ad_high_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 48632,
+        "stdout_sha256": "4b4d776c02c8192eee456209f7e51330ba2be4c9273eb8a9d19adc4b723d19d4"
+      },
+      "source": {
+        "bytes": 27722,
+        "sha256": "fe77df036f36297ae85d89a374f5d3a548b30a4dd264a0623aa5df7dfddbd640"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/complex_ad_high_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f64_normalization_low_r46_v1",
+      "object": {
+        "bytes": 37256,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_low_r46_v1.o",
+        "sha256": "4262ea8c45b16304b8b09d915cb0806f326e0b896dc90a71875f0361620d1ab9"
+      },
+      "process": {
+        "elapsed_seconds": 0.024534118001611205,
+        "exit_code": 0,
+        "input_bytes": 33646,
+        "input_sha256": "5cceff532dbfc7818963b55a67f6c875bd763aa1d566d7831553608f13610f75",
+        "name": "f64_normalization_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 37256,
+        "stdout_sha256": "4262ea8c45b16304b8b09d915cb0806f326e0b896dc90a71875f0361620d1ab9"
+      },
+      "source": {
+        "bytes": 33646,
+        "sha256": "5cceff532dbfc7818963b55a67f6c875bd763aa1d566d7831553608f13610f75"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f64_normalization_math_r46_v1",
+      "object": {
+        "bytes": 17208,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_math_r46_v1.o",
+        "sha256": "2afcbe61e5e4640e487b40a0601be57099c021b4e2110290ce1a6612569be1f2"
+      },
+      "process": {
+        "elapsed_seconds": 0.010548186000960413,
+        "exit_code": 0,
+        "input_bytes": 12966,
+        "input_sha256": "e32a62701f611b241adf77ca20000e4beb076143ef903367ae5f5950bb536e32",
+        "name": "f64_normalization_math_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 17208,
+        "stdout_sha256": "2afcbe61e5e4640e487b40a0601be57099c021b4e2110290ce1a6612569be1f2"
+      },
+      "source": {
+        "bytes": 12966,
+        "sha256": "e32a62701f611b241adf77ca20000e4beb076143ef903367ae5f5950bb536e32"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_math_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "f64_normalization_kernel_r46_v1",
+      "object": {
+        "bytes": 85416,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_kernel_r46_v1.o",
+        "sha256": "2719fa2a377c490a6e539541ed3a0580ed81e8e5b85d8ed1ac78c8479c339c65"
+      },
+      "process": {
+        "elapsed_seconds": 0.04854728499776684,
+        "exit_code": 0,
+        "input_bytes": 57167,
+        "input_sha256": "edf407f840d50f90ee6850005829180dc1bf16a5b2fe94d77cc5a36318f0a3d2",
+        "name": "f64_normalization_kernel_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 85416,
+        "stdout_sha256": "2719fa2a377c490a6e539541ed3a0580ed81e8e5b85d8ed1ac78c8479c339c65"
+      },
+      "source": {
+        "bytes": 57167,
+        "sha256": "edf407f840d50f90ee6850005829180dc1bf16a5b2fe94d77cc5a36318f0a3d2"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/f64_normalization_kernel_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "hardsigmoid_inplace_f64_low_r46_v1",
+      "object": {
+        "bytes": 30152,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_f64_low_r46_v1.o",
+        "sha256": "c5f620fbe5d6331cdc7e63273c78cdfd64a58258d96c57436e4e5c9f4e98c73c"
+      },
+      "process": {
+        "elapsed_seconds": 0.020744746001582826,
+        "exit_code": 0,
+        "input_bytes": 26745,
+        "input_sha256": "8002ac4fe8b28cec9e4e1c38b8727e8e493a01405610600eabff18576ff996dc",
+        "name": "hardsigmoid_inplace_f64_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 30152,
+        "stdout_sha256": "c5f620fbe5d6331cdc7e63273c78cdfd64a58258d96c57436e4e5c9f4e98c73c"
+      },
+      "source": {
+        "bytes": 26745,
+        "sha256": "8002ac4fe8b28cec9e4e1c38b8727e8e493a01405610600eabff18576ff996dc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_f64_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "hardsigmoid_inplace_history_low_r46_v1",
+      "object": {
+        "bytes": 8504,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_history_low_r46_v1.o",
+        "sha256": "4f56fc6cc7771430191754538f14d06dddeee8369f9d20d1610a7c1ce7c9deb9"
+      },
+      "process": {
+        "elapsed_seconds": 0.011265750999882584,
+        "exit_code": 0,
+        "input_bytes": 6697,
+        "input_sha256": "254c4a23c93f423c4336e0d35845c1c9a592f32cd4199d3776a05a2ccfd4ba16",
+        "name": "hardsigmoid_inplace_history_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 8504,
+        "stdout_sha256": "4f56fc6cc7771430191754538f14d06dddeee8369f9d20d1610a7c1ce7c9deb9"
+      },
+      "source": {
+        "bytes": 6697,
+        "sha256": "254c4a23c93f423c4336e0d35845c1c9a592f32cd4199d3776a05a2ccfd4ba16"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_history_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "hardsigmoid_inplace_r46_v1",
+      "object": {
+        "bytes": 122960,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_r46_v1.o",
+        "sha256": "a820918559800aed70177a32c1ea09617c16b596a0e3b9bd9ad216c4278d17eb"
+      },
+      "process": {
+        "elapsed_seconds": 0.07337966300110565,
+        "exit_code": 0,
+        "input_bytes": 88539,
+        "input_sha256": "c2b16229ed783d3a5552b1c67c36fc194e742d08c0c895a0301ccfea2fb74c0e",
+        "name": "hardsigmoid_inplace_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 122960,
+        "stdout_sha256": "a820918559800aed70177a32c1ea09617c16b596a0e3b9bd9ad216c4278d17eb"
+      },
+      "source": {
+        "bytes": 88539,
+        "sha256": "c2b16229ed783d3a5552b1c67c36fc194e742d08c0c895a0301ccfea2fb74c0e"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardsigmoid_inplace_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_cast_low_r46_v1",
+      "object": {
+        "bytes": 92184,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_low_r46_v1.o",
+        "sha256": "e49ce3b4797ced578a698e8d555333f4793e74d67bf92f02db2918a3420dfebc"
+      },
+      "process": {
+        "elapsed_seconds": 0.057852116999129066,
+        "exit_code": 0,
+        "input_bytes": 76138,
+        "input_sha256": "fe4f6138d60416ee3091bc8e53a885777a1b0dc2f4809e7a3044906a6de16459",
+        "name": "normalization_cast_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 92184,
+        "stdout_sha256": "e49ce3b4797ced578a698e8d555333f4793e74d67bf92f02db2918a3420dfebc"
+      },
+      "source": {
+        "bytes": 76138,
+        "sha256": "fe4f6138d60416ee3091bc8e53a885777a1b0dc2f4809e7a3044906a6de16459"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_cast_high_r46_v1",
+      "object": {
+        "bytes": 88776,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_high_r46_v1.o",
+        "sha256": "8beec3b25da265c997996348744dcd90a9380e9dca7af5c963a95546e774c687"
+      },
+      "process": {
+        "elapsed_seconds": 0.040275285002280725,
+        "exit_code": 0,
+        "input_bytes": 50442,
+        "input_sha256": "304db9b84d769ad3cc35485eddacb07bebc069e4e395014c0b3e2e4ae386da98",
+        "name": "normalization_cast_high_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 88776,
+        "stdout_sha256": "8beec3b25da265c997996348744dcd90a9380e9dca7af5c963a95546e774c687"
+      },
+      "source": {
+        "bytes": 50442,
+        "sha256": "304db9b84d769ad3cc35485eddacb07bebc069e4e395014c0b3e2e4ae386da98"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_high_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_cast_forward_r46_v1",
+      "object": {
+        "bytes": 18336,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_forward_r46_v1.o",
+        "sha256": "091fe8202485f43111a0fd95171a033ebba797ce9a19ec8f5030aae3573a2068"
+      },
+      "process": {
+        "elapsed_seconds": 0.01043529999878956,
+        "exit_code": 0,
+        "input_bytes": 9270,
+        "input_sha256": "48a9e20e528ac71bc6a7829959bd9532642f23252845754006aff8590ca44cd4",
+        "name": "normalization_cast_forward_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 18336,
+        "stdout_sha256": "091fe8202485f43111a0fd95171a033ebba797ce9a19ec8f5030aae3573a2068"
+      },
+      "source": {
+        "bytes": 9270,
+        "sha256": "48a9e20e528ac71bc6a7829959bd9532642f23252845754006aff8590ca44cd4"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_cast_forward_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "layernorm_contract_low_r46_v1",
+      "object": {
+        "bytes": 65904,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_contract_low_r46_v1.o",
+        "sha256": "aa84661bb0e817cfa2d557a14e9631a586025435a5d223e6878935ebb504145d"
+      },
+      "process": {
+        "elapsed_seconds": 0.04061961299885297,
+        "exit_code": 0,
+        "input_bytes": 53335,
+        "input_sha256": "dd8df46fef2b731c7ade8ba36eacea1302467119067eae1a770afce7ea447983",
+        "name": "layernorm_contract_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 65904,
+        "stdout_sha256": "aa84661bb0e817cfa2d557a14e9631a586025435a5d223e6878935ebb504145d"
+      },
+      "source": {
+        "bytes": 53335,
+        "sha256": "dd8df46fef2b731c7ade8ba36eacea1302467119067eae1a770afce7ea447983"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_contract_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "layernorm_incoming_low_r46_v1",
+      "object": {
+        "bytes": 6048,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_incoming_low_r46_v1.o",
+        "sha256": "e3a1543892a5afeb43e661b21a428dbadb689ae1196b5e1df833cc3b0d224d7a"
+      },
+      "process": {
+        "elapsed_seconds": 0.002690932000405155,
+        "exit_code": 0,
+        "input_bytes": 2795,
+        "input_sha256": "52d0d67fceb665d3902584cf6a081e8053044adda7e5b877058a53c33f54fd6d",
+        "name": "layernorm_incoming_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 6048,
+        "stdout_sha256": "e3a1543892a5afeb43e661b21a428dbadb689ae1196b5e1df833cc3b0d224d7a"
+      },
+      "source": {
+        "bytes": 2795,
+        "sha256": "52d0d67fceb665d3902584cf6a081e8053044adda7e5b877058a53c33f54fd6d"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_incoming_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "layernorm_interface_r46_v1",
+      "object": {
+        "bytes": 218448,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_interface_r46_v1.o",
+        "sha256": "91f4f96c4898a6e606208a1a3d800a1f88448147e748b142cd06dfe5d9b64d73"
+      },
+      "process": {
+        "elapsed_seconds": 0.14715635999891674,
+        "exit_code": 0,
+        "input_bytes": 194785,
+        "input_sha256": "ba4ce3023329d2d8f68e218ed3643906367219e2e5fb38429114f38e4d6ebace",
+        "name": "layernorm_interface_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 218448,
+        "stdout_sha256": "91f4f96c4898a6e606208a1a3d800a1f88448147e748b142cd06dfe5d9b64d73"
+      },
+      "source": {
+        "bytes": 194785,
+        "sha256": "ba4ce3023329d2d8f68e218ed3643906367219e2e5fb38429114f38e4d6ebace"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_interface_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "layernorm_math_r46_v1",
+      "object": {
+        "bytes": 106216,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_math_r46_v1.o",
+        "sha256": "909c24e30d5d21cfc30dda57be38c33db91efd7b00d44ec5d31c59408772d7ee"
+      },
+      "process": {
+        "elapsed_seconds": 0.05500375100018573,
+        "exit_code": 0,
+        "input_bytes": 70977,
+        "input_sha256": "4573dfb02ed4ca68e11ff3896ce75827ef1b989c37aa211400ce67124867d34f",
+        "name": "layernorm_math_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 106216,
+        "stdout_sha256": "909c24e30d5d21cfc30dda57be38c33db91efd7b00d44ec5d31c59408772d7ee"
+      },
+      "source": {
+        "bytes": 70977,
+        "sha256": "4573dfb02ed4ca68e11ff3896ce75827ef1b989c37aa211400ce67124867d34f"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/layernorm_math_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_activation_bridge_r46_v1",
+      "object": {
+        "bytes": 2840,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_bridge_r46_v1.o",
+        "sha256": "5c2a0baeb5c35e9b1c7534eecddb3cdd7fc0ef299cf9c7fc74d7929feb971ed3"
+      },
+      "process": {
+        "elapsed_seconds": 0.0025841160022537224,
+        "exit_code": 0,
+        "input_bytes": 1202,
+        "input_sha256": "e1f150acf86b63277d7dac24811650015f83c0827e3f5286a18c80b5bd8b0ec5",
+        "name": "normalization_activation_bridge_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 2840,
+        "stdout_sha256": "5c2a0baeb5c35e9b1c7534eecddb3cdd7fc0ef299cf9c7fc74d7929feb971ed3"
+      },
+      "source": {
+        "bytes": 1202,
+        "sha256": "e1f150acf86b63277d7dac24811650015f83c0827e3f5286a18c80b5bd8b0ec5"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_bridge_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "hardswish_inplace_math_r46_v1",
+      "object": {
+        "bytes": 12840,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardswish_inplace_math_r46_v1.o",
+        "sha256": "1d5b9c3e5145f8a07313a301c4bd125bd79eae20f2d3cc0e15001b702e696d1d"
+      },
+      "process": {
+        "elapsed_seconds": 0.008121075003145961,
+        "exit_code": 0,
+        "input_bytes": 8200,
+        "input_sha256": "429b0acbfdc436db88f919b1b53e972d160dc65aae1d5ace67227f4191c0de63",
+        "name": "hardswish_inplace_math_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 12840,
+        "stdout_sha256": "1d5b9c3e5145f8a07313a301c4bd125bd79eae20f2d3cc0e15001b702e696d1d"
+      },
+      "source": {
+        "bytes": 8200,
+        "sha256": "429b0acbfdc436db88f919b1b53e972d160dc65aae1d5ace67227f4191c0de63"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardswish_inplace_math_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "hardswish_inplace_r46_v1",
+      "object": {
+        "bytes": 29112,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardswish_inplace_r46_v1.o",
+        "sha256": "048f96ebe686d62b931cc88bb03c0ab5f8e6acc1b4a57d729f57028a01eadcf7"
+      },
+      "process": {
+        "elapsed_seconds": 0.0157674269976269,
+        "exit_code": 0,
+        "input_bytes": 18642,
+        "input_sha256": "9164db676451459b79d492e9be43894574de0832dc4520754775ca05efef625b",
+        "name": "hardswish_inplace_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 29112,
+        "stdout_sha256": "048f96ebe686d62b931cc88bb03c0ab5f8e6acc1b4a57d729f57028a01eadcf7"
+      },
+      "source": {
+        "bytes": 18642,
+        "sha256": "9164db676451459b79d492e9be43894574de0832dc4520754775ca05efef625b"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/hardswish_inplace_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_activation_interop_high_r46_v1",
+      "object": {
+        "bytes": 58464,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_interop_high_r46_v1.o",
+        "sha256": "588c71e14418b8b7949bda43bb55b81dd17b47a76723c7204d770fc73d792bd2"
+      },
+      "process": {
+        "elapsed_seconds": 0.02761691600244376,
+        "exit_code": 0,
+        "input_bytes": 32126,
+        "input_sha256": "34a13a4838a2496286be154916398a9432db161492f4e7d92c8f2c69ca7a1254",
+        "name": "normalization_activation_interop_high_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 58464,
+        "stdout_sha256": "588c71e14418b8b7949bda43bb55b81dd17b47a76723c7204d770fc73d792bd2"
+      },
+      "source": {
+        "bytes": 32126,
+        "sha256": "34a13a4838a2496286be154916398a9432db161492f4e7d92c8f2c69ca7a1254"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_interop_high_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "normalization_activation_interop_low_r46_v1",
+      "object": {
+        "bytes": 149856,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_interop_low_r46_v1.o",
+        "sha256": "04cf528d5ecbf675bc75bcefac3bcfc8599296b16a513cee90d45275712fa147"
+      },
+      "process": {
+        "elapsed_seconds": 0.09317502300109481,
+        "exit_code": 0,
+        "input_bytes": 128583,
+        "input_sha256": "c369bc211447232ea12e08a14d7e4332a92287b5429f047622225770d6f84adc",
+        "name": "normalization_activation_interop_low_r46_v1",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 149856,
+        "stdout_sha256": "04cf528d5ecbf675bc75bcefac3bcfc8599296b16a513cee90d45275712fa147"
+      },
+      "source": {
+        "bytes": 128583,
+        "sha256": "c369bc211447232ea12e08a14d7e4332a92287b5429f047622225770d6f84adc"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/normalization_activation_interop_low_r46_v1.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-module-compiler"
+      },
+      "name": "owners",
+      "object": {
+        "bytes": 37264,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/owners.o",
+        "sha256": "f3a5a9704f2cb50f95a9c1abf174dfe34b6954bf63de96a53fc330d7bf2c4727"
+      },
+      "process": {
+        "elapsed_seconds": 0.018636241999047343,
+        "exit_code": 0,
+        "input_bytes": 20509,
+        "input_sha256": "7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806",
+        "name": "owners",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 37264,
+        "stdout_sha256": "f3a5a9704f2cb50f95a9c1abf174dfe34b6954bf63de96a53fc330d7bf2c4727"
+      },
+      "source": {
+        "bytes": 20509,
+        "sha256": "7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/owners.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "actual_request": {
+        "argv": [
+          "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-linker-session"
+        ],
+        "cwd": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold",
+        "env": {
+          "PATH": ""
+        },
+        "executable": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/toolchain/stack-linker-session"
+      },
+      "name": "link",
+      "native": {
+        "bytes": 16433152,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/heptatorch",
+        "sha256": "1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca"
+      },
+      "process": {
+        "elapsed_seconds": 4.7153705040000204,
+        "exit_code": 0,
+        "input_bytes": 20261308,
+        "input_sha256": "562b51cb871b7a9b35a6c75c55a3a2718b97d75ef1adfaa87dfea78c316fd167",
+        "name": "link",
+        "started": true,
+        "stderr_EOF": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_EOF": true,
+        "stdout_bytes": 16433152,
+        "stdout_sha256": "1d25bfc9960cd8caff620a71fd06b4cab3fa62b60e387a5f33b5bb9dbe2e50ca"
+      },
+      "stderr": {
+        "bytes": 0,
+        "path": "p008_001/HeptaTorch-work/r46-mean-omitted-backward-marker-cast-v1/original-cold-v1/cold/link.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "schema": "explicit-direct-source-original-complete65-cold-v1",
+  "source": {
+    "bytes": 23069,
+    "path": "p008_001/HeptaTorch-work/r46-current-direct-mean-marker-source-precision-v1/source-v1/SOURCE_PROOF.json",
+    "sha256": "f384135ccabf048e874cbe4b9f378b72ac36f0a0dbe61059972724bab75e9347"
+  },
+  "source_identity_reread_after_both": true,
+  "stack": {
+    "maximum_path_bytes": 456768,
+    "required_stack_bytes": 460864,
+    "reserved_helper_and_startup_bytes": 4096,
+    "sum_all_frames_bytes": 8950128
+  },
+  "status": "PASS_NATIVE_BUILD_ONLY",
+  "units": 64
+}

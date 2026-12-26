@@ -1,5 +1,42 @@
 # Scalar protocol corrections
 
+## Current96 complex finalizer bridge
+
+The matching current96 client now probes physical dtype with query96 mode6
+before attaching an owned F32 graph finalizer. Its graph probe runs only for F32;
+a failed wrap releases the public reference. The same bridge incorporates the
+already qualified single-count `item()` error contract. The current canonical
+binding retains its separate snapshot.
+
+The [complete bridge package](../tools/current_runtime/ordinary_current96_complex_finalizer_bridge_static_r46_v1/README.md)
+contains 1,109 physical files / 38,786,608 bytes, preserving 544 logical
+artifacts through lossless storage. Eight finite complex-factory cases match the
+fixed reference. Two injected native errors verify failure cleanup and six normal
+dtype controls pass. Four complex command90 setter refusals remain recorded.
+The original F32 Mean, generic next-functions and variable-traversal tests pass.
+The five recorded populations retain respectively 114/26, 92/6, 470/20, 253/5
+and 64/5 complete wire frames / Owner observations, with fresh native replays.
+
+The declared package CLI has actually passed under its original limits. It
+reconstructs complete originals and checks the original records; it starts no
+compiler, native image or Torch process. Its earlier packaging failures remain
+part of the evidence. A separate actual execution of the updated current96 entry
+reconstructed all 82 source files and all 14 matching clients and verified all
+64 typed-unit ABIs and the fourteen limits. All four parent package commands
+returned zero. This execution used the original 3,000-second / 4-GiB envelope
+and completed with 285 stdout bytes, no stderr and exit code zero.
+
+The separate eighth direct SOURCE obligation admits the bridge client while
+preserving all 82 source files and 45 complete historical inverses. Its final
+matching `_tensor.py` has 143,885 bytes and SHA256
+`cd02be525a14ed5ce0c423d46ad41ea8dba947d4ccb7a6791de267d877e76801`.
+The bridge retains the `1d25bfc9...` native image. See the
+[application record](r46-current96-finalizer-bridge-main-application.json),
+[assembly authority](r46-current96-finalizer-bridge-assembly-authority.json) and
+[separate SOURCE authority](r46-current96-finalizer-bridge-source-authority.json).
+The original seventeen full subsystem contracts retain their qualification
+requirements.
+
 The current binding includes six implemented scalar protocol corrections:
 
 | Method | Product change | Recorded actual validation |
