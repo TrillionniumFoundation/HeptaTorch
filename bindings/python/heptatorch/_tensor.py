@@ -13,15 +13,43 @@ from ._native import MAX_BODY_BYTES, NativeError, NativeSession, Payload, Protoc
 from . import _rankn
 
 
+_WARN_ALWAYS = False
+_WARN_ALWAYS_LOCK = threading.Lock()
+
+
+def set_warn_always(b: bool, /) -> None:
+    """Control repetition at the client's existing warning sites."""
+    global _WARN_ALWAYS
+    if type(b) is not bool:
+        cls = type(b)
+        name = type.__dict__["__name__"].__get__(cls)
+        flags = type.__dict__["__flags__"].__get__(cls)
+        if flags & (1 << 8) or not flags & (1 << 9):
+            module = type.__dict__["__module__"].__get__(cls)
+            if module != "builtins":
+                name = module + "." + name
+        raise RuntimeError("setWarnOnlyOnce expects a bool, but got " + name)
+    with _WARN_ALWAYS_LOCK:
+        _WARN_ALWAYS = b
+
+
+def is_warn_always_enabled() -> bool:
+    """Return the process-wide warning repetition setting."""
+    with _WARN_ALWAYS_LOCK:
+        return _WARN_ALWAYS
+
+
 _TRANSPOSE_WARNED = set()
 _TRANSPOSE_WARNING_LOCK = threading.Lock()
 
 
 def _warn_transpose_once(key, message):
-    with _TRANSPOSE_WARNING_LOCK:
-        if key not in _TRANSPOSE_WARNED:
-            warnings.warn(message, UserWarning, stacklevel=3)
+    if not is_warn_always_enabled():
+        with _TRANSPOSE_WARNING_LOCK:
+            if key in _TRANSPOSE_WARNED:
+                return
             _TRANSPOSE_WARNED.add(key)
+    warnings.warn(message, UserWarning, stacklevel=3)
 
 
 _SCALAR_REQUIRES_GRAD_WARNED = False
@@ -30,6 +58,8 @@ _SCALAR_REQUIRES_GRAD_WARNING_LOCK = threading.Lock()
 
 def _warn_scalar_requires_grad_once():
     global _SCALAR_REQUIRES_GRAD_WARNED
+    if is_warn_always_enabled():
+        return True
     with _SCALAR_REQUIRES_GRAD_WARNING_LOCK:
         if _SCALAR_REQUIRES_GRAD_WARNED:
             return False

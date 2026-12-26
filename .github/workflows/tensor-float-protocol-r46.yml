@@ -6,6 +6,8 @@ on:
       - 'tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/**'
       - 'bindings/python/heptatorch/_tensor.py'
+      - 'bindings/python/heptatorch/__init__.py'
+      - 'tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/**'
       - '.github/workflows/tensor-float-protocol-r46.yml'
   workflow_dispatch:
 
@@ -32,6 +34,9 @@ jobs:
             /tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/original/common_utils.py
             /tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/code/
             /bindings/python/heptatorch/_tensor.py
+            /bindings/python/heptatorch/__init__.py
+            /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/code/
+            /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/upstream/FIXED_IMPLEMENTATION_CONTRACT.json
             /.github/workflows/tensor-float-protocol-r46.yml
       - name: Replay recorded floating behavior and verify the current method
         shell: bash
@@ -95,6 +100,12 @@ jobs:
           t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
           v={};exec(compile((root/"code/INDEPENDENT_VERIFIER.py").read_bytes(),str(root/"code/INDEPENDENT_VERIFIER.py"),"exec"),v)
           current=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          warning_package=Path("tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1")
+          warning_code=(warning_package/"code/CURRENT_WARNING_PROJECTION.py").read_bytes()
+          assert len(warning_code)==1348 and __import__("hashlib").sha256(warning_code).hexdigest()=="675266d5514a13352d27b454cedde4c7d4c9e0e0d86eb7631f588edc1ea3f265"
+          warning_adapter={};exec(compile(warning_code,str(warning_package/"code/CURRENT_WARNING_PROJECTION.py"),"exec"),warning_adapter)
+          current,warning_facts=warning_adapter["prior_warning_source"](current,Path("bindings/python/heptatorch/__init__.py").read_bytes(),warning_package)
+          assert warning_facts["only_global_warning_increment_removed"] and warning_facts["all_other_current_methods_retained"]
           scalar=Path("tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1")
           projection=(scalar/"code/CURRENT_FLOAT_PROJECTION.py").read_bytes()
           assert len(projection)==1549 and __import__("hashlib").sha256(projection).hexdigest()=="9786d8e4b22bad62c99d1c682910351151cf93f2b0d1db0ee412940aff81a736"

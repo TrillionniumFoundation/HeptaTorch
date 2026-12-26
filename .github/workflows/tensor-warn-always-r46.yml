@@ -1,0 +1,109 @@
+name: Global warning control and recorded scalar behavior
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/**'
+      - 'bindings/python/heptatorch/_tensor.py'
+      - 'bindings/python/heptatorch/__init__.py'
+      - '.github/workflows/tensor-warn-always-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tensor-warn-always-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the full warning package and current client
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/
+            /bindings/python/heptatorch/_tensor.py
+            /bindings/python/heptatorch/__init__.py
+            /.github/workflows/tensor-warn-always-r46.yml
+      - name: Replay recorded warning behavior and verify current control
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-warn-always"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(34883,"97b02e70838989b08427406c47592dfa14d894df2df729cb643fa2517307bd8d"),
+              "replay_local_static.py":(18069,"69c6f0ab107866a53721031805f4ff2e1489eb49440f6878c70d57c8ccae4dc6"),
+          }
+          for name,(size,digest) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-warn-always-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B "$package_root/replay_local_static.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/replay.stdout" 2> "$task_root/logs/replay.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/replay.stdout"
+          cat "$task_root/logs/replay.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$package_root" "$task_root/result" <<'PY'
+          import ast,json,sys,types
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          report=json.loads((Path(sys.argv[2])/"REPORT.json").read_bytes())
+          assert report["status"]=="PASS_PORTABLE_GLOBAL_WARNING_STATIC_REPLAY"
+          assert (report["package_files"],report["client_members"],report["changed_clients"])==(155,14,2)
+          assert report["reference_observations"]==242 and report["original_assertEqual_comparisons"]==484
+          assert report["baseline_failures_preserved"]==145 and report["candidate_failures"]==0
+          assert report["original_math_pow"]=={"executions":7,"assertions":21}
+          assert report["actual_authorities"]==42 and report["original_control_inverses"]==32
+          assert len(report["original_negative_controls"])==6 and all(x["rejected"] for x in report["original_negative_controls"])
+          assert report["raw_owner_uint64_preserved"] and report["canonical_overlay_not_SOURCE_client"]
+          assert report["full_SOURCE_qualification"] is False and all(v is False for v in report["executed_now"].values())
+          rows=report["recorded_actual"]
+          assert len(rows)==16 and sum(v["matched"] for k,v in rows.items() if k.startswith("candidate/"))==242
+          assert sum(v["frames"] for k,v in rows.items() if k.startswith("candidate/"))==962
+          assert sum(v["frames"] for k,v in rows.items() if k.startswith("baseline/"))==932
+          assert all(v["native_exit"]==v["replay_exit"]==0 for v in rows.values())
+          projection=(root/"code/CURRENT_WARNING_PROJECTION.py").read_bytes()
+          assert len(projection)==1348 and __import__("hashlib").sha256(projection).hexdigest()=="675266d5514a13352d27b454cedde4c7d4c9e0e0d86eb7631f588edc1ea3f265"
+          adapter={};exec(compile(projection,str(root/"code/CURRENT_WARNING_PROJECTION.py"),"exec"),adapter)
+          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          init=Path("bindings/python/heptatorch/__init__.py").read_bytes()
+          before,facts=adapter["prior_warning_source"](raw,init,root)
+          assert facts["only_global_warning_increment_removed"] and facts["all_other_current_methods_retained"]
+          print("PASS_GLOBAL_WARNING_RECORDED_EVIDENCE_AND_CURRENT_CONTROL")
+          PY
+      - name: Preserve the complete replay report and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tensor-warn-always-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-warn-always/logs/
+            ${{ runner.temp }}/heptatorch-warn-always/result/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

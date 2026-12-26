@@ -11,9 +11,73 @@ The current binding includes six implemented scalar protocol corrections:
 | `Tensor.__float__()` | Convert one native-backed element to float with the pinned complex/count errors; reserve the shared warning before conversion and dispatch it after the body. | The original 109-call population passes again; the initial 218-comparer evidence and the current 109-comparer regression are retained separately. |
 | `Tensor.__complex__()` | Convert one native-backed element through Python complex conversion, sharing floating conversion's warning and body-error priority. | 96 contract inputs in three forms: all 288 match; the complete original mixed method passes seven equality and eleven exception assertions. |
 
+## Global warning control
+
+The canonical module now exports `set_warn_always(b)` and
+`is_warn_always_enabled()`. The initial flag is false and is shared across
+threads in the Python process. The setter accepts a positional bool only,
+matching the pinned argument and error contract. Enabling the flag causes each
+of the client's existing transpose and shared float/complex warning sites to
+dispatch whenever reached. It leaves the site's default-once bit untouched;
+disabling the flag resumes that existing once state. The transpose sites now
+consume their default-once bit before warning dispatch, including when Python
+filters ignore the warning or turn it into an exception. Dispatch happens after
+releasing the site lock.
+
+The [global warning package](../tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/MANIFEST.json)
+contains 155 files / 13,159,478 bytes. Eight independent fresh-process scenarios
+cover default-first, always-first, ignore-first, error-first, always/error,
+always/body-error, shared scalar switching and the API/thread contract.
+All 242 candidate observations match the fixed reference. The previous
+candidate's 145 failures remain recorded. The unchanged original comparer
+performs 484 calls across both versions. The original math-pow method runs in
+seven scenarios with its three assertions each.
+
+The candidate records 962 complete wire frames across eight native processes;
+the baseline records 932. Each version has 406 complete Owner observations.
+Every stream and Owner value is checked again in a fresh process of the same
+recorded `5a506b0f...` native image, with all sixteen native and sixteen replay
+children exiting cleanly. The package preserves the original warning/error
+metadata and raw uint64 values, 42 actual process authorities, 32 complete
+control inverses and six independent rejection controls.
+
+The actual tested frozen Tensor file is 72,547 bytes. Canonical main receives
+the same exact transform applied to its newer 71,923-byte parent. It becomes
+72,872 bytes, SHA256
+`c5cf6710b877e9bee5e61379ddf4cf7da5ccdff861687e8f7213b497a31f7066`.
+The module export file becomes 2,315 bytes. The
+[current application record](r46-current-warning-main-application.json)
+binds both complete inverses to parent
+`a6f8026f70eda9049ec6dc40e39e17ef62fdf2dc`; it retains every numerical method,
+the scalar dispatcher, the other twelve client members and all HIA/native
+bytes.
+
+Run the complete published recorded check in a fresh directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/replay_local_static.py --output build/warning-control-records
+```
+
+The declared CLI completed with exit code zero under its unchanged
+1,200-second / 4-GiB envelope. It verifies the 2,388 complete logical evidence
+members without starting new native, Torch, SOURCE, compiler or linker runs.
+The [warning workflow](../.github/workflows/tensor-warn-always-r46.yml) also
+checks the current two-file transform. The floating and complex workflows first
+reverse this global-control increment, verify its whole inverse, then continue
+their original checks. Their original package counts, comparison populations
+and execution limits remain intact. All three workflow shell bodies and six
+inline Python blocks passed syntax checks; hosted execution remains a separate
+result.
+
+This increment covers four existing warning sites. The error-name tests cover
+the recorded builtin, Python, static-extension and immutable-extension types;
+they do not establish a universal name representation for arbitrary mutable
+foreign C heap types. The current96 SOURCE client, full subsystem gates and
+HIA cold-build qualifications are unchanged by this canonical-client increment.
+
 ## Complex conversion and deferred scalar warnings
 
-The current canonical Tensor file is 71,923 bytes, SHA256
+The complex/deferred increment produced a 71,923-byte canonical Tensor file, SHA256
 `600df4cffc5faec02448151e45cbc9f4a7b9c1900fa0d03335763e7975d850dd`.
 The [current application record](r46-current-complex-main-application.json)
 binds this integration to parent
@@ -30,8 +94,8 @@ configured as an exception is printed and exposed through the observed
 The actual metadata checks preserve the observed cause, context, traceback and
 `__suppress_context__ == False`. The first candidate's four metadata failures,
 caused by explicitly assigning `__cause__ = None`, remain recorded with the
-complete correction. Global `set_warn_always`, custom exception hooks and
-general garbage-collection behavior require their separate increments.
+complete correction. Global `set_warn_always` is supplied by the separate increment above. Custom
+exception hooks and general garbage-collection behavior remain separately scoped.
 
 The [complex scalar package](../tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/MANIFEST.json)
 contains 290 physical files / 11,406,430 bytes. Its 96 explicit inputs across six

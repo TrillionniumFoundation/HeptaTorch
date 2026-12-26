@@ -66,3 +66,5 @@ __all__ += ["split", "chunk", "tensor_split"]
 from ._grad_mode import no_grad, enable_grad, set_grad_enabled, is_grad_enabled
 __all__ += ["no_grad", "enable_grad", "set_grad_enabled", "is_grad_enabled"]
 
+from ._tensor import set_warn_always, is_warn_always_enabled
+__all__ += ["set_warn_always", "is_warn_always_enabled"]
