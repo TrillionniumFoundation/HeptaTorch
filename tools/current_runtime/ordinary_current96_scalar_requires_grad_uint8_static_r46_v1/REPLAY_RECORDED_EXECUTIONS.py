@@ -88,7 +88,16 @@ def authorities(D):
   need({k:req.get(k)for k in spec["resources"]}==spec["resources"],"all original resource fields")
   if spec.get("report"):
    R=D.obj(spec["report"]);tail=json.loads(D.raw(p+"/stdout.log").decode().rstrip().splitlines()[-1])
-   if"status"in tail:need(tail["status"]==R["status"],"actual final stdout status")
+   if label=="frozen-working-producer-v5":
+    need(spec["report"]=="working-v5/PRODUCER_REPORT.json"and ex["exit_code"]==0,"fixed original producer record")
+    need(tail["status"]=="PREPARED_SCALAR_REQUIRES_UINT8_PORTABLE"and R["status"]=="PREPARED_SCALAR_REQUIRES_UINT8_PORTABLE_AWAITING_CLI","original distinct producer stdout and report statuses")
+    need(tail["package_files"]==R["package_files"],"same complete original producer file set")
+    D.original("working-v5/PACKAGE_FILES.json",tail["package_files"])
+   elif label=="source12-completion":
+    need(spec["report"]=="source12/COMPLETION_REPORT.json"and ex["exit_code"]==0,"fixed actual SOURCE completion record")
+    need(tail["status"]=="PASS_ACTUAL_CURRENT_DIRECT_SOURCE_COMPLETION_READBACK"and"status"not in R and R["terminal_record"]["status"]=="PASS_SOURCE_ONLY","original completion outer status and nested source terminal")
+    D.original("source12/COMPLETION_REPORT.json",tail["completion"]);D.original("source12/SOURCE_PROOF.json",tail["source"])
+   elif"status"in tail:need(tail["status"]==R["status"],"actual final stdout status")
    if isinstance(tail.get("report"),dict):D.original(spec["report"],tail["report"])
   result[label]=dict(exit_code=ex["exit_code"],stdout=len(D.raw(p+"/stdout.log")),stderr=len(D.raw(p+"/stderr.log")),raw_files=6 if spec["stdin_present"]else 5)
  return result

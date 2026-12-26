@@ -3,18 +3,51 @@
 ## Current96 scalar, requires-grad and uint8 integration
 
 The [sixth package](../tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/README.md)
-is applied through the complete six-stage entry. Its 491 physical files retain
-4,144 logical records, original transforms, both composition orders, prior
-failures and all fourteen build limits. The endpoint has 82 source files,
-14 matching client files and 4,415 HIA functions in 64 units: 44,808 blocks,
-210,156 instructions and 24,245 external calls.
+is applied through the complete six-stage entry. It now contains **1,056
+physical files / 54,786,888 bytes and 4,305 logical records**, including the
+actual SOURCE12 admission and completion. The append retains 483 previous
+physical files unchanged, including all 478 existing data-pool files.
+Original transforms, both composition orders, prior failures and all fourteen
+build limits remain available.
 
-The native image is 16,445,440 bytes / SHA256
+The endpoint has 82 source files, 14 matching client files and 4,415 HIA
+functions in 64 units: 44,808 blocks, 210,156 instructions and 24,245 external
+calls. Its native image is 16,445,440 bytes / SHA256
 `e3a90c3646de92b4b27627d6287452e1184cde053b02a7c9ff7e163a49cb7d6c`.
 All 64 original compilations and one link completed successfully. The stack
 path is 457,552 bytes, with 461,648 bytes including reserve. The scalar
 rollforward, three gradient-state HIA functions and two uint8 constants
 retain their complete source and client inverses.
+
+### SOURCE12 admission and portable replay
+
+The actual source admission and its separate completion both succeeded.
+The 30,831-byte source proof has SHA256
+`62eea36c074c7fd530e03be3c247467a913a7e3336b63f03e4b97d3a1dbe2c4e`;
+the 5,194-byte completion has SHA256
+`df719fdfaee1664cefd172e184fd6b0a57a2b1e251766511afa2e03c3a873613`.
+All twelve original obligations, 45 complete parent inverses, exact
+source/client identities and the original resource limits are preserved.
+The actual admission used its original 21,600-second envelope without a
+memory or CPU quota. Three failed control preparations remain recorded with
+their original failed exits.
+
+The independent package CLI and all six children of the complete entry
+actually returned zero. Their original outer envelopes remain 1,200 seconds
+and 3,000 seconds respectively, with 4 GiB of memory. The replay reports
+`PASS_SOURCE_ONLY` and verifies the complete original source proof, completion,
+process records and twelve obligations. Its source checks read recorded
+executions; the package replay starts no new SOURCE, compiler, linker,
+native runtime or Torch execution. The CI asserts the exact successful
+SOURCE12 and completion identities. Hosted workflow outcomes remain separate.
+
+SOURCE11 remains bound to the immutable five-package parent. The SOURCE12
+append preserves all 96 endpoint files. Entry changes update only the sixth
+package identities and the resulting lock/manifest; the complete assembly
+program and its cold-build path remain unchanged. The
+[application record](r46-source12-main-application.json) describes this append.
+
+### Recorded native behavior
 
 Matching validation covers requires-grad26/full original 919-byte method/two
 uint8 controls; uint8-index52 with all 416 observations; index101; truth149
@@ -27,17 +60,11 @@ method/two controls and the original52/416 conversion observations. Its
 two-file overlay preserves twelve canonical files. Both the failed release
 adapter and corrected explicit-release adapter are retained.
 
-The independent package CLI and all six children of the complete entry
-actually returned zero, retaining their original 1,200-second and 3,000-second
-envelopes and 4-GiB memory limits. Complete recorded compiler/native/Owner
-evidence is replayed offline. The new CI explicitly checks
-`PENDING_SOURCE12`; hosted workflow outcomes are tracked independently.
-
-SOURCE11 remains bound to the immutable five-package parent. The sixth
-endpoint's SOURCE12 will be bound after its actual complete result and
-completion. AdamW/small-sum, uint8 fill, same-image cumulative qualification
-and all seventeen full subsystem contracts remain separate work.
-See the [main application record](r46-current96-scalar-requires-uint8-main-application.json).
+The later small-sum/uint8-fill candidate, full 680-input fill observation,
+106-case iteration work, same-image cumulative qualification and all
+seventeen full subsystem contracts remain separate work. The
+[earlier main application record](r46-current96-scalar-requires-uint8-main-application.json)
+retains the original pre-SOURCE12 publication.
 
 ## Previous SOURCE11 complex state and scalar truth
 
