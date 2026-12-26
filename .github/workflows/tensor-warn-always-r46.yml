@@ -6,6 +6,7 @@ on:
       - 'tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/**'
       - 'bindings/python/heptatorch/_tensor.py'
       - 'bindings/python/heptatorch/__init__.py'
+      - 'tools/current_runtime/current_warning_projection_r46_v2.py'
       - '.github/workflows/tensor-warn-always-r46.yml'
   workflow_dispatch:
 
@@ -31,6 +32,7 @@ jobs:
             /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/
             /bindings/python/heptatorch/_tensor.py
             /bindings/python/heptatorch/__init__.py
+            /tools/current_runtime/current_warning_projection_r46_v2.py
             /.github/workflows/tensor-warn-always-r46.yml
       - name: Replay recorded warning behavior and verify current control
         shell: bash
@@ -85,13 +87,16 @@ jobs:
           assert sum(v["frames"] for k,v in rows.items() if k.startswith("candidate/"))==962
           assert sum(v["frames"] for k,v in rows.items() if k.startswith("baseline/"))==932
           assert all(v["native_exit"]==v["replay_exit"]==0 for v in rows.values())
-          projection=(root/"code/CURRENT_WARNING_PROJECTION.py").read_bytes()
-          assert len(projection)==1348 and __import__("hashlib").sha256(projection).hexdigest()=="675266d5514a13352d27b454cedde4c7d4c9e0e0d86eb7631f588edc1ea3f265"
-          adapter={};exec(compile(projection,str(root/"code/CURRENT_WARNING_PROJECTION.py"),"exec"),adapter)
+          projection=Path("tools/current_runtime/current_warning_projection_r46_v2.py").read_bytes()
+          assert len(projection)==2256 and __import__("hashlib").sha256(projection).hexdigest()=="c1cc073d2ef7fdaf2440c653204d6298f9bbc2e8377c3db92c32e13074c95ca4"
+          adapter={};exec(compile(projection,"tools/current_runtime/current_warning_projection_r46_v2.py","exec"),adapter)
           raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
           init=Path("bindings/python/heptatorch/__init__.py").read_bytes()
           before,facts=adapter["prior_warning_source"](raw,init,root)
           assert facts["only_global_warning_increment_removed"] and facts["all_other_current_methods_retained"]
+          assert facts["whole_current_init_roundtrip"]
+          assert facts["trailing_export_projection"]["names"]==["is_nonzero"]
+          assert facts["trailing_export_projection"]["retained_in_prior_init"]
           print("PASS_GLOBAL_WARNING_RECORDED_EVIDENCE_AND_CURRENT_CONTROL")
           PY
       - name: Preserve the complete replay report and logs

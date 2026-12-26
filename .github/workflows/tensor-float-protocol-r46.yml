@@ -8,6 +8,9 @@ on:
       - 'bindings/python/heptatorch/_tensor.py'
       - 'bindings/python/heptatorch/__init__.py'
       - 'tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/**'
+      - 'tools/current_runtime/current_warning_projection_r46_v2.py'
+      - 'tools/current_runtime/current_float_projection_r46_v2.py'
+      - 'tools/current_runtime/test_current_scalar_projections_r46.py'
       - '.github/workflows/tensor-float-protocol-r46.yml'
   workflow_dispatch:
 
@@ -37,6 +40,9 @@ jobs:
             /bindings/python/heptatorch/__init__.py
             /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/code/
             /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/upstream/FIXED_IMPLEMENTATION_CONTRACT.json
+            /tools/current_runtime/current_warning_projection_r46_v2.py
+            /tools/current_runtime/current_float_projection_r46_v2.py
+            /tools/current_runtime/test_current_scalar_projections_r46.py
             /.github/workflows/tensor-float-protocol-r46.yml
       - name: Replay recorded floating behavior and verify the current method
         shell: bash
@@ -101,17 +107,25 @@ jobs:
           v={};exec(compile((root/"code/INDEPENDENT_VERIFIER.py").read_bytes(),str(root/"code/INDEPENDENT_VERIFIER.py"),"exec"),v)
           current=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
           warning_package=Path("tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1")
-          warning_code=(warning_package/"code/CURRENT_WARNING_PROJECTION.py").read_bytes()
-          assert len(warning_code)==1348 and __import__("hashlib").sha256(warning_code).hexdigest()=="675266d5514a13352d27b454cedde4c7d4c9e0e0d86eb7631f588edc1ea3f265"
-          warning_adapter={};exec(compile(warning_code,str(warning_package/"code/CURRENT_WARNING_PROJECTION.py"),"exec"),warning_adapter)
+          warning_code=Path("tools/current_runtime/current_warning_projection_r46_v2.py").read_bytes()
+          assert len(warning_code)==2256 and __import__("hashlib").sha256(warning_code).hexdigest()=="c1cc073d2ef7fdaf2440c653204d6298f9bbc2e8377c3db92c32e13074c95ca4"
+          warning_adapter={};exec(compile(warning_code,"tools/current_runtime/current_warning_projection_r46_v2.py","exec"),warning_adapter)
           current,warning_facts=warning_adapter["prior_warning_source"](current,Path("bindings/python/heptatorch/__init__.py").read_bytes(),warning_package)
           assert warning_facts["only_global_warning_increment_removed"] and warning_facts["all_other_current_methods_retained"]
+          assert warning_facts["whole_current_init_roundtrip"]
+          assert warning_facts["trailing_export_projection"]["names"]==["is_nonzero"]
+          assert warning_facts["trailing_export_projection"]["retained_in_prior_init"]
           scalar=Path("tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1")
-          projection=(scalar/"code/CURRENT_FLOAT_PROJECTION.py").read_bytes()
-          assert len(projection)==1549 and __import__("hashlib").sha256(projection).hexdigest()=="9786d8e4b22bad62c99d1c682910351151cf93f2b0d1db0ee412940aff81a736"
-          adapter={};exec(compile(projection,str(scalar/"code/CURRENT_FLOAT_PROJECTION.py"),"exec"),adapter)
+          projection=Path("tools/current_runtime/current_float_projection_r46_v2.py").read_bytes()
+          assert len(projection)==4121 and __import__("hashlib").sha256(projection).hexdigest()=="709ade4bcdfee50d438a40db652c32d90fec955abc586825fc96e97de6cc0c87"
+          adapter={};exec(compile(projection,"tools/current_runtime/current_float_projection_r46_v2.py","exec"),adapter)
           raw,current_facts=adapter["legacy_float_source"](current,scalar)
-          assert current_facts["all_other_current_methods_retained"]
+          assert current_facts["scalar_stages"]["all_other_current_methods_retained"]
+          assert current_facts["only_current_truth_anchor_projected"]
+          assert current_facts["whole_current_truth_roundtrip"]
+          assert current_facts["whole_current_source_roundtrip"]
+          assert current_facts["float_method_placement"]["bytes"]==668
+          assert current_facts["all_bytes_outside_truth_anchor_retained"]
           parent=t["inverse"](raw)
           assert t["transform"](parent)==raw
           facts=v["verify"](parent,raw,(root/"upstream/tools/autograd/templates/python_variable_methods.cpp").read_bytes(),
@@ -120,6 +134,7 @@ jobs:
           assert facts["complete_inverse"] and facts["native_item_is_only_value_source"]
           print("PASS_RECORDED_FLOAT_PROTOCOL_AND_CURRENT_DEFERRED_METHOD")
           PY
+          "$python_bin" -I -B -S tools/current_runtime/test_current_scalar_projections_r46.py
       - name: Preserve complete replay report and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

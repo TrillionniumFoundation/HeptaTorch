@@ -7,6 +7,7 @@ on:
       - 'bindings/python/heptatorch/_tensor.py'
       - 'bindings/python/heptatorch/__init__.py'
       - 'tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/**'
+      - 'tools/current_runtime/current_warning_projection_r46_v2.py'
       - '.github/workflows/tensor-complex-scalar-r46.yml'
   workflow_dispatch:
 
@@ -34,6 +35,7 @@ jobs:
             /bindings/python/heptatorch/__init__.py
             /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/code/
             /tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1/upstream/FIXED_IMPLEMENTATION_CONTRACT.json
+            /tools/current_runtime/current_warning_projection_r46_v2.py
             /.github/workflows/tensor-complex-scalar-r46.yml
       - name: Replay all original records and check current scalar methods
         shell: bash
@@ -103,11 +105,14 @@ jobs:
           dv=load("deferred_current_verify","code/DEFERRED_VERIFIER.py")
           raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
           warning_package=Path("tools/current_runtime/ordinary_tensor_warn_always_control_static_r46_v1")
-          warning_code=(warning_package/"code/CURRENT_WARNING_PROJECTION.py").read_bytes()
-          assert len(warning_code)==1348 and __import__("hashlib").sha256(warning_code).hexdigest()=="675266d5514a13352d27b454cedde4c7d4c9e0e0d86eb7631f588edc1ea3f265"
-          warning_adapter={};exec(compile(warning_code,str(warning_package/"code/CURRENT_WARNING_PROJECTION.py"),"exec"),warning_adapter)
+          warning_code=Path("tools/current_runtime/current_warning_projection_r46_v2.py").read_bytes()
+          assert len(warning_code)==2256 and __import__("hashlib").sha256(warning_code).hexdigest()=="c1cc073d2ef7fdaf2440c653204d6298f9bbc2e8377c3db92c32e13074c95ca4"
+          warning_adapter={};exec(compile(warning_code,"tools/current_runtime/current_warning_projection_r46_v2.py","exec"),warning_adapter)
           raw,warning_facts=warning_adapter["prior_warning_source"](raw,Path("bindings/python/heptatorch/__init__.py").read_bytes(),warning_package)
           assert warning_facts["only_global_warning_increment_removed"] and warning_facts["all_other_current_methods_retained"]
+          assert warning_facts["whole_current_init_roundtrip"]
+          assert warning_facts["trailing_export_projection"]["names"]==["is_nonzero"]
+          assert warning_facts["trailing_export_projection"]["retained_in_prior_init"]
           intermediate=dt.inverse(raw)
           assert dt.transform(intermediate)==raw
           dv.verify(intermediate,raw)
