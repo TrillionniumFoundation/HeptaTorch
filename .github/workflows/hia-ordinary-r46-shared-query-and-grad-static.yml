@@ -1,4 +1,4 @@
-name: HIA ordinary shared backward, graph query, gradient attribute and reduction static replay
+name: HIA ordinary backward, graph, gradient, reduction and scalar truth static replay
 # Each job invokes an existing finite static CLI and checks its exact frozen report.
 # Recorded object measurements are historical; this workflow adds no native qualification.
 
@@ -9,6 +9,7 @@ on:
       - 'tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1/**'
       - '.github/workflows/hia-ordinary-r46-shared-query-and-grad-static.yml'
   workflow_dispatch:
 
@@ -23,22 +24,41 @@ jobs:
   static-replay:
     name: Static replay (${{ matrix.case }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.job_minutes }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - case: shared-backward
             package: tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1
+            memory_bytes: 4294967296
+            process_seconds: 1200
+            job_minutes: 25
           - case: requires-grad
             package: tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1
+            memory_bytes: 4294967296
+            process_seconds: 1200
+            job_minutes: 25
           - case: owned-query
             package: tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1
+            memory_bytes: 4294967296
+            process_seconds: 1200
+            job_minutes: 25
           - case: sum-mean
             package: tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1
+            memory_bytes: 4294967296
+            process_seconds: 1200
+            job_minutes: 25
+          - case: scalar-truth
+            package: tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1
+            memory_bytes: 2147483648
+            process_seconds: 1800
+            job_minutes: 35
     env:
       TASK_CASE: ${{ matrix.case }}
       PACKAGE_ROOT: ${{ matrix.package }}
+      TASK_MEMORY_BYTES: ${{ matrix.memory_bytes }}
+      TASK_PROCESS_SECONDS: ${{ matrix.process_seconds }}
     steps:
       - name: Check out the complete selected static package
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -73,7 +93,7 @@ jobs:
             run_step "$task_label" sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
               --unit="hia-r46-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$TASK_CASE-$task_label" \
               --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
-              --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+              --property="MemoryMax=$TASK_MEMORY_BYTES" --property="RuntimeMaxSec=${TASK_PROCESS_SECONDS}s" \
               --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
               "$python_bin" -I -B -S "$@" < /dev/null
           }
@@ -81,7 +101,7 @@ jobs:
           import hashlib, json, sys
           from pathlib import Path
           assert sys.version_info >= (3, 11)
-          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"},"sum-mean":{"package":"tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/LOCK.json",15014,"7e77d94cdb9dd2b04c8e716796124f8a6a6da71aa6b43a2c04fab65a5d9b4c42"],["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/replay_local_static.py",14977,"624984452f26a4c9add322301f085cffa3eb2fa8d66d8c185cdf1a9c77773375"]],"report":"result/REPORT.json","report_bytes":3814,"report_sha256":"c970c142c7acd357af0b256d6683af92f94221df137570a243183b091a14bbbb","status":"PASS_LOCAL_STATIC_SUM_MEAN_SHARED_CONSTRUCTOR_REPLAY"}}''')
+          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"},"sum-mean":{"package":"tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/LOCK.json",15014,"7e77d94cdb9dd2b04c8e716796124f8a6a6da71aa6b43a2c04fab65a5d9b4c42"],["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/replay_local_static.py",14977,"624984452f26a4c9add322301f085cffa3eb2fa8d66d8c185cdf1a9c77773375"]],"report":"result/REPORT.json","report_bytes":3814,"report_sha256":"c970c142c7acd357af0b256d6683af92f94221df137570a243183b091a14bbbb","status":"PASS_LOCAL_STATIC_SUM_MEAN_SHARED_CONSTRUCTOR_REPLAY"},"scalar-truth":{"package":"tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1/LOCK.json",37581,"bdf3dc89d2812c7f96c927a2fa8e9524183fafba2ac58a04b7afb0456ce4f36d"],["tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1/replay_local_static.py",18816,"cd427cd7350f7098f733796f983dffe626078a8bbc9146c8ca6c671ea3efc76c"]],"report":"result/REPORT.json","report_bytes":1936,"report_sha256":"f4465effaa66b63cbe3771ce962bbcc1ab4e680b656a55c08606df5f20b94e11","status":"PASS_OFFLINE_F32_SCALAR_TRUTH_LOCAL_REPLAY"}}''')
           case = cases[sys.argv[1]]
           assert sys.argv[2] == case["package"]
           for rel, size, digest in case["pins"]:
@@ -93,7 +113,7 @@ jobs:
             shared-backward)
               run_bounded replay "$PACKAGE_ROOT/replay_local_static.py"
               ;;
-            requires-grad|owned-query|sum-mean)
+            requires-grad|owned-query|sum-mean|scalar-truth)
               run_bounded replay "$PACKAGE_ROOT/replay_local_static.py" --output "$task_root/result"
               ;;
             *)
@@ -103,7 +123,7 @@ jobs:
           run_step reports "$python_bin" -I -B -S - "$TASK_CASE" "$task_root" <<'PY'
           import hashlib, json, sys
           from pathlib import Path
-          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"},"sum-mean":{"package":"tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/LOCK.json",15014,"7e77d94cdb9dd2b04c8e716796124f8a6a6da71aa6b43a2c04fab65a5d9b4c42"],["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/replay_local_static.py",14977,"624984452f26a4c9add322301f085cffa3eb2fa8d66d8c185cdf1a9c77773375"]],"report":"result/REPORT.json","report_bytes":3814,"report_sha256":"c970c142c7acd357af0b256d6683af92f94221df137570a243183b091a14bbbb","status":"PASS_LOCAL_STATIC_SUM_MEAN_SHARED_CONSTRUCTOR_REPLAY"}}''')
+          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"},"sum-mean":{"package":"tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/LOCK.json",15014,"7e77d94cdb9dd2b04c8e716796124f8a6a6da71aa6b43a2c04fab65a5d9b4c42"],["tools/current_runtime/ordinary_f32_sum_mean_shared_constructor_static_r46_v1/replay_local_static.py",14977,"624984452f26a4c9add322301f085cffa3eb2fa8d66d8c185cdf1a9c77773375"]],"report":"result/REPORT.json","report_bytes":3814,"report_sha256":"c970c142c7acd357af0b256d6683af92f94221df137570a243183b091a14bbbb","status":"PASS_LOCAL_STATIC_SUM_MEAN_SHARED_CONSTRUCTOR_REPLAY"},"scalar-truth":{"package":"tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1/LOCK.json",37581,"bdf3dc89d2812c7f96c927a2fa8e9524183fafba2ac58a04b7afb0456ce4f36d"],["tools/current_runtime/ordinary_f32_scalar_truth_static_r46_v1/replay_local_static.py",18816,"cd427cd7350f7098f733796f983dffe626078a8bbc9146c8ca6c671ea3efc76c"]],"report":"result/REPORT.json","report_bytes":1936,"report_sha256":"f4465effaa66b63cbe3771ce962bbcc1ab4e680b656a55c08606df5f20b94e11","status":"PASS_OFFLINE_F32_SCALAR_TRUTH_LOCAL_REPLAY"}}''')
           label = sys.argv[1]
           root = Path(sys.argv[2])
           case = cases[label]
@@ -136,8 +156,7 @@ jobs:
               assert report["counts"]["after"]["signatures"] == report["counts"]["before"]["signatures"] == 241
               for key in ("GC", "Torch", "compiler_executed", "full65_cold", "link", "native_executed", "source_admission", "whole_image_capacity_closed"):
                   assert report[key] is False, key
-          else:
-              assert label == "sum-mean"
+          elif label == "sum-mean":
               for key in ("all22_original_blocks_and_both_record_kinds_replayed", "complete3_callers_4_original_sites_preserved", "unchanged111_source_functions_and_symbol_sizes", "whole_owner_and_control_inverses_replayed", "immutable_original_transform_verifier_parser_HIA_effect_bytes"):
                   assert report[key] is True, key
               assert report["recorded_objects"]["after"]["text_bytes"] - report["recorded_objects"]["before"]["text_bytes"] == -3600
@@ -146,6 +165,19 @@ jobs:
               assert report["counts"]["before"]["signatures"] == 241 and report["counts"]["after"]["signatures"] == 242
               assert report["counts"]["after"]["instructions"] == 7452
               for key in ("GC", "Torch", "compiler_executed", "full65_cold", "link", "native_executed", "source_admission", "whole_image_capacity_closed", "composed_with_other_optimizations"):
+                  assert report[key] is False, key
+          else:
+              assert label == "scalar-truth"
+              for key in ("all_u64_cardinality_partition", "complete_owner_and_client_inverses", "full82_14_file_inventory_bound", "original_T_V_unchanged", "original_eleven_measurement_functions_unchanged", "whole_runtime_function_inverse"):
+                  assert report[key] is True, key
+              assert report["query"] == 8 and report["ordinary_F32_rank"] == [0, 4]
+              assert report["functions"] == 4411 and report["external_calls_derived"] == 24253
+              assert report["helper_blocks"] == 17 and report["original_default_F32_clauses"] == 4
+              assert report["owner27_object_measurement"] == dict(object=10488, relocations=22, text=9548)
+              assert report["all_original14limits"]["image_bytes"] == 16777216
+              for key in ("Torch_execution", "fill_object_compile", "link", "native_execution", "upstream_execution"):
+                  assert report[key] is None, key
+              for key in ("source_admission_executed", "unchanged_full_parent_files_freshly_read", "whole_original_mixed_dtype_test_qualified", "packaging_full_producer_replayed"):
                   assert report[key] is False, key
           summary = dict(status="PASS_EXACT_DECLARED_STATIC_CLI_AND_FROZEN_REPORT", case=label, report=dict(path=case["report"], bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()), new_native_qualification=False, full_PyTorch_rewrite_complete=False)
           (root / "SUMMARY.json").write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n", encoding="utf-8")
