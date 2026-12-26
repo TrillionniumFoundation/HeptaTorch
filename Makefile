@@ -68,6 +68,26 @@ HT_CURRENT96_NATIVE_OUTPUT ?= build/current96-native
 HT_CURRENT96_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
 HT_CURRENT96_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
 HT_CURRENT96_TRACE ?=
+HT_DEVELOPMENT_OUTPUT ?= build/development
+HT_DEVELOPMENT_BASE ?=
+HT_DEVELOPMENT_TRACE ?=
+HT_DEVELOPMENT_PROFILE ?= live-dtype-r47
+
+.PHONY: development-source development-native development-example
+development-source:
+	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/development.py \
+	  --output "$(abspath $(HT_DEVELOPMENT_OUTPUT))" --source-only --profile "$(HT_DEVELOPMENT_PROFILE)" \
+	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))")
+
+development-native:
+	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/development.py \
+	  --output "$(abspath $(HT_DEVELOPMENT_OUTPUT))" --profile "$(HT_DEVELOPMENT_PROFILE)" \
+	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))")
+
+development-example:
+	$(HT_CURRENT96_PYTHON) -I -B -S examples/development_tensor.py \
+	  --build "$(abspath $(HT_DEVELOPMENT_OUTPUT))" \
+	  $(if $(HT_DEVELOPMENT_TRACE),--trace "$(abspath $(HT_DEVELOPMENT_TRACE))")
 
 .PHONY: current96-source current96-native current96-example
 current96-source:
