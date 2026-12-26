@@ -4,7 +4,7 @@ Branch: `hia/continuation-20261215`.
 
 ## Current execution and acceptance
 
-The canonical SOURCE/two-cold workflow is now the local-computation successor `969241b6`. It binds Batch `4f231b5b`, helper `8251c104`, materializer `7d9b4ac0` and cold controller `41404051`. The [activation release](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/root-activation-release.json) records the complete reviewed inputs and source lease. Its new real run/job must be observed and registered after this publication; no run identifier or production outcome is assumed here.
+The canonical SOURCE/two-cold workflow is now the local-computation successor `969241b6`. It binds Batch `4f231b5b`, helper `8251c104`, materializer `7d9b4ac0` and cold controller `41404051`. The [activation release](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/root-activation-release.json) records the complete reviewed inputs and source lease. The real [run51884884624](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51884884624), job160412630432, is bound to activation head3f8544d65b88276fab4abdd1356b85eeaa947068. Its [registration](../continuation/actual_main4403_local_compute_source_cold_readback_v1/actual-run51884884624-job160412630432/registered-target.json) records the actual API metadata. The latest observed job is in_progress: input/Python/stdout preflight reports step success and SOURCE/two-cold execution is running. Root has made zero original log GETs and zero reader calls for this target; the new bound reader is under review.
 
 Full acceptance remains **HOLD0/17**: ten gates IN_PROGRESS and seven OPEN. The formal acceptance file remains at blob `155985affed67989754433a69c7c62c9378ba62f`. The current work closes finite implementation and original-evidence blockers; native numerical execution and full PyTorch compatibility still require their own complete results.
 
@@ -16,11 +16,11 @@ The patch reuses one call-local report encoding, the identity returned by the sa
 
 ## Production integration now activated
 
-The [materializer/cold package](../continuation/main64_recovery_archive_local_compute_source_cold_v1/binding-v1/HANDOFF.json) and [corrected workflow package](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/HANDOFF-source-path-corrected.json) provide complete forward/inverse source and input relationships. All34 original materializer/cold function bodies and25 original Outer/preflight function bodies remain identical. The new stdout fixture keeps11 original tests, including nine whole methods; its other two methods validate the new complete binding inverse and actual Batch arguments. These successor stdout tests will run in the production preflight.
+The [materializer/cold package](../continuation/main64_recovery_archive_local_compute_source_cold_v1/binding-v1/HANDOFF.json) and [corrected workflow package](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/HANDOFF-source-path-corrected.json) provide complete forward/inverse source and input relationships. All34 original materializer/cold function bodies and25 original Outer/preflight function bodies remain identical. The new stdout fixture keeps11 original tests, including nine whole methods; its other two methods validate the new complete binding inverse and actual Batch arguments. The production preflight step reports success in the new job metadata; detailed original test records remain unread until the whole completed log is captured.
 
 The runtime has1199 files,182 Python files and162949058 bytes. Current checkout contains1201 paths; retained checkout remains68 files. Root verified all1208 required existing paths in one immutable tree. Original536 roles,209 priorities,25 required whole outputs,9 SOURCE stages,16 phases,64 units,14 toolchain limits and the600-second Batch budget remain. Whole-file64MiB and whole-output-tree1GiB gates,2MiB console limit and independent run/read checks remain.
 
-A historical collector-template locator was corrected to the actually published `continuation/main64_recovery_archive_provider_v1/collector-readback-v1/input-template.json`. The [explicit correction](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/collector-source-path-correction.json) preserves the old immutable record and changes only one required-existing path. The future real bound input must carry that same correction. The pure collector bb0b4738 is unchanged; its new target is still unbound until genuine run/job metadata is obtained.
+A historical collector-template locator was corrected to the actually published `continuation/main64_recovery_archive_provider_v1/collector-readback-v1/input-template.json`. The [explicit correction](../continuation/main64_recovery_archive_local_compute_source_cold_v1/tail-binding-v1/collector-source-path-correction.json) preserves the old immutable record and changes only one required-existing path. The future real bound input must carry that same correction. The pure collector bb0b4738 is unchanged. The new registration uses the required full refs/heads branch name; a [single-field correction](../continuation/actual_main4403_local_compute_source_cold_readback_v1/actual-run51884884624-job160412630432/registration-ref-correction.json) retains the initial short-ref record and proves that all observed API metadata and other fields stayed unchanged.
 
 ## Complete original Control artifact recovered
 
@@ -31,6 +31,12 @@ The [complete body index](../continuation/nll252_fixed_artifact_preservation_v1/
 The executed preservation program reports one fixed archive endpoint request and one complete archive body. Root independently recomputed the returned member bytes, identities and CRC; the ZIP body remains in the new CI artifact and was not independently downloaded by this reader. Original worker and comparator code were not executed by this task.
 
 The original Control job51854646639/160315310151 still has its historical FAIL_SOURCE_RETURN: SOURCE_METADATA2608709 bytes exceeded the2097152-byte original member limit by511557. That original gate and failed console result are unchanged. The new storage result makes the original source/control materials available for subsequent work and does not transfer old252 or native numerical qualification.
+
+## Original NLL controls placed for current-runtime integration
+
+The [six-source layout](../continuation/nll252_current_runtime_control_layout_v1/layout-manifest.json) now places the complete original PLAN, semantic lock, worker, comparator and the two exact Owner helpers at their explicit logical paths. All six bodies total590316 bytes and are unchanged. The [root review](../continuation/nll252_current_runtime_control_layout_v1/root-source-layout-review.json) checks all whole identities, original artifact equality,252 ordered cases and comparison policy, the PLAN-relative Owner path, adjacent owner_client identity, and all unresolved runtime fields. The twelve original artifact files were also independently recomputed at3288626 bytes, retaining152 unsafe integer lexemes without rounding.
+
+The layout requires its own root as the working directory. Native client14, current source/image, fixed Torch2.15.0+cpu installation with gitd0f2af8b, execution supervision and outputs remain unbound. Worker exit0 means complete capture, and comparator exit0 does not imply its report is PASS. A later current-image qualification must retain complete per-case observations, Owner and wire replay bodies, process authority and original comparison predicates. The existing historical verifier330eac94 contains those physical guards; its current5433 history and fixed old counts are not transferred to current4403.
 
 ## Prior production results retained
 
@@ -48,7 +54,7 @@ Root remains the sole ref writer and sole actual capture/original-reader owner. 
 
 Power stages0..38 remain preserved, including37 successful cases plus profile/owner stages and222 owners with eight zero-count owner tables. Stage039 remains CLOSED_RESULT_LOST_HOST_GENERATION_REPLACED_NO_REPLAY; no validated next Power reservation exists.
 
-All remote code commits remain intact. The latest [v207 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v207/INDEX.json) activates the finite-tested computation successor and preserves all newly recovered Control original bytes, closures and reviews.
+All remote code commits remain intact. The latest [v208 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v208/INDEX.json) records the actual new SOURCE target and the complete original NLL control layout while preserving every earlier CLOSED call.
 
 ## Earlier detailed implementation snapshot
 
