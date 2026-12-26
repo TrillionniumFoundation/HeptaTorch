@@ -1,0 +1,154 @@
+name: HIA ordinary shared backward, graph query and gradient attribute static replay
+# Each job invokes an existing finite static CLI and checks its exact frozen report.
+# Recorded object measurements are historical; this workflow adds no native qualification.
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/**'
+      - '.github/workflows/hia-ordinary-r46-shared-query-and-grad-static.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-ordinary-r46-shared-query-and-grad-static-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  static-replay:
+    name: Static replay (${{ matrix.case }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: shared-backward
+            package: tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1
+          - case: requires-grad
+            package: tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1
+          - case: owned-query
+            package: tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1
+    env:
+      TASK_CASE: ${{ matrix.case }}
+      PACKAGE_ROOT: ${{ matrix.package }}
+    steps:
+      - name: Check out the complete selected static package
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /${{ matrix.package }}/
+            /.github/workflows/hia-ordinary-r46-shared-query-and-grad-static.yml
+      - name: Run the declared bounded static CLI and verify the full report
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-r46-static-$TASK_CASE"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          run_step() {
+            local task_label="$1"
+            shift
+            set +e
+            "$@" > "$task_root/logs/$task_label.stdout" 2> "$task_root/logs/$task_label.stderr"
+            task_status=$?
+            set -e
+            cat "$task_root/logs/$task_label.stdout"
+            cat "$task_root/logs/$task_label.stderr" >&2
+            return "$task_status"
+          }
+          run_bounded() {
+            local task_label="$1"
+            shift
+            run_step "$task_label" sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+              --unit="hia-r46-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$TASK_CASE-$task_label" \
+              --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+              --property=MemoryMax=4294967296 --property=RuntimeMaxSec=1200s \
+              --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+              "$python_bin" -I -B -S "$@" < /dev/null
+          }
+          run_step pins "$python_bin" -I -B -S - "$TASK_CASE" "$PACKAGE_ROOT" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 11)
+          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"}}''')
+          case = cases[sys.argv[1]]
+          assert sys.argv[2] == case["package"]
+          for rel, size, digest in case["pins"]:
+              raw = Path(rel).read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == digest, rel
+          print("PASS_FIXED_STATIC_PACKAGE_LOCK_AND_ENTRY")
+          PY
+          case "$TASK_CASE" in
+            shared-backward)
+              run_bounded replay "$PACKAGE_ROOT/replay_local_static.py"
+              ;;
+            requires-grad|owned-query)
+              run_bounded replay "$PACKAGE_ROOT/replay_local_static.py" --output "$task_root/result"
+              ;;
+            *)
+              exit 64
+              ;;
+          esac
+          run_step reports "$python_bin" -I -B -S - "$TASK_CASE" "$task_root" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          cases = json.loads(r'''{"shared-backward":{"package":"tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/FILES.json",6529,"363fc06d5fb2742ee23b0a1be9943dd4985288106dceaac1d4e323869121bcf7"],["tools/current_runtime/ordinary_f32_mean_shared_backward_static_r46_v1/replay_local_static.py",5088,"91b5e8d00422499e69ef5018490063b3b2167de0c719b7b6f970738badcff212"]],"report":"logs/replay.stdout","report_bytes":288,"report_sha256":"5f1569d80f191cc6ff56fc1ad3c79501b447b1797216b0bb98e1d66ff63431f5","status":"PASS_PORTABLE_SHARED_BACKWARD_STATIC_AND_RECORDED_OBJECT_REPLAY_ONLY"},"requires-grad":{"package":"tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1","pins":[["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/LOCK.json",11719,"49a9eaca1eeed944c06b23d1723859ae4ceb33680e8ac77dde860f3f52e63e4a"],["tools/current_runtime/ordinary_requires_grad_attribute_static_r46_v1/replay_local_static.py",12270,"c9d285d51c00bed3095bafcc4235409bbe02d79488199f4bc4d3b2ca8373aa21"]],"report":"result/REPORT.json","report_bytes":3311,"report_sha256":"0d3689b9f6930e6e16cb73fbdac2cb98e145f3be219f5fd466e00def5dc57d65","status":"PASS_ORDINARY_REQUIRES_GRAD_ATTRIBUTE_PORTABLE_STATIC"},"owned-query":{"package":"tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1","pins":[["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/LOCK.json",18939,"e839bdf88d66bc22afed9f4b2a607a68213a006e0bddfb0e8078fad7e831b29b"],["tools/current_runtime/ordinary_f32_owned_graph_query_fixed_trip_static_r46_v1/replay_local_static.py",12751,"57edc81ec24f6658ebc9009c89b8b7cad09ecc87289974568f835c0a9ce10274"]],"report":"result/REPORT.json","report_bytes":2789,"report_sha256":"f49276ecf9e2d6c5541a7e1a497828b6544b248c004e8b001f5737839ac4dc5f","status":"PASS_LOCAL_STATIC_OWNED_GRAPH_QUERY_FIXED_TRIP_REPLAY"}}''')
+          label = sys.argv[1]
+          root = Path(sys.argv[2])
+          case = cases[label]
+          raw = (root / case["report"]).read_bytes()
+          assert len(raw) == case["report_bytes"]
+          assert hashlib.sha256(raw).hexdigest() == case["report_sha256"]
+          report = json.loads(raw)
+          assert report["status"] == case["status"]
+          if label == "shared-backward":
+              assert report["original_block_projections"] == 22
+              assert report["recorded_text_delta"] == -2865 and report["recorded_object_delta"] == -2936
+              for key in ("native_behavior_execution", "new_compiler_execution", "whole_runtime_capacity_closed"):
+                  assert report[key] is False, key
+          elif label == "requires-grad":
+              assert report["original_members"] == 36 and report["verified_payload_members"] == 48
+              assert report["same_exact_inserted_bytes"] == 1584
+              assert report["native_regression_cases_prepared"] == 13 and report["new_qualification_count"] == 0
+              for key in ("actual_source", "actual_cold", "actual_native_regression"):
+                  assert report[key] is None, key
+              for key in ("all96_source_files_reread", "compiler_or_native_or_Torch_executed", "original_controller_or_client_or_regression_executed", "upstream_test_methods_executed"):
+                  assert report[key] is False, key
+              for context in report["contexts"].values():
+                  assert context["full_qualification"] is False and context["native_execution"] is False
+          else:
+              assert label == "owned-query"
+              assert report["static_all_u64_and_whole_inverses_replayed"] is True
+              assert report["immutable_original_transform_verifier_HIA_effect_bytes"] is True
+              assert report["recorded_objects"]["after"]["text_bytes"] - report["recorded_objects"]["before"]["text_bytes"] == -2952
+              assert report["recorded_objects"]["after"]["object"]["bytes"] - report["recorded_objects"]["before"]["object"]["bytes"] == -2736
+              assert report["counts"]["after"]["functions"] == report["counts"]["before"]["functions"] == 113
+              assert report["counts"]["after"]["signatures"] == report["counts"]["before"]["signatures"] == 241
+              for key in ("GC", "Torch", "compiler_executed", "full65_cold", "link", "native_executed", "source_admission", "whole_image_capacity_closed"):
+                  assert report[key] is False, key
+          summary = dict(status="PASS_EXACT_DECLARED_STATIC_CLI_AND_FROZEN_REPORT", case=label, report=dict(path=case["report"], bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest()), new_native_qualification=False, full_PyTorch_rewrite_complete=False)
+          (root / "SUMMARY.json").write_text(json.dumps(summary, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(summary, sort_keys=True))
+          PY
+      - name: Preserve complete static reports and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinary-r46-static-${{ matrix.case }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-r46-static-${{ matrix.case }}/logs/
+            ${{ runner.temp }}/heptatorch-r46-static-${{ matrix.case }}/result/REPORT.json
+            ${{ runner.temp }}/heptatorch-r46-static-${{ matrix.case }}/SUMMARY.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
