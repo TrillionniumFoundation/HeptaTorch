@@ -1,0 +1,90 @@
+name: HIA SOURCE local computation twenty finite tests and three probes
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-source-local-computation-finite-tests.yml'
+      - 'continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py'
+      - 'continuation/main64_source_batch_local_compute_reuse_v1/batch_source.py'
+      - 'continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/input.json'
+      - 'continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/test_local_computations.py'
+      - 'continuation/main64_source_batch_local_compute_reuse_v1/local_computations.py'
+      - 'continuation/main_f32_actual_source_recovery_v1/recover_source.py'
+      - 'continuation/main_f32_current86_adamw_v1/apply_source.py'
+      - 'continuation/main_f32_current86_source_union_v1/after/tools/current_runtime/build.py'
+      - 'tools/current_runtime/ordinary_f32_capacity_legacy_pool_rank4_r46_v1/TRANSFORM.py'
+      - 'tools/current_runtime/ordinary_f32_capacity_transparent_cfg_r46_v1/TRANSFORM.py'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: hia-source-local-computation-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  source-local-computation-finite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout exact local computation test sources
+        timeout-minutes: 3
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-source-local-computation-finite-tests.yml
+            continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py
+            continuation/main64_source_batch_local_compute_reuse_v1/batch_source.py
+            continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/input.json
+            continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/test_local_computations.py
+            continuation/main64_source_batch_local_compute_reuse_v1/local_computations.py
+            continuation/main_f32_actual_source_recovery_v1/recover_source.py
+            continuation/main_f32_current86_adamw_v1/apply_source.py
+            continuation/main_f32_current86_source_union_v1/after/tools/current_runtime/build.py
+            tools/current_runtime/ordinary_f32_capacity_legacy_pool_rank4_r46_v1/TRANSFORM.py
+            tools/current_runtime/ordinary_f32_capacity_transparent_cfg_r46_v1/TRANSFORM.py
+      - name: Verify ten complete inputs and run twenty finite methods plus three probes
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s python3.12 -I -S -B - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys, time
+          assert sys.version_info[:2] == (3, 12) and sys.implementation.name == "cpython"
+          assert __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          pins = [{"path":"continuation/main64_nll_projection_reverse_reuse_v1/source-cascade-v1/batch_source.py","blob_sha":"6a2a5f0fd0d517b000e286ba4244f777b63845da","bytes":47675,"sha256":"1776b95d31898a9be5eae42929269ad3e4a17d3aa6643b2c12996916aa52a601"},{"path":"continuation/main64_source_batch_local_compute_reuse_v1/batch_source.py","blob_sha":"4f231b5ba0093f2ce981265fbe501aaf78008012","bytes":50367,"sha256":"3713514b5da7e08ed32468b8ef221aef214cf2384db4f3fe3d8f48a5d1e48911"},{"path":"continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/input.json","blob_sha":"4228fed6800f816ef5609cf20e9997d557f99eb4","bytes":4178,"sha256":"7aeb704627a5a352ad81258d33492f10a28ccba0a7fe61c98fe44686428770b0"},{"path":"continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/test_local_computations.py","blob_sha":"0ddfaba9dede90fb5f3337cb57372e1337b5f0bd","bytes":24917,"sha256":"26821cbbad56f48ab386bd0451d9418285ac801d1287f8a47524bbee30e2ce59"},{"path":"continuation/main64_source_batch_local_compute_reuse_v1/local_computations.py","blob_sha":"8251c10415c2c1c2e8f9eb3e44cab79c25c02271","bytes":11441,"sha256":"c9336c039c9e9dbe41000925914cf6ce46386e6a998fa813963a751ae1f27cd4"},{"path":"continuation/main_f32_actual_source_recovery_v1/recover_source.py","blob_sha":"9586e813dbbbb8dab01b81f3dc2d668d5bc58ad5","bytes":20724,"sha256":"a7be091ea7151b5ea99ebecacb4b7ee47bab22aa481862747885a2075a3e4eef"},{"path":"continuation/main_f32_current86_adamw_v1/apply_source.py","blob_sha":"3cc772816e5d6bdc13f97868ebba5372498ad0d0","bytes":27015,"sha256":"83ab301ae8ab7ddcc78ad9392a81b915dd99f09f7f8fca9d9d6431a113e3d8c9"},{"path":"continuation/main_f32_current86_source_union_v1/after/tools/current_runtime/build.py","blob_sha":"75f3101e540c4ea23386a9810b0a5f86e5a6b61a","bytes":18797,"sha256":"9252b61442fae195ead663dd0ceec2327efbb0eaf919dd48c2adc0a4a83de2be"},{"path":"tools/current_runtime/ordinary_f32_capacity_legacy_pool_rank4_r46_v1/TRANSFORM.py","blob_sha":"30846975eb01ba0dd7051258082949f851bf0ecd","bytes":16843,"sha256":"09fb56ee9c57bc4804f5be453b7d00dfe47758e80e43499e471ea78231d23c53"},{"path":"tools/current_runtime/ordinary_f32_capacity_transparent_cfg_r46_v1/TRANSFORM.py","blob_sha":"2802d523d91ae57dfeaa637c07b039027600ae82","bytes":13804,"sha256":"96292ef9913680ee79c0cb6ccd42d8afdd0fc89ea75a9a3f5a6ce65c978d6985"}]
+          assert len(pins) == 10 and len({pin["path"] for pin in pins}) == 10
+          for pin in pins:
+              path = root / pin["path"]
+              assert path.is_file() and not path.is_symlink(), "regular complete test input"
+              raw = path.read_bytes()
+              observed = dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                              blob_sha=hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest())
+              assert all(observed[k] == pin[k] for k in observed), "complete fixed test input: " + pin["path"]
+          test_input = json.loads((root / "continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/input.json").read_bytes())
+          assert len(test_input["methods"]) == len(set(test_input["methods"])) == 20
+          argv = [sys.executable, "-I", "-S", "-B", str(root / "continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/test_local_computations.py"),
+                  "--repository", str(root), "--input", str(root / "continuation/main64_source_batch_local_compute_reuse_v1/finite-tests/input.json"),
+                  "--input-sha256", "7aeb704627a5a352ad81258d33492f10a28ccba0a7fe61c98fe44686428770b0"]
+          started = time.monotonic()
+          print(json.dumps(dict(schema="heptatorch.local-computations.finite-ci-start.v1",
+                                argv=argv, expected_main_methods=test_input["methods"],
+                                expected_optimization_probes=[0, 1, 2],
+                                process_seconds=120, kill_after_seconds=10,
+                                SOURCE_or_native_executed=False), sort_keys=True), flush=True)
+          # Both streams and all child unittest/result records are inherited verbatim.
+          result = subprocess.run(argv, cwd=root, check=False)
+          record = dict(schema="heptatorch.local-computations.finite-ci-result.v1",
+                        status="PASS_FINITE_TEST_PROCESS" if result.returncode == 0 else "FAIL_FINITE_TEST_PROCESS",
+                        inputs=pins, main_method_count=20, optimization_probe_count=3,
+                        main_and_child_records="original inherited stdout and stderr",
+                        invocation_attempted=True, returned=True, exit_code=result.returncode,
+                        elapsed_seconds=time.monotonic()-started,
+                        SOURCE_run_or_read=False, HIA_parser_executed=False, native_executed=False,
+                        actual_600_second_fit=False, full_PyTorch_qualification=False)
+          print(json.dumps(record, sort_keys=True, indent=2, allow_nan=False), flush=True)
+          raise SystemExit(result.returncode)
+          PY
