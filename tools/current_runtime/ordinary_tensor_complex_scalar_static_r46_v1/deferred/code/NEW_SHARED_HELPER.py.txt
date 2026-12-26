@@ -1,0 +1,49 @@
+_SCALAR_REQUIRES_GRAD_WARNED = False
+_SCALAR_REQUIRES_GRAD_WARNING_LOCK = threading.Lock()
+
+
+def _warn_scalar_requires_grad_once():
+    global _SCALAR_REQUIRES_GRAD_WARNED
+    with _SCALAR_REQUIRES_GRAD_WARNING_LOCK:
+        if _SCALAR_REQUIRES_GRAD_WARNED:
+            return False
+        _SCALAR_REQUIRES_GRAD_WARNED = True
+    return True
+
+
+def _dispatch_scalar_requires_grad_warning(in_exception=False):
+    try:
+        warnings.warn(
+            "Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n"
+            "Consider using tensor.detach() first.",
+            UserWarning, stacklevel=3)
+    except BaseException as warning_error:
+        if not in_exception:
+            raise
+        # PyWarningHandler prints a warning error without replacing the body error.
+        import sys
+        if isinstance(warning_error, SystemExit):
+            raise
+        warning_error.__traceback__ = None
+        warning_error.__context__ = None
+        sys.last_exc = warning_error
+        sys.last_type = type(warning_error)
+        sys.last_value = warning_error
+        sys.last_traceback = None
+        hook = getattr(sys, "excepthook", None)
+        if hook is None:
+            sys.stderr.write("sys.excepthook is missing\n")
+            sys.__excepthook__(type(warning_error), warning_error, None)
+        else:
+            try:
+                hook(type(warning_error), warning_error, None)
+            except SystemExit:
+                raise
+            except BaseException as hook_error:
+                hook_error.__context__ = None
+                sys.stderr.write("Error in sys.excepthook:\n")
+                sys.__excepthook__(type(hook_error), hook_error, hook_error.__traceback__)
+                sys.stderr.write("\nOriginal exception was:\n")
+                sys.__excepthook__(type(warning_error), warning_error, None)
+
+

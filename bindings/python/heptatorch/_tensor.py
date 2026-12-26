@@ -32,12 +32,45 @@ def _warn_scalar_requires_grad_once():
     global _SCALAR_REQUIRES_GRAD_WARNED
     with _SCALAR_REQUIRES_GRAD_WARNING_LOCK:
         if _SCALAR_REQUIRES_GRAD_WARNED:
-            return
+            return False
         _SCALAR_REQUIRES_GRAD_WARNED = True
-    warnings.warn(
-        "Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n"
-        "Consider using tensor.detach() first.",
-        UserWarning, stacklevel=3)
+    return True
+
+
+def _dispatch_scalar_requires_grad_warning(in_exception=False):
+    try:
+        warnings.warn(
+            "Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.\n"
+            "Consider using tensor.detach() first.",
+            UserWarning, stacklevel=3)
+    except BaseException as warning_error:
+        if not in_exception:
+            raise
+        # PyWarningHandler prints a warning error without replacing the body error.
+        import sys
+        if isinstance(warning_error, SystemExit):
+            raise
+        warning_error.__traceback__ = None
+        warning_error.__context__ = None
+        sys.last_exc = warning_error
+        sys.last_type = type(warning_error)
+        sys.last_value = warning_error
+        sys.last_traceback = None
+        hook = getattr(sys, "excepthook", None)
+        if hook is None:
+            sys.stderr.write("sys.excepthook is missing\n")
+            sys.__excepthook__(type(warning_error), warning_error, None)
+        else:
+            try:
+                hook(type(warning_error), warning_error, None)
+            except SystemExit:
+                raise
+            except BaseException as hook_error:
+                hook_error.__context__ = None
+                sys.stderr.write("Error in sys.excepthook:\n")
+                sys.__excepthook__(type(hook_error), hook_error, hook_error.__traceback__)
+                sys.stderr.write("\nOriginal exception was:\n")
+                sys.__excepthook__(type(warning_error), warning_error, None)
 
 
 _REDUCTION_UNSPECIFIED = object()
@@ -727,6 +760,24 @@ class Tensor:
                 return int(value.real)
             # Floating tensors use Python's unbounded integer conversion.
             return int(value)
+
+    def __complex__(self):
+        from ._grad_mode import is_grad_enabled
+        with self._session._gate:
+            metadata = self.metadata()
+            pending = (metadata.requires_grad and is_grad_enabled()
+                       and _warn_scalar_requires_grad_once())
+            try:
+                if metadata.numel != 1:
+                    raise ValueError("only one element tensors can be converted to Python scalars")
+                result = complex(self.item())
+            except BaseException:
+                if pending:
+                    _dispatch_scalar_requires_grad_warning(in_exception=True)
+                raise
+            if pending:
+                _dispatch_scalar_requires_grad_warning()
+            return result
 
     @property
     def real(self):
@@ -1534,17 +1585,24 @@ class Tensor:
         from ._grad_mode import is_grad_enabled
         with self._session._gate:
             metadata = self.metadata()
-            if metadata.requires_grad and is_grad_enabled():
-                _warn_scalar_requires_grad_once()
-            if metadata.numel != 1:
-                raise ValueError("only one element tensors can be converted to Python scalars")
-            value = self.item()
-            if isinstance(value, complex):
-                if value.imag != 0:
-                    raise RuntimeError("value cannot be converted to type double without overflow")
-                value = value.real
-            return float(value)
-
+            pending = (metadata.requires_grad and is_grad_enabled()
+                       and _warn_scalar_requires_grad_once())
+            try:
+                if metadata.numel != 1:
+                    raise ValueError("only one element tensors can be converted to Python scalars")
+                value = self.item()
+                if isinstance(value, complex):
+                    if value.imag != 0:
+                        raise RuntimeError("value cannot be converted to type double without overflow")
+                    value = value.real
+                result = float(value)
+            except BaseException:
+                if pending:
+                    _dispatch_scalar_requires_grad_warning(in_exception=True)
+                raise
+            if pending:
+                _dispatch_scalar_requires_grad_warning()
+            return result
     def __bool__(self):
         return bool(self.item())
 

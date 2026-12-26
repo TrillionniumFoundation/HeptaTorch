@@ -1,6 +1,6 @@
 # Scalar protocol corrections
 
-The current binding includes five implemented scalar protocol corrections:
+The current binding includes six implemented scalar protocol corrections:
 
 | Method | Product change | Recorded actual validation |
 | --- | --- | --- |
@@ -8,11 +8,81 @@ The current binding includes five implemented scalar protocol corrections:
 | `Tensor.__len__()` | Raise `TypeError("len() of a 0-d tensor")` for scalar tensors. | Four original F32 eager method bodies and twelve original assertions pass for both versions; three separate scalar call forms change from failure to success. |
 | `Tensor.__index__()` | Accept one-element int64/bool tensors through the native-backed item read; reject other dtypes or sizes with the pinned TypeError. | 101 contract inputs: 43 accepted, 58 refused; 202 original cross-backend comparisons; all 101 missing-protocol failures become zero. |
 | `Tensor.__int__()` | Convert one native-backed element to a Python integer; preserve floating unbounded conversion and checked complex-to-int64 errors. | 96 contract inputs in three forms: all 288 calls match; the missing-protocol baseline fails all 288. |
-| `Tensor.__float__()` | Convert one native-backed element to float, enforce exact complex/count errors, and emit the default requires-grad warning once. | 106 ordinary calls plus three fresh-process warning-error calls; all 109 match, with 218 original comparer calls. |
+| `Tensor.__float__()` | Convert one native-backed element to float with the pinned complex/count errors; reserve the shared warning before conversion and dispatch it after the body. | The original 109-call population passes again; the initial 218-comparer evidence and the current 109-comparer regression are retained separately. |
+| `Tensor.__complex__()` | Convert one native-backed element through Python complex conversion, sharing floating conversion's warning and body-error priority. | 96 contract inputs in three forms: all 288 match; the complete original mixed method passes seven equality and eleven exception assertions. |
 
-## Floating scalar conversion
+## Complex conversion and deferred scalar warnings
 
-The floating protocol adds a 668-byte method and a 527-byte warning helper.
+The current canonical Tensor file is 71,923 bytes, SHA256
+`600df4cffc5faec02448151e45cbc9f4a7b9c1900fa0d03335763e7975d850dd`.
+The [current application record](r46-current-complex-main-application.json)
+binds this integration to parent
+`3c00dbcec56e39488f85d7e3db5f49fef15f7e25`.
+The complete forward/inverse record restores the previous 69,480-byte file
+exactly. The prior item, length, index and integer methods are retained.
+
+The new complex slot uses the existing native metadata and scalar read. The
+floating and complex slots reserve a single shared default-once warning before
+executing the conversion body. They dispatch the warning after success or
+failure. When the body raises, it remains the primary exception; a warning
+configured as an exception is printed and exposed through the observed
+`sys.last_*` fields. When the body succeeds, the warning exception propagates.
+The actual metadata checks preserve the observed cause, context, traceback and
+`__suppress_context__ == False`. The first candidate's four metadata failures,
+caused by explicitly assigning `__cause__ = None`, remain recorded with the
+complete correction. Global `set_warn_always`, custom exception hooks and
+general garbage-collection behavior require their separate increments.
+
+The [complex scalar package](../tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/MANIFEST.json)
+contains 290 physical files / 11,406,430 bytes. Its 96 explicit inputs across six
+exposed dtypes run through three protocol forms. The candidate matches all 288;
+the previous client's 202 mismatches are preserved. The complete 894-byte
+original mixed-cast method also runs, with eight factory calls, seven
+`assertEqual` calls and eleven `assertRaises` calls. This method-level execution
+is distinct from the explicit 96-input contract matrix.
+
+The deferred-warning reference has nineteen scenarios. Fourteen are
+constructible through this canonical candidate and all 54 native calls match.
+Five tracked-complex overflow scenarios remain blocked by the canonical
+factory's accepted requires-grad dtypes. The separate current96 client bridge
+is not counted as coverage for those five scenarios. Four exception-metadata
+calls pass after the correction. The current floating regression reuses the
+original 106 normal calls and three fresh-process warning-error calls, with
+109 original comparer calls. The earlier published float package's 109 cases
+and 218 cross-version comparer calls remain historical evidence.
+
+Every recorded native stream retains its raw binary frames and complete Owner
+uint64 observations, including the fresh-process replays and original failures.
+The scalar matrix candidate has 1,299 frames and 23 Owner observations; the
+floating regression has 1,062 normal frames and 32 warning-error frames, with
+214 and eight Owner observations respectively. The fourteen deferred scenarios
+and the metadata run retain their independent process boundaries and complete
+streams. The package verifies 54 actual process authorities and 1,381 logical
+evidence files. It removes only the exact pinned C++ source-location suffix
+when comparing reference warning text.
+
+Run the full published evidence check in a fresh output directory:
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/replay_local_static.py --output build/complex-scalar-contract-records
+```
+
+This declared CLI completed with exit code zero under its original
+1,200-second / 4-GiB envelope. Two earlier packaging assertions and their full
+repairs are retained: ordering of separate fresh-process scenarios, and the
+original floating regression's existing eight rank-N inputs and their
+opcode-147 metadata and readback controls.
+The replay verifies recorded evidence; it does not start a new native
+executable, Torch, SOURCE admission, compiler or linker. The
+[complex workflow](../.github/workflows/tensor-complex-scalar-r46.yml) checks
+the package and current methods, while the
+[floating workflow](../.github/workflows/tensor-float-protocol-r46.yml) verifies
+the older floating contract through the explicit complete inverse of both new
+scalar stages. Hosted workflow completion is recorded separately.
+
+## Original floating scalar conversion increment
+
+The initial floating protocol added a 668-byte method and a 527-byte warning helper.
 The method reads the existing native metadata and scalar value under the session
 gate. It accepts supported real values and complex values with zero imaginary
 component, preserves signed zero and nonfinite floating values, and raises the

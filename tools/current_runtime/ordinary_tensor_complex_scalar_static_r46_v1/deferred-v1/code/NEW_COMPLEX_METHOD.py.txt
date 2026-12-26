@@ -1,0 +1,17 @@
+    def __complex__(self):
+        from ._grad_mode import is_grad_enabled
+        with self._session._gate:
+            metadata = self.metadata()
+            pending = (metadata.requires_grad and is_grad_enabled()
+                       and _warn_scalar_requires_grad_once())
+            try:
+                if metadata.numel != 1:
+                    raise ValueError("only one element tensors can be converted to Python scalars")
+                result = complex(self.item())
+            except BaseException:
+                if pending:
+                    _dispatch_scalar_requires_grad_warning(in_exception=True)
+                raise
+            if pending:
+                _dispatch_scalar_requires_grad_warning()
+            return result

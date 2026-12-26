@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/**'
       - 'bindings/python/heptatorch/_tensor.py'
       - '.github/workflows/tensor-float-protocol-r46.yml'
   workflow_dispatch:
@@ -29,6 +30,7 @@ jobs:
           sparse-checkout: |
             /tools/current_runtime/ordinary_tensor_float_protocol_static_r46_v1/
             /tools/current_runtime/ordinary_tensor_item_error_contract_static_r46_v1/original/common_utils.py
+            /tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1/code/
             /bindings/python/heptatorch/_tensor.py
             /.github/workflows/tensor-float-protocol-r46.yml
       - name: Replay recorded floating behavior and verify the current method
@@ -92,14 +94,20 @@ jobs:
           assert all(x is False for x in r["executed_now"].values())
           t={};exec(compile((root/"code/TRANSFORM.py").read_bytes(),str(root/"code/TRANSFORM.py"),"exec"),t)
           v={};exec(compile((root/"code/INDEPENDENT_VERIFIER.py").read_bytes(),str(root/"code/INDEPENDENT_VERIFIER.py"),"exec"),v)
-          raw=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          current=Path("bindings/python/heptatorch/_tensor.py").read_bytes()
+          scalar=Path("tools/current_runtime/ordinary_tensor_complex_scalar_static_r46_v1")
+          projection=(scalar/"code/CURRENT_FLOAT_PROJECTION.py").read_bytes()
+          assert len(projection)==1549 and __import__("hashlib").sha256(projection).hexdigest()=="9786d8e4b22bad62c99d1c682910351151cf93f2b0d1db0ee412940aff81a736"
+          adapter={};exec(compile(projection,str(scalar/"code/CURRENT_FLOAT_PROJECTION.py"),"exec"),adapter)
+          raw,current_facts=adapter["legacy_float_source"](current,scalar)
+          assert current_facts["all_other_current_methods_retained"]
           parent=t["inverse"](raw)
           assert t["transform"](parent)==raw
           facts=v["verify"](parent,raw,(root/"upstream/tools/autograd/templates/python_variable_methods.cpp").read_bytes(),
               (root/"upstream/torch/headeronly/util/TypeCast.h").read_bytes(),(root/"upstream/torch/headeronly/util/overflows.h").read_bytes())
           assert facts["helper"]["bytes"]==527 and facts["method"]["bytes"]==668
           assert facts["complete_inverse"] and facts["native_item_is_only_value_source"]
-          print("PASS_RECORDED_FLOAT_PROTOCOL_AND_CURRENT_METHOD")
+          print("PASS_RECORDED_FLOAT_PROTOCOL_AND_CURRENT_DEFERRED_METHOD")
           PY
       - name: Preserve complete replay report and logs
         if: always()

@@ -2,15 +2,19 @@
 
 ## Scalar protocol corrections
 
-The canonical binding now implements the pinned contracts for `Tensor.item()`,
-`Tensor.__len__()`, `Tensor.__index__()`, `Tensor.__int__()` and `Tensor.__float__()`.
-The floating increment matches all 109 recorded calls, including fresh-process
-warning-as-error behavior, with 218 original comparer calls. Integer conversion
-matches 288 calls and index conversion matches 101 cases. Complete native wire
-streams, Owner observations and earlier failures remain available alongside the
-exact per-method integration inverses. See
-[the scalar protocol record](docs/r46-scalar-protocol-progress.md) for scope,
-evidence and reproduction commands.
+The canonical binding implements the pinned contracts for `Tensor.item()`,
+`Tensor.__len__()`, `Tensor.__index__()`, `Tensor.__int__()`, `Tensor.__float__()`
+and `Tensor.__complex__()`. The complex conversion matrix matches all 288
+recorded protocol calls, and the original mixed-cast method passes its seven
+equality and eleven exception assertions. Floating and complex conversion now
+share one warning reservation and dispatch after the scalar body; a body error
+remains the primary exception when warning dispatch also fails. Fourteen
+constructible warning scenarios, four exception-metadata checks and the 109-case
+floating regression pass. Integer conversion retains its 288-call evidence and
+index conversion its 101-case evidence. Complete native streams, Owner
+observations, earlier failures and per-method integration inverses are retained.
+See [the scalar protocol record](docs/r46-scalar-protocol-progress.md) for
+population boundaries, evidence and reproduction commands.
 
 ## Current source assembly and cold build
 
