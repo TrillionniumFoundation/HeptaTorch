@@ -93,6 +93,20 @@ python3 -I -S -B tools/current_runtime/ordinary_current96_mish_saved_history_r46
 
 The portable entry verifies all source and client identities and restores the recorded native evidence. The native test runs and complete source admission retain their separately stated scope.
 
+### Complex32 and float8 storage increment
+
+The [complex32/float8 package](tools/current_runtime/ordinary_current96_complex32_float8_r46_v1/README.md) adds native complex32 and four float8 storage dtypes, native fill conversion, and scalar item decoding. Its seven HIA function changes preserve the 64-unit DAG and all fourteen limits. The assembled endpoint has **4,415 functions, 44,880 blocks, 210,595 instructions, and 24,280 external calls**.
+
+On the exact native image `0387ac47ad90dc1be9f43351cd18f0540fe954d4ba69a130010170a40e7ac508`, both final clients match **680/680 fill cases**, **444/444 half boundary cases**, **1,464/1,464 signed-integer cases**, and **6,714/6,714 scalar protocol observations**. The former 200 unsupported fill cases per client are closed. The same image also passes all **3,918 original cumulative comparisons** in 19 groups.
+
+```sh
+python3 -I -S -B tools/current_runtime/ordinary_current96_complex32_float8_r46_v1/apply.py \
+  --base-assembly build/current96-mish \
+  --output build/current96-complex32-float8
+```
+
+The [build and behavior guide](docs/r46-current96-complex32-float8.md) records the complete source and client scope. The [actual assembly record](validation/current96-complex32-float8-r46/ASSEMBLY.json) binds the public command to all 110 output files and the independently reconstructed Git tree. The package also retains 32,190 fixed-reference conversion observations for subsequent `Tensor.to` work; that later implementation and its results have their own source and native identities.
+
 ## Build the six-stage baseline
 
 Use **CPython 3.12 or newer** on the supported Linux x86-64 build host. Assemble the development source:
