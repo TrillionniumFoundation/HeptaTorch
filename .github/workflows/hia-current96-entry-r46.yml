@@ -1,0 +1,98 @@
+name: HIA current96 source assembly
+
+on:
+  push:
+    paths:
+      - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/**'
+      - 'tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/**'
+      - '.github/workflows/hia-current96-entry-r46.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-current96-entry-r46-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Check out all published source inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
+            /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /.github/workflows/hia-current96-entry-r46.yml
+      - name: Execute the complete current96 assembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-current96"
+          mkdir -p "$task_root/logs"
+          python_bin="$(command -v python3)"
+          package_root="tools/current_runtime/ordinary_hia_current96_entry_r46_v1"
+          "$python_bin" -I -B -S - "$package_root" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3, 12)
+          root=Path(sys.argv[1])
+          expected={
+              "LOCK.json":(232,"92d39c2dadd8a4e8a06032d37d27e86c2ff78b1c3c4156387fe01e56655b9bf3"),
+              "PACKAGE_MANIFEST.json":(881,"21cca643b55025a6fe228fcdc290f5f59c9ef24f4a22322171db5107a27c20c1"),
+              "assemble_current.py":(13500,"2225fad6a09610ca5a393d63b69c2712ad39f1962eea1924a8ba96b509be33c7"),
+          }
+          for name,(size,sha) in expected.items():
+              b=(root/name).read_bytes()
+              assert len(b)==size and hashlib.sha256(b).hexdigest()==sha,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-current96-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=3000s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -B -S "$package_root/assemble_current.py" --output "$task_root/result" \
+            < /dev/null > "$task_root/logs/assembly.stdout" 2> "$task_root/logs/assembly.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/assembly.stdout"
+          cat "$task_root/logs/assembly.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -B -S - "$task_root/result" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads((Path(sys.argv[1])/"REPORT.json").read_bytes())
+          assert r["status"]=="PASS_CURRENT96_SOURCE_ASSEMBLY"
+          assert r["all96_expected_bytes_equal"] and r["all_inputs_and_outputs_unchanged"]
+          assert (r["source_files"],r["client_files"],r["unit_count"],r["functions"],r["external_calls"])==(82,14,64,4415,24227)
+          assert [s["name"] for s in r["stages"]]==["all64","mean"]
+          for key in ("compiler_executed","linker_executed","native_executed","torch_executed","source_admission_executed","full_pytorch_rewrite_complete"):
+              assert r[key] is False,key
+          print("PASS_EXACT_CURRENT96_SOURCE_ASSEMBLY")
+          PY
+      - name: Preserve complete reports and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current96-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/heptatorch-current96/logs/
+            ${{ runner.temp }}/heptatorch-current96/result/logs/
+            ${{ runner.temp }}/heptatorch-current96/result/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/ASSEMBLED_FILES.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/all64/REPORT.json
+            ${{ runner.temp }}/heptatorch-current96/result/replay/mean/REPORT.json
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
