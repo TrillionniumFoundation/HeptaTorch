@@ -1,8 +1,20 @@
 # HeptaTorch
 
-## R46 revision58 current implementation status
+## Current source assembly and cold build
 
-[Seven published increments and remaining gates](docs/r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. All seven static CI cases passed; both newly added cases reproduce their exact original report hashes in complete hosted logs. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md), published in [e6c4ae83](https://github.com/TrillionniumFoundation/HeptaTorch/commit/e6c4ae83cda883e3edc7d3f7e1cc5a32e6a6708b), assembles the complete current **82 source files and 14 client files** from the published [all64 parameter projection](tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/README.md) and [Mean overload/client v4 increment](tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/README.md). The resulting HIA source contains **4,415 functions in 64 typed units**, with **24,227 external calls**. Every final file is checked against its complete byte identity.
+
+The entry has actually completed a fresh **64-compiler plus one-linker build**. All 64 object contents, stack results and the linked executable match the existing current96 cold build. The image is **16,433,152 bytes**, SHA-256 `5a506b0f1858a1d98b72f670c5b19fd42e171c32a07fc1aaa31ce2587bb0a60c`, leaving **344,064 bytes** under the unchanged 16 MiB image limit. All fourteen original build limits remain enforced.
+
+With CPython 3.12 or newer, assemble into a fresh directory:
+
+```sh
+python3 -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py --output /tmp/heptatorch-current96
+```
+
+The entry's README documents the optional fresh cold build with the pinned HIA compiler and linker. The current Python client is written separately to `client14/`; `source82/` retains the exact complete source snapshot. Full SOURCE admission and same-image cumulative behavior qualification are being completed separately. All **17 full subsystem contracts**, the **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements; no full-contract admission is inferred from a successful build.
+
+[The earlier seven-increment status](docs/r46-seven-increment-progress.md) records its historical static packages and CI results. The sections below retain independently scoped historical qualifications, including the earlier fully qualified bounded candidate.
 
 ## Current HIA implementation and published qualification
 
