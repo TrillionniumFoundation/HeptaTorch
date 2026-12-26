@@ -500,6 +500,38 @@ class Tensor:
     def requires_grad(self):
         return self.metadata().requires_grad
 
+    @requires_grad.setter
+    def requires_grad(self, value):
+        if type(value) is not bool:
+            raise RuntimeError("requires_grad must be a bool")
+        with self._session._gate:
+            self._session._handle(self)
+            if self._rankn:
+                raise NotImplementedError(
+                    "requires_grad attribute assignment is limited to ordinary rank-0..4 tensors")
+            metadata = self.metadata()
+            if len(metadata.shape) > 4:
+                raise NotImplementedError(
+                    "requires_grad attribute assignment is limited to ordinary rank-0..4 tensors")
+            if metadata.dtype.value not in (0, 1, 2, 9):
+                raise NotImplementedError(
+                    "requires_grad attribute assignment is admitted for float32 and non-differentiable dtypes")
+            if not self.is_leaf:
+                message = "you can only change requires_grad flags of leaf variables."
+                if not value:
+                    message += (
+                        " If you want to use a computed variable in a subgraph "
+                        "that doesn't require differentiation use var_no_grad = var.detach().")
+                raise RuntimeError(message)
+            if value and metadata.dtype is not float32:
+                raise RuntimeError(
+                    "only Tensors of floating point and complex dtype can require gradients")
+            self.requires_grad_(value)
+
+    @requires_grad.deleter
+    def requires_grad(self):
+        raise RuntimeError("requires_grad must be a bool")
+
     @property
     def is_leaf(self):
         return self.metadata().is_leaf
