@@ -4,7 +4,13 @@ Branch: `hia/continuation-20261215`.
 
 ## Current execution and acceptance
 
-### C4 actual result: reviewed once admission published
+### C4 originals sealed; preservation interrupted and original calls closed
+
+The original C4 run/job metadata completed successfully, and the sole log GET captured the complete 184,401-byte terminal. The first saved original payloads are the full 95,965-byte REPORT and 1,671-byte finite stdout. The bound b608 entry then stopped while its saver read back a newly created manifest: the Git blob tool response did not provide a complete UTF-8 body. All four capture outputs and26 entry outputs, and all30 prior durable journals, are preserved here. No entry-return, OUTPUT-INDEX or SAVE-RECEIPT was returned. The last sealed manifest was subsequently read independently and its complete identity verified; that read does not restore the missing original entry result.
+
+Both original C4 calls are permanently CLOSED at1/1. The C4 complete-result gate remains pending and cold activation remains blocked while the exact contract and sealed-original completeness are reviewed. The failure is recorded as incomplete preservation, not as a demonstrated C4 checker or eight-test failure. Grad's independently reviewed complete static SOURCE PASS is now published (992 direct checks;63 complete bodies), still with no cold/native/numerical qualification. Formal acceptance stays HOLD0/17.
+
+### Earlier C4 reservation checkpoint (original entry subsequently closed incomplete)
 
 The exact C4 run51936264684/job160576392888 now has completed/success run and job metadata, including all five recorded steps. Root has verified the new fixed once driver, its seven-region complete forward/inverse derivation and original eight canonical state keys. The independent source33 review completed 91 direct SOURCE relations. The new 102-path lease and root durable reservation preserve all earlier closed calls. This checkpoint authorizes one original log capture and one b608 read-and-preserve entry; C4 static and eight-case finite results are still unconsumed at this reservation checkpoint. Metadata success alone does not satisfy either result gate.
 
