@@ -34,6 +34,12 @@ The matching endpoint includes scalar conversion and warning handling, `requires
 
 The [scalar protocol record](docs/r46-scalar-protocol-progress.md) gives exact populations, original failures, numerical/error predicates, native streams, Owner observations, and reproduction paths. The [CI compatibility update](docs/r46-current-scalar-ci-rollforward.md) preserves the frozen checks across later `is_nonzero` export and truth-method changes.
 
+### Storage dtype increment
+
+The [storage dtype package](tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/README.md) extends the SOURCE12 assembly with the small-sum/uint8-fill corrections and public `float16`, `bfloat16`, `int8`, `int16`, and `int32` storage support. It reconstructs 82 source files plus both distinct 14-file client trees and preserves seven changed HIA functions across five owners.
+
+On its fixed native image `411b8f25b2f357812911436dfede34ebfdfdaec619e53b1c0655548a6e4edfaa`, both clients match 480 of the original 680 fill cases; the remaining 200 cases cover complex32 and four float8 dtypes. Both clients also match all 444 separate half-precision boundary cases. The [storage build and scope guide](docs/r46-current96-storage-dtypes.md) gives the assembly command, original cold-build option, and exact verification boundaries. The [assembly execution record](validation/current96-storage-dtypes-r46/ASSEMBLY.json) retains the actual CLI result and all 110 output identities.
+
 ## Assemble, build, and run
 
 Use **CPython 3.12 or newer** on the supported Linux x86-64 build host. Assemble the development source:
@@ -66,7 +72,7 @@ The default canonical application and older Make targets retain their separately
 
 The [acceptance ledger](compatibility/full-acceptance.json) retains all original requirements. Current work advances the shared source/runtime, same-image cumulative regressions, and remaining native view, mutation, and autograd behavior.
 
-The next combined candidate adds the F32 small-sum correction and uint8 fill support. Its two clients each pass the separate 182-check fill population, and the original AdamW 124-case comparison passes on that candidate. The original 3,918-case cumulative suite is being run against the fixed combined image. The tensor iteration work separately retains its 106-case reference and remaining rank-transition, multi-output-view, and gradient-version differences.
+The small-sum/uint8 candidate passed its two separate 182-check fill populations and the original AdamW 124-case comparison. Its completed original 3,918-case cumulative run matched 3,912 cases, retaining six Mish saved-history query differences. A separate native query repair matched all 152 original Mish cases; the cumulative suite is being rerun on a newly combined image. Tensor iteration retains its 106-case reference and remaining rank-transition, multi-output-view, and gradient-version work.
 
 The full contracts cover:
 
@@ -90,6 +96,7 @@ make full-acceptance
 | --- | --- |
 | [Current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/) | Assemble six pinned stages, build with fixed tools, and pair the client/image |
 | [Sixth source package](tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/) | Current scalar/state/uint8 source, recorded evidence, and SOURCE12 admission |
+| [Storage dtype increment](tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/) | Native integer storage, half-precision clients, complete deltas, and recorded 480/680 plus 444 observations |
 | [Python binding](bindings/python/) | Tensor and module interfaces to the native process |
 | [HIA runtime work](tools/current_runtime/) | Implementations, composition tools, and reproducible source/build records |
 | [Tests](tests/) and [validation](validation/) | Fixed references, complete observations, native wire/Owner checks, and executions |
