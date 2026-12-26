@@ -1,0 +1,313 @@
+name: HIA NLL252 retained carrier HOSTED finite tests
+on:
+  push:
+    branches: [hia/continuation-20261215]
+    paths:
+      - '.github/workflows/hia-nll252-retained-hosted-finite.yml'
+      - 'continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js'
+      - 'continuation/nll252_reference_artifact_return_v1/actual-return-run51906495055-job160481662778/root-original-readback-v1/transport/0000.utf8'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/artifact-object-projection-proof.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-api-artifacts-list.json'
+      - 'continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-artifact-object-raw-projection.json'
+      - 'continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/input.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/runtime-roster.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/test_retained_hosted.js'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/input-unbound-template.json'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/read_and_save.js'
+      - 'continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/recover_retained_artifact.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hia-nll252-retained-hosted-finite-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  retained-hosted-finite:
+    if: ${{ github.ref == 'refs/heads/hia/continuation-20261215' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Checkout fixed finite SOURCE inputs
+        uses: actions/checkout@d234913e924b03b670ac6a65944fa780b9fd59b5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/workflows/hia-nll252-retained-hosted-finite.yml
+            continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js
+            continuation/nll252_reference_artifact_return_v1/actual-return-run51906495055-job160481662778/root-original-readback-v1/transport/0000.utf8
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/artifact-object-projection-proof.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-api-artifacts-list.json
+            continuation/nll252_reference_artifact_return_v1/original-run51898436881-artifact17894316738/original-artifact-object-raw-projection.json
+            continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/hosted-readback-v1/read_and_save.js
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/input.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/runtime-roster.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/test_retained_hosted.js
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/input-unbound-template.json
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/read_and_save.js
+            continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/recover_retained_artifact.py
+      - name: Verify complete fixed finite SOURCE identities
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 30s python3.12 -I -S -B - "$PWD" <<'PY'
+          import hashlib, json, os, stat, sys
+          from pathlib import Path, PurePosixPath
+          def need(value, message):
+              if not value:
+                  raise ValueError("fixed retained-hosted finite preflight: " + message)
+          need(sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 12)
+               and sys.flags.isolated == 1 and sys.flags.no_site == 1
+               and sys.flags.optimize == 0 and sys.dont_write_bytecode,
+               "CPython3.12 isolated no-site no-optimization no-bytecode")
+          root = Path(sys.argv[1]).resolve(strict=True)
+          def identity(raw):
+              return dict(blob_sha=hashlib.sha1(
+                  b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw,
+                  usedforsecurity=False).hexdigest(),
+                  bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+          def whole(pin, maximum):
+              relative = pin["path"]
+              q = PurePosixPath(relative)
+              need(type(relative) is str and str(q) == relative and not q.is_absolute()
+                   and all(x not in ("", ".", "..") for x in q.parts), "canonical relative path")
+              p = root / relative
+              need(p.resolve(strict=True) == p and root in p.parents, "exact repository path")
+              before = p.lstat()
+              need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                   and before.st_size <= maximum, "bounded regular singly-linked file")
+              fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW)
+              try:
+                  opened = os.fstat(fd)
+                  fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_nlink")
+                  need(all(getattr(opened, k) == getattr(before, k) for k in fields), "same opened file")
+                  chunks = []
+                  count = 0
+                  while True:
+                      chunk = os.read(fd, min(65536, maximum + 1 - count))
+                      if not chunk:
+                          break
+                      chunks.append(chunk)
+                      count += len(chunk)
+                      need(count <= maximum, "whole file bound")
+                  final = os.fstat(fd)
+              finally:
+                  os.close(fd)
+              after = p.lstat()
+              need(all(getattr(x, k) == getattr(before, k) for x in (final, after) for k in fields),
+                   "unchanged complete physical read")
+              raw = b"".join(chunks)
+              need(identity(raw) == {k: pin[k] for k in ("blob_sha", "bytes", "sha256")},
+                   "complete three identities")
+              need(raw.decode("utf-8").encode("utf-8") == raw, "whole UTF8")
+              return raw
+          roster_pin = {"path":"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/runtime-roster.json","blob_sha":"bc2777bfd86ff8908ee39e3ba9dc726f7a4084a5","bytes":5810,"sha256":"24fe86b7ac420e32a8cbf32bbdfab472b039276f2ecff761216ce861d61325b3"}
+          roster = json.loads(whole(roster_pin, 65536))
+          need(roster["schema"] == "heptatorch.nll252.retained-failure-hosted.pure-source-roster.v1"
+               and roster["status"] == "SOURCE_ONLY_NOT_RUN"
+               and roster["file_count"] == 11 and roster["total_bytes"] == 399032
+               and roster["fixture_source_count"] == 9 and roster["fixture_source_bytes"] == 363626,
+               "fixed complete finite roster")
+          files = roster["files"]
+          need(len(files) == 11 and len({p["path"] for p in files}) == 11, "eleven distinct sources")
+          bodies = {p["path"]: whole(p, 1000000) for p in files}
+          need(sum(len(x) for x in bodies.values()) == 399032, "whole source byte census")
+          need(sum(p.endswith(".py") for p in bodies) == 1
+               and sum(p.endswith(".js") for p in bodies) == 4, "runtime language inventory")
+          need(roster["methods"] == ["test_01_unbound_template_and_distinct_schemas","test_02_fixed_carrier_and_original_API_domains","test_03_recovery_execution_context_is_new","test_04_original_failure_bytes_and_integer_lexemes","test_05_retained_nine_member_closed_world","test_06_retained_CRC_modes_offsets_and_old_GET","test_07_manifest_current_four_historical_four_and_failure","test_08_transport_receipt_two_artifacts_and_one_new_GET","test_09_partial_failure_never_becomes_complete","test_10_negative_zero_empty_and_multibyte_raw_storage","test_11_packet_roles_partial_order_and_total_budget","test_12_original_packet_index_saver_and_caps_source_preserved"]
+               and roster["no_production_or_actual_calls"] is True
+               and roster["no_finite_workflow_or_actual_target_created"] is True,
+               "frozen source-only twelve-method roster retained")
+          print(json.dumps(dict(
+              schema="heptatorch.nll252.retained-failure-hosted.finite-preflight.v1",
+              status="PASS_COMPLETE_FIXED_SOURCE_IDENTITIES",
+              roster_identity={k: roster_pin[k] for k in ("blob_sha", "bytes", "sha256")},
+              files=11, bytes=399032, Python_inventory=1, JavaScript_inventory=4,
+              actual_Python=dict(implementation=sys.implementation.name,
+                                version=list(sys.version_info[:3]),
+                                isolated=sys.flags.isolated, no_site=sys.flags.no_site,
+                                optimize=sys.flags.optimize),
+              fixture_executed=False, production_consumer_executed=False,
+              archive_or_network_accessed=False),
+              sort_keys=True, separators=(",", ":"), allow_nan=False), flush=True)
+          PY
+      - name: Run twelve JavaScript retained HOSTED contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=2s 5s env -u NODE_OPTIONS -u NODE_PATH node --version
+          timeout --signal=TERM --kill-after=10s 120s env -u NODE_OPTIONS -u NODE_PATH node - "$PWD" <<'JS'
+          "use strict";
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const crypto = require("node:crypto");
+          const ROSTER_PIN = {"path":"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/runtime-roster.json","blob_sha":"bc2777bfd86ff8908ee39e3ba9dc726f7a4084a5","bytes":5810,"sha256":"24fe86b7ac420e32a8cbf32bbdfab472b039276f2ecff761216ce861d61325b3"};
+          const INPUT_PIN = {"path":"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/input.json","blob_sha":"700b61981c0337b7c6f76937f4e715dacec0738a","bytes":4874,"sha256":"b210ec3d5274b8cecb70191a64a1751c9d507500ffe40ee494e2f309f1eeba8c"};
+          const TEST_PIN = {"path":"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-tests-v2/test_retained_hosted.js","blob_sha":"e044901489bb8eb28798894b3a98817916a5c74c","bytes":30532,"sha256":"6e5e3bc1bdd12205187a9b76aaa526ee8c16741a378fbf881aa4a4cf9161f00d"};
+          const EXPECTED_METHODS = ["test_01_unbound_template_and_distinct_schemas","test_02_fixed_carrier_and_original_API_domains","test_03_recovery_execution_context_is_new","test_04_original_failure_bytes_and_integer_lexemes","test_05_retained_nine_member_closed_world","test_06_retained_CRC_modes_offsets_and_old_GET","test_07_manifest_current_four_historical_four_and_failure","test_08_transport_receipt_two_artifacts_and_one_new_GET","test_09_partial_failure_never_becomes_complete","test_10_negative_zero_empty_and_multibyte_raw_storage","test_11_packet_roles_partial_order_and_total_budget","test_12_original_packet_index_saver_and_caps_source_preserved"];
+          
+          function need(value, message) {
+            if (!value) throw Error("retained-hosted finite runner: " + message);
+          }
+          function relation(left, right) {
+            if (Object.is(left, right)) return true;
+            if (!left || !right || typeof left !== "object" || typeof right !== "object"
+                || Array.isArray(left) !== Array.isArray(right)) return false;
+            const a = Object.keys(left).sort(), b = Object.keys(right).sort();
+            return a.length === b.length && a.every((key, index) =>
+              key === b[index] && relation(left[key], right[key]));
+          }
+          function bytes(value) {
+            if (typeof value === "string") return Buffer.from(value, "utf8");
+            need(value instanceof Uint8Array, "string or complete Uint8Array identity input");
+            return Buffer.from(value);
+          }
+          function digest(value) {
+            return crypto.createHash("sha256").update(bytes(value)).digest("hex");
+          }
+          function identity(value) {
+            const raw = bytes(value);
+            return {
+              blob_sha: crypto.createHash("sha1")
+                .update(Buffer.from("blob " + raw.length + "\0", "ascii")).update(raw).digest("hex"),
+              bytes: raw.length,
+              sha256: digest(raw)
+            };
+          }
+          function pinIdentity(pin) {
+            return {blob_sha: pin.blob_sha, bytes: pin.bytes, sha256: pin.sha256};
+          }
+          const H = Object.freeze({identity, digest, utf8: value => bytes(value)});
+          function run() {
+            need(process.argv.length === 3 && process.argv[1] === "-"
+                 && process.platform === "linux", "exact stdin runner and repository argument");
+            const root = path.resolve(process.argv[2]);
+            need(fs.realpathSync(root) === root && fs.lstatSync(root).isDirectory(),
+                 "real repository directory");
+            function whole(pin, maximum) {
+              const relative = pin.path;
+              need(typeof relative === "string" && relative.length > 0
+                   && !relative.startsWith("/") && !relative.includes("\\") && !relative.includes("\0")
+                   && relative.split("/").every(part => part !== "" && part !== "." && part !== "..")
+                   && path.posix.normalize(relative) === relative, "canonical relative SOURCE path");
+              const filename = path.join(root, relative);
+              need(filename.startsWith(root + path.sep) && fs.realpathSync(filename) === filename,
+                   "exact repository path without symlinks");
+              const before = fs.lstatSync(filename, {bigint: true});
+              need(before.isFile() && before.nlink === 1n && before.size >= 0n
+                   && before.size <= BigInt(maximum), "bounded regular singly-linked complete file");
+              const fields = ["dev", "ino", "size", "mtimeNs", "ctimeNs", "nlink"];
+              const fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+              const chunks = [];
+              let count = 0, final;
+              try {
+                const opened = fs.fstatSync(fd, {bigint: true});
+                need(fields.every(key => opened[key] === before[key]), "same opened physical file");
+                for (;;) {
+                  const block = Buffer.alloc(Math.min(65536, maximum + 1 - count));
+                  const n = fs.readSync(fd, block, 0, block.length, null);
+                  if (n === 0) break;
+                  chunks.push(block.subarray(0, n));
+                  count += n;
+                  need(count <= maximum, "whole file bound without clipping");
+                }
+                final = fs.fstatSync(fd, {bigint: true});
+              } finally {
+                fs.closeSync(fd);
+              }
+              const after = fs.lstatSync(filename, {bigint: true});
+              need([final, after].every(value => fields.every(key => value[key] === before[key])),
+                   "unchanged complete physical read");
+              const raw = Buffer.concat(chunks);
+              need(raw.length === count && relation(identity(raw), pinIdentity(pin)),
+                   "complete SHA1 Git blob, bytes and SHA256 identities");
+              const text = raw.toString("utf8");
+              need(Buffer.from(text, "utf8").equals(raw), "complete canonical UTF8 round trip");
+              return text;
+            }
+            const roster = JSON.parse(whole(ROSTER_PIN, 65536));
+            need(roster.schema === "heptatorch.nll252.retained-failure-hosted.pure-source-roster.v1"
+                 && roster.status === "SOURCE_ONLY_NOT_RUN" && roster.file_count === 11
+                 && roster.total_bytes === 399032 && roster.fixture_source_count === 9
+                 && roster.fixture_source_bytes === 363626, "fixed complete finite SOURCE roster");
+            need(Array.isArray(roster.files) && roster.files.length === 11
+                 && new Set(roster.files.map(pin => pin.path)).size === 11
+                 && relation(roster.methods, EXPECTED_METHODS)
+                 && relation(roster.input, INPUT_PIN) && relation(roster.entry_source, TEST_PIN),
+                 "eleven fixed files, exact input/test and twelve method names");
+            const bodies = Object.create(null);
+            for (const pin of roster.files) bodies[pin.path] = whole(pin, 1000000);
+            need(Object.values(bodies).reduce((sum, raw) => sum + bytes(raw).length, 0) === 399032,
+                 "whole runtime byte census");
+            need(relation(identity(bodies[INPUT_PIN.path]), pinIdentity(INPUT_PIN))
+                 && relation(identity(bodies[TEST_PIN.path]), pinIdentity(TEST_PIN)),
+                 "exact complete input and test program");
+            const inputRaw = bodies[INPUT_PIN.path], input = JSON.parse(inputRaw);
+            need(input.schema === "heptatorch.nll252.retained-failure-hosted.pure-source-fixtures.v1"
+                 && input.fixture_count === 12 && input.execute_actual === false
+                 && relation(input.test_program, TEST_PIN)
+                 && relation(input.method_names, EXPECTED_METHODS),
+                 "fixed twelve-case pure fixture input");
+            const sources = Object.values(input.sources);
+            need(sources.length === 9 && new Set(sources.map(pin => pin.path)).size === 9
+                 && sources.reduce((sum, pin) => sum + pin.bytes, 0) === 363626,
+                 "nine full SOURCE inputs only");
+            const rawFiles = Object.create(null);
+            for (const pin of sources) {
+              need(roster.files.some(row => relation(row, pin))
+                   && relation(identity(bodies[pin.path]), pinIdentity(pin)), "full fixture source identity");
+              rawFiles[pin.path] = bodies[pin.path];
+            }
+            Object.freeze(rawFiles);
+            const fixture = Function(bodies[TEST_PIN.path]
+              + "\n;return runRetainedFailureHostedPureFixtures;")();
+            need(typeof fixture === "function", "sole whole-source fixed fixture function");
+            const result = fixture(H, inputRaw, rawFiles);
+            // Emit the entire returned JSON before the runner interprets it. No result field is projected away.
+            const returnedJSON = JSON.stringify(result);
+            need(typeof returnedJSON === "string", "complete returned fixture JSON");
+            process.stdout.write(returnedJSON + "\n");
+            if (Array.isArray(result?.methods)) {
+              for (const row of result.methods) {
+                process.stdout.write("RETAINED_HOSTED_FINITE_METHOD " + JSON.stringify(row) + "\n");
+              }
+            }
+            const resultFields = ["schema", "status", "tests_run", "failures", "errors", "skipped",
+              "expected_failures", "unexpected_successes", "assertions", "methods", "source_files_verified",
+              "source_bytes", "input_identity", "production_factory_calls", "production_read_save_calls",
+              "network_calls", "archive_reads", "old_entries", "source_only_fixture_result",
+              "native_qualification", "numerical_qualification", "actual_registration_created"];
+            need(result && relation(Object.keys(result).sort(), resultFields.slice().sort())
+                 && result.schema === "heptatorch.nll252.retained-failure-hosted.pure-source-fixtures-result.v1"
+                 && result.status === "PASS_PURE_SOURCE_FIXTURES_ONLY" && result.tests_run === 12,
+                 "exact full twenty-two-field SOURCE fixture result");
+            for (const field of ["failures", "errors", "skipped", "expected_failures", "unexpected_successes",
+                                 "production_factory_calls", "production_read_save_calls", "network_calls",
+                                 "archive_reads", "old_entries"]) {
+              need(result[field] === 0 && !Object.is(result[field], -0), "zero result counter " + field);
+            }
+            need(Number.isSafeInteger(result.assertions) && result.assertions > 0
+                 && result.source_files_verified === 9 && result.source_bytes === 363626
+                 && relation(result.input_identity, pinIdentity(INPUT_PIN)), "full SOURCE result inventory");
+            need(result.source_only_fixture_result === true && result.native_qualification === false
+                 && result.numerical_qualification === false && result.actual_registration_created === false,
+                 "pure SOURCE fixtures do not grant actual or native qualification");
+            need(Array.isArray(result.methods) && result.methods.length === 12
+                 && relation(result.methods.map(row => row.name), EXPECTED_METHODS)
+                 && result.methods.every(row => relation(Object.keys(row).sort(),
+                     ["assertions", "name", "status"]) && row.status === "PASS"
+                     && Number.isSafeInteger(row.assertions) && row.assertions > 0),
+                 "every named method returned a complete PASS row without skip");
+          }
+          try {
+            run();
+          } catch (error) {
+            // Preserve the complete available exception/stack; never synthesize a partial PASS packet.
+            process.stderr.write((error && typeof error.stack === "string" ? error.stack : String(error)) + "\n");
+            process.exitCode = 1;
+          }
+          JS
