@@ -1,5 +1,12 @@
 # Active HIA continuation — NLL source and production integration
 
+## Archive recovery binding and actual stdout preflight result
+
+The archive-selected provider is explicitly connected to the candidate SOURCE materializer and cold driver. Root and independent static reviews preserve all original HIA source domains, 16 phases, 64 units and resource limits. The new eleven-test binding is published as a candidate; the active workflow is still the prior dc7f7172 version pending tail review and activation.
+
+The exact 7eab8c9b stdout job completed with a preflight failure: 11 tests ran, 10 passed and the command fixture test raised `KeyError: 'sha256'`. All 177 declared Python sources compiled; both cold builds were skipped. The sole log GET and sole original reader are closed. Complete original preflight output and its short-terminal storage derivation are preserved. No numerical or full-PyTorch gate is promoted; formal acceptance remains HOLD0/17. Power039 remains closed after its lost return.
+
+
 Branch: `hia/continuation-20261215`.
 
 ## Live execution checkpoint
@@ -62,7 +69,7 @@ The active [five-CLI success-summary SOURCE and two-cold binding](../continuatio
 
 The [unified Power stage publisher](../continuation/power_complete_evidence_reader_v1/durable-stages-v1/publication-helper-unified-v1/root-activation-release.json) preserves every returned original result part and a complete receipt, increments case counts only for case stages, and creates deferred fixed-entry reservations. Case36 remains nonterminal; only the independently verified final result and its complete preceding chain stop new reservations. Root55 direct/pure checks and independent193 static/83 pure-metadata assertions passed. The source and reviews are now published, with root activation after this publication; no original reader or asynchronous publisher was replayed by those checks.
 
-All remote code commits remain intact. The latest [v191 INDEX.json](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v191/INDEX.json) inherits v190 and preserves the published archive worker/provider and parallel diagnostic commit0b7c799. Power profile, all37 case stages and owners stage038 remain published, including222 complete owners and eight zero final owner tables. The sole sequence039/transport invocation lost its result when the execution host generation was replaced; its sealed intent is preserved and that invocation is CLOSED with no replay permitted. No transport checkpoint or final convergence is claimed. The exact finite9/finite5/stdout targets retain their original output bindings and remain uncalled. M/Q/collector source integration continues from immutable candidate sources. Formal acceptance remains HOLD0/17.
+All remote code commits remain intact. The latest [v192 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v192/INDEX.json) records the reviewed archive M/Q/test binding and the closed original stdout preflight failure readback.
 
 The new SOURCE actual reader5720674d3d3c4e678d0c7696051bd98f522e3f73 is CLOSED_READ_COMPLETE, one invocation used. Its [root closure](../continuation/actual_main4397_aggregate_parse_source_cold_readback_v1/actual-v1783/root-read-closure.json) supersedes the earlier v147 reserved/zero snapshot. Neither that entry nor the original job log may be replayed. The complete finding,32 physical collection parts and collection manifest are retained without reconstructing missing reports.
 
