@@ -1,8 +1,36 @@
 # Reproducible native build and historical toolchain profiles
 
-## R46 revision58 current implementation status
+## Current96 source, native build and training example
 
-[Seven published increments and remaining gates](r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. All seven static CI cases passed; both newly added cases reproduce their exact original report hashes in complete hosted logs. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
+The [current96 entry](../tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles the complete **4,415-function / 64-unit** HIA source and its matching **14-file client v4**. The 82 source files and all client files are checked byte for byte. SOURCE admission and a fresh 64-compiler / one-linker build have completed successfully. The image is 16,433,152 bytes, SHA-256 `5a506b0f1858a1d98b72f670c5b19fd42e171c32a07fc1aaa31ce2587bb0a60c`, within the unchanged fourteen build limits.
+
+Use CPython 3.12 or newer. Assemble the source with:
+
+```sh
+make current96-source
+```
+
+To build the native image, provide the exact compiler and linker specified in the entry's [INPUTS.json](../tools/current_runtime/ordinary_hia_current96_entry_r46_v1/INPUTS.json):
+
+```sh
+make current96-native \
+  HT_CURRENT96_COMPILER=/absolute/path/to/stack-module-compiler \
+  HT_CURRENT96_LINKER=/absolute/path/to/stack-linker-session
+```
+
+The source command creates `build/current96-source/`; the native command creates `build/current96-native/`. Each command requires a fresh output directory. Override `HT_CURRENT96_SOURCE_OUTPUT` or `HT_CURRENT96_NATIVE_OUTPUT` to choose a different directory. The current Python package is under `client14/` in that output; the separate `source82/` directory preserves the complete source snapshot.
+
+After the native build, run the matching client and executable together:
+
+```sh
+make current96-example
+```
+
+The [example](../examples/current96_tensor.py) checks all 96 input identities and the native image before and after its run. It imports the assembled client, executes multiplication, sum, backward and SGD in the native HIA process, and checks the results. Its actual execution returned loss `13.0`, gradient `[4.0, 6.0]` and post-SGD values `[1.5, 2.25]`. All 38 request/response frames were independently checked; the process closed with exit zero, clean EOF and no stderr. The [execution record](../validation/current96-example-r46/RESULT.json) and [complete raw frames](../validation/current96-example-r46/FRAMES.json) preserve that finite result.
+
+Set `HT_CURRENT96_TRACE=/absolute/path/to/new-trace-directory` to retain complete wire traces. The example consumes an existing cold build; it does not rebuild the image each time. The Make wiring was checked for all three targets, and `current96-example` was actually executed. The assembly and 65-process cold build were executed separately through the same published entry.
+
+Same-image cumulative qualification continues independently of this training example. All 17 full subsystem contracts retain their original requirements. The [earlier seven-increment status](r46-seven-increment-progress.md) preserves its historical static packages and hosted results.
 
 The default application source is the canonical 800-function, fifteen-unit HIA
 runtime. Start with [current-runtime.md](current-runtime.md) and its actual

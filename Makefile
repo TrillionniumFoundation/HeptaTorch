@@ -61,6 +61,30 @@ CURRENT_RUNTIME_INPUTS := tools/current_runtime/build.py tools/stack_budget/insp
 
 all: current-runtime
 
+# Assemble the published current96 source and exercise its matching client.
+HT_CURRENT96_PYTHON ?= python3
+HT_CURRENT96_SOURCE_OUTPUT ?= build/current96-source
+HT_CURRENT96_NATIVE_OUTPUT ?= build/current96-native
+HT_CURRENT96_COMPILER ?= $(HEPTA_CURRENT_COMPILER)
+HT_CURRENT96_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
+HT_CURRENT96_TRACE ?=
+
+.PHONY: current96-source current96-native current96-example
+current96-source:
+	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py \
+	  --output "$(abspath $(HT_CURRENT96_SOURCE_OUTPUT))"
+
+current96-native:
+	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py \
+	  --output "$(abspath $(HT_CURRENT96_NATIVE_OUTPUT))" \
+	  --compiler "$(abspath $(HT_CURRENT96_COMPILER))" \
+	  --linker "$(abspath $(HT_CURRENT96_LINKER))"
+
+current96-example:
+	$(HT_CURRENT96_PYTHON) -I -B -S examples/current96_tensor.py \
+	  --build "$(abspath $(HT_CURRENT96_NATIVE_OUTPUT))" \
+	  $(if $(HT_CURRENT96_TRACE),--trace "$(abspath $(HT_CURRENT96_TRACE))")
+
 # Reproduce the cumulative F64 and complex candidate with every same-image gate.
 HT_F64_COMPLEX_OUTPUT ?= $(CURDIR)/build/rankn-f64-complex-r41
 HT_F64_COMPLEX_PYTHON ?= python3

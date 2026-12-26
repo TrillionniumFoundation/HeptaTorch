@@ -8,7 +8,7 @@ The actual current96 SOURCE run and its independent completion readback have bot
 
 The six verified obligations cover the six direct donors, V8 four-phase reconstruction and its 22 labels, all64 dead-parameter and alpha reconstruction, final Mean/client v4, all 44 parent inverses plus the actual 4405 parent, and the complete current typed-unit and ownership closure. The final source has 4,415 functions, 44,786 blocks, 209,971 instructions and 24,227 external calls across 64 typed units. All fourteen original limits remain enforced.
 
-These are SOURCE and cold-build results. Current-image cumulative behavior qualification remains in progress. The first Mean reference capture completed its eight calls, then the original dependency-install custody check rejected a receipt binding before native execution. That failed attempt remains recorded; its reference revision is being repaired against actual installation receipts. No behavior pass is inferred from this run.
+These are SOURCE and cold-build results. Current-image cumulative behavior qualification remains in progress. The first Mean reference capture completed its eight calls, then the original dependency-install custody check rejected a receipt binding before native execution. That failed attempt remains recorded. The explicit reference revision now binds the actual local NumPy wheel URL and unchanged wheel identity. The subsequent original Mean suite passed its two original methods, eight native calls, eight original comparisons, strict custody and complete wire replays. The remaining cumulative suites continue separately.
 
 ## Tensor.item implementation
 

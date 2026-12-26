@@ -12,6 +12,8 @@ With CPython 3.12 or newer, assemble into a fresh directory:
 python3 -I -B -S tools/current_runtime/ordinary_hia_current96_entry_r46_v1/assemble_current.py --output /tmp/heptatorch-current96
 ```
 
+The root Makefile now provides `current96-source`, `current96-native` and `current96-example`. The [build guide](docs/build.md) gives the toolchain arguments and output directories. The matching client/native training example has actually returned loss `13`, gradient `[4, 6]` and post-SGD values `[1.5, 2.25]`; its [38 complete frame pairs and clean native exit](validation/current96-example-r46/RESULT.json) are recorded.
+
 The entry's README documents the optional fresh cold build with the pinned HIA compiler and linker. The current Python client is written separately to `client14/`; `source82/` retains the exact complete source snapshot. The current96 source has now passed its six direct SOURCE obligations and complete terminal readback, including all 96 file identities and 45 full parent inverses. Same-image cumulative behavior qualification is still in progress. All **17 full subsystem contracts**, the **2,590 native declarations** and **688 derivative declarations** retain their original qualification requirements; no full-contract admission is inferred from a successful build.
 
 [The earlier seven-increment status](docs/r46-seven-increment-progress.md) records its historical static packages and CI results. The sections below retain independently scoped historical qualifications, including the earlier fully qualified bounded candidate.
