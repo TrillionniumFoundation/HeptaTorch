@@ -1,0 +1,842 @@
+ = runner(roles.selected_worker_receipt, 900);\n      const custodyRunner = runner(roles.custody_receipt, 600);\n      function argvMatches(observation, program, input) {\n        if (!directory || !observation.receipt) return null;\n        const v = observation.receipt, a = v.argv;\n        const tail = [\"-I\", \"-S\", \"-B\", repository + \"/\" + program.path, \"run\",\n          \"--repository\", repository, \"--retained-root\", retainedRoot, \"--count-root\", directory,\n          \"--input\", repository + \"/\" + input.path, \"--input-sha256\", input.sha256];\n        // Fixed S.execute passes cwd to Popen but does not record cwd in runner.json.\n        // This check observes only full argv; cwd remains a fixed-producer source contract.\n        return Array.isArray(a) && typeof a[0] === \"string\" && a[0].endsWith(\"/python3.12\") &&\n          sameArray(a.slice(1), tail);\n      }\n      selectedRunner.exact_archive_worker_argv = argvMatches(selectedRunner,\n        AC.authorities.selected_worker_program, AC.authorities.selected_worker_input);\n      custodyRunner.exact_archive_custody_argv = argvMatches(custodyRunner,\n        AC.authorities.archive_custody_program, AC.authorities.archive_custody_input);\n      let packetsVerified = false;\n      const workerOut = rawRows.get(roles.selected_worker_stdout);\n      const custodyOut = rawRows.get(roles.custody_stdout);\n      const workerReceipt = full(\"selected_worker_receipt\"), custodyReceipt = full(\"custody_receipt\");\n      if (workerOut && custodyOut && workerReceipt && custodyReceipt &&\n          workerReceipt.exit_code === 0 && custodyReceipt.exit_code === 0) {\n        need(workerOut.raw.startsWith(custodyOut.raw), \"complete original custody stdout prefix, no byte discard\");\n        const cPacket = codec.parseBody(custodyOut.raw).value;\n        const wPacket = codec.parseBody(workerOut.raw.slice(custodyOut.raw.length)).value;\n        need(sameArray(Object.keys(cPacket).sort(), [\"status\", \"profile\", \"report\",\n          \"independent_read_completed\", \"independent_read_required\",\n          \"selected_output86_created_or_verified\", \"output_tree_bytes\"].sort()) &&\n          sameArray(Object.keys(wPacket).sort(), [\"status\", \"profile\", \"report\", \"summary\",\n          \"independent_read_completed\", \"independent_read_required\", \"output_tree_bytes\"].sort()),\n          \"both whole original CLI packet field sets, not discarded prefixes or permissive JSON\");\n        need(cPacket.status === statuses.custody_saved && cPacket.profile === AC.profiles.custody &&\n          cPacket.independent_read_completed === false && cPacket.independent_read_required === true &&\n          cPacket.selected_output86_created_or_verified === false &&\n          wPacket.status === statuses.selected_saved && wPacket.profile === AC.profiles.selected &&\n          wPacket.independent_read_completed === false && wPacket.independent_read_required === true,\n          \"exact two source-only SAVED packets, never an independent read or one collapsed JSON\");\n        agreesWithBody(\"custody_report\", cPacket.report, true);\n        agreesWithBody(\"selected_report\", wPacket.report);\n        agreesWithBody(\"selected_summary\", wPacket.summary);\n        for (const packet of [cPacket, wPacket])\n          need(Number.isSafeInteger(packet.output_tree_bytes) && packet.output_tree_bytes >= 0 &&\n            packet.output_tree_bytes <= 1073741824, \"original1GiB saved-output count bound\");\n        need(!driver || driver.independently_read_output_tree_bytes === wPacket.output_tree_bytes,\n          \"worker saved packet and independent driver summary agree on entire output size\");\n        need(!selected || selected.archive_custody_readback.output_tree_bytes === cPacket.output_tree_bytes,\n          \"custody saved packet and independent custody read agree on entire custody size\");\n        packetsVerified = true;\n      }\n      const terminalPath = [\"source\", \"original_SOURCE_state\", \"complete_original4395_SOURCE_state\",\n        \"original_recovery_terminals\"];\n      const terminalValue = commonValue && at(commonValue, terminalPath);\n      if (terminalValue) {\n        need(terminalValue.schema === schemas.terminals, \"common report preserves explicit new terminal schema\");\n        noClaims(terminalValue, [\"old_restore_process_required\", \"old_restore_PASS_reused\",\n          \"old5771_physical_contract_claimed\", \"qualification_transferred\"]);\n        need(!Object.prototype.hasOwnProperty.call(terminalValue, \"restore\"),\n          \"new custody receipt never masquerades as old restore-process\");\n        if (custody) agreesWithBody(\"custody_report\", terminalValue.archive_custody_report, true);\n      }\n      const completeReports = [\"selected_report\", \"selected_summary\", \"driver_readback\",\n        \"current_readback\", \"custody_report\"].every(name => rawRows.has(roles[name]));\n      const completeStreams = [selectedRunner, custodyRunner].every(r =>\n        r.saved_normal_stop_fields === true && r.receipt.exit_code === 0 &&\n        r.exact_timeout_in_saved_receipt === true &&\n        r.streams.every(s => s.body_verified && s.whole_identity_agrees_with_receipt) &&\n        r.receipt.stderr_bytes === 0);\n      const complete = completeReports && completeStreams && packetsVerified && contextMatch === true &&\n        selectedRunner.exact_archive_worker_argv === true && custodyRunner.exact_archive_custody_argv === true;\n      return {\n        schema: \"heptatorch.retained-r46.archive-custody-capture-observation.v1\",\n        status: complete ? \"COMPLETE_SAVED_ARCHIVE_SELECTED_EVIDENCE_OBSERVED_NO_QUALIFICATION\" :\n          \"INCOMPLETE_ARCHIVE_SELECTED_EVIDENCE_OBSERVED\",\n        complete, contract: ARCHIVE_COLLECTOR_CONTRACT, authorities: AC.authorities,\n        domain: AC.domain, limits: AC.limits,\n        reports: [\"selected_report\", \"selected_summary\", \"driver_readback\", \"current_readback\", \"custody_report\"]\n          .map(name => ({name, ...roleMap.get(roles[name]), schema: schemas[name]})),\n        selected_rows: selectedRows, watch_table_entries_observed: snapshot ? Object.keys(snapshot.files).length : null,\n        selected_worker: selectedRunner, custody_process: custodyRunner,\n        original_two_stdout_packets_completely_verified: packetsVerified,\n        source_only_SAVED_stdout_is_not_independent_STOPPED_read: true,\n        driver_independent_read_status_reported: driver ? driver.independent_selected_read_status : null,\n        complete_common_report_terminal_path: terminalPath,\n        embedded_terminal_value_observed: !!terminalValue,\n        embedded_terminal_does_not_upgrade_standalone_role_availability: true,\n        logical_member_ledger: custody ? {fact: custody.complete_logical_members,\n          schema_expected_from_fixed_source: schemas.logical_members,\n          reported_members: custody.logical_files, reported_bytes: custody.logical_bytes,\n          standalone_original_body_received: false, physical5771_contract_claimed: false} : null,\n        all_current_physical_claims_are_saved_report_observations_not_a_live_reread: true,\n        original_report_raws_available_through_unchanged_getWhole: true,\n        original_complete_cold_raw_available_through_unchanged_getCompleteColdReport: true,\n        old_restore_PASS_reused: false, native_or_numerical_qualification: false\n      };\n    }\n    const archiveRecovery = archiveObservation();\n    const fullBudgetAudit = worker && worker.value.complete_output_tree_budget_audit;\n    if (fullBudgetAudit)\n      need(fullBudgetAudit.schema === \"heptatorch.output-tree-budget-failure.v2\" &&\n        (fullBudgetAudit.ledger_complete === true || fullBudgetAudit.ledger_complete === false) &&\n        fullBudgetAudit.completeness === (fullBudgetAudit.ledger_complete ?\n          \"complete\" : \"partial_after_first_overflow\"),\n        \"preserve the actual v2 complete or partial overflow ledger without upgrading it\");\n    const budgetAuditObservation = worker ? {\n      original_failure_role: \"cold-worker-failure\",\n      original_body_identity: rawRows.get(\"cold-worker-failure\").identity,\n      preservation: worker.value.output_tree_budget_audit_preservation || null,\n      embedded_ledger_schema: fullBudgetAudit ? fullBudgetAudit.schema : null,\n      embedded_ledger_complete: fullBudgetAudit ? fullBudgetAudit.ledger_complete : null,\n      embedded_ledger_completeness: fullBudgetAudit ? fullBudgetAudit.completeness : null,\n      complete_original_failure_value_retained_below: true,\n      complete_original_failure_raw_available_via_getWhole: true,\n      no_missing_or_indexed_ledger_synthesized: true,\n      output_tree_limit_bytes: 1073741824, original_limit_failure_is_not_success: true\n    } : {availability: roleMap.get(\"cold-worker-failure\").availability,\n      no_missing_or_indexed_ledger_synthesized: true};\n    const finding = {\n      schema: \"heptatorch.fixed-main4403-main-thread-capture-readback.finding.v1\",\n      status: requiredBodiesComplete && packetRosterComplete && common && archiveRecovery.complete ?\n        \"FIXED_NEW_ARCHIVE_CAPTURE_REQUIRED_REPORT_BODIES_READ_NO_QUALIFICATION\" :\n        \"INCOMPLETE_FIXED_NEW_ARCHIVE_CAPTURE_VISIBLE_REPORTS_READ\",\n      evidence_completeness: {\n        required25: requiredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        original_common_report: common ? \"COMPLETE_ORIGINAL_BODY\" : \"INCOMPLETE\",\n        packet_role_roster: packetRosterComplete ? \"COMPLETE_ROLE_ROSTER\" : \"INCOMPLETE\",\n        all536_declared_bodies: allDeclaredBodiesComplete ? \"COMPLETE_ORIGINAL_BODIES\" : \"INCOMPLETE\",\n        all538_packet_roster: diagnosticPacketRosterComplete ? \"COMPLETE_ROLE_ROSTER\" : \"INCOMPLETE\",\n        optional_diagnostic_sidecars: mainThreadObservations.map(row => ({role: row.role, status: row.status})),\n        diagnostic_incompleteness_does_not_change_original536_gates: true,\n        archive_custody_and_selected_reports: archiveRecovery.complete ? \"COMPLETE_SAVED_EVIDENCE\" : \"INCOMPLETE\",\n        saved_reports_do_not_establish_independent_STOPPED_read: true,\n        complete_transport_does_not_grant_native_or_numerical_qualification: true\n      },\n      target: T, capture: capturePin, terminal: id(terminal.identity),\n      original_run_conclusion: cap.original_run_conclusion,\n      original_job_conclusion: cap.original_job_conclusion,\n      original_failure_steps: cap.original_failure_steps || [],\n      source_program: I.source_program, source_authorities: I.source_authorities,\n      source_profile: I.source_profile, observing_profile: I.observing_profile,\n      expected_census: I.expected_census,\n      complete_current_execution_metadata_read: {\n        workflow_input: I.workflow_input, Q: interfaces.Q, Q_input: interfaces.Q_input,\n        outer: interfaces.outer, preflight: interfaces.preflight,\n        materializer: interfaces.materializer, batch: I.batch,\n        no_SOURCE_body_or_live_gate_reexecution: true},\n      current_job_context: context, fixed_current_context_match: contextMatch,\n      preflight_expected: {files: W.file_count, compiled_python: W.python_count,\n        full_file_bytes: W.full_file_bytes, workflow_input: I.workflow_input},\n      source_gates_not_rerun_by_report_readback: true,\n      transport: {console_bytes: transport.wireBytes, console_limit: W.console_bytes,\n        packet_count: transport.packetCount, expected_roles: 538, original_roles: 536,\n        optional_diagnostic_roles: 2, observed_roles: transport.groups.length,\n        whole_utf8: decoded.rows.length, whole_binary: decoded.binary.length,\n        index_only: roleFacts.filter(r => r.availability === \"INDEX_ONLY\").length,\n        missing: roleFacts.filter(r => r.availability === \"MISSING\").length,\n        not_emitted: roleFacts.filter(r => r.availability === \"NOT_EMITTED\").length,\n        incomplete_transport: roleFacts.filter(r => r.availability === \"INCOMPLETE_TRANSPORT\").length,\n        required_whole: W.required_success_whole_roles.map(role => ({\n          role, availability: roleMap.get(role).availability,\n          whole_original_bytes_verified: roleMap.get(role).original_body_verified\n        })),\n        all25_required_original_bodies_visible: W.required_success_whole_roles.every(role =>\n          roleMap.get(role).original_body_verified),\n        complete_capture_is_not_complete_all_files: true},\n      roles: roleFacts,\n      workflow: [\"preflight-report-json\", \"workflow-summary-json\", \"workflow-report-json\",\n        \"failed-tool-retention-json\", \"failed-tool-retention-error-json\", \"emission-stop-error-json\"].map(role => {\n        const v = json(role);\n        return {role, availability: roleMap.get(role).availability,\n          identity: roleMap.get(role).identity,\n          report: v ? pick(v.value, [\"schema\", \"status\", \"input\", \"files\", \"compiled_python\", \"full_file_bytes\",\n            \"all_original_phases_completed\", \"complete_cold_report\", \"error\", \"primary_error\"]) : null,\n          observing_evidence: v && Array.isArray(v.value.observing_SOURCE_evidence) ?\n            v.value.observing_SOURCE_evidence.map(e => ({...pick(e, [\"path\", \"state\", \"identity\",\n              \"original_file_retained\", \"complete_value_in_successful_cold_report\"]),\n              embedded_report: e.value ? pick(e.value, [\"schema\", \"status\", \"profile\", \"phase\", \"type\", \"message\"]) : null,\n              reported_census: at(e, [\"value\", \"source_checks\", \"census\"]) || null,\n              full_value_available_via_getJSON: !!e.value})) : null,\n          full_original_body_available_via_getJSON: !!v};\n      }),\n      controller: [runner(\"controller-parent-runner-json\", 12424),\n        runner(\"phase-run-runner-json\", 11524), runner(\"phase-read-runner-json\", 600)],\n      phases: phaseRows,\n      batch: {program: I.batch.program, cap_seconds_each_run_read: 600, stage_order: I.batch.stage_order,\n        run: batchStdout(\"run\"), independent_read: batchStdout(\"read\"),\n        whole_failure: batchFailure ? {identity: rawRows.get(\"source-cascade-source-failure\").identity,\n          value: batchFailure.value} : null,\n        whole_saved_report: json(\"source-cascade-complete-source-report\") ?\n          {identity: rawRows.get(\"source-cascade-complete-source-report\").identity,\n           report: pick(json(\"source-cascade-complete-source-report\").value,\n             [\"schema\", \"status\", \"profile\", \"stage_order\", \"unit_parse_reuse\",\n              \"every_original_full_report_recomputed\", \"every_original_physical_source82_client14_read\"])} : null,\n        stages: stageReports, cache_hit_or_speedup_inferred: false},\n      worker_failure: worker ? {identity: rawRows.get(\"cold-worker-failure\").identity, value: worker.value} : null,\n      cold_builds: [cold(\"cold-a\"), cold(\"cold-b\")],\n      complete_cold_report: commonSummary, report_sizes: reportSizes,\n      archive_recovery: archiveRecovery, output_tree_budget_audit: budgetAuditObservation,\n      main_thread_diagnostics: mainThreadObservations,\n      report_limits: I.report_limits, json_parse_failures: parseFailures,\n      whole_read_inventory: Array.from(inventory.values()),\n      scope: {new_capture_only: true, no_old_terminal_or_entry_replay: true,\n        no_Actions_or_artifact_API: true, no_SOURCE_or_native_execution: true,\n        no_live_process_table_reread: true, no_numerical_qualification_granted: true,\n        all_original_caps_unchanged: true, INDEX_ONLY_is_not_body: true,\n        missing_is_not_automatically_unreached: true,\n        author_relationship: I.author_relationship}\n    };\n    return {finding,\n      getWhole: role => rawRows.get(role) || binaryRows.get(role) || null,\n      getJSON: role => json(role),\n      getCompleteColdReport: () => common,\n      getMainThreadDiagnostics: () => mainThreadObservations};\n  }\n  return Object.freeze({read});\n}\n"
+    },
+    {
+      "label": "unchanged_77f_saver",
+      "pin": {
+        "path": "continuation/actual_main4400_cfg_reuse_source_cold_readback_v1/actual-run51844703399-job160283331687/root-preserve-original-bodies.js",
+        "blob_sha": "77f605ef163852c4f77162bff73dabffa7a88f4c",
+        "bytes": 7105,
+        "sha256": "615233cbd9062d3f52f59572756426133da8b5dcc5208eb28f54838045cf5d62"
+      },
+      "raw": "\"use strict\";\nreturn async function persistActualOriginalBodies(result, IO, H, prefix, onSeal) {\n  const keys = [\"blob_sha\", \"bytes\", \"sha256\"], partLimit = 400000;\n  function need(ok, message) { if (!ok) throw Error(\"original-body-persistence: \" + message); }\n  function sameID(a,b) { return !!a && !!b && keys.every(k => a[k] === b[k]); }\n  function exactJSON(value) { return JSON.stringify(value, (k,v) => typeof v === \"bigint\" ? {\"__exact_decimal_integer__\":v.toString()} : v, 2) + \"\\n\"; }\n  need(result && result.finding && Array.isArray(result.finding.roles) &&\n       typeof result.getWhole === \"function\" && typeof result.getCompleteColdReport === \"function\",\n       \"original unchanged reader result and both accessors\");\n  need(typeof prefix === \"string\" && prefix.endsWith(\"/\") && typeof onSeal === \"function\",\n       \"fixed storage prefix and immediate physical-pin journal\");\n  const allPins = [], byIdentity = new Map(), rows = [], byRole = new Map();\n  async function part(path, raw, context) {\n    const identity = H.identity(raw), key = identity.blob_sha + \":\" + identity.bytes + \":\" + identity.sha256;\n    need(identity.bytes <= partLimit, \"physical UTF8 part limit\");\n    let pin;\n    if (byIdentity.has(key)) pin = {path, ...identity};\n    else {\n      pin = await IO.put(path, raw);\n      need(pin.path === path && sameID(pin,identity), \"whole physical CREATE readback identity\");\n      byIdentity.set(key, pin);\n    }\n    allPins.push(pin);\n    await onSeal({kind:\"physical-part\", context, pin, reused_identical_blob:byIdentity.get(key).path !== path});\n    return pin;\n  }\n  async function body(label, raw, originalIdentity, encoding, source) {\n    need(typeof raw === \"string\" && originalIdentity && Number.isSafeInteger(originalIdentity.bytes) &&\n         originalIdentity.bytes >= 0, \"complete body including empty UTF8\");\n    const carrierIdentity = encoding === \"base64\" ? H.identity(raw) : originalIdentity;\n    const parts = [];\n    let start = 0, cursor = 0, bufferedBytes = 0, offset = 0;\n    async function seal(end) {\n      const text = raw.slice(start,end);\n      const pin = await part(prefix + \"bodies/\" + label + \"/\" + String(parts.length).padStart(4,\"0\") +\n        (encoding === \"base64\" ? \".base64.txt\" : \".utf8.txt\"), text, {label, ordinal:parts.length, byte_offset:offset});\n      need(pin.bytes === bufferedBytes, \"codepoint-safe part byte count\");\n      parts.push({ordinal:parts.length, byte_offset:offset, pin});\n      offset += pin.bytes; start = end; bufferedBytes = 0;\n    }\n    while (cursor < raw.length) {\n      const cp = raw.codePointAt(cursor), width = cp > 65535 ? 2 : 1;\n      const bytes = cp <= 127 ? 1 : cp <= 2047 ? 2 : cp <= 65535 ? 3 : 4;\n      if (bufferedBytes + bytes > partLimit) await seal(cursor);\n      bufferedBytes += bytes; cursor += width;\n    }\n    if (start < raw.length || parts.length === 0) await seal(raw.length);\n    need(offset === carrierIdentity.bytes, \"entire carrier preserved without changed LF or whitespace\");\n    return {source_accessor:source, original_identity:originalIdentity, storage_encoding:encoding,\n      carrier_identity:carrierIdentity, carrier_bytes:offset, physical_part_limit:partLimit,\n      parts, complete_original_preserved:true, logical_whole_blob_not_created:true};\n  }\n  for (let n=0;n<result.finding.roles.length;n++) {\n    const fact = result.finding.roles[n];\n    if (fact.original_body_verified !== true) continue;\n    const original = result.getWhole(fact.role);\n    need(original && sameID(original.identity,fact.identity), \"verified role has its unchanged original whole body\");\n    const label = String(n).padStart(4,\"0\") + \"-\" + fact.role.replace(/[^A-Za-z0-9_.-]/g,\"_\");\n    let saved;\n    if (typeof original.raw === \"string\")\n      saved = await body(label,original.raw,original.identity,\"utf8\",\"getWhole\");\n    else {\n      need(typeof original.base64 === \"string\" && original.encoding === \"base64\",\n        \"binary originals retained as explicit base64 carriers\");\n      saved = await body(label,original.base64,original.identity,\"base64\",\"getWhole\");\n    }\n    const row = {role:fact.role, original_path:fact.path, original_availability:fact.availability,\n      declared_identity:original.declared_identity || null, ...saved};\n    rows.push(row); byRole.set(fact.role,row);\n  }\n  const common = result.getCompleteColdReport();\n  let commonSaved = null;\n  if (common) {\n    need(typeof common.raw === \"string\" && common.identity &&\n      common.identity.bytes <= 64 * 1024 * 1024, \"complete recovered common report within original 64-MiB bound\");\n    const direct = byRole.get(\"complete-cold-report\");\n    commonSaved = direct && direct.storage_encoding === \"utf8\" && sameID(direct.original_identity,common.identity) ?\n      {...direct, source_accessor:\"getCompleteColdReport\", same_original_as_direct_role:true} :\n      await body(\"complete-common-report\",common.raw,common.identity,\"utf8\",\"getCompleteColdReport\");\n    commonSaved.original_role_availability = result.finding.roles.find(r => r.role === \"complete-cold-report\")?.availability || null;\n    commonSaved.getter_provenance = result.finding.complete_cold_report.availability;\n    commonSaved.original_role_availability_unchanged = true;\n  }\n  const findingRaw = exactJSON(result.finding);\n  const findingSaved = await body(\"derived-finding\",findingRaw,H.identity(findingRaw),\"utf8\",\"unchanged-reader-finding\");\n  const index = {schema:\"heptatorch.complete-original-reader-persistence.v1\",\n    status:\"COMPLETE_AVAILABLE_ORIGINAL_BODIES_PRESERVED_WITHOUT_QUALIFICATION\",\n    capture:result.finding.capture, target:result.finding.target,\n    actual_reader_invocations:1, original_body_roles:rows.length, roles:rows,\n    complete_cold_report:commonSaved, finding:findingSaved,\n    integrity:{original_bytes_not_JSON_rewritten:true, all_original_accessors_consumed_in_same_invocation:true,\n      getJSON_not_called_by_saver:true, exact_integer_marker:\"__exact_decimal_integer__\",\n      binary_carrier_identity_separate:true, missing_roles_not_fabricated:true,\n      console_availability_not_promoted:true, no_SOURCE_or_native_reexecution:true,\n      no_whole_memory_bound_claim:true, no_qualification_granted:true}};\n  const indexRaw = exactJSON(index);\n  let indexPin, indexParts = null;\n  if (H.identity(indexRaw).bytes <= partLimit)\n    indexPin = await part(prefix+\"OUTPUT-INDEX.json\",indexRaw,{kind:\"output-index\"});\n  else {\n    indexParts = await body(\"output-index\",indexRaw,H.identity(indexRaw),\"utf8\",\"persistence-index\");\n    const manifestRaw = exactJSON({schema:\"heptatorch.complete-original-reader-index-parts.v1\", ...indexParts});\n    need(H.identity(manifestRaw).bytes <= partLimit,\"small bootstrap manifest\");\n    indexPin = await part(prefix+\"OUTPUT-INDEX.parts.json\",manifestRaw,{kind:\"output-index-manifest\"});\n  }\n  await onSeal({kind:\"complete\",index:indexPin,original_body_roles:rows.length,\n    physical_paths:allPins.length,common_report_preserved:!!commonSaved});\n  return {index:indexPin,value:index,pins:allPins,index_parts:indexParts,\n    finding:result.finding,qualification_granted:false};\n}\n"
+    },
+    {
+      "label": "strict_integer_codec",
+      "pin": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js",
+        "blob_sha": "d71afe3c33ec76534d196951a98409513fd7d636",
+        "bytes": 9309,
+        "sha256": "be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c"
+      },
+      "raw": "\"use strict\";\nfunction createStoppedDiagnosticSourceDecoder(H) {\n  const MARKER=\"HEPTATORCH-OWNER-STOPPED-DIAGNOSTIC-SOURCE\", LIMIT=2*1024*1024, CHUNK=24576;\n  const B64=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";\n  function need(ok,msg){if(!ok)throw Error(\"stopped-source-decode: \"+msg);}\n  function keys(value,expected){need(value&&typeof value===\"object\"&&!Array.isArray(value),\"object\");need(JSON.stringify(Object.keys(value).sort())===JSON.stringify(expected.slice().sort()),\"exact keys\");}\n  function id(value,maximum){keys(value,[\"blob_sha\",\"bytes\",\"sha256\"]);need(/^[0-9a-f]{40}$/.test(value.blob_sha)&&/^[0-9a-f]{64}$/.test(value.sha256)&&Number.isSafeInteger(value.bytes)&&value.bytes>=0&&value.bytes<=maximum,\"identity bounds\");}\n  function equal(a,b){return [\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);}\n  function unbase64(s){\n    need(typeof s===\"string\"&&s.length<=4*Math.ceil(CHUNK/3)&&s.length%4===0&&/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s),\"canonical base64 syntax\");\n    const pad=s.endsWith(\"==\")?2:s.endsWith(\"=\")?1:0,out=new Uint8Array(s.length/4*3-pad);let q=0;\n    for(let p=0;p<s.length;p+=4){\n      const a=B64.indexOf(s[p]),b=B64.indexOf(s[p+1]),c=s[p+2]===\"=\"?0:B64.indexOf(s[p+2]),d=s[p+3]===\"=\"?0:B64.indexOf(s[p+3]);\n      need(a>=0&&b>=0&&c>=0&&d>=0,\"base64 alphabet\");\n      if(p+4===s.length){if(pad===2)need((b&15)===0,\"zero base64 two-padding bits\");if(pad===1)need((c&3)===0,\"zero base64 one-padding bits\");}\n      const n=(a<<18)|(b<<12)|(c<<6)|d;if(q<out.length)out[q++]=(n>>>16)&255;if(q<out.length)out[q++]=(n>>>8)&255;if(q<out.length)out[q++]=n&255;\n    }\n    need(q===out.length,\"base64 output length\");return out;\n  }\n  function decodeUTF8(a){\n    const s=[];let p=0;\n    while(p<a.length){\n      const lead=a[p++];let cp,n,minimum;\n      if(lead<128){s.push(String.fromCharCode(lead));continue;}\n      if(lead>=0xc2&&lead<=0xdf){cp=lead&31;n=1;minimum=0x80;}\n      else if(lead>=0xe0&&lead<=0xef){cp=lead&15;n=2;minimum=0x800;}\n      else if(lead>=0xf0&&lead<=0xf4){cp=lead&7;n=3;minimum=0x10000;}\n      else throw Error(\"stopped-source-decode: invalid UTF8 lead\");\n      need(p+n<=a.length,\"UTF8 complete codepoint\");\n      for(let j=0;j<n;j++){const b=a[p++];need((b&0xc0)===0x80,\"UTF8 continuation\");cp=(cp<<6)|(b&63);}\n      need(cp>=minimum&&cp<=0x10ffff&&!(cp>=0xd800&&cp<=0xdfff),\"canonical UTF8 scalar\");\n      s.push(String.fromCodePoint(cp));\n    }\n    const raw=s.join(\"\"),round=H.utf8(raw);need(round.length===a.length&&round.every((b,i)=>b===a[i]),\"whole UTF8 byte round trip\");return raw;\n  }\n  function parseBody(raw){\n    need(typeof raw===\"string\",\"JSON raw string\");\n    let p=0;const tokens=[];\n    function ws(){while(p<raw.length&&/[ \\t\\r\\n]/.test(raw[p]))p++;}\n    function string(){\n      need(raw[p]==='\"',\"JSON string start\");const at=p++;\n      while(p<raw.length){const c=raw[p++];if(c===\"\\\\\"){need(p<raw.length,\"JSON escape EOF\");p++;continue;}if(c==='\"')return JSON.parse(raw.slice(at,p));}\n      throw Error(\"stopped-source-decode: JSON string EOF\");\n    }\n    function value(){\n      ws();const c=raw[p];\n      if(c==='\"')return string();\n      if(c===\"{\"){\n        p++;ws();const out={},seen=new Set();if(raw[p]===\"}\"){p++;return out;}\n        for(;;){\n          ws();const key=string();need(!seen.has(key)&&key!==\"__exact_decimal_integer__\",\"unique nonreserved JSON object key\");seen.add(key);ws();need(raw[p++]===\":\",\"JSON object colon\");\n          Object.defineProperty(out,key,{value:value(),enumerable:true,writable:true,configurable:true});\n          ws();const separator=raw[p++];if(separator===\"}\")return out;need(separator===\",\",\"JSON object separator\");\n        }\n      }\n      if(c===\"[\"){\n        p++;ws();const out=[];if(raw[p]===\"]\"){p++;return out;}\n        for(;;){out.push(value());ws();const separator=raw[p++];if(separator===\"]\")return out;need(separator===\",\",\"JSON array separator\");}\n      }\n      for(const [literal,result]of [[\"true\",true],[\"false\",false],[\"null\",null]]){if(raw.startsWith(literal,p)){p+=literal.length;return result;}}\n      const at=p,m=/^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(raw.slice(p));need(m,\"JSON value token\");const literal=m[0];p+=literal.length;const number=Number(literal);need(Number.isFinite(number),\"finite JSON number\");\n      if(!/[.eE]/.test(literal)&&!Number.isSafeInteger(number)){tokens.push({offset_utf16:at,lexeme:literal});return {__exact_decimal_integer__:literal};}\n      return number;\n    }\n    const out=value();ws();need(p===raw.length,\"complete JSON EOF\");\n    return {value:out,unsafe_integer_lexemes:tokens,raw_preserved:true};\n  }\n  function decode(terminal,terminalIdentity,roles){\n    id(terminalIdentity,LIMIT);need(equal(H.identity(terminal),terminalIdentity),\"complete terminal identity\");\n    need(Array.isArray(roles)&&roles.length>0&&roles.length<=64&&roles.every(x=>typeof x===\"string\"&&/^[a-z0-9-]+$/.test(x))&&new Set(roles).size===roles.length,\"fixed unique roles\");\n    const rows=[],frames=[];let active=null,protocolBytes=0,partCount=0;\n    const lines=terminal.split(\"\\n\");\n    for(let line=0;line<lines.length;line++){\n      const m=/^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z) (.*)$/.exec(lines[line]);\n      if(!m||!m[2].startsWith(MARKER+\"-\"))continue;\n      const at=m[2].indexOf(\" \"),tag=m[2].slice(MARKER.length+1,at),json=m[2].slice(at+1);\n      need(at>MARKER.length&&[\"COMPLETE\",\"PART\",\"INDEX_ONLY\",\"MISSING\"].includes(tag),\"recognized protocol frame\");\n      const exact=parseBody(json);need(exact.unsafe_integer_lexemes.length===0||tag===\"INDEX_ONLY\",\"safe protocol integers\");const v=exact.value;\n      need(v&&typeof v.role===\"string\",\"frame role\");\n      protocolBytes+=H.utf8(m[2]+\"\\n\").length;need(protocolBytes<=LIMIT,\"original console limit\");\n      frames.push({line:line+1,timestamp:m[1],kind:tag,role:v.role,packet_identity:H.identity(m[2]+\"\\n\")});\n      if(tag===\"PART\"){\n        keys(v,[\"base64\",\"bytes\",\"index\",\"role\",\"sha256\"]);need(active&&v.role===active.role,\"part belongs to active complete role\");\n        need(Number.isSafeInteger(v.index)&&v.index===active.chunks.length&&v.index<active.parts,\"ordered nonduplicate part\");\n        const expected=active.identity.bytes===0?0:Math.min(CHUNK,active.identity.bytes-v.index*CHUNK);\n        need(Number.isSafeInteger(v.bytes)&&v.bytes===expected&&/^[0-9a-f]{64}$/.test(v.sha256),\"part byte and hash declarations\");\n        const bytes=unbase64(v.base64);need(bytes.length===v.bytes&&H.digest(bytes)===v.sha256,\"complete part SHA256\");\n        active.chunks.push(bytes);active.part_metadata.push({index:v.index,bytes:v.bytes,sha256:v.sha256});partCount++;\n        if(active.chunks.length===active.parts){\n          const all=new Uint8Array(active.identity.bytes);let offset=0;for(const chunk of active.chunks){all.set(chunk,offset);offset+=chunk.length;}need(offset===all.length,\"whole byte length\");\n          const raw=decodeUTF8(all),identity=H.identity(raw);need(equal(identity,active.identity),\"whole UTF8 three identity\");\n          rows.push({role:active.role,mode:\"complete\",identity,parts:active.parts,part_metadata:active.part_metadata,raw});active=null;\n        }\n        continue;\n      }\n      need(active===null,\"all previous parts required before next role\");\n      need(v.role===roles[rows.length],\"exact ordered complete/index/missing role\");\n      if(tag===\"COMPLETE\"){\n        keys(v,[\"identity\",\"parts\",\"role\"]);id(v.identity,LIMIT);\n        need(Number.isSafeInteger(v.parts)&&v.parts===(Math.ceil(v.identity.bytes/CHUNK)||1),\"fixed complete part count\");\n        active={role:v.role,identity:v.identity,parts:v.parts,chunks:[],part_metadata:[]};\n      }else if(tag===\"INDEX_ONLY\"){\n        keys(v,[\"role\",\"fact\",\"complete_local_file_retained\",\"complete_file_read\",\"partial_payload_emitted\",\"reason\",\"console_bytes_limit\"]);\n        need(v.complete_local_file_retained===true&&v.complete_file_read===true&&v.partial_payload_emitted===false&&v.console_bytes_limit===LIMIT&&typeof v.reason===\"string\",\"INDEX_ONLY metadata semantics\");\n        need(v.fact&&v.fact.identity,\"INDEX_ONLY identity\");id(v.fact.identity,Number.MAX_SAFE_INTEGER);\n        rows.push({role:v.role,mode:\"index-only\",fact:v.fact,raw:null,frame_metadata:v});\n      }else{\n        keys(v,[\"role\",\"path\",\"complete_file_retained\"]);need(typeof v.path===\"string\"&&v.complete_file_retained===false,\"MISSING metadata semantics\");\n        rows.push({role:v.role,mode:\"missing\",raw:null,frame_metadata:v});\n      }\n    }\n    need(active===null&&rows.length===roles.length,\"complete terminal EOF with every declared role\");\n    return {schema:\"heptatorch.stopped-diagnostic-source.strict-decoder.v1\",status:\"COMPLETE_FIXED_PROTOCOL_DECODED_WITHOUT_QUALIFICATION\",terminal:terminalIdentity,marker:MARKER,console_limit:LIMIT,protocol_bytes:protocolBytes,frames,frame_count:frames.length,part_count:partCount,complete_count:rows.filter(r=>r.mode===\"complete\").length,index_only_count:rows.filter(r=>r.mode===\"index-only\").length,missing_count:rows.filter(r=>r.mode===\"missing\").length,complete_bytes:rows.filter(r=>r.mode===\"complete\").reduce((s,r)=>s+r.identity.bytes,0),rows,full_raw_preserved:true,partial_file_materialization:false};\n  }\n  return Object.freeze({decode,parseBody});\n}\n"
+    },
+    {
+      "label": "capture_factory_SOURCE_only",
+      "pin": {
+        "path": "continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js",
+        "blob_sha": "dd7ee6c40f184be10af67bec3038eca9cbb4548b",
+        "bytes": 6192,
+        "sha256": "6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce"
+      },
+      "raw": "function createCompletedJobCaptureFactory(H,IO,G,fetchLog,load,store,allowedSpecs,notify=()=>{}){\n const repo=\"TrillionniumFoundation/HeptaTorch\";\n const equal=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.blob_sha===b.blob_sha;\n async function saveComplete(prefix,name,raw){\n  const id=H.identity(raw),pins=[];\n  if(id.bytes<=550000){const pin=await IO.put(prefix+name,raw);return {value:{identity:id,storage:\"whole-file\",pin},pins:[pin]};}\n  const chunks=[];let start=0,size=0;\n  for(let i=0;i<raw.length;){const cp=raw.codePointAt(i),units=cp>65535?2:1,bytes=cp<128?1:cp<2048?2:cp<65536?3:4;\n   if(size+bytes>400000){chunks.push(raw.slice(start,i));start=i;size=0;}size+=bytes;i+=units;}\n  if(start<raw.length)chunks.push(raw.slice(start));\n  let offset=0;const rows=[];\n  for(let start=0;start<chunks.length;start+=4){const batch=chunks.slice(start,start+4);const results=await Promise.allSettled(batch.map((part,j)=>IO.put(prefix+name+\".parts/\"+String(start+j).padStart(4,\"0\")+\".txt\",part)));for(let j=0;j<results.length;j++){const result=results[j];if(result.status!==\"fulfilled\")throw result.reason;const pin=result.value;pins.push(pin);rows.push({ordinal:start+j,byte_offset:offset,pin});offset+=pin.bytes;}}\n  if(offset!==id.bytes||chunks.join(\"\")!==raw||!equal(H.identity(chunks.join(\"\")),id))throw Error(\"whole UTF8 physical parts mismatch\");\n  const manifest={schema:\"heptatorch.complete-UTF8-physical-parts.v1\",logical_path:prefix+name,whole_identity:id,parts:rows,whole_forward_join_verified:true,partial_body_not_substituted:true};\n  const pin=await IO.json(prefix+name+\".complete-manifest.json\",manifest);pins.push(pin);\n  return {value:{identity:id,storage:\"complete-UTF8-parts\",manifest:pin,parts:rows},pins};\n }\n return async function capture(spec){\n  const authorized=allowedSpecs.find(x=>x.run===spec.run&&x.job===spec.job&&x.head===spec.head&&x.workflow_path===spec.workflow_path&&x.job_name===spec.job_name&&x.prefix===spec.prefix);\n  if(!authorized)throw Error(\"unregistered exact completed-job capture\");\n  if((load(\"R92:LogGETStops\")??[]).includes(spec.run))throw Error(\"closed legacy run budget\");\n  const jobKey=String(spec.run)+\":\"+String(spec.job);\n  const key=\"R309:JobCapture:\"+jobKey,existing=load(key);\n  if(existing)return {capture:existing.capture,status:existing.status,terminal:existing.terminal,reused:true};\n  if(load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"existing durable job intent: no retry\");\n  const stops=load(\"R309:JobLogGETStops\")??[];\n  if(stops.includes(jobKey))throw Error(\"one-log-GET stop for exact job \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"closed legacy run transport \"+spec.run);\n  const meta=await Promise.allSettled([G.getJSON(\"/actions/runs/\"+spec.run),G.getJSON(\"/actions/runs/\"+spec.run+\"/jobs?per_page=100\")]);\n  if(meta.some(x=>x.status!==\"fulfilled\"))throw Error(\"terminal metadata unavailable\");\n  const run=meta[0].value,job=meta[1].value.jobs?.find(x=>x.id===spec.job);\n  if(!job)throw Error(\"exact terminal job missing from run jobs\");\n  if(run.id!==spec.run||run.head_sha!==spec.head||job.head_sha!==spec.head||job.run_id!==spec.run\n     ||run.path!==spec.workflow_path||job.name!==spec.job_name||job.status!==\"completed\"\n     ||![\"in_progress\",\"completed\"].includes(run.status)||run.run_attempt!==1||job.run_attempt!==run.run_attempt)\n    throw Error(\"exact terminal run/job/head/workflow required\");\n  const intent={schema:\"heptatorch.actual-completed-job.one-GET-intent.v1\",repository:repo,...spec,maximum_log_GETs:1,qualification_claimed:false,run_metadata:run,job_metadata:job,\n    interrupted_after_intent_requires_transport_stop_without_retry:true};\n  const intentPin=await IO.json(spec.prefix+\"capture-intent.json\",intent);\n  const latestStops=load(\"R309:JobLogGETStops\")??[];\n  if(latestStops.includes(jobKey)||load(\"R309:JobCaptureIntent:\"+jobKey))throw Error(\"job transport reserved during metadata retention \"+jobKey);\n  if((load(\"R92:LogGETStops\")??[]).some(x=>String(x)===String(spec.run)))throw Error(\"legacy run transport closed during metadata retention \"+spec.run);\n  store(\"R309:JobLogGETStops\",[...new Set([...latestStops,jobKey])]);store(\"R309:JobCaptureIntent:\"+jobKey,intentPin);\n  notify({terminal_capture_intent:intentPin,run:spec.run,job:spec.job,maximum_log_GETs:1});\n  let response,transportError=null;\n  try{response=await fetchLog({repo_full_name:repo,job_id:spec.job});}\n  catch(error){transportError=String(error);response={isError:true,transport_error:transportError};}\n  store(\"R309:JobCaptureResponse:\"+jobKey,response);\n  const wrapper=await saveComplete(spec.prefix,\"complete-tool-response.json\",JSON.stringify(response,null,2)+\"\\n\");\n  let terminal=null,pins=[intentPin,...wrapper.pins],status,reason=null;\n  const raw=response.structuredContent?.content;\n  if(response.isError||typeof raw!==\"string\"||raw.length===0){\n    status=\"TRANSPORT_STOP_NO_QUALIFICATION\";reason=transportError??\"tool error or missing complete raw UTF8 terminal\";\n  }else{\n    const retained=await saveComplete(spec.prefix,\"complete-terminal.txt\",raw);\n    terminal=retained.value;pins.push(...retained.pins);store(\"R309:JobTerminalRaw:\"+jobKey,raw);\n    status=\"COMPLETE_TERMINAL_CAPTURED_NO_QUALIFICATION\";\n  }\n  const summary={schema:\"heptatorch.actual-completed-job.capture.v1\",run:spec.run,job:spec.job,head:spec.head,\n    workflow_path:spec.workflow_path,job_name:spec.job_name,run_attempt:run.run_attempt,status,qualification_claimed:false,\n    observed_run_status:run.status,other_jobs_need_not_be_complete:true,legacy_run_budgets_unchanged:true,\n    maximum_log_GETs:1,prefix:spec.prefix,intent:intentPin,wrapper:wrapper.value,terminal,\n    transport_stop_reason:reason,original_run_conclusion:run.conclusion,original_job_conclusion:job.conclusion,\n    original_failure_steps:job.steps.filter(s=>s.conclusion===\"failure\"),\n    log_GET_count:1};\n  const capturePin=await IO.json(spec.prefix+\"capture.json\",summary);pins.push(capturePin);\n  const full={...summary,capture:capturePin,pins};store(key,full);\n  return {capture:capturePin,status,terminal,pin_count:pins.length,original_failure_steps:summary.original_failure_steps};\n };\n}"
+    },
+    {
+      "label": "mandatory_no_cache_IO_SOURCE",
+      "pin": {
+        "path": "continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/root-no-cache-io-v1/create.js",
+        "blob_sha": "71a54c5cb04350df0ccb3e4ecdbd43bfc3d78a38",
+        "bytes": 6381,
+        "sha256": "bdee2e7b70995cd6971baeeaab1feb47bb8c90748b6a9e2149ad2a2b3497fa76"
+      },
+      "raw": "function createReferenceArtifactNoCacheIO(H, T, options) {\n\"use strict\";\nconst REPOSITORY = \"TrillionniumFoundation/HeptaTorch\";\nconst MAX_PHYSICAL_BYTES = 1048576;\nconst FIXED_WHEEL = {\"original\":{\"path\":\"compatibility/pytorch-official-wheel-members.json\",\"blob_sha\":\"6f9073c409a3d7abcbe2475635a7c4f4254ef1f9\",\"bytes\":2227036,\"sha256\":\"0e5377c5bd2767e35bfbcb81346dbc522ad9864e0d2d68b6a3705e0befd042f0\"},\"manifest\":{\"path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json.complete-manifest.json\",\"blob_sha\":\"472013b13b0d6c972a099a6e6fd4b4d3e79eb4c3\",\"bytes\":3020,\"sha256\":\"1124bd59c5206d6b7e6b11b2e21579863bcd1626d98e7af555189d4e250c34c3\"},\"logical_path\":\"continuation/nll252_reference_artifact_return_v1/hosted-readback-v1/fixed-wheel-anchor-v1/complete-original-wheel-manifest.json\"};\nconst policy = Object.freeze({raw_body_cache_bytes:0,functions_store_evidence_bodies:false});\nconst counts = {Git_blob_GETs:0,Git_blob_CREATEs:0,whole_source_part_reconstructions:0};\nfunction need(ok,message){if(!ok)throw Error(\"reference-artifact-no-cache-IO: \"+message);}\nfunction sameID(a,b){return !!a&&!!b&&[\"blob_sha\",\"bytes\",\"sha256\"].every(k=>a[k]===b[k]);}\nfunction samePin(a,b){return sameID(a,b)&&a.path===b.path;}\nfunction validPath(path){return typeof path===\"string\"&&path!==\"\"&&!path.startsWith(\"/\")&&!path.includes(\"\\\\\")&&!path.includes(\"\\0\")&&path.split(\"/\").every(s=>s!==\"\"&&s!==\".\"&&s!==\"..\");}\nfunction pin(p){need(p&&validPath(p.path)&&/^[0-9a-f]{40}$/.test(p.blob_sha)&&/^[0-9a-f]{64}$/.test(p.sha256)&&Number.isSafeInteger(p.bytes)&&p.bytes>=0,\"complete immutable relative four-field pin\");}\nneed(H&&typeof H.identity===\"function\"&&typeof H.utf8===\"function\"&&T&&typeof T.fetch===\"function\"&&typeof T.create===\"function\",\"explicit identity and Git blob capabilities only\");\nneed(options&&Array.isArray(options.write_prefixes)&&options.write_prefixes.length>0&&options.write_prefixes.length<=2,\"exact caller capture and preservation write scopes\");\nconst prefixes=options.write_prefixes.slice();\nfor(const prefix of prefixes)need(typeof prefix===\"string\"&&prefix.startsWith(\"continuation/\")&&prefix.endsWith(\"/\")&&validPath(prefix.slice(0,-1)),\"canonical continuation write prefix\");\nneed(new Set(prefixes).size===prefixes.length,\"distinct exact write scopes\");\nasync function physicalRead(p){\n pin(p);need(p.bytes<=MAX_PHYSICAL_BYTES,\"logical aggregate requires its published physical carrier\");\n counts.Git_blob_GETs++;\n const response=await T.fetch({repository_full_name:REPOSITORY,blob_sha:p.blob_sha});\n need(response&&!response.isError&&typeof response.structuredContent?.content===\"string\",\"complete Git blob UTF8 response\");\n const raw=response.structuredContent.content;\n need(sameID(H.identity(raw),p),\"full returned Git blob three-identity equality\");\n return raw;\n}\nasync function read(p){\n pin(p);\n if(p.bytes<=MAX_PHYSICAL_BYTES)return await physicalRead(p);\n need(samePin(p,FIXED_WHEEL.original),\"only unchanged fixed SOURCE wheel manifest has a large-source carrier\");\n const manifestRaw=await physicalRead(FIXED_WHEEL.manifest),manifest=JSON.parse(manifestRaw);\n need(manifest.schema===\"heptatorch.complete-UTF8-physical-parts.v1\"&&manifest.logical_path===FIXED_WHEEL.logical_path&&sameID(manifest.whole_identity,p)&&manifest.whole_forward_join_verified===true&&manifest.partial_body_not_substituted===true,\"complete published fixed SOURCE manifest\");\n need(Array.isArray(manifest.parts)&&manifest.parts.length===6,\"six fixed original SOURCE parts\");\n let raw=\"\",offset=0;\n for(let ordinal=0;ordinal<manifest.parts.length;ordinal++){\n  const row=manifest.parts[ordinal];\n  need(row&&row.ordinal===ordinal&&row.byte_offset===offset&&row.pin.path===FIXED_WHEEL.logical_path+\".parts/\"+String(ordinal).padStart(4,\"0\")+\".txt\"&&row.pin.bytes>0&&row.pin.bytes<=400000,\"exact ordered SOURCE part path and bound\");\n  const part=await physicalRead(row.pin);raw+=part;offset+=row.pin.bytes;\n }\n need(offset===p.bytes&&sameID(H.identity(raw),p),\"entire original SOURCE identity after physical join\");\n counts.whole_source_part_reconstructions++;\n return raw;\n}\nasync function put(path,raw){\n need(validPath(path)&&prefixes.some(prefix=>path.startsWith(prefix)),\"write must remain inside the exact caller capture or preservation scope\");\n need(typeof raw===\"string\",\"complete UTF8 or explicit ASCII base64 carrier\");\n const p={path,...H.identity(raw)};pin(p);\n need(p.bytes<=MAX_PHYSICAL_BYTES,\"caller must split complete output before CREATE\");\n counts.Git_blob_CREATEs++;\n const response=await T.create({repository_full_name:REPOSITORY,content:raw,encoding:\"utf-8\"});\n need(response&&!response.isError&&response.structuredContent?.sha===p.blob_sha,\"CREATE returned the exact computed Git blob\");\n // Deliberately no GET here: the reader awaits its external durable onSeal\n // before the complete readback. No body is stored in a map or global store.\n return p;\n}\nfunction forCapture(onSeal){\n need(typeof onSeal===\"function\",\"capture needs its own immediate pin journal\");\n return Object.freeze({evidence_cache_policy:policy,read,\n  put:async(path,raw)=>{\n   const p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture write readback\");\n   return p;\n  },\n  json:async(path,value)=>{\n   const raw=JSON.stringify(value,null,2)+\"\\n\",p=await put(path,raw);\n   await onSeal({kind:\"original-capture-physical-pin\",pin:p});\n   const got=await read(p);\n   need(got===raw,\"complete journal-first capture JSON readback\");\n   return p;\n  }});\n}\nreturn Object.freeze({evidence_cache_policy:policy,read,put,forCapture,stats:()=>({...counts})});\n}\nfunction createReferenceArtifactMetadataOnlyCaptureStore(rootLoad,rootStore) {\n\"use strict\";\nif(typeof rootLoad!==\"function\"||typeof rootStore!==\"function\")throw Error(\"explicit root metadata store required\");\nconst blocked=/^R309:Job(?:CaptureResponse|TerminalRaw):/;\nreturn Object.freeze({\n load:key=>blocked.test(key)?undefined:rootLoad(key),\n store:(key,value)=>{\n  if(blocked.test(key))return rootStore(key,{raw_body_cache_omitted:true,reason:\"complete originals are preserved in immutable Git physical files\",evidence_cache_policy:{raw_body_cache_bytes:0,functions_store_evidence_bodies:false}});\n  return rootStore(key,value);\n }\n});\n}\n"
+    },
+    {
+      "label": "scalar_future_binding_plan",
+      "pin": {
+        "path": "continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/future-actual-binding-plan.json",
+        "blob_sha": "3ee9f6e8e8e61ba6523ea7f4571e7787f54ef9ae",
+        "bytes": 4903,
+        "sha256": "663692633ebf42130a81c4bfb199d14bdbb14afbdff95646f70d348642ae9d64"
+      },
+      "raw": "{\n  \"schema\": \"heptatorch.main-thread-diagnostic.future-actual-binding-plan.v1\",\n  \"state\": \"UNBOUND\",\n  \"program\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js\",\n    \"blob_sha\": \"39c9d2569d652bf6df77bbc4705cceb338cf5e19\",\n    \"bytes\": 73228,\n    \"sha256\": \"8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3\"\n  },\n  \"input_template\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/input-template.json\",\n    \"blob_sha\": \"669d54884e2f9f734b73afe2b3548cd199507ef0\",\n    \"bytes\": 41057,\n    \"sha256\": \"043f9f67c3d3ebfc584c2d1f592056344e72d7bbe559bf57fea7d7b7f47acfd1\"\n  },\n  \"diagnostic_jsonl\": {\n    \"path\": \"continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_main_thread_jsonl.js\",\n    \"blob_sha\": \"fb2018dee4544f9674877cee3257d373f07b5fc5\",\n    \"bytes\": 15164,\n    \"sha256\": \"a1698ebf9334bc4521c16260ae9334e7701d8e983c10e4135a2d8aefc6ee0986\"\n  },\n  \"candidate_workflow\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/workflow-binding-v1/workflow-candidate.yml\",\n    \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n    \"bytes\": 307418,\n    \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n  },\n  \"canonical_workflow_path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n  \"target\": null,\n  \"capture\": null,\n  \"registered_target\": null,\n  \"actual_entry\": null,\n  \"required_target_fields\": [\n    \"repository\",\n    \"ref\",\n    \"run_id\",\n    \"run_attempt\",\n    \"job_id\",\n    \"head_sha\",\n    \"workflow_path\",\n    \"job_name\",\n    \"capture_prefix\",\n    \"workflow_name\"\n  ],\n  \"required_spec_fields\": [\n    \"run\",\n    \"job\",\n    \"head\",\n    \"workflow_path\",\n    \"job_name\",\n    \"prefix\"\n  ],\n  \"actual_after_activation_only\": true,\n  \"exact_input_field_changes_required\": [\n    \"target\",\n    \"capture_binding\",\n    \"workflow\",\n    \"binding_complete\",\n    \"activation_binding\",\n    \"registered_target\",\n    \"capture_spec\",\n    \"actual_invocation_registry\",\n    \"preparation_sources\",\n    \"required_future_binding\"\n  ],\n  \"immutable_fields\": [\n    \"reader\",\n    \"diagnostic_jsonl_decoder\",\n    \"main_thread_diagnostic\",\n    \"workflow_input\",\n    \"inspected_interfaces\",\n    \"source_program\",\n    \"source_authorities\",\n    \"expected_census\",\n    \"budget\",\n    \"original14_limits\",\n    \"batch\",\n    \"phases\",\n    \"post_capture\",\n    \"roles_contract\"\n  ],\n  \"factory_API\": \"Function(programRaw + ';return createMainThreadMain4403Readback;')()(H).read(IO, boundInputPin, capturePin)\",\n  \"result_API\": [\n    \"finding\",\n    \"getWhole(role)\",\n    \"getJSON(role)\",\n    \"getCompleteColdReport()\",\n    \"getMainThreadDiagnostics()\"\n  ],\n  \"original_preservation\": \"Consume getters once inside the same root-authorized invocation; immediately persist all complete original bodies, even empty/partial-JSONL raw, with per-pin journal and complete physical parts. Never reserialize parsed diagnostic records as originals.\",\n  \"closure_and_once\": \"No actual entry, capture or invocation is supplied by this package. Root exclusively reserves the new target and closes without retry, including a lost return. All older entries and GETs remain closed.\",\n  \"execution_release_preconditions\": [\n    \"actual same-verifier CALL-token finite PASS from its own separately bound target\",\n    \"C2 attribute and C3 item/len component evidence retained only in their original scopes\",\n    \"new independently reviewed exact-C4 SOURCE admission checker and complete actual C4 result; old C3 checker is incompatible and cannot qualify C4\",\n    \"independent complete scalar core and outer SOURCE/readback reviews\",\n    \"root complete review and fresh path lease\",\n    \"root-only canonical activation after all prerequisites\"\n  ],\n  \"original_budgets_unchanged\": true,\n  \"original536_semantics_preserved\": true,\n  \"optional538_incompleteness_never_SOURCE_qualification\": true,\n  \"capture_terminal_storage\": {\n    \"capture_helper_source\": {\n      \"path\": \"continuation/actual_collector_terminal_recovery_v1/capture-budget-reservation-v1/create.js\",\n      \"blob_sha\": \"dd7ee6c40f184be10af67bec3038eca9cbb4548b\",\n      \"bytes\": 6192,\n      \"sha256\": \"6500178d216c3e1a5c63270e8d900124baac4ff7de03cb8f0ac549747f65f0ce\"\n    },\n    \"accepted\": [\n      \"whole-file\",\n      \"complete-UTF8-parts\"\n    ],\n    \"exact_terminal_logical_path\": \"registered target.capture_prefix + complete-terminal.txt\",\n    \"whole_file_maximum_bytes\": 550000,\n    \"physical_part_maximum_bytes\": 400000,\n    \"whole_file_full_pin_and_identity\": true,\n    \"parts_complete_manifest_and_full_identity\": true,\n    \"exact_manifest_and_ordered_part_paths\": true,\n    \"all_original_packet_and_qualification_gates_unchanged\": true,\n    \"no_new_global_terminal_limit\": true,\n    \"shared_original_console_packet_cap_bytes\": 2097152,\n    \"actual_capture_or_factory_called\": false\n  }\n}\n"
+    },
+    {
+      "label": "unchanged_diagnostic_JSONL_decoder",
+      "pin": {
+        "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_main_thread_jsonl.js",
+        "blob_sha": "fb2018dee4544f9674877cee3257d373f07b5fc5",
+        "bytes": 15164,
+        "sha256": "a1698ebf9334bc4521c16260ae9334e7701d8e983c10e4135a2d8aefc6ee0986"
+      },
+      "raw": "function createMainThreadDiagnosticJSONL(H, codec) {\n  \"use strict\";\n  const SCHEMA = \"heptatorch.fixed-source-batch.own-main-thread-diagnostic.v1\";\n  const IDS = [\"blob_sha\", \"bytes\", \"sha256\"];\n  const HEADER = [\"kind\",\"schema\",\"phase\",\"pid\",\"own_main_thread_ident\",\"input_identity\",\n    \"original_batch_sha256\",\"original_input_sha256\",\"original_argv_sha256\",\n    \"interval_seconds\",\"maximum_samples\",\"first_scheduled_second\",\"last_scheduled_second\",\n    \"maximum_file_bytes\",\"maximum_sample_bytes\",\"diagnostic_only\",\"SOURCE_qualification\"];\n  const SAMPLE = [\"kind\",\"slot\",\"scheduled_microseconds\",\"observed_microseconds\",\n    \"lateness_microseconds\",\"main_thread_available\",\"frames\",\"frame_order\",\"text_truncated\",\n    \"depth_limit_reached\",\"record_limit_reached\",\"complete_stack\"];\n  const FOOTER = [\"kind\",\"schema\",\"status\",\"reason_flags\",\"original_outcome_category\",\n    \"observed_microseconds\",\"slots\",\"missed_slots\",\"late_slots\",\"sample_count\",\n    \"file_bytes_before_footer\",\"diagnostic_only\",\"SOURCE_qualification\",\n    \"native_qualification\",\"numerical_qualification\",\"sampling_delay_cause_known\"];\n  const REASONS = [\"scheduled_slots_unobserved\",\"late_sample_observations\",\n    \"stack_or_text_truncated\",\"snapshot_failed\",\"partial_or_failed_file_write\",\n    \"byte_or_record_limit_reached\",\"sampling_horizon_reached\"];\n  function need(ok, message) { if (!ok) throw Error(message); }\n  function same(a,b) {\n    if (Object.is(a,b)) return true;\n    if (!a || !b || typeof a !== \"object\" || typeof b !== \"object\" ||\n        Array.isArray(a) !== Array.isArray(b)) return false;\n    const ak=Object.keys(a).sort(),bk=Object.keys(b).sort();\n    return ak.length===bk.length && ak.every((key,i)=>key===bk[i] && same(a[key],b[key]));\n  }\n  function keys(value, names) {\n    need(value && typeof value===\"object\" && !Array.isArray(value) &&\n      same(Object.keys(value).sort(),names.slice().sort()), \"exact \"+names[0]+\" record fields\");\n  }\n  function integer(value) {\n    if (typeof value===\"number\") {\n      need(Number.isSafeInteger(value) && value>=0 && !Object.is(value,-0),\n        \"nonnegative exact integer, never negative zero\");\n      return BigInt(value);\n    }\n    if (typeof value===\"bigint\") { need(value>=0n,\"nonnegative exact bigint\"); return value; }\n    need(value && typeof value===\"object\" && !Array.isArray(value) &&\n      same(Object.keys(value),[\"__exact_decimal_integer__\"]) &&\n      typeof value.__exact_decimal_integer__===\"string\" &&\n      /^(0|[1-9][0-9]*)$/.test(value.__exact_decimal_integer__),\n      \"original exact-decimal integer marker\");\n    return BigInt(value.__exact_decimal_integer__);\n  }\n  function boundedInteger(value, maximum) {\n    const n=integer(value);\n    need(n<=BigInt(maximum),\"bounded exact integer\");\n    return Number(n);\n  }\n  function bool(value) { need(typeof value===\"boolean\",\"original boolean\"); return value; }\n  function id(value) {\n    keys(value, IDS);\n    need(/^[0-9a-f]{40}$/.test(value.blob_sha) && /^[0-9a-f]{64}$/.test(value.sha256),\n      \"complete lowercase three identities\");\n    boundedInteger(value.bytes,65536);\n    return value;\n  }\n  function validText(value, maximum) {\n    need(typeof value===\"string\",\"frame text\");\n    for(let i=0;i<value.length;i++) {\n      const c=value.charCodeAt(i);\n      if(c>=0xd800&&c<=0xdbff) {\n        const d=value.charCodeAt(++i);\n        need(d>=0xdc00&&d<=0xdfff,\"complete Unicode scalar\");\n      } else need(!(c>=0xdc00&&c<=0xdfff),\"complete Unicode scalar\");\n    }\n    need(H.utf8(value).length<=maximum,\"original frame text UTF8 byte limit\");\n  }\n  function pythonArgvBytes(argv) {\n    need(Array.isArray(argv) && argv.length===13 &&\n      argv.every(value=>typeof value===\"string\" && !value.includes(\"\\0\")),\"original full13 argv\");\n    return JSON.stringify(argv).replace(/[\\u007f-\\uffff]/g,\n      value=>\"\\\\u\"+value.charCodeAt(0).toString(16).padStart(4,\"0\"))+\"\\n\";\n  }\n  function canonicalRecord(value) {\n    if (value===null || typeof value===\"boolean\") return JSON.stringify(value);\n    if (typeof value===\"string\") return JSON.stringify(value).replace(/[\\u007f-\\uffff]/g,\n      c=>\"\\\\u\"+c.charCodeAt(0).toString(16).padStart(4,\"0\"));\n    if (typeof value===\"number\" || typeof value===\"bigint\" ||\n        (value && typeof value===\"object\" && !Array.isArray(value) &&\n         same(Object.keys(value),[\"__exact_decimal_integer__\"])))\n      return integer(value).toString();\n    if (Array.isArray(value)) return \"[\"+value.map(canonicalRecord).join(\",\")+\"]\";\n    need(value && typeof value===\"object\",\"plain original record value\");\n    return \"{\"+Object.keys(value).sort().map(key=>\n      canonicalRecord(key)+\":\"+canonicalRecord(value[key])).join(\",\")+\"}\";\n  }\n  function inspect(raw, expected) {\n    need(expected && typeof expected===\"object\",\"fixed diagnostic context\");\n    const result={\n      schema:\"heptatorch.own-main-thread-jsonl.readback.v1\",\n      role:expected.role, path:expected.path, availability:expected.availability,\n      status:\"INCOMPLETE\", diagnostic_only:true, SOURCE_qualification:false,\n      native_qualification:false,numerical_qualification:false,\n      cannot_fail_or_qualify_underlying_SOURCE:true,\n      sampling_delay_cause_known:false, runtime_hotspot_attribution_claimed:false,\n      original_body_verified:false, original_identity:null, records:[],\n      header:null,footer:null,observed_samples:[],issues:[],\n      trailing_partial_record:null, original_raw_available_via_getWhole:false,\n      physical_mode_and_nlink_source_contract_only:true,\n      live_physical_file_reread:false,\n      complete_observed_window_is_not_complete_runtime_trace:true\n    };\n    if(typeof raw!==\"string\") {\n      result.issues.push({code:\"NO_COMPLETE_UTF8_BODY\",\n        availability:expected.availability,\n        descriptor_is_not_a_body:true,absence_does_not_prove_unexecuted:true});\n      return result;\n    }\n    result.original_identity=H.identity(raw);\n    result.original_body_verified=!!expected.identity && same(result.original_identity,expected.identity);\n    result.original_raw_available_via_getWhole=true;\n    let header=null,footer=null, beforeFooter=0, offset=0, stopped=false;\n    const samples=[];\n    function issue(code,message,extra={}) { result.issues.push({code,message,...extra}); }\n    try {\n      need(raw.length<=65536 && H.utf8(raw).length<=65536,\"original65536B total bound\");\n      need(/^[\\x00-\\x7f]*$/.test(raw),\"producer ensure_ascii JSONL bytes\");\n      need(result.original_body_verified,\"whole source identity already established by complete transport\");\n      const lastLF=raw.lastIndexOf(\"\\n\"),complete=lastLF<0?\"\":raw.slice(0,lastLF+1);\n      const partial=raw.slice(lastLF+1);\n      if(partial.length) {\n        result.trailing_partial_record={byte_offset:H.utf8(complete).length,\n          identity:H.identity(partial),original_bytes_retained:true};\n        issue(\"PARTIAL_FINAL_RECORD\",\"original bytes are retained without JSON repair\");\n      }\n      const lines=complete?complete.slice(0,-1).split(\"\\n\"):[];\n      need(lines.length<=22,\"one header, at most20 samples, one footer\");\n      for(let ordinal=0;ordinal<lines.length;ordinal++) {\n        const line=lines[ordinal]+\"\\n\",row={ordinal,byte_offset:offset,\n          identity:H.identity(line),bytes:H.utf8(line).length};\n        offset+=row.bytes;\n        result.records.push(row);\n        try {\n          need(lines[ordinal].length>0,\"no fabricated empty JSONL records\");\n          const parsed=codec.parseBody(lines[ordinal]),v=parsed.value;\n          need(canonicalRecord(v)+\"\\n\"===line,\"complete original sorted ASCII integer JSONL encoding\");\n          row.kind=v && v.kind;row.value=v;\n          row.unsafe_integer_lexemes=parsed.unsafe_integer_lexemes;\n          if(ordinal===0) {\n            keys(v,HEADER);need(v.kind===\"header\",\"header is first\");\n            need(row.bytes<=2048 && v.schema===SCHEMA && v.phase===expected.phase,\n              \"bounded exact header schema and phase\");\n            need(v.interval_seconds===30 && v.maximum_samples===20 &&\n              v.first_scheduled_second===0 && v.last_scheduled_second===570 &&\n              v.maximum_file_bytes===65536 && v.maximum_sample_bytes===3072 &&\n              v.diagnostic_only===true && v.SOURCE_qualification===false,\n              \"original diagnostic-only header policy\");\n            need(integer(v.pid)>0n && integer(v.own_main_thread_ident)>0n,\n              \"positive exact process/main-thread identities\");\n            need(same(id(v.input_identity),expected.diagnostic_input_identity) &&\n              v.original_batch_sha256===expected.original_batch.sha256 &&\n              v.original_input_sha256===expected.original_input.sha256 &&\n              /^[0-9a-f]{64}$/.test(v.original_argv_sha256),\n              \"whole fixed diagnostic input and untouched Batch authorities\");\n            header=v;\n            if(expected.original_argv) {\n              need(v.original_argv_sha256===H.identity(pythonArgvBytes(expected.original_argv)).sha256,\n                \"original thirteen argv bytes identity\");\n            }\n            if(expected.runner_pid!==null && expected.runner_pid!==undefined)\n              need(integer(v.pid)===integer(expected.runner_pid),\"header agrees with whole original runner PID\");\n          } else if(v && v.kind===\"sample\") {\n            need(header && !footer,\"sample strictly between header and footer\");\n            keys(v,SAMPLE);\n            need(row.bytes<=3072 && samples.length<20,\"bounded complete sample record\");\n            const slot=boundedInteger(v.slot,19),\n              observed=boundedInteger(v.observed_microseconds,599999999),\n              scheduled=boundedInteger(v.scheduled_microseconds,570000000),\n              late=boundedInteger(v.lateness_microseconds,599999999);\n            need(slot===(observed-observed%30000000)/30000000 && scheduled===slot*30000000 &&\n              late===observed-scheduled &&\n              (!samples.length || slot>samples[samples.length-1].slot),\n              \"original monotonic schedule, exact lateness and no replayed slots\");\n            need(Array.isArray(v.frames) && v.frames.length<=64 &&\n              v.frame_order===\"current_to_callers\",\"bounded own-main frame order\");\n            for(const frame of v.frames) {\n              keys(frame,[\"filename\",\"function\",\"line\"]);\n              validText(frame.filename,240);validText(frame.function,80);\n              integer(frame.line);\n            }\n            const available=bool(v.main_thread_available),text=bool(v.text_truncated),\n              depth=bool(v.depth_limit_reached),record=bool(v.record_limit_reached),\n              completeStack=bool(v.complete_stack);\n            need((available || v.frames.length===0) &&\n              (!available || v.frames.length>0 || record) &&\n              completeStack===(available && !text && !depth && !record),\n              \"explicit incomplete stack/text/record state\");\n            samples.push(v);\n          } else {\n            keys(v,FOOTER);\n            need(v.kind===\"footer\" && header && !footer && ordinal===lines.length-1,\n              \"one final footer after header/samples\");\n            need(row.bytes<=2048 && v.schema===SCHEMA,\"bounded complete footer schema\");\n            need([\"not_entered\",\"entered\",\"returned\",\"SystemExit\",\"exception\"].includes(v.original_outcome_category),\n              \"original outcome category without invented exit code\");\n            const elapsed=boundedInteger(v.observed_microseconds,Number.MAX_SAFE_INTEGER);\n            need(!samples.length || elapsed>=samples[samples.length-1].observed_microseconds,\n              \"footer follows every observed sample\");\n            const slots=samples.map(x=>x.slot),due=Math.min(20,Math.floor(elapsed/30000000)+1),\n              missed=Array.from({length:due},(_,i)=>i).filter(x=>!slots.includes(x)),\n              late=samples.filter(x=>x.lateness_microseconds>=1000000).map(x=>x.slot);\n            need(same(v.slots,slots) && same(v.missed_slots,missed) && same(v.late_slots,late) &&\n              boundedInteger(v.sample_count,20)===samples.length &&\n              boundedInteger(v.file_bytes_before_footer,65536)===row.byte_offset,\n              \"exact complete record count, slots, missed/late lists and byte prefix\");\n            need(Array.isArray(v.reason_flags) && new Set(v.reason_flags).size===v.reason_flags.length &&\n              same(v.reason_flags,REASONS.filter(x=>v.reason_flags.includes(x))),\n              \"ordered original reason flags\");\n            need(v.reason_flags.includes(\"scheduled_slots_unobserved\")===(missed.length>0) &&\n              v.reason_flags.includes(\"late_sample_observations\")===(late.length>0) &&\n              v.reason_flags.includes(\"stack_or_text_truncated\")===samples.some(x=>!x.complete_stack),\n              \"observed reasons retain exact incomplete semantics\");\n            if(samples.length===20) need(v.reason_flags.includes(\"sampling_horizon_reached\"),\n              \"all20 samples still reach the bounded horizon\");\n            if(v.reason_flags.includes(\"sampling_horizon_reached\"))\n              need(samples.length===20 || elapsed>=600000000,\"actual bounded sampling horizon\");\n            need(v.status===(v.reason_flags.length?\"INCOMPLETE_SAMPLES\":\"COMPLETE_OBSERVED_WINDOW_ONLY\") &&\n              v.diagnostic_only===true && v.SOURCE_qualification===false &&\n              v.native_qualification===false && v.numerical_qualification===false &&\n              v.sampling_delay_cause_known===false,\"no diagnostic qualification or cause inference\");\n            footer=v;beforeFooter=row.byte_offset;\n          }\n          row.structurally_valid=true;\n        } catch(error) {\n          row.structurally_valid=false;row.error=String(error.message||error);\n          issue(\"INVALID_COMPLETE_RECORD\",row.error,{ordinal,byte_offset:row.byte_offset});\n          stopped=true;break;\n        }\n      }\n      if(!header) issue(\"NO_VALID_HEADER\",\"no complete valid bound header\");\n      if(!footer) issue(\"NO_VALID_FOOTER\",\"missing or invalid footer remains INCOMPLETE\");\n      if(footer && footer.reason_flags.length)\n        issue(\"PRODUCER_REPORTED_INCOMPLETE\",\"complete original footer reports incomplete observations\",\n          {reason_flags:footer.reason_flags});\n      if(expected.context_verified!==true)\n        issue(\"CONTEXT_NOT_COMPLETELY_OBSERVED\",\"whole original context, wrapper argv and runner PID are required\");\n      if(!stopped && header && footer && !partial.length &&\n         !footer.reason_flags.length && expected.context_verified===true && result.issues.length===0)\n        result.status=\"COMPLETE_OBSERVED_WINDOW_ONLY\";\n    } catch(error) {issue(\"INVALID_DIAGNOSTIC_BODY\",String(error.message||error));}\n    result.header=header;result.footer=footer;result.observed_samples=samples;\n    result.valid_observed_sample_count=samples.length;\n    result.complete_record_count=result.records.filter(r=>r.structurally_valid).length;\n    result.inspected_complete_line_prefix_bytes=offset;\n    result.footer_prefix_bytes=footer?beforeFooter:null;\n    result.record_metadata_is_derived_original_raw_is_not_reencoded=true;\n    return result;\n  }\n  return Object.freeze({inspect});\n}\n"
+    },
+    {
+      "label": "root_real_target_observation",
+      "pin": {
+        "path": "continuation/main64_scalar_frontend_cold_v1/actual-run51944837061-job160603345579/root-activation-metadata-observation.json",
+        "blob_sha": "aac0fdf7c6ed0914db856c911741903fa236b2c1",
+        "bytes": 20398,
+        "sha256": "defc1b5476919a154d798da5019d3320145f52109b50f663681af872d9ec8d45"
+      },
+      "raw": "{\n  \"schema\": \"heptatorch.root-scalar-cold-activation-metadata-observation.v1\",\n  \"source_kind\": \"complete parsed GitHub run and jobs API metadata\",\n  \"source_urls\": [\n    \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061\",\n    \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/jobs?per_page=100\"\n  ],\n  \"run_response\": {\n    \"id\": 51944837061,\n    \"name\": \"Exact NLL public API main4403 SOURCE and two64-object cold builds\",\n    \"node_id\": \"WFR_kwLOVvZx0M8AAAAMGCdPxQ\",\n    \"head_branch\": \"hia/continuation-20261215\",\n    \"head_sha\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"display_title\": \"Fix C4 method reference boundaries and activate exact scalar SOURCE t…\",\n    \"run_number\": 14,\n    \"event\": \"push\",\n    \"status\": \"queued\",\n    \"conclusion\": null,\n    \"workflow_id\": 467982964,\n    \"check_suite_id\": 140417020528,\n    \"check_suite_node_id\": \"CS_kwDOVvZx0M8AAAAgsYGycA\",\n    \"url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061\",\n    \"html_url\": \"https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061\",\n    \"pull_requests\": [],\n    \"created_at\": \"2026-12-26T12:02:20Z\",\n    \"updated_at\": \"2026-12-26T12:02:20Z\",\n    \"actor\": {\n      \"login\": \"ProfHepta\",\n      \"id\": 102159240,\n      \"node_id\": \"U_kgDOBhbTiA\",\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/102159240?v=4\",\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/ProfHepta\",\n      \"html_url\": \"https://github.com/ProfHepta\",\n      \"followers_url\": \"https://api.github.com/users/ProfHepta/followers\",\n      \"following_url\": \"https://api.github.com/users/ProfHepta/following{/other_user}\",\n      \"gists_url\": \"https://api.github.com/users/ProfHepta/gists{/gist_id}\",\n      \"starred_url\": \"https://api.github.com/users/ProfHepta/starred{/owner}{/repo}\",\n      \"subscriptions_url\": \"https://api.github.com/users/ProfHepta/subscriptions\",\n      \"organizations_url\": \"https://api.github.com/users/ProfHepta/orgs\",\n      \"repos_url\": \"https://api.github.com/users/ProfHepta/repos\",\n      \"events_url\": \"https://api.github.com/users/ProfHepta/events{/privacy}\",\n      \"received_events_url\": \"https://api.github.com/users/ProfHepta/received_events\",\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"site_admin\": false\n    },\n    \"run_attempt\": 1,\n    \"referenced_workflows\": [],\n    \"run_started_at\": \"2026-12-26T12:02:20Z\",\n    \"triggering_actor\": {\n      \"login\": \"ProfHepta\",\n      \"id\": 102159240,\n      \"node_id\": \"U_kgDOBhbTiA\",\n      \"avatar_url\": \"https://avatars.githubusercontent.com/u/102159240?v=4\",\n      \"gravatar_id\": \"\",\n      \"url\": \"https://api.github.com/users/ProfHepta\",\n      \"html_url\": \"https://github.com/ProfHepta\",\n      \"followers_url\": \"https://api.github.com/users/ProfHepta/followers\",\n      \"following_url\": \"https://api.github.com/users/ProfHepta/following{/other_user}\",\n      \"gists_url\": \"https://api.github.com/users/ProfHepta/gists{/gist_id}\",\n      \"starred_url\": \"https://api.github.com/users/ProfHepta/starred{/owner}{/repo}\",\n      \"subscriptions_url\": \"https://api.github.com/users/ProfHepta/subscriptions\",\n      \"organizations_url\": \"https://api.github.com/users/ProfHepta/orgs\",\n      \"repos_url\": \"https://api.github.com/users/ProfHepta/repos\",\n      \"events_url\": \"https://api.github.com/users/ProfHepta/events{/privacy}\",\n      \"received_events_url\": \"https://api.github.com/users/ProfHepta/received_events\",\n      \"type\": \"User\",\n      \"user_view_type\": \"public\",\n      \"site_admin\": false\n    },\n    \"jobs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/jobs\",\n    \"logs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/logs\",\n    \"check_suite_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-suites/140417020528\",\n    \"artifacts_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/artifacts\",\n    \"cancel_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/cancel\",\n    \"rerun_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/rerun\",\n    \"previous_attempt_url\": null,\n    \"workflow_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/workflows/467982964\",\n    \"head_commit\": {\n      \"id\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n      \"tree_id\": \"6c98bb8c701a61d85a95b870e23a5395e58e6cb8\",\n      \"message\": \"Fix C4 method reference boundaries and activate exact scalar SOURCE two-cold workflow\",\n      \"timestamp\": \"2026-12-26T12:02:08Z\",\n      \"author\": {\n        \"name\": \"Qian QI\",\n        \"email\": \"102159240+ProfHepta@users.noreply.github.com\"\n      },\n      \"committer\": {\n        \"name\": \"Qian QI\",\n        \"email\": \"102159240+ProfHepta@users.noreply.github.com\"\n      }\n    },\n    \"repository\": {\n      \"id\": 1458991568,\n      \"node_id\": \"R_kgDOVvZx0A\",\n      \"name\": \"HeptaTorch\",\n      \"full_name\": \"TrillionniumFoundation/HeptaTorch\",\n      \"private\": false,\n      \"owner\": {\n        \"login\": \"TrillionniumFoundation\",\n        \"id\": 262513357,\n        \"node_id\": \"O_kgDOD6WizQ\",\n        \"avatar_url\": \"https://avatars.githubusercontent.com/u/262513357?v=4\",\n        \"gravatar_id\": \"\",\n        \"url\": \"https://api.github.com/users/TrillionniumFoundation\",\n        \"html_url\": \"https://github.com/TrillionniumFoundation\",\n        \"followers_url\": \"https://api.github.com/users/TrillionniumFoundation/followers\",\n        \"following_url\": \"https://api.github.com/users/TrillionniumFoundation/following{/other_user}\",\n        \"gists_url\": \"https://api.github.com/users/TrillionniumFoundation/gists{/gist_id}\",\n        \"starred_url\": \"https://api.github.com/users/TrillionniumFoundation/starred{/owner}{/repo}\",\n        \"subscriptions_url\": \"https://api.github.com/users/TrillionniumFoundation/subscriptions\",\n        \"organizations_url\": \"https://api.github.com/users/TrillionniumFoundation/orgs\",\n        \"repos_url\": \"https://api.github.com/users/TrillionniumFoundation/repos\",\n        \"events_url\": \"https://api.github.com/users/TrillionniumFoundation/events{/privacy}\",\n        \"received_events_url\": \"https://api.github.com/users/TrillionniumFoundation/received_events\",\n        \"type\": \"Organization\",\n        \"user_view_type\": \"public\",\n        \"site_admin\": false\n      },\n      \"html_url\": \"https://github.com/TrillionniumFoundation/HeptaTorch\",\n      \"description\": null,\n      \"fork\": false,\n      \"url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch\",\n      \"forks_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/forks\",\n      \"keys_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/keys{/key_id}\",\n      \"collaborators_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/collaborators{/collaborator}\",\n      \"teams_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/teams\",\n      \"hooks_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/hooks\",\n      \"issue_events_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues/events{/number}\",\n      \"events_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/events\",\n      \"assignees_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/assignees{/user}\",\n      \"branches_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/branches{/branch}\",\n      \"tags_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/tags\",\n      \"blobs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/blobs{/sha}\",\n      \"git_tags_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/tags{/sha}\",\n      \"git_refs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/refs{/sha}\",\n      \"trees_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/trees{/sha}\",\n      \"statuses_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/statuses/{sha}\",\n      \"languages_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/languages\",\n      \"stargazers_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/stargazers\",\n      \"contributors_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contributors\",\n      \"subscribers_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/subscribers\",\n      \"subscription_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/subscription\",\n      \"commits_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/commits{/sha}\",\n      \"git_commits_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/commits{/sha}\",\n      \"comments_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/comments{/number}\",\n      \"issue_comment_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues/comments{/number}\",\n      \"contents_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/{+path}\",\n      \"compare_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/compare/{base}...{head}\",\n      \"merges_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/merges\",\n      \"archive_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/{archive_format}{/ref}\",\n      \"downloads_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/downloads\",\n      \"issues_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues{/number}\",\n      \"pulls_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/pulls{/number}\",\n      \"milestones_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/milestones{/number}\",\n      \"notifications_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/notifications{?since,all,participating}\",\n      \"labels_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/labels{/name}\",\n      \"releases_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/releases{/id}\",\n      \"deployments_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/deployments\"\n    },\n    \"head_repository\": {\n      \"id\": 1458991568,\n      \"node_id\": \"R_kgDOVvZx0A\",\n      \"name\": \"HeptaTorch\",\n      \"full_name\": \"TrillionniumFoundation/HeptaTorch\",\n      \"private\": false,\n      \"owner\": {\n        \"login\": \"TrillionniumFoundation\",\n        \"id\": 262513357,\n        \"node_id\": \"O_kgDOD6WizQ\",\n        \"avatar_url\": \"https://avatars.githubusercontent.com/u/262513357?v=4\",\n        \"gravatar_id\": \"\",\n        \"url\": \"https://api.github.com/users/TrillionniumFoundation\",\n        \"html_url\": \"https://github.com/TrillionniumFoundation\",\n        \"followers_url\": \"https://api.github.com/users/TrillionniumFoundation/followers\",\n        \"following_url\": \"https://api.github.com/users/TrillionniumFoundation/following{/other_user}\",\n        \"gists_url\": \"https://api.github.com/users/TrillionniumFoundation/gists{/gist_id}\",\n        \"starred_url\": \"https://api.github.com/users/TrillionniumFoundation/starred{/owner}{/repo}\",\n        \"subscriptions_url\": \"https://api.github.com/users/TrillionniumFoundation/subscriptions\",\n        \"organizations_url\": \"https://api.github.com/users/TrillionniumFoundation/orgs\",\n        \"repos_url\": \"https://api.github.com/users/TrillionniumFoundation/repos\",\n        \"events_url\": \"https://api.github.com/users/TrillionniumFoundation/events{/privacy}\",\n        \"received_events_url\": \"https://api.github.com/users/TrillionniumFoundation/received_events\",\n        \"type\": \"Organization\",\n        \"user_view_type\": \"public\",\n        \"site_admin\": false\n      },\n      \"html_url\": \"https://github.com/TrillionniumFoundation/HeptaTorch\",\n      \"description\": null,\n      \"fork\": false,\n      \"url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch\",\n      \"forks_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/forks\",\n      \"keys_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/keys{/key_id}\",\n      \"collaborators_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/collaborators{/collaborator}\",\n      \"teams_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/teams\",\n      \"hooks_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/hooks\",\n      \"issue_events_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues/events{/number}\",\n      \"events_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/events\",\n      \"assignees_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/assignees{/user}\",\n      \"branches_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/branches{/branch}\",\n      \"tags_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/tags\",\n      \"blobs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/blobs{/sha}\",\n      \"git_tags_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/tags{/sha}\",\n      \"git_refs_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/refs{/sha}\",\n      \"trees_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/trees{/sha}\",\n      \"statuses_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/statuses/{sha}\",\n      \"languages_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/languages\",\n      \"stargazers_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/stargazers\",\n      \"contributors_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contributors\",\n      \"subscribers_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/subscribers\",\n      \"subscription_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/subscription\",\n      \"commits_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/commits{/sha}\",\n      \"git_commits_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/commits{/sha}\",\n      \"comments_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/comments{/number}\",\n      \"issue_comment_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues/comments{/number}\",\n      \"contents_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/contents/{+path}\",\n      \"compare_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/compare/{base}...{head}\",\n      \"merges_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/merges\",\n      \"archive_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/{archive_format}{/ref}\",\n      \"downloads_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/downloads\",\n      \"issues_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/issues{/number}\",\n      \"pulls_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/pulls{/number}\",\n      \"milestones_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/milestones{/number}\",\n      \"notifications_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/notifications{?since,all,participating}\",\n      \"labels_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/labels{/name}\",\n      \"releases_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/releases{/id}\",\n      \"deployments_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/deployments\"\n    }\n  },\n  \"jobs_response\": {\n    \"total_count\": 1,\n    \"jobs\": [\n      {\n        \"id\": 160603345579,\n        \"run_id\": 51944837061,\n        \"workflow_name\": \"Exact NLL public API main4403 SOURCE and two64-object cold builds\",\n        \"head_branch\": \"hia/continuation-20261215\",\n        \"run_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061\",\n        \"run_attempt\": 1,\n        \"node_id\": \"CR_kwDOVvZx0M8AAAAlZLSSqw\",\n        \"head_sha\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n        \"url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/jobs/160603345579\",\n        \"html_url\": \"https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/job/160603345579\",\n        \"status\": \"queued\",\n        \"conclusion\": null,\n        \"created_at\": \"2026-12-26T12:02:21Z\",\n        \"started_at\": \"2026-12-26T12:02:21Z\",\n        \"completed_at\": null,\n        \"name\": \"main4396-source-cold\",\n        \"steps\": [],\n        \"check_run_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/160603345579\",\n        \"labels\": [\n          \"ubuntu-24.04\"\n        ],\n        \"runner_id\": null,\n        \"runner_name\": null,\n        \"runner_group_id\": null,\n        \"runner_group_name\": null\n      }\n    ]\n  },\n  \"selected_job\": {\n    \"id\": 160603345579,\n    \"run_id\": 51944837061,\n    \"workflow_name\": \"Exact NLL public API main4403 SOURCE and two64-object cold builds\",\n    \"head_branch\": \"hia/continuation-20261215\",\n    \"run_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061\",\n    \"run_attempt\": 1,\n    \"node_id\": \"CR_kwDOVvZx0M8AAAAlZLSSqw\",\n    \"head_sha\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n    \"url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/jobs/160603345579\",\n    \"html_url\": \"https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/51944837061/job/160603345579\",\n    \"status\": \"queued\",\n    \"conclusion\": null,\n    \"created_at\": \"2026-12-26T12:02:21Z\",\n    \"started_at\": \"2026-12-26T12:02:21Z\",\n    \"completed_at\": null,\n    \"name\": \"main4396-source-cold\",\n    \"steps\": [],\n    \"check_run_url\": \"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/check-runs/160603345579\",\n    \"labels\": [\n      \"ubuntu-24.04\"\n    ],\n    \"runner_id\": null,\n    \"runner_name\": null,\n    \"runner_group_id\": null,\n    \"runner_group_name\": null\n  },\n  \"target\": {\n    \"repository\": \"TrillionniumFoundation/HeptaTorch\",\n    \"ref\": \"refs/heads/hia/continuation-20261215\",\n    \"run_id\": 51944837061,\n    \"run_attempt\": 1,\n    \"job_id\": 160603345579,\n    \"head_sha\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n    \"workflow_path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"job_name\": \"main4396-source-cold\",\n    \"workflow_name\": \"Exact NLL public API main4403 SOURCE and two64-object cold builds\",\n    \"capture_prefix\": \"continuation/main64_scalar_frontend_cold_v1/actual-run51944837061-job160603345579/capture/cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f/160603345579/\"\n  },\n  \"spec\": {\n    \"run\": 51944837061,\n    \"job\": 160603345579,\n    \"head\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n    \"workflow_path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"job_name\": \"main4396-source-cold\",\n    \"prefix\": \"continuation/main64_scalar_frontend_cold_v1/actual-run51944837061-job160603345579/capture/cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f/160603345579/\"\n  },\n  \"activation_publication\": {\n    \"commit\": \"cd6e63cdfc7c0be4e16fd76a1aa898ab4389b46f\",\n    \"parent\": \"3f414ce757a65cf36bfd894f2dd47c7e1a71eab6\",\n    \"additional_parents\": [],\n    \"tree\": \"6c98bb8c701a61d85a95b870e23a5395e58e6cb8\",\n    \"files\": 30\n  },\n  \"activation_release\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-activation-release.json\",\n    \"blob_sha\": \"ac9efb642628afc0af2d96c1339eddd28734cb52\",\n    \"bytes\": 11283,\n    \"sha256\": \"c613978ad2570496066b7f0ecf64df77ec09b265468e9dd78a51fdb5396c3991\"\n  },\n  \"canonical_source\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n    \"bytes\": 307418,\n    \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n  },\n  \"original_log_GETs\": 0,\n  \"bound_entry_calls\": 0,\n  \"actual_qualification_claimed\": false,\n  \"original_API_raw_bytes_not_reconstructed\": true\n}\n"
+    },
+    {
+      "label": "root_scalar_activation_release",
+      "pin": {
+        "path": "continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-activation-release.json",
+        "blob_sha": "ac9efb642628afc0af2d96c1339eddd28734cb52",
+        "bytes": 11283,
+        "sha256": "c613978ad2570496066b7f0ecf64df77ec09b265468e9dd78a51fdb5396c3991"
+      },
+      "raw": "{\n  \"schema\": \"heptatorch.root-scalar-cold-canonical-activation-release.v1\",\n  \"status\": \"APPROVE_EXACT_CANONICAL_ACTIVATION_AFTER_COMPLETED_PREREQUISITES\",\n  \"branch\": \"hia/continuation-20261215\",\n  \"head_before\": \"3f414ce757a65cf36bfd894f2dd47c7e1a71eab6\",\n  \"tree_before\": \"95b8f8ca800dcb08f041455ce8d2c539b5da354b\",\n  \"root_solo_ref_writer\": true,\n  \"HANDOFF\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/HANDOFF.json\",\n    \"blob_sha\": \"8dc11a7e90b14d7eebf4e6cde9a2a5a6ce41e4fe\",\n    \"bytes\": 30992,\n    \"sha256\": \"d67d99afcd9d66fdab06cf06e50a548af56e3bb683eaa535b38efae77eda0e3a\"\n  },\n  \"contract\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/contract.json\",\n    \"blob_sha\": \"2fc3e46e1126ecbd61aa946900702723624463d9\",\n    \"bytes\": 102413,\n    \"sha256\": \"4252da13a4f3dc2bf61e91e7d94a27330bfd6afd469de87aa10105cee4a8f3c6\"\n  },\n  \"root_prerequisite_review\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-prerequisite-review.json\",\n    \"blob_sha\": \"d839c55857444364566df360ae8683fa64bbf24c\",\n    \"bytes\": 9499,\n    \"sha256\": \"8056467e551ef4599b48c767c362dc39774a6ca3a39a0094872fe24c41dfdd4e\"\n  },\n  \"path_lease\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/root-canonical-activation-v1/root-source-lease.json\",\n    \"blob_sha\": \"d900102a839364d22c0713ccba9e304e3302ad3b\",\n    \"bytes\": 464076,\n    \"sha256\": \"e8671044753add754ba2da48694568bad1afd5cfedc2a113887278f528b72c9d\"\n  },\n  \"canonical_before\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"30bbf8dbf0829bfceb825581b9b8a3f40a11a74f\",\n    \"bytes\": 300018,\n    \"sha256\": \"b9b81a2a458291df547f6fef62468d142ed6e69225ceefd14f28c46dae208cbb\"\n  },\n  \"canonical_after\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n    \"bytes\": 307418,\n    \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n  },\n  \"canonical_candidate_source\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/workflow-binding-v1/workflow-candidate.yml\",\n    \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n    \"bytes\": 307418,\n    \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n  },\n  \"canonical_mutation_authorized\": true,\n  \"canonical_file_count\": 1,\n  \"canonical_activation_commit\": \"Assigned by the root's verified publication; bind only the genuine Actions run whose head equals that commit.\",\n  \"accepted_C4_admission\": {\n    \"path\": \"continuation/main64_int_scalar_admission_v1/collector-ge-boundary-source-v1/root-corrected-original-admission-review.json\",\n    \"blob_sha\": \"182c7be06c6c6a6d8c4a1127cc58081184eb0c0c\",\n    \"bytes\": 17003,\n    \"sha256\": \"152436144b4fc809a785b4371678a1d1f45f4805d6eab22ae023c54993771b47\"\n  },\n  \"C4_original_entry_state_preserved\": \"CLOSED_FAILURE_OR_INCOMPLETE_NO_REPLAY\",\n  \"CALL_finite_original_summary\": {\n    \"path\": \"continuation/main64_source_batch_fourteen_call_tokens_v1/finite-actual-run51911289401-job160496938754/root-once-v1/root-post-save-summary.json\",\n    \"blob_sha\": \"fb05dc7da3855840f8a3439f0c7f05f70506c381\",\n    \"bytes\": 9174,\n    \"sha256\": \"8d1b8e0b231caa3812fc1bdf69aac492fa1d18f268fc141fcdfd024c59a21d0a\"\n  },\n  \"complete_placement\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-placement.json\",\n    \"blob_sha\": \"c6000dc514a831cb0cd41a4c9fec2f186f6cb159\",\n    \"bytes\": 766099,\n    \"sha256\": \"d814ee2c893ef0e54979bb2f6dc8f060390b8eb4fc05c5b1adad1f340c0392ab\"\n  },\n  \"current_checkout_count\": 1256,\n  \"retained_checkout\": {\n    \"commit\": \"fbacd3681ba12533e41ee1aba2cfc664490a526b\",\n    \"tree\": \"60bdafdc7482e1fbdfa37f2077446ba664e59023\",\n    \"count\": 68\n  },\n  \"execution_sources\": {\n    \"M\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/materialize_source.py\",\n      \"blob_sha\": \"a039e0c239d6a8550dfbf0b4a9bd64f1ee495fab\",\n      \"bytes\": 89996,\n      \"sha256\": \"d2c71bffa155a37bdd716c4bfb84a132127e9ae6c9321b1c6500afecf4af2f58\"\n    },\n    \"MI\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/input.json\",\n      \"blob_sha\": \"6167d6549c5719100fc6a97c838f3d98b454a101\",\n      \"bytes\": 421311,\n      \"sha256\": \"398f174de5f6619ab0d25e3251afecd5fe7261995bec3bde1b03c12fe5f28364\"\n    },\n    \"Sampler\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/sample_main_thread.py\",\n      \"blob_sha\": \"01c9fd8d0f37a5eb2485da3737e8881774b3e155\",\n      \"bytes\": 21896,\n      \"sha256\": \"df18d94d0b75ac422ed93c5df3d3b9a2070b7b9e8dd57d9548d75f4d54f5738c\"\n    },\n    \"SamplerInput\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/input.json\",\n      \"blob_sha\": \"9ab2a088e37b83e7873a0a17ea83cca2826ccf3e\",\n      \"bytes\": 3356,\n      \"sha256\": \"ba3325533c73e1f0789a2b87b7944598948d4e4b62e60e0fd6fbed78967fb3bc\"\n    },\n    \"Q\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"blob_sha\": \"7b51c4776148d85c134437147e967a434181aef6\",\n      \"bytes\": 61368,\n      \"sha256\": \"777a02fd9e425358a41fbda50847897b197e9424cad6144750a81b40632cce49\"\n    },\n    \"QI\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/input.json\",\n      \"blob_sha\": \"a93fa23eb472e9b1526ec896eba51db14542fd84\",\n      \"bytes\": 395520,\n      \"sha256\": \"4b461687f7da2d5d5d951c514ebc2e77745822c41a1b36f1a3f7e698eac0305c\"\n    },\n    \"StdoutTests\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/tests/test_source_success_stdout.py\",\n      \"blob_sha\": \"f38e2e3eaa78181d6953ba0f177fa6c8454e1345\",\n      \"bytes\": 67054,\n      \"sha256\": \"4affb301b7cefa950d56ca7cd28860e8c0da2edbaccd695d1535c3302d5c030d\"\n    },\n    \"Outer\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow.py\",\n      \"blob_sha\": \"a22096f73294ee863dff1ed12bbf51ba9c2085bd\",\n      \"bytes\": 56244,\n      \"sha256\": \"f51ecc6cce5498ce4d4fe4a0255c523b72a7e425129602b95d1e55e8a57be45b\"\n    },\n    \"PF\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/preflight.py\",\n      \"blob_sha\": \"cd60b54c64165d367f632085d7af77402c001650\",\n      \"bytes\": 31477,\n      \"sha256\": \"2038373ee355b8b537c0e060a4ae3fd9ca00e386fdb1f1fa083ab841052d7cfe\"\n    },\n    \"W\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow-input.json\",\n      \"blob_sha\": \"878caa645e3ac0af4684369f40ae4e8a492ca1b6\",\n      \"bytes\": 477894,\n      \"sha256\": \"2c9dba95a30fe5e731e32ec9ba310901a55c11d760cf4fb1cde556d8b2894970\"\n    },\n    \"YAML\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/workflow-binding-v1/workflow-candidate.yml\",\n      \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n      \"bytes\": 307418,\n      \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n    },\n    \"Reader\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js\",\n      \"blob_sha\": \"39c9d2569d652bf6df77bbc4705cceb338cf5e19\",\n      \"bytes\": 73228,\n      \"sha256\": \"8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3\"\n    },\n    \"CollectorInput\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/input-template.json\",\n      \"blob_sha\": \"669d54884e2f9f734b73afe2b3548cd199507ef0\",\n      \"bytes\": 41057,\n      \"sha256\": \"043f9f67c3d3ebfc584c2d1f592056344e72d7bbe559bf57fea7d7b7f47acfd1\"\n    },\n    \"FutureBinding\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/future-actual-binding-plan.json\",\n      \"blob_sha\": \"3ee9f6e8e8e61ba6523ea7f4571e7787f54ef9ae\",\n      \"bytes\": 4903,\n      \"sha256\": \"663692633ebf42130a81c4bfb199d14bdbb14afbdff95646f70d348642ae9d64\"\n    }\n  },\n  \"runtime\": {\n    \"materializer\": {\n      \"files\": 1210,\n      \"python\": 175,\n      \"bytes\": 164815656\n    },\n    \"cold\": {\n      \"files\": 1216,\n      \"python\": 179,\n      \"bytes\": 165366053\n    },\n    \"workflow\": {\n      \"files\": 1245,\n      \"python\": 201,\n      \"bytes\": 166856008\n    }\n  },\n  \"reviewed_budget_policy\": \"Unchanged complete frozen4517 candidate, including both600 SOURCE limits, original phases/roles and all process/stream/archive limits.\",\n  \"genuine_future_binding\": {\n    \"reader_source_preserved\": true,\n    \"target\": null,\n    \"registered_target\": null,\n    \"capture\": null,\n    \"actual_entry\": null,\n    \"require_original_run_and_job_head_at_this_activation\": true,\n    \"existing_CLOSED_runs_not_rebound\": true,\n    \"no_new_original_log_or_entry_call_performed\": true\n  },\n  \"separate_NLL_once_preparation\": {\n    \"root_review\": {\n      \"path\": \"continuation/nll252_reference_artifact_return_v1/three-finite-root-once-source-v1/root-source-review.json\",\n      \"blob_sha\": \"80b22dcf49a0f66f92c2d0082d9c6da60ce90ab4\",\n      \"bytes\": 20517,\n      \"sha256\": \"dcf4f0939af6f42a64bbc7eb4d07322904fb10904ebd800b13b0a7346b23239b\"\n    },\n    \"peer\": {\n      \"path\": \"continuation/nll252_reference_artifact_return_v1/three-finite-root-once-source-v1/peer-held-three-finite-once-driver-review.json\",\n      \"blob_sha\": \"13c4edc2f34d4b174c769797a9654e19b3d1e87f\",\n      \"bytes\": 58548,\n      \"sha256\": \"eae79bbe2d592a9cf1b5e4d2885380e0244c3cba6cb2eb55617a0e0a819ecb21\"\n    },\n    \"driver\": {\n      \"path\": \"continuation/nll252_reference_artifact_return_v1/three-finite-root-once-source-v1/execute-once-source.js\",\n      \"blob_sha\": \"74be2a63268bed68272e78411b44d50afbc6dd99\",\n      \"bytes\": 19499,\n      \"sha256\": \"f9e25abd2fa6f89becbd31e519d4238a3472450cad86207acd29b1fd8ec4770a\"\n    },\n    \"intents\": [\n      {\n        \"name\": \"path\",\n        \"pin\": {\n          \"path\": \"continuation/nll252_reference_artifact_return_v1/path-order-repair-v1/finite-actual-run51921494413-job160529536075/root-once-v1/root-durable-once-intent.json\",\n          \"blob_sha\": \"b71e7e3d3562624d774217f7105cba50f5ba0bae\",\n          \"bytes\": 30998,\n          \"sha256\": \"03c66f38420005ddd5710ef3748e71adf7d48fa0a03e6c7142a08c91c8b846ad\"\n        }\n      },\n      {\n        \"name\": \"carrier\",\n        \"pin\": {\n          \"path\": \"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/finite-actual-run51924662846-job160539776748/root-once-v1/root-durable-once-intent.json\",\n          \"blob_sha\": \"37dbab0a1e3b2455283a6610bb330fed72d2116b\",\n          \"bytes\": 31241,\n          \"sha256\": \"ef2588da6020ecfb5b3b427122f5e98c4756754f77954f66250c0b1d06f591d3\"\n        }\n      },\n      {\n        \"name\": \"node\",\n        \"pin\": {\n          \"path\": \"continuation/nll252_reference_artifact_return_v1/retained-failure-carrier-v1/hosted-readback-v1/finite-actual-run51928232940-job160551077698/root-once-v1/root-durable-once-intent.json\",\n          \"blob_sha\": \"76ef3dd64ab09f0e670bdf77f1fa88d07ab63800\",\n          \"bytes\": 31775,\n          \"sha256\": \"ef401237fcbbc9ab78623138abb573a015ff4975dbfc2c986d4c4310713a32a2\"\n        }\n      }\n    ],\n    \"actual_calls\": 0,\n    \"one_target_at_a_time\": true,\n    \"completed_setup_failure_does_not_mean_finite_PASS\": true\n  },\n  \"result_claims\": {\n    \"new_SOURCE_or_cold_PASS\": false,\n    \"native\": false,\n    \"numerical\": false,\n    \"full_PyTorch\": false,\n    \"formal_acceptance\": \"HOLD0/17\"\n  }\n}\n"
+    },
+    {
+      "label": "scalar_cold_HANDOFF",
+      "pin": {
+        "path": "continuation/main64_scalar_frontend_cold_v1/HANDOFF.json",
+        "blob_sha": "8dc11a7e90b14d7eebf4e6cde9a2a5a6ce41e4fe",
+        "bytes": 30992,
+        "sha256": "d67d99afcd9d66fdab06cf06e50a548af56e3bb683eaa535b38efae77eda0e3a"
+      },
+      "raw": "{\n  \"schema\": \"heptatorch.main64.scalar-frontend.cold-source-HANDOFF.v1\",\n  \"status\": \"FROZEN_SOURCE_ONLY_UNACTIVATED_UNBOUND\",\n  \"namespace\": \"continuation/main64_scalar_frontend_cold_v1/\",\n  \"READY\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/READY-cold-source.json\",\n    \"blob_sha\": \"8c2527ff7cecf458f7164672840b14853998e804\",\n    \"bytes\": 25600,\n    \"sha256\": \"b8635c5a8a8443bbdc4d2e81b5bec73314434c0ab629084e0018283abfa1bb1c\"\n  },\n  \"review_input\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/review-input.json\",\n    \"blob_sha\": \"903f6b7ce6dcfb8a4c2c9c1a274c233ef17f43ee\",\n    \"bytes\": 391650,\n    \"sha256\": \"123bcdcb3fb548ad80423bebe71b5bbc7e4ac3b45fa462f4173aeb4baf4c82a3\"\n  },\n  \"contract\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/contract.json\",\n    \"blob_sha\": \"2fc3e46e1126ecbd61aa946900702723624463d9\",\n    \"bytes\": 102413,\n    \"sha256\": \"4252da13a4f3dc2bf61e91e7d94a27330bfd6afd469de87aa10105cee4a8f3c6\"\n  },\n  \"README\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/README.md\",\n    \"blob_sha\": \"f5c5b0a9572a9dea48bf80e51e9834739a8193fa\",\n    \"bytes\": 7226,\n    \"sha256\": \"3ff1c8e3617afcf0d8990726f8eaf49da38a23dce1664e035b684f7c4b60ab02\"\n  },\n  \"complete_derivation_manifest\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-outer-derivation.complete-manifest.json\",\n    \"blob_sha\": \"d8c1073fb125b67829396765c470d875363f01bf\",\n    \"bytes\": 8081,\n    \"sha256\": \"b47a219df42dddf8d75b25083e8f317ceb8f9644e38e7bde49d983109ddf8a66\"\n  },\n  \"complete_derivation_identity\": {\n    \"blob_sha\": \"d4e6a78ce4622ca54a358861f2930aaac1023d0e\",\n    \"bytes\": 8012624,\n    \"sha256\": \"fb4f6f533d38d03ddace0d6a89777a994fe88a333c6736ad34ff84412d1eda27\"\n  },\n  \"physical_derivation_parts\": [\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0000.utf8.txt\",\n      \"blob_sha\": \"f931f1606bed8ebd41ff7dc52a27623b3494e80e\",\n      \"bytes\": 400000,\n      \"sha256\": \"25c3391d339d34b132c75fd9078cb3660080114c5943b1a1867be6a919639958\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0001.utf8.txt\",\n      \"blob_sha\": \"87b46f19262978e3f6f2fa39e14dc31720bcc42c\",\n      \"bytes\": 400000,\n      \"sha256\": \"f483c395034a7a070560b2bb13655ac4da6eaa4a1e7b5f50fc8f5bf34c73b3e6\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0002.utf8.txt\",\n      \"blob_sha\": \"3472e867d99ed9dfd33e98f6263fef653d21439d\",\n      \"bytes\": 400000,\n      \"sha256\": \"b276f5873af5777b6dfb54dc5cb30a09d348ae86aa33321aff295bdc58731b33\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0003.utf8.txt\",\n      \"blob_sha\": \"1015f85ff62fc8d89d310b1f963c0cdefc30928a\",\n      \"bytes\": 400000,\n      \"sha256\": \"fff7e0ad9b9db7b6c4a9912f3574166e4e16e15e62b11b6b7080ed1ef130d754\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0004.utf8.txt\",\n      \"blob_sha\": \"b65365aeb78d9a86dae5276aa33cd155e5011acb\",\n      \"bytes\": 400000,\n      \"sha256\": \"be92609a1f9531917d1a56f2ce461ee56559a63a43bec0f21faa18fc02754686\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0005.utf8.txt\",\n      \"blob_sha\": \"b3581bb77e154fbe48193a35caec37df4f92ffa4\",\n      \"bytes\": 400000,\n      \"sha256\": \"2799796bb95c81fee28fe937a6c93f00d0db66e4c817fce225226b500962a1a3\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0006.utf8.txt\",\n      \"blob_sha\": \"f490ac5fbb8a37038a67b0fcb1d041370c77698c\",\n      \"bytes\": 400000,\n      \"sha256\": \"d0405149ef1e91ce74b0e4c04e3476ea51b61cd74ca71e91a55ab1d55e8d6d7f\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0007.utf8.txt\",\n      \"blob_sha\": \"81beca5e614538495a8efa44ddb50d33acf47550\",\n      \"bytes\": 400000,\n      \"sha256\": \"0a0a27d08470e980929a72acdeada9ea99eb7f9353d362cc277433f4f0e0427b\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0008.utf8.txt\",\n      \"blob_sha\": \"3c72df313e04e181e792bab936e1a94bf742d3d5\",\n      \"bytes\": 400000,\n      \"sha256\": \"a0707df226009bd07c7c7f8ed64e1a7364275ab8324bcd67e4d3361fcdc30a73\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0009.utf8.txt\",\n      \"blob_sha\": \"8bdebe961abb43b65a79c79f40a35a8336fe2d8b\",\n      \"bytes\": 400000,\n      \"sha256\": \"9bae8d5a405f5825e3350cb2e200516bab68d521ca30648b260797011e28b0f0\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0010.utf8.txt\",\n      \"blob_sha\": \"b5a46766322114759a18a273b1a23e7fe82608dd\",\n      \"bytes\": 400000,\n      \"sha256\": \"a331a21fa13d5961fde2292a688dce20efd99844205b0a72942abaf38c716179\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0011.utf8.txt\",\n      \"blob_sha\": \"bd4c079ad90e91b356dab9e0f6f7fc459ab91ed1\",\n      \"bytes\": 400000,\n      \"sha256\": \"770c45975ec4429e8683592355f7a40fccaeb49830acab4f8ed6f01db09b4890\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0012.utf8.txt\",\n      \"blob_sha\": \"f4ff3c09c96a108d357db47269d267ec5328af82\",\n      \"bytes\": 400000,\n      \"sha256\": \"33f08da5c8efc1363fcd49a9fea4a33c3ea891fc00c8b2b2d816f809636461a4\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0013.utf8.txt\",\n      \"blob_sha\": \"f35872ad84f522d3a674c2a2fadca3dc57fbdc62\",\n      \"bytes\": 400000,\n      \"sha256\": \"f224a926e6574d40735a8e2b32955adfb313caeb744a89630c01cbbc9257a898\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0014.utf8.txt\",\n      \"blob_sha\": \"971edcfcceb065e0eefd816b4deed72e3b8d25a0\",\n      \"bytes\": 400000,\n      \"sha256\": \"2b89c2261c3e85c2bb3ecbec883782beb486417e9995acbbc107c9ba67cbce51\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0015.utf8.txt\",\n      \"blob_sha\": \"548d2c821fc647a822ad4bc7218c72778751c9e2\",\n      \"bytes\": 400000,\n      \"sha256\": \"150e75c21e1f8911a9e742f9b66f17b5dc001e13131431955c5bbbe558d04ef8\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0016.utf8.txt\",\n      \"blob_sha\": \"99cef907403de1bc6380c3c3f8965c74d8aa048f\",\n      \"bytes\": 400000,\n      \"sha256\": \"0d574b40cecaa0993de56fdbcf7cf305ed521f5bf7fc0f8173954ed94d1f8357\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0017.utf8.txt\",\n      \"blob_sha\": \"4dd67a5c986022388ec9c4b24058ee553bbc1174\",\n      \"bytes\": 400000,\n      \"sha256\": \"657aeb1eb011a1b3e9c1b07b092fa8ae2765d04f95ff96ea98e996de90907a7f\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0018.utf8.txt\",\n      \"blob_sha\": \"01edfdd52c35bb95d1d7d39a608cae4e48ea558c\",\n      \"bytes\": 400000,\n      \"sha256\": \"8d58536b29344eaf093eeb6fb5e79445d29e4f3585d02d46a212cf2b831c39fa\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0019.utf8.txt\",\n      \"blob_sha\": \"69b45c14a8be23eed953b5b866e30fa25bffd819\",\n      \"bytes\": 400000,\n      \"sha256\": \"e85e30441abd705e0a3788ea091031d473f8b137ed763dda4d13f1ec3017d12a\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0020.utf8.txt\",\n      \"blob_sha\": \"701a92f51d51c3d5e90b93c6def8adc9943e7873\",\n      \"bytes\": 12624,\n      \"sha256\": \"73321ee7a9d4560b3687fb5c0be21d74833383f806312cd61a7efbfe725b5bbd\"\n    }\n  ],\n  \"logical_derivation_whole_blob_created\": false,\n  \"author_direct_review\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/author-direct-source-review.json\",\n    \"blob_sha\": \"9dcf7368c00557e65ccd9f12fc60bd084e2eefc4\",\n    \"bytes\": 22078,\n    \"sha256\": \"373308ab5cd6ded5f658d5c1165c28019f100aa285a4e1525f0080282546f072\"\n  },\n  \"complete_placement\": {\n    \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-placement.json\",\n    \"blob_sha\": \"c6000dc514a831cb0cd41a4c9fec2f186f6cb159\",\n    \"bytes\": 766099,\n    \"sha256\": \"d814ee2c893ef0e54979bb2f6dc8f060390b8eb4fc05c5b1adad1f340c0392ab\"\n  },\n  \"parent_HANDOFF\": {\n    \"path\": \"continuation/main64_requires_grad_attribute_cold_v1/HANDOFF.json\",\n    \"blob_sha\": \"21aef2173253b92aeef100b30de520185c6344b2\",\n    \"bytes\": 19312,\n    \"sha256\": \"b50836b9315ec6dca9487b39823fce206a3a5b97c126d07e13a4c939e840dda9\"\n  },\n  \"scalar_core_HANDOFF\": {\n    \"path\": \"continuation/main64_scalar_frontend_source_v1/HANDOFF.json\",\n    \"blob_sha\": \"702ec84a96e56e06990808a37dc00ac5767d3699\",\n    \"bytes\": 46195,\n    \"sha256\": \"53bed70fd5f32d10e6f81c8f2501fe35e30189036b8236834ef76074fc21a56f\"\n  },\n  \"materializer_client_contract\": {\n    \"path\": \"continuation/main64_scalar_frontend_source_v1/materializer-client-contract.json\",\n    \"blob_sha\": \"7a69913d2c6959a4aafc4bea1720d6389070de1b\",\n    \"bytes\": 56222,\n    \"sha256\": \"e57ff64c55d98b11be555b54992af788c47b49a8e61bff04e14bce2dfd1f3f91\"\n  },\n  \"execution_sources\": {\n    \"M\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/materialize_source.py\",\n      \"blob_sha\": \"a039e0c239d6a8550dfbf0b4a9bd64f1ee495fab\",\n      \"bytes\": 89996,\n      \"sha256\": \"d2c71bffa155a37bdd716c4bfb84a132127e9ae6c9321b1c6500afecf4af2f58\"\n    },\n    \"MI\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/input.json\",\n      \"blob_sha\": \"6167d6549c5719100fc6a97c838f3d98b454a101\",\n      \"bytes\": 421311,\n      \"sha256\": \"398f174de5f6619ab0d25e3251afecd5fe7261995bec3bde1b03c12fe5f28364\"\n    },\n    \"Sampler\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/sample_main_thread.py\",\n      \"blob_sha\": \"01c9fd8d0f37a5eb2485da3737e8881774b3e155\",\n      \"bytes\": 21896,\n      \"sha256\": \"df18d94d0b75ac422ed93c5df3d3b9a2070b7b9e8dd57d9548d75f4d54f5738c\"\n    },\n    \"SamplerInput\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/input.json\",\n      \"blob_sha\": \"9ab2a088e37b83e7873a0a17ea83cca2826ccf3e\",\n      \"bytes\": 3356,\n      \"sha256\": \"ba3325533c73e1f0789a2b87b7944598948d4e4b62e60e0fd6fbed78967fb3bc\"\n    },\n    \"Q\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"blob_sha\": \"7b51c4776148d85c134437147e967a434181aef6\",\n      \"bytes\": 61368,\n      \"sha256\": \"777a02fd9e425358a41fbda50847897b197e9424cad6144750a81b40632cce49\"\n    },\n    \"QI\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/input.json\",\n      \"blob_sha\": \"a93fa23eb472e9b1526ec896eba51db14542fd84\",\n      \"bytes\": 395520,\n      \"sha256\": \"4b461687f7da2d5d5d951c514ebc2e77745822c41a1b36f1a3f7e698eac0305c\"\n    },\n    \"StdoutTests\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/tests/test_source_success_stdout.py\",\n      \"blob_sha\": \"f38e2e3eaa78181d6953ba0f177fa6c8454e1345\",\n      \"bytes\": 67054,\n      \"sha256\": \"4affb301b7cefa950d56ca7cd28860e8c0da2edbaccd695d1535c3302d5c030d\"\n    },\n    \"Outer\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow.py\",\n      \"blob_sha\": \"a22096f73294ee863dff1ed12bbf51ba9c2085bd\",\n      \"bytes\": 56244,\n      \"sha256\": \"f51ecc6cce5498ce4d4fe4a0255c523b72a7e425129602b95d1e55e8a57be45b\"\n    },\n    \"PF\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/preflight.py\",\n      \"blob_sha\": \"cd60b54c64165d367f632085d7af77402c001650\",\n      \"bytes\": 31477,\n      \"sha256\": \"2038373ee355b8b537c0e060a4ae3fd9ca00e386fdb1f1fa083ab841052d7cfe\"\n    },\n    \"W\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow-input.json\",\n      \"blob_sha\": \"878caa645e3ac0af4684369f40ae4e8a492ca1b6\",\n      \"bytes\": 477894,\n      \"sha256\": \"2c9dba95a30fe5e731e32ec9ba310901a55c11d760cf4fb1cde556d8b2894970\"\n    },\n    \"YAML\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/workflow-binding-v1/workflow-candidate.yml\",\n      \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n      \"bytes\": 307418,\n      \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n    },\n    \"Reader\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js\",\n      \"blob_sha\": \"39c9d2569d652bf6df77bbc4705cceb338cf5e19\",\n      \"bytes\": 73228,\n      \"sha256\": \"8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3\"\n    },\n    \"CollectorInput\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/input-template.json\",\n      \"blob_sha\": \"669d54884e2f9f734b73afe2b3548cd199507ef0\",\n      \"bytes\": 41057,\n      \"sha256\": \"043f9f67c3d3ebfc584c2d1f592056344e72d7bbe559bf57fea7d7b7f47acfd1\"\n    },\n    \"FutureBinding\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/future-actual-binding-plan.json\",\n      \"blob_sha\": \"3ee9f6e8e8e61ba6523ea7f4571e7787f54ef9ae\",\n      \"bytes\": 4903,\n      \"sha256\": \"663692633ebf42130a81c4bfb199d14bdbb14afbdff95646f70d348642ae9d64\"\n    }\n  },\n  \"canonical_before\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"30bbf8dbf0829bfceb825581b9b8a3f40a11a74f\",\n    \"bytes\": 300018,\n    \"sha256\": \"b9b81a2a458291df547f6fef62468d142ed6e69225ceefd14f28c46dae208cbb\"\n  },\n  \"canonical_candidate\": {\n    \"path\": \".github/workflows/hia-main4396-observing-source-two-cold.yml\",\n    \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n    \"bytes\": 307418,\n    \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n  },\n  \"canonical_candidate_is_not_a_publication_payload\": true,\n  \"runtime\": {\n    \"materializer\": {\n      \"files\": 1210,\n      \"python\": 175,\n      \"bytes\": 164815656\n    },\n    \"cold\": {\n      \"files\": 1216,\n      \"python\": 179,\n      \"bytes\": 165366053\n    },\n    \"workflow\": {\n      \"files\": 1245,\n      \"python\": 201,\n      \"bytes\": 166856008\n    }\n  },\n  \"current_checkout_count\": 1256,\n  \"retained_count\": 68,\n  \"required_existing_count\": 1274,\n  \"required_existing_fullpins\": {\n    \"carrier\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/review-input.json\",\n      \"blob_sha\": \"903f6b7ce6dcfb8a4c2c9c1a274c233ef17f43ee\",\n      \"bytes\": 391650,\n      \"sha256\": \"123bcdcb3fb548ad80423bebe71b5bbc7e4ac3b45fa462f4173aeb4baf4c82a3\"\n    },\n    \"field\": [\n      \"required_existing\"\n    ]\n  },\n  \"complete_current_checkout_fullpins\": {\n    \"carrier\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-placement.json\",\n      \"blob_sha\": \"c6000dc514a831cb0cd41a4c9fec2f186f6cb159\",\n      \"bytes\": 766099,\n      \"sha256\": \"d814ee2c893ef0e54979bb2f6dc8f060390b8eb4fc05c5b1adad1f340c0392ab\"\n    },\n    \"field\": [\n      \"current_checkout\"\n    ]\n  },\n  \"retained_fullpins\": {\n    \"carrier\": {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-placement.json\",\n      \"blob_sha\": \"c6000dc514a831cb0cd41a4c9fec2f186f6cb159\",\n      \"bytes\": 766099,\n      \"sha256\": \"d814ee2c893ef0e54979bb2f6dc8f060390b8eb4fc05c5b1adad1f340c0392ab\"\n    },\n    \"field\": [\n      \"retained\",\n      \"files\"\n    ],\n    \"tree\": \"60bdafdc7482e1fbdfa37f2077446ba664e59023\",\n    \"commit\": \"fbacd3681ba12533e41ee1aba2cfc664490a526b\"\n  },\n  \"publication_payloads_excluding_this_HANDOFF\": [\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/materialize_source.py\",\n      \"blob_sha\": \"a039e0c239d6a8550dfbf0b4a9bd64f1ee495fab\",\n      \"bytes\": 89996,\n      \"sha256\": \"d2c71bffa155a37bdd716c4bfb84a132127e9ae6c9321b1c6500afecf4af2f58\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/input.json\",\n      \"blob_sha\": \"6167d6549c5719100fc6a97c838f3d98b454a101\",\n      \"bytes\": 421311,\n      \"sha256\": \"398f174de5f6619ab0d25e3251afecd5fe7261995bec3bde1b03c12fe5f28364\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/sample_main_thread.py\",\n      \"blob_sha\": \"01c9fd8d0f37a5eb2485da3737e8881774b3e155\",\n      \"bytes\": 21896,\n      \"sha256\": \"df18d94d0b75ac422ed93c5df3d3b9a2070b7b9e8dd57d9548d75f4d54f5738c\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/input.json\",\n      \"blob_sha\": \"9ab2a088e37b83e7873a0a17ea83cca2826ccf3e\",\n      \"bytes\": 3356,\n      \"sha256\": \"ba3325533c73e1f0789a2b87b7944598948d4e4b62e60e0fd6fbed78967fb3bc\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/qualify_two_cold.py\",\n      \"blob_sha\": \"7b51c4776148d85c134437147e967a434181aef6\",\n      \"bytes\": 61368,\n      \"sha256\": \"777a02fd9e425358a41fbda50847897b197e9424cad6144750a81b40632cce49\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/input.json\",\n      \"blob_sha\": \"a93fa23eb472e9b1526ec896eba51db14542fd84\",\n      \"bytes\": 395520,\n      \"sha256\": \"4b461687f7da2d5d5d951c514ebc2e77745822c41a1b36f1a3f7e698eac0305c\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/tests/test_source_success_stdout.py\",\n      \"blob_sha\": \"f38e2e3eaa78181d6953ba0f177fa6c8454e1345\",\n      \"bytes\": 67054,\n      \"sha256\": \"4affb301b7cefa950d56ca7cd28860e8c0da2edbaccd695d1535c3302d5c030d\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow.py\",\n      \"blob_sha\": \"a22096f73294ee863dff1ed12bbf51ba9c2085bd\",\n      \"bytes\": 56244,\n      \"sha256\": \"f51ecc6cce5498ce4d4fe4a0255c523b72a7e425129602b95d1e55e8a57be45b\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/preflight.py\",\n      \"blob_sha\": \"cd60b54c64165d367f632085d7af77402c001650\",\n      \"bytes\": 31477,\n      \"sha256\": \"2038373ee355b8b537c0e060a4ae3fd9ca00e386fdb1f1fa083ab841052d7cfe\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow-input.json\",\n      \"blob_sha\": \"878caa645e3ac0af4684369f40ae4e8a492ca1b6\",\n      \"bytes\": 477894,\n      \"sha256\": \"2c9dba95a30fe5e731e32ec9ba310901a55c11d760cf4fb1cde556d8b2894970\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/workflow-binding-v1/workflow-candidate.yml\",\n      \"blob_sha\": \"4517af780cd21df793c8e80fa0b8e967c6e00ae4\",\n      \"bytes\": 307418,\n      \"sha256\": \"5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js\",\n      \"blob_sha\": \"39c9d2569d652bf6df77bbc4705cceb338cf5e19\",\n      \"bytes\": 73228,\n      \"sha256\": \"8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/observing-source-v1/client-succession-source-regions.json\",\n      \"blob_sha\": \"efbce4026a48dc8376e144c14005dc96c03c055d\",\n      \"bytes\": 94614,\n      \"sha256\": \"06e7c8516e33eab1cec7bd3180a28b4864a143994a9c2c380f54697eef0f7a1b\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/input-template.json\",\n      \"blob_sha\": \"669d54884e2f9f734b73afe2b3548cd199507ef0\",\n      \"bytes\": 41057,\n      \"sha256\": \"043f9f67c3d3ebfc584c2d1f592056344e72d7bbe559bf57fea7d7b7f47acfd1\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/future-actual-binding-plan.json\",\n      \"blob_sha\": \"3ee9f6e8e8e61ba6523ea7f4571e7787f54ef9ae\",\n      \"bytes\": 4903,\n      \"sha256\": \"663692633ebf42130a81c4bfb199d14bdbb14afbdff95646f70d348642ae9d64\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0000.utf8.txt\",\n      \"blob_sha\": \"f931f1606bed8ebd41ff7dc52a27623b3494e80e\",\n      \"bytes\": 400000,\n      \"sha256\": \"25c3391d339d34b132c75fd9078cb3660080114c5943b1a1867be6a919639958\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0001.utf8.txt\",\n      \"blob_sha\": \"87b46f19262978e3f6f2fa39e14dc31720bcc42c\",\n      \"bytes\": 400000,\n      \"sha256\": \"f483c395034a7a070560b2bb13655ac4da6eaa4a1e7b5f50fc8f5bf34c73b3e6\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0002.utf8.txt\",\n      \"blob_sha\": \"3472e867d99ed9dfd33e98f6263fef653d21439d\",\n      \"bytes\": 400000,\n      \"sha256\": \"b276f5873af5777b6dfb54dc5cb30a09d348ae86aa33321aff295bdc58731b33\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0003.utf8.txt\",\n      \"blob_sha\": \"1015f85ff62fc8d89d310b1f963c0cdefc30928a\",\n      \"bytes\": 400000,\n      \"sha256\": \"fff7e0ad9b9db7b6c4a9912f3574166e4e16e15e62b11b6b7080ed1ef130d754\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0004.utf8.txt\",\n      \"blob_sha\": \"b65365aeb78d9a86dae5276aa33cd155e5011acb\",\n      \"bytes\": 400000,\n      \"sha256\": \"be92609a1f9531917d1a56f2ce461ee56559a63a43bec0f21faa18fc02754686\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0005.utf8.txt\",\n      \"blob_sha\": \"b3581bb77e154fbe48193a35caec37df4f92ffa4\",\n      \"bytes\": 400000,\n      \"sha256\": \"2799796bb95c81fee28fe937a6c93f00d0db66e4c817fce225226b500962a1a3\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0006.utf8.txt\",\n      \"blob_sha\": \"f490ac5fbb8a37038a67b0fcb1d041370c77698c\",\n      \"bytes\": 400000,\n      \"sha256\": \"d0405149ef1e91ce74b0e4c04e3476ea51b61cd74ca71e91a55ab1d55e8d6d7f\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0007.utf8.txt\",\n      \"blob_sha\": \"81beca5e614538495a8efa44ddb50d33acf47550\",\n      \"bytes\": 400000,\n      \"sha256\": \"0a0a27d08470e980929a72acdeada9ea99eb7f9353d362cc277433f4f0e0427b\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0008.utf8.txt\",\n      \"blob_sha\": \"3c72df313e04e181e792bab936e1a94bf742d3d5\",\n      \"bytes\": 400000,\n      \"sha256\": \"a0707df226009bd07c7c7f8ed64e1a7364275ab8324bcd67e4d3361fcdc30a73\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0009.utf8.txt\",\n      \"blob_sha\": \"8bdebe961abb43b65a79c79f40a35a8336fe2d8b\",\n      \"bytes\": 400000,\n      \"sha256\": \"9bae8d5a405f5825e3350cb2e200516bab68d521ca30648b260797011e28b0f0\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0010.utf8.txt\",\n      \"blob_sha\": \"b5a46766322114759a18a273b1a23e7fe82608dd\",\n      \"bytes\": 400000,\n      \"sha256\": \"a331a21fa13d5961fde2292a688dce20efd99844205b0a72942abaf38c716179\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0011.utf8.txt\",\n      \"blob_sha\": \"bd4c079ad90e91b356dab9e0f6f7fc459ab91ed1\",\n      \"bytes\": 400000,\n      \"sha256\": \"770c45975ec4429e8683592355f7a40fccaeb49830acab4f8ed6f01db09b4890\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0012.utf8.txt\",\n      \"blob_sha\": \"f4ff3c09c96a108d357db47269d267ec5328af82\",\n      \"bytes\": 400000,\n      \"sha256\": \"33f08da5c8efc1363fcd49a9fea4a33c3ea891fc00c8b2b2d816f809636461a4\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0013.utf8.txt\",\n      \"blob_sha\": \"f35872ad84f522d3a674c2a2fadca3dc57fbdc62\",\n      \"bytes\": 400000,\n      \"sha256\": \"f224a926e6574d40735a8e2b32955adfb313caeb744a89630c01cbbc9257a898\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0014.utf8.txt\",\n      \"blob_sha\": \"971edcfcceb065e0eefd816b4deed72e3b8d25a0\",\n      \"bytes\": 400000,\n      \"sha256\": \"2b89c2261c3e85c2bb3ecbec883782beb486417e9995acbbc107c9ba67cbce51\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0015.utf8.txt\",\n      \"blob_sha\": \"548d2c821fc647a822ad4bc7218c72778751c9e2\",\n      \"bytes\": 400000,\n      \"sha256\": \"150e75c21e1f8911a9e742f9b66f17b5dc001e13131431955c5bbbe558d04ef8\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0016.utf8.txt\",\n      \"blob_sha\": \"99cef907403de1bc6380c3c3f8965c74d8aa048f\",\n      \"bytes\": 400000,\n      \"sha256\": \"0d574b40cecaa0993de56fdbcf7cf305ed521f5bf7fc0f8173954ed94d1f8357\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0017.utf8.txt\",\n      \"blob_sha\": \"4dd67a5c986022388ec9c4b24058ee553bbc1174\",\n      \"bytes\": 400000,\n      \"sha256\": \"657aeb1eb011a1b3e9c1b07b092fa8ae2765d04f95ff96ea98e996de90907a7f\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0018.utf8.txt\",\n      \"blob_sha\": \"01edfdd52c35bb95d1d7d39a608cae4e48ea558c\",\n      \"bytes\": 400000,\n      \"sha256\": \"8d58536b29344eaf093eeb6fb5e79445d29e4f3585d02d46a212cf2b831c39fa\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0019.utf8.txt\",\n      \"blob_sha\": \"69b45c14a8be23eed953b5b866e30fa25bffd819\",\n      \"bytes\": 400000,\n      \"sha256\": \"e85e30441abd705e0a3788ea091031d473f8b137ed763dda4d13f1ec3017d12a\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/derivation-parts/0020.utf8.txt\",\n      \"blob_sha\": \"701a92f51d51c3d5e90b93c6def8adc9943e7873\",\n      \"bytes\": 12624,\n      \"sha256\": \"73321ee7a9d4560b3687fb5c0be21d74833383f806312cd61a7efbfe725b5bbd\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-outer-derivation.complete-manifest.json\",\n      \"blob_sha\": \"d8c1073fb125b67829396765c470d875363f01bf\",\n      \"bytes\": 8081,\n      \"sha256\": \"b47a219df42dddf8d75b25083e8f317ceb8f9644e38e7bde49d983109ddf8a66\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/complete-placement.json\",\n      \"blob_sha\": \"c6000dc514a831cb0cd41a4c9fec2f186f6cb159\",\n      \"bytes\": 766099,\n      \"sha256\": \"d814ee2c893ef0e54979bb2f6dc8f060390b8eb4fc05c5b1adad1f340c0392ab\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/contract.json\",\n      \"blob_sha\": \"2fc3e46e1126ecbd61aa946900702723624463d9\",\n      \"bytes\": 102413,\n      \"sha256\": \"4252da13a4f3dc2bf61e91e7d94a27330bfd6afd469de87aa10105cee4a8f3c6\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/author-direct-source-review.json\",\n      \"blob_sha\": \"9dcf7368c00557e65ccd9f12fc60bd084e2eefc4\",\n      \"bytes\": 22078,\n      \"sha256\": \"373308ab5cd6ded5f658d5c1165c28019f100aa285a4e1525f0080282546f072\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/README.md\",\n      \"blob_sha\": \"f5c5b0a9572a9dea48bf80e51e9834739a8193fa\",\n      \"bytes\": 7226,\n      \"sha256\": \"3ff1c8e3617afcf0d8990726f8eaf49da38a23dce1664e035b684f7c4b60ab02\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/review-input.json\",\n      \"blob_sha\": \"903f6b7ce6dcfb8a4c2c9c1a274c233ef17f43ee\",\n      \"bytes\": 391650,\n      \"sha256\": \"123bcdcb3fb548ad80423bebe71b5bbc7e4ac3b45fa462f4173aeb4baf4c82a3\"\n    },\n    {\n      \"path\": \"continuation/main64_scalar_frontend_cold_v1/READY-cold-source.json\",\n      \"blob_sha\": \"8c2527ff7cecf458f7164672840b14853998e804\",\n      \"bytes\": 25600,\n      \"sha256\": \"b8635c5a8a8443bbdc4d2e81b5bec73314434c0ab629084e0018283abfa1bb1c\"\n    }\n  ],\n  \"publication_payload_role_order\": [\n    \"materializer\",\n    \"materializer_input\",\n    \"Sampler\",\n    \"SamplerInput\",\n    \"Q\",\n    \"cold_input\",\n    \"stdout_tests\",\n    \"Outer\",\n    \"PF\",\n    \"workflow_input\",\n    \"unactivated_workflow_candidate\",\n    \"unbound_collector_reader\",\n    \"complete_M_client_regions\",\n    \"CollectorInput\",\n    \"FutureBinding\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_part\",\n    \"complete_derivation_manifest\",\n    \"placement\",\n    \"contract\",\n    \"author_review\",\n    \"README\",\n    \"RI\",\n    \"READY\"\n  ],\n  \"payload_count_including_this_HANDOFF\": 44,\n  \"payload_bytes_excluding_this_HANDOFF\": 11483107,\n  \"this_HANDOFF_path\": \"continuation/main64_scalar_frontend_cold_v1/HANDOFF.json\",\n  \"self_pin_supplied_after_seal\": true,\n  \"root_must_publish_and_fresh_lease_exact_path_identities\": true,\n  \"upstream_core_publication_reported_by_root\": {\n    \"commit\": \"f71fefe794ee40be055e821631b19825de71fe50\",\n    \"tree\": \"8efb4afa03c2fd5a4769a88c401672a8bad4de1f\",\n    \"author_independent_tree_check\": false\n  },\n  \"independent_outer_peer\": \"PENDING_SOURCE33\",\n  \"root_final_review\": \"PENDING\",\n  \"author_direct_relationships\": 11427,\n  \"code_regions\": [\n    {\n      \"name\": \"M\",\n      \"count\": 8\n    },\n    {\n      \"name\": \"Sampler\",\n      \"count\": 3\n    },\n    {\n      \"name\": \"Q\",\n      \"count\": 11\n    },\n    {\n      \"name\": \"StdoutTests\",\n      \"count\": 3\n    },\n    {\n      \"name\": \"Outer\",\n      \"count\": 5\n    },\n    {\n      \"name\": \"PF\",\n      \"count\": 5\n    },\n    {\n      \"name\": \"YAML\",\n      \"count\": 6\n    },\n    {\n      \"name\": \"Reader\",\n      \"count\": 1\n    }\n  ],\n  \"input_field_changes\": [\n    {\n      \"name\": \"MI\",\n      \"count\": 12\n    },\n    {\n      \"name\": \"SamplerInput\",\n      \"count\": 3\n    },\n    {\n      \"name\": \"QI\",\n      \"count\": 16\n    },\n    {\n      \"name\": \"W\",\n      \"count\": 9\n    },\n    {\n      \"name\": \"CollectorInput\",\n      \"count\": 13\n    },\n    {\n      \"name\": \"FutureBinding\",\n      \"count\": 4\n    }\n  ],\n  \"collector\": {\n    \"state\": \"UNBOUND\",\n    \"target\": null,\n    \"capture\": null,\n    \"registered_target\": null,\n    \"actual_entry\": null\n  },\n  \"release_preconditions\": [\n    \"actual same-verifier CALL-token finite PASS from its own separately bound target\",\n    \"C2 attribute and C3 item/len component evidence retained only in their original scopes\",\n    \"new independently reviewed exact-C4 SOURCE admission checker and complete actual C4 result; old C3 checker is incompatible and cannot qualify C4\",\n    \"independent complete scalar core and outer SOURCE/readback reviews\",\n    \"root complete review and fresh path lease\",\n    \"root-only canonical activation after all prerequisites\"\n  ],\n  \"actual\": {\n    \"candidate_programs\": 0,\n    \"Python\": 0,\n    \"Node\": 0,\n    \"fixtures\": 0,\n    \"compile_or_import\": 0,\n    \"readers\": 0,\n    \"factories\": 0,\n    \"entries\": 0,\n    \"original_logs\": 0,\n    \"archive_GET\": 0,\n    \"Actions\": 0,\n    \"ref_writes\": 0\n  },\n  \"qualification\": {\n    \"SOURCE_relationships_only\": true,\n    \"C4_admission_pending\": true,\n    \"old_C3_checker_does_not_qualify_C4\": true,\n    \"performance_claim\": false,\n    \"source_600_second_fit_claim\": false,\n    \"native_image_qualification\": false,\n    \"numerical_qualification\": false\n  },\n  \"no_author_review_entry_or_replay_recommendation\": true\n}\n"
+    }
+  ],
+  "direct_runtime_input_pins": [
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js",
+      "blob_sha": "39c9d2569d652bf6df77bbc4705cceb338cf5e19",
+      "bytes": 73228,
+      "sha256": "8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3"
+    },
+    {
+      "path": ".github/workflows/hia-main4396-observing-source-two-cold.yml",
+      "blob_sha": "4517af780cd21df793c8e80fa0b8e967c6e00ae4",
+      "bytes": 307418,
+      "sha256": "5ce20db11276ad55cd46a67c36dea4425af47e74e0f3a5ac85b8cb44ab1dc832"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow-input.json",
+      "blob_sha": "878caa645e3ac0af4684369f40ae4e8a492ca1b6",
+      "bytes": 477894,
+      "sha256": "2c9dba95a30fe5e731e32ec9ba310901a55c11d760cf4fb1cde556d8b2894970"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/qualify_two_cold.py",
+      "blob_sha": "7b51c4776148d85c134437147e967a434181aef6",
+      "bytes": 61368,
+      "sha256": "777a02fd9e425358a41fbda50847897b197e9424cad6144750a81b40632cce49"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/cold-source-adapter-v1/input.json",
+      "blob_sha": "a93fa23eb472e9b1526ec896eba51db14542fd84",
+      "bytes": 395520,
+      "sha256": "4b461687f7da2d5d5d951c514ebc2e77745822c41a1b36f1a3f7e698eac0305c"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/workflow.py",
+      "blob_sha": "a22096f73294ee863dff1ed12bbf51ba9c2085bd",
+      "bytes": 56244,
+      "sha256": "f51ecc6cce5498ce4d4fe4a0255c523b72a7e425129602b95d1e55e8a57be45b"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/outer-source-adapter-v1/preflight.py",
+      "blob_sha": "cd60b54c64165d367f632085d7af77402c001650",
+      "bytes": 31477,
+      "sha256": "2038373ee355b8b537c0e060a4ae3fd9ca00e386fdb1f1fa083ab841052d7cfe"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/observing-source-v1/materialize_source.py",
+      "blob_sha": "a039e0c239d6a8550dfbf0b4a9bd64f1ee495fab",
+      "bytes": 89996,
+      "sha256": "d2c71bffa155a37bdd716c4bfb84a132127e9ae6c9321b1c6500afecf4af2f58"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/observing-source-v1/input.json",
+      "blob_sha": "6167d6549c5719100fc6a97c838f3d98b454a101",
+      "bytes": 421311,
+      "sha256": "398f174de5f6619ab0d25e3251afecd5fe7261995bec3bde1b03c12fe5f28364"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/source-cascade-v1/batch_source.py",
+      "blob_sha": "dc6bd3f72b6f2f720de2c1fd4ac1852cc5f2db28",
+      "bytes": 61898,
+      "sha256": "8fe2761fdd055c43bf334edb038033d27388024b429e1e4408ad7e9a7977794a"
+    },
+    {
+      "blob_sha": "64e56fb15d933d104233e480540e03350797e108",
+      "bytes": 17618,
+      "path": "continuation/main_f32_current86_conv_pair_v1/cold-workflow-v1/whole-file-gzip-emission-v1/emit_outputs.py",
+      "sha256": "f298954b43c1dec8d88f64101bfaa876bd1414e794829682803e674707e7fbac"
+    },
+    {
+      "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+      "bytes": 82855,
+      "path": "continuation/integrated_root_seed_profile_v1/build.py",
+      "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/production-v1/apply_source.py",
+      "blob_sha": "c4098d484ad614345f9d12c2de9dbb0575f06840",
+      "bytes": 91605,
+      "sha256": "8ae484a9e33f30323276aaa33dfed57af35497d658c0cb9936e351c83de739ac"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/production-v1/input.json",
+      "blob_sha": "65b686bd88c0633af0cf30026b7a31389d6c3f3e",
+      "bytes": 386049,
+      "sha256": "4002e69157fcdb83743fba4664bdea9d4c2167845960a75f8eb024f0f411e9a4"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/production-v1/complete-source-derivation.json",
+      "blob_sha": "68ff3486b5a1ff2d051b7a7590fc000e76ab7d07",
+      "bytes": 325998,
+      "sha256": "b08c3436ca5490dfecce82839157d169d51c4535293ddf6dcaa0f6214e57e074"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/production-v1/READY-source.json",
+      "blob_sha": "b22b2965aff74d0108603c85da7e6ed1112d6114",
+      "bytes": 62597,
+      "sha256": "4b2fc9496ce9ccca509420651bae4068f0a51d3ffea1082d11b4701ea4271254"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_source_v1/source-cascade-v1/input.json",
+      "blob_sha": "959e598c93a79a3e9f8b9e0fe356374b9e0d8845",
+      "bytes": 353514,
+      "sha256": "154eaa46433b8aee70281cea75469c63546367247df09c99f421faa83252400b"
+    },
+    {
+      "path": "continuation/main64_source_batch_aggregate_parse_reuse_v1/exact_unit_parse.py",
+      "blob_sha": "7c05cca688e98234554c91610fbad6c5aa3a280b",
+      "bytes": 7962,
+      "sha256": "ce0367708c73b264dff2f642fb34d1344d2fa3f7daabce369134a1cf7d1d2dcf"
+    },
+    {
+      "path": "continuation/main64_source_batch_cfg_lexical_reuse_v1/exact_cfg_lexemes.py",
+      "blob_sha": "79602e773a936481f3710c69b97e50456a61d54c",
+      "bytes": 14844,
+      "sha256": "fab93a7daf4af0a91330e77a02a8b0911c823355fc94362163158c2c4cc4033c"
+    },
+    {
+      "path": "continuation/main64_source_batch_pool_dominators_hoist_v1/scoped-module-v1/pool_dominators.py",
+      "blob_sha": "a1877c24ac4df04b8ed66e7db03fc206f1485af1",
+      "bytes": 13611,
+      "sha256": "a57c4cd27019e449cdae33170572a01c86e2515af3a2e5167bb132878fc030b1"
+    },
+    {
+      "path": "continuation/main64_source_batch_local_compute_reuse_v1/local_computations.py",
+      "blob_sha": "8251c10415c2c1c2e8f9eb3e44cab79c25c02271",
+      "bytes": 11441,
+      "sha256": "c9336c039c9e9dbe41000925914cf6ce46386e6a998fa813963a751ae1f27cd4"
+    },
+    {
+      "path": "continuation/main64_source_batch_header_scan_reuse_v1/peer-source33-static-review.json",
+      "blob_sha": "7f654800c8b1a4b83885fac7fd4402758b7e7405",
+      "bytes": 195126,
+      "sha256": "b7fb89759deff3d2c1482946ccb8c36098f6d7f44fad30ef25f36977144295b6"
+    },
+    {
+      "path": "continuation/main64_source_batch_header_scan_reuse_v1/test_header_scan.py",
+      "blob_sha": "175832f88c27e838fd07b9a4546541d00b570152",
+      "bytes": 26070,
+      "sha256": "311e2527eebeb5415c3b27e4aaaa4119a87491b49dea29122465b29be65f7804"
+    },
+    {
+      "path": "continuation/main64_source_batch_header_scan_reuse_v1/source-cascade-v1/batch_source.py",
+      "blob_sha": "061a2f8152c3c0cd783f9bc60d328b77e7903248",
+      "bytes": 58290,
+      "sha256": "355a4f3ad3c836e5433b8475add887c1540e9c085005114953d42d4fb86fc012"
+    },
+    {
+      "path": "continuation/main64_source_batch_fourteen_call_tokens_v1/scoped_fourteen_call_tokens.py",
+      "blob_sha": "ada50aff9bd477e25509ab198a1840ed0af9ff45",
+      "bytes": 10012,
+      "sha256": "6b236f86812013205697e92dfa427e2974686c74e2462ad1a74096d1d14535f8"
+    },
+    {
+      "path": "continuation/main64_source_batch_fourteen_call_tokens_v1/candidate/fourteen_forward_source.py",
+      "blob_sha": "0bcc8c36b0ef321cbd716d5fb3b1b6a80e029de9",
+      "bytes": 26718,
+      "sha256": "ac2374aa8c2daa1d88bebfc8c4a1a2412ca821f4c0b66bdb236f20e9552842e9"
+    },
+    {
+      "path": "continuation/main64_source_batch_fourteen_call_tokens_v1/complete-program-derivation.json",
+      "blob_sha": "cca13a73481a6e0988d5176d7896eb24036cb868",
+      "bytes": 202548,
+      "sha256": "0e756cbb0c0c4d62c812523ad7c8485ed1066864163d6b113a52c675891e0853"
+    },
+    {
+      "blob_sha": "530240b2e16903718fa0d9f3b27ac82278c58690",
+      "bytes": 6160,
+      "path": "continuation/installed_profile_isolated_reader_v1/whole-file-gzip-emission-v1/decode_complete_console.js",
+      "sha256": "7494f9a8de06d4a5ad8a1c657ae858261901ba52acc7dda97c556e0f3da7f6a6"
+    },
+    {
+      "blob_sha": "004596938dc3331a1357e644cb56e78acadb3e8a",
+      "bytes": 10717,
+      "path": "continuation/installed_profile_isolated_reader_v1/actual-workflow-v1/read_common_profile.js",
+      "sha256": "31f87d8ad87cacbaa458e03754d320d323df27479d3a54d965202ea7bc0aa29f"
+    },
+    {
+      "blob_sha": "d71afe3c33ec76534d196951a98409513fd7d636",
+      "bytes": 9309,
+      "path": "continuation/actual_collector_terminal_recovery_v1/actual-power-source-v1/strict_number_json.js",
+      "sha256": "be894ddb8320a2b4d0222e6bdc40cd6243896a34daa918e4d9e93451dba9846c"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_provider_v1/collector-readback-v1/archive-collector-contract.json",
+      "blob_sha": "75db3568d65270b3fd1dea141b11f2d602b0bf95",
+      "bytes": 176320,
+      "sha256": "b8ac5a72d21d0f0a39e3ac8a28087f2791143d72e2be5979f08def870d26cc24"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_provider_v1/archive_recovery_provider.py",
+      "blob_sha": "bae711fb242768521de0695277f61374c256ac22",
+      "bytes": 31141,
+      "sha256": "d3a7b9255ef7ec7675d51f243c192c317ffa8d8f9170f5e09159384a053cc47d"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_provider_v1/input.json",
+      "blob_sha": "5b7e6cc1e03b2994eb00f1494a07b43d7fb0f846",
+      "bytes": 7643,
+      "sha256": "6b1109de2e45db1f5bdff6f3386b1c4c60aaacde6614eb48cb82b887f7f18631"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_provider_v1/run_recovery.py",
+      "blob_sha": "c6e3fe7a99ca50e0afe60418b36312d255dba6d1",
+      "bytes": 3213,
+      "sha256": "eb7899959c161bcca364fcc9d8dbdc3428c6b7d9a272261e7dea03af01181504"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_selected_output_v1/recover_selected.py",
+      "blob_sha": "f57b85196f7cf8d8d7558ec167fe981c7c993eee",
+      "bytes": 27058,
+      "sha256": "8053444e5c3426f7ac995769f07aa87125c41529e5405cd31407b64996b2042a"
+    },
+    {
+      "path": "continuation/main64_recovery_archive_selected_output_v1/input.json",
+      "blob_sha": "9916de93dd2257fb0aef6fc1be322d761d462775",
+      "bytes": 4342,
+      "sha256": "ddc5f1d352211bed98aad27a2ff787743d76bd7f3a206e1d575947e497dc932f"
+    },
+    {
+      "blob_sha": "09699a21309518a93072a4fa57166c6c0e001c18",
+      "bytes": 44197,
+      "path": "continuation/main64_recovery_archive_custody_v1/archive_custody.py",
+      "sha256": "7dbdd49f4d510ea29d51ce0b966ee5c3775722b318917b96dbcb9b60668dd178"
+    },
+    {
+      "blob_sha": "0085efc1a066d89b2fa3957923b7ceca5c36f745",
+      "bytes": 48144,
+      "path": "continuation/main64_recovery_archive_custody_v1/input.json",
+      "sha256": "ea66bcfb2dd875a42a58f429f83d2f74674b2f7d582ad29e3eb2609fc5939e0e"
+    },
+    {
+      "blob_sha": "fb88c198b157e29f4fb35192c63645e95b31cae3",
+      "bytes": 38984,
+      "path": "continuation/retained_r46_hardsigmoid_source_v1/recovery-input.json",
+      "sha256": "389dd353a2f8abf675005356958030a6fcfb942d46f7aa4205cb2c8be3d5782d"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/sample_main_thread.py",
+      "blob_sha": "01c9fd8d0f37a5eb2485da3737e8881774b3e155",
+      "bytes": 21896,
+      "sha256": "df18d94d0b75ac422ed93c5df3d3b9a2070b7b9e8dd57d9548d75f4d54f5738c"
+    },
+    {
+      "path": "continuation/main64_scalar_frontend_cold_v1/diagnostic-v1/input.json",
+      "blob_sha": "9ab2a088e37b83e7873a0a17ea83cca2826ccf3e",
+      "bytes": 3356,
+      "sha256": "ba3325533c73e1f0789a2b87b7944598948d4e4b62e60e0fd6fbed78967fb3bc"
+    },
+    {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_main_thread_jsonl.js",
+      "blob_sha": "fb2018dee4544f9674877cee3257d373f07b5fc5",
+      "bytes": 15164,
+      "sha256": "a1698ebf9334bc4521c16260ae9334e7701d8e983c10e4135a2d8aefc6ee0986"
+    }
+  ],
+  "input_relationships": {
+    "same_top_level_key_order": true,
+    "reader_allowed_changed_fields": [
+      "target",
+      "capture_binding",
+      "workflow",
+      "binding_complete",
+      "activation_binding",
+      "registered_target",
+      "capture_spec",
+      "actual_invocation_registry",
+      "preparation_sources",
+      "required_future_binding"
+    ],
+    "reader_actual_changed_fields": [
+      "target",
+      "capture_binding",
+      "binding_complete",
+      "activation_binding",
+      "registered_target",
+      "capture_spec",
+      "actual_invocation_registry",
+      "preparation_sources",
+      "required_future_binding"
+    ],
+    "workflow_already_exact4517_and_unchanged": true,
+    "immutable_reader_fields": [
+      "reader",
+      "diagnostic_jsonl_decoder",
+      "main_thread_diagnostic",
+      "workflow_input",
+      "inspected_interfaces",
+      "source_program",
+      "source_authorities",
+      "expected_census",
+      "budget",
+      "original14_limits",
+      "batch",
+      "phases",
+      "post_capture",
+      "roles_contract"
+    ],
+    "registered_target_ten_fields_from_original_complete_parsed_observation": true,
+    "capture_spec_six_fields_from_same_observation": true,
+    "registration_changes": [
+      "target",
+      "spec",
+      "metadata_observation",
+      "observed_metadata",
+      "original_metadata_source_endpoints",
+      "activation",
+      "workflow",
+      "workflow_input",
+      "fixed_reader",
+      "fixed_reader_template",
+      "preservation_program",
+      "preservation_input_template",
+      "complete_preparation"
+    ],
+    "preservation_input_changes": [
+      "program",
+      "reader",
+      "reader_input_template",
+      "binding_plan",
+      "reader_input",
+      "target",
+      "registered_target",
+      "capture_spec",
+      "preservation_prefix"
+    ],
+    "registration_preservation_input_template": null,
+    "registration_complete_preparation_is_existing_plan": "No new preservation UNBOUND template was made. Registry null is explicit; complete_preparation points to the frozen scalar future-actual-binding-plan. The concrete preservation input is separately fixed by entry.",
+    "metadata_representation": "Complete parsed GitHub metadata carried by root's immutable observation; no original raw HTTP serialization reconstructed or claimed."
+  },
+  "exact_runtime_contract": {
+    "wrapper_factory": "createMainThreadDiagnosticPreservation(H).readAndPreserve(IO, preservationInputPin, capturePin, onSeal)",
+    "entry_API": "Function(entryRaw)()(IO,H,capturePin,onSeal)",
+    "sole_reader_factory": "createMainThreadMain4403Readback(H)",
+    "sole_reader_call": "reader.read(IO,boundInputPin,capturePin)",
+    "original_saver_API": "Function(saverRaw)()(result,IO,H,preservationPrefix,journalThenRead)",
+    "actual_capture": null,
+    "actual_entry_invoked": false,
+    "mandatory_bare_IO_policy": {
+      "raw_body_cache_bytes": 0,
+      "functions_store_evidence_bodies": false
+    },
+    "mandatory_IO_methods": [
+      "read",
+      "put",
+      "forCapture",
+      "stats"
+    ],
+    "callback_contract": {
+      "argument": "Legacy77f onSeal event; physical events carry event.pin, terminal complete event carries index but not a new pin.",
+      "order": "bareIO.put -> await root onSeal durable journal -> wholeGET exact pin -> next operation",
+      "root_callback_only_needs_journal": true,
+      "root_callback_may_notify_pin_immediately_but_must_finish_durable_journal_before_resolving": true,
+      "original_complete_event_index_already_whole_read_by_its_physical_event": true,
+      "duplicate_identity_alias_pins_whole_read_and_journaled": true,
+      "throw_or_unknown_return": "CLOSED_NO_RETRY",
+      "local_guards_are_not_durable_once_ledger": true
+    },
+    "getter_calls": {
+      "getWhole": "exactly once for each original_body_verified role",
+      "getCompleteColdReport": 1,
+      "getJSON": 0,
+      "getMainThreadDiagnostics": 0
+    },
+    "complete_original_bytes": "All verified UTF8, including empty string and partial/footerless JSONL, plus explicit binary base64 carrier; full common report within original64MiB.",
+    "index_and_return": "Original77f OUTPUT-INDEX whole or physical parts, plus READBACK-SESSION; returned saved-result includes only persisted pin metadata/derived finding and no original getters.",
+    "raw_negative_zero_preserved": true,
+    "raw_unsafe_integer_lexemes_preserved": true,
+    "derived_finding_encoding": "Original77f BigInt marker __exact_decimal_integer__; no exact negative-zero claim for its derived finding. Original bodies are never JSON re-encoded."
+  },
+  "unchanged_boundaries": {
+    "reader": {
+      "path": "continuation/main64_scalar_frontend_cold_v1/collector-readback-v1/read_capture.js",
+      "blob_sha": "39c9d2569d652bf6df77bbc4705cceb338cf5e19",
+      "bytes": 73228,
+      "sha256": "8a056be5178754217027813a99156505b6fa4b30250a69dfebb2e4f94eb633f3"
+    },
+    "saver": {
+      "path": "continuation/actual_main4400_cfg_reuse_source_cold_readback_v1/actual-run51844703399-job160283331687/root-preserve-original-bodies.js",
+      "blob_sha": "77f605ef163852c4f77162bff73dabffa7a88f4c",
+      "bytes": 7105,
+      "sha256": "615233cbd9062d3f52f59572756426133da8b5dcc5208eb28f54838045cf5d62"
+    },
+    "diagnostic_decoder": {
+      "path": "continuation/main64_source_batch_main_thread_diagnostic_cold_v1/collector-readback-v1/read_main_thread_jsonl.js",
+      "blob_sha": "fb2018dee4544f9674877cee3257d373f07b5fc5",
+      "bytes": 15164,
+      "sha256": "a1698ebf9334bc4521c16260ae9334e7701d8e983c10e4135a2d8aefc6ee0986"
+    },
+    "roles": 538,
+    "original_roles": 536,
+    "original_priorities": 209,
+    "required_whole": 25,
+    "optional_diagnostic_roles": 2,
+    "optional_JSONL_maximum_bytes_each": 65536,
+    "SOURCE_stages": 9,
+    "execution_phases": 16,
+    "batch_seconds_each_run_read": 600,
+    "units": 64,
+    "tool_processes_per_build": 65,
+    "shared_console_packet_bytes": 2097152,
+    "root_tree_bytes": 1073741824,
+    "common_report_bytes": 67108864,
+    "physical_UTF8_part_bytes": 400000,
+    "all_original14_limits_preserved": true,
+    "capture_terminal_carriers": [
+      "whole-file",
+      "complete-UTF8-parts"
+    ],
+    "original_availability_not_promoted": true,
+    "optional_diagnostics_do_not_grant_or_deny_SOURCE_qualification": true,
+    "fixed_SOURCE_not_execution_output": true,
+    "all_previous_CLOSED_targets_unchanged": true,
+    "root_C4_original_failure_retained": true,
+    "source_or_cold_success_claimed": false,
+    "native_or_numerical_qualification": false
+  },
+  "source_validation": {
+    "checks": [
+      {
+        "name": "target_exact10_fields",
+        "pass": true
+      },
+      {
+        "name": "spec_exact6_fields",
+        "pass": true
+      },
+      {
+        "name": "genuine_observation_schema",
+        "pass": true
+      },
+      {
+        "name": "original_API_serialization_not_invented",
+        "pass": true
+      },
+      {
+        "name": "target_exact_new_identity",
+        "pass": true
+      },
+      {
+        "name": "exact_capture_prefix",
+        "pass": true
+      },
+      {
+        "name": "observation_activation_release_identity",
+        "pass": true
+      },
+      {
+        "name": "publication_matches_real_run_tree",
+        "pass": true
+      },
+      {
+        "name": "unique_selected_job_full_object",
+        "pass": true
+      },
+      {
+        "name": "canonical_identity_matches_template_and_release",
+        "pass": true
+      },
+      {
+        "name": "actual_counts_zero",
+        "pass": true
+      },
+      {
+        "name": "historical_observed_queued_not_PASS",
+        "pass": true
+      },
+      {
+        "name": "root_release_precise_status",
+        "pass": true
+      },
+      {
+        "name": "release_preserves_C4_failure_and_no_new_qualification",
+        "pass": true
+      },
+      {
+        "name": "wrapper_single_FIXED_region",
+        "pass": true
+      },
+      {
+        "name": "reader_template_plan_are_release_sources",
+        "pass": true
+      },
+      {
+        "name": "wrapper_literal_0_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_literal_1_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_literal_2_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_literal_3_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_literal_4_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_inverse_literal_0_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_inverse_literal_1_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_inverse_literal_2_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_inverse_literal_3_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_inverse_literal_4_unique",
+        "pass": true
+      },
+      {
+        "name": "wrapper_whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "wrapper_fixed_only_three_dependency_changes",
+        "pass": true
+      },
+      {
+        "name": "registration_same_top_level_key_order",
+        "pass": true
+      },
+      {
+        "name": "registration_whole_forward",
+        "pass": true
+      },
+      {
+        "name": "registration_whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "registration_created_pin_matches_after",
+        "pass": true
+      },
+      {
+        "name": "reader_input_same_top_level_key_order",
+        "pass": true
+      },
+      {
+        "name": "reader_input_whole_forward",
+        "pass": true
+      },
+      {
+        "name": "reader_input_whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "reader_input_created_pin_matches_after",
+        "pass": true
+      },
+      {
+        "name": "preservation_input_same_top_level_key_order",
+        "pass": true
+      },
+      {
+        "name": "preservation_input_whole_forward",
+        "pass": true
+      },
+      {
+        "name": "preservation_input_whole_inverse",
+        "pass": true
+      },
+      {
+        "name": "preservation_input_created_pin_matches_after",
+        "pass": true
+      },
+      {
+        "name": "input_only_plan_allowed_fields",
+        "pass": true
+      },
+      {
+        "name": "input_nine_actual_changes_workflow_unchanged",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_reader",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_diagnostic_jsonl_decoder",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_main_thread_diagnostic",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_workflow_input",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_inspected_interfaces",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_source_program",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_source_authorities",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_expected_census",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_budget",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_original14_limits",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_batch",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_phases",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_post_capture",
+        "pass": true
+      },
+      {
+        "name": "input_immutable_roles_contract",
+        "pass": true
+      },
+      {
+        "name": "reader_source_remains39c9",
+        "pass": true
+      },
+      {
+        "name": "saver_source_remains77f",
+        "pass": true
+      },
+      {
+        "name": "exact_registry_target_spec_bindings",
+        "pass": true
+      },
+      {
+        "name": "registration_metadata_no_original_API_byte_claim",
+        "pass": true
+      },
+      {
+        "name": "direct_actual_preservation_template_not_fabricated",
+        "pass": true
+      },
+      {
+        "name": "new_session_preservation_root",
+        "pass": true
+      },
+      {
+        "name": "wrapper_one_reader_read",
+        "pass": true
+      },
+      {
+        "name": "wrapper_one_77f_call",
+        "pass": true
+      },
+      {
+        "name": "wrapper_journal_before_pin_GET",
+        "pass": true
+      },
+      {
+        "name": "wrapper_both_new_callbacks_exact",
+        "pass": true
+      },
+      {
+        "name": "wrapper_policy_exact",
+        "pass": true
+      },
+      {
+        "name": "entry_policy_exact",
+        "pass": true
+      },
+      {
+        "name": "entry_one_preservation_call",
+        "pass": true
+      },
+      {
+        "name": "entry_observation_has_correct_root_field_names",
+        "pass": true
+      },
+      {
+        "name": "entry_no_old_diagnostic15_release_predicate",
+        "pass": true
+      },
+      {
+        "name": "entry_no_old_actual_target",
+        "pass": true
+      },
+      {
+        "name": "entry_root_real_publication_commit_gate",
+        "pass": true
+      },
+      {
+        "name": "entry_local_once_stays_before_IO",
+        "pass": true
+      },
+      {
+        "name": "wrapper_local_once_stays_before_IO",
+        "pass": true
+      },
+      {
+        "name": "original_budgets_and_role_domains",
+        "pass": true
+      },
+      {
+        "name": "no_actual_capture_prebound",
+        "pass": true
+      }
+    ],
+    "candidate_syntax_compile": 0,
+    "candidate_function_calls": 0,
+    "Python": 0,
+    "AST": 0,
+    "fixtures": 0,
+    "Actions": 0,
+    "original_log_GET": 0,
+    "archive_GET": 0,
+    "ref": 0
+  },
+  "publication": {
+    "root_sole_writer": true,
+    "read_review_release_and_external_durable_once_pending": true,
+    "source_pin_creation_not_execution_qualification": true
+  },
+  "result_qualification": {
+    "SOURCE_only": true,
+    "actual_result": null,
+    "native": false,
+    "numerical": false,
+    "formal_acceptance": "HOLD0/17"
+  }
+}

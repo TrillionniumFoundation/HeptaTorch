@@ -1,0 +1,44 @@
+{
+  "schema": "heptatorch.root-transport-dispatch-guard.complete-SOURCE-derivation.v1",
+  "before": {
+    "pin": {
+      "path": "continuation/root_github_transport_pacing_source_v1/root-wiring.js",
+      "blob_sha": "29680bade7518d3baa4cd808b42dd971c2037a7c",
+      "bytes": 2453,
+      "sha256": "e5f999c72e6169443691171c57749dd4653d3c0c3c286601ce590a381a83ecb0"
+    },
+    "complete_raw": "async function createPacedRootHelpers(T,load,store,label) {\n  if (load(\"Root:GitHubNetworkLeaseOwner\") !== \"root\" ||\n      load(\"Root:GitHubNetworkPause\") !== false) {\n    throw Error(\"Root GitHub network lease is paused or owned elsewhere\");\n  }\n  const source=load(\"R2957:PacerSource\");\n  const make=Function(load(\"R163:Publication:CreateHelpers\")+\";return createResilientRootHelpers\")();\n  const baseline=make(T,load,store),id=baseline.H.identity(source.raw);\n  if(id.blob_sha!==\"50d99361e1371b8ca48a68f10704ef533623cbf5\"||id.bytes!==5438||\n     id.sha256!==\"315788c24e1348a5c36031e8623fc22f90beab10a3675d7563e237f3ed4a333e\") {\n    throw Error(\"Exact reviewed pacer SOURCE required\");\n  }\n  const prior=load(\"Root:GitHubPacingLastMetadata\");\n  if(prior&&(prior.rate_403_count>0||prior.rate_429_count>0)) {\n    throw Error(\"A new pacer instance is not a rate-limit reset\");\n  }\n  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));\n  if(prior) {\n    const due=Math.max(prior.last_request_start_ms===null?0:prior.last_request_start_ms+1000,\n      prior.last_mutation_start_ms===null?0:prior.last_mutation_start_ms+10000);\n    while(Date.now()<due) await sleep(Math.min(45000,Math.ceil(due-Date.now())));\n  }\n  const pacer=Function(source.raw+\";return createGitHubRequestPacer;\")()({\n    provider:T,now:()=>Date.now(),sleep,persistMetadata:m=>{\n      store(\"Root:GitHubPacingLastMetadata\",m);\n      store(label+\":pacing\",m);\n      if(m.rate_403_count>0||m.rate_429_count>0)store(\"Root:GitHubNetworkPause\",true);\n    }\n  });\n  const classes={\n    mcp__codex_apps__github_fetch:false,\n    mcp__codex_apps__github_fetch_blob:false,\n    mcp__codex_apps__github_fetch_workflow_job_logs:false,\n    mcp__codex_apps__github_fetch_commit_workflow_runs:false,\n    mcp__codex_apps__github_create_blob:true,\n    mcp__codex_apps__github_create_tree:true,\n    mcp__codex_apps__github_create_commit:true,\n    mcp__codex_apps__github_update_ref:true\n  };\n  const paced=Object.create(null);\n  for(const [name,mutation]of Object.entries(classes)) {\n    if(typeof T[name]!==\"function\")throw Error(\"Missing exact GitHub provider tool \"+name);\n    paced[name]=args=>{\n      if(load(\"Root:GitHubNetworkLeaseOwner\")!==\"root\"||load(\"Root:GitHubNetworkPause\")!==false) {\n        throw Error(\"Root GitHub network lease paused before enqueue\");\n      }\n      return pacer.request(name,args,mutation);\n    };\n  }\n  return {...make(paced,load,store),tools:paced,pacer};\n}\n"
+  },
+  "after": {
+    "pin": {
+      "path": "continuation/root_github_transport_pacing_source_v1/root-wiring.js",
+      "blob_sha": "4e02b503033548563dd6e8728356b98d91508fb2",
+      "bytes": 3136,
+      "sha256": "bbaf84a0f154fa187f59cc294f9fc28b77cd1121defcf70a1d85c4ff447cfd03"
+    },
+    "complete_raw": "async function createPacedRootHelpers(T,load,store,label) {\n  if (load(\"Root:GitHubNetworkLeaseOwner\") !== \"root\" ||\n      load(\"Root:GitHubNetworkPause\") !== false) {\n    throw Error(\"Root GitHub network lease is paused or owned elsewhere\");\n  }\n  const source=load(\"R2957:PacerSource\");\n  const make=Function(load(\"R163:Publication:CreateHelpers\")+\";return createResilientRootHelpers\")();\n  const baseline=make(T,load,store),id=baseline.H.identity(source.raw);\n  if(id.blob_sha!==\"50d99361e1371b8ca48a68f10704ef533623cbf5\"||id.bytes!==5438||\n     id.sha256!==\"315788c24e1348a5c36031e8623fc22f90beab10a3675d7563e237f3ed4a333e\") {\n    throw Error(\"Exact reviewed pacer SOURCE required\");\n  }\n  const prior=load(\"Root:GitHubPacingLastMetadata\");\n  if(prior&&(prior.rate_403_count>0||prior.rate_429_count>0)) {\n    throw Error(\"A new pacer instance is not a rate-limit reset\");\n  }\n  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));\n  if(prior) {\n    const due=Math.max(prior.last_request_start_ms===null?0:prior.last_request_start_ms+1000,\n      prior.last_mutation_start_ms===null?0:prior.last_mutation_start_ms+10000);\n    while(Date.now()<due) await sleep(Math.min(45000,Math.ceil(due-Date.now())));\n  }\n  const classes={\n    mcp__codex_apps__github_fetch:false,\n    mcp__codex_apps__github_fetch_blob:false,\n    mcp__codex_apps__github_fetch_workflow_job_logs:false,\n    mcp__codex_apps__github_fetch_commit_workflow_runs:false,\n    mcp__codex_apps__github_create_blob:true,\n    mcp__codex_apps__github_create_tree:true,\n    mcp__codex_apps__github_create_commit:true,\n    mcp__codex_apps__github_update_ref:true\n  };\n  const provider=createRootDispatchProvider(T,load,Object.keys(classes));\n  const pacer=Function(source.raw+\";return createGitHubRequestPacer;\")()({\n    provider,now:()=>Date.now(),sleep,persistMetadata:m=>{\n      store(\"Root:GitHubPacingLastMetadata\",m);\n      store(label+\":pacing\",m);\n      if(m.rate_403_count>0||m.rate_429_count>0)store(\"Root:GitHubNetworkPause\",true);\n    }\n  });\n  const paced=Object.create(null);\n  for(const [name,mutation]of Object.entries(classes)) {\n    if(typeof T[name]!==\"function\")throw Error(\"Missing exact GitHub provider tool \"+name);\n    paced[name]=args=>{\n      if(load(\"Root:GitHubNetworkLeaseOwner\")!==\"root\"||load(\"Root:GitHubNetworkPause\")!==false) {\n        throw Error(\"Root GitHub network lease paused before enqueue\");\n      }\n      return pacer.request(name,args,mutation);\n    };\n  }\n  return {...make(paced,load,store),tools:paced,pacer};\n}\n\nfunction createRootDispatchProvider(T,load,names) {\n  const guarded=Object.create(null);\n  for(const name of names) {\n    const original=T[name];\n    if(typeof original!==\"function\")throw Error(\"Missing exact GitHub provider tool \"+name);\n    guarded[name]=args=>{\n      if(load(\"Root:GitHubNetworkLeaseOwner\")!==\"root\"||load(\"Root:GitHubNetworkPause\")!==false) {\n        const error=new Error(\"Root GitHub network lease paused before provider dispatch\");\n        error.name=\"RootGitHubDispatchPaused\";\n        throw error;\n      }\n      return Reflect.apply(original,T,[args]);\n    };\n  }\n  return guarded;\n}\n"
+  },
+  "changes": [
+    "move unchanged classes before pacer construction",
+    "construct guarded provider with same eight exact tool methods",
+    "use guarded provider",
+    "append synchronous dispatch guard"
+  ],
+  "complete_inverse_checked": true,
+  "pacer_unchanged": {
+    "path": "continuation/root_github_transport_pacing_source_v1/create.js",
+    "blob_sha": "50d99361e1371b8ca48a68f10704ef533623cbf5",
+    "bytes": 5438,
+    "sha256": "315788c24e1348a5c36031e8623fc22f90beab10a3675d7563e237f3ed4a333e"
+  },
+  "tests": {
+    "path": "continuation/root_github_transport_pacing_source_v1/test_root_dispatch_guard.js",
+    "blob_sha": "01138d4b2e5d6dbc0dabc8df4e092b89439f6508",
+    "bytes": 3839,
+    "sha256": "c1061b27cc1cb2006120bd169056e35781f6d01165bd143aa0e423b929942931"
+  },
+  "pause_or_lease_checked_at_provider_dispatch": true,
+  "same_instance_required": true,
+  "provider_attempt_counts_include_local_guard_rejections": true,
+  "actual_original_calls": 0
+}
