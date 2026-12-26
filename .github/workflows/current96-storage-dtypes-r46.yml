@@ -1,4 +1,4 @@
-name: Current96 storage dtype assembly
+name: Current96 dtype and scalar assembly
 
 on:
   push:
@@ -11,6 +11,7 @@ on:
       - 'tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/**'
       - 'tools/current_runtime/ordinary_hia_current96_entry_r46_v1/**'
       - 'tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/**'
+      - 'tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/**'
       - '.github/workflows/current96-storage-dtypes-r46.yml'
   workflow_dispatch:
 
@@ -41,6 +42,7 @@ jobs:
             /tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/
             /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
             /tools/current_runtime/ordinary_current96_storage_dtypes_r46_v1/
+            /tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/
             /.github/workflows/current96-storage-dtypes-r46.yml
       - name: Reconstruct the fixed SOURCE12 six-package base
         shell: bash
@@ -135,6 +137,50 @@ jobs:
           assert seen=={(c,n) for c in ("canonical","matching") for n in (680,444)}
           print("PASS_STORAGE_DTYPE_COMPLETE82_CLIENT28_AND_RECORDED_SCOPE")
           PY
+      - name: Apply the signed integer scalar client delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          task_root="$RUNNER_TEMP/heptatorch-storage-dtypes"
+          python_bin="$(command -v python3)"
+          "$python_bin" -I -S -B - "tools/current_runtime/ordinary_current96_signed_scalar_r46_v1" <<'PY'
+          import hashlib,sys
+          from pathlib import Path
+          assert sys.version_info >= (3,12) and not sys.flags.optimize
+          root=Path(sys.argv[1])
+          for name,size,digest in [["apply.py",10210,"046def8fd6b359aafec5c8a4377d537d6e5d031326e91c65a277ba41dabe1c8b"],["LOCK.json",919,"340995a3b881a144946b52a709404a2312da2c2436544eceddfe51997bcc4128"],["PACKAGE_MANIFEST.json",32772,"37e45306d65a59277f4ad2701fcd27394e3ee886e3a9a18430e4cbb84fb5fd5e"]]:
+              raw=(root/name).read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest,name
+          PY
+          set +e
+          sudo -n systemd-run --quiet --wait --pipe --collect --service-type=exec \
+            --unit="hia-r46-signed-scalar-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            --uid="$(id -u)" --gid="$(id -g)" --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=2147483648 --property=RuntimeMaxSec=120s \
+            --property=Nice=0 --property=TimeoutStopSec=20s --property=KillMode=control-group \
+            "$python_bin" -I -S -B tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/apply.py --base-assembly "$task_root/storage" --output "$task_root/signed-scalar" \
+            < /dev/null > "$task_root/logs/signed-scalar.stdout" 2> "$task_root/logs/signed-scalar.stderr"
+          task_status=$?
+          set -e
+          cat "$task_root/logs/signed-scalar.stdout"
+          cat "$task_root/logs/signed-scalar.stderr" >&2
+          test "$task_status" -eq 0
+          "$python_bin" -I -S -B - "$task_root/signed-scalar/REPORT.json" <<'PY'
+          import json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes())
+          assert r["status"]=="PASS_CURRENT96_SIGNED_SCALAR_ASSEMBLY"
+          assert (r["source_files"],r["matching_client_files"],r["canonical_client_files"])==(82,14,14)
+          assert r["counts"]=={"functions":4415,"blocks":44827,"instructions":210217,"external_calls":24254}
+          for k in ("source82_unchanged","all110_expected_bytes_equal","two_client_inverses_verified","original_typed64_checked"):assert r[k] is True
+          assert r["changed_client_files"]==["canonical/heptatorch/_tensor.py","matching/heptatorch/_tensor.py"] and r["unchanged_client_files"]==26
+          assert r["recorded_native"]=={"bytes":16453632,"sha256":"411b8f25b2f357812911436dfede34ebfdfdaec619e53b1c0655548a6e4edfaa"}
+          assert r["recorded_scope"]["integer1464_each"]==1464 and r["recorded_scope"]["half444_each"]==444
+          assert r["recorded_scope"]["all680_matched_each"]==480 and r["recorded_scope"]["all680_unsupported_each"]==200
+          for k in ("compiler_executed","linker_executed","native_executed","torch_executed","full_PyTorch_qualification"):assert r[k] is False
+          assert r["new_SOURCE_admission"] is None and r["logical_records_restored"]==28
+          print("PASS_SIGNED_SCALAR_COMPLETE82_CLIENT28_AND_RECORDED_SCOPE")
+          PY
       - name: Preserve complete reports and task logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -147,6 +193,8 @@ jobs:
             ${{ runner.temp }}/heptatorch-storage-dtypes/storage/REPORT.json
             ${{ runner.temp }}/heptatorch-storage-dtypes/storage/ASSEMBLED_FILES.json
             ${{ runner.temp }}/heptatorch-storage-dtypes/storage/COMPLETE_STATIC_DELTA_VERIFICATION.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/signed-scalar/REPORT.json
+            ${{ runner.temp }}/heptatorch-storage-dtypes/signed-scalar/ASSEMBLED_FILES.json
           include-hidden-files: true
           if-no-files-found: error
           compression-level: 6

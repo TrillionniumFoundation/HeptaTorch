@@ -40,6 +40,12 @@ The [storage dtype package](tools/current_runtime/ordinary_current96_storage_dty
 
 On its fixed native image `411b8f25b2f357812911436dfede34ebfdfdaec619e53b1c0655548a6e4edfaa`, both clients match 480 of the original 680 fill cases; the remaining 200 cases cover complex32 and four float8 dtypes. Both clients also match all 444 separate half-precision boundary cases. The [storage build and scope guide](docs/r46-current96-storage-dtypes.md) gives the assembly command, original cold-build option, and exact verification boundaries. The [assembly execution record](validation/current96-storage-dtypes-r46/ASSEMBLY.json) retains the actual CLI result and all 110 output identities.
 
+### Signed integer scalar increment
+
+The [signed scalar package](tools/current_runtime/ordinary_current96_signed_scalar_r46_v1/README.md) applies the constructor/full/fill scalar conversion correction for int8, int16, and int32 to both storage clients. It retains the complete 82-source snapshot and native `411b8f25…`; two `_tensor.py` files change and the other 26 client files remain identical. Both clients now match **1,464/1,464** fixed signed-integer boundary observations, repairing their previous 444 differences while retaining all 1,020 earlier matches. Both also retain **444/444** half boundary matches and the original **480 matched / 200 unsupported** fill result.
+
+The [signed scalar build guide](docs/r46-current96-signed-scalar.md) gives the three-stage assembly command and exact behavior scope. The [actual assembly record](validation/current96-signed-scalar-r46/ASSEMBLY.json) binds the public entry to all 110 output identities. The published storage package has also been independently cold-built through its declared optional compiler/linker path, reproducing `411b8f25…` with all 65 original child processes successful; that [actual cold record](validation/current96-storage-dtypes-r46/ASSEMBLY.json) retains the original fourteen limits.
+
 ## Assemble, build, and run
 
 Use **CPython 3.12 or newer** on the supported Linux x86-64 build host. Assemble the development source:
