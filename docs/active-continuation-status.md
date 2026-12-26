@@ -1,4 +1,4 @@
-# Active HIA continuation — scalar SOURCE batch timeout diagnosed
+# Active HIA continuation — SOURCE optimization candidates and finite result recovery
 
 Branch: `hia/continuation-20261215`.
 
@@ -20,11 +20,11 @@ Implementation work must preserve every independent source read, complete compar
 
 Item/len run51925543427/job160542564927 is permanently CLOSED1/1 with complete SOURCE-only static and eight-finite PASS, 27 reader gates, 46 available bodies and 207 published paths. CALL and requires_grad retain their earlier finite/static SOURCE results. C4 retains its separate corrected-reference assessment of sealed execution originals; its interrupted original entry still has no complete return or SAVE receipt. These results do not establish production native or numerical qualification.
 
-The repaired path-order target51949309809/job160617407651 at02cc064 has a separate completed/success metadata observation, published binding SOURCE and UNBOUND once SOURCE. Original log and entry calls remain0/0. Final bound-source review, fresh source/ref checks and a durable published reservation remain prerequisites for its first original read.
+The repaired path-order target51949309809/job160617407651 at02cc064 has a separate completed/success metadata observation. Its exact bound once driver175d, fixed three-source capsules, final independent144-check review, root22-condition review,27 isolated negative guards and durable one-call intent are included in this checkpoint. Original log and entry calls remain0/0 and all13 new-target state keys are still absent before publication. After this commit is confirmed, root must recheck source placement and unused output/transport state, initialize only this new target's two counters once, and invoke the fixed entry at most once. No actual finite PASS is asserted from metadata.
 
-The carrier and Node checkout-only repairs were activated at68f6e83d5ba1c499e72ecac4da4630529e74c4b7. New separately observed targets are51959625676/160649686539 and51959625681/160649686246. Registered observations are initially queued, not actual finite results. New bindings and completed metadata are pending. Earlier separate0/0 reservations remain unused and earlier CLOSED originals remain closed.
+The carrier and Node checkout-only repairs were activated at68f6e83d5ba1c499e72ecac4da4630529e74c4b7. New targets51959625676/160649686539 and51959625681/160649686246 are now both completed. Carrier metadata reports failure in the twelve-test step after successful checkout and fixed-source verification; Node metadata reports success. Their actual finite output remains unread. This checkpoint includes16 complete immutable binding files, root100/97-transform reviews and the two completed observations. The candidates preserve their separate historical queued observations and require dedicated once admission before actual reads. All new-target state keys remain absent; earlier separate0/0 reservations remain unused and earlier CLOSED originals remain closed.
 
-Scalar SOURCE optimization candidates and the repaired path's bound-once SOURCE are being prepared independently. Unpublished or unbound candidates have no execution or speedup claim.
+Two scalar SOURCE candidates are now preserved for finite validation: input_values computes a pure identity once per unchanged immutable input, and complete_callers computes a function-body identity once per caller while returning fresh per-target dictionaries. The latter retains signature lookup, ABI decoding and sorted-row order. Full inverse transformations and direct parser-domain reviews accompany the candidates. They remain UNBOUND to the production cold cascade and have no execution or measured speedup claim. Additional same-read binding and BatchNorm/PureShrink scope optimizations are under implementation with eight finite tests; the600-second SOURCE budget and every independent read remain unchanged.
 
 ## Acceptance and execution access
 
