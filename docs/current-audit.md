@@ -1,3 +1,9 @@
+## R47 independent original16/full3043 controls prepared
+
+The [new control package](../validation/r47-capacity-original16-3043-controls-v2/README.md) retains19 complete prepared files for two original leaf16 client roles and the full3043 matching population. All13 original definitions per controller and the complete9,739/9,567-byte numerical/Owner tails remain unchanged. Root verified both complete controller inverses, the explicit same-byte Python path relocation, all three original request inverses, and exact reconstructed V1 request identities. Original reference authority, cases, comparisons and1200-second /4-GiB limits remain fixed.
+
+These are explicitly new independent executions, with the three unavailable historical proof records still recorded as unavailable. They inherit no old native result. Further broad execution on the current image is held for the actual original318 case397 release/status9 defect; that failure is not converted to a passing numerical result.
+
 ## R47 original318 input recovery
 
 Three missing historical control records have been recovered byte-for-byte from published Git material: the194,782-byte integer-backward controller/request inverse,54,679-byte numerical projection and168,452-byte baseline inverse. The first is the complete existing `derivation.whole_after_utf8` value inside half17's890,733-byte record; the other two are unchanged published blobs. Root read all three complete originals and matched their original sizes and SHA256 values. The extraction actually exited0 with complete output, and its full code, request, stream, terminal observation and published archive input are retained in the [recovery package](../validation/r47-original318-input-recovery-v1/README.md).

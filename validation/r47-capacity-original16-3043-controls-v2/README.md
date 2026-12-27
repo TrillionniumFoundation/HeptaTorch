@@ -1,0 +1,9 @@
+# Original leaf16 and full3043: explicit new execution controls
+
+These controls prepare new independent runs of the original two leaf16 client roles and original full3043 matching population. They bind the actual 51eb source and d41fb828 cold image. Native execution is on hold while the actual original318 case397 release/status9 failure is diagnosed. No new native result or full SOURCE qualification is claimed.
+
+All original numerical/Owner loops and thirteen original functions/classes are retained. Root read all nineteen complete files, checked both complete thirteen-edit controller inverses and the two-edit same-interpreter relocation, verified all three complete request inverses, and reconstructed each complete V1 request with its original SHA256. The original 9,739-byte and 9,567-byte numerical/Owner tails remain identical. All original reference authority, plan, comparison, historical interpreter fields, and 1200-second /4-GiB, batch128, request30-second /replay10-second contracts remain fixed.
+
+The physical interpreter relocation uses the same 31,062,600-byte executable under its original SHA256. It separately records the new path and verifies the original 32-module /75-file standard-library preflight; historical request and executable checks retain their original path. Three unavailable historical proof records are explicitly named in the new contract. Those old gates remain unresolved; these controls do not substitute successful results for missing historical evidence or restart historical jobs.
+
+The complete controller and request before/after bytes are embedded in the inverse records. The host declarations are prepared inputs requiring the dedicated native16/native3043 operator adapters and preserved reference dependencies. They are not a portable standalone runtime distribution. `GIT_LEDGER.json` preserves all prepared file identities; `ROOT_REVIEW.json` records the independent review and current hold.
