@@ -70,19 +70,22 @@ HT_CURRENT96_LINKER ?= $(HEPTA_STACK_BUILD)/native/stack-linker-session
 HT_CURRENT96_TRACE ?=
 HT_DEVELOPMENT_OUTPUT ?= build/development
 HT_DEVELOPMENT_BASE ?=
+HT_DEVELOPMENT_SOURCE ?=
 HT_DEVELOPMENT_TRACE ?=
-HT_DEVELOPMENT_PROFILE ?= live-dtype-r47
+HT_DEVELOPMENT_PROFILE ?= unified-retained-r47
 
 .PHONY: development-source development-native development-example
 development-source:
 	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/development.py \
 	  --output "$(abspath $(HT_DEVELOPMENT_OUTPUT))" --source-only --profile "$(HT_DEVELOPMENT_PROFILE)" \
-	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))")
+	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))") \
+	  $(if $(HT_DEVELOPMENT_SOURCE),--assembled-source "$(abspath $(HT_DEVELOPMENT_SOURCE))")
 
 development-native:
 	$(HT_CURRENT96_PYTHON) -I -B -S tools/current_runtime/development.py \
 	  --output "$(abspath $(HT_DEVELOPMENT_OUTPUT))" --profile "$(HT_DEVELOPMENT_PROFILE)" \
-	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))")
+	  $(if $(HT_DEVELOPMENT_BASE),--base-assembly "$(abspath $(HT_DEVELOPMENT_BASE))") \
+	  $(if $(HT_DEVELOPMENT_SOURCE),--assembled-source "$(abspath $(HT_DEVELOPMENT_SOURCE))")
 
 development-example:
 	$(HT_CURRENT96_PYTHON) -I -B -S examples/development_tensor.py \

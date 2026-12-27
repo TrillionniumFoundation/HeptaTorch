@@ -5,7 +5,9 @@ pinned source/client identity validation.  Native compilation is covered by the
 development entry itself, not mocked and counted as native work here.
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sys
@@ -192,13 +194,184 @@ class AssemblyIdentityTests(unittest.TestCase):
         self.assertEqual(len(profile["after_source82"]), 82)
 
     def test_current_profile_retains_exact_parent_clients_and_new_native(self):
-        current = DEVELOPMENT.load_profile()
+        current = DEVELOPMENT.load_profile(DEVELOPMENT.PROFILE)
         parent = DEVELOPMENT.load_profile(DEVELOPMENT.MISH_PROFILE)
         self.assertEqual(current["client14"], parent["client14"])
         self.assertEqual(current["limits"], parent["limits"])
         self.assertEqual(current["native"]["sha256"],
                          "ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c")
         self.assertEqual(current["counts"]["instructions"], parent["counts"]["instructions"] + 1)
+
+    def test_default_profile_composes_complete_dtype_and_retained_rank_sources(self):
+        profile = DEVELOPMENT.load_profile()
+        self.assertEqual(profile["profile"], DEVELOPMENT.UNIFIED_PROFILE)
+        self.assertEqual([row["name"] for row in DEVELOPMENT.successor_stages(profile)],
+                         ["complex32-float8", "unified-dtype", "retained-rank"])
+        parent = DEVELOPMENT.load_profile(DEVELOPMENT.MISH_PROFILE)
+        self.assertEqual(profile["base_profile"], DEVELOPMENT.MISH_PROFILE)
+        self.assertEqual(profile["limits"], parent["limits"])
+        self.assertEqual(profile["counts"]["functions"], 4431)
+        self.assertEqual(profile["native"]["sha256"],
+                         "2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d")
+        self.assertNotEqual(profile["client14"], parent["client14"])
+        final = profile["stages"][-1]
+        self.assertEqual(final["synthesized_index"], DEVELOPMENT.profile_index(profile))
+        self.assertEqual(profile["assembly_report_file"], "APPLIED.json")
+        with self.assertRaisesRegex(ValueError, "unsupported development profile"):
+            DEVELOPMENT.load_profile("unregistered-successor")
+
+    def test_rewritten_intermediate_index_cannot_admit_a_changed_client(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            assembly_fixture(root)
+            stage = {"name": "unit-fixture", "assembly_index": DEVELOPMENT.identity(
+                (root / "ASSEMBLED_FILES.json").read_bytes()),
+                "report_fields": {"all110_expected_bytes_equal": True}}
+            DEVELOPMENT.verify_successor(root, stage)
+            client = root / "client14/member-00.txt"
+            client.write_bytes(b"changed intermediate client")
+            index = json.loads((root / "ASSEMBLED_FILES.json").read_bytes())
+            index["client14"]["member-00.txt"] = DEVELOPMENT.identity(client.read_bytes())
+            write_json(root / "ASSEMBLED_FILES.json", index)
+            with self.assertRaisesRegex(ValueError, "file identity mismatch"):
+                DEVELOPMENT.verify_successor(root, stage)
+
+    def test_intermediate_original_gate_requires_boolean_true(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            assembly_fixture(root)
+            stage = {"name": "unit-fixture", "assembly_index": DEVELOPMENT.identity(
+                (root / "ASSEMBLED_FILES.json").read_bytes()),
+                "report_fields": {"original_typed64_checked": True}}
+            report = json.loads((root / "REPORT.json").read_bytes())
+            report["original_typed64_checked"] = 1
+            write_json(root / "REPORT.json", report)
+            with self.assertRaisesRegex(ValueError, "assembly gate"):
+                DEVELOPMENT.verify_successor(root, stage)
+
+
+class SuccessorReceiptTests(unittest.TestCase):
+    def fixture(self, root):
+        profile = assembly_fixture(root)
+        index = json.loads((root / "ASSEMBLED_FILES.json").read_bytes())
+        (root / "ASSEMBLED_FILES.json").unlink()
+        (root / "REPORT.json").rename(root / "APPLIED.json")
+        raw = (json.dumps(index, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+        stage = {"name": "retained-fixture", "synthesized_index": index,
+                 "assembly_index": DEVELOPMENT.identity(raw), "report_file": "APPLIED.json",
+                 "report_fields": {"original_typed64_checked": True}}
+        return profile, stage
+
+    def test_missing_index_is_added_only_after_independent_tree_and_receipt_checks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile, stage = self.fixture(root)
+            original = (root / "APPLIED.json").read_bytes()
+            DEVELOPMENT.materialize_successor_index(root, stage)
+            checked = DEVELOPMENT.verify_successor(root, stage)
+            self.assertEqual(checked["report_file"], "APPLIED.json")
+            self.assertEqual((root / "APPLIED.json").read_bytes(), original)
+            self.assertFalse((root / "REPORT.json").exists())
+            profile["assembly_report_file"] = "APPLIED.json"
+            self.assertEqual(DEVELOPMENT.verify_assembly(root, profile),
+                             DEVELOPMENT.profile_index(profile))
+            with self.assertRaisesRegex(ValueError, "cannot be overwritten"):
+                DEVELOPMENT.materialize_successor_index(root, stage)
+
+    def test_changed_source_is_rejected_before_creating_the_missing_index(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unused, stage = self.fixture(root)
+            (root / "source82/member-00.txt").write_bytes(b"modified source")
+            with self.assertRaisesRegex(ValueError, "file identity mismatch"):
+                DEVELOPMENT.materialize_successor_index(root, stage)
+            self.assertFalse((root / "ASSEMBLED_FILES.json").exists())
+
+    def test_failed_original_receipt_cannot_be_normalized_into_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unused, stage = self.fixture(root)
+            report = json.loads((root / "APPLIED.json").read_bytes())
+            report["original_typed64_checked"] = False
+            write_json(root / "APPLIED.json", report)
+            with self.assertRaisesRegex(ValueError, "assembly gate"):
+                DEVELOPMENT.materialize_successor_index(root, stage)
+            self.assertFalse((root / "ASSEMBLED_FILES.json").exists())
+
+    def test_read_only_validation_does_not_recreate_a_removed_index(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unused, stage = self.fixture(root)
+            with self.assertRaises(FileNotFoundError):
+                DEVELOPMENT.verify_successor(root, stage)
+            self.assertFalse((root / "ASSEMBLED_FILES.json").exists())
+
+
+class CompleteAssemblyReuseTests(unittest.TestCase):
+    fixture = SuccessorReceiptTests.fixture
+
+    def test_selected_source_copy_normalizes_only_destination_and_excludes_objects(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            profile, stage = self.fixture(source)
+            profile["assembly_report_file"] = "APPLIED.json"
+            profile["stages"] = [stage]
+            (source / "cold").mkdir()
+            (source / "cold/heptatorch").write_bytes(b"old native image")
+            (source / "cold/old.o").write_bytes(b"old native object")
+            original_receipt = (source / "APPLIED.json").read_bytes()
+            target = root / "copied"
+            receipt = DEVELOPMENT.copy_selected_assembly(source, target, profile)
+            self.assertIs(receipt["source_index_present"], False)
+            self.assertIs(receipt["objects_copied"], False)
+            self.assertIs(receipt["native_copied"], False)
+            self.assertEqual(receipt["source_files"], 82)
+            self.assertEqual(receipt["client_files"], 28)
+            self.assertFalse((source / "ASSEMBLED_FILES.json").exists())
+            self.assertEqual((source / "APPLIED.json").read_bytes(), original_receipt)
+            self.assertFalse((target / "cold").exists())
+            DEVELOPMENT.verify_successor(target, stage)
+            DEVELOPMENT.verify_assembly(target, profile)
+
+    def test_final_copy_rejects_changed_client_despite_rewritten_source_index(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            profile = assembly_fixture(source)
+            client = source / "client14/member-00.txt"
+            client.write_bytes(b"substituted final client")
+            index = json.loads((source / "ASSEMBLED_FILES.json").read_bytes())
+            index["client14"]["member-00.txt"] = DEVELOPMENT.identity(client.read_bytes())
+            write_json(source / "ASSEMBLED_FILES.json", index)
+            destination = root / "copied"
+            with self.assertRaisesRegex(ValueError, "published profile"):
+                DEVELOPMENT.copy_selected_assembly(source, destination, profile)
+            self.assertFalse(destination.exists())
+
+    def test_historical_source_cannot_omit_its_required_index(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            source.mkdir()
+            profile = assembly_fixture(source)
+            (source / "ASSEMBLED_FILES.json").unlink()
+            with self.assertRaisesRegex(ValueError, "missing required assembly index"):
+                DEVELOPMENT.copy_selected_assembly(source, root / "copied", profile)
+
+    def test_base_and_final_source_options_are_mutually_exclusive_before_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "must-not-be-created"
+            with contextlib.redirect_stderr(io.StringIO()) as errors:
+                with self.assertRaises(SystemExit) as failure:
+                    DEVELOPMENT.main(["--output", str(output), "--base-assembly", str(root / "base"),
+                                      "--assembled-source", str(root / "final")])
+            self.assertEqual(failure.exception.code, 2)
+            self.assertIn("not allowed with argument", errors.getvalue())
+            self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":

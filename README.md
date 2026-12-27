@@ -2,40 +2,24 @@
 
 HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native CPU execution and a Python client for the persistent runtime. The project target is the frozen PyTorch 2.15.0 revision [`31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`](https://github.com/pytorch/pytorch/commit/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457): **2,590 native declarations, 688 derivative declarations, and 17 complete subsystem contracts**.
 
-The current development source assembles **4,415 HIA functions in 64 typed units**, together with its matching Python client. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
+The current development source assembles **4,431 HIA functions in 64 typed units**, together with its matching Python client. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
 
 ## Current development build
 
-The [development entry](tools/current_runtime/development.py) assembles the
-current96, storage, signed-scalar, and Mish increments, applies the
-[live dtype audit correction](tools/current_runtime/current96_live_dtype_audit_r47_v1/README.md),
-restores the exact HIA tools, and cold-builds all 64 units in one command:
+The [development entry](tools/current_runtime/development.py) composes the current96, storage, signed-scalar, Mish, complex32/float8, unified dtype, and retained-rank increments into the default `unified-retained-r47` profile.
 
 ```sh
 make development-native
 make development-example
 ```
 
-The default `live-dtype-r47` profile contains **4,415 functions, 44,830 blocks,
-210,315 instructions, and 24,276 external calls**. Its 16,457,728-byte native
-image has SHA-256
-`ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c`.
-The complete source, both clients, compiler/linker, objects, process results,
-and image are paired in `BUILD.json` and checked before running the example.
+This source has **4,431 functions, 45,179 blocks, 212,200 instructions, and 24,497 external calls** across 64 units. The 16,601,088-byte executable has SHA-256 `2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d`.
 
-The new entry has completed a fresh 64-compiler/one-linker execution. Its actual
-training-and-storage example passes with loss `13`, gradient `[4, 6]`, SGD
-values `[1.5, 2.25]`, int16 and float16 fills, and a live native object audit.
-The fixed audit suite improves from **12/30 to 30/30 scenarios** and from
-**186/228 to 228/228 checks** on the original and corrected native images.
-See the [development build guide](docs/r47-development-build.md) for fresh
-directories, source-only builds, exact parent reuse, and saved execution evidence.
+The unified entry has completed a fresh 64-compiler/one-linker execution. Its example checks native forward/backward/SGD, integer and half storage, and a rank-six view whose retained gradient survives public-parent release. Source, both clients, tools, objects, process records and the executable are paired in `BUILD.json` and verified before execution.
 
-The separate [iteration successor](tools/current_runtime/current96_iteration_r47_v1/README.md)
-adds native-backed `Tensor.__iter__` to both Mish clients. On its fixed 144-case
-matrix, each changed client passes 132 cases; eight integer rank-N cases and
-four tracked rank transitions remain recorded failures. It retains its own
-source/client pairing and is not implicitly substituted into the default profile.
+Use `HT_DEVELOPMENT_SOURCE=/absolute/path/to/assembly2604` to copy an independently verified final source/client assembly, and `HT_DEVELOPMENT_OUTPUT=build/development-fresh` for a fresh build directory. Every native build recompiles all 64 objects and links a new executable. The historical `live-dtype-r47` and `mish-r46` profiles remain available through `HT_DEVELOPMENT_PROFILE`.
+
+See the [development guide](docs/r47-development-build.md) for source reuse and recorded builds, and the [unified source guide](docs/r47-unified-dtype-retained-rank.md) for exact dtype and retained-rank behavior populations.
 
 ## Published six-stage baseline
 

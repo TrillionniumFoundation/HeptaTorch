@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble and cold-build the current96 live-dtype development endpoint.
+"""Assemble and cold-build an independently pinned current96 development profile.
 
 The immutable package entries retain their own validation.  This coordinator
 provides a single reproducible entry, preserves failed process output, and pairs
@@ -23,12 +23,19 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 PACKAGES = REPOSITORY / "tools/current_runtime"
 PROFILE = "current96-live-dtype-r47"
 MISH_PROFILE = "current96-storage-signed-scalar-mish-r46"
-PROFILE_CHOICES = {"live-dtype-r47": PROFILE, "mish-r46": MISH_PROFILE}
+UNIFIED_PROFILE = "current96-unified-retained-r47"
+DEFAULT_PROFILE = UNIFIED_PROFILE
+PROFILE_CHOICES = {"unified-retained-r47": UNIFIED_PROFILE,
+                   "live-dtype-r47": PROFILE, "mish-r46": MISH_PROFILE}
 LIVE_PROFILE_IDENTITY = {
     "bytes": 20675,
     "sha256": "4d85bebc042fbbffda4be4174939e19395d48224d576174f29a73c383ab044be",
 }
 LIVE_ENTRY = "current96_live_dtype_audit_r47_v1/apply.py"
+PROFILE_FILES = {
+    PROFILE: ("development_profiles/live_dtype_r47.json", LIVE_PROFILE_IDENTITY),
+    UNIFIED_PROFILE: ("development_profiles/unified_retained_r47.json", {'bytes': 53380, 'sha256': 'dd8f4c48a4153578517fed64964b8242b0da64bb54c0c1e22bc11a24166c3b96'}),
+}
 MISH_PACKAGE = "ordinary_current96_mish_saved_history_r46_v1"
 PATCH_IDENTITY = {
     "bytes": 42748,
@@ -122,16 +129,97 @@ def verify_tree(root, expected):
         read_regular(member(root, name), pin)
 
 
-def load_profile(name=PROFILE):
+def load_profile(name=DEFAULT_PROFILE):
     """Read independently pinned expectations, never an assembly's own claims."""
     if name == MISH_PROFILE:
         return read_json(PACKAGES / MISH_PACKAGE / "PATCH.json", PATCH_IDENTITY)
-    require(name == PROFILE, "unsupported development profile: " + str(name))
-    profile = read_json(PACKAGES / "development_profiles/live_dtype_r47.json", LIVE_PROFILE_IDENTITY)
+    require(name in PROFILE_FILES, "unsupported development profile: " + str(name))
+    filename, expected = PROFILE_FILES[name]
+    profile = read_json(PACKAGES / filename, expected)
     require(profile.get("profile") == name, "development profile identity mismatch")
     for relative, expected in profile["overlay_files"].items():
         read_regular(member(REPOSITORY, relative), expected)
+    if "stages" in profile:
+        require(profile.get("schema") == "heptatorch.development-profile.v2"
+                and profile.get("base_profile") == MISH_PROFILE, "unsupported successor profile base")
+        stages = profile["stages"]
+        names = [stage["name"] for stage in stages]
+        require(stages and len(names) == len(set(names))
+                and all(name and all(character.isalnum() or character == "-" for character in name)
+                        for name in names), "unique normalized successor stage names required")
+        for stage in stages:
+            entry = member(PACKAGES, stage["entry"])
+            require(entry.relative_to(REPOSITORY).as_posix() in profile["overlay_files"],
+                    "successor entry lacks an independent file pin")
+            require(type(stage["timeout_seconds"]) is int and stage["timeout_seconds"] > 0
+                    and type(stage["address_space_limit_bytes"]) is int
+                    and stage["address_space_limit_bytes"] > 0,
+                    "positive successor resource bounds required")
     return profile
+
+
+def successor_stages(profile):
+    """Only registered, independently pinned profiles can declare new stages."""
+    if "stages" in profile:
+        return profile["stages"]
+    if profile.get("profile") == PROFILE:
+        return [{"name": "live-dtype", "entry": LIVE_ENTRY,
+                 "timeout_seconds": 120, "address_space_limit_bytes": 4 << 30}]
+    return []
+
+
+def verify_report_fields(report, expected):
+    for key, value in expected.items():
+        require(key in report and json.dumps(report[key], sort_keys=True, allow_nan=False)
+                == json.dumps(value, sort_keys=True, allow_nan=False),
+                "successor assembly gate differs: " + key)
+
+
+def verify_successor(assembly, stage):
+    """Check an intermediate stage against the profile, not its own index alone."""
+    index = read_json(assembly / "ASSEMBLED_FILES.json", stage["assembly_index"])
+    require(set(index) == set(TREE_NAMES)
+            and [len(index[key]) for key in TREE_NAMES] == [82, 14, 14],
+            "complete independently pinned successor index required")
+    for key, directory in TREE_NAMES.items():
+        verify_tree(assembly / directory, index[key])
+    report_file = stage.get("report_file", "REPORT.json")
+    verify_report_fields(read_json(member(assembly, report_file)), stage["report_fields"])
+    return {"name": stage["name"], "assembly_index": identity(read_regular(assembly / "ASSEMBLED_FILES.json")),
+            "assembly_report": identity(read_regular(member(assembly, report_file))),
+            "report_file": report_file}
+
+
+def materialize_successor_index(assembly, stage):
+    """Add the independently pinned index omitted by an immutable source entry.
+
+    This is only called during a new assembly. Read-only build validation never
+    recreates a missing index, and an existing index is never overwritten.
+    """
+    if "synthesized_index" not in stage:
+        return
+    expected = stage["synthesized_index"]
+    require(set(expected) == set(TREE_NAMES)
+            and [len(expected[key]) for key in TREE_NAMES] == [82, 14, 14],
+            "complete pinned successor index required")
+    verify_report_fields(read_json(member(assembly, stage.get("report_file", "REPORT.json"))),
+                         stage["report_fields"])
+    for key, directory in TREE_NAMES.items():
+        verify_tree(assembly / directory, expected[key])
+    raw = (json.dumps(expected, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+    require(identity(raw) == stage["assembly_index"], "synthesized successor index pin mismatch")
+    path = assembly / "ASSEMBLED_FILES.json"
+    require(not path.exists() and not path.is_symlink(), "existing successor index cannot be overwritten")
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    read_regular(path, stage["assembly_index"])
+
+
+def successor_location(output, stages, position):
+    return output / ("assembly" if position == len(stages) - 1
+                     else "stages/" + stages[position]["name"])
 
 
 def profile_index(profile):
@@ -142,15 +230,26 @@ def profile_index(profile):
     }
 
 
-def verify_assembly(assembly, profile):
+def verify_assembly(assembly, profile, allow_omitted_index=False):
     expected = profile_index(profile)
     require([len(expected[key]) for key in TREE_NAMES] == [82, 14, 14],
             "complete published 82+14+14 profile required")
-    index = read_json(assembly / "ASSEMBLED_FILES.json")
+    index_path = assembly / "ASSEMBLED_FILES.json"
+    if index_path.exists() or index_path.is_symlink():
+        index = read_json(index_path)
+    else:
+        successors = successor_stages(profile)
+        require(allow_omitted_index and successors
+                and successors[-1].get("synthesized_index") == expected,
+                "missing required assembly index")
+        index = expected
     require(index == expected, "assembly index differs from published profile source/client identities")
     for key, directory in TREE_NAMES.items():
         verify_tree(assembly / directory, expected[key])
-    report = read_json(assembly / "REPORT.json")
+    report = read_json(member(assembly, profile.get("assembly_report_file", "REPORT.json")))
+    if "assembly_report_fields" in profile:
+        verify_report_fields(report, profile["assembly_report_fields"])
+        return index
     require(report.get("status") == profile.get("assembly_status", "PASS_CURRENT96_MISH_P1_ASSEMBLY"),
             "successful original source assembly required")
     flags = profile.get("assembly_true_fields", (
@@ -178,10 +277,36 @@ def copy_assembly(source, destination, profile):
             target = member(destination / directory, name)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(read_regular(member(source / directory, name), pin))
-    for name in ("ASSEMBLED_FILES.json", "REPORT.json"):
+    for name in ("ASSEMBLED_FILES.json", profile.get("assembly_report_file", "REPORT.json")):
         (destination / name).write_bytes(read_regular(source / name))
     verify_assembly(destination, profile)
     verify_assembly(source, profile)
+
+
+def copy_selected_assembly(source, destination, profile):
+    """Copy a fully assembled profile after independent source/client checks.
+
+    A retained-rank source entry may omit its index. Only its registered final
+    110-file index can authorize that omission, and only the new copy receives
+    normalized metadata. No object files or build artifacts are copied.
+    """
+    index = verify_assembly(source, profile, allow_omitted_index=True)
+    had_index = (source / "ASSEMBLED_FILES.json").is_file()
+    destination.mkdir()
+    for key, directory in TREE_NAMES.items():
+        for name, pin in index[key].items():
+            target = member(destination / directory, name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(read_regular(member(source / directory, name), pin))
+    report_file = profile.get("assembly_report_file", "REPORT.json")
+    (destination / report_file).write_bytes(read_regular(member(source, report_file)))
+    write_json(destination / "ASSEMBLED_FILES.json", index)
+    verify_assembly(destination, profile)
+    verify_assembly(source, profile, allow_omitted_index=True)
+    return {"source_index_present": had_index, "source_files": 82, "client_files": 28,
+            "objects_copied": False, "native_copied": False,
+            "all_files_match_registered_profile": True,
+            "assembly_report_file": report_file}
 
 
 class StageError(RuntimeError):
@@ -295,7 +420,7 @@ def verify_cold(cold, profile):
                 and child.get("stdout_EOF") is True and child.get("stderr_EOF") is True
                 and child.get("stderr_bytes") == 0, "incomplete or failed compiler/linker child")
     require({"bytes": report.get("native_bytes"), "sha256": report.get("native_sha256")}
-            == profile["native"], "cold image does not match the published Mish endpoint")
+            == profile["native"], "cold image does not match the published profile endpoint")
     read_regular(cold / "heptatorch", profile["native"])
     for unit in report["units"]:
         name = unit["name"]
@@ -329,7 +454,7 @@ def validate_build(output, require_native=True):
     output = Path(output).absolute()
     report = read_json(output / "BUILD.json")
     require(report.get("schema") == "heptatorch.development-build.v1"
-            and report.get("profile") in (PROFILE, MISH_PROFILE), "unsupported development build manifest")
+            and report.get("profile") in (MISH_PROFILE, *PROFILE_FILES), "unsupported development build manifest")
     profile = load_profile(report["profile"])
     expected_status = "PASS_NATIVE_BUILD" if require_native else "PASS_SOURCE_ASSEMBLY"
     require(report.get("status") == expected_status
@@ -339,18 +464,42 @@ def validate_build(output, require_native=True):
     index = verify_assembly(output / "assembly", profile)
     require(report.get("files") == index, "build manifest source/client identities differ")
     read_regular(output / "assembly/ASSEMBLED_FILES.json", report["assembly_index"])
-    read_regular(output / "assembly/REPORT.json", report["assembly_report"])
+    read_regular(member(output / "assembly", profile.get("assembly_report_file", "REPORT.json")),
+                 report["assembly_report"])
     require(all(stage.get("status") == "PASS" for stage in report.get("stages", [])),
             "failed stages in successful build manifest")
-    expected_stages = [] if report.get("base_assembly") else ["current96", "storage", "signed-scalar", "mish"]
-    if report["profile"] == PROFILE:
-        expected_stages += ["live-dtype"]
+    source_reused = bool(report.get("assembled_source"))
+    expected_stages = ([] if source_reused or report.get("base_assembly")
+                       else ["current96", "storage", "signed-scalar", "mish"])
+    successors = successor_stages(profile)
+    if not source_reused:
+        expected_stages += [stage["name"] for stage in successors]
+    else:
+        require(report.get("base_assembly") is None
+                and report.get("immutable_assembly_entries_executed") is False
+                and report.get("successor_entries_executed") is False,
+                "reused final source cannot claim assembly entry execution")
+        reused = report.get("source_reuse", {})
+        require(type(reused.get("source_index_present")) is bool
+                and reused.get("source_files") == 82 and reused.get("client_files") == 28
+                and reused.get("objects_copied") is False and reused.get("native_copied") is False
+                and reused.get("all_files_match_registered_profile") is True
+                and reused.get("assembly_report_file") == profile.get("assembly_report_file", "REPORT.json"),
+                "complete independently checked source reuse receipt required")
     expected_stages += ["source-check"] if report.get("source_only") else ["toolchain", "cold64"]
     require([stage.get("name") for stage in report.get("stages", [])] == expected_stages,
             "development build stages are incomplete or out of order")
     for stage in report.get("stages", []):
         for stream in ("stdout", "stderr"):
             read_regular(member(output, stage[stream]), stage[stream + "_identity"])
+    if "stages" in profile and not source_reused:
+        checked_successors = []
+        for position, stage in enumerate(successors):
+            path = successor_location(output, successors, position)
+            checked_successors.append({"path": path.relative_to(output).as_posix(),
+                                       **verify_successor(path, stage)})
+        require(report.get("successor_assemblies") == checked_successors,
+                "successor stage receipts are incomplete or changed")
     if report.get("source_only"):
         checked = read_json(output / "source-check/build.json", report["source_check_report"])
         require(checked.get("status") == "SOURCE_CHECKED_NATIVE_NOT_RUN"
@@ -375,10 +524,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True, help="new development build directory")
     parser.add_argument("--source-only", action="store_true", help="assemble and check source without native tools")
-    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default="live-dtype-r47",
-                        help="current live-dtype endpoint (default) or the immutable Mish parent")
-    parser.add_argument("--base-assembly", type=Path,
-                        help="reuse exact Mish source/client bytes, then apply the selected successor")
+    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default="unified-retained-r47",
+                        help="registered pinned endpoint; unified-retained-r47 is the default")
+    reuse = parser.add_mutually_exclusive_group()
+    reuse.add_argument("--base-assembly", type=Path,
+                       help="reuse exact Mish source/client bytes, then apply the selected successor")
+    reuse.add_argument("--assembled-source", type=Path,
+                       help="reuse the exact selected final source/client profile; always cold-build objects")
     args = parser.parse_args(argv)
     require(sys.version_info >= (3, 12) and not sys.flags.optimize,
             "use unoptimized CPython 3.12 or newer")
@@ -390,7 +542,9 @@ def main(argv=None):
         "schema": "heptatorch.development-build.v1", "profile": selected, "status": "BUILDING",
         "assembly": "assembly", "source_only": args.source_only,
         "base_assembly": str(args.base_assembly.absolute()) if args.base_assembly else None,
-        "immutable_assembly_entries_executed": not bool(args.base_assembly),
+        "assembled_source": str(args.assembled_source.absolute()) if args.assembled_source else None,
+        "immutable_assembly_entries_executed": not bool(args.base_assembly or args.assembled_source),
+        "successor_entries_executed": not bool(args.assembled_source),
         "compiler_executed": False, "linker_executed": False, "native_executed": False,
         "objects_reused": False, "full_pytorch_rewrite_complete": False, "stages": [],
     }
@@ -399,33 +553,49 @@ def main(argv=None):
     python = [sys.executable, "-I", "-S", "-B"]
     try:
         profile = load_profile(selected)
+        successors = successor_stages(profile)
         assembly = output / "assembly"
         (output / "stages").mkdir()
-        mish = output / "stages/mish" if selected == PROFILE else assembly
-        if args.base_assembly:
-            copy_assembly(args.base_assembly.absolute(), mish, load_profile(MISH_PROFILE))
+        if args.assembled_source:
+            report["source_reuse"] = copy_selected_assembly(args.assembled_source.absolute(), assembly, profile)
+            runner.save()
         else:
-            stages = [
-                ("current96", "ordinary_hia_current96_entry_r46_v1/assemble_current.py", 3000, 4 << 30),
-                ("storage", "ordinary_current96_storage_dtypes_r46_v1/apply.py", 1200, 4 << 30),
-                ("signed-scalar", "ordinary_current96_signed_scalar_r46_v1/apply.py", 120, 2 << 30),
-                ("mish", MISH_PACKAGE + "/apply.py", 1200, 4 << 30),
-            ]
-            previous = None
-            for name, entry, timeout, memory in stages:
-                target = mish if name == "mish" else output / "stages" / name
-                command = python + [PACKAGES / entry, "--output", target]
-                if previous is not None:
-                    command += ["--base-assembly", previous]
-                runner.run(name, command, timeout, memory)
+            mish = output / "stages/mish" if successors else assembly
+            if args.base_assembly:
+                copy_assembly(args.base_assembly.absolute(), mish, load_profile(MISH_PROFILE))
+            else:
+                stages = [
+                    ("current96", "ordinary_hia_current96_entry_r46_v1/assemble_current.py", 3000, 4 << 30),
+                    ("storage", "ordinary_current96_storage_dtypes_r46_v1/apply.py", 1200, 4 << 30),
+                    ("signed-scalar", "ordinary_current96_signed_scalar_r46_v1/apply.py", 120, 2 << 30),
+                    ("mish", MISH_PACKAGE + "/apply.py", 1200, 4 << 30),
+                ]
+                previous = None
+                for name, entry, timeout, memory in stages:
+                    target = mish if name == "mish" else output / "stages" / name
+                    command = python + [PACKAGES / entry, "--output", target]
+                    if previous is not None:
+                        command += ["--base-assembly", previous]
+                    runner.run(name, command, timeout, memory)
+                    previous = target
+            previous = mish
+            if "stages" in profile:
+                report["successor_assemblies"] = []
+            for position, stage in enumerate(successors):
+                target = successor_location(output, successors, position)
+                runner.run(stage["name"], python + [PACKAGES / stage["entry"], "--base-assembly", previous,
+                                                    "--output", target], stage["timeout_seconds"],
+                           stage["address_space_limit_bytes"])
+                if "stages" in profile:
+                    materialize_successor_index(target, stage)
+                    report["successor_assemblies"].append({"path": target.relative_to(output).as_posix(),
+                                                           **verify_successor(target, stage)})
+                    runner.save()
                 previous = target
-        if selected == PROFILE:
-            runner.run("live-dtype", python + [PACKAGES / LIVE_ENTRY, "--base-assembly", mish,
-                                               "--output", assembly], 120, 4 << 30)
         index = verify_assembly(assembly, profile)
         report.update(files=index,
                       assembly_index=identity(read_regular(assembly / "ASSEMBLED_FILES.json")),
-                      assembly_report=identity(read_regular(assembly / "REPORT.json")))
+                      assembly_report=identity(read_regular(member(assembly, profile.get("assembly_report_file", "REPORT.json")))))
         runner.save()
         source = assembly / "source82"
         command = python + [source / "tools/current_runtime/build.py",

@@ -3,6 +3,7 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import struct
 import sys
 
 
@@ -54,6 +55,31 @@ def main():
         half.fill_(0.25)
         half_result = half.tolist()
         require(half_result == [0.25, 0.25], "native float16 fill mismatch")
+
+        retained = None
+        if before["profile"] == development.UNIFIED_PROFILE:
+            parent = session.from_bytes(struct.pack("<6d", 0, 1, 2, 3, 4, 5),
+                                        (2, 1, 1, 1, 1, 3), dtype=ht.float64,
+                                        requires_grad=True)
+            view = parent.as_strided((3,), (1,), 3)
+            view.retain_grad()
+            seed = session.tensor([1.0, 2.0, 3.0], dtype=ht.float64)
+            view.backward(seed, retain_graph=True)
+            root_gradient = parent.grad
+            require(root_gradient.to_bytes() == struct.pack("<6d", 0, 0, 0, 1, 2, 3),
+                    "native retained-rank gradient mismatch")
+            parent.release()
+            view.backward(seed)
+            retained_gradient = view.grad
+            retained = {"source_rank": 6, "view_values": view.tolist(),
+                        "view_gradient_after_parent_release": retained_gradient.tolist()}
+            require(retained["view_values"] == [3.0, 4.0, 5.0]
+                    and retained["view_gradient_after_parent_release"] == [2.0, 4.0, 6.0],
+                    "native retained view lifetime mismatch")
+            root_gradient.release()
+            retained_gradient.release()
+            view.release()
+            seed.release()
         require(session.audit() is True, "native object audit failed")
 
     after = development.validate_build(build)
@@ -65,6 +91,8 @@ def main():
         "native_object_audit": True, "scope": "native training and storage smoke test",
         "full_pytorch_rewrite_complete": False,
     }
+    if retained is not None:
+        result["retained_rank_view"] = retained
     encoded = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

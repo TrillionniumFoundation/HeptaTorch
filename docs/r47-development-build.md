@@ -1,31 +1,32 @@
 # Reproducible current96 development builds
 
-The development coordinator joins the published current96 assembly, storage
-dtypes, signed scalar conversion, Mish saved-history correction, and live dtype
-audit into one explicit build profile. It restores the exact compiler and linker
-from the repository and cold-builds the complete native runtime. The matching
-client comes from that build's own assembly.
+The development entry builds the complete unified dtype and retained-rank
+runtime through one command. Its default `unified-retained-r47` profile composes
+the published current96, storage, signed-scalar and Mish sources with the
+complex32/float8, unified dtype and retained-rank increments. The resulting
+assembly contains 82 source files, both matching 14-file clients, and 4,431 HIA
+functions across 64 typed units.
 
 ## Build and execute
 
-Use an unoptimized CPython 3.12 or newer on Linux x86-64. From the repository
-root, with a new output directory:
+Use unoptimized CPython 3.12 or newer on Linux x86-64. From the repository root,
+with a new output directory:
 
 ```sh
-make development-native HT_DEVELOPMENT_OUTPUT=build/development-r47
-make development-example HT_DEVELOPMENT_OUTPUT=build/development-r47
+make development-native HT_DEVELOPMENT_OUTPUT=build/development-unified-r47
+make development-example HT_DEVELOPMENT_OUTPUT=build/development-unified-r47
 ```
 
-No separately installed PyTorch, NumPy, compiler service, or remote runtime is
-used by these commands. The HIA compiler and linker are restored from their
-existing checked repository archive. Python constructs requests and presents
-native results; tensor arithmetic and derivative computation run in the native
-HIA child.
+The entry restores the exact HIA compiler and linker from their checked
+repository archive. It runs all 64 compiler processes and the linker, then
+checks the source, clients, toolchain, objects and image against the registered
+profile. Python presents native results; tensor arithmetic and derivative
+computation execute in the native HIA child. No separately installed PyTorch,
+NumPy, compiler service or remote runtime is required for these commands.
 
-The example checks a small training graph and keeps signed and half-precision
-tensors live while running the native ownership audit:
+The training and storage example checks these observations:
 
-| Observation | Actual result |
+| Operation | Expected native result |
 | --- | --- |
 | `(x * x).sum()` for `x = [2, 3]` | `13` |
 | Gradient | `[4, 6]` |
@@ -34,64 +35,125 @@ tensors live while running the native ownership audit:
 | float16 construction followed by `fill_(0.25)` | `[0.25, 0.25]` |
 | Audit with all tensors still live | `true` |
 
-Add `HT_DEVELOPMENT_TRACE=build/development-r47-trace` to the example command
-to save every native request and response. The trace directory must also be new.
+Add `HT_DEVELOPMENT_TRACE=build/development-unified-r47-trace` to the example
+command to retain every native request and response. The trace directory must
+also be new.
 
-## Reuse an exact source assembly
+## Reuse an exact assembled source
 
-If the immutable Mish assembly has already been reconstructed, the coordinator
-can verify and copy its complete 82 source files and both 14-file clients before
-applying the new audit correction:
+An existing complete source/client assembly can be reused without restoring
+all historical preparation records again. Select the profile that matches the
+source and provide `--assembled-source`:
+
+```sh
+python3 -I -S -B tools/current_runtime/development.py \
+  --assembled-source build/assembly2604 \
+  --output build/development-unified-r47
+```
+
+The input must match every independently registered source and client identity.
+The entry copies only those 110 files and their assembly receipt into the new
+output. It does not copy object files, a native image, toolchain outputs, or
+historical test results. The native build still runs all 65 child processes.
+The new `BUILD.json` explicitly records source reuse and that the original
+assembly entries were not executed during that invocation.
+
+The retained-rank source entry originally writes `APPLIED.json` without an
+`ASSEMBLED_FILES.json`. The coordinator accepts that documented form only when
+the source and both clients match the registered complete final profile. It
+writes the deterministic index to the new destination, preserves the original
+`APPLIED.json`, and leaves the input assembly untouched. Later validation of a
+saved build requires the destination index and never repairs missing files.
+
+For source checks alone, add `--source-only`. This verifies the same selected
+source profile and the original 64-unit source constraints, and does not claim
+compiler, linker or native execution:
+
+```sh
+python3 -I -S -B tools/current_runtime/development.py \
+  --source-only --assembled-source build/assembly2604 \
+  --output build/development-unified-source-r47
+```
+
+## Reuse the Mish parent before applying successors
+
+The separate `--base-assembly` option accepts the exact immutable Mish source
+and both client trees, then runs the selected profile's successor entries. It
+is mutually exclusive with `--assembled-source`:
 
 ```sh
 make development-native \
   HT_DEVELOPMENT_BASE=build/current96-mish \
-  HT_DEVELOPMENT_OUTPUT=build/development-r47
+  HT_DEVELOPMENT_OUTPUT=build/development-unified-r47
 ```
 
-Only the source/client assembly is reused. All 64 object files and the native
-image are compiled again. A modified file, an extra file such as `__pycache__`,
-a missing file, a symlink, or a substituted assembly index fails validation.
+For the default profile the successor sequence is:
+
+1. `ordinary_current96_complex32_float8_r46_v1`;
+2. `ordinary_current96_unified68ce_source_r47_v1`;
+3. `current96_unified_retained_rank_r47_v1`.
+
+Each successor has a pinned entry, package controls, complete output index,
+original assembly receipt and resource bounds. Intermediate source/client
+outputs are rechecked against those pins when a saved build is validated.
+The original fourteen HIA resource limits remain unchanged.
+
+A changed source or client, an extra tree member such as `__pycache__`, a
+missing member, a symlink or a substituted assembly index fails validation.
 Use `python3 -I -S -B` when inspecting or importing pinned source trees.
 
-For source verification without native execution:
+## Registered profiles
 
-```sh
-make development-source \
-  HT_DEVELOPMENT_BASE=build/current96-mish \
-  HT_DEVELOPMENT_OUTPUT=build/development-source-r47
-```
+| CLI profile | HIA functions | Native SHA-256 |
+| --- | ---: | --- |
+| `unified-retained-r47` (default) | 4,431 | `2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d` |
+| `live-dtype-r47` | 4,415 | `ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c` |
+| `mish-r46` | 4,415 | `9b606d3b812a23d5fd8aa9bb8b54600631a873d9a1d96f7d1fc1f318de29eb43` |
 
-The historical Mish endpoint remains selectable with
-`HT_DEVELOPMENT_PROFILE=mish-r46`. The default is `live-dtype-r47`. The new
-training-and-storage example includes a live signed dtype audit which fails on
-the historical Mish image; that recorded failure motivated the native fix.
+Use `--profile live-dtype-r47` or `HT_DEVELOPMENT_PROFILE=live-dtype-r47` to
+reproduce the earlier live-audit endpoint. The Mish profile remains available
+for historical reproduction; its live signed dtype audit failure is the
+original motivation for the later HIA correction.
+
+The default native image is 16,601,088 bytes. Its source has 4,431 functions,
+45,179 blocks, 212,200 instructions and 24,497 external call occurrences.
+The [unified source and behavior guide](r47-unified-dtype-retained-rank.md)
+records the original exact-image implementation and finite qualification.
 
 ## Validation and failure records
 
-Every output has `BUILD.json`, complete stage stdout/stderr, and stage process
-receipts. Source-only verification ends with `PASS_SOURCE_ASSEMBLY`; a cold build
-ends with `PASS_NATIVE_BUILD`. The coordinator verifies the independent profile,
-complete source/client trees, exact toolchain, all compiler and linker results,
-object files, and final native bytes before setting the latter status. Failed
-commands, timeouts, launch failures, and partial compilation remain failures
-with their original logs.
+The [2026-12-26 execution record](../validation/development-unified-r47/EXECUTION.json)
+retains the complete coordinator report, all 65 cold-build child records and
+the actual example result. The default Make target was executed with
+`HT_DEVELOPMENT_SOURCE=build/assembly2604`; it independently checked that final
+source and both clients, compiled every object, and reproduced `2604a90d`.
+The example passed its loss/gradient/SGD checks and a rank-six retained view
+whose gradient accumulated to `[2, 4, 6]` after releasing the public parent.
+All 23 coordinator tests passed. The source-only reuse entry and the actual
+complex32/float8 and unified68ce assembly records were also checked against
+the registered profile.
 
-The default profile's native identity is:
+Each output contains `BUILD.json`, complete stage stdout/stderr and process
+receipts. A source-only invocation ends with `PASS_SOURCE_ASSEMBLY`; a fresh
+native build ends with `PASS_NATIVE_BUILD`. The latter requires a complete
+64-compiler/one-linker execution, zero reused objects, the exact compiler and
+linker, all object identities and the exact final native bytes.
 
-```text
-bytes   16457728
-sha256  ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c
+The coordinator retains failed commands, timeouts, launch failures and partial
+compilation with their original logs. Source reuse is recorded separately from
+source-entry execution. Historical behavior results remain specific to their
+original images; assembling or compiling a profile does not rerun its behavior
+suites.
+
+The focused coordinator tests exercise failed and timed-out subprocesses,
+source and client substitution, intermediate stage tampering, original boolean
+assembly gates, final-source copying, omission of historical artifacts, and
+the mutually exclusive reuse options:
+
+```sh
+python3 -I -S -B tests/test_current96_development.py
 ```
 
-The [saved build and example evidence](../validation/development-r47/EVIDENCE.json)
-binds the actual fresh build to its result. The
-[live dtype regression](../tools/current_runtime/current96_live_dtype_audit_r47_v1/README.md)
-contains the separate 30-scenario, 228-check old/new comparison. The development
-entry also has twelve focused regression tests covering its validation and
-failure recording behavior.
-
-These are finite native results. The full compatibility ledger still tracks
-2,590 declarations, 688 derivative declarations, and 17 subsystem contracts.
-The iteration successor and later native dtype/view work keep their own source,
-client, image, and behavior records until explicitly integrated into a profile.
+The full compatibility ledger continues to track 2,590 native declarations,
+688 derivative declarations and 17 subsystem contracts. Build availability and
+finite runtime results do not close those complete contracts.
