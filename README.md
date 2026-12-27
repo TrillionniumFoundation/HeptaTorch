@@ -107,6 +107,17 @@ python3 -I -S -B tools/current_runtime/ordinary_current96_complex32_float8_r46_v
 
 The [build and behavior guide](docs/r46-current96-complex32-float8.md) records the complete source and client scope. The [actual assembly record](validation/current96-complex32-float8-r46/ASSEMBLY.json) binds the public command to all 110 output files and the independently reconstructed Git tree. The package also retains 32,190 fixed-reference conversion observations for subsequent `Tensor.to` work; that later implementation and its results have their own source and native identities.
 
+### Unified dtype and retained-rank source increments
+
+The [source increment guide](docs/r47-unified-dtype-retained-rank.md) composes the
+native dtype, complex export and live validation work with explicit seeded
+gradients through retained rank transitions. It preserves the 64-unit HIA build
+and all fourteen compiler limits. The final `2604a90d` native image passes both
+interfaces' original 48 retained-chain, 64 direct-rank and 144 iteration cases
+(512 cases total). Full result files, cold-build records and exact source/client
+transforms accompany the overlays. Broader regressions and long-main qualification
+remain separately tracked.
+
 ## Build the six-stage baseline
 
 Use **CPython 3.12 or newer** on the supported Linux x86-64 build host. Assemble the development source:
