@@ -1,3 +1,13 @@
+## Current: original reference restored; actual V3 declaration-check failure retained
+
+The original 93,185,648-byte reference observations were recovered from their immutable archived bytes and atomically restored to the absent path. The original missing-file preflight is retained. A new actual preflight fully checked all 17 original inputs and executed the unchanged 1,489-byte reference check: all eleven original reference predicates passed, with the same 318 selections from 3,043 observations. See [complete recovery records](recovery/r47-original-reference-observations-v1/README.md). This is recovery of existing observations, not a new Torch/native result.
+
+The published capacity V3 entry now has an actual result: exit 1 after 7.441361303994199 seconds under observed 180 seconds / 2 GiB, at `declared support callee rng_seed`. Root read all 13 actual artifacts (89,828 bytes), including complete stdout/stderr, request, observed cgroup, terminal receipt and both unit states. The aggregate runtime signature lookup does not provide this support declaration. The original source gate remains incomplete; three dependent stages were skipped. See [complete actual V3 failure](../validation/r47-c188-local-source-v3/README.md). The four full-unit source inverses and unchanged numerical bodies remain valid source-text findings; they do not establish successful execution.
+
+The next sibling repair must use the actual complete support declarations, retain the full core/support edge comparisons, and rerun the original source gate. Cold64+1, final image size and the two original318 clients remain open for the combined candidate. No old-image qualification is transferred.
+
+---
+
 ## R47 V3: exact three-function source-capacity repair
 
 The sibling `tools/current_runtime/combined_cast_half_view_capacity_r47_v3` follows the published V2 failure without editing V2 or the original 28,272-byte helper. It moves the two existing resize shape functions from extra1 into their sole caller's resize unit, and moves `r41_rankn_first_add` from bcast into its sole caller's scan10 unit. All numerical bodies and ABIs remain unchanged.
