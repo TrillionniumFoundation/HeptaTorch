@@ -1,3 +1,11 @@
+## R47 current complex leaf gradient version repair: reproducible source package
+
+Published `tools/current_runtime/complex_leaf_grad_version_current_r47_v1` with all17 complete files and a portable declared CLI. The exact current generic parent gains one repaired `complex_ad_backward_r46_v1` body: +12 instructions, +2 blocks and +4 calls to existing imports, with unchanged public signatures and all28 client files. The original64-unit builder and all14 limits pass. Its61 dependency contracts include58 exact bodies and3 independently checked same-block constant projections;144 control partitions and4 rejected mutations are retained.
+
+The declared portable CLI actually exited0 after9.334733 seconds under observed180-second /2-GiB cgroup limits, with complete650-byte stdout and empty stderr. Root read all17 Git blobs and all11 actual CLI records in full, replayed all12 input-adapter edits forward and backward, checked the package manifest/lock, and compared every output source/client identity with the frozen leaf candidate. The path-rebound portable index is distinct from the original frozen index; all110 file contents agree. [Root actual CLI records](../validation/r47-current-complex-leaf-source-v1/ACTUAL_CLI_AUTHORITY.json) preserve the complete report, endpoint index, launch, request, live cgroup observation, receipt and both streams.
+
+This is source qualification. The previously recorded generic linker failure remains failed. The final sequence is current generic, this leaf repair, exact typed capacity compression, then a fresh original64 cold build and both original318 workloads plus the leaf16 and original3043 regressions. Native image size and final regression outcomes remain pending; default native and full SOURCE admission do not change.
+
 ## New original64 cold build: image-capacity blocker isolated
 
 The six-stage source candidate actually compiled all64 modules successfully. Its original linker exited2 with empty stdout/stderr; the outer cold controller exited1 after 48.672955 seconds under the original 600-second / 4-GiB budget. No new native image was produced and neither318 workload was started.
