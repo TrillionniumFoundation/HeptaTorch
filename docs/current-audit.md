@@ -1362,3 +1362,8 @@ RNG packet消费者使用本次完整冷构建的 `rng03.o`，只另编译5个�
 | 最终集成 | 开放 | 全上游／应用／性能／资源／错误验收及最终替代路径清理 |
 
 下一阶段的依赖顺序见[执行计划](continuation-plan.md)。`make acceptance-status` 验证账本及源码注册的完整契约证据；`make full-acceptance` 当前返回 2／HOLD，因为各项完整原生合同及其完整验收运行器尚待实现。
+
+
+## R47 combined retained-cast and half-view source entry
+
+Published a source-only composition entry at `tools/current_runtime/combined_cast_half_view_source_r47_v1/COMPOSE_RESTORED_SOURCE.py`. It consumes complete restored CDE822e and half18 assemblies, requires both application orders to produce identical 82-file source maps, preserves the 16915-byte local-gradient and 7450-byte low-scatter unions, then applies the frozen view edits and helpers under the original 18797-byte builder, 64-unit and 14-limit contract. Root checked the complete entry and all eight fixed dependency bodies; an independent peer reviewed the interfaces. Python execution, the original source gates, combined capacity, cold build and native qualification remain pending. Both existing CI jobs were last observed queued with no assigned runner or executed steps; no failure cause is inferred. The separately prepared half/BF16/Float8 frontend union is not part of this source-only entry. Default native and full SOURCE status are unchanged.
