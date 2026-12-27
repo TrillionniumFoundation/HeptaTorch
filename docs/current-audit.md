@@ -1,3 +1,11 @@
+## R47 original64 image-capacity blocker closed by a new cold build
+
+The exact leaf-plus-capacity source now has a genuinely successful original64 cold build. All64 original compiler calls and one linker exited0, with no reused objects and complete streams. The actual supervisor recorded42.151903 seconds under the unchanged600-second /4-GiB limit. The ELF is16,740,352 bytes / `d41fb828a89bf50cd32c856e74d59697237368e37aba1b10ef897d517ad9960a`, leaving36,864 bytes below the original16,777,216-byte cap. All14 source/object/link/image/stack limits remain fixed.
+
+The [complete cold archive](../validation/r47-current-capacity-original64-cold-v1/README.md) retains its controller, full request/launch, observed live cgroup, receipt, both streams, all65 process and product records,700 watched inputs, complete source binding and both control revisions. Root independently compared all64 source/object identities, all65 complete child records, the exact link-payload identity and new image, and replayed all four control edits forward and backward. The original complete65 readback function is unchanged. The preserved first binding failure names an absent historical baseline path; its explicit subsequent relocation reads all82 identical original members under their full original hashes.
+
+This closes this candidate's measured image-capacity/linker blocker. Numerical behavior remains a separate requirement on this same new image: both original318 client roles, original leaf16, original3043 and retained-cast suites. The new CI15 also has its own execution. No old native score, default-runtime promotion, full SOURCE or complete PyTorch admission follows from build success.
+
 ## R47 new fifteen-stage source CI
 
 The new `tools/ci/unified_cast_half_leaf_capacity_r47_v1` entry executes the unchanged complete thirteen-stage program, then the published complex-leaf and capacity V3 source entries. All15 original package files and the original50-minute workflow remain byte-identical. The two added stages each retain180 seconds /2GiB and reuse the original supervisor/observer. The new workflow has an explicit60-minute job ceiling for3,000 seconds of stage budgets plus orchestration and collection.
