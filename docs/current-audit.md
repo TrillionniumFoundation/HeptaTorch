@@ -1,3 +1,13 @@
+## R47 当前推进：half／BF16 channels-last 直接 ToCopy
+
+新增 `half_channels_last_direct_cast_source_r47_v1` 的完整源应用入口、三个原生 HIA 函数和两套完整 Tensor 客户端快照。half／BF16 的四维格式转换通过原生单次 ToCopy 路径写入 channels-last 布局；图验证同时核对严格四维步长。布局写入保留在原函数内部，避免引入 scan19 模块依赖环。默认模式、原 F32/F64 路由与其他客户端增量保持。
+
+12 个文件已全文 Git 回读。源码涉及五个源成员和两个客户端，三函数合计增加 9 个块、117 条指令，保留原 64 单元和 14 项限制。审阅中发现并修复了组装入口对裸函数／external 片段的错误 parser 调用，现在只解析完整 aggregate／owner。可执行入口要求完整前像、正逆变换、原门及全量输出回读后才产生结果索引。此处未宣称已执行 Python、HIA 原门、冷构建或原 2819／318／3043 案例。复数扩展仍未在此包启用。
+
+[完整实现与调用方式](../tools/current_runtime/half_channels_last_direct_cast_source_r47_v1/README.md)。十阶段集成 CI 已由提交 9cac81a0 创建运行 52132366902，仍无执行结果；格式阶段接线继续推进。H 的主机健康接口已恢复，但文件和执行接口仍返回内部错误，无新执行回执。完整 SOURCE、默认 native 与全量 PyTorch 重写目标继续开放。
+
+---
+
 ## R47 当前推进：十阶段 cast／half／BF16 源码与客户端集成 CI
 
 新增独立推送触发入口 `.github/workflows/combined-cast-half-source-r47.yml`，将 CDE822e 恢复、half18 恢复、联合源代码、统一半精度客户端和 BF16 ToCopy no-grad 填充修复串联。第九阶段仍要求全部 82 个源文件与联合源逐字相同；第十阶段只允许 runtime、manifest 和填充 owner 三个源文件变化，28 个客户端逐字不变。入口保留原监督器、真实 cgroup 观察、原 64 单元及全部 14 项限制；三个新源阶段分别声明独立资源预算，失败与部分产物完整保留。
