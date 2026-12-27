@@ -1,0 +1,154 @@
+{
+  "controller": "import base64,hashlib,json,lzma,os,pathlib,resource,signal,sys,time,zlib\nP=pathlib.Path\nq=json.loads(sys.argv[1]);resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));signal.alarm(120);started=time.monotonic()\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef same(b,p):return pin(b)=={k:p[k]for k in(\"bytes\",\"sha256\")}\ndef read(p,e=None):\n p=P(p);assert not any(v.is_symlink()for v in(p,*p.parents));a=p.stat();b=p.read_bytes();c=p.stat();assert (a.st_ino,a.st_size,a.st_mtime_ns)==(c.st_ino,c.st_size,c.st_mtime_ns)\n if e is not None:assert same(b,e),str(p)\n return b\nroot=P(q[\"package\"])\npackage_files={}\nfor e in q[\"files\"]:\n name=e[\"name\"]\n b=q[\"inline\"][name].encode()if name in q[\"inline\"]else read(q[\"sources\"].get(name,str(root/name)),e)\n assert same(b,e),name;package_files[name]=b\nix=json.loads(read(root/\"RECORD_INDEX.json\"));parts=[];offset=0\nfor e in ix[\"transport\"][\"parts\"]:\n assert e[\"offset\"]==offset;b=read(root/e[\"name\"],e);parts.append(b);offset+=len(b)\nassert offset==ix[\"transport\"][\"bytes\"]\ncompressed=base64.b64decode(b\"\".join(parts),validate=True);assert same(compressed,ix[\"compressed\"])\ndec=lzma.LZMADecompressor();raw=dec.decompress(compressed);assert dec.eof and not dec.unused_data and same(raw,ix[\"decoded\"])\narchive=json.loads(raw);assert set(archive[\"files\"])==set(ix[\"members\"])\npayload={}\nfor name,e in archive[\"files\"].items():\n expected=ix[\"members\"][name];assert {k:e[k]for k in expected}==expected\n data=base64.b64decode(e[\"data\"],validate=True);assert same(data,expected);payload[name]=data\nassert len(payload)==ix[\"count\"]==51 and sum(map(len,payload.values()))==ix[\"total_record_bytes\"]\nfor name in(\"APPLY_SOURCE.py\",\"COMPOSITION.json\",\"VERIFY_MODELS.py\"):assert package_files[name]==payload[\"controls/\"+name]\nh=json.loads(payload[\"source/HANDOFF.json\"]);r=json.loads(payload[\"source/REPORT.json\"]);index=json.loads(payload[\"source/STATIC_SOURCE_INDEX.json\"])\nact=json.loads(payload[\"actual/receipts/half318-backward-fill-query-warning-v1/RECEIPT.json\"]);obs=json.loads(payload[\"actual/receipts/half318-backward-fill-query-warning-v1/OBSERVED_CGROUP.json\"])\nassert act[\"exit_code\"]==0 and act[\"error\"] is None and not act[\"supervisor_timeout\"] and act[\"output_complete\"]\nassert act[\"timeout_seconds\"]==180 and act[\"memory_max_bytes\"]==2147483648 and obs[\"memory_max\"]==\"2147483648\" and obs[\"runtime_max_seconds\"]==180\nfor k in(\"stdout\",\"stderr\",\"request\",\"launch\",\"observed_cgroup\",\"unit_before\",\"unit_after\"):\n e=act[k];matches=[b for n,b in payload.items()if ix[\"members\"][n][\"original_path\"]==e[\"path\"]];assert len(matches)==1 and same(matches[0],e)\nassert act[\"stderr\"][\"bytes\"]==0\nv=h[\"full_source_inverse\"];packed=read(v[\"file\"][\"path\"],v[\"file\"]);d=zlib.decompressobj();invraw=d.decompress(packed)+d.flush();assert d.eof and not d.unused_data and same(invraw,v[\"decoded\"]);inv=json.loads(invraw)\ncounts={};changed={}\nfor group,rows in inv[\"groups\"].items():\n counts[group]=len(rows);changed[group]=[]\n for name,e in rows.items():\n  for side in(\"before\",\"after\"):assert same(e[side+\"_utf8\"].encode(),e[side])\n  assert read(inv[\"after_index\"][group][name][\"path\"],e[\"after\"])==e[\"after_utf8\"].encode()\n  if e[\"before\"]!=e[\"after\"]:changed[group].append(name)\nassert counts=={\"source82\":82,\"client14\":14,\"canonical_client14\":14}\nassert len(changed[\"source82\"])==5 and changed[\"client14\"]==changed[\"canonical_client14\"]==[\"heptatorch/_tensor.py\"]\nassert r[\"counts_after\"]=={k:index[k]for k in(\"functions\",\"blocks\",\"instructions\",\"external_calls\",\"unit_count\")}\nassert [index[k]for k in(\"functions\",\"blocks\",\"instructions\",\"external_calls\",\"unit_count\")]==[4455,44691,211306,25278,64]\nassert r[\"all64_original14_passed\"]and r[\"complete82_forward_inverse\"]and r[\"complete28_forward_inverse\"]and r[\"all_functions_and64_native_ssa_passed\"]and r[\"other26_clients_unchanged\"]\nassert r[\"actual_cold\"]is None and r[\"actual_native\"]is None and r[\"full_SOURCE_admission\"]is None\nssa=h[\"native_ssa_proof\"];z=payload[\"source/ORIGINAL_NATIVE_SSA_ALL_FUNCTIONS.json.zlib\"];assert same(z,ssa[\"file\"]);dz=zlib.decompressobj();sb=dz.decompress(z)+dz.flush();assert dz.eof and not dz.unused_data and same(sb,ssa[\"decoded\"])\nresult={\"schema\":\"r47.composed-source-root-record-verifier.v1\",\"status\":\"PASS_WHOLE_RECORDS_AND_EXISTING110_INVERSE_ONLY\",\"record_files\":51,\"record_bytes\":ix[\"total_record_bytes\"],\"source110_counts\":counts,\"changed_files\":changed,\"whole_external_inverse\":v,\"source_counts\":r[\"counts_after\"],\"native_ssa_counts\":h[\"native_ssa_counts\"],\"recorded_source_actual\":{\"exit_code\":act[\"exit_code\"],\"elapsed_seconds\":act[\"elapsed_seconds\"],\"timeout_seconds\":act[\"timeout_seconds\"],\"memory_max_bytes\":act[\"memory_max_bytes\"],\"pid\":obs[\"pid\"]},\"root_record_verifier_elapsed_seconds\":time.monotonic()-started,\"root_wall_limit_seconds\":120,\"root_address_space_limit_bytes\":2147483648,\"new_source_execution\":False,\"new_cold\":None,\"new_native\":None,\"full_SOURCE_admission\":None}\nout=P(q[\"output\"]);out.mkdir(parents=True,exist_ok=False);(out/\"CONTROLLER.py\").write_text(q[\"controller\"]);(out/\"REQUEST.json\").write_text(json.dumps(q,sort_keys=True,indent=2)+\"\\n\")\nrb=(json.dumps(result,sort_keys=True,indent=2)+\"\\n\").encode();(out/\"REPORT.json\").write_bytes(rb);signal.alarm(0);print(json.dumps({\"report\":{\"path\":str(out/\"REPORT.json\"),**pin(rb)},\"result\":result},sort_keys=True))\n",
+  "files": [
+    {
+      "bytes": 1194,
+      "git_blob_sha1": "c249d4ab37a32e4a06c828018b2d5340cd56119d",
+      "name": "ACTUAL_HANDOFF.json",
+      "sha256": "54a75d15c861d6ecfe85ef1405abbad774acc37c7df34b2e3a10757d0fe69b5e"
+    },
+    {
+      "bytes": 24886,
+      "git_blob_sha1": "156441f4f6fdcae034939e07548e7238d5148ae0",
+      "name": "APPLY_SOURCE.py",
+      "sha256": "e1392c237a7cd42d98fa8ab545dc222e023a2008d8f268b36b5dedf38e1a8a98"
+    },
+    {
+      "bytes": 4591,
+      "git_blob_sha1": "8d19316e7ad0271be7e9bfed8e8faadc27807b60",
+      "name": "ARCHIVE_GENERATOR.py",
+      "sha256": "75e0af97c9decc0320c5730862eeb6cd84c529baeffb2af34f53502c341b6310"
+    },
+    {
+      "bytes": 1698,
+      "git_blob_sha1": "0ddb19015f3ea57991ddcea39586b57ca739a281",
+      "name": "ARCHIVE_HANDOFF.json",
+      "sha256": "35b54086d4ed4aec1638932b2239dce565c2c1d688c6383ed44b45f6d5282cb1"
+    },
+    {
+      "bytes": 158245,
+      "git_blob_sha1": "136b0182b9dd830e6b8d97b9c198bd713e453c77",
+      "name": "COMPOSITION.json",
+      "sha256": "716541df076de7341857eedf6c4508f43516495e50f98b542e5ea774772da2b7"
+    },
+    {
+      "bytes": 2755,
+      "git_blob_sha1": "6d267aa92cd7040bf559e7760c34c1d46e783702",
+      "name": "HANDOFF.json",
+      "sha256": "efb5618bcb7f0974e09969901b2eb3677377b1d2090841d9edf3a33843cbddc6"
+    },
+    {
+      "bytes": 188,
+      "git_blob_sha1": "a6c3fc18467352bf0bd45e2a18b09b92270c98a6",
+      "name": "LOCK.json",
+      "sha256": "6129ab8b340ad288f66b9681729ba6c3f3b2b4bd7ca243ed17503b5d74296809"
+    },
+    {
+      "bytes": 3651,
+      "git_blob_sha1": "2a6c0a2b0d679242085aaace810f1571040f67f2",
+      "name": "PACKAGE_MANIFEST.json",
+      "sha256": "f9531712ab7dc792897cf7b9f53e2a505a0efffc71c16076963dc388a4f02cef"
+    },
+    {
+      "bytes": 3241,
+      "git_blob_sha1": "d40a1f15e553a2537dd81da221f692ee0a1d96a8",
+      "name": "README.md",
+      "sha256": "426995d1fd8911cd7a94cdbc3c27c423342b4fcd09a63eb63cf085f5894d8770"
+    },
+    {
+      "bytes": 21125,
+      "git_blob_sha1": "fdeba62903acf4be3ad8d97042a7b336c210e02b",
+      "name": "RECORD_INDEX.json",
+      "sha256": "775dcbf67103a3c2ef29d42c01d94eb09288c547a6bbe799fc4d6a773f3b0929"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "b193d145556d6ed8d39151316ce2d6764f155d07",
+      "name": "records/part-0000.b64",
+      "sha256": "0f4883010ee68154616bbc10a1dff872cd1937f0fd4637502d367ea71500a78a"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "f547667561c93e9bdd8803b60b6113b7edfda392",
+      "name": "records/part-0001.b64",
+      "sha256": "b6b8cd657f72e65b6a25290e42977c659fac244a32345ac6d38b471b5ab0807c"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "33185b2842bb4e3077c50949a9c7b60d8fd3c581",
+      "name": "records/part-0002.b64",
+      "sha256": "388d9338e9d26860e342e3c4fb1f0a5473096faf8c3598de6292083a40a5bf50"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "ba576190de872c7c1102638df2ac1fd47fa2f129",
+      "name": "records/part-0003.b64",
+      "sha256": "bf2a26b4690198a835e317811c6bc67560177f9ba05f516eadcfc297b2515bb6"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "ee25eb6ef8a1c04cde0ee0de51ab00e6bb1a680d",
+      "name": "records/part-0004.b64",
+      "sha256": "460d085fe052c11703ef051b8df1e3ca0f2e65742aecab04bc945f669c9b0c4c"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "0d23e1203481e3eaa7b95e9f94c68209fc43ad54",
+      "name": "records/part-0005.b64",
+      "sha256": "e052cf14c1500e7257a27fef2dbfbc5bde48f81b4f7b963e23b59caccb29ad7e"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "c96c96a0dcff5a069abe429627d85e1f9a15cc4a",
+      "name": "records/part-0006.b64",
+      "sha256": "dff9d749d70fc9cde87ccd029779e05555a4749b4e1e9f8f179fdfe511a07d18"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "5c015a364356d3ce58f8662df234e081660a6a6e",
+      "name": "records/part-0007.b64",
+      "sha256": "e96e629e6da9c067f0f6b4e903a359a24a8ed89801210cde8701b350b13af241"
+    },
+    {
+      "bytes": 196608,
+      "git_blob_sha1": "0a2c081f2a539b7d6bf1ba6fd88aaedd1e6d2f94",
+      "name": "records/part-0008.b64",
+      "sha256": "ac86176905f0fe9185bd7a9be88cba3e837a8ea8f00b590956d4512f62077b0d"
+    },
+    {
+      "bytes": 136752,
+      "git_blob_sha1": "723d07548ed7a574307b30ca56efb19d61494a8b",
+      "name": "records/part-0009.b64",
+      "sha256": "a3f29a93769b6e1767a43791ab7e98dfdaf2966e6006775ea8194ce1384a6aa0"
+    },
+    {
+      "bytes": 38870,
+      "git_blob_sha1": "367f1e5a66788125bef9ed81d68291c0cdcc88ac",
+      "name": "STATIC_SOURCE_INDEX.json",
+      "sha256": "8c3bd408437fe67d37460dbdda74be4b3c4cff4e46b176f1683b03f753f8c8af"
+    },
+    {
+      "bytes": 17199,
+      "git_blob_sha1": "42df0c04b68fc5afbeffef7f79a8530e63f66864",
+      "name": "VERIFY_MODELS.py",
+      "sha256": "e6f639389fa3090f0ffdf3a233917f6447be43e85a9f207d4e45f5b2450e5e3d"
+    }
+  ],
+  "inline": {
+    "ARCHIVE_GENERATOR.py": "import base64,hashlib,json,lzma,os,pathlib,stat,zlib\nP=pathlib.Path\nK=P(\"/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1\")\nC=K/\"combined318-controls-v1\";S=K/\"combined318-proposal-v1\";A=K/\"actual-combined318-source-v1\";O=K/\"combined318-evidence-v1\"\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2)+\"\\n\").encode()\ndef read(p):\n need(not any(x.is_symlink()for x in(p,*p.parents)),\"symbolic input\")\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"ordinary input\");b=f.read();c=os.fstat(f.fileno())\n d=p.lstat();need(all(getattr(a,k)==getattr(c,k)==getattr(d,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable read\");return b\ndef put(p,b):\n if not isinstance(b,bytes):b=enc(b)\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(read(p)==b,\"complete write\");return dict(path=str(p),**pin(b))\nneed(not O.exists(),\"fresh evidence\")\nO.mkdir()\nfiles={}\ndef add(key,p,expected=None):\n b=read(p)\n if expected is not None:need(pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")},\"fixed evidence \"+key)\n need(key not in files,\"unique record\");files[key]=dict(original_path=str(p),**pin(b),encoding=\"base64\",data=base64.b64encode(b).decode())\ncm=json.loads(read(C/\"CONTROL_MANIFEST.json\"))\nfor n,e in cm[\"files\"].items():add(\"controls/\"+n,C/n,e)\nadd(\"controls/CONTROL_MANIFEST.json\",C/\"CONTROL_MANIFEST.json\")\nh=json.loads(read(S/\"HANDOFF.json\"));r=json.loads(read(S/\"REPORT.json\"))\nfor n in(\"HANDOFF.json\",\"REPORT.json\",\"STATIC_SOURCE_INDEX.json\",\"COMPLETE_COMPOSITION.json\",\"COMPLETE_SOURCE_MODEL_BINDINGS.json\",\"ORIGINAL64_ABI_AND_DAG_PROOF.json\",\"ORIGINAL_NATIVE_SSA_ALL_FUNCTIONS.json.zlib\",\"IDENTITY8_SOURCE_MODEL_PROOF.json\",\"QUERY_SOURCE_PROOF.json\",\"QUERY_BOUNDED_DISPATCH_MODEL.json\"):\n add(\"source/\"+n,S/n)\nfor p in sorted(A.rglob(\"*\")):\n if p.is_file():add(\"actual/\"+p.relative_to(A).as_posix(),p)\nfor n in(\"r47-half318-final-control-stage-report-v1.json\",\"r47-half318-source-v1.supervisor.stdout\",\"r47-half318-source-v1.supervisor.stderr\"):\n add(\"preparation/\"+n,K.parent/n)\ninverse=h[\"full_source_inverse\"];packed=read(P(inverse[\"file\"][\"path\"]));need(pin(packed)=={k:inverse[\"file\"][k]for k in(\"bytes\",\"sha256\")},\"whole110 compressed input\")\nraw=zlib.decompress(packed);need(pin(raw)==inverse[\"decoded\"],\"whole110 decoded input\");full=json.loads(raw)\nneed(len(full[\"groups\"][\"source82\"])==82 and len(full[\"groups\"][\"client14\"])==len(full[\"groups\"][\"canonical_client14\"])==14,\"complete110\")\nfor g,rows in full[\"groups\"].items():\n for n,e in rows.items():\n  for side in(\"before\",\"after\"):need(pin(e[side+\"_utf8\"].encode())==e[side],\"whole inverse member\")\n  need(pin(read(P(full[\"after_index\"][g][n][\"path\"])))==e[\"after\"],\"current whole output\")\narchive=enc(dict(schema=\"r47.composed-half-source.complete-records.v1\",files=files))\ncompressed=lzma.compress(archive,format=lzma.FORMAT_XZ,preset=6)\nneed(lzma.decompress(compressed)==archive,\"lossless archive\")\ntransport=base64.b64encode(compressed);parts=[]\nfor i in range(0,len(transport),196608):\n name=\"records/part-\"+str(i//196608).zfill(4)+\".b64\";parts.append(dict(name=name,offset=i,**put(O/name,transport[i:i+196608])))\nindex=dict(schema=\"r47.composed-half-source.record-index.v1\",members={n:{k:e[k]for k in(\"original_path\",\"bytes\",\"sha256\",\"encoding\")}for n,e in files.items()},count=len(files),total_record_bytes=sum(e[\"bytes\"]for e in files.values()),decoded=pin(archive),compressed=pin(compressed),transport=dict(bytes=len(transport),encoding=\"base64\",parts=parts),external_large_inverse=dict(**inverse,embedded=False,whole110_actual_checked=True,regeneration_entry=str(C/\"APPLY_SOURCE.py\")),qualification=\"SOURCE_ONLY_NO_COLD_OR_NATIVE\")\nip=put(O/\"RECORD_INDEX.json\",index)\nhp=put(O/\"HANDOFF.json\",dict(status=\"PASS_COMPLETE_SOURCE_RECORD_ARCHIVE_ONLY\",record_index=ip,source_handoff=dict(path=str(S/\"HANDOFF.json\"),**pin(read(S/\"HANDOFF.json\"))),actual_handoff=dict(path=str(A/\"HANDOFF.json\"),**pin(read(A/\"HANDOFF.json\"))),source_index=h[\"source_index\"],count=index[\"count\"],archive_parts=len(parts),archive_compressed_bytes=len(compressed),full110_inverse_external=inverse,full110_inverse_actually_checked=True,compiler_executed=False,native_executed=False))\nprint(json.dumps(dict(status=\"PASS_COMPLETE_SOURCE_RECORD_ARCHIVE_ONLY\",handoff=hp,record_index=ip,parts=parts,compressed=pin(compressed),decoded=pin(archive)),sort_keys=True),flush=True)\n",
+    "LOCK.json": "{\n  \"schema\": \"r47.composed-half-source.archive-package-lock.v1\",\n  \"manifest\": {\n    \"bytes\": 3651,\n    \"sha256\": \"f9531712ab7dc792897cf7b9f53e2a505a0efffc71c16076963dc388a4f02cef\"\n  }\n}\n",
+    "PACKAGE_MANIFEST.json": "{\n  \"schema\": \"r47.composed-half-source.archive-package-manifest.v1\",\n  \"files\": {\n    \"ACTUAL_HANDOFF.json\": {\n      \"bytes\": 1194,\n      \"sha256\": \"54a75d15c861d6ecfe85ef1405abbad774acc37c7df34b2e3a10757d0fe69b5e\"\n    },\n    \"APPLY_SOURCE.py\": {\n      \"bytes\": 24886,\n      \"sha256\": \"e1392c237a7cd42d98fa8ab545dc222e023a2008d8f268b36b5dedf38e1a8a98\"\n    },\n    \"ARCHIVE_GENERATOR.py\": {\n      \"bytes\": 4591,\n      \"sha256\": \"75e0af97c9decc0320c5730862eeb6cd84c529baeffb2af34f53502c341b6310\"\n    },\n    \"ARCHIVE_HANDOFF.json\": {\n      \"bytes\": 1698,\n      \"sha256\": \"35b54086d4ed4aec1638932b2239dce565c2c1d688c6383ed44b45f6d5282cb1\"\n    },\n    \"COMPOSITION.json\": {\n      \"bytes\": 158245,\n      \"sha256\": \"716541df076de7341857eedf6c4508f43516495e50f98b542e5ea774772da2b7\"\n    },\n    \"HANDOFF.json\": {\n      \"bytes\": 2755,\n      \"sha256\": \"efb5618bcb7f0974e09969901b2eb3677377b1d2090841d9edf3a33843cbddc6\"\n    },\n    \"README.md\": {\n      \"bytes\": 3241,\n      \"sha256\": \"426995d1fd8911cd7a94cdbc3c27c423342b4fcd09a63eb63cf085f5894d8770\"\n    },\n    \"RECORD_INDEX.json\": {\n      \"bytes\": 21125,\n      \"sha256\": \"775dcbf67103a3c2ef29d42c01d94eb09288c547a6bbe799fc4d6a773f3b0929\"\n    },\n    \"records/part-0000.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"0f4883010ee68154616bbc10a1dff872cd1937f0fd4637502d367ea71500a78a\"\n    },\n    \"records/part-0001.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"b6b8cd657f72e65b6a25290e42977c659fac244a32345ac6d38b471b5ab0807c\"\n    },\n    \"records/part-0002.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"388d9338e9d26860e342e3c4fb1f0a5473096faf8c3598de6292083a40a5bf50\"\n    },\n    \"records/part-0003.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"bf2a26b4690198a835e317811c6bc67560177f9ba05f516eadcfc297b2515bb6\"\n    },\n    \"records/part-0004.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"460d085fe052c11703ef051b8df1e3ca0f2e65742aecab04bc945f669c9b0c4c\"\n    },\n    \"records/part-0005.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"e052cf14c1500e7257a27fef2dbfbc5bde48f81b4f7b963e23b59caccb29ad7e\"\n    },\n    \"records/part-0006.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"dff9d749d70fc9cde87ccd029779e05555a4749b4e1e9f8f179fdfe511a07d18\"\n    },\n    \"records/part-0007.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"e96e629e6da9c067f0f6b4e903a359a24a8ed89801210cde8701b350b13af241\"\n    },\n    \"records/part-0008.b64\": {\n      \"bytes\": 196608,\n      \"sha256\": \"ac86176905f0fe9185bd7a9be88cba3e837a8ea8f00b590956d4512f62077b0d\"\n    },\n    \"records/part-0009.b64\": {\n      \"bytes\": 136752,\n      \"sha256\": \"a3f29a93769b6e1767a43791ab7e98dfdaf2966e6006775ea8194ce1384a6aa0\"\n    },\n    \"STATIC_SOURCE_INDEX.json\": {\n      \"bytes\": 38870,\n      \"sha256\": \"8c3bd408437fe67d37460dbdda74be4b3c4cff4e46b176f1683b03f753f8c8af\"\n    },\n    \"VERIFY_MODELS.py\": {\n      \"bytes\": 17199,\n      \"sha256\": \"e6f639389fa3090f0ffdf3a233917f6447be43e85a9f207d4e45f5b2450e5e3d\"\n    }\n  },\n  \"scope\": \"actual source and fixed models only; no cold/native qualification\",\n  \"external_large_inverse\": {\n    \"codec\": \"zlib\",\n    \"decoded\": {\n      \"bytes\": 68457841,\n      \"sha256\": \"d2a13a731c8c297f1684e784dfeb64ccd79573e231dc967a29f558e1ef330497\"\n    },\n    \"embedded\": false,\n    \"file\": {\n      \"bytes\": 10985514,\n      \"path\": \"/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-proposal-v1/COMPLETE_SOURCE82_CLIENT28_INVERSE.json.zlib\",\n      \"sha256\": \"be5468e5bf410103549ed4d0e4e7c1c1793411ba9df5a7b5605065079562156a\"\n    },\n    \"regeneration_entry\": \"/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-controls-v1/APPLY_SOURCE.py\",\n    \"whole110_actual_checked\": true\n  }\n}\n",
+    "README.md": "# Composed half/BF16 backward, fill, graph and warning source\n\nActual source-only stage: exit 0, 25.33141481500934 seconds, observed 180-second / 2-GiB systemd cgroup. No compiler, native image, Torch, reference worker or comparison worker was executed.\n\nParent: 0fd887340b4783b9b41c4f40eaf902f7184900f8ff682b592e8878e085253770. Candidate: 8c3bd408437fe67d37460dbdda74be4b3c4cff4e46b176f1683b03f753f8c8af. Six existing HIA functions change and two strict helpers are added. Five source files change: runtime, manifest, normalization_cast_high_r46_v1, scan3920v1_11 and scan3920v1_28. Four complete methods change in two Tensor clients; the other 26 clients are byte-identical. Six existing-body application orders and complete110 reverse transformations pass. Helpers/exports/imports use the declared canonical installation order.\n\nThe original builder checks all64 units and all14 limits. The original independent native SSA check covers4455 aggregate functions and4483 unit function instances, maximum slot2047. Counts:44691 blocks,211306 instructions,25278 external calls. No limit is enlarged.\n\nExact model evidence: identity584 controls/eight whole original Owners; root fill48 controls/213 final helper identities and post-fill audit; graph independent source+complete bounded dispatch reexecution, nine original Owner controls,195 rollback controls and final whole write-cut closure; both warning clients bind1128 literal calls/10469 exports/122 warning fields/36 boundary controls per role. Recorded486/504 snapshots contain surviving leaves and do not prove live C64/C128 cast graphs. Reference/population318/strict comparison/warning filter/old observations remain exact. Source/model results do not replace a new native run.\n\nRECORD_INDEX maps51 complete original files (4469458 raw bytes). Concatenate records parts in indexed order, strictly decode base64, check compressed pin, XZ-decompress, check decoded pin, then decode each member's base64 and verify its bytes/SHA. This includes all26 controls plus manifest, full actual operator request/launch/cgroup/exit/streams, source report, ABI/DAG, all-function SSA and model proofs. All Git transport blobs were completely read back.\n\nThe complete110 inverse remains external: zlib10985514/be5468e5bf410103549ed4d0e4e7c1c1793411ba9df5a7b5605065079562156a; decoded68457841/d2a13a731c8c297f1684e784dfeb64ccd79573e231dc967a29f558e1ef330497. The archive generator actually checked the entire inverse and all110 current candidate files. RECORD_INDEX records its exact path and regeneration entry; it is not embedded here.\n\nReadable APPLY_SOURCE/COMPOSITION/VERIFY_MODELS are the actual fixed controls. Restore all controls from the archive and supply the exact original parent assembly/index to reproduce the source gate. Original historical evidence paths remain mandatory: this is not a portable CI entry. Cold/native qualifications are null; old235/318 is not inherited.\n\nHost source: /home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-proposal-v1\nHost actual: /home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/actual-combined318-source-v1\nHost archive: /home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-evidence-v1\n"
+  },
+  "output": "/home/qq/HeptaTorch-work/r47-composed-source-records-root-v2",
+  "package": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-evidence-v1",
+  "sources": {
+    "ACTUAL_HANDOFF.json": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/actual-combined318-source-v1/HANDOFF.json",
+    "APPLY_SOURCE.py": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-controls-v1/APPLY_SOURCE.py",
+    "ARCHIVE_HANDOFF.json": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-evidence-v1/HANDOFF.json",
+    "COMPOSITION.json": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-controls-v1/COMPOSITION.json",
+    "HANDOFF.json": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-proposal-v1/HANDOFF.json",
+    "STATIC_SOURCE_INDEX.json": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-proposal-v1/STATIC_SOURCE_INDEX.json",
+    "VERIFY_MODELS.py": "/home/qq/HeptaTorch-work/r47-highrank-half-adjoint-precision-v1/combined318-controls-v1/VERIFY_MODELS.py"
+  }
+}
