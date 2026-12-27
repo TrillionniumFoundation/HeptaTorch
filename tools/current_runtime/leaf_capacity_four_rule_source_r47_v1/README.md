@@ -28,8 +28,10 @@ The independent verifier does not import the transformer. It checks complete bef
 
 ## Outputs and qualification
 
-Manifest paths are mapped relative to tools/current_runtime/source. The aggregate has 52,008 call instructions; the separately counted 25,222 external calls are measured by each unit's imports. Both complete ordered call sequences and all module ABIs remain equal.
+Manifest paths are mapped relative to tools/current_runtime/source. The aggregate has 52,008 call instructions; the separately counted 25,222 external calls are measured by each unit's imports. Both complete ordered call sequences and all module ABIs remain equal. Byte-valued ABI proof records use explicit tuple/bytes type tags and ASCII encoding. Each complete emitted signature is reconstructed to its original bytes before serialization. The earlier serialization failure and complete control inverse remain preserved.
 
 The output contains the candidate's complete 82 source files and 28 client files, the original builder's complete 64-unit and 14-limit source check, four separate compressed rule proofs with whole-function inverses, a complete 82+28 inverse, and the source index, report, and handoff.
 
 Source verification does not establish a successful link, image size, tensor behavior, or regression qualification. A new original 64+1 cold build and the original 318/3043 and retained-cast checks remain separate requirements. The previously failed oversized image and its original records are not replaced.
+
+The independent source stage completed successfully under the original 180-second / 2 GiB limits. It changed 1,190 functions across 59 owners, removed 4,117 instructions and 965 blocks, and produced 4,453 functions, 44,641 blocks, 210,852 instructions, 25,222 external calls and 64 units. All 28 client files and all original limits remain unchanged. This result includes no new cold build or native regression qualification.

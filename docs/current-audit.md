@@ -1,3 +1,11 @@
+## R47 four-rule capacity V3: actual source qualification
+
+The complete V3 source entry actually passed in18.135097 seconds under observed180-second /2-GiB limits, with exit0, complete1,235-byte stdout and empty stderr. Its independently checked four exact typed transformations preserve all64 modules and original14 limits,4,453 functions,25,222 imported calls,52,008 aggregate calls and all28 clients. They remove4,117 instructions and965 blocks across1,190 functions /59 owners, yielding210,852 instructions and44,641 blocks. Eight invalid transformations are rejected.
+
+V2's genuine exit1 is preserved with all30 complete control/execution records and117 partial output identities. The V3 correction changes only lossless typed serialization of byte-valued ABI/import proof tables; all110 generated source/client file contents are identical to V2's partial output. Root replayed the complete three-edit revision in both directions, verified all11 complete package files and manifest/lock, and checked all14 whole records in the successful actual authority. [Full source authority](../validation/r47-four-rule-capacity-source-v3/ACTUAL_CLI_AUTHORITY.json) and [root review](../validation/r47-four-rule-capacity-source-v3/ROOT_REVIEW.json) preserve these boundaries.
+
+A fresh original64 cold build must still establish actual image size and successful linking below the unchanged16-MiB cap. Both original318 workloads, the original16 leaf regression, original3043 and retained-cast suites remain separate new-image requirements. No previous native score, full SOURCE admission or PyTorch-wide completion is transferred from this source result.
+
 ## R47 exact typed source compression after the leaf repair
 
 Published `tools/current_runtime/leaf_capacity_four_rule_source_r47_v1` with10 complete files. Four explicit source transformations target the original16-MiB image-capacity blocker: exact integer/boolean common expressions within one block; unused scalar constants; equivalent complete non-entry integer-constant-return blocks; and unused non-entry scalar parameters with matching incoming-argument projection. The independent verifier checks each complete before/after function and all ordered effects, terminal values and edges. It does not import the transformer. Original literal text is preserved and integer parsing uses arbitrary-precision Python integers.

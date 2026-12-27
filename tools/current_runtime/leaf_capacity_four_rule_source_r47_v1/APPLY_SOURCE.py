@@ -64,6 +64,18 @@ def replace_bodies(raw,changes):
  return DEF.sub(lambda m:changes.get(m[1].decode(),m[0]),raw)
 def frozen_abi(unit):
  return {'signatures':unit['signatures'],'imports':unit['imports'],'exports':unit['exports'],'calls':unit['calls']}
+def serialized_abi(table):
+ out={}
+ for name,signature in table.items():
+  need(type(name) is str and type(signature) is tuple and len(signature)==3,'original ABI table schema')
+  need(all(type(part) is tuple and all(type(atom) is bytes for atom in part) for part in signature),'original ABI byte components')
+  parts=tuple(tuple(atom.decode('ascii') for atom in part) for part in signature)
+  row={'type':'tuple[tuple[bytes],tuple[bytes],tuple[bytes]]','encoding':'ascii',
+       'parameters':list(parts[0]),'results':list(parts[1]),'effects':list(parts[2])}
+  restored=tuple(tuple(atom.encode('ascii') for atom in row[key]) for key in ('parameters','results','effects'))
+  need(restored==signature,'complete typed ABI ASCII round trip')
+  out[name]=row
+ return out
 def main():
  need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,'require -I -S -B and assertions')
  ap=argparse.ArgumentParser(description=__doc__)
@@ -233,8 +245,8 @@ def main():
    need(call_before==call_after,'whole ordered unit call targets '+e0['name'])
    module_comparisons.append({'unit':e0['name'],'source_member':manifest_member(e0['path']),
      'source_before':raw_pin(r0),'source_after':raw_pin(r1),
-     'signatures_before':u0['signatures'],'signatures_after':u1['signatures'],
-     'imports_before':u0['imports'],'imports_after':u1['imports'],
+     'signatures_before':serialized_abi(u0['signatures']),'signatures_after':serialized_abi(u1['signatures']),
+     'imports_before':serialized_abi(u0['imports']),'imports_after':serialized_abi(u1['imports']),
      'exports_before':u0['exports'],'exports_after':u1['exports'],
      'ordered_call_targets_before':call_before,'ordered_call_targets_after':call_after,
      'external_calls_before':sum(n in u0['imports'] for n in call_before),
