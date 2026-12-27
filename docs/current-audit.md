@@ -1,3 +1,13 @@
+## R47 V4: complete support-export and ABI resolution
+
+The new `combined_cast_half_view_support_r47_v4` entry fixes V3's observed rng_seed lookup failure using the exact original rng03/owners exports and complete parameter/result/effect ABIs. It verifies all 64 module imports, providers and dependency graphs, while resolving private support functions locally. The three HIA moves, 17 unit edits, aggregate runtime, original V3 helper and all 14 limits remain fixed.
+
+Root verified the seven-edit whole entry inverse, 31 unchanged helpers, both complete support source identities, all exported/imported support ABIs, private definitions, manifest and lock. [Complete root review](../validation/r47-capacity-v4-root-review.json). Every output unit must still pass the original capacity-enforcing parser. New actual V4 execution has been launched with a unique request under the original 180 seconds / 2 GiB; its result, cold build and native qualifiers remain required.
+
+[Complete V3 preparation/controller records](../validation/r47-c188-local-source-v3-controls/README.md) retain both explicit preparation failures, corrected requests, terminal output, original controller inverse and 42 fixed inputs. No existing output was overwritten to pass preparation.
+
+---
+
 ## Current: original reference restored; actual V3 declaration-check failure retained
 
 The original 93,185,648-byte reference observations were recovered from their immutable archived bytes and atomically restored to the absent path. The original missing-file preflight is retained. A new actual preflight fully checked all 17 original inputs and executed the unchanged 1,489-byte reference check: all eleven original reference predicates passed, with the same 318 selections from 3,043 observations. See [complete recovery records](recovery/r47-original-reference-observations-v1/README.md). This is recovery of existing observations, not a new Torch/native result.
