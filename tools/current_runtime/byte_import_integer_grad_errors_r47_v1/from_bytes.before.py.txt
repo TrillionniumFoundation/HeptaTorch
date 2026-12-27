@@ -1,0 +1,10 @@
+    def from_bytes(self, data, shape, *, dtype=float32, requires_grad=False):
+        """Import literal little-endian values without a Python floating-point conversion."""
+        if not isinstance(data, (bytes, bytearray, memoryview)):
+            raise TypeError("data must be bytes-like")
+        shape, dtype = _shape(shape), _dtype(dtype, [])
+        _warn_storage_allocation(dtype)
+        commands = _rankn.literal_commands(bytes(data), shape, dtype,
+                                          _flag(requires_grad, "requires_grad"), _literal)
+        with self._gate:
+            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)
