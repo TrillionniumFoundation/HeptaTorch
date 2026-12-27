@@ -19,3 +19,9 @@ H 执行通道断连后，本工作流从已发布固定源码恢复 822e，在�
 根代理已全文回读全部 **11 个文件／151112 字节**，重算三套控制正反变换，并确认 QUALIFY 的所有原断言保留。新 Python／HIA／原生的实际结果尚待首次 CI；代码审阅不能写成运行通过。
 
 新记录绑定 Actions run ID、attempt、commit 和真实 cgroup，不冒充旧 ai395 六件。旧 822e build 正文缺失，因此不声明旧对象逐个对照；原收集任务与 24 个原始缺件继续单独恢复。默认 profile、完整 SOURCE 和全 PyTorch 资格保持开放。
+
+## 首次工作流解析修正
+
+提交 `c709084` 的原 [run 52124822037](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52124822037) 失败且 jobs 为零。job 级 `env` 使用了不可用的 `runner.temp` 上下文；已将输出环境变量移到执行 step，在上传 step 使用相同目录表达式，并同步固定输入身份。GitHub 的[上下文可用位置](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)限定了这一区别。
+
+完整 source、cold、qualify、collect 控制代码及全部预算保留。首次失败记录保留；修正后的实际运行仍需 Actions 原始记录确认。
