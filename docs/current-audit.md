@@ -1,3 +1,13 @@
+## Six-stage actual source chain complete; new cold qualification pending
+
+The [complete actual source records](source/r47-c188-six-stage-actual/README.md) now retain successful Combined V4, unified half clients, BF16 capacity-owner, channels-last format, Complex17 and Generic16 executions. All six exited 0 with empty stderr under actual 180-second / 2-GiB observations. The original64 unit gates, fourteen limits, all82 source files and both14-client sets passed. The final index is 39,952 bytes / `935d43b658dfb78ca8c16d54c66ad5eba5bbe069a1f562a914885eedfb3b2174`, with 4,453 functions, 45,604 blocks, 214,957 instructions and 25,218 external calls.
+
+The archive includes complete requests, launches, live cgroup observations, terminal states, streams, original control inverses, reports and exact-byte input recovery history. The original BF16 failure and the metadata collector's first failure remain visible. The collector correction distinguishes a successfully unloaded transient unit from a still-loaded unit; its live resource checks remain mandatory. Large source/inverse objects remain fully pinned host artifacts, without claiming that this compact record set embeds them.
+
+The [old retained-cast CI archive](ci/retained-cast-52125135830/README.md) is also retained in Git: original run52125135830 at `81e8933c`, all65 build processes, all12 qualifications, complete job log and lossless records. Its 1,208/1,208 cast and 2,582/2,582 int64 results belong only to its original 16,773,120-byte image. The new six-stage candidate requires its own original64 cold build and both318 workloads; native/full SOURCE/PyTorch-wide completion remain open.
+
+---
+
 ## CI13 follows the passed V4 and BF16 source entries
 
 The [thirteen-stage CI runner](../tools/ci/unified_cast_half_source_r47_v1/README.md) now uses the V4 capacity/support composer at stage7 and the independent BF16 capacity-owner entry at stage10. Both complete control revisions are retained, including the intervening V4 runner and configuration. All thirteen commands' other arguments, dependencies and outputs remain unchanged, with the original 2,640-second aggregate stage budgets, 50-minute job limit, cgroup runner, observer and fourteen source limits.
