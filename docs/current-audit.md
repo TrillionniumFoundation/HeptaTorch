@@ -1,3 +1,13 @@
+## New original64 cold build: image-capacity blocker isolated
+
+The six-stage source candidate actually compiled all64 modules successfully. Its original linker exited2 with empty stdout/stderr; the outer cold controller exited1 after 48.672955 seconds under the original 600-second / 4-GiB budget. No new native image was produced and neither318 workload was started.
+
+The [complete read-only ELF audit](../validation/r47-c192-original16MiB-link-diagnosis-v1/ELF_REPORT.json) checks all64 objects, reconstructs the entire20,744,228-byte link request, and compares their actual sections with the retained old81e cast build. The current text alone is16,829,750 bytes, with4,464 global exports,25,218 relocations and no duplicate/unresolved global symbols. [Exact original-linker layout replay](../validation/r47-c192-original16MiB-link-diagnosis-v1/EXACT_LAYOUT.json) yields16,834,560 bytes against the unchanged16,777,216-byte limit: an excess of57,344 bytes. The same formula exactly reproduces the old image's16,773,120 bytes.
+
+The repair proceeds in a separate source layer after the actual generic source and independent complex-leaf gradient increment. It removes only proven local redundancy while preserving public function ABIs, effects, ownership, original64 modules and all14 limits. A fresh complete cold build and both318 workloads remain required for any resulting candidate; the failed original artifacts remain unchanged.
+
+---
+
 ## Original64 cold controller bound to the six actual source stages
 
 The [cumulative original64 controller](../tools/current_runtime/cumulative_original64_cold_r47_v1/README.md) is now published with its complete source contract, request, launch and two-controller inverses. It binds the actual final `935d43b6` source index and original compiler/linker, verifies all82+28 source/client members and the complete generic transformation, and requires the original64 compiler calls plus one linker. The cold budget remains 600 seconds / 4 GiB, with 120 seconds per child and every original source/object/link/image/stack bound retained.
