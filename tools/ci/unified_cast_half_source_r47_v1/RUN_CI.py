@@ -5,6 +5,7 @@ Torch process, native image or qualification population is launched here.
 """
 import argparse
 import ast
+import base64
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import sys
 import time
 import traceback
 import types
+import zlib
 
 GROUPS = (("source82", "source82", 82), ("client14", "client14", 14),
           ("canonical_client14", "canonical-client14", 14))
@@ -348,6 +350,353 @@ def verify_format(out, cfg, repo):
                 complex_frontend_extension_enabled=False, native_image_size_measured=False,
                 compiler_executed=False, native_executed=False, full_SOURCE_admission=None)
 
+def exact_edits(raw, changes, reverse=False):
+    for change in reversed(changes) if reverse else changes:
+        before = change["after" if reverse else "before"].encode()
+        after = change["before" if reverse else "after"].encode()
+        need(bool(before) and raw.count(before) == 1, "unique complete source edit")
+        raw = raw.replace(before, after, 1)
+    return raw
+
+def indexed_bytes(root, index):
+    identities = verify_assembly(root, index, True)
+    data = {group: {name: read(root / directory / relative(name), expected)
+                    for name, expected in index[group].items()}
+            for group, directory, _ in GROUPS}
+    return identities, data
+
+def verify_complex(out, cfg, repo):
+    before_root, after_root = out / "half-channels-last", out / "half-complex"
+    before_path = before_root / "STATIC_SOURCE_INDEX.json"
+    after_path = after_root / "STATIC_SOURCE_INDEX.json"
+    before_raw, after_raw = read(before_path), read(after_path)
+    before_index, after_index = parse(before_raw), parse(after_raw)
+    need(before_index["schema"] == "r47.half-channels-last-direct-cast-source.v1"
+         and after_index["schema"] == "r47.half-complex-draft-source-index.v2",
+         "exact format-to-complex index schemas")
+    counts = after_index["counts"]
+    need(set(counts) == {"functions", "blocks", "instructions", "unit_count",
+                         "external_calls"}, "complete nested complex counts")
+    need(before_index["unit_count"] == counts["unit_count"] == 64
+         and before_index["limits"] == after_index["limits"] == cfg["limits"],
+         "complex all64 and original14 limits")
+    spec_path = cfg["half_complex"]["spec"]
+    spec = parse(read(repo / relative(spec_path), cfg["repository_inputs"][spec_path]))
+    before_ids, before = indexed_bytes(before_root / "candidate", before_index)
+    after_ids, after = indexed_bytes(after_root / "assembly", after_index)
+    builder_path = "tools/current_runtime/build.py"
+    need(before["source82"][builder_path] == after["source82"][builder_path]
+         and pin(after["source82"][builder_path]) == ident(spec["builder"])
+         and spec["builder"]["bytes"] == 18797,
+         "complex uses complete unchanged original18797 builder")
+    report_path = after_root / "REPORT.json"
+    report = parse(read(report_path))
+    need(report["schema"] == "r47.half-complex-source-draft-apply.v2"
+         and report["status"] == "PASS_SOURCE_CHECKED_NATIVE_NOT_RUN"
+         and report["source_only"] is True
+         and report["base_index"] == entry(before_path)
+         and report["candidate_index"] == entry(after_path)
+         and report["limits"] == cfg["limits"]
+         and report["all_read_inputs_unchanged"] is True,
+         "actual complete complex stage binding")
+    parent_check = parse(read(after_root / "PARENT_SOURCE_CHECK.json"))
+    need(parent_check["limits"] == cfg["limits"]
+         and parent_check["checked"] and report["source_check"],
+         "actual parent and candidate original source checks")
+    need(read(after_root / "PARENT_INDEX.json") == before_raw,
+         "original format index bytes preserved")
+    source_record = report["complete_source_inverse"]
+    source_path = after_root / "COMPLETE_SOURCE82_INVERSE.json"
+    need(source_record == entry(source_path), "complete complex source inverse identity")
+    source = parse(read(source_path, source_record))
+    need(source["all82_forward_inverse"] is True
+         and source["source82_before"] == before_index["source82"]
+         and source["source82_after"] == after_index["source82"],
+         "whole82 complex inverse indexes")
+    journal = source["byte_edit_journal"]
+    need(isinstance(journal, list) and journal, "nonempty exact complex edit journal")
+    current = dict(before["source82"])
+    for edit in journal:
+        name, offset = edit["path"], edit["offset"]
+        need(name in current and type(offset) is int and offset >= 0,
+             "explicit complex journal location")
+        old = base64.b64decode(edit["before_base64"], validate=True)
+        new = base64.b64decode(edit["after_base64"], validate=True)
+        raw = current[name]
+        need(pin(raw) == ident(edit["before"])
+             and offset <= len(raw) and raw[offset:offset + len(old)] == old,
+             "complete complex journal preimage")
+        current[name] = raw[:offset] + new + raw[offset + len(old):]
+        need(pin(current[name]) == ident(edit["after"]), "complex journal whole after")
+    need(current == after["source82"], "all82 complex journal forward")
+    for edit in reversed(journal):
+        name, offset = edit["path"], edit["offset"]
+        old = base64.b64decode(edit["before_base64"], validate=True)
+        new = base64.b64decode(edit["after_base64"], validate=True)
+        raw = current[name]
+        need(pin(raw) == ident(edit["after"])
+             and raw[offset:offset + len(new)] == new, "complex journal inverse preimage")
+        current[name] = raw[:offset] + old + raw[offset + len(new):]
+        need(pin(current[name]) == ident(edit["before"]), "complex journal whole before")
+    need(current == before["source82"], "all82 complex journal reverse")
+    expected_functions = (set(spec["whole_replacements"]) | set(spec["shared_call_edits"])
+                          | {spec["fill_increment"]["target_function"]})
+    functions = source["functions"]
+    need(len(functions) == len(expected_functions)
+         and {row["function"] for row in functions} == expected_functions,
+         "all exact complex function replacements")
+    runtime_path = "tools/current_runtime/source/runtime.hepta"
+    for row in functions:
+        name, owner = row["function"], row["owner"]
+        old, new = row["whole_before_utf8"].encode(), row["whole_after_utf8"].encode()
+        need(pin(old) == ident(row["before"]) and pin(new) == ident(row["after"])
+             and old.split(b"\n", 1)[0] == new.split(b"\n", 1)[0],
+             "whole complex function body and ABI")
+        need(before["source82"][owner].count(old) == 1
+             and before["source82"][runtime_path].count(old) == 1
+             and after["source82"][owner].count(new) == 1
+             and after["source82"][runtime_path].count(new) == 1,
+             "same complete aggregate and owner function")
+        need(exact_edits(old, row["exact_edits"]) == new
+             and exact_edits(new, row["exact_edits"], True) == old,
+             "all complete complex body inverses")
+        if name in spec["whole_replacements"]:
+            fixed = spec["whole_replacements"][name]
+            need(old == fixed["whole_before"].encode()
+                 and new == fixed["whole_after"].encode()
+                 and row["exact_edits"] == fixed["edits"], "fixed complex complete body")
+        elif name in spec["shared_call_edits"]:
+            need(row["exact_edits"] == spec["shared_call_edits"][name],
+                 "five shared calls preserve complete current parent bodies")
+    fill = spec["fill_increment"]
+    need(source["fill_already_present"] is False, "new frozen complex32 fill stage")
+    fill_rows = [row for row in functions if row["function"] == fill["target_function"]]
+    need(len(fill_rows) == 1 and fill_rows[0]["exact_edits"] == fill["exact_edits"],
+         "frozen complex32 exact edits")
+    matches = [row for row in fill["variants"]
+               if row["whole_before"] == fill_rows[0]["whole_before_utf8"]
+               and row["whole_after"] == fill_rows[0]["whole_after_utf8"]]
+    need(len(matches) == 1 and source["fill_variant"] == matches[0]["name"],
+         "complete frozen complex32 variant")
+    move = spec["move_existing_function"]
+    need(source["relocated_function"] == move, "exact pure-helper relocation record")
+    moved = move["whole_original_utf8"].encode()
+    old_owner = "tools/current_runtime/source/units/" + move["from"] + ".hepta"
+    new_owner = "tools/current_runtime/source/units/" + move["to"] + ".hepta"
+    need(pin(moved) == ident(move["identity"])
+         and before["source82"][old_owner].count(moved) == 1
+         and after["source82"][old_owner].count(moved) == 0
+         and before["source82"][new_owner].count(moved) == 0
+         and after["source82"][new_owner].count(moved) == 1
+         and before["source82"][runtime_path].count(moved) == 1
+         and after["source82"][runtime_path].count(moved) == 1,
+         "pure helper same complete body and only ownership changes")
+    helpers = source["new_helpers"]
+    need(len(helpers) == len(spec["new_helpers"]) == 7
+         and {row["name"] for row in helpers} == set(spec["new_helpers"]),
+         "complete seven complex helpers")
+    for row in helpers:
+        fixed = spec["new_helpers"][row["name"]]
+        body = row["whole_after_utf8"].encode()
+        need(body == fixed["text"].encode() and row["owner"] == fixed["owner"]
+             and pin(body) == ident(fixed) == ident(row)
+             and after["source82"][row["owner"]].count(body) == 1
+             and after["source82"][runtime_path].count(body) == 1,
+             "new helper complete owner/aggregate identity")
+    need(counts["functions"] == before_index["functions"] + 7,
+         "only seven new aggregate definitions")
+    client_path = after_root / "COMPLETE_CLIENT28_INVERSE.json"
+    need(report["complete_client_inverse"] == entry(client_path),
+         "complete complex client inverse identity")
+    client_inverse = parse(read(client_path, report["complete_client_inverse"]))
+    need(set(client_inverse) == {"matching", "canonical"}, "complete two-client inverse")
+    client_changes = {}
+    for role, group, _ in (("matching", "client14", "client14"),
+                            ("canonical", "canonical_client14", "canonical-client14")):
+        front_path = cfg["half_complex"]["frontends"][role]
+        front = parse(read(repo / relative(front_path), cfg["repository_inputs"][front_path]))
+        row = client_inverse[role]
+        need(row["member"] == "heptatorch/_tensor.py" and row["delta"] == front
+             and row["full14_forward_inverse"] is True, "exact whole complex frontend")
+        changes = []
+        for name in before[group]:
+            left, right = before[group][name], after[group][name]
+            ast.parse(left, filename=group + "/before/" + name)
+            ast.parse(right, filename=group + "/after/" + name)
+            if left != right:
+                changes.append(name)
+            if name == "heptatorch/_tensor.py":
+                need(left == front["whole_before"].encode()
+                     and right == front["whole_after"].encode()
+                     and pin(left) == ident(front["before"])
+                     and pin(right) == ident(front["after"])
+                     and exact_edits(left, front["edits"]) == right
+                     and exact_edits(right, front["edits"], True) == left,
+                     "complete complex Tensor forward and inverse")
+            else:
+                need(left == right, "other26 complex clients unchanged")
+        need(changes == ["heptatorch/_tensor.py"]
+             and row["unchanged13"] == sorted(n for n in before[group]
+                                              if n != "heptatorch/_tensor.py"),
+             "only two complex Tensor files change")
+        client_changes[group] = changes
+    for key in ("compiler_executed", "linker_executed", "native_executed",
+                "reference_executed"):
+        need(report[key] is False, "complex source-only execution: " + key)
+    for key in ("actual318", "cold65", "native_image_size"):
+        need(report[key] is None, "no complex native qualification: " + key)
+    for key in ("actual_cold", "actual_native", "original318"):
+        need(after_index[key] is None, "no transferred complex index qualification")
+    need(after_index["qualification"] == "SOURCE_ENVELOPE_AND_DAG_ONLY",
+         "explicit complex source-only index qualification")
+    need(read(before_path) == before_raw and read(after_path) == after_raw,
+         "complex keeps original index bytes unchanged")
+    return dict(before_complex_index=entry(before_path), after_complex_index=entry(after_path),
+                complex_report=entry(report_path), source_inverse=entry(source_path),
+                client_inverse=entry(client_path), before110=before_ids, after110=after_ids,
+                complete82_and28_forward_inverse=True, unchanged_other26_clients=True,
+                original_builder=ident(spec["builder"]), original14_limits=cfg["limits"],
+                original64_source_gate_executed=True, complete_graph_prerequisite=True,
+                original_complex32_fill_variant=source["fill_variant"],
+                compiler_executed=False, native_executed=False, full_SOURCE_admission=None)
+
+def verify_generic_fill(out, cfg, repo):
+    before_root, after_root = out / "half-complex", out / "generic-fill"
+    before_path, after_path = (before_root / "STATIC_SOURCE_INDEX.json",
+                              after_root / "STATIC_SOURCE_INDEX.json")
+    before_raw, after_raw = read(before_path), read(after_path)
+    before_index, after_index = parse(before_raw), parse(after_raw)
+    need(before_index["schema"] == "r47.half-complex-draft-source-index.v2"
+         and after_index["schema"] == "r47.generic-tocopy-nograd-fill.source-index.v1",
+         "exact complex-to-generic-fill schemas")
+    counts = before_index["counts"]
+    need(counts["unit_count"] == after_index["unit_count"] == 64
+         and before_index["limits"] == after_index["limits"] == cfg["limits"],
+         "generic fill all64 and original14 limits")
+    spec_path = cfg["generic_fill"]["spec"]
+    spec = parse(read(repo / relative(spec_path), cfg["repository_inputs"][spec_path]))
+    before_ids, before = indexed_bytes(before_root / "assembly", before_index)
+    after_ids, after = indexed_bytes(after_root / "candidate", after_index)
+    report_path = after_root / "REPORT.json"
+    report = parse(read(report_path))
+    need(report["status"] == after_index["status"] == "PASS_ORIGINAL_SOURCE_CHECKS_ONLY"
+         and report["index"] == entry(after_path)
+         and after_index["parent_index"] == entry(before_path)
+         and report["all28_unchanged"] is True,
+         "generic fill exact original complex index and current report")
+    expected_changes = sorted({
+        "tools/current_runtime/source/runtime.hepta",
+        "tools/current_runtime/source/manifest.json", *spec["changed_owner_paths"]})
+    need(len(expected_changes) == 5
+         and sorted(report["changed_files"]) == expected_changes,
+         "generic fill runtime, manifest and exact three owners")
+    changed = sorted(name for name in before["source82"]
+                     if before["source82"][name] != after["source82"][name])
+    need(changed == expected_changes, "only five generic-fill source members change")
+    for group, _, _ in GROUPS[1:]:
+        need(before[group] == after[group], "all28 generic-fill client bytes unchanged")
+        for name, raw in after[group].items():
+            ast.parse(raw, filename=group + "/" + name)
+    packed_path = after_root / "COMPLETE_SOURCE82_CLIENT28_INVERSE.json.zlib"
+    need(report["inverse"] == entry(packed_path), "generic complete inverse compressed pin")
+    packed = read(packed_path, report["inverse"])
+    decoder = zlib.decompressobj()
+    decoded = decoder.decompress(packed) + decoder.flush()
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,
+         "complete single generic inverse stream")
+    inverse_identity_path = after_root / "INVERSE_IDENTITY.json"
+    need(report["inverse_identity"] == entry(inverse_identity_path),
+         "generic inverse identity record")
+    inverse_identity = parse(read(inverse_identity_path, report["inverse_identity"]))
+    need(inverse_identity["compressed"] == entry(packed_path)
+         and inverse_identity["decoded"] == pin(decoded),
+         "generic entire decoded inverse identity")
+    proof = parse(decoded)
+    need(proof["schema"] == "r47.generic-fill.whole-source-and-clients-inverse.v1"
+         and proof["parent_index"] == before_index
+         and proof["specification"] == spec
+         and proof["all82_forward_inverse"] is True
+         and proof["all28_unchanged"] is True,
+         "generic whole proof binds exact original complex index")
+    need(set(proof["groups"]) == {group for group, _, _ in GROUPS},
+         "generic complete110 inverse group membership")
+    for group, _, count in GROUPS:
+        record = proof["groups"][group]
+        need(len(before[group]) == len(after[group]) == count
+             and record["before"] == before_ids[group]
+             and record["after"] == after_ids[group]
+             and record["whole_inverse"] is True, "generic whole group pins")
+        changes = record["changed"]
+        need(set(changes) == {name for name in before[group]
+                             if before[group][name] != after[group][name]},
+             "generic exact changed group members")
+        current = dict(before[group])
+        for name, row in changes.items():
+            old, new = row["whole_before_utf8"].encode(), row["whole_after_utf8"].encode()
+            need(current[name] == old and pin(old) == ident(row["before"])
+                 and pin(new) == ident(row["after"]), "generic whole file preimage")
+            current[name] = new
+        need(current == after[group], "generic whole group forward")
+        for name, row in reversed(list(changes.items())):
+            need(current[name] == row["whole_after_utf8"].encode(),
+                 "generic whole inverse preimage")
+            current[name] = row["whole_before_utf8"].encode()
+        need(current == before[group], "generic whole group reverse")
+    current = dict(before["source82"])
+    for op in proof["operations"]:
+        name, offset = op["path"], op["offset"]
+        old, new = op["removed_utf8"].encode(), op["inserted_utf8"].encode()
+        need(name in current and type(offset) is int and 0 <= offset <= len(current[name])
+             and current[name][offset:offset + len(old)] == old,
+             "generic exact source splice preimage")
+        current[name] = current[name][:offset] + new + current[name][offset + len(old):]
+    need(current == after["source82"], "generic complete operation forward")
+    for op in reversed(proof["operations"]):
+        name, offset = op["path"], op["offset"]
+        old, new = op["removed_utf8"].encode(), op["inserted_utf8"].encode()
+        need(current[name][offset:offset + len(new)] == new,
+             "generic exact source splice inverse")
+        current[name] = current[name][:offset] + old + current[name][offset + len(new):]
+    need(current == before["source82"], "generic complete operation reverse")
+    original_gate, final_gate = proof["original_source_gate"], proof["candidate_source_gate"]
+    for key in ("functions", "blocks", "instructions", "external_calls"):
+        need(original_gate[key] == counts[key]
+             and final_gate[key] == after_index[key]
+             and report["source_gate"][key] == after_index[key],
+             "generic original18797 gate counts bind both indexes")
+    for key, delta in spec["expected_delta"].items():
+        need(after_index[key] - counts[key] == delta, "exact generic source count increment")
+    need(original_gate["limits"] == final_gate["limits"] == cfg["limits"]
+         and report["source_gate"]["limits"] == cfg["limits"],
+         "generic gate keeps all original14 limits")
+    expected_owners = dict(proof["old_owners"])
+    relocation = spec["relocation"]
+    expected_owners[relocation["function"]] = relocation["new_owner"]
+    need(proof["new_owners"] == expected_owners
+         and report["relocation"] == relocation,
+         "only declared same-ABI complex fill owner move")
+    variants = spec["functions"]["native_f32_nograd_fill_admit_v1"]["variants"]
+    need(report["variant"] == proof["variant"] == "CDE"
+         and report["variant"] in variants, "current CDE frozen6/13 parent")
+    for key in ("compiler_executed", "linker_executed", "native_executed", "Torch_executed"):
+        need(report[key] is False, "generic source-only execution: " + key)
+    for key in ("actual_cold", "actual_native", "original_Torch_qualification",
+                "full_SOURCE_admission"):
+        need(report[key] is None, "no generic native qualification: " + key)
+    for key in ("actual_cold", "actual_native", "actual_source"):
+        need(after_index[key] is None, "no inherited generic index qualification")
+    need(report["image_bytes_unmeasured"] is True
+         and read(before_path) == before_raw and read(after_path) == after_raw,
+         "original index bytes retained and native image unmeasured")
+    return dict(before_generic_fill_index=entry(before_path),
+                after_generic_fill_index=entry(after_path), generic_fill_report=entry(report_path),
+                complete_inverse=entry(packed_path), inverse_identity=entry(inverse_identity_path),
+                before110=before_ids, after110=after_ids, all28_clients_byte_equal=True,
+                complete82_and28_forward_inverse=True, changed_source_members=expected_changes,
+                relocation=relocation, original64_source_gate_executed=True,
+                original14_limits=cfg["limits"], exact_source_count_increments=spec["expected_delta"],
+                compiler_executed=False, native_executed=False, full_SOURCE_admission=None)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repository", type=Path, required=True)
@@ -399,7 +748,7 @@ def main():
         for name, expected in manifest["files"].items():
             read(code / relative(name), expected)
         cfg = parse(read(code / "INPUTS.json"))
-        need(cfg["stage_count"] == len(cfg["stages"]) == 11, "fixed eleven-stage chain")
+        need(cfg["stage_count"] == len(cfg["stages"]) == 13, "fixed thirteen-stage chain")
         need(len(cfg["limits"]) == 14, "complete original limit population")
         fixed = {name: read(repo / relative(name), expected)
                  for name, expected in cfg["repository_inputs"].items()}
@@ -425,6 +774,24 @@ def main():
         need(revision["original_cgroup_helper_unchanged"]
              and revision["original_stage_entry_unchanged"],
              "unchanged supervisor and observation contracts")
+        previous_cfg = parse(revision["whole_before_inputs_utf8"].encode())
+        need(revision["published_before_commit"] ==
+             "196975e8d5eecf2e91152d35b3008a2c52515654"
+             and previous_cfg["stage_count"] == len(previous_cfg["stages"]) == 11
+             and cfg["stages"][:11] == previous_cfg["stages"],
+             "all original eleven complete stage contracts preserved")
+        need(revision["whole_after_inputs_utf8"].encode() == read(code / "INPUTS.json"),
+             "complete current input configuration recorded")
+        for name, expected in previous_cfg["repository_inputs"].items():
+            need(cfg["repository_inputs"][name] == expected,
+                 "every previous repository input identity preserved")
+        for name in ("ORIGINAL_CGROUP_RUNNER.py", "STAGE_ENTRY.py"):
+            need(cfg["scripts"][name] == previous_cfg["scripts"][name],
+                 "original supervisor and observer script identities")
+        need(sum(row["timeout_seconds"] for row in cfg["stages"]) == 2640,
+             "original2280 plus two180-second stages")
+        need(revision["whole_after_workflow_utf8"].encode() ==
+             fixed[cfg["workflow"]], "complete current workflow identity")
         helper_body = read(code / "ORIGINAL_CGROUP_RUNNER.py",
                            cfg["scripts"]["ORIGINAL_CGROUP_RUNNER.py"])
         stage_body = read(code / "STAGE_ENTRY.py", cfg["scripts"]["STAGE_ENTRY.py"])
@@ -473,6 +840,13 @@ def main():
                 resources.append(dict(name=stage["name"], timeout_seconds=current[0],
                                       memory_max_bytes=current[1], origin=provenance,
                                       historical_execution_claimed=False))
+                if "declaration" in provenance:
+                    declaration = parse(fixed[provenance["declaration"]])
+                    need(current == (declaration["timeout_seconds"],
+                                     declaration["memory_max_bytes"]),
+                         "new source stage matches its complete package declaration")
+                    resources[-1]["declaration"] = entry(
+                        repo / relative(provenance["declaration"]))
         put(out / "RESOURCE_BINDINGS.json", resources)
         put(out / "INPUTS.json", read(code / "INPUTS.json"))
         put(out / "CONTROL_REVISION.json", read(code / "CONTROL_REVISION.json"))
@@ -483,7 +857,7 @@ def main():
         need(callable(module.run_bounded), "original bounded supervisor")
         states = {}
         names = [stage["name"] for stage in cfg["stages"]]
-        need(len(set(names)) == 11, "unique exact stage names")
+        need(len(set(names)) == 13, "unique exact stage names")
         for stage in cfg["stages"]:
             name = stage["name"]
             need(all(parent in states for parent in stage["dependencies"]),
@@ -498,10 +872,17 @@ def main():
                 else:
                     command = ["/usr/bin/python3", "-I", "-S", "-B",
                                str(repo / relative(stage["script"]))]
+                    content_arguments = []
                     for item in stage["arguments"]:
                         if isinstance(item, str):
                             need(item.startswith("--"), "literal CLI option required")
                             command.append(item)
+                        elif isinstance(item, dict) and set(item) == {"sha256_of_output"}:
+                            digest_path = out / relative(item["sha256_of_output"])
+                            digest_pin = entry(digest_path)
+                            content_arguments.append(dict(
+                                argv_index=len(command), source=digest_pin))
+                            command.append(digest_pin["sha256"])
                         else:
                             need(set(item) == {"root", "path"}
                                  and item["root"] in ("repository", "output"),
@@ -514,6 +895,8 @@ def main():
                                 script=entry(repo / stage["script"]),
                                 new_CI_execution=True, original_job_restarted=False,
                                 dependencies=stage["dependencies"])
+                    if content_arguments:
+                        plan["content_arguments"] = content_arguments
                     control = put(out / "controls" / (name + ".json"), plan)
                     record.update(control=control, actual_execution=True)
                     receipt, actual = module.run_bounded(
@@ -551,6 +934,14 @@ def main():
                         record["integration"] = verify_format(out, cfg, repo)
                         result["after_format_integration"] = record["integration"]
                         result["integration"] = record["integration"]
+                    if name == "half-complex":
+                        record["integration"] = verify_complex(out, cfg, repo)
+                        result["after_complex_integration"] = record["integration"]
+                        result["integration"] = record["integration"]
+                    if name == "generic-fill":
+                        record["integration"] = verify_generic_fill(out, cfg, repo)
+                        result["after_generic_fill_integration"] = record["integration"]
+                        result["integration"] = record["integration"]
                     record["status"] = "PASS"
             except BaseException as error:
                 record.update(status="FAIL", error=dict(type=type(error).__name__,
@@ -561,8 +952,8 @@ def main():
                 result["stages"].append(record)
                 states[name] = record["status"]
                 put(out / "stage-results" / (name + ".json"), record)
-        need(len(result["stages"]) == 11, "all eleven stage dispositions recorded")
-        result["status"] = ("PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FILL_AND_FORMAT"
+        need(len(result["stages"]) == 13, "all thirteen stage dispositions recorded")
+        result["status"] = ("PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FORMAT_COMPLEX_AND_GENERIC_FILL"
                             if all(value == "PASS" for value in states.values())
                             else "FAIL_NEW_CI_SOURCE_OR_CLIENT_STAGE")
         result["stage_states"] = states
@@ -598,7 +989,7 @@ def main():
                               stages=len(result["stages"]), new_CI_execution=True,
                               compiler_executed=False, native_executed=False),
                          sort_keys=True), flush=True)
-    return 0 if result["status"] == "PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FILL_AND_FORMAT" else 1
+    return 0 if result["status"] == "PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FORMAT_COMPLEX_AND_GENERIC_FILL" else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

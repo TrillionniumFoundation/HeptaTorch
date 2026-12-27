@@ -3,16 +3,20 @@
 This workflow reconstructs the frozen CDE822e source and half18 source through
 their published commands, applies the fixed combined-source composer, reconstructs
 the published unified clients, applies the new half-client source overlay, and then applies the fixed BF16
-ToCopy no_grad fill source repair. A final independent stage applies the fixed half/BFloat16
-channels-last direct-cast source and frontend increment. The chain executes source
-reconstruction and Python source validation only.
+ToCopy no_grad fill source repair. An independent stage applies the fixed half/BFloat16
+channels-last direct-cast source and frontend increment. Two final stages append the
+fixed half/complex graph and frontend package, then the generic ToCopy no_grad fill
+source increment. The chain executes source reconstruction and Python source validation only.
 
 The source composer is fixed to publication
 b9a6f718286b4325678551bcff1149ccb6f1898b. The new client materializer is fixed to
 publication 4b793dc815462478c1f22fd5e82b61195be98d39. The BF16 source repair is fixed to publication
 e49e6ca00794a46b77f231a636e3b2afebbf6792. The format package is fixed to
 3637d2af3a758d0f9469df75a3e9aa50a8ffa955, including its final twelve-file manifest
-and source snapshots. Their complete file identities
+and source snapshots. The half/complex package is fixed to
+118572120c06573da1cf5ae06023ca547aa8c72b and the generic fill package to
+7c8499721ab7d0423fe4ce295760b3b4e4e62fce. All seventeen complex-package files and
+all sixteen generic-fill files are pinned. Their complete file identities
 are in INPUTS.json. The client edit preimage remains the original unified28
 endpoint; this workflow does not replace either client with a different branch.
 
@@ -39,7 +43,7 @@ It does not rerun or cancel the previous retained-cast, half-view or ten-stage j
 The existing ten-stage run 52132366902 / job 161201984657 remains a distinct
 execution of its original commit and controls.
 
-## Eleven bounded stages
+## Thirteen bounded stages
 
 Every stage executes the complete published CLI in a fresh Python process.
 ORIGINAL_CGROUP_RUNNER.py and STAGE_ENTRY.py are unchanged complete copies of the
@@ -60,15 +64,18 @@ CPUQuotaPerSecUSec, UID, GID, working directory and exact command.
 | unified-half-clients | unified_half_clients_r47_v1/MATERIALIZE.py | 180 s | 2 GiB | half-clients/candidate and half-clients/STATIC_SOURCE_INDEX.json |
 | bfloat16-fill | bfloat16_cast_nograd_fill_source_r47_v1/APPLY_SOURCE.py | 180 s | 2 GiB | bfloat16-fill/candidate and bfloat16-fill/STATIC_SOURCE_INDEX.json |
 | half-channels-last | half_channels_last_direct_cast_source_r47_v1/APPLY_SOURCE.py | 180 s | 2 GiB | half-channels-last/candidate and half-channels-last/STATIC_SOURCE_INDEX.json |
+| half-complex | half_complex_source_draft_r47_v1/APPLY.py | 180 s | 2 GiB | half-complex/assembly and half-complex/STATIC_SOURCE_INDEX.json |
+| generic-fill | tocopy_generic_nograd_fill_r47_v1/APPLY_SOURCE.py | 180 s | 2 GiB | generic-fill/candidate and generic-fill/STATIC_SOURCE_INDEX.json |
 
 All entries above are under tools/current_runtime/. The four half reconstruction
 budgets are verified against the complete original public resource documents and
 their selectors. The CDE parent, recovery and unified-client budgets are verified
 against the exact original published supervisor call sites. The combined-source,
 unified-half-clients, bfloat16-fill and half-channels-last budgets are explicit
-new-stage declarations; they are not historical execution receipts. All original
-ten-stage contracts and resources remain unchanged. The eleven product-stage
-deadlines sum to 2,280 seconds.
+new-stage declarations. The last two stages additionally verify their complete
+package DECLARED_CLI.json budgets. None is a historical execution receipt. All
+original eleven-stage contracts, input identities, commands and resources remain
+unchanged. The thirteen product-stage deadlines sum to 2,640 seconds.
 
 The workflow job deadline is 50 minutes, including checkout, the unchanged
 supervisor's bounded stop grace, output indexing and artifact upload. This does
@@ -115,7 +122,8 @@ It checks their complete fixed file pins, applies and reverses the whole
 remain byte-identical. All 28 original and candidate client files are AST parsed.
 The format report must bind its original parent and final source gates to both
 actual indexes, with matching counts and original14 limits. The 9,174-byte
-complex native sibling and complex frontend target extension remain disabled.
+complex native sibling and complex frontend target extension remain disabled in
+stage 11. Stage 12 is the separate, explicit complex extension described below.
 
 The pre-fill integrated layout remains available:
 
@@ -131,14 +139,35 @@ The standalone canonical client directory is
 OUTPUT/half-clients/canonical_client14; the candidate directory uses the hyphenated
 canonical-client14 spelling. INPUTS.json records those CLI arguments explicitly.
 
-The post-fill product remains OUTPUT/bfloat16-fill/candidate with its own
-STATIC_SOURCE_INDEX.json. The final post-format product is
-OUTPUT/half-channels-last/candidate with the same source82/client14/canonical-client14
-layout and a distinct STATIC_SOURCE_INDEX.json. FINAL_REPORT.json keeps
-before_fill_integration, after_fill_integration and after_format_integration
-separately; integration points to the final post-format result. The original
-stage 9 same82 check and stage 10 three-file/all28-equal check remain intact.
-No index inherits a native result.
+The post-fill and post-format products remain OUTPUT/bfloat16-fill/candidate and
+OUTPUT/half-channels-last/candidate, each with its own STATIC_SOURCE_INDEX.json.
+The original stage 9 same82 check and stage 10 three-file/all28-equal check remain
+intact.
+
+Stage 12 consumes the stage 11 assembly and its exact index. Its explicit
+--base-index-sha256 argument is derived from a complete read of that same index;
+the actual control records the input path, bytes and digest. The runner replays
+the entire source edit journal in both directions, checks every complete function
+preimage and ABI, the pure-helper relocation and seven new helpers, and the two
+complete frontend inverses. All 82 source files and 28 client files are reread.
+The original 18,797-byte builder executes the source gate before and after within
+the package's bounded stage. Its output is OUTPUT/half-complex/assembly.
+
+Stage 13 consumes that actual assembly and unmodified complex index. The published
+generic entry explicitly reads the complex schema's nested counts and rejects
+contradictory flat counts; CI does not rewrite or fabricate an index. The runner
+fully decompresses and validates the complete source/client inverse, replays all
+source splice operations forward and backward, and checks the exact five changed
+source members, three function bodies, one declared owner relocation and all 28
+unchanged clients. The exact increment is 19 blocks and 123 instructions, with
+no new function. Both original64/14 source gates bind their counts to the actual
+before/after indexes. The final product is OUTPUT/generic-fill/candidate with
+source82/client14/canonical-client14 and its distinct STATIC_SOURCE_INDEX.json.
+
+FINAL_REPORT.json retains before_fill_integration, after_fill_integration,
+after_format_integration, after_complex_integration and
+after_generic_fill_integration separately. integration points to the last
+successful collected stage. No index inherits a native result.
 
 ## Failure and artifact handling
 
@@ -149,11 +178,13 @@ Neither a failure nor a skipped dependency can result in an overall pass.
 The complete prior nine-stage control inverse, inputs, workflow and handoff
 are retained in PRESERVED_NINE_STAGE_PREPARATION.json. That preparation was never
 executed or published as a workflow; it is not labeled a failed experiment.
-PRESERVED_TEN_STAGE_REVISION.json retains the complete prior published control
-history. CONTROL_REVISION.json contains the exact published ten-stage runner,
-new eleven-stage runner, seven unique forward/inverse edits, both complete input
-configurations and both workflow bodies. The original ten stages, published
-product scripts, cgroup runner and observer are unchanged.
+PRESERVED_TEN_STAGE_REVISION.json retains the prior ten-stage history.
+PRESERVED_ELEVEN_STAGE_REVISION.json preserves the complete published CI11 revision
+without alteration. CONTROL_REVISION.json contains the exact CI11 and CI13 runners,
+all unique forward/inverse control edits, both complete input configurations and
+both workflow bodies. It also records the full input-configuration inverse and
+confirms every original eleven-stage contract and repository input pin. The
+original eleven product scripts, cgroup runner and observer are unchanged.
 
 Every attempted stage retains its exact control, supervisor request, launch,
 stdout, stderr, observed cgroup and actual receipt when available. Stage-control
