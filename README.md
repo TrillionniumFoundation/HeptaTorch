@@ -21,6 +21,18 @@ Use `HT_DEVELOPMENT_SOURCE=/absolute/path/to/assembly2604` to copy an independen
 
 See the [development guide](docs/r47-development-build.md) for source reuse and recorded builds, and the [unified source guide](docs/r47-unified-dtype-retained-rank.md) for exact dtype and retained-rank behavior populations.
 
+The merged coordinator passes **27 tests** and has also completed the full
+Mish-parent-to-unified source chain followed by a fresh cold build. Its combined
+example exercises both the rank-six case and a rank-five chain whose parent and
+middle view are released before the first backward. Each successful build stage
+must retain its zero exit code, matching process receipt, and complete output
+bytes. See the [merged execution record](validation/development-unified-r47-merged-v1/EVIDENCE.json).
+
+The [2604 regression record](docs/r47-unified2604-regressions.json) preserves
+**3,918/3,918** original comparisons and **5,176/5,176** six-group observations as
+separate populations. The long qualifier, cast-autograd matrix, and complete
+subsystem contracts continue to be tracked independently.
+
 ## Published six-stage baseline
 
 The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 matching client files** from six pinned packages. The sixth [scalar, requires-grad, and uint8 package](tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/README.md) preserves the complete source/client transformations and original recorded executions.

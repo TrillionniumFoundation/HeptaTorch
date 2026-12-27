@@ -374,5 +374,57 @@ class CompleteAssemblyReuseTests(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+class CompleteStageProcessTests(unittest.TestCase):
+    def successful_stage(self, root):
+        runner = DEVELOPMENT.StageRunner(root, {"stages": []})
+        stage = runner.run("actual", [sys.executable, "-I", "-S", "-B", "-c",
+                                     "print('complete actual output')"], 10)
+        DEVELOPMENT.verify_stage_receipts(root, [stage])
+        return stage
+
+    def test_success_label_cannot_admit_nonzero_unknown_or_boolean_exit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = self.successful_stage(root)
+            for value in (7, None, False):
+                with self.subTest(exit_code=value):
+                    changed = dict(stage, exit_code=value)
+                    with self.assertRaisesRegex(ValueError, "zero-exit stage"):
+                        DEVELOPMENT.verify_stage_receipts(root, [changed])
+
+    def test_rewritten_manifest_cannot_substitute_original_stage_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = self.successful_stage(root)
+            original = (root / "logs/actual.json").read_bytes()
+            (root / stage["stdout"]).write_bytes(b"substituted output")
+            changed = dict(stage, stdout_identity=DEVELOPMENT.identity(b"substituted output"))
+            with self.assertRaisesRegex(ValueError, "receipt differs"):
+                DEVELOPMENT.verify_stage_receipts(root, [changed])
+            self.assertEqual((root / "logs/actual.json").read_bytes(), original)
+
+    def test_missing_process_receipt_is_not_reconstructed_from_success_label(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = self.successful_stage(root)
+            (root / "logs/actual.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                DEVELOPMENT.verify_stage_receipts(root, [stage])
+            self.assertFalse((root / "logs/actual.json").exists())
+
+    def test_cold_build_binds_blocks_and_instructions_as_well_as_function_count(self):
+        profile = DEVELOPMENT.load_profile()
+        actual = json.loads((ROOT / "validation/development-unified-r47/COLD_BUILD.json").read_bytes())
+        self.assertEqual(actual["native_sha256"], profile["native"]["sha256"])
+        for field in ("blocks", "instructions"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                changed = dict(actual)
+                changed[field] += 1
+                write_json(root / "build.json", changed)
+                with self.assertRaisesRegex(ValueError, "wrong native source counts"):
+                    DEVELOPMENT.verify_cold(root, profile)
+
+
 if __name__ == "__main__":
     unittest.main()

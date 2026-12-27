@@ -34,6 +34,9 @@ The training and storage example checks these observations:
 | int16 construction followed by `fill_(3)` | `[[3, 3], [3, 3]]` |
 | float16 construction followed by `fill_(0.25)` | `[0.25, 0.25]` |
 | Audit with all tensors still live | `true` |
+| Rank-six retained view after public-parent release | `[2, 4, 6]` accumulated gradient |
+| Rank-five chain with both parent and middle view released before backward | `[1, 2, 3]`, then `[2, 4, 6]` |
+| Ownership audit after both retained chains are released | `true` |
 
 Add `HT_DEVELOPMENT_TRACE=build/development-unified-r47-trace` to the example
 command to retain every native request and response. The trace directory must
@@ -122,7 +125,33 @@ records the original exact-image implementation and finite qualification.
 
 ## Validation and failure records
 
-The [2026-12-26 execution record](../validation/development-unified-r47/EXECUTION.json)
+The [merged coordinator execution record](../validation/development-unified-r47-merged-v1/EVIDENCE.json)
+records **27 passing tests**, a fresh native build through the exact Mish parent
+and all three immutable successors, a separate source-only final-assembly reuse
+check, and the combined native example. The native build ran all 64 compiler
+processes and the linker with zero reused objects and reproduced `2604a90d`.
+The four earlier bootstrap entries were not rerun in that invocation.
+
+The example now keeps the rank-six parent-release case and adds a rank-five
+chain whose public parent and intermediate view are both released before its
+first backward. The final view remains readable and accumulates explicit-seed
+gradients from `[1, 2, 3]` to `[2, 4, 6]`. Both chains complete in the same
+native session, followed by an ownership audit.
+
+Saved build validation requires an integer zero exit code for each successful
+stage, exact agreement with its saved process receipt, and complete stdout and
+stderr byte identities. A changed manifest cannot substitute for the original
+stage receipt, and a missing receipt is not reconstructed from a success label.
+Cold-build validation binds the block and instruction counts as well as the
+function count to the independently registered source profile. Four additional
+tests exercise these checks while retaining the previous twenty-three tests.
+
+The [same-image regression record](r47-unified2604-regressions.json) also records
+the separate **3,918/3,918** original comparisons and **5,176/5,176** six-group
+dtype observations, with exact native and client identities and original warnings.
+These numerical suites are independent of the coordinator tests and example.
+
+The [earlier execution record](../validation/development-unified-r47/EXECUTION.json)
 retains the complete coordinator report, all 65 cold-build child records and
 the actual example result. The default Make target was executed with
 `HT_DEVELOPMENT_SOURCE=build/assembly2604`; it independently checked that final

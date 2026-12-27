@@ -405,7 +405,9 @@ def verify_cold(cold, profile):
             and report.get("objects_reused") is False
             and report.get("all_inputs_unchanged") is True, "a complete fresh native build is required")
     require(report.get("limits") == profile["limits"], "cold build changed original fourteen limits")
-    require(report.get("functions") == profile["counts"]["functions"], "wrong native source function count")
+    require(all(report.get(key) == profile["counts"][key]
+                for key in ("functions", "blocks", "instructions")),
+            "wrong native source counts")
     source_prefix = "tools/current_runtime/source/"
     require(report.get("source_sha256") == profile["after_source82"][source_prefix + "runtime.hepta"]["sha256"]
             and report.get("manifest_sha256") == profile["after_source82"][source_prefix + "manifest.json"]["sha256"],
@@ -449,6 +451,27 @@ def record_native_execution(output, report):
     report["native_processes_recorded"] = len(children)
 
 
+def verify_stage_receipts(output, stages):
+    """Require each successful manifest entry to match its saved process receipt."""
+    require(isinstance(stages, list), "stage process list required")
+    for stage in stages:
+        require(isinstance(stage, dict), "stage process record required")
+        name = stage.get("name")
+        require(isinstance(name, str) and name
+                and all(character.isalnum() or character in "-_" for character in name),
+                "invalid stage process name")
+        require(stage.get("status") == "PASS" and type(stage.get("exit_code")) is int
+                and stage["exit_code"] == 0, "successful zero-exit stage required")
+        saved = read_json(member(output, "logs/" + name + ".json"))
+        require(json.dumps(saved, sort_keys=True, allow_nan=False)
+                == json.dumps(stage, sort_keys=True, allow_nan=False),
+                "stage process receipt differs from build manifest")
+        for stream in ("stdout", "stderr"):
+            require(stage.get(stream) == "logs/" + name + "." + stream,
+                    "stage stream location differs from its process receipt")
+            read_regular(member(output, stage[stream]), stage[stream + "_identity"])
+
+
 def validate_build(output, require_native=True):
     """Validate a saved build before loading its Python client or native image."""
     output = Path(output).absolute()
@@ -466,8 +489,7 @@ def validate_build(output, require_native=True):
     read_regular(output / "assembly/ASSEMBLED_FILES.json", report["assembly_index"])
     read_regular(member(output / "assembly", profile.get("assembly_report_file", "REPORT.json")),
                  report["assembly_report"])
-    require(all(stage.get("status") == "PASS" for stage in report.get("stages", [])),
-            "failed stages in successful build manifest")
+    verify_stage_receipts(output, report.get("stages", []))
     source_reused = bool(report.get("assembled_source"))
     expected_stages = ([] if source_reused or report.get("base_assembly")
                        else ["current96", "storage", "signed-scalar", "mish"])
@@ -489,9 +511,6 @@ def validate_build(output, require_native=True):
     expected_stages += ["source-check"] if report.get("source_only") else ["toolchain", "cold64"]
     require([stage.get("name") for stage in report.get("stages", [])] == expected_stages,
             "development build stages are incomplete or out of order")
-    for stage in report.get("stages", []):
-        for stream in ("stdout", "stderr"):
-            read_regular(member(output, stage[stream]), stage[stream + "_identity"])
     if "stages" in profile and not source_reused:
         checked_successors = []
         for position, stage in enumerate(successors):
