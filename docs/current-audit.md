@@ -1,3 +1,13 @@
+## Original318 operator interface and actual portable checks
+
+The [operator adapter](../tools/current_runtime/half_complex_original318_operator_r47_v1/README.md) now binds the published 14,403-byte generic source entry and the named complex source schema's nested counts. The original 24,677-byte 318 controller, reference population, comparison rules and original resource limits are preserved. Four complete controller inverses and the two-file interface revision are checked against all 25 complete package members.
+
+Both shipped record-only commands have actually run successfully: record verification exited 0 with 316 stdout bytes and empty stderr; control materialization exited 0 with 326 stdout bytes and empty stderr. [Complete command, status, stream and report records](../validation/r47-original318-operator-interface-v2/ACTUAL_CLI_AUTHORITY.json) and the [root review](../validation/r47-original318-operator-interface-v2/ROOT_REVIEW.json) are retained. The earlier missing-reference preflight, failed source receipt and old numeric CI failure remain explicit.
+
+The six-stage combined source continuation has since passed locally; its complete execution records are being published separately. Cold construction and both client-role 318 workloads must qualify the resulting new image under their original 600-second / 4-GiB and 1200-second / 4-GiB limits. These record-only checks provide no new native score or full PyTorch coverage.
+
+---
+
 ## BF16 capacity-owner composition: exact source repair
 
 The actual V4R2 combined source and unified half-client stages passed the original 64-module / 14-limit gates. BF16 then rejected the resize whole-owner preimage after two existing functions had moved into that unit. The new [BF16 sibling entry](../tools/current_runtime/bfloat16_capacity_owner_source_r47_v2/README.md) retains the original specification and full-owner guards while checking a fixed four-corner composition: original 33,080 → 34,081 bytes, relocated 36,833 → 37,834 bytes. All seven relocation edits commute with the unchanged BF16 function edit, and both full paths invert exactly.
