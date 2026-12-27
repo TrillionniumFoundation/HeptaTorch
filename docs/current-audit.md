@@ -1,3 +1,11 @@
+## Original64 cold controller bound to the six actual source stages
+
+The [cumulative original64 controller](../tools/current_runtime/cumulative_original64_cold_r47_v1/README.md) is now published with its complete source contract, request, launch and two-controller inverses. It binds the actual final `935d43b6` source index and original compiler/linker, verifies all82+28 source/client members and the complete generic transformation, and requires the original64 compiler calls plus one linker. The cold budget remains 600 seconds / 4 GiB, with 120 seconds per child and every original source/object/link/image/stack bound retained.
+
+The frozen controls are explicitly preparation records. Actual cold success requires its new receipt and full65 process/product readback. Both318 workload results and full SOURCE admission remain separate subsequent gates; historical scores and old image headroom are not inherited.
+
+---
+
 ## Six-stage actual source chain complete; new cold qualification pending
 
 The [complete actual source records](source/r47-c188-six-stage-actual/README.md) now retain successful Combined V4, unified half clients, BF16 capacity-owner, channels-last format, Complex17 and Generic16 executions. All six exited 0 with empty stderr under actual 180-second / 2-GiB observations. The original64 unit gates, fourteen limits, all82 source files and both14-client sets passed. The final index is 39,952 bytes / `935d43b658dfb78ca8c16d54c66ad5eba5bbe069a1f562a914885eedfb3b2174`, with 4,453 functions, 45,604 blocks, 214,957 instructions and 25,218 external calls.
