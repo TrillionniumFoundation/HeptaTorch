@@ -1,0 +1,533 @@
+{
+  "schema": "r47-half-source-view32-static-preparation-cache-v2",
+  "status": "SOURCE_DRAFT_PREPARED_NOT_EXECUTED",
+  "prior_source_capsule": {
+    "bytes": 540301,
+    "sha256": "941024a0a8b44298abd15c4f893ef5db845c419986553b4b2e42b7daf6969b49",
+    "git_blob_sha1": "26bd90be21f51f2b627f62d3e5d68d7dc273cbbe"
+  },
+  "prerequisite_actual_static_shared_cache": {
+    "bytes": 230219,
+    "sha256": "37528a489a261faf0c0aeff87186f860332c7e46d4aa640fe1cf846c2f6bb37e",
+    "git_blob_sha1": "e257098f3ee359ca65474e9d5d639ea934bdf714"
+  },
+  "files": {
+    "PREPARE_VIEW32.py": {
+      "whole_utf8": "import ast,base64,hashlib,json,os,re,stat,sys,types\nfrom pathlib import Path\n\ndef need(value,message):\n if not value:raise ValueError(message)\ndef pin(data):return dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())\ndef identity(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef unique(pairs):\n result={}\n for key,value in pairs:\n  need(key not in result,\"duplicate JSON key\");result[key]=value\n return result\ndef parse(data):return json.loads(data,object_pairs_hook=unique)\ndef enc(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ninputs={}\ndef read(row):\n path=Path(row[\"path\"])\n need(not any(p.is_symlink()for p in(path,*path.parents)),\"regular input path\")\n with path.open(\"rb\")as f:\n  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode),\"regular input\");data=f.read();b=os.fstat(f.fileno())\n c=path.stat()\n need(all(getattr(a,k)==getattr(b,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable input \"+str(path))\n need(pin(data)==identity(row),\"complete identity \"+str(path))\n if str(path)in inputs:need(identity(inputs[str(path)])==identity(row),\"repeated exact input\")\n inputs[str(path)]=row\n return data\ndef put(path,data):\n path=Path(path);need(not any(p.is_symlink()for p in(path,*path.parents)),\"regular output\")\n path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\")as f:f.write(data);f.flush();os.fsync(f.fileno())\n row=dict(path=str(path),**pin(data));need(read(row)==data,\"whole output readback\")\n return row\ndef whole_edits(before,edits):\n result=before\n for edit in edits:\n  b=edit[\"before\"].encode();a=edit[\"after\"].encode()\n  need(result.count(b)==1,\"unique forward fragment\");result=result.replace(b,a,1)\n back=result\n for edit in reversed(edits):\n  b=edit[\"before\"].encode();a=edit[\"after\"].encode()\n  need(back.count(a)==1,\"unique inverse fragment\");back=back.replace(a,b,1)\n need(back==before,\"complete fragment inverse\")\n return result\n\nq=parse(sys.stdin.buffer.read())\nneed(q[\"schema\"]==\"r47.half-source-view32.static-request.v1\",\"request schema\")\nread(q[\"controller\"])\ncapsule=parse(read(q[\"capsule\"]))\nneed(capsule[\"schema\"]==\"r47-half-source-view32-cached-draft-v1\",\"fixed draft capsule\")\nIraw=read(q[\"parent_source_index\"])\nneed(Iraw==capsule[\"base_source_index\"][\"whole_utf8\"].encode(),\"complete frozen half18 base index\")\nI=parse(Iraw)\nneed(I[\"unit_count\"]==64 and I[\"limits\"]==q[\"limits\"],\"original 64 and 14 limits\")\nbefore={}\nfor group in(\"source82\",\"client14\",\"canonical_client14\"):\n need(len(I[group])==(82 if group==\"source82\"else 14),\"complete source/client population\")\n before[group]={}\n for name,row in I[group].items():\n  rel=Path(name);need(not rel.is_absolute()and\"..\"not in rel.parts,\"relative source member\")\n  before[group][name]=read(row)\nsrc=before[\"source82\"];prefix=\"tools/current_runtime/source/\"\nrp=prefix+\"runtime.hepta\";mp=prefix+\"manifest.json\";bp=\"tools/current_runtime/build.py\"\nneed(pin(src[bp])==q[\"builder\"],\"unchanged pinned builder\")\nast.parse(src[bp]);B=types.ModuleType(\"original_typed_builder\");B.__file__=I[\"source82\"][bp][\"path\"]\nexec(compile(src[bp],B.__file__,\"exec\"),B.__dict__)\nneed(B.LIMITS==q[\"limits\"],\"original builder limits\")\nold=B.parse_source(src[rp]);manifest=parse(src[mp])\nfor key in(\"functions\",\"blocks\",\"instructions\"):need(old[key]==I[key],\"parent aggregate count \"+key)\nowners={};oldunits={}\nfor name,data in src.items():\n if\"/units/\"not in name or Path(name).stem in B.SUPPORT:continue\n unit=B.parse_source(data,unit=True);oldunits[name]=unit\n for fn in unit[\"definitions\"]:\n  need(fn not in owners,\"unique original function owner\");owners[fn]=name\nneed(len(oldunits)==62 and sum(\"/units/\"in p and Path(p).stem in B.SUPPORT for p in src)==2,\"original 62 aggregate core modules plus two pinned SUPPORT modules\")\nchanges=capsule[\"product_changes\"][\"functions\"]\nneed(set(changes)==set(q[\"expected_changed_functions\"])and len(changes)==11,\"eleven full source-view bodies\")\nsemantic={}\nfor name,row in changes.items():\n b=old[\"definitions\"][name];need(b==row[\"before_utf8\"].encode()and pin(b)==identity(row[\"before\"]),\"complete before body \"+name)\n a=whole_edits(b,row[\"exact_edits\"])\n need(a==row[\"after_utf8\"].encode()and pin(a)==identity(row[\"after\"]),\"complete draft after body \"+name)\n need(a.split(b\"\\n\",1)[0]==b.split(b\"\\n\",1)[0],\"existing full function ABI \"+name)\n semantic[name]=a\nprojection=types.ModuleType(\"original_shared_predicate_projection\")\nprojection_code=read(q[\"predicate_projection\"]);ast.parse(projection_code)\nexec(compile(projection_code,q[\"predicate_projection\"][\"path\"],\"exec\"),projection.__dict__)\nshared_names={s[\"fn\"]for s in q[\"shared_specs\"]}\nneed(shared_names=={\"native_f32_owned_graph_query_r46_v1\",\"native_f32_graph_external_owner_r46_v1\",\"native_f32_graph_lease_r46_v1\"},\"exact predicate sharing scope\")\npure=capsule[\"product_changes\"][\"shared_type_helper_draft\"]\nneed(pin(pure[\"whole_utf8\"].encode())==identity(pure),\"complete expanded pure helper\")\noptimized,partition=projection.project({n:semantic[n].decode()for n in shared_names},pure[\"whole_utf8\"],q[\"shared_specs\"])\nfinal=dict(semantic)\nfor name,text in optimized.items():final[name]=text.encode()\nhelper=capsule[\"product_changes\"][\"new_source_helper\"]\nneed(pin(helper[\"whole_utf8\"].encode())==identity(helper),\"complete source validator helper\")\nhelpers={\n helper[\"name\"]:dict(body=helper[\"whole_utf8\"].encode(),owner=owners[\"normalization_cast_local_r46_v1\"]),\n pure[\"name\"]:dict(body=pure[\"whole_utf8\"].encode(),owner=owners[\"native_f32_owned_graph_query_r46_v1\"])\n}\nneed(not(set(helpers)&set(old[\"definitions\"])),\"only new helper names\")\nchanged=dict(src);touched=set()\nfor name,after in final.items():\n before_body=old[\"definitions\"][name];owner=owners[name]\n for path in(rp,owner):\n  need(changed[path].count(before_body)==1,\"unique whole function \"+name)\n  changed[path]=changed[path].replace(before_body,after,1)\n touched.add(owner)\nexport_edits={}\nfor owner in sorted({r[\"owner\"]for r in helpers.values()}):\n pos=changed[owner].index(b\"exports(\");end=changed[owner].index(b\")\\n\",pos)\n oldheader=changed[owner][pos:end+2]\n names=[n for n in helpers if helpers[n][\"owner\"]==owner]\n newheader=oldheader[:-2]+b\",\"+b\",\".join(n.encode()for n in names)+b\")\\n\"\n need(changed[owner].count(oldheader)==1,\"unique export header\")\n changed[owner]=changed[owner].replace(oldheader,newheader,1)\n export_edits[owner]=dict(before=oldheader.decode(),after=newheader.decode())\n touched.add(owner)\nfor name,row in helpers.items():\n body=row[\"body\"];need(body.startswith((\"fn \"+name+\"(\").encode())and body.endswith(b\"end\\n\"),\"complete helper\")\n changed[rp]+=body;changed[row[\"owner\"]]+=body\nnew=B.parse_source(changed[rp])\nneed(set(new[\"definitions\"])==set(old[\"definitions\"])|set(helpers),\"complete aggregate population\")\nneed({n for n in old[\"definitions\"]if old[\"definitions\"][n]!=new[\"definitions\"][n]}==set(changes),\"all unrelated functions unchanged\")\nneed(all(new[\"signatures\"][n]==sig for n,sig in old[\"signatures\"].items()),\"every original ABI and effects unchanged\")\nadded_imports={}\nfor owner in touched:\n original=oldunits[owner];local_new={n for n,row in helpers.items()if row[\"owner\"]==owner}\n calls={x.decode()for x in re.findall(rb'\"function\"\\s*:\\s*\"([^\"]+)\"',changed[owner])}\n missing=calls-set(original[\"signatures\"])-local_new\n declarations=[]\n for name in sorted(missing):\n  need(name in new[\"definitions\"],\"callee exists \"+name)\n  header=new[\"definitions\"][name].split(b\"\\n\",1)[0]\n  external=re.sub(rb\" entry\\([^\\n]+\\)$\",b\" external()\",header)+b\"\\n\"\n  need(external!=header+b\"\\n\",\"exact existing callee signature\")\n  declarations.append(external)\n if declarations:\n  pos=changed[owner].index(b\"\\nfn \")+1\n  changed[owner]=changed[owner][:pos]+b\"\".join(declarations)+changed[owner][pos:]\n added_imports[owner]=declarations\n unit=B.parse_source(changed[owner],unit=True)\n need(all(unit[\"signatures\"][n]==sig for n,sig in original[\"signatures\"].items()),\"unchanged original owner ABI\")\n need(set(unit[\"imports\"])-set(original[\"imports\"])==missing,\"only exact required imports\")\n\n# Independent byte inversion over all 82 members, before a derived manifest exists.\nback=dict(changed)\nfor owner,decls in added_imports.items():\n for decl in decls:\n  need(back[owner].count(decl)==1,\"unique import inverse\")\n  back[owner]=back[owner].replace(decl,b\"\",1)\nfor name,row in reversed(list(helpers.items())):\n for path in(rp,row[\"owner\"]):\n  need(back[path].endswith(row[\"body\"]),\"helper exact suffix\")\n  back[path]=back[path][:-len(row[\"body\"])]\nfor owner,row in export_edits.items():\n a=row[\"after\"].encode();b=row[\"before\"].encode()\n need(back[owner].count(a)==1,\"unique export inverse\")\n back[owner]=back[owner].replace(a,b,1)\nfor name,after in reversed(list(final.items())):\n for path in(rp,owners[name]):\n  need(back[path].count(after)==1,\"unique full body inverse\")\n  back[path]=back[path].replace(after,old[\"definitions\"][name],1)\nneed(back==src,\"all source82 full inverse\")\nmanifest[\"name\"]+=\"_half_source_views_r47_v1\"\nmanifest[\"runtime\"].update(sha256=pin(changed[rp])[\"sha256\"],**{k:new[k]for k in(\"functions\",\"blocks\",\"instructions\")})\nfor row in manifest[\"units\"]:row[\"sha256\"]=pin(changed[prefix+row[\"path\"]])[\"sha256\"]\nchanged[mp]=enc(manifest)\nout=Path(q[\"output\"]);need(not out.exists(),\"fresh independent output\");out.mkdir(parents=True)\n# Proof exists even if an unchanged original admission limit later rejects the candidate.\npf=put(out/\"PURE_SHARED_PREDICATE_PARTITION_AND_CSE_PROOF.json\",enc(partition))\nfunction_proof={}\nfor name,row in changes.items():\n function_proof[name]=dict(owner=owners[name],whole_before_utf8=old[\"definitions\"][name].decode(),whole_semantic_after_utf8=semantic[name].decode(),whole_after_utf8=final[name].decode(),before=pin(old[\"definitions\"][name]),semantic_after=pin(semantic[name]),after=pin(final[name]),exact_semantic_edits=row[\"exact_edits\"])\nindices={};after={\"source82\":changed,\"client14\":before[\"client14\"],\"canonical_client14\":before[\"canonical_client14\"]}\nfor group,directory in((\"source82\",\"source82\"),(\"client14\",\"client14\"),(\"canonical_client14\",\"canonical-client14\")):\n indices[group]={}\n for name,data in after[group].items():\n  if group!=\"source82\":ast.parse(data)\n  indices[group][name]=put(out/\"assembly\"/directory/name,data)\ninverse=put(out/\"COMPLETE_SOURCE82_TWO_CLIENT14_VIEW32_INVERSE.json\",enc(dict(\n before_index=q[\"parent_source_index\"],source82_before=I[\"source82\"],source82_after=indices[\"source82\"],\n client14_before=I[\"client14\"],client14_after=indices[\"client14\"],\n canonical_client14_before=I[\"canonical_client14\"],canonical_client14_after=indices[\"canonical_client14\"],\n functions=function_proof,helpers={n:dict(owner=r[\"owner\"],whole_after_utf8=r[\"body\"].decode(),after=pin(r[\"body\"]))for n,r in helpers.items()},\n added_imports={p:[d.decode()for d in ds]for p,ds in added_imports.items()},export_edits=export_edits,\n whole_owner_before_base64={p:base64.b64encode(src[p]).decode()for p in touched},\n whole_owner_after_base64={p:base64.b64encode(changed[p]).decode()for p in touched},\n manifest_before_utf8=src[mp].decode(),manifest_after_utf8=changed[mp].decode(),\n all82_inverse=True,all28_clients_unchanged=True,partition_proof=pf)))\ndef bind(path,digest):\n data=path.read_bytes();need(hashlib.sha256(data).hexdigest()==digest,\"complete typed source bind\");return data\n_,units,checked=B.check_sources(manifest,out/\"assembly\"/\"source82\"/prefix,bind)\nneed(checked[\"units_planned\"]==64 and checked[\"functions\"]==I[\"functions\"]+2,\"original units and only two helpers\")\nexternal=sum(sum(n.decode()not in item[\"definitions\"]for n in re.findall(rb'\"function\"\\s*:\\s*\"([^\"]+)\"',raw))for _,raw,item in units)\ncounts={k:new[k]for k in(\"functions\",\"blocks\",\"instructions\")};counts.update(unit_count=64,external_calls=external)\nfor group in before:\n for name,row in I[group].items():need(read(row)==before[group][name],\"frozen parent unchanged\")\n for name,row in indices[group].items():need(read(row)==after[group][name],\"full output readback\")\nix=put(out/\"STATIC_SOURCE_INDEX.json\",enc(dict(schema=\"r47.half-source-view32.index.v1\",parent_index=q[\"parent_source_index\"],status=\"STATIC_CANDIDATE_ONLY\",**indices,limits=q[\"limits\"],**counts,actual_cold=None,actual_native=None,actual_source=None)))\nreport=put(out/\"REPORT.json\",enc(dict(status=\"SOURCE_STATIC_PASS_NO_NATIVE_QUALIFICATION\",index=ix,counts=counts,all14limits=q[\"limits\"],checked=checked,whole_inverse=inverse,predicate_proof=pf,full_functions_changed=sorted(changes),helpers=sorted(helpers),all28_clients_unchanged=True,original_population=318,target_population=32,actual_cold=None,actual_native=None,qualification_transfer=False,all_inputs=inputs)))\nhandoff=put(out/\"HANDOFF.json\",enc(dict(index=ix,report=report,whole_inverse=inverse,predicate_proof=pf,counts=counts,actual_cold=None,actual_native=None)))\nprint(json.dumps(dict(status=\"SOURCE_STATIC_PASS_ONLY\",handoff=handoff,report=report,index=ix,inverse=inverse,counts=counts),sort_keys=True),flush=True)\n",
+      "bytes": 12972,
+      "sha256": "4ca165b15201a0a42c515364e82885849bb4f50a2cf894c917ab11c8045af07d",
+      "git_blob_sha1": "ccc997bff3ce9ef06a811acda720a4e8d2430014"
+    },
+    "PURE_PREDICATE_PROJECTION.py": {
+      "whole_utf8": "\"\"\"Pure whole-function projection with a complete u64 comparison partition.\"\"\"\nimport hashlib,itertools,json,re\n\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\n\ndef cse(before):\n lines=before.splitlines(keepends=True);kept={};mapping={};after=[];removed=[];block=None\n pat=re.compile(r'^  ([A-Za-z_][A-Za-z0-9_]*):u64 = const\\(\\) \\{\"value\":([0-9]+)\\}\\n$')\n for number,line in enumerate(lines):\n  if line.startswith(\"block \"):block=line.split(\"(\",1)[0][6:];kept={};mapping={};after.append(line);continue\n  m=pat.fullmatch(line)\n  if m:\n   var,value=m.groups();value=int(value);assert 0<=value<2**64\n   if value in kept:\n    mapping[var]=kept[value];removed.append(dict(block=block,line=number,variable=var,retained_variable=kept[value],value=value,whole_line=line));continue\n   kept[value]=var\n  left,sep,right=line.partition(\" {\")\n  for a,b in mapping.items():left=re.sub(r'(?<![A-Za-z0-9_])'+re.escape(a)+r'(?![A-Za-z0-9_])',b,left)\n  after.append(left+sep+right)\n candidate=\"\".join(after)\n # Independent token-level validation: every deletion is a same-block equal\n # literal; all other lines have only the explicitly proved SSA substitutions.\n byline={x[\"line\"]:x for x in removed};rules={};consts={};cursor=0;post=candidate.splitlines(keepends=True)\n for i,line in enumerate(lines):\n  if line.startswith(\"block \"):rules={};consts={}\n  m=pat.fullmatch(line)\n  if i in byline:\n   row=byline[i];assert m and row[\"whole_line\"]==line\n   assert consts[row[\"retained_variable\"]]==row[\"value\"]==int(m.group(2))\n   assert row[\"variable\"]==m.group(1)and row[\"retained_variable\"]!=row[\"variable\"];rules[row[\"variable\"]]=row[\"retained_variable\"];continue\n  if m:consts[m.group(1)]=int(m.group(2))\n  assert cursor<len(post)\n  a,suf,attr=line.partition(\" {\");b,bsuf,battr=post[cursor].partition(\" {\");assert(suf,attr)==(bsuf,battr)\n  tokenize=lambda s:re.findall(r'[A-Za-z_][A-Za-z0-9_]*|[^A-Za-z_]+',s)\n  expected=[rules.get(t,t)for t in tokenize(a)];assert expected==tokenize(b);cursor+=1\n assert cursor==len(post)and before.splitlines()[0]==candidate.splitlines()[0]\n assert [x for x in lines if x.startswith(\"block \")]==[x for x in post if x.startswith(\"block \")]\n removed_count=len(removed);assert before.count(\" = \")-candidate.count(\" = \")==removed_count\n return candidate,removed\n\ndef parse_assignment(line):\n m=re.fullmatch(r\"  ([A-Za-z_][A-Za-z0-9_]*):([A-Za-z0-9_]+) = ([A-Za-z0-9_.]+)[(]([^)]*)[)](?: (.*))?\\n\",line)\n assert m,line\n name,typ,op,args,attrs=m.groups()\n return name,typ,op,([]if not args else args.split(\",\")),(json.loads(attrs)if attrs else{})\ndef block_body(body,label):\n rows=body.splitlines(keepends=True);hits=[i for i,x in enumerate(rows)if x.startswith(\"block \"+label+\"(\")];assert len(hits)==1\n a=hits[0];b=next((i for i in range(a+1,len(rows))if rows[i].startswith(\"block \")or rows[i]==\"end\\n\"),len(rows))\n return rows,a,b\n\ndef symbolic(lines,initial,skip):\n env=dict(initial)\n for line in lines:\n  name,typ,op,args,attrs=parse_assignment(line)\n  if name in skip:continue\n  if op==\"const\":\n   assert typ==\"u64\"and set(attrs)=={\"value\"}and type(attrs[\"value\"])is int and 0<=attrs[\"value\"]<2**64\n   env[name]=(\"const\",attrs[\"value\"]);continue\n  assert not attrs and op in(\"compare.eq\",\"compare.le\",\"compare.ge\",\"bool.and\",\"bool.or\"),line\n  values=[env[a]for a in args];assert len(values)==2\n  if op.startswith(\"compare.\"):\n   assert typ==\"bool\"\n   assert (values[0][0]==\"input\"and values[1][0]==\"const\")or(values[1][0]==\"input\"and values[0][0]==\"const\")\n  else:assert typ==\"bool\"and all(v[0]not in(\"input\",\"const\")for v in values)\n  env[name]=(op,*values)\n return env\ndef eval_expr(e,inputs):\n if e[0]==\"input\":return inputs[e[1]]\n if e[0]==\"const\":return e[1]\n a,b=eval_expr(e[1],inputs),eval_expr(e[2],inputs)\n return {\"compare.eq\":lambda:a==b,\"compare.le\":lambda:a<=b,\"compare.ge\":lambda:a>=b,\"bool.and\":lambda:a and b,\"bool.or\":lambda:a or b}[e[0]]()\n\ndef boundaries(e,result):\n if e[0].startswith(\"compare.\"):\n  a,b=e[1:];inp=a if a[0]==\"input\"else b;con=b if b[0]==\"const\"else a\n  result[inp[1]].add(con[1])\n for x in e[1:]:\n  if isinstance(x,tuple):boundaries(x,result)\n\ndef project(functions, helper, specs):\n    helper_name=\"native_half_owned_graph_type_admit_r47_v1\"\n    assert helper.startswith(\"fn \"+helper_name+\"(\")\n    assert helper.splitlines()[-2]==\"  ret(accepted)\"\n    henv=symbolic(helper.splitlines(keepends=True)[2:-2],{n:(\"input\",n)for n in(\"rank\",\"dtype\",\"kind\")},set())\n    hexpr=henv[\"accepted\"]\n    originals=dict(functions);edited=dict(functions);edits=[];total_checks=0\n    for spec in specs:\n        name=spec[\"fn\"];before=edited[name]\n        rows,ba,bb=block_body(before,spec[\"block\"])\n        assignments={parse_assignment(x)[0]:i for i,x in enumerate(rows[ba+1:bb],ba+1)if \" = \"in x}\n        a=assignments[spec[\"first\"]];b=assignments[spec[\"last\"]]+1\n        fragment=rows[a:b]\n        keep=[x for x in fragment if parse_assignment(x)[0]in spec[\"keep\"]]\n        assert [parse_assignment(x)[0]for x in keep]==spec[\"keep\"]\n        initial={spec[k]:(\"input\",k)for k in(\"rank\",\"dtype\",\"kind\")}\n        for line in rows[ba+1:a]:\n            if \" = \"in line:\n                vn,vt,op,args,attrs=parse_assignment(line)\n                if op==\"const\":initial[vn]=(\"const\",attrs[\"value\"])\n        if keep:\n            assert len(keep)==3\n            ko,ka,kr=[parse_assignment(x)for x in keep]\n            assert ko[2]==\"const\"and ko[4]=={\"value\":40}\n            assert ka[2]==\"int.add.wrap\"and ka[3][1]==ko[0]\n            assert kr[2]==\"call\"and kr[3][1]==ka[0]and kr[4]=={\"function\":\"r43_local_getw_scan3920v1_27\"}and kr[0]==spec[\"kind\"]\n        expr=symbolic(fragment,initial,set(spec[\"keep\"]))[spec[\"last\"]]\n        limits={n:{0,2**64-1}for n in(\"rank\",\"dtype\",\"kind\")}\n        boundaries(expr,limits);boundaries(hexpr,limits)\n        reps={n:sorted({v+d for v in values for d in(-1,0,1)if 0<=v+d<2**64})for n,values in limits.items()}\n        checked=0\n        for r,t,k in itertools.product(reps[\"rank\"],reps[\"dtype\"],reps[\"kind\"]):\n            values=dict(rank=r,dtype=t,kind=k)\n            assert eval_expr(expr,values)==eval_expr(hexpr,values)\n            checked+=1\n        total_checks+=checked\n        replacement=keep+[\"  \"+spec[\"last\"]+\":bool = call(\"+\",\".join(spec[x]for x in(\"rank\",\"dtype\",\"kind\"))+\") \"+json.dumps({\"function\":helper_name},separators=(\",\",\":\"))+\"\\n\"]\n        removed={parse_assignment(x)[0]for x in fragment}-{parse_assignment(x)[0]for x in keep}-{spec[\"last\"]}\n        remaining=\"\".join(rows[:a]+rows[b:])\n        for var in removed:assert not re.search(r\"(?<![A-Za-z0-9_])\"+re.escape(var)+r\"(?![A-Za-z0-9_])\",remaining)\n        candidate=\"\".join(rows[:a]+replacement+rows[b:])\n        memory=lambda s:[x for x in s.splitlines()if \" = call(\"in x and helper_name not in x]\n        cfg=lambda s:[x for x in s.splitlines()if x.startswith((\"block \",\"  jump \",\"  branch \",\"  ret(\"))]\n        assert memory(before)==memory(candidate)\n        assert cfg(before)==cfg(candidate)\n        edits.append(dict(function=name,block=spec[\"block\"],whole_before=\"\".join(fragment),whole_after=\"\".join(replacement),partition_representatives=reps,checks=checked))\n        edited[name]=candidate\n    output={};proof={}\n    for name,before in originals.items():\n        after,removed=cse(edited[name]);output[name]=after\n        proof[name]=dict(before=pin(before.encode()),after=pin(after.encode()),whole_before_utf8=before,whole_shared_utf8=edited[name],whole_after_utf8=after,removed_equal_u64_literals=removed)\n    return output,dict(functions=proof,edits=edits,helper=helper,total_u64_partition_checks=total_checks)\n",
+      "bytes": 7615,
+      "sha256": "ddacbd138ce95520527597373a6fd82589816aceb6617260cfc4337f6529935f",
+      "git_blob_sha1": "e80cc80372307c2531849806966559eda1434fa0"
+    },
+    "CHECK_U64_PREDICATES.js": {
+      "whole_utf8": "function checkPredicates(functions,helper,specs) {\n  const MAX=(1n<<64n)-1n;\n  const parse=line=>{\n    const m=/^  ([A-Za-z_][A-Za-z0-9_]*):([A-Za-z0-9_]+) = ([A-Za-z0-9_.]+)\\(([^)]*)\\)(?: (.*))?$/.exec(line);\n    if(!m)throw Error(\"assignment syntax \"+line);\n    return {name:m[1],type:m[2],op:m[3],args:m[4]?m[4].split(\",\"):[],attrs:m[5]||\"\"};\n  };\n  const symbolic=(lines,initial,skip)=>{\n    const env=new Map(Object.entries(initial));\n    for(const line of lines){\n      const p=parse(line);if(skip.has(p.name))continue;\n      if(p.op===\"const\"){\n        const m=/^\\{\"value\":([0-9]+)\\}$/.exec(p.attrs);if(!m||p.type!==\"u64\")throw Error(\"constant\");\n        const value=BigInt(m[1]);if(value>MAX)throw Error(\"u64\");env.set(p.name,[\"constant\",value]);continue;\n      }\n      if(p.attrs||![\"compare.eq\",\"compare.le\",\"compare.ge\",\"bool.and\",\"bool.or\"].includes(p.op)||p.type!==\"bool\"||p.args.length!==2)throw Error(\"unsupported pure operation \"+line);\n      const children=p.args.map(x=>{if(!env.has(x))throw Error(\"unbound \"+x);return env.get(x);});\n      if(p.op.startsWith(\"compare.\")){\n        if(!((children[0][0]===\"input\"&&children[1][0]===\"constant\")||(children[1][0]===\"input\"&&children[0][0]===\"constant\")))throw Error(\"comparison not input-constant\");\n      }else if(children.some(x=>x[0]===\"input\"||x[0]===\"constant\"))throw Error(\"nonboolean\");\n      env.set(p.name,[p.op,...children]);\n    }\n    return env;\n  };\n  const evaluate=(e,values)=>{\n    if(e[0]===\"input\")return values[e[1]];\n    if(e[0]===\"constant\")return e[1];\n    const a=evaluate(e[1],values),b=evaluate(e[2],values);\n    if(e[0]===\"compare.eq\")return a===b;\n    if(e[0]===\"compare.le\")return a<=b;\n    if(e[0]===\"compare.ge\")return a>=b;\n    if(e[0]===\"bool.and\")return a&&b;\n    if(e[0]===\"bool.or\")return a||b;\n    throw Error(\"invalid expression\");\n  };\n  const helperLines=helper.trimEnd().split(\"\\n\");\n  if(helperLines.at(-2)!==\"  ret(accepted)\")throw Error(\"helper return\");\n  const helperExpression=symbolic(helperLines.slice(2,-2),Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(x=>[x,[\"input\",x]])),new Set()).get(\"accepted\");\n  const boundaries=(e,out)=>{\n    if(e[0].startsWith(\"compare.\")){const a=e[1][0]===\"input\"?e[1]:e[2],b=e[1][0]===\"constant\"?e[1]:e[2];out[a[1]].add(b[1]);}\n    for(const x of e.slice(1))if(Array.isArray(x))boundaries(x,out);\n  };\n  const rows=[];\n  for(const spec of specs){\n    const text=functions[spec.fn],lines=text.trimEnd().split(\"\\n\");\n    const begin=lines.findIndex(x=>x.startsWith(\"block \"+spec.block+\"(\"));\n    if(begin<0)throw Error(\"missing block\");\n    let end=begin+1;while(end<lines.length&&!lines[end].startsWith(\"block \")&&lines[end]!==\"end\")end++;\n    const positions=new Map();\n    for(let i=begin+1;i<end;i++)if(lines[i].includes(\" = \"))positions.set(parse(lines[i]).name,i);\n    const a=positions.get(spec.first),b=positions.get(spec.last);\n    if(a===undefined||b===undefined||b<a)throw Error(\"predicate boundary\");\n    const initial=Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(k=>[spec[k],[\"input\",k]]));\n    for(let i=begin+1;i<a;i++)if(lines[i].includes(\" = \")){\n      const p=parse(lines[i]);\n      if(p.op===\"const\"){const m=/^\\{\"value\":([0-9]+)\\}$/.exec(p.attrs);if(!m)throw Error(\"constant form\");initial[p.name]=[\"constant\",BigInt(m[1])];}\n    }\n    const expression=symbolic(lines.slice(a,b+1),initial,new Set(spec.keep)).get(spec.last);\n    const points=Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(n=>[n,new Set([0n,MAX])]));\n    boundaries(expression,points);boundaries(helperExpression,points);\n    const reps={};for(const [name,values]of Object.entries(points)){\n      const set=new Set();for(const v of values)for(const d of [-1n,0n,1n]){const n=v+d;if(n>=0n&&n<=MAX)set.add(n);}\n      reps[name]=[...set].sort((x,y)=>x<y?-1:x>y?1:0);\n    }\n    let checks=0;\n    for(const rank of reps.rank)for(const dtype of reps.dtype)for(const kind of reps.kind){\n      const values={rank,dtype,kind};\n      if(evaluate(expression,values)!==evaluate(helperExpression,values))throw Error(\"predicate differs \"+spec.fn+\" \"+JSON.stringify(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.toString()]))));\n      checks++;\n    }\n    rows.push({function:spec.fn,block:spec.block,checks,representatives:Object.fromEntries(Object.entries(reps).map(([k,v])=>[k,v.map(x=>x.toString())]))});\n  }\n  return {status:\"COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL\",integer_encoding:\"exact BigInt; decimal strings in report\",checks:rows.reduce((n,r)=>n+r.checks,0),rows};\n}",
+      "bytes": 4523,
+      "sha256": "0b5eeafe5d0ea596d9c6e3e7e971a53091a062c27725daf5dd57d341d734a837",
+      "git_blob_sha1": "a1bb1dd75b65ae463e895077f3ec01ee76a51909"
+    },
+    "REQUEST.json": {
+      "whole_utf8": "{\n  \"schema\": \"r47.half-source-view32.static-request.v1\",\n  \"controller\": {\n    \"path\": \"/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/half19-source-view32-proposal-v1/PREPARE_VIEW32.py\",\n    \"bytes\": 12972,\n    \"sha256\": \"4ca165b15201a0a42c515364e82885849bb4f50a2cf894c917ab11c8045af07d\"\n  },\n  \"capsule\": {\n    \"path\": \"/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/half19-source-view32-proposal-v1/VIEW32_DRAFT_WITH_WHOLE_FUNCTION_INVERSES.json\",\n    \"bytes\": 540301,\n    \"sha256\": \"941024a0a8b44298abd15c4f893ef5db845c419986553b4b2e42b7daf6969b49\"\n  },\n  \"predicate_projection\": {\n    \"path\": \"/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/half19-source-view32-proposal-v1/PURE_PREDICATE_PROJECTION.py\",\n    \"bytes\": 7615,\n    \"sha256\": \"ddacbd138ce95520527597373a6fd82589816aceb6617260cfc4337f6529935f\"\n  },\n  \"parent_source_index\": {\n    \"bytes\": 41179,\n    \"path\": \"/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/native-float8-cast-proposal-v1/output/STATIC_SOURCE_INDEX.json\",\n    \"sha256\": \"9727107865e8040f388c5ab149979f3983e7c3510e5a002ebd8ef912702fb62f\"\n  },\n  \"builder\": {\n    \"bytes\": 18797,\n    \"sha256\": \"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\"\n  },\n  \"limits\": {\n    \"blocks\": 2560,\n    \"blocks_per_function\": 256,\n    \"functions\": 256,\n    \"image_bytes\": 16777216,\n    \"instructions\": 8192,\n    \"link_bytes\": 33554432,\n    \"object_bytes\": 1048576,\n    \"objects\": 64,\n    \"parameters\": 16,\n    \"results\": 3,\n    \"source_bytes\": 1048576,\n    \"stack_bytes\": 8388608,\n    \"stack_path_bytes\": 8384512,\n    \"stack_reserve_bytes\": 4096\n  },\n  \"output\": \"/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/half19-source-view32-proposal-v1/output\",\n  \"expected_changed_functions\": [\n    \"rankn_views_admit\",\n    \"rankn_views_tensor\",\n    \"to_strided_view\",\n    \"f64stridedview_construct_v1\",\n    \"typedview2765_view_structure\",\n    \"rankn_cast_ad_low_scatter_valid_r46_v1\",\n    \"normalization_cast_add_word_r46_v1\",\n    \"native_f32_owned_graph_query_r46_v1\",\n    \"native_f32_graph_external_owner_r46_v1\",\n    \"native_f32_graph_lease_r46_v1\",\n    \"capacity_graph_classification_shared_r46_v1\"\n  ],\n  \"shared_specs\": [\n    {\n      \"fn\": \"native_f32_owned_graph_query_r46_v1\",\n      \"block\": \"life_query_public_type\",\n      \"first\": \"life_query_public_type_x57_f32\",\n      \"last\": \"life_query_public_type_x57\",\n      \"rank\": \"life_query_public_type_x52\",\n      \"dtype\": \"life_query_public_type_x55\",\n      \"kind\": \"half_public_kind\",\n      \"keep\": [\n        \"half_public_kind_offset\",\n        \"half_public_kind_at\",\n        \"half_public_kind\"\n      ]\n    },\n    {\n      \"fn\": \"native_f32_owned_graph_query_r46_v1\",\n      \"block\": \"real_graph_query_target\",\n      \"first\": \"real_graph_query_target_x89_f32\",\n      \"last\": \"real_graph_query_target_x89\",\n      \"rank\": \"real_graph_query_target_x78\",\n      \"dtype\": \"real_graph_query_target_x81\",\n      \"kind\": \"half_target_kind\",\n      \"keep\": [\n        \"half_target_kind_offset\",\n        \"half_target_kind_at\",\n        \"half_target_kind\"\n      ]\n    },\n    {\n      \"fn\": \"native_f32_owned_graph_query_r46_v1\",\n      \"block\": \"gradfn_metadata_validate\",\n      \"first\": \"gradfn_metadata_validate_x5_f32\",\n      \"last\": \"gradfn_metadata_validate_x5\",\n      \"rank\": \"gmv_rank\",\n      \"dtype\": \"gmv_dtype\",\n      \"kind\": \"gmv_kind\",\n      \"keep\": []\n    },\n    {\n      \"fn\": \"native_f32_graph_external_owner_r46_v1\",\n      \"block\": \"life_owner_target\",\n      \"first\": \"life_owner_target_x36_f32\",\n      \"last\": \"life_owner_target_x36\",\n      \"rank\": \"life_owner_target_x23\",\n      \"dtype\": \"life_owner_target_x26\",\n      \"kind\": \"half_owner_target_kind\",\n      \"keep\": [\n        \"half_owner_target_kind_offset\",\n        \"half_owner_target_kind_at\",\n        \"half_owner_target_kind\"\n      ]\n    },\n    {\n      \"fn\": \"native_f32_graph_lease_r46_v1\",\n      \"block\": \"rgl_descriptor\",\n      \"first\": \"rgl_descriptor_x25_f32\",\n      \"last\": \"rgl_descriptor_x25\",\n      \"rank\": \"rgl_descriptor_x13\",\n      \"dtype\": \"rgl_descriptor_x16\",\n      \"kind\": \"half_lease_kind\",\n      \"keep\": [\n        \"half_lease_kind_offset\",\n        \"half_lease_kind_at\",\n        \"half_lease_kind\"\n      ]\n    }\n  ]\n}\n",
+      "bytes": 4289,
+      "sha256": "5f9b8cfe1d4f9e57daf800eb5ae5dfa93ca5f90d225e8dc9dc873ccca99fe6ad",
+      "git_blob_sha1": "28dbe6b37cf9be1e2ac81c6bfd4d63f4f0733bcb"
+    }
+  },
+  "executed_cache_checks": {
+    "old_half18": {
+      "status": "COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL",
+      "integer_encoding": "exact BigInt; decimal strings in report",
+      "checks": 3675,
+      "rows": [
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "life_query_public_type",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "real_graph_query_target",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "gradfn_metadata_validate",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_external_owner_r46_v1",
+          "block": "life_owner_target",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_lease_r46_v1",
+          "block": "rgl_descriptor",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        }
+      ]
+    },
+    "view32_draft": {
+      "status": "COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL",
+      "integer_encoding": "exact BigInt; decimal strings in report",
+      "checks": 5250,
+      "rows": [
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "life_query_public_type",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "real_graph_query_target",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "gradfn_metadata_validate",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_external_owner_r46_v1",
+          "block": "life_owner_target",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_lease_r46_v1",
+          "block": "rgl_descriptor",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        }
+      ]
+    },
+    "source_parser_run": false,
+    "native_run": false,
+    "negative_controls": [
+      {
+        "name": "ToCopy kind 64162 incorrectly replaced by 64163",
+        "rejected": true,
+        "actual_error": "Error: predicate differs native_f32_owned_graph_query_r46_v1 {\"rank\":\"0\",\"dtype\":\"5\",\"kind\":\"64162\"}"
+      },
+      {
+        "name": "half-view kind44 incorrectly replaced by kind45",
+        "rejected": true,
+        "actual_error": "Error: predicate differs native_f32_owned_graph_query_r46_v1 {\"rank\":\"0\",\"dtype\":\"5\",\"kind\":\"44\"}"
+      }
+    ],
+    "execution_environment": "functions JavaScript isolate, exact BigInt; no HIA compiler or native calls"
+  },
+  "preparation_revision": {
+    "original_controller_draft": "import ast,base64,hashlib,json,os,re,stat,sys,types\nfrom pathlib import Path\n\ndef need(value,message):\n if not value:raise ValueError(message)\ndef pin(data):return dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())\ndef identity(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef unique(pairs):\n result={}\n for key,value in pairs:\n  need(key not in result,\"duplicate JSON key\");result[key]=value\n return result\ndef parse(data):return json.loads(data,object_pairs_hook=unique)\ndef enc(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ninputs={}\ndef read(row):\n path=Path(row[\"path\"])\n need(not any(p.is_symlink()for p in(path,*path.parents)),\"regular input path\")\n with path.open(\"rb\")as f:\n  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode),\"regular input\");data=f.read();b=os.fstat(f.fileno())\n c=path.stat()\n need(all(getattr(a,k)==getattr(b,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable input \"+str(path))\n need(pin(data)==identity(row),\"complete identity \"+str(path))\n if str(path)in inputs:need(identity(inputs[str(path)])==identity(row),\"repeated exact input\")\n inputs[str(path)]=row\n return data\ndef put(path,data):\n path=Path(path);need(not any(p.is_symlink()for p in(path,*path.parents)),\"regular output\")\n path.parent.mkdir(parents=True,exist_ok=True)\n with path.open(\"xb\")as f:f.write(data);f.flush();os.fsync(f.fileno())\n row=dict(path=str(path),**pin(data));need(read(row)==data,\"whole output readback\")\n return row\ndef whole_edits(before,edits):\n result=before\n for edit in edits:\n  b=edit[\"before\"].encode();a=edit[\"after\"].encode()\n  need(result.count(b)==1,\"unique forward fragment\");result=result.replace(b,a,1)\n back=result\n for edit in reversed(edits):\n  b=edit[\"before\"].encode();a=edit[\"after\"].encode()\n  need(back.count(a)==1,\"unique inverse fragment\");back=back.replace(a,b,1)\n need(back==before,\"complete fragment inverse\")\n return result\n\nq=parse(sys.stdin.buffer.read())\nneed(q[\"schema\"]==\"r47.half-source-view32.static-request.v1\",\"request schema\")\nread(q[\"controller\"])\ncapsule=parse(read(q[\"capsule\"]))\nneed(capsule[\"schema\"]==\"r47-half-source-view32-cached-draft-v1\",\"fixed draft capsule\")\nIraw=read(q[\"parent_source_index\"])\nneed(Iraw==capsule[\"base_source_index\"][\"whole_utf8\"].encode(),\"complete frozen half18 base index\")\nI=parse(Iraw)\nneed(I[\"unit_count\"]==64 and I[\"limits\"]==q[\"limits\"],\"original 64 and 14 limits\")\nbefore={}\nfor group in(\"source82\",\"client14\",\"canonical_client14\"):\n need(len(I[group])==(82 if group==\"source82\"else 14),\"complete source/client population\")\n before[group]={}\n for name,row in I[group].items():\n  rel=Path(name);need(not rel.is_absolute()and\"..\"not in rel.parts,\"relative source member\")\n  before[group][name]=read(row)\nsrc=before[\"source82\"];prefix=\"tools/current_runtime/source/\"\nrp=prefix+\"runtime.hepta\";mp=prefix+\"manifest.json\";bp=\"tools/current_runtime/build.py\"\nneed(pin(src[bp])==q[\"builder\"],\"unchanged pinned builder\")\nast.parse(src[bp]);B=types.ModuleType(\"original_typed_builder\");B.__file__=I[\"source82\"][bp][\"path\"]\nexec(compile(src[bp],B.__file__,\"exec\"),B.__dict__)\nneed(B.LIMITS==q[\"limits\"],\"original builder limits\")\nold=B.parse_source(src[rp]);manifest=parse(src[mp])\nfor key in(\"functions\",\"blocks\",\"instructions\"):need(old[key]==I[key],\"parent aggregate count \"+key)\nowners={};oldunits={}\nfor name,data in src.items():\n if\"/units/\"not in name or Path(name).stem in B.SUPPORT:continue\n unit=B.parse_source(data,unit=True);oldunits[name]=unit\n for fn in unit[\"definitions\"]:\n  need(fn not in owners,\"unique original function owner\");owners[fn]=name\nneed(len(oldunits)==64,\"original 64 core modules\")\nchanges=capsule[\"product_changes\"][\"functions\"]\nneed(set(changes)==set(q[\"expected_changed_functions\"])and len(changes)==11,\"eleven full source-view bodies\")\nsemantic={}\nfor name,row in changes.items():\n b=old[\"definitions\"][name];need(b==row[\"before_utf8\"].encode()and pin(b)==identity(row[\"before\"]),\"complete before body \"+name)\n a=whole_edits(b,row[\"exact_edits\"])\n need(a==row[\"after_utf8\"].encode()and pin(a)==identity(row[\"after\"]),\"complete draft after body \"+name)\n need(a.split(b\"\\n\",1)[0]==b.split(b\"\\n\",1)[0],\"existing full function ABI \"+name)\n semantic[name]=a\nprojection=types.ModuleType(\"original_shared_predicate_projection\")\nprojection_code=read(q[\"predicate_projection\"]);ast.parse(projection_code)\nexec(compile(projection_code,q[\"predicate_projection\"][\"path\"],\"exec\"),projection.__dict__)\nshared_names={s[\"fn\"]for s in q[\"shared_specs\"]}\nneed(shared_names=={\"native_f32_owned_graph_query_r46_v1\",\"native_f32_graph_external_owner_r46_v1\",\"native_f32_graph_lease_r46_v1\"},\"exact predicate sharing scope\")\npure=capsule[\"product_changes\"][\"shared_type_helper_draft\"]\nneed(pin(pure[\"whole_utf8\"].encode())==identity(pure),\"complete expanded pure helper\")\noptimized,partition=projection.project({n:semantic[n].decode()for n in shared_names},pure[\"whole_utf8\"],q[\"shared_specs\"])\nfinal=dict(semantic)\nfor name,text in optimized.items():final[name]=text.encode()\nhelper=capsule[\"product_changes\"][\"new_source_helper\"]\nneed(pin(helper[\"whole_utf8\"].encode())==identity(helper),\"complete source validator helper\")\nhelpers={\n helper[\"name\"]:dict(body=helper[\"whole_utf8\"].encode(),owner=owners[\"normalization_cast_local_r46_v1\"]),\n pure[\"name\"]:dict(body=pure[\"whole_utf8\"].encode(),owner=owners[\"native_f32_owned_graph_query_r46_v1\"])\n}\nneed(not(set(helpers)&set(old[\"definitions\"])),\"only new helper names\")\nchanged=dict(src);touched=set()\nfor name,after in final.items():\n before_body=old[\"definitions\"][name];owner=owners[name]\n for path in(rp,owner):\n  need(changed[path].count(before_body)==1,\"unique whole function \"+name)\n  changed[path]=changed[path].replace(before_body,after,1)\n touched.add(owner)\nexport_edits={}\nfor owner in sorted({r[\"owner\"]for r in helpers.values()}):\n pos=changed[owner].index(b\"exports(\");end=changed[owner].index(b\")\\n\",pos)\n oldheader=changed[owner][pos:end+2]\n names=[n for n in helpers if helpers[n][\"owner\"]==owner]\n newheader=oldheader[:-2]+b\",\"+b\",\".join(n.encode()for n in names)+b\")\\n\"\n need(changed[owner].count(oldheader)==1,\"unique export header\")\n changed[owner]=changed[owner].replace(oldheader,newheader,1)\n export_edits[owner]=dict(before=oldheader.decode(),after=newheader.decode())\n touched.add(owner)\nfor name,row in helpers.items():\n body=row[\"body\"];need(body.startswith((\"fn \"+name+\"(\").encode())and body.endswith(b\"end\\n\"),\"complete helper\")\n changed[rp]+=body;changed[row[\"owner\"]]+=body\nnew=B.parse_source(changed[rp])\nneed(set(new[\"definitions\"])==set(old[\"definitions\"])|set(helpers),\"complete aggregate population\")\nneed({n for n in old[\"definitions\"]if old[\"definitions\"][n]!=new[\"definitions\"][n]}==set(changes),\"all unrelated functions unchanged\")\nneed(all(new[\"signatures\"][n]==sig for n,sig in old[\"signatures\"].items()),\"every original ABI and effects unchanged\")\nadded_imports={}\nfor owner in touched:\n original=oldunits[owner];local_new={n for n,row in helpers.items()if row[\"owner\"]==owner}\n calls={x.decode()for x in re.findall(rb'\"function\"\\s*:\\s*\"([^\"]+)\"',changed[owner])}\n missing=calls-set(original[\"signatures\"])-local_new\n declarations=[]\n for name in sorted(missing):\n  need(name in new[\"definitions\"],\"callee exists \"+name)\n  header=new[\"definitions\"][name].split(b\"\\n\",1)[0]\n  external=re.sub(rb\" entry\\([^\\n]+\\)$\",b\" external()\",header)+b\"\\n\"\n  need(external!=header+b\"\\n\",\"exact existing callee signature\")\n  declarations.append(external)\n if declarations:\n  pos=changed[owner].index(b\"\\nfn \")+1\n  changed[owner]=changed[owner][:pos]+b\"\".join(declarations)+changed[owner][pos:]\n added_imports[owner]=declarations\n unit=B.parse_source(changed[owner],unit=True)\n need(all(unit[\"signatures\"][n]==sig for n,sig in original[\"signatures\"].items()),\"unchanged original owner ABI\")\n need(set(unit[\"imports\"])-set(original[\"imports\"])==missing,\"only exact required imports\")\n\n# Independent byte inversion over all 82 members, before a derived manifest exists.\nback=dict(changed)\nfor owner,decls in added_imports.items():\n for decl in decls:\n  need(back[owner].count(decl)==1,\"unique import inverse\")\n  back[owner]=back[owner].replace(decl,b\"\",1)\nfor name,row in reversed(list(helpers.items())):\n for path in(rp,row[\"owner\"]):\n  need(back[path].endswith(row[\"body\"]),\"helper exact suffix\")\n  back[path]=back[path][:-len(row[\"body\"])]\nfor owner,row in export_edits.items():\n a=row[\"after\"].encode();b=row[\"before\"].encode()\n need(back[owner].count(a)==1,\"unique export inverse\")\n back[owner]=back[owner].replace(a,b,1)\nfor name,after in reversed(list(final.items())):\n for path in(rp,owners[name]):\n  need(back[path].count(after)==1,\"unique full body inverse\")\n  back[path]=back[path].replace(after,old[\"definitions\"][name],1)\nneed(back==src,\"all source82 full inverse\")\nmanifest[\"name\"]+=\"_half_source_views_r47_v1\"\nmanifest[\"runtime\"].update(sha256=pin(changed[rp])[\"sha256\"],**{k:new[k]for k in(\"functions\",\"blocks\",\"instructions\")})\nfor row in manifest[\"units\"]:row[\"sha256\"]=pin(changed[prefix+row[\"path\"]])[\"sha256\"]\nchanged[mp]=enc(manifest)\nout=Path(q[\"output\"]);need(not out.exists(),\"fresh independent output\");out.mkdir(parents=True)\n# Proof exists even if an unchanged original admission limit later rejects the candidate.\npf=put(out/\"PURE_SHARED_PREDICATE_PARTITION_AND_CSE_PROOF.json\",enc(partition))\nfunction_proof={}\nfor name,row in changes.items():\n function_proof[name]=dict(owner=owners[name],whole_before_utf8=old[\"definitions\"][name].decode(),whole_semantic_after_utf8=semantic[name].decode(),whole_after_utf8=final[name].decode(),before=pin(old[\"definitions\"][name]),semantic_after=pin(semantic[name]),after=pin(final[name]),exact_semantic_edits=row[\"exact_edits\"])\nindices={};after={\"source82\":changed,\"client14\":before[\"client14\"],\"canonical_client14\":before[\"canonical_client14\"]}\nfor group,directory in((\"source82\",\"source82\"),(\"client14\",\"client14\"),(\"canonical_client14\",\"canonical-client14\")):\n indices[group]={}\n for name,data in after[group].items():\n  if group!=\"source82\":ast.parse(data)\n  indices[group][name]=put(out/\"assembly\"/directory/name,data)\ninverse=put(out/\"COMPLETE_SOURCE82_TWO_CLIENT14_VIEW32_INVERSE.json\",enc(dict(\n before_index=q[\"parent_source_index\"],source82_before=I[\"source82\"],source82_after=indices[\"source82\"],\n client14_before=I[\"client14\"],client14_after=indices[\"client14\"],\n canonical_client14_before=I[\"canonical_client14\"],canonical_client14_after=indices[\"canonical_client14\"],\n functions=function_proof,helpers={n:dict(owner=r[\"owner\"],whole_after_utf8=r[\"body\"].decode(),after=pin(r[\"body\"]))for n,r in helpers.items()},\n added_imports={p:[d.decode()for d in ds]for p,ds in added_imports.items()},export_edits=export_edits,\n whole_owner_before_base64={p:base64.b64encode(src[p]).decode()for p in touched},\n whole_owner_after_base64={p:base64.b64encode(changed[p]).decode()for p in touched},\n manifest_before_utf8=src[mp].decode(),manifest_after_utf8=changed[mp].decode(),\n all82_inverse=True,all28_clients_unchanged=True,partition_proof=pf)))\ndef bind(path,digest):\n data=path.read_bytes();need(hashlib.sha256(data).hexdigest()==digest,\"complete typed source bind\");return data\n_,units,checked=B.check_sources(manifest,out/\"assembly\"/\"source82\"/prefix,bind)\nneed(checked[\"units_planned\"]==64 and checked[\"functions\"]==I[\"functions\"]+2,\"original units and only two helpers\")\nexternal=sum(sum(n.decode()not in item[\"definitions\"]for n in re.findall(rb'\"function\"\\s*:\\s*\"([^\"]+)\"',raw))for _,raw,item in units)\ncounts={k:new[k]for k in(\"functions\",\"blocks\",\"instructions\")};counts.update(unit_count=64,external_calls=external)\nfor group in before:\n for name,row in I[group].items():need(read(row)==before[group][name],\"frozen parent unchanged\")\n for name,row in indices[group].items():need(read(row)==after[group][name],\"full output readback\")\nix=put(out/\"STATIC_SOURCE_INDEX.json\",enc(dict(schema=\"r47.half-source-view32.index.v1\",parent_index=q[\"parent_source_index\"],status=\"STATIC_CANDIDATE_ONLY\",**indices,limits=q[\"limits\"],**counts,actual_cold=None,actual_native=None,actual_source=None)))\nreport=put(out/\"REPORT.json\",enc(dict(status=\"SOURCE_STATIC_PASS_NO_NATIVE_QUALIFICATION\",index=ix,counts=counts,all14limits=q[\"limits\"],checked=checked,whole_inverse=inverse,predicate_proof=pf,full_functions_changed=sorted(changes),helpers=sorted(helpers),all28_clients_unchanged=True,original_population=318,target_population=32,actual_cold=None,actual_native=None,qualification_transfer=False,all_inputs=inputs)))\nhandoff=put(out/\"HANDOFF.json\",enc(dict(index=ix,report=report,whole_inverse=inverse,predicate_proof=pf,counts=counts,actual_cold=None,actual_native=None)))\nprint(json.dumps(dict(status=\"SOURCE_STATIC_PASS_ONLY\",handoff=handoff,report=report,index=ix,inverse=inverse,counts=counts),sort_keys=True),flush=True)\n",
+    "old_count_guard": "need(len(oldunits)==64,\"original 64 core modules\")",
+    "new_count_guard": "need(len(oldunits)==62 and sum(\"/units/\"in p and Path(p).stem in B.SUPPORT for p in src)==2,\"original 62 aggregate core modules plus two pinned SUPPORT modules\")",
+    "reason": "The frozen original64 consists of62 aggregate-core modules and the two pinned SUPPORT modules owners/rng03; neither is treated as an aggregate-core parser body.",
+    "both_drafts_unexecuted": true
+  },
+  "declaration": {
+    "host": "ai395",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "/home/qq/HeptaTorch-work/r47-lowrank-half-bfloat16-admission-numeric-v1/half19-source-view32-proposal-v1/PREPARE_VIEW32.py"
+    ],
+    "stdin_source": "REQUEST.json exact bytes",
+    "timeout_seconds": 180,
+    "memory_max_bytes": 2147483648,
+    "idempotency_key": "r47-half19-half-source-view32-static-v1",
+    "dispatched": false
+  },
+  "local_python_compile_attempt": {
+    "success": false,
+    "error": "No execution environment is selected for this turn."
+  },
+  "semantics_limit": "The executed BigInt proof covers only the five total dtype/rank/kind predicates and their helper replacements. No whole-source static gate, numerical behavior, reference counts, compiler, cold image, or native 318 result is claimed by this preparation."
+}

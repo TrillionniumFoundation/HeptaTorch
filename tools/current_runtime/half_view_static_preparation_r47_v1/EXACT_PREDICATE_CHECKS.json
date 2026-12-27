@@ -1,0 +1,509 @@
+{
+  "schema": "r47.half-view32.exact-bigint-predicate-verification.v1",
+  "scope": "Only total pure dtype/rank/kind expressions; no source parser, native, compiler, cold, Owner, or numerical qualification.",
+  "checker_source": {
+    "whole_utf8": "function checkPredicates(functions,helper,specs) {\n  const MAX=(1n<<64n)-1n;\n  const parse=line=>{\n    const m=/^  ([A-Za-z_][A-Za-z0-9_]*):([A-Za-z0-9_]+) = ([A-Za-z0-9_.]+)\\(([^)]*)\\)(?: (.*))?$/.exec(line);\n    if(!m)throw Error(\"assignment syntax \"+line);\n    return {name:m[1],type:m[2],op:m[3],args:m[4]?m[4].split(\",\"):[],attrs:m[5]||\"\"};\n  };\n  const symbolic=(lines,initial,skip)=>{\n    const env=new Map(Object.entries(initial));\n    for(const line of lines){\n      const p=parse(line);if(skip.has(p.name))continue;\n      if(p.op===\"const\"){\n        const m=/^\\{\"value\":([0-9]+)\\}$/.exec(p.attrs);if(!m||p.type!==\"u64\")throw Error(\"constant\");\n        const value=BigInt(m[1]);if(value>MAX)throw Error(\"u64\");env.set(p.name,[\"constant\",value]);continue;\n      }\n      if(p.attrs||![\"compare.eq\",\"compare.le\",\"compare.ge\",\"bool.and\",\"bool.or\"].includes(p.op)||p.type!==\"bool\"||p.args.length!==2)throw Error(\"unsupported pure operation \"+line);\n      const children=p.args.map(x=>{if(!env.has(x))throw Error(\"unbound \"+x);return env.get(x);});\n      if(p.op.startsWith(\"compare.\")){\n        if(!((children[0][0]===\"input\"&&children[1][0]===\"constant\")||(children[1][0]===\"input\"&&children[0][0]===\"constant\")))throw Error(\"comparison not input-constant\");\n      }else if(children.some(x=>x[0]===\"input\"||x[0]===\"constant\"))throw Error(\"nonboolean\");\n      env.set(p.name,[p.op,...children]);\n    }\n    return env;\n  };\n  const evaluate=(e,values)=>{\n    if(e[0]===\"input\")return values[e[1]];\n    if(e[0]===\"constant\")return e[1];\n    const a=evaluate(e[1],values),b=evaluate(e[2],values);\n    if(e[0]===\"compare.eq\")return a===b;\n    if(e[0]===\"compare.le\")return a<=b;\n    if(e[0]===\"compare.ge\")return a>=b;\n    if(e[0]===\"bool.and\")return a&&b;\n    if(e[0]===\"bool.or\")return a||b;\n    throw Error(\"invalid expression\");\n  };\n  const helperLines=helper.trimEnd().split(\"\\n\");\n  if(helperLines.at(-2)!==\"  ret(accepted)\")throw Error(\"helper return\");\n  const helperExpression=symbolic(helperLines.slice(2,-2),Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(x=>[x,[\"input\",x]])),new Set()).get(\"accepted\");\n  const boundaries=(e,out)=>{\n    if(e[0].startsWith(\"compare.\")){const a=e[1][0]===\"input\"?e[1]:e[2],b=e[1][0]===\"constant\"?e[1]:e[2];out[a[1]].add(b[1]);}\n    for(const x of e.slice(1))if(Array.isArray(x))boundaries(x,out);\n  };\n  const rows=[];\n  for(const spec of specs){\n    const text=functions[spec.fn],lines=text.trimEnd().split(\"\\n\");\n    const begin=lines.findIndex(x=>x.startsWith(\"block \"+spec.block+\"(\"));\n    if(begin<0)throw Error(\"missing block\");\n    let end=begin+1;while(end<lines.length&&!lines[end].startsWith(\"block \")&&lines[end]!==\"end\")end++;\n    const positions=new Map();\n    for(let i=begin+1;i<end;i++)if(lines[i].includes(\" = \"))positions.set(parse(lines[i]).name,i);\n    const a=positions.get(spec.first),b=positions.get(spec.last);\n    if(a===undefined||b===undefined||b<a)throw Error(\"predicate boundary\");\n    const initial=Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(k=>[spec[k],[\"input\",k]]));\n    for(let i=begin+1;i<a;i++)if(lines[i].includes(\" = \")){\n      const p=parse(lines[i]);\n      if(p.op===\"const\"){const m=/^\\{\"value\":([0-9]+)\\}$/.exec(p.attrs);if(!m)throw Error(\"constant form\");initial[p.name]=[\"constant\",BigInt(m[1])];}\n    }\n    const expression=symbolic(lines.slice(a,b+1),initial,new Set(spec.keep)).get(spec.last);\n    const points=Object.fromEntries([\"rank\",\"dtype\",\"kind\"].map(n=>[n,new Set([0n,MAX])]));\n    boundaries(expression,points);boundaries(helperExpression,points);\n    const reps={};for(const [name,values]of Object.entries(points)){\n      const set=new Set();for(const v of values)for(const d of [-1n,0n,1n]){const n=v+d;if(n>=0n&&n<=MAX)set.add(n);}\n      reps[name]=[...set].sort((x,y)=>x<y?-1:x>y?1:0);\n    }\n    let checks=0;\n    for(const rank of reps.rank)for(const dtype of reps.dtype)for(const kind of reps.kind){\n      const values={rank,dtype,kind};\n      if(evaluate(expression,values)!==evaluate(helperExpression,values))throw Error(\"predicate differs \"+spec.fn+\" \"+JSON.stringify(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.toString()]))));\n      checks++;\n    }\n    rows.push({function:spec.fn,block:spec.block,checks,representatives:Object.fromEntries(Object.entries(reps).map(([k,v])=>[k,v.map(x=>x.toString())]))});\n  }\n  return {status:\"COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL\",integer_encoding:\"exact BigInt; decimal strings in report\",checks:rows.reduce((n,r)=>n+r.checks,0),rows};\n}",
+    "bytes": 4523,
+    "sha256": "0b5eeafe5d0ea596d9c6e3e7e971a53091a062c27725daf5dd57d341d734a837",
+    "git_blob_sha1": "a1bb1dd75b65ae463e895077f3ec01ee76a51909"
+  },
+  "exact_input_blobs": {
+    "view": {
+      "bytes": 540301,
+      "sha256": "941024a0a8b44298abd15c4f893ef5db845c419986553b4b2e42b7daf6969b49",
+      "git_blob_sha1": "26bd90be21f51f2b627f62d3e5d68d7dc273cbbe"
+    },
+    "shared": {
+      "bytes": 230219,
+      "sha256": "37528a489a261faf0c0aeff87186f860332c7e46d4aa640fe1cf846c2f6bb37e",
+      "git_blob_sha1": "e257098f3ee359ca65474e9d5d639ea934bdf714"
+    }
+  },
+  "actual_complete_results": {
+    "old_half18": {
+      "status": "COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL",
+      "integer_encoding": "exact BigInt; decimal strings in report",
+      "checks": 3675,
+      "rows": [
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "life_query_public_type",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "real_graph_query_target",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "gradfn_metadata_validate",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_external_owner_r46_v1",
+          "block": "life_owner_target",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_lease_r46_v1",
+          "block": "rgl_descriptor",
+          "checks": 735,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        }
+      ]
+    },
+    "view32_draft": {
+      "status": "COMPLETE_U64_INPUT_CONSTANT_COMPARISON_PARTITION_EQUAL",
+      "integer_encoding": "exact BigInt; decimal strings in report",
+      "checks": 5250,
+      "rows": [
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "life_query_public_type",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "real_graph_query_target",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_owned_graph_query_r46_v1",
+          "block": "gradfn_metadata_validate",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_external_owner_r46_v1",
+          "block": "life_owner_target",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        },
+        {
+          "function": "native_f32_graph_lease_r46_v1",
+          "block": "rgl_descriptor",
+          "checks": 1050,
+          "representatives": {
+            "rank": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "dtype": [
+              "0",
+              "1",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18",
+              "18446744073709551614",
+              "18446744073709551615"
+            ],
+            "kind": [
+              "0",
+              "1",
+              "43",
+              "44",
+              "45",
+              "64161",
+              "64162",
+              "64163",
+              "18446744073709551614",
+              "18446744073709551615"
+            ]
+          }
+        }
+      ]
+    },
+    "source_parser_run": false,
+    "native_run": false
+  },
+  "negative_controls": [
+    {
+      "name": "ToCopy kind 64162 incorrectly replaced by 64163",
+      "rejected": true,
+      "actual_error": "Error: predicate differs native_f32_owned_graph_query_r46_v1 {\"rank\":\"0\",\"dtype\":\"5\",\"kind\":\"64162\"}"
+    },
+    {
+      "name": "half-view kind44 incorrectly replaced by kind45",
+      "rejected": true,
+      "actual_error": "Error: predicate differs native_f32_owned_graph_query_r46_v1 {\"rank\":\"0\",\"dtype\":\"5\",\"kind\":\"44\"}"
+    }
+  ],
+  "negative_mutations": [
+    {
+      "input_helper": "view.product_changes.shared_type_helper_draft.whole_utf8",
+      "before": "{\"value\":64162}",
+      "after": "{\"value\":64163}",
+      "expected": "reject"
+    },
+    {
+      "input_helper": "view.product_changes.shared_type_helper_draft.whole_utf8",
+      "before": "{\"value\":44}",
+      "after": "{\"value\":45}",
+      "expected": "reject"
+    }
+  ],
+  "validation": {
+    "full_cached_result_recomputed_equal": true,
+    "numeric_domain": "u64 0 through 18446744073709551615; exact BigInt",
+    "representation": "decimal strings in each complete partition",
+    "actual_execution_environment": "functions JavaScript isolate",
+    "H_execution": false,
+    "original_remote_static_proof_bytes_included": false
+  }
+}
