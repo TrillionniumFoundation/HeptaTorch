@@ -35,6 +35,8 @@ The observed executable is 16,601,088 bytes with SHA-256 `2604a90da3417d92cb8eb4
 
 The first overlay composes the native dtype conversion, HTORCH03 complex export, and live dtype validation work into the exact `68ce9cfa` source/client population. Its own specification and qualification records retain the identity of that executable.
 
+The later [same-image regression record](r47-unified68ce-regressions.json) documents **3,918/3,918** original comparisons and **5,176/5,176** observations in the six dtype groups on `68ce9cfa` with the frozen MF2 clients. These are separate populations. The record preserves the original result documents, process authorities and warnings; it does not transfer those results to `2604a90d`.
+
 The second overlay composes the storage-permutation and retained-lifetime changes with direct seeded gradients across extended-rank and inline-rank views. It preserves the existing named-view extensions. Four rank-support paths already present in the source are left unchanged.
 
 The eleven HIA changes cover retained tensor release, storage view admission, backward dispatch, normalization permutation scope, history validation, and rank-view validation. The matching Python client adds `not self._rankn` to one F64 backward routing condition; it performs no new numerical computation.
