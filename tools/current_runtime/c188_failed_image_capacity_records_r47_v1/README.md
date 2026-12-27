@@ -1,0 +1,11 @@
+# C188: original cold build rejected by the pinned linker
+
+All 64 original compiler children exited 0. The original linker child exited 2 with empty stdout and stderr. The outer cold controller exited 1 after 48.67295532501885 seconds; its complete stdout is 550 bytes and stderr is 57 bytes. The real unit retained the original 600-second / 4-GiB limits, with each original child limited to 120 seconds. No timeout occurred. There is no new native executable and neither original318 role has been started.
+
+`records/COMPLETE_ACTUAL_RECORDS.json` preserves exact complete controls, genuine local-operator records, the original failed build report and the full cold report as UTF-8 strings with byte identities. No historical H job or nonce was fabricated. The unavailable PTY read and later complete terminal bytes remain in `TRANSPORT_OBSERVATIONS.json`.
+
+`records/COMPLETE_READBACK_INDEX.json` indexes all 635 original files read by the isolated collector, including source82 and both client14 groups. `ORIGINAL64_OBJECTS_AND_LINK_READBACK.json` retains all 65 actual process records, all 64 complete object/source identities, the exact link payload identity and original limits. The collector reread every original input/product and rebuilt the 20,744,228-byte link input byte-for-byte. Its exit 0 verifies complete records of a failed build; it is not successful cold qualification.
+
+The 635 host originals, including binary objects and the full link payload, remain at their recorded absolute paths. This package includes their complete identity metadata and archived text records; it does not include those binary bytes. It does not execute compiler, linker, native, PyTorch or original318 tasks. The original collector is archived verbatim with its actual command, stdout/stderr and exit; a checkout does not recreate its absolute host inputs.
+
+The exact operator verifier/observer are available in `tools/current_runtime/half_complex_original318_operator_r47_v1` at commit `38f81e71fc7a7d881d6cdf48b9dc6713e5d81fb2`. All embedded raw-file sizes/SHA256 and the 64/65/635 counts were independently checked after complete tool readback. Capacity repairs and later qualifications require separate source and execution identities.
