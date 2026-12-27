@@ -25,6 +25,8 @@
 
 源码、原生镜像和原 3,043 项结果已有实际验证。独立源码包读者的前两次执行分别发现了原观察器解释器/工作目录、采集器工作目录的匹配错误；两次失败和原读者均完整保留。修正仅按原作业记录绑定准确上下文，未更改 HIA 或测试结果。
 
-当前 ai395 H 传输等待，本地执行环境不可用，因此修正版默认命令的实际成功记录仍为 **待验证**。本提交加入 [GitHub CI 检查](../.github/workflows/hia-f64-strided-self-root-source-r47.yml)，在原 300 秒 / 2 GiB 下执行默认命令，保存完整 stdout、stderr、重建源码及结果。CI 不执行新的编译器、native 程序或 Torch 参考；其结果会单独记录。
+修正版默认命令现已在完整五包工作树中 **实际执行成功**：原作业 `1a2b64ed0ab-d253-3b241`，exit 0，stdout 1,401 字节、stderr 0，原 300 秒 / 2 GiB 边界保留。[完整执行记录](r47-f64-strided-cast-self-root-cli.json)保存原请求、终态、见证和完整日志。入口重建并逐字验证 82 个源码文件与 28 个客户端文件，验证完整正逆变换及原始比较记录。
+
+[GitHub CI 检查](../.github/workflows/hia-f64-strided-self-root-source-r47.yml)的首个运行 `52071002659` 在此次查询时仍排队，尚无 CI 成功结论。默认命令成功来自上面的 ai395 实际执行。该命令与 CI 均不执行新的编译器、native 程序或 Torch 参考。
 
 完整 SOURCE admission、完整 PyTorch API、完整长测仍开放。高/低 Transpose、half/bfloat16、复数版本候选各有独立镜像，本提交的 139 项统计不叠加它们。

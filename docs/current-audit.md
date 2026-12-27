@@ -2,7 +2,7 @@
 
 本提交的 HIA 单函数修复已实际完成原冷构建和原 3,043 项对照：**137 → 139 匹配，新增 199/217，其他 3,041 项完全不变，零回退；剩余 2,904 项、5,454 字段，原比较 exit 1**。完整 SOURCE、完整 PyTorch 和完整长测仍未闭合。
 
-源码包提供完整 82 源/28 客户端重建与原实际记录，42 个远端 blob 已逐字回读。修正版默认读者因 H 通道阻塞尚待实际成功记录，新增 push-triggered CI 按原 300 秒 / 2 GiB 执行并保存结果；不将待执行 CI 写成通过。详见 [本次说明](r47-f64-strided-cast-self-root.md) 与 [机器记录](r47-f64-strided-cast-self-root.json)。
+源码包提供完整 82 源/28 客户端重建与原实际记录，42 个远端 blob 已逐字回读。修正版默认读者已按原 300 秒 / 2 GiB **实际 exit 0**：完整重建并逐字验证 82 源和 28 客户端；原请求、完整日志与见证见 [执行记录](r47-f64-strided-cast-self-root-cli.json)。独立 GitHub CI 首次运行 52071002659 本次查询仍排队，另行记录。详见 [本次说明](r47-f64-strided-cast-self-root.md) 与 [机器记录](r47-f64-strided-cast-self-root.json)。
 
 ---
 
