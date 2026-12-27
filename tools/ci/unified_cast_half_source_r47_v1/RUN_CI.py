@@ -776,15 +776,34 @@ def main():
              "unchanged supervisor and observation contracts")
         previous_cfg = parse(revision["whole_before_inputs_utf8"].encode())
         need(revision["published_before_commit"] ==
-             "196975e8d5eecf2e91152d35b3008a2c52515654"
-             and previous_cfg["stage_count"] == len(previous_cfg["stages"]) == 11
-             and cfg["stages"][:11] == previous_cfg["stages"],
-             "all original eleven complete stage contracts preserved")
+             "30ff8d5758872e2f3a7742893296029dac549228"
+             and previous_cfg["stage_count"] == len(previous_cfg["stages"]) == 13,
+             "fixed complete published CI13 predecessor")
+        projection = cfg["saved_axis_projection"]
+        need(projection["namespace"] ==
+             "tools/current_runtime/combined_cast_half_view_projection_r47_v2", "fixed sibling source namespace")
+        expected_stages = json.loads(json.dumps(previous_cfg["stages"]))
+        need(expected_stages[6]["name"] == "combined-source"
+             and expected_stages[6]["script"] ==
+             "tools/current_runtime/combined_cast_half_view_source_r47_v1/COMPOSE_RESTORED_SOURCE.py",
+             "exact original stage7 entry")
+        expected_stages[6]["script"] = projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V2.py"
+        need(cfg["stages"] == expected_stages
+             and revision["stage7_revision"]["whole_before"] == previous_cfg["stages"][6]
+             and revision["stage7_revision"]["whole_after"] == cfg["stages"][6],
+             "only stage7 script path changes; all13 other fields preserved")
         need(revision["whole_after_inputs_utf8"].encode() == read(code / "INPUTS.json"),
              "complete current input configuration recorded")
         for name, expected in previous_cfg["repository_inputs"].items():
             need(cfg["repository_inputs"][name] == expected,
-                 "every previous repository input identity preserved")
+                 "every original CI13 repository input identity preserved")
+        projection_declaration = parse(fixed[projection["declaration"]])
+        need((projection_declaration["timeout_seconds"],
+              projection_declaration["memory_max_bytes"]) ==
+             (cfg["stages"][6]["timeout_seconds"],
+              cfg["stages"][6]["memory_max_bytes"]) == (180, 2147483648)
+             and projection_declaration["entry"] == "COMPOSE_RESTORED_SOURCE_V2.py",
+             "same180s/2GiB and explicit sibling entry declaration")
         for name in ("ORIGINAL_CGROUP_RUNNER.py", "STAGE_ENTRY.py"):
             need(cfg["scripts"][name] == previous_cfg["scripts"][name],
                  "original supervisor and observer script identities")
@@ -923,6 +942,12 @@ def main():
                              and report["full_SOURCE_admission"] is None
                              and report["repair_half_orders_all82_equal"],
                              "source-only two-parent original gate")
+                        projection_spec = parse(fixed[cfg["saved_axis_projection"]["spec"]])
+                        need(report["view_projection_v2"] == dict(
+                            function=projection_spec["function"], before=projection_spec["before"],
+                            after=projection_spec["after"], all_eleven_preimages_checked=True,
+                            original_helper=projection_spec["original_composer"]),
+                            "actual exact saved-axis-preserving stage7 projection")
                     if name == "unified-half-clients":
                         record["integration"] = verify_final(out, cfg)
                         result["before_fill_integration"] = record["integration"]
