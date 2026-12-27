@@ -1,3 +1,11 @@
+## R47 actual original318 status9 failure retained
+
+Both original318 roles actually exited1 on the new `d41fb828…` image. They each completed and matched case396. Case397, a Float16 strided view converted toFloat32, reached all three backward checkpoints and then failed during opcode41 release of handle8606711811/view node23 with status9. Only one observation was recorded per318-case population; full Owner replay and the remaining cases were not reached. The original1200-second /4-GiB limits held, with complete output, empty stderr and no timeout.
+
+The [complete failure package](../validation/r47-post-generic-d41-original318-status9-v1/README.md) retains134 original files /4,924,147 bytes: both reports,98 listed artifacts, four complete wire streams,32 Owner XZ images and34 operator records. Root read both full reports and all operator texts and independently executed a strict archive reader, verifying all original host bytes,2,192/3,252 frame hashes and13,980,160 decoded Owner bytes. The last112-byte request and48-byte status9 response are identical between the clients.
+
+The active correction addresses typed-leaf reference accounting for kind63325 AccumulateGrad leases in strided-view release. A source fix, fresh original64 cold build and new original regressions are still required. Source CI and cold-build success do not convert this native failure into qualification.
+
 ## R47 independent original16/full3043 controls prepared
 
 The [new control package](../validation/r47-capacity-original16-3043-controls-v2/README.md) retains19 complete prepared files for two original leaf16 client roles and the full3043 matching population. All13 original definitions per controller and the complete9,739/9,567-byte numerical/Owner tails remain unchanged. Root verified both complete controller inverses, the explicit same-byte Python path relocation, all three original request inverses, and exact reconstructed V1 request identities. Original reference authority, cases, comparisons and1200-second /4-GiB limits remain fixed.

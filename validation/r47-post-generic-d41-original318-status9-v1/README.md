@@ -1,0 +1,11 @@
+# Actual d41 original318 release failure
+
+Both original318 client roles actually exited 1 on image `d41fb828a89bf50cd32c856e74d59697237368e37aba1b10ef897d517ad9960a`. Each completed and matched case396; case397 completed its three backward checkpoints and then failed during low-rank release opcode41 for handle8606711811, the strided Float16 view node23. Both roles returned the exact same status9 response. Their first batch retains its original RUNNING metadata because full Owner replay and the remaining population were never reached.
+
+The original 1200-second /4-GiB, batch128, request30-second and replay10-second limits remain fixed. Actual elapsed times are31.872981 and29.416308 seconds, with empty stderr, complete output and no supervisor timeout. The successful original64 cold build and source CI remain separate results; this is a numerical execution failure.
+
+`ALL_ORIGINALS.json.zlib.b64` contains all134 exact original files,4,924,147 bytes, including both full reports, all98 report-listed artifacts, four complete wire streams, all32 compressed Owner images and34 complete operator records. Strict base64 produces one537,763-byte zlib stream and the exact6,209,124-byte UTF-8 JSON bundle. `ORIGINAL_FILES_INDEX.json` fixes every original path, byte count, SHA256 and Git object identity. Records contain either `whole_utf8` or `whole_base64`; decode them without changing their original bytes.
+
+Root independently read both complete reports and all34 operator texts, then actually ran the recorded archive reader. It verified every original against the archive index and existing host bytes, all2,192 and3,252 frame boundaries and request/response hashes, and all32 Owner XZ streams and13,980,160 decoded Owner bytes. The complete reader, request, stdout and terminal observation are retained here. That read-only verification exited0 and ran no native workload. The two original native executions remain FAIL.
+
+The failure narrows the repair to typed-leaf reference accounting for an AccumulateGrad lease while releasing a strided view. A corrected HIA source, fresh cold image and new original regressions are required. Existing tests, original failures and all historical proof gaps remain distinct.
