@@ -1,0 +1,4 @@
+# Original cold compiler rejection: case397/case400 source
+This archive preserves the actual failed cold build of source 5c2bd197. The original compiler completed 28 objects and returned exit 2 with empty stdout and stderr for scan3920v1_27. The enclosing original 600 second / 4 GiB task returned exit 1. No link or new native image was produced, and neither original318 task was started.
+VERIFY.py checks preserved records only. It never invokes the compiler or a native image. The optional --host-verify flag compares every indexed original product with its current complete bytes. All operator records, controller/request revisions, source-record verification, failed compiler input, and complete process records are included losslessly. Successful object binaries and the other compiler source inputs remain at their indexed original host paths; they are not claimed as uploaded by this metadata package.
+Run: python3 -I -S -B VERIFY.py
