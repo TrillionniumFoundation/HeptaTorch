@@ -1,3 +1,9 @@
+## R47 original16/3043 execution adapter and actual preparation correction
+
+Added the [dedicated local execution adapter](../tools/current_runtime/native16_3043_local_operator_r47_v1/README.md) for the unchanged independent-Python original16 and original3043 controllers. It retains their original1,200-second /4-GiB budgets, complete interpreter identity, full original command/stdin and observed-resource verification. The original source, cold64 and318 adapters remain unchanged.
+
+Root found two stale embedded companion hashes in the initial supervisor. Its actual frozen-launch preparation reproduced exit1 at the fixed observer read. V3 replaces exactly the two hashes; complete forward/inverse source is retained. Both16-client preparations and full3043 matching then actually returned0 under a wrapper prohibiting child/network execution. Root read all20 original actual/request/report/stream records and checked both complete pin edits and companion identities. These are preparation results only: no native, service unit or new qualification. Retargeting to the corrected source and a fresh cold image remains required; original318 case397 status9 is still open.
+
 ## R47 original fifteen-stage source CI and permanent complete records
 
 GitHub Actions run `52158840773`, attempt1, job `161286733881`, at `a2a6e58e6d682e1f047d64a0f6122dab4fe7813d` completed all15 source stages successfully: the preserved original13 plus complex-leaf version handling and four-rule capacity. The final110 source/client contents match the frozen `51ebf392…` assembly exactly; only physical paths differ. Original64 units and all14 limits remain unchanged. Counts are4,453 functions,44,641 blocks,210,852 instructions and25,222 imported calls.
