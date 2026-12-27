@@ -1,3 +1,11 @@
+## BF16 capacity-owner composition: exact source repair
+
+The actual V4R2 combined source and unified half-client stages passed the original 64-module / 14-limit gates. BF16 then rejected the resize whole-owner preimage after two existing functions had moved into that unit. The new [BF16 sibling entry](../tools/current_runtime/bfloat16_capacity_owner_source_r47_v2/README.md) retains the original specification and full-owner guards while checking a fixed four-corner composition: original 33,080 → 34,081 bytes, relocated 36,833 → 37,834 bytes. All seven relocation edits commute with the unchanged BF16 function edit, and both full paths invert exactly.
+
+The new 15,258-byte entry preserves five original helpers and has an eight-edit complete inverse. Real Python syntax/helper execution against the actual input owner passed, including six rejected corruptions; complete report and PTY output are included. The actual source continuation is a separate required result, with original 180 seconds / 2 GiB, all original64/14 checks, two-block/seventeen-instruction delta, all82 inverse and all28 unchanged clients retained. Cold/native/full SOURCE remain open for the combined candidate.
+
+---
+
 ## R47 V4: complete support-export and ABI resolution
 
 The new `combined_cast_half_view_support_r47_v4` entry fixes V3's observed rng_seed lookup failure using the exact original rng03/owners exports and complete parameter/result/effect ABIs. It verifies all 64 module imports, providers and dependency graphs, while resolving private support functions locally. The three HIA moves, 17 unit edits, aggregate runtime, original V3 helper and all 14 limits remain fixed.
