@@ -1,6 +1,18 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
-## R46 revision58 current implementation status
+## Active R47 execution queue
+
+The latest completed candidate is source index `0fd88734…` and native image `51fc7cd6…`. Its original 64 compilation units plus link passed, and both complete original318 client populations produced **235 matches / 83 differences / 277 fields**. Cases 397 and 400 now match and complete cleanup; the older interruption records below remain historical evidence. The [current audit](current-audit.md#active-r47-complete-original318-execution-on-51fc7cd6) and [complete original records](../validation/r47-case397400-v2-original318-actual-v1/README.md) are the authority for this candidate.
+
+1. Integrate the published mode-7 query dispatch, half-cast fill audit, cast-free half-view backward entry, complex gradient/retain dispatch and two-client ComplexHalf warning methods on the fixed 0fd source. Preserve whole-function/source inverses, original 64-unit DAG, 14 resource limits and per-function SSA bound. The two changed client files require complete inverses; all other 26 client files remain exact.
+2. Cold-build every original unit and the linker from that one combined source. Preserve the original 16-MiB image limit and keep all actual failed compiler/linker output if a limit is reached. No cached object is a new compilation.
+3. Run both original318 roles on the resulting image with unchanged cases, reference, strict comparer, budgets, Owner census, cleanup and complete wire replay. The measured 83 remaining cases comprise 24 warning-only, 48 complex cast/inspection, eight identity-gradient, two fill and one bad-seed case. Source models do not pre-credit native matches.
+4. Continue the original high-rank196 population and the prepared independent original16/full3043 gates on the same qualified successor. The canonical raw-axis permutation correction retains its own native follow-up. Keep earlier populations attached to their original image/client identities.
+5. Complete the broader Tensor ABI, allocator/lifetime, dtype/layout and declaration domains, general AD/transforms and frontend/module/optimizer services, serialization, accelerator/distributed/compiler/data/platform support, and original application/resource admission. The fixed target remains 2,590 native declarations, 688 derivative declarations and all 17 subsystem contracts. The production verifier registry is empty; full closure remains 0 / 0 / 0.
+
+Substantive implementation continues concurrently with these gates. Use one coordinated cold/native dispatcher for a frozen combined candidate and keep independent source work isolated. Publish completed source increments and their actual evidence directly with a non-forcing expected-head update. The earlier sections below retain their specific historical candidates and observations.
+
+## Historical R46 revision58 implementation record
 
 [Seven published increments and remaining gates](r46-seven-increment-progress.md) records the current work at `e949865a`: 25 static packages / 3,905 physical files, and a 4,415-function static composition across 64 units / 82 sources / 14 clients. All seven static CI cases passed; both newly added cases reproduce their exact original report hashes in complete hosted logs. Complete source admission, cold construction, same-image native behavior and all 17 full contracts remain open. The entries below retain their historical observations; the linked status supersedes their earlier running or queued states.
 

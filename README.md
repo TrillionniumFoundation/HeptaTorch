@@ -63,6 +63,12 @@ The [2604 regression record](docs/r47-unified2604-regressions.json) preserves
 separate populations. The long qualifier, cast-autograd matrix, and complete
 subsystem contracts continue to be tracked independently.
 
+## Active cast and half-precision compatibility work
+
+The latest isolated HIA candidate has **4,453 functions in 64 units** and has completed a fresh 64-compiler/one-linker build. Both original 318-case client populations finish with **235 matches and 83 differences** on the same `51fc7cd6` image. The former case-397 saved-property query and case-400 view-release failures now match and complete cleanup.
+
+The [complete original record and portable verifier](validation/r47-case397400-v2-original318-actual-v1/README.md) preserve all observations, differences and actual execution metadata. The [current audit](docs/current-audit.md#active-r47-complete-original318-execution-on-51fc7cd6) identifies the remaining complex cast, half-view gradient, fill and warning differences and links the implemented HIA increments. Follow the [active execution queue](docs/continuation-plan.md#active-r47-execution-queue) for the combined source, cold-build, native and broader full-contract gates.
+
 ## Published six-stage baseline
 
 The [current96 entry](tools/current_runtime/ordinary_hia_current96_entry_r46_v1/README.md) assembles **82 source files and 14 matching client files** from six pinned packages. The sixth [scalar, requires-grad, and uint8 package](tools/current_runtime/ordinary_current96_scalar_requires_grad_uint8_static_r46_v1/README.md) preserves the complete source/client transformations and original recorded executions.

@@ -1,3 +1,29 @@
+## Active R47: complete original318 execution on 51fc7cd6
+
+The latest [complete native record](../validation/r47-case397400-v2-original318-actual-v1/README.md) binds source index `0fd887340b4783b9b41c4f40eaf902f7184900f8ff682b592e8878e085253770` to the freshly cold-built `51fc7cd6eb7b974552fb12d889b278ade9296d68ef9cd07edbcc2b4ae0557ee4` image. All 64 original compiler processes and the original linker exited zero. The source contains 4,453 functions, 44,667 blocks and 211,142 instructions. The image occupies 16,760,832 bytes, leaving 16,384 bytes within the original 16-MiB limit.
+
+Both original client roles completed all 318 cases, three original batches, six native/replay children and final Owner cleanup. Each result is **235 matched / 83 mismatched / 277 differing fields**, with no fatal execution error or timeout. Original cases 397 and 400 now match completely: the saved-property query and view-release interruptions described in the historical sections below are resolved on this image. The original 1,200-second / 4-GiB budgets, strict comparer and full populations were retained.
+
+The two complete observation files and two difference files are respectively byte-identical. The permanent archive retains all 168 original metadata files as 143 unique lossless payloads, including all observations, differences, checkpoints, complete cold records and the independent physical-reader record. Root read all 18 package blobs and six original execution records and independently ran its portable record verifier with exit zero. The 717,579,655 bytes of original Owner/wire artifacts remain at their recorded host paths; their complete indices and original full-read proof are included. See the [root actual record verification](../validation/r47-case397400-v2-original318-root-v1/WHOLE_GIT_READBACK.json).
+
+### Remaining original318 differences and current increments
+
+| Original mismatched cases | Count | Current implementation work |
+| --- | ---: | --- |
+| ComplexHalf warning-only cases | 24 | Correct literal-import and logical-export warning behavior in the two clients; retain original warning helpers, native requests and reference capture. |
+| Half-to-Complex64/Complex128 construction/inspection | 48 | The [published mode-7 refusal-mask increment](../tools/current_runtime/complex_owned_query_dispatch_r47_v1/README.md) delegates to the existing owned-query guards. Subsequent complex gradient/retain dispatch is under integration. |
+| Half/BFloat16 strided identity gradients | 8 | Add the strictly scoped cast-free view route to the existing backward continuation; keep numerical accumulation bodies unchanged. |
+| No-grad output fill | 2 | The [published HIA audit increment](../tools/current_runtime/half_cast_fill_audit_r47_v1/README.md) admits validated BF16/ComplexHalf ToCopy and untracked ComplexHalf leaf state. |
+| Failed complex seed followed by a valid seed | 1 | Include original case 2833 in the unchanged full population after the query dispatch correction. |
+
+These groups are exclusive and total 83 cases. The warning work also applies to three warning fields in one fill case. Source/model results retain their own scope until a new same-image native run supplies the next result.
+
+The fill increment has 48 actual complete-body model controls on the two original Owner snapshots. Its relocated replay also passed under 180 seconds / 2 GiB with all full traces equal. The unchanged fill body writes exactly the expected six elements and version increment. A separate [post-fill state check](../validation/r47-half-cast-fill-audit-root-v1/post-fill/REPORT.json) then runs the complete ownership audit and graph validator on both resulting private buffers: audit returns zero, graph returns two, and neither changes any further byte.
+
+The next combined source gate binds the HIA increments and both warning-method changes, checks all 64 original units, 14 original limits, every SSA declaration and the complete 110-file inverse. Its client check must distinguish two changed Tensor files from the other 26 unchanged files. After that gate, one fresh cold build and both unchanged original318 executions must establish the new native result. Original high-rank196, original16/full3043, canonical raw-axis permutation follow-up and complete application admission remain separate gates.
+
+The [complete-contract registry](../tools/acceptance_contracts.py) is still empty: **0/2,590 native declarations, 0/688 derivative declarations and 0/17 subsystem contracts** are fully qualified. The existing default development profile remains identified by its own `38d0806b` image and required acceptance population. The paragraphs below preserve the original chronological records.
+
 ## R47 complete current-image original318 failure archive
 
 The [complete `8e130adf…` failure archive](../validation/r47-status9-census-followup-original318-failure-v1/README.md) now preserves255 exact original/diagnostic paths totaling10,034,299 bytes, including both full native reports, all206 native artifacts and34 original operator records. Its198 unique contents are losslessly packed into two pinned base64 pieces. All5,265/7,830 request-response frames,80 Owner XZ files and34,950,400 decoded Owner bytes are retained. The original comparator reproduces the exact12 saved-property differences for case397; the last release request for case400 is identical in both clients.
