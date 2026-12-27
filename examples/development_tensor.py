@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import struct
 
 
 def require(condition, message):
@@ -56,13 +57,50 @@ def main():
         require(half_result == [0.25, 0.25], "native float16 fill mismatch")
         require(session.audit() is True, "native object audit failed")
 
+        retained_rank5 = None
+        if before["profile"] == development.PROFILE:
+            parent = session.from_bytes(struct.pack("<6d", 0, 1, 2, 3, 4, 5),
+                                        (2, 1, 1, 1, 3), dtype=ht.float64,
+                                        requires_grad=True)
+            intermediate = parent.as_strided((1, 1, 1, 3), (3, 3, 3, 1), 0)
+            final = intermediate.as_strided((3,), (1,), 0)
+            final.retain_grad()
+            intermediate.release()
+            parent.release()
+            require(final.tolist() == [0.0, 1.0, 2.0],
+                    "retained view lost its released parent storage")
+            seed = session.from_bytes(struct.pack("<3d", 1, 2, 3), (3,), dtype=ht.float64)
+            final.backward(seed, retain_graph=True)
+            first = final.grad
+            require(first is not None, "first retained derivative missing")
+            first_values = first.tolist()
+            final.backward(seed)
+            second = final.grad
+            require(second is not None, "accumulated retained derivative missing")
+            second_values = second.tolist()
+            require(first_values == [1.0, 2.0, 3.0] and second_values == [2.0, 4.0, 6.0],
+                    "retained rank-five chain gradient mismatch")
+            released = set()
+            for tensor in (first, second, seed, final):
+                if id(tensor) not in released:
+                    tensor.release()
+                    released.add(id(tensor))
+            require(session.audit() is True, "audit failed after retained chain release")
+            retained_rank5 = {
+                "dtype": "float64", "source_shape": [2, 1, 1, 1, 3],
+                "parent_released_before_backward": True,
+                "first_gradient": first_values, "second_gradient": second_values,
+                "audit_after_release": True,
+            }
+
     after = development.validate_build(build)
     require(after == before, "build manifest changed during native execution")
     result = {
         "schema": "heptatorch.development-example.v1", "status": "PASS",
         "profile": before["profile"], "native": native,
         "training": training, "int16_fill": signed_result, "float16_fill": half_result,
-        "native_object_audit": True, "scope": "native training and storage smoke test",
+        "native_object_audit": True, "retained_rank5": retained_rank5,
+        "scope": "native training, storage and retained view lifetime smoke test",
         "full_pytorch_rewrite_complete": False,
     }
     encoded = json.dumps(result, indent=2, sort_keys=True) + "\n"

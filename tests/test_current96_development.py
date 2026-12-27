@@ -191,14 +191,76 @@ class AssemblyIdentityTests(unittest.TestCase):
                          "9b606d3b812a23d5fd8aa9bb8b54600631a873d9a1d96f7d1fc1f318de29eb43")
         self.assertEqual(len(profile["after_source82"]), 82)
 
-    def test_current_profile_retains_exact_parent_clients_and_new_native(self):
-        current = DEVELOPMENT.load_profile()
+    def test_legacy_live_profile_retains_exact_parent_clients_and_new_native(self):
+        current = DEVELOPMENT.load_profile(DEVELOPMENT.LIVE_PROFILE)
         parent = DEVELOPMENT.load_profile(DEVELOPMENT.MISH_PROFILE)
         self.assertEqual(current["client14"], parent["client14"])
         self.assertEqual(current["limits"], parent["limits"])
         self.assertEqual(current["native"]["sha256"],
                          "ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c")
         self.assertEqual(current["counts"]["instructions"], parent["counts"]["instructions"] + 1)
+
+
+def unified_assembly_fixture(root):
+    profile = assembly_fixture(root)
+    published = DEVELOPMENT.load_profile()
+    for key in ("profile", "counts", "limits", "native", "assembly_status",
+                "assembly_true_fields", "assembly_limits_key"):
+        profile[key] = published[key]
+    (root / "ASSEMBLED_FILES.json").unlink()
+    (root / "REPORT.json").unlink()
+    write_json(root / "APPLIED.json", {
+        "status": "PASS_COMPLETE_82_PLUS_TWO14_SOURCE_ASSEMBLY_ONLY",
+        "source_files": 82, "client_files": 28, "functions_changed": 11,
+        "matching_route_files_changed": 1, "counts": profile["counts"],
+        "expected_native": profile["native"], "compiler_executed": False,
+        "native_executed": False, "full_PyTorch_qualification": False,
+    })
+    stages = [{"name": row[0], "status": "PASS", "exit_code": 0}
+              for row in DEVELOPMENT.UNIFIED_STAGES]
+    return profile, stages
+
+
+class UnifiedProfileTests(unittest.TestCase):
+    def test_default_unified_profile_binds_the_published_2604_source_and_clients(self):
+        profile = DEVELOPMENT.load_profile()
+        self.assertEqual(profile["profile"], DEVELOPMENT.PROFILE)
+        self.assertEqual(profile["native"]["sha256"],
+                         "2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d")
+        self.assertEqual(profile["counts"]["functions"], 4431)
+        self.assertEqual(profile["counts"]["instructions"], 212200)
+        self.assertEqual(len(profile["limits"]), 14)
+        self.assertEqual([len(v) for v in DEVELOPMENT.profile_index(profile).values()],
+                         [82, 14, 14])
+        self.assertEqual(profile["source_entry_stages"],
+                         ["complex32-float8", "unified-dtype", "retained-rank"])
+
+    def test_unified_records_require_all_three_successful_source_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile, stages = unified_assembly_fixture(root)
+            with self.assertRaisesRegex(ValueError, "three immutable"):
+                DEVELOPMENT.complete_unified_assembly(root, profile, stages[1:])
+            stages[-1]["exit_code"] = 7
+            with self.assertRaisesRegex(ValueError, "three immutable"):
+                DEVELOPMENT.complete_unified_assembly(root, profile, stages)
+            self.assertFalse((root / "REPORT.json").exists())
+            stages[-1]["exit_code"] = 0
+            DEVELOPMENT.complete_unified_assembly(root, profile, stages)
+            self.assertEqual(DEVELOPMENT.verify_assembly(root, profile),
+                             DEVELOPMENT.profile_index(profile))
+            self.assertIs(json.loads((root / "REPORT.json").read_text())["native_executed"], False)
+
+    def test_unified_source_record_cannot_select_another_native_image(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile, stages = unified_assembly_fixture(root)
+            applied = json.loads((root / "APPLIED.json").read_text())
+            applied["expected_native"] = DEVELOPMENT.identity(b"another-image")
+            write_json(root / "APPLIED.json", applied)
+            with self.assertRaisesRegex(ValueError, "native image"):
+                DEVELOPMENT.complete_unified_assembly(root, profile, stages)
+            self.assertFalse((root / "ASSEMBLED_FILES.json").exists())
 
 
 if __name__ == "__main__":

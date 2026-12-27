@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble and cold-build the current96 live-dtype development endpoint.
+"""Assemble and cold-build the current96 unified dtype and retained-rank endpoint.
 
 The immutable package entries retain their own validation.  This coordinator
 provides a single reproducible entry, preserves failed process output, and pairs
@@ -21,9 +21,20 @@ import time
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 PACKAGES = REPOSITORY / "tools/current_runtime"
-PROFILE = "current96-live-dtype-r47"
+PROFILE = "current96-unified-retained-r47"
+LIVE_PROFILE = "current96-live-dtype-r47"
 MISH_PROFILE = "current96-storage-signed-scalar-mish-r46"
-PROFILE_CHOICES = {"live-dtype-r47": PROFILE, "mish-r46": MISH_PROFILE}
+PROFILE_CHOICES = {"unified-retained-r47": PROFILE, "live-dtype-r47": LIVE_PROFILE,
+                   "mish-r46": MISH_PROFILE}
+UNIFIED_PROFILE_IDENTITY = {
+    "bytes": 31205,
+    "sha256": "7868a25023464fca2b851db1129dcee5898794fe91c2622129de7a8ab6f3d06c"
+}
+UNIFIED_STAGES = (
+    ("complex32-float8", "ordinary_current96_complex32_float8_r46_v1/apply.py", 1200, 4 << 30),
+    ("unified-dtype", "ordinary_current96_unified68ce_source_r47_v1/apply.py", 120, 4 << 30),
+    ("retained-rank", "current96_unified_retained_rank_r47_v1/apply.py", 120, 4 << 30),
+)
 LIVE_PROFILE_IDENTITY = {
     "bytes": 20675,
     "sha256": "4d85bebc042fbbffda4be4174939e19395d48224d576174f29a73c383ab044be",
@@ -126,8 +137,14 @@ def load_profile(name=PROFILE):
     """Read independently pinned expectations, never an assembly's own claims."""
     if name == MISH_PROFILE:
         return read_json(PACKAGES / MISH_PACKAGE / "PATCH.json", PATCH_IDENTITY)
-    require(name == PROFILE, "unsupported development profile: " + str(name))
-    profile = read_json(PACKAGES / "development_profiles/live_dtype_r47.json", LIVE_PROFILE_IDENTITY)
+    require(name in (PROFILE, LIVE_PROFILE), "unsupported development profile: " + str(name))
+    if name == PROFILE:
+        profile = read_json(PACKAGES / "development_profiles/unified_retained_r47.json",
+                            UNIFIED_PROFILE_IDENTITY)
+        require(profile.get("source_entry_stages") == [row[0] for row in UNIFIED_STAGES],
+                "unified source entry stages differ from the pinned profile")
+    else:
+        profile = read_json(PACKAGES / "development_profiles/live_dtype_r47.json", LIVE_PROFILE_IDENTITY)
     require(profile.get("profile") == name, "development profile identity mismatch")
     for relative, expected in profile["overlay_files"].items():
         read_regular(member(REPOSITORY, relative), expected)
@@ -182,6 +199,48 @@ def copy_assembly(source, destination, profile):
         (destination / name).write_bytes(read_regular(source / name))
     verify_assembly(destination, profile)
     verify_assembly(source, profile)
+
+
+def complete_unified_assembly(assembly, profile, stages):
+    """Bind the three unchanged published source entries to the development format."""
+    require(profile.get("profile") == PROFILE, "unified assembly profile required")
+    names = [row[0] for row in UNIFIED_STAGES]
+    recent = stages[-len(names):]
+    require([row.get("name") for row in recent] == names
+            and all(row.get("status") == "PASS" and row.get("exit_code") == 0 for row in recent),
+            "all three immutable source entries must complete successfully")
+    expected = profile_index(profile)
+    require([len(expected[key]) for key in TREE_NAMES] == [82, 14, 14],
+            "complete unified source/client population required")
+    for key, directory in TREE_NAMES.items():
+        verify_tree(assembly / directory, expected[key])
+    applied = read_json(assembly / "APPLIED.json")
+    require(applied.get("status") == "PASS_COMPLETE_82_PLUS_TWO14_SOURCE_ASSEMBLY_ONLY"
+            and applied.get("source_files") == 82 and applied.get("client_files") == 28
+            and applied.get("functions_changed") == 11
+            and applied.get("matching_route_files_changed") == 1
+            and applied.get("counts") == profile["counts"], "retained-rank assembly is incomplete")
+    native = applied.get("expected_native", {})
+    require({key: native.get(key) for key in ("bytes", "sha256")} == profile["native"]
+            and applied.get("compiler_executed") is False
+            and applied.get("native_executed") is False
+            and applied.get("full_PyTorch_qualification") is False,
+            "source assembly and recorded native image disagree")
+    require(not (assembly / "ASSEMBLED_FILES.json").exists()
+            and not (assembly / "REPORT.json").exists(), "unified assembly records already exist")
+    write_json(assembly / "ASSEMBLED_FILES.json", expected)
+    write_json(assembly / "REPORT.json", {
+        "schema": "heptatorch.development-unified-source.r47.v1",
+        "status": profile["assembly_status"], "source_files": 82, "client_files": 28,
+        "all110_expected_bytes_equal": True, "immutable_overlay_entries_executed": True,
+        "all_original_limits_unchanged": True, "assembly_entry_stages": names,
+        "original14_limits": profile["limits"], "counts": profile["counts"],
+        "recorded_native": profile["native"],
+        "retained_rank_applied": identity(read_regular(assembly / "APPLIED.json")),
+        "compiler_executed": False, "native_executed": False,
+        "full_pytorch_rewrite_complete": False,
+    })
+    verify_assembly(assembly, profile)
 
 
 class StageError(RuntimeError):
@@ -280,7 +339,9 @@ def verify_cold(cold, profile):
             and report.get("objects_reused") is False
             and report.get("all_inputs_unchanged") is True, "a complete fresh native build is required")
     require(report.get("limits") == profile["limits"], "cold build changed original fourteen limits")
-    require(report.get("functions") == profile["counts"]["functions"], "wrong native source function count")
+    require(all(report.get(key) == profile["counts"][key]
+                for key in ("functions", "blocks", "instructions")),
+            "wrong native source counts")
     source_prefix = "tools/current_runtime/source/"
     require(report.get("source_sha256") == profile["after_source82"][source_prefix + "runtime.hepta"]["sha256"]
             and report.get("manifest_sha256") == profile["after_source82"][source_prefix + "manifest.json"]["sha256"],
@@ -295,7 +356,7 @@ def verify_cold(cold, profile):
                 and child.get("stdout_EOF") is True and child.get("stderr_EOF") is True
                 and child.get("stderr_bytes") == 0, "incomplete or failed compiler/linker child")
     require({"bytes": report.get("native_bytes"), "sha256": report.get("native_sha256")}
-            == profile["native"], "cold image does not match the published Mish endpoint")
+            == profile["native"], "cold image does not match the published profile endpoint")
     read_regular(cold / "heptatorch", profile["native"])
     for unit in report["units"]:
         name = unit["name"]
@@ -329,7 +390,7 @@ def validate_build(output, require_native=True):
     output = Path(output).absolute()
     report = read_json(output / "BUILD.json")
     require(report.get("schema") == "heptatorch.development-build.v1"
-            and report.get("profile") in (PROFILE, MISH_PROFILE), "unsupported development build manifest")
+            and report.get("profile") in (PROFILE, LIVE_PROFILE, MISH_PROFILE), "unsupported development build manifest")
     profile = load_profile(report["profile"])
     expected_status = "PASS_NATIVE_BUILD" if require_native else "PASS_SOURCE_ASSEMBLY"
     require(report.get("status") == expected_status
@@ -343,8 +404,10 @@ def validate_build(output, require_native=True):
     require(all(stage.get("status") == "PASS" for stage in report.get("stages", [])),
             "failed stages in successful build manifest")
     expected_stages = [] if report.get("base_assembly") else ["current96", "storage", "signed-scalar", "mish"]
-    if report["profile"] == PROFILE:
+    if report["profile"] == LIVE_PROFILE:
         expected_stages += ["live-dtype"]
+    elif report["profile"] == PROFILE:
+        expected_stages += [row[0] for row in UNIFIED_STAGES]
     expected_stages += ["source-check"] if report.get("source_only") else ["toolchain", "cold64"]
     require([stage.get("name") for stage in report.get("stages", [])] == expected_stages,
             "development build stages are incomplete or out of order")
@@ -375,8 +438,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True, help="new development build directory")
     parser.add_argument("--source-only", action="store_true", help="assemble and check source without native tools")
-    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default="live-dtype-r47",
-                        help="current live-dtype endpoint (default) or the immutable Mish parent")
+    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default="unified-retained-r47",
+                        help="unified dtype and retained-rank endpoint (default), legacy live dtype, or Mish")
     parser.add_argument("--base-assembly", type=Path,
                         help="reuse exact Mish source/client bytes, then apply the selected successor")
     args = parser.parse_args(argv)
@@ -401,7 +464,7 @@ def main(argv=None):
         profile = load_profile(selected)
         assembly = output / "assembly"
         (output / "stages").mkdir()
-        mish = output / "stages/mish" if selected == PROFILE else assembly
+        mish = output / "stages/mish" if selected != MISH_PROFILE else assembly
         if args.base_assembly:
             copy_assembly(args.base_assembly.absolute(), mish, load_profile(MISH_PROFILE))
         else:
@@ -419,9 +482,17 @@ def main(argv=None):
                     command += ["--base-assembly", previous]
                 runner.run(name, command, timeout, memory)
                 previous = target
-        if selected == PROFILE:
+        if selected == LIVE_PROFILE:
             runner.run("live-dtype", python + [PACKAGES / LIVE_ENTRY, "--base-assembly", mish,
                                                "--output", assembly], 120, 4 << 30)
+        elif selected == PROFILE:
+            previous = mish
+            for name, entry, timeout, memory in UNIFIED_STAGES:
+                target = assembly if name == "retained-rank" else output / "stages" / name
+                runner.run(name, python + [PACKAGES / entry, "--base-assembly", previous,
+                                          "--output", target], timeout, memory)
+                previous = target
+            complete_unified_assembly(assembly, profile, report["stages"])
         index = verify_assembly(assembly, profile)
         report.update(files=index,
                       assembly_index=identity(read_regular(assembly / "ASSEMBLED_FILES.json")),

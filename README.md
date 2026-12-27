@@ -2,40 +2,46 @@
 
 HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native CPU execution and a Python client for the persistent runtime. The project target is the frozen PyTorch 2.15.0 revision [`31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`](https://github.com/pytorch/pytorch/commit/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457): **2,590 native declarations, 688 derivative declarations, and 17 complete subsystem contracts**.
 
-The current development source assembles **4,415 HIA functions in 64 typed units**, together with its matching Python client. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
+The current development source assembles **4,431 HIA functions in 64 typed units**, together with its matching Python client. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
 
 ## Current development build
 
-The [development entry](tools/current_runtime/development.py) assembles the
-current96, storage, signed-scalar, and Mish increments, applies the
-[live dtype audit correction](tools/current_runtime/current96_live_dtype_audit_r47_v1/README.md),
-restores the exact HIA tools, and cold-builds all 64 units in one command:
+The [development entry](tools/current_runtime/development.py) joins the published
+current96, storage, signed-scalar, Mish, complex32/float8, unified dtype, and
+retained-rank source increments. It restores the exact HIA tools and cold-builds
+all 64 units in one command:
 
 ```sh
 make development-native
 make development-example
 ```
 
-The default `live-dtype-r47` profile contains **4,415 functions, 44,830 blocks,
-210,315 instructions, and 24,276 external calls**. Its 16,457,728-byte native
-image has SHA-256
-`ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c`.
-The complete source, both clients, compiler/linker, objects, process results,
-and image are paired in `BUILD.json` and checked before running the example.
+The default `unified-retained-r47` profile contains **4,431 functions, 45,179
+blocks, 212,200 instructions, and 24,497 external call occurrences**. Its
+16,601,088-byte native image has SHA-256
+`2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d`.
+The complete 82-file source, both 14-file clients, compiler/linker, objects,
+process results, and image are paired in `BUILD.json`.
 
-The new entry has completed a fresh 64-compiler/one-linker execution. Its actual
-training-and-storage example passes with loss `13`, gradient `[4, 6]`, SGD
-values `[1.5, 2.25]`, int16 and float16 fills, and a live native object audit.
-The fixed audit suite improves from **12/30 to 30/30 scenarios** and from
-**186/228 to 228/228 checks** on the original and corrected native images.
+The default entry has executed the three immutable successors from an exact
+verified Mish source assembly and then completed a fresh 64-compiler/one-linker
+build. Its native example passes with loss `13`, gradient `[4, 6]`, SGD
+values `[1.5, 2.25]`, int16/float16 fills, and a live ownership audit. An F64
+rank-five view chain also retains storage after releasing its parent and middle
+view, then accumulates explicit-seed gradients from `[1, 2, 3]` to `[2, 4, 6]`
+across two backward passes.
+
+The [same-image regression record](docs/r47-unified2604-regressions.json) preserves
+**3,918/3,918** original comparisons and **5,176/5,176** observations in six dtype
+groups as distinct populations. Both clients separately pass the original
+48-case retained-chain, 64-case direct-rank, and 144-case native-iteration
+matrices. The original long qualifier and cast-autograd compatibility work
+continue independently.
+
 See the [development build guide](docs/r47-development-build.md) for fresh
-directories, source-only builds, exact parent reuse, and saved execution evidence.
-
-The separate [iteration successor](tools/current_runtime/current96_iteration_r47_v1/README.md)
-adds native-backed `Tensor.__iter__` to both Mish clients. On its fixed 144-case
-matrix, each changed client passes 132 cases; eight integer rank-N cases and
-four tracked rank transitions remain recorded failures. It retains its own
-source/client pairing and is not implicitly substituted into the default profile.
+directories, source verification, exact source reuse, legacy profiles, fifteen
+coordinator tests, and the saved actual execution records. The historical
+`live-dtype-r47` and `mish-r46` profiles retain their original pinned identities.
 
 ## Published six-stage baseline
 
