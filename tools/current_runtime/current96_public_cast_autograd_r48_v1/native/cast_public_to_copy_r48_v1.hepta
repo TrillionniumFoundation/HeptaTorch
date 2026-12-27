@@ -1,0 +1,85 @@
+fn cast_public_to_copy_r48_v1(s:mutbuf,x:u64,target:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,target:u64,mode:u64)
+  valid_result:u64 = call(s,x) {"function":"valid"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid_result,one)
+  branch accepted select(s,x,target,mode) zero()
+block select(ss:mutbuf,sx:u64,st:u64,sm:u64)
+  sp:u64 = call(ss,sx) {"function":"dptr"}
+  sf:u64 = const() {"value":576}
+  sa:u64 = int.add.wrap(sp,sf)
+  sd:u64 = call(ss,sa) {"function":"getw"}
+  sr:u64 = call(ss,sp) {"function":"getw"}
+  sz:u64 = const() {"value":0}
+  so:u64 = const() {"value":1}
+  s4:u64 = const() {"value":4}
+  sf32:bool = compare.eq(sd,sz)
+  sf64:bool = compare.eq(sd,s4)
+  source_pair:bool = bool.or(sf32,sf64)
+  tf32:bool = compare.eq(st,sz)
+  tf64:bool = compare.eq(st,s4)
+  target_pair:bool = bool.or(tf32,tf64)
+  pair:bool = bool.and(source_pair,target_pair)
+  lowrank:bool = compare.le(sr,s4)
+  mode_valid:bool = compare.le(sm,so)
+  options_valid:bool = bool.and(lowrank,mode_valid)
+  selected:bool = bool.and(pair,options_valid)
+  branch selected refresh(ss,sx,st,sm,sd) previous(ss,sx,st,sm)
+block previous(ps:mutbuf,px:u64,pt:u64,pm:u64)
+  previous_result:u64 = call(ps,px,pt,pm) {"function":"to_copy_tensor"}
+  ret(previous_result)
+block refresh(rs:mutbuf,rx:u64,rt:u64,rm:u64,rd:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  rone:u64 = const() {"value":1}
+  refresh_valid:bool = compare.eq(refreshed,rone)
+  branch refresh_valid flags(rs,rx,rt,rm,rd) zero()
+block flags(fs:mutbuf,fx:u64,ft:u64,fm:u64,fd:u64)
+  fp:u64 = call(fs,fx) {"function":"dptr"}
+  ff:u64 = const() {"value":32}
+  fa:u64 = int.add.wrap(fp,ff)
+  fq:u64 = call(fs,fa) {"function":"getw"}
+  grad_mode_at:u64 = const() {"value":4080}
+  grad_mode:u64 = call(fs,grad_mode_at) {"function":"getw"}
+  fzero:u64 = const() {"value":0}
+  enabled:bool = compare.eq(grad_mode,fzero)
+  requires:u64 = select(enabled,fq,fzero)
+  untracked:bool = compare.eq(requires,fzero)
+  branch untracked allocate(fs,fx,ft,fm,fd,requires) graph(fs,fx,ft,fm,fd,requires)
+block graph(gs:mutbuf,gx:u64,gt:u64,gm:u64,gd:u64,gq:u64)
+  graph_result:u64 = call(gs,gx) {"function":"normalization_cast_graph_r46_v1"}
+  gzero:u64 = const() {"value":0}
+  graph_valid:bool = compare.ne(graph_result,gzero)
+  branch graph_valid allocate(gs,gx,gt,gm,gd,gq) unsupported(gs)
+block allocate(as:mutbuf,ax:u64,at:u64,am:u64,ad:u64,aq:u64)
+  az:u64 = const() {"value":0}
+  output:u64 = call(as,ax,at,aq,az) {"function":"normalization_cast_allocate_r46_v1"}
+  allocated:bool = compare.ne(output,az)
+  branch allocated layout_select(as,ax,at,am,ad,output) zero()
+block layout_select(ls:mutbuf,lx:u64,lt:u64,lm:u64,ld:u64,ly:u64)
+  lzero:u64 = const() {"value":0}
+  preserve:bool = compare.eq(lm,lzero)
+  branch preserve layout(ls,lx,lt,ld,ly) copy(ls,lx,lt,ld,ly)
+block layout(ds:mutbuf,dx:u64,dt:u64,dd:u64,dy:u64)
+  dense_mode:u64 = const() {"value":1}
+  layout_result:u64 = call(ds,dy,dx,dense_mode) {"function":"dist_dense_layout"}
+  layout_ok:bool = compare.eq(layout_result,dense_mode)
+  branch layout_ok copy(ds,dx,dt,dd,dy) zero()
+block copy(cs:mutbuf,cx:u64,ct:u64,cd:u64,cy:u64)
+  czero:u64 = const() {"value":0}
+  copied:u64 = call(cs,cy,cx,czero) {"function":"normalization_cast_copy_into_r46_v1"}
+  cone:u64 = const() {"value":1}
+  copy_ok:bool = compare.eq(copied,cone)
+  branch copy_ok record(cs,cx,ct,cd,cy) zero()
+block record(es:mutbuf,ex:u64,et:u64,ed:u64,ey:u64)
+  kind:u64 = const() {"value":64162}
+  ezero:u64 = const() {"value":0}
+  recorded:u64 = call(es,ey,kind,ex,ezero) {"function":"record"}
+  ret(recorded)
+block unsupported(us:mutbuf)
+  unsupported_status:u64 = const() {"value":5}
+  failed:u64 = call(us,unsupported_status) {"function":"terror"}
+  ret(failed)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
