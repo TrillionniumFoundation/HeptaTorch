@@ -28,8 +28,28 @@ conversion under `no_grad`. The int64 increment exposes existing native
 rank-5..64 add/sub/mul, scalar and tensor broadcasting, reverse operations and
 integer alpha. HIA performs all numerical and storage operations.
 
-The published component packages retain their own actual qualification records
-and original failures. Combined-client qualification must identify the exact
-final source, both clients and native executable. High-rank active-gradient
-casts, other differentiable cast dtypes and full PyTorch subsystem acceptance
-remain separate implementation work.
+## Fresh qualification of the combined clients
+
+The final 110-file assembly and the executable above were rebuilt and tested
+after executor recovery. Every result binds the final client bytes and all
+64 compiled unit identities. The component packages retain their original
+failures and earlier client qualifications separately.
+
+| Population | Matching client | Canonical client | Total |
+| --- | ---: | ---: | ---: |
+| F32/F64 cast, no-grad and lifetime checks | 604/604 | 604/604 | 1,208/1,208 |
+| Signed int64 broadcasting and arithmetic matrix | 1,260/1,260 | 1,260/1,260 | 2,520/2,520 |
+| Signed int64 extrema and invalid arguments | 31/31 | 31/31 | 62/62 |
+
+[CAST_QUALIFICATION.json](CAST_QUALIFICATION.json) and
+[INT64_QUALIFICATION.json](INT64_QUALIFICATION.json) identify the complete new
+reports and verified transport archives. No results lost with the previous
+executor were reused. See [CAST_REPRODUCE.md](CAST_REPRODUCE.md) and
+[INT64_REPRODUCE.md](INT64_REPRODUCE.md) for the actual commands and populations.
+The ten composition checks also pass, including rejection of altered source,
+membership, dependencies, count metadata and build limits.
+
+These independent checks execute HIA; they do not run a fresh Torch reference.
+The original cumulative and dtype regressions have their own complete-run
+reports. Active-gradient casts above rank four, other differentiable cast
+dtypes and full PyTorch subsystem acceptance remain implementation work.
