@@ -1,0 +1,41 @@
+name: Retained cast native R47
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/retained-cast-native-r47.yml'
+      - 'tools/ci/retained_cast_lifetime_r47_v1/**'
+      - 'tools/current_runtime/recover_cde822e_source_r47_v1/**'
+      - 'tools/current_runtime/retained_cast_lifetime_r47_v1/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: retained-cast-native-r47-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  retained-cast-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      RETAINED_CI_OUTPUT: ${{ runner.temp }}/retained-cast-r47-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout complete committed recovery chain
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Exact source, original 64 plus 1, and all twelve qualifiers
+        run: |
+          python3 -I -S -B tools/ci/retained_cast_lifetime_r47_v1/run.py \
+            --repository "$GITHUB_WORKSPACE" --output "$RETAINED_CI_OUTPUT"
+      - name: Preserve all new-run records, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-cast-r47-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.RETAINED_CI_OUTPUT }}
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
