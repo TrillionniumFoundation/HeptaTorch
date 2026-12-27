@@ -1,3 +1,15 @@
+## R47 V3: exact three-function source-capacity repair
+
+The sibling `tools/current_runtime/combined_cast_half_view_capacity_r47_v3` follows the published V2 failure without editing V2 or the original 28,272-byte helper. It moves the two existing resize shape functions from extra1 into their sole caller's resize unit, and moves `r41_rankn_first_add` from bcast into its sole caller's scan10 unit. All numerical bodies and ABIs remain unchanged.
+
+Root read all four actual V2 unit preimages (1,291,230 bytes), verified their full hashes, applied and inverted all 17 exact offset edits, and compared all 337 complete function bodies. All four export sets equal their definition sets; all calls are declared; new external ABIs match the existing originals. The resulting signature counts are 256, 256, 41, and 95. The full entry has an eight-edit inverse to V2 and preserves all 31 original helpers. The manifest and lock were independently checked.
+
+The V3 entry additionally requires unchanged complete core-owner dependency sets and non-core support-callee sets before applying the original builder's source checks. All 14 original limits, including 256 signatures and the 16 MiB image bound, remain fixed. Its source-only budget remains 180 seconds and 2 GiB. Root's source-text review is not an execution result; the new source gate, cold build, image size, both original 318 clients, and full SOURCE remain open. Subsequent complex/generic leaf transforms must execute against the resulting actual source index.
+
+The original source-V1 and source-V2 failures, original missing reference preflight, old-client results, registry gaps, and broader PyTorch parity blockers remain separately preserved below. No old native result is transferred to this combined candidate.
+
+---
+
 ## R47 当前推进：原始 318 双客户端验证控制
 
 新增完整 28 文件控制包，保留原 318 人口、原比较器、14 个观察函数及 2772 字节观察尾部；matching／canonical 两角色要求同一新源码、冷构建及原生镜像。每角色原 1200 秒／4 GiB、128 分批、30 秒请求／10 秒重放限制保持。
