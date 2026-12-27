@@ -1,0 +1,25 @@
+{
+  "relative_path": "heptatorch/_tensor.py",
+  "before": {
+    "bytes": 177966,
+    "sha256": "43933d9a55dd23017036f9a01caeb1c000691132dd13f06a6871301c483c228d"
+  },
+  "after": {
+    "bytes": 179556,
+    "sha256": "cc2fc3801e098616afa4179f29d3adcff50f4a6bf24440ebcdadef8aa2ad4130"
+  },
+  "fragments": [
+    {
+      "before": "payload = Payload(struct.pack(\"<\" + str(rank) + \"q\", *axes))",
+      "after": "payload = Payload(struct.pack(\"<\" + str(rank) + \"q\", *dims))"
+    },
+    {
+      "before": "    def _strided_saved_metadata(self):\n",
+      "after": "    def _permuted_saved_metadata(self):\n        if self._description[0] != 2 or self._lease is None:\n            raise AttributeError(\"this native Node has no permutation saved metadata\")\n        cached = self._view_metadata_words\n        if cached is not None:\n            return cached\n        session = self._session\n        if session is None:\n            raise ProtocolError(\"the native view Node has no owning session\")\n        with session._gate:\n            if session.closed:\n                raise ProtocolError(\"the native autograd Node session has been closed\")\n            row = session.native.command(96, self._lease, 7, 5)\n            if row.value != 1 or len(row.payload) < 16 or len(row.payload) % 8:\n                raise ProtocolError(\"invalid native permutation saved metadata frame\")\n            words = struct.unpack(\"<%dQ\" % (len(row.payload) // 8), row.payload)\n            version, rank = words[:2]\n            if version != 1 or rank > 64 or len(words) != 2 + rank:\n                raise ProtocolError(\"invalid native permutation saved metadata schema\")\n            dims = words[2:]\n            axes = tuple(value if value < 1 << 63 else value - (1 << 64) + rank\n                         for value in dims)\n            if any(axis < 0 or axis >= rank for axis in axes) or len(set(axes)) != rank:\n                raise ProtocolError(\"invalid native permutation saved metadata values\")\n            object.__setattr__(self, \"_view_metadata_words\", dims)\n            return dims\n\n    def _strided_saved_metadata(self):\n"
+    },
+    {
+      "before": "class PermuteBackward0(_NativeGradNode):\n    __slots__ = ()\n",
+      "after": "class PermuteBackward0(_NativeGradNode):\n    __slots__ = ()\n\n    @property\n    def _saved_dims(self):\n        return self._permuted_saved_metadata()\n"
+    }
+  ]
+}

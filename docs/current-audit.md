@@ -1,5 +1,11 @@
 # 当前 HIA 重写审计
 
+## R47 低阶 Permute 保存参数：最新已验证增量
+
+[本轮 HIA 代码与实际结果](r47-lowrank-permute-saved-metadata.md)已完成原 64+1 冷构建与声明源码还原。新镜像 `380aacf…` 在原 3,043 项中 **110 匹配、2,933 差异**，较父版本新增 11 项，无回退；实际比较仍为 exit 1。独立保存参数 **19/58**，另有 **27/27** 次直接原生查询通过。高阶 Permute、Transpose 原始参数和 AsStrided omitted/None 继续实施。完整 SOURCE 与全 PyTorch 验收保持开放，默认运行时未切换。
+
+已发布的 [cast/owned-graph 源码父包](r47-owned-cast-graph-source.md)和 [F32 scan no_grad 修复](r47-f32-scan-nograd.md)分别保留自己的镜像与资格。下列旧章节继续作为历史记录；本节不把旧候选的通过数转移给新镜像。
+
 ## R46 revision58 当前状态
 
 [七项增量与剩余 blocker](r46-seven-increment-progress.md)已更新至 main `e949865a`：25 个静态包、3905 个物理文件；七项组合为 4415 函数 / 64 单元 / 82 源 / 14 客户端。七项静态 CI 已全部成功，新增两项的完整 hosted 日志和原报告哈希已核对。完整 SOURCE、冷构建、新镜像行为及 17 类完整契约继续执行；完整验收保持 HOLD。下文保留此前各候选的历史观察，其“运行中”或“排队”描述以本节链接中的最新状态为准。
