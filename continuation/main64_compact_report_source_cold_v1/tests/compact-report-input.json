@@ -1,0 +1,58 @@
+{
+  "schema": "heptatorch.compact-main-report.finite-input.v1",
+  "methods": [
+    "test_01_same_complete_value_and_ASCII_bytes",
+    "test_02_nonfinite_and_strict_JSON_rejection",
+    "test_03_large_integers_negative_zero_and_fresh_inputs",
+    "test_04_complete_physical_write_read_and_exclusive_paths",
+    "test_05_actual_reader_recomputes_and_requires_exact_bytes",
+    "test_06_real_64MiB_boundary_with_complete_write_read",
+    "test_07_compact_over_64MiB_fails_before_output_creation",
+    "test_08_complete_source_inverse_and_unchanged_other_functions"
+  ],
+  "sources": {
+    "utilities": {
+      "path": "continuation/integrated_root_seed_profile_v1/build.py",
+      "blob_sha": "65b261e0e5d5ca121a974bd6c77d16839705ff46",
+      "bytes": 82855,
+      "sha256": "487ffdbb74325a8b9d0e1085f55f3f23201a7e0102b2c73c5eb27ae9a110ff42"
+    },
+    "before_Q": {
+      "path": "continuation/main64_pure_shrink_scope_cold_v1/cold-source-adapter-v1/qualify_two_cold.py",
+      "blob_sha": "f0bcbc0f193c325e50befe5267174e7671195721",
+      "bytes": 61414,
+      "sha256": "0e3152024a48ca0f8eac1579d445157a289d768be239fb421c31abd0199493a2"
+    },
+    "after_Q": {
+      "path": "continuation/main64_compact_report_source_cold_v1/cold-source-adapter-v1/qualify_two_cold.py",
+      "blob_sha": "1830407f084cb9e49070b0b01b672730035b0ed4",
+      "bytes": 62309,
+      "sha256": "a552ba51fefc1e7052d30c285b94a9e39d228cd28cbc99f832565c3bc4772d53"
+    }
+  },
+  "test": {
+    "path": "continuation/main64_compact_report_source_cold_v1/tests/test_compact_main_report.py",
+    "blob_sha": "1f2e575a9d730ba39c0835e1a234a6a0e8835d8e",
+    "bytes": 20071,
+    "sha256": "ca1480747b102c601c7dddf4210d941872a081b066c1dbdc39596c0660bb39d6"
+  },
+  "report_limit_bytes": 67108864,
+  "maximum_fixture_encoded_bytes": 67108865,
+  "complete_Q_literals": [
+    {
+      "name": "only new Q namespace",
+      "before": "PREFIX = \"continuation/main64_pure_shrink_scope_cold_v1/cold-source-adapter-v1/\"\n",
+      "after": "PREFIX = \"continuation/main64_compact_report_source_cold_v1/cold-source-adapter-v1/\"\n"
+    },
+    {
+      "name": "compact main report encoder writer and exact independently recomputed reader",
+      "before": "def read_complete(bound, output):\n    require_bound()\n    P = bound[2]\n    result = calculate(bound, output)\n    raw = bound[11].read(output / \"REPORT.json\", limit=64 << 20)\n    require(raw == P.encode(result) and P.same(P.decode(raw), result),\n            \"entire independently recomputed final main64 report bytes/value\")\n    return dict(status=READ_STATUS, report=dict(path=str(output / \"REPORT.json\"), **P.identity(raw)),\n                value=result, numerical_qualification=False,\n                linked_HIA_image_executed=False, public_client_merge_complete=True)\n\n\n",
+      "after": "def encode_main_report(P, value):\n    return (P.json.dumps(\n        value, sort_keys=True, separators=(\",\", \":\"),\n        ensure_ascii=True, allow_nan=False) + \"\\n\").encode()\n\n\ndef put_main_report(P, path, value):\n    raw = encode_main_report(P, value)\n    P.need(len(raw) <= P.REPORT_LIMIT,\n           \"complete SOURCE report exceeds its fixed64MiB contract\")\n    path = Path(path)\n    P.no_links(path.parent)\n    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)\n    with os.fdopen(fd, \"wb\") as stream:\n        P.need(stream.write(raw) == len(raw), \"short complete report write\")\n        stream.flush()\n        os.fsync(stream.fileno())\n    check = P.Custody()\n    P.need(check.read(path, P.identity(raw), P.REPORT_LIMIT) == raw,\n           \"complete report write/readback\")\n    return dict(path=str(path), **P.identity(raw))\n\n\ndef read_complete(bound, output):\n    require_bound()\n    P = bound[2]\n    result = calculate(bound, output)\n    raw = bound[11].read(output / \"REPORT.json\", limit=64 << 20)\n    require(raw == encode_main_report(P, result)\n            and P.same(P.decode(raw), result),\n            \"entire independently recomputed final main64 report bytes/value\")\n    return dict(status=READ_STATUS, report=dict(path=str(output / \"REPORT.json\"), **P.identity(raw)),\n                value=result, numerical_qualification=False,\n                linked_HIA_image_executed=False, public_client_merge_complete=True)\n\n\n"
+    },
+    {
+      "name": "only main REPORT writer call",
+      "before": "        P.put_report(output / \"REPORT.json\", value)\n",
+      "after": "        put_main_report(P, output / \"REPORT.json\", value)\n"
+    }
+  ]
+}

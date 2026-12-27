@@ -1,6 +1,20 @@
-# Active HIA continuation — complete-report size repair
+# Active HIA continuation — compact main-report SOURCE implementation
 
 Branch: `hia/continuation-20261215`.
+
+## Compact main-report implementation and bounded fixtures
+
+The [compact cold adapter](../continuation/main64_compact_report_source_cold_v1/cold-source-adapter-v1/qualify_two_cold.py) implements the report repair. It adds only `encode_main_report` and `put_main_report`; the earlier `run` changes only its final main-report writer call, and `read_complete` compares the independently recomputed complete result with the exact compact bytes. All other earlier Q function bodies remain identical. Shared producer65b261e0, SOURCE-ADMISSION and FAILURE serialization remain unchanged.
+
+The writer retains sorted strict ASCII JSON, all fields and values, and final LF. The original64MiB bound is checked before file creation. Exclusive0600 nonsymlink output, full write, flush, fsync and complete Custody readback remain. The independent final reader requires both exact compact bytes and strict decoded-value equality. No original oversized production report has been reconstructed or proved to fit.
+
+The [complete transformations](../continuation/main64_compact_report_source_cold_v1/complete-source-transformations.json) cover10 successor SOURCE files. Root verified all10 complete forward/inverse reconstructions against earlier whole parents:23 code regions,29 unchanged gaps,20 JSON leaves and6 ordered descriptor changes. The [root SOURCE review](../continuation/main64_compact_report_source_cold_v1/root-complete-compact-report-source-review.json) passes62 additional checks. Independent compact-report review remains in progress. This checkpoint does not activate the production canonical workflow.
+
+The cold inventory remains1225 files/185 Python files and totals166307410 bytes; the workflow inventory remains1254/207 and totals167811421 bytes. Their1/5 changed descriptors retain1224/1249 exact descriptors. Checkout and push paths retain1265 entries and the separate68-file retained checkout. Outer and preflight permit only the declared post-capture leaf transition from original indented encoding to compact encoding, with all other fields preserved. The original14 limits,600-second phases,538 emitted roles,209 priorities,25 required whole roles and11 historical stdout methods remain.
+
+The [eight-method fixture](../continuation/main64_compact_report_source_cold_v1/tests/test_compact_main_report.py) and [fixed input](../continuation/main64_compact_report_source_cold_v1/tests/compact-report-input.json) are published. Cases cover complete values and ASCII bytes; strict JSON and nonfinite rejection; large integers and negative zero; exclusive physical writes and symlinks; independent reads and exact-byte rejection; the real64MiB boundary including LF;64MiB+1 rejection before creation and by the original reader; and complete source inversion. Four Python sources total226649 bytes; input adds4562 bytes.
+
+The fixture uses the real encoder, writer, reader and shared JSON/Custody definitions. Its `calculate` and `require_bound` dependencies are explicitly small private controls. Production calculation, cold builds and native images are not exercised by it. Python and fixture execution remain pending; the minimal separate CI roster/workflow is being completed. Formal acceptance remains HOLD0/17.
 
 ## Current production failure and implementation work
 
@@ -8,7 +22,7 @@ The production target run52004996885/job160793790061, attempt1, at activation1c6
 
 This establishes the current report-size failure. No complete report was produced or independently accepted; SOURCE600 and two-cold qualification remain open. The exact oversized report byte count is not available in these failure records. The prior target's600-second timeout is a different observation.
 
-The repair in progress changes only the final main report to compact, sorted, strict ASCII JSON with all original fields and values preserved, and updates the independent readback comparison to the same encoding. The fixed64MiB limit, duplicate-key rejection, nonfinite-value rejection, full recomputation, exact byte identity and file-custody checks remain required. SOURCE-admission reports and the original shared producer stay unchanged. The successor must pass its own meaningful serialization and custody tests and a fresh complete cold run before qualification.
+The implemented SOURCE repair changes only the final main report to compact, sorted, strict ASCII JSON with all original fields and values preserved, and updates the independent readback comparison to the same encoding. The fixed64MiB limit, duplicate-key rejection, nonfinite-value rejection, full recomputation, exact byte identity and file-custody checks remain required. SOURCE-admission reports and the original shared producer stay unchanged. The successor must pass its own meaningful serialization and custody tests and a fresh complete cold run before qualification.
 
 ## Preserved originals and permanently closed calls
 
@@ -27,6 +41,8 @@ The new helper installs and restores both PureShrink functions, `all_unit_caller
 The materializer inventory remains1219 files/181 Python files, the cold adapter1225/185, and the workflow1254/207. The exact changed membership sets are6/10/14; all other1213/1215/1240 descriptors remain identical. The current1265 checkout and push paths, retained68-file checkout, original14 limits,600-second SOURCE limits and report limits remain intact. These are SOURCE consistency results.
 
 The separate five-method dual-function test target run52022441619/job160849680119 is last observed queued. Its original-call counters are uninitialized, the registered capture contract grants no invocation by itself, and no actual finite PASS is claimed. Production canonical activation remains pending both the new helper's actual finite evidence and the main-report serialization repair. Prior five-case results apply to their own frozen helper.
+
+The complete unbound capture controller for run52022441619/job160849680119 is now published with its fixed config, two runtime SOURCE descriptors, complete derivation and HANDOFF. Root passed50 whole-SOURCE checks and the independent reviewer passed99 relationships. All17 literal transformations reproduce the controller and invert exactly; four complete runtime regions/9448 bytes remain unchanged. See the [root capture SOURCE review](../continuation/main64_pure_shrink_scope_production_v1/finite-tests/actual-run52022441619-job160849680119/root-capture-only-source-v1/root-complete-unbound-capture-source-review.json) and [independent capture SOURCE review](../continuation/main64_pure_shrink_scope_production_v1/finite-tests/actual-run52022441619-job160849680119/root-capture-only-source-v1/peer-held-complete-capture-only-source-review.json). This capture-only path retains one original GET and zero entry/saver calls. The existing thirteen target keys remain unused, and release and durable intent remain null while the run is queued. Actual finite acceptance requires the original five unittest method outcomes, finite/tee exit codes, eleven-field preflight and seven-field complete stdout envelope; empty stdout is valid and no finite JSON is required.
 
 ## Eight-case original invocation: closed after runtime interruption
 
@@ -72,7 +88,7 @@ Carrier51959625676/job160649686539 has completed/failure metadata after prefligh
 
 Full rewrite acceptance remains **HOLD0/17**:10 groups IN_PROGRESS and7 OPEN. The frozen PyTorch contract has2590 native declarations and688 derivative declarations; no complete declaration is qualified by these finite SOURCE results. SOURCE600 completion, two independent64-object cold builds, native behavior, numerical parity and full PyTorch replacement remain open.
 
-Use the [v291 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v291/INDEX.json) for the captured evidence, current call states and published source authorities. The historical implementation snapshot below is byte-for-byte unchanged.
+Use the [v292 recovery index](../continuation/actual_collector_terminal_recovery_v1/root-hosted-recovery-v292/INDEX.json) for the captured evidence, current call states and published source authorities. The historical implementation snapshot below is byte-for-byte unchanged.
 
 ## Earlier detailed implementation snapshot
 
