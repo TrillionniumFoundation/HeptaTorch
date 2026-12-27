@@ -2,31 +2,46 @@
 
 HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native CPU execution and a Python client for the persistent runtime. The project target is the frozen PyTorch 2.15.0 revision [`31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`](https://github.com/pytorch/pytorch/commit/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457): **2,590 native declarations, 688 derivative declarations, and 17 complete subsystem contracts**.
 
-The current development source assembles **4,431 HIA functions in 64 typed units**, together with its matching Python client. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
+The current development source assembles **4,433 HIA functions in 64 typed units**, together with both public Python clients. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
 
 ## Current development build
 
-The [development entry](tools/current_runtime/development.py) composes the current96, storage, signed-scalar, Mish, complex32/float8, unified dtype, and retained-rank increments into the default `unified-retained-r47` profile.
+The [development entry](tools/current_runtime/development.py) composes the current96, storage, signed-scalar, Mish, complex32/float8, unified dtype, retained-rank, public cast-autograd, and high-rank int64 increments into the default `cast-int64-r48` profile.
 
 ```sh
 make development-native
 make development-example
 ```
 
-This source has **4,431 functions, 45,179 blocks, 212,200 instructions, and 24,497 external calls** across 64 units. The 16,601,088-byte executable has SHA-256 `2604a90da3417d92cb8eb4d0282c9e57dd11a68144587b8e588ba1ea82f1759d`.
+This source has **4,433 functions, 45,199 blocks, and 212,469 instructions** across 64 units. The 16,613,376-byte executable has SHA-256 `38d0806b575a2c8ac197b5e385a4f29125ef356a7ce55210e61b70c528c78267`.
 
-The unified entry has completed a fresh 64-compiler/one-linker execution. Its example checks native forward/backward/SGD, integer and half storage, and a rank-six view whose retained gradient survives public-parent release. Source, both clients, tools, objects, process records and the executable are paired in `BUILD.json` and verified before execution.
+The default entry has completed a fresh 64-compiler/one-linker execution. Its example checks native forward/backward/SGD, integer and half storage, retained rank-five and rank-six gradients after parent/view release, F32-to-F64 cast backpropagation through a released transposed view, and rank-five int64 arithmetic. Source, both clients, tools, objects, process records and the executable are paired in `BUILD.json` and verified before execution.
 
-Use `HT_DEVELOPMENT_SOURCE=/absolute/path/to/assembly2604` to copy an independently verified final source/client assembly, and `HT_DEVELOPMENT_OUTPUT=build/development-fresh` for a fresh build directory. Every native build recompiles all 64 objects and links a new executable. The historical `live-dtype-r47` and `mish-r46` profiles remain available through `HT_DEVELOPMENT_PROFILE`.
+Use `HT_DEVELOPMENT_SOURCE=/absolute/path/to/assembly-cast-int64-r48` to copy an independently verified final source/client assembly, and `HT_DEVELOPMENT_OUTPUT=build/development-fresh` for a fresh build directory. Every native build recompiles all 64 objects and links a new executable. The historical `unified-retained-r47`, `live-dtype-r47`, and `mish-r46` profiles remain available through `HT_DEVELOPMENT_PROFILE`.
 
 See the [development guide](docs/r47-development-build.md) for source reuse and recorded builds, and the [unified source guide](docs/r47-unified-dtype-retained-rank.md) for exact dtype and retained-rank behavior populations.
 
-The merged coordinator passes **27 tests** and has also completed the full
-Mish-parent-to-unified source chain followed by a fresh cold build. Its combined
-example exercises both the rank-six case and a rank-five chain whose parent and
-middle view are released before the first backward. Each successful build stage
-must retain its zero exit code, matching process receipt, and complete output
-bytes. See the [merged execution record](validation/development-unified-r47-merged-v1/EVIDENCE.json).
+The current coordinator passes **28 tests** and binds every source unit to its
+manifest and actual cold compilation. Each stage retains its integer zero exit,
+matching process receipt and complete output bytes. The
+[fresh r48 execution record](validation/development-cast-int64-r48/EVIDENCE.json)
+contains the actual 64+1 build, expanded example and both clients' 31 boundary
+checks. The earlier complete source chain and cold build remain in the
+[r47 merged record](validation/development-unified-r47-merged-v1/EVIDENCE.json).
+
+The [native cast increment](tools/current_runtime/current96_public_cast_autograd_r48_v1/README.md)
+adds F32/F64 rank-0..4 cast adjoints and rank-5..64 conversion under `no_grad`;
+its component qualification contains **1,208/1,208** passing cases. The
+[int64 interface increment](tools/current_runtime/current96_int64_rankn_client_r48_v1/README.md)
+exposes existing native rank-5..64 add/sub/mul, broadcasting, reverse operations
+and integer alpha, with **2,582/2,582** component cases. Original baseline failures
+and complete native traces accompany both packages. These populations identify
+their exact source, client and executable versions.
+
+The combined-image [original regression entries](docs/r48-same-image-regressions.md)
+run the complete 3,918 original cases and all 5,176 dtype observations separately.
+Their current execution results and the CI workflow are distinct from the
+component qualifications above; an incomplete run is not a passing population.
 
 The [2604 regression record](docs/r47-unified2604-regressions.json) preserves
 **3,918/3,918** original comparisons and **5,176/5,176** six-group observations as

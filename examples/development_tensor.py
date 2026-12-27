@@ -57,7 +57,7 @@ def main():
         require(half_result == [0.25, 0.25], "native float16 fill mismatch")
 
         retained = None
-        if before["profile"] == development.UNIFIED_PROFILE:
+        if before["profile"] in (development.UNIFIED_PROFILE, development.CAST_INT64_PROFILE):
             parent = session.from_bytes(struct.pack("<6d", 0, 1, 2, 3, 4, 5),
                                         (2, 1, 1, 1, 1, 3), dtype=ht.float64,
                                         requires_grad=True)
@@ -80,10 +80,48 @@ def main():
             retained_gradient.release()
             view.release()
             seed.release()
+
+        cast = integer_rank = None
+        if before["profile"] == development.CAST_INT64_PROFILE:
+            cast_parent = session.from_bytes(struct.pack("<6f", 1, 2, 3, 4, 5, 6),
+                                             (2, 3), dtype=ht.float32, requires_grad=True)
+            cast_view = cast_parent.transpose(0, 1)
+            converted = cast_view.to(ht.float64, copy=True)
+            cast_view.release()
+            cast_seed = session.from_bytes(struct.pack("<6d", 1, 2, 3, 4, 5, 6),
+                                           (3, 2), dtype=ht.float64)
+            converted.backward(cast_seed)
+            cast_gradient = cast_parent.grad
+            require(converted.dtype is ht.float64
+                    and converted.to_bytes() == struct.pack("<6d", 1, 4, 2, 5, 3, 6)
+                    and cast_gradient.dtype is ht.float32
+                    and cast_gradient.to_bytes() == struct.pack("<6f", 1, 3, 5, 2, 4, 6),
+                    "native cast forward or adjoint mismatch")
+            cast = {"source_dtype": "float32", "destination_dtype": "float64",
+                    "values": converted.tolist(), "gradient": cast_gradient.tolist(),
+                    "source_view_released_before_backward": True,
+                    "grad_node": type(converted.grad_fn).__name__}
+            require(cast["grad_node"] == "ToCopyBackward0", "native cast node mismatch")
+            cast_gradient.release()
+            converted.release()
+            cast_seed.release()
+            cast_parent.release()
+
+            integers = session.from_bytes(struct.pack("<3q", 5, -2, 9),
+                                          (1, 1, 1, 1, 3), dtype=ht.int64)
+            integer_sum = integers + 7
+            integers.release()
+            require(integer_sum.dtype is ht.int64
+                    and integer_sum.shape == (1, 1, 1, 1, 3)
+                    and integer_sum.to_bytes() == struct.pack("<3q", 12, 5, 16),
+                    "native rank-five int64 arithmetic mismatch")
+            integer_rank = {"rank": 5, "shape": integer_sum.shape,
+                            "values": list(struct.unpack("<3q", integer_sum.to_bytes()))}
+            integer_sum.release()
         require(session.audit() is True, "native object audit failed")
 
         retained_rank5 = None
-        if before["profile"] == development.UNIFIED_PROFILE:
+        if before["profile"] in (development.UNIFIED_PROFILE, development.CAST_INT64_PROFILE):
             parent = session.from_bytes(struct.pack("<6d", 0, 1, 2, 3, 4, 5),
                                         (2, 1, 1, 1, 3), dtype=ht.float64,
                                         requires_grad=True)
@@ -124,11 +162,14 @@ def main():
         "schema": "heptatorch.development-example.v1", "status": "PASS",
         "profile": before["profile"], "native": native,
         "training": training, "int16_fill": signed_result, "float16_fill": half_result,
-        "native_object_audit": True, "scope": "native training, storage and retained view lifetime smoke test",
+        "native_object_audit": True, "scope": "native training, storage, retained view lifetime, cast and int64 smoke test",
         "full_pytorch_rewrite_complete": False,
     }
     if retained is not None:
         result["retained_rank_view"] = retained
+    if cast is not None:
+        result["cast_adjoint"] = cast
+        result["int64_rank_arithmetic"] = integer_rank
     if retained_rank5 is not None:
         result["retained_rank5"] = retained_rank5
     encoded = json.dumps(result, indent=2, sort_keys=True) + "\n"

@@ -202,8 +202,8 @@ class AssemblyIdentityTests(unittest.TestCase):
                          "ca4c92c3f5cf2c27d3bfd50dbef9b0cb274a2d054efbd5ec702fec3ef511ed4c")
         self.assertEqual(current["counts"]["instructions"], parent["counts"]["instructions"] + 1)
 
-    def test_default_profile_composes_complete_dtype_and_retained_rank_sources(self):
-        profile = DEVELOPMENT.load_profile()
+    def test_retained_rank_profile_preserves_its_complete_historical_endpoint(self):
+        profile = DEVELOPMENT.load_profile(DEVELOPMENT.UNIFIED_PROFILE)
         self.assertEqual(profile["profile"], DEVELOPMENT.UNIFIED_PROFILE)
         self.assertEqual([row["name"] for row in DEVELOPMENT.successor_stages(profile)],
                          ["complex32-float8", "unified-dtype", "retained-rank"])
@@ -219,6 +219,41 @@ class AssemblyIdentityTests(unittest.TestCase):
         self.assertEqual(profile["assembly_report_file"], "APPLIED.json")
         with self.assertRaisesRegex(ValueError, "unsupported development profile"):
             DEVELOPMENT.load_profile("unregistered-successor")
+
+    def test_default_profile_binds_composed_cast_source_and_int64_clients(self):
+        profile = DEVELOPMENT.load_profile()
+        parent = DEVELOPMENT.load_profile(DEVELOPMENT.UNIFIED_PROFILE)
+        self.assertEqual(profile["profile"], DEVELOPMENT.CAST_INT64_PROFILE)
+        self.assertEqual(DEVELOPMENT.DEFAULT_PROFILE_CHOICE, "cast-int64-r48")
+        self.assertEqual(DEVELOPMENT.PROFILE_CHOICES["cast-int64-r48"], profile["profile"])
+        self.assertEqual(profile["stages"][:-1], parent["stages"])
+        self.assertEqual(profile["limits"], parent["limits"])
+        self.assertEqual(profile["counts"], {"functions": 4433, "blocks": 45199,
+                                           "instructions": 212469})
+        self.assertEqual(profile["native"], {
+            "bytes": 16613376,
+            "sha256": "38d0806b575a2c8ac197b5e385a4f29125ef356a7ce55210e61b70c528c78267",
+        })
+        self.assertEqual(len(profile["after_source82"]), 82)
+        self.assertEqual(profile["assembly_report_file"], "REPORT.json")
+        final = profile["stages"][-1]
+        self.assertEqual(final["name"], "cast-int64")
+        self.assertEqual(final["entry"], "current96_cast_int64_r48_v1/apply.py")
+        self.assertEqual(final["report_fields"], profile["assembly_report_fields"])
+        index = DEVELOPMENT.profile_index(profile)
+        expected_index = (json.dumps(index, indent=2, sort_keys=True, allow_nan=False)
+                          + "\n").encode()
+        self.assertEqual(final["assembly_index"], DEVELOPMENT.identity(expected_index))
+        for client in ("matching", "canonical"):
+            self.assertEqual(len(profile["client14"][client]), 14)
+            changed = {name for name, pin in profile["client14"][client].items()
+                       if pin != parent["client14"][client][name]}
+            self.assertEqual(changed, {"heptatorch/_tensor.py", "heptatorch/_functional_binary.py"})
+        specification = "tools/current_runtime/current96_cast_int64_r48_v1/SPEC.json"
+        spec = DEVELOPMENT.read_json(ROOT / specification, profile["overlay_files"][specification])
+        self.assertEqual(index, spec["after"])
+        self.assertEqual(spec["before"], DEVELOPMENT.profile_index(parent))
+        self.assertIn("tools/current_runtime/native_build_binding_r48.py", profile["overlay_files"])
 
     def test_rewritten_intermediate_index_cannot_admit_a_changed_client(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -413,7 +448,7 @@ class CompleteStageProcessTests(unittest.TestCase):
             self.assertFalse((root / "logs/actual.json").exists())
 
     def test_cold_build_binds_blocks_and_instructions_as_well_as_function_count(self):
-        profile = DEVELOPMENT.load_profile()
+        profile = DEVELOPMENT.load_profile(DEVELOPMENT.UNIFIED_PROFILE)
         actual = json.loads((ROOT / "validation/development-unified-r47/COLD_BUILD.json").read_bytes())
         self.assertEqual(actual["native_sha256"], profile["native"]["sha256"])
         for field in ("blocks", "instructions"):

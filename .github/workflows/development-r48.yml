@@ -1,0 +1,142 @@
+name: HIA development build and native regressions
+
+on:
+  push:
+    paths:
+      - '.github/workflows/development-r48.yml'
+      - 'Makefile'
+      - 'tools/current_runtime/development.py'
+      - 'tools/current_runtime/development_profiles/*.json'
+      - 'tools/current_runtime/current96_cast_int64_r48_v1/*.py'
+      - 'tools/current_runtime/current96_cast_int64_r48_v1/SPEC.json'
+      - 'tools/current_runtime/current96_public_cast_autograd_r48_v1/native/**'
+      - 'tools/current_runtime/current96_public_cast_autograd_r48_v1/apply.py'
+      - 'tools/current_runtime/current96_public_cast_autograd_r48_v1/SPEC.json'
+      - 'tools/current_runtime/current96_int64_rankn_client_r48_v1/apply.py'
+      - 'tools/current_runtime/regression_r47.py'
+      - 'tools/current_runtime/regression_r48.py'
+      - 'tools/current_runtime/dtype_regression_r47.py'
+      - 'tools/current_runtime/native_build_binding_r48.py'
+      - 'tests/current96_int64_rankn_r48_v1/*.py'
+      - 'tests/test_current96_*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heptatorch-development-r48-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out the pinned source packages and test inputs
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Makefile
+            /examples/
+            /tests/test_current96_*.py
+            /tests/current96_int64_rankn_r48_v1/
+            /tests/current96_live_dtype_audit_r47_v1/
+            /tools/current_runtime/development.py
+            /tools/current_runtime/**/Makefile.inc
+            /tools/current_runtime/development_profiles/
+            /tools/current_runtime/current96_live_dtype_audit_r47_v1/
+            /tools/current_runtime/native_build_binding_r48.py
+            /tools/current_runtime/regression_r47.py
+            /tools/current_runtime/regression_r48.py
+            /tools/current_runtime/dtype_regression_r47.py
+            /tools/current_runtime/current96_cast_int64_r48_v1/
+            /tools/current_runtime/current96_public_cast_autograd_r48_v1/
+            /tools/current_runtime/current96_int64_rankn_client_r48_v1/
+            /tools/current_runtime/current96_unified_retained_rank_r47_v1/
+            /tools/current_runtime/ordinary_current96_*/
+            /tools/current_runtime/ordinary_hia_current96_entry_r46_v1/
+            /tools/current_runtime/ordinary_hia_all_units_dead_block_parameters_static_r46_v1/
+            /tools/current_runtime/ordinary_hia_mean_overload_metadata_static_r46_v2/
+            /tools/current_runtime/ordinary_f32_mean_omitted_backward_marker_static_r46_v1/
+            /tools/current_runtime/ordinary_complex90_state_typed_truth_static_r46_v1/
+            /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz
+            /validation/development-unified-r47*/
+            /.github/workflows/development-r48.yml
+      - name: Verify the build and regression controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/test_current96_development.py
+          python3 -I -S -B tests/test_current96_native_build_binding.py
+          python3 -I -S -B tests/test_current96_regression.py
+          python3 -I -S -B tests/test_current96_dtype_regression.py
+      - name: Assemble from the published packages and cold-build all 64 units
+        shell: bash
+        run: |
+          set -euo pipefail
+          make development-native HT_DEVELOPMENT_OUTPUT=build/development-r48-ci
+          make development-example HT_DEVELOPMENT_OUTPUT=build/development-r48-ci
+      - name: Check native int64 arithmetic on both exact clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          for client in canonical-client14 client14; do
+            python3 -I -S -B tests/current96_int64_rankn_r48_v1/run.py \
+              --client "build/development-r48-ci/assembly/$client" \
+              --native build/development-r48-ci/cold/heptatorch \
+              --native-sha256 38d0806b575a2c8ac197b5e385a4f29125ef356a7ce55210e61b70c528c78267 \
+              --output "build/r48-ci-int64-$client"
+            python3 -I -S -B tests/current96_int64_rankn_r48_v1/boundaries.py \
+              --client "build/development-r48-ci/assembly/$client" \
+              --native build/development-r48-ci/cold/heptatorch \
+              --native-sha256 38d0806b575a2c8ac197b5e385a4f29125ef356a7ce55210e61b70c528c78267 \
+              --output "build/r48-ci-boundaries-$client"
+          done
+      - name: Check all public cast cases on both exact clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          for client in canonical matching; do
+            python3 -I -S -B tools/current_runtime/current96_cast_int64_r48_v1/qualify_cast_clients_recovered.py \
+              --assembly build/development-r48-ci/assembly \
+              --native build/development-r48-ci/cold/heptatorch \
+              --client "$client" --output "build/r48-ci-cast-$client"
+          done
+      - name: Execute all 3918 original numerical comparisons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/regression_r48.py \
+            --assembly build/development-r48-ci/assembly \
+            --native build/development-r48-ci/cold/heptatorch \
+            --output build/r48-ci-original3918 --max-workers 2
+      - name: Execute all six dtype groups serially
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/dtype_regression_r47.py \
+            --assembly build/development-r48-ci/assembly \
+            --native build/development-r48-ci/cold/heptatorch \
+            --output build/r48-ci-dtype5176 --max-workers 1
+      - name: Preserve actual build and regression evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heptatorch-r48-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/development-r48-ci/BUILD.json
+            build/development-r48-ci/logs/
+            build/development-r48-ci/cold/
+            build/development-r48-ci/assembly/
+            build/development-r48-ci/example.json
+            build/r48-ci-*/
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

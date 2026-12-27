@@ -72,7 +72,7 @@ HT_DEVELOPMENT_OUTPUT ?= build/development
 HT_DEVELOPMENT_BASE ?=
 HT_DEVELOPMENT_SOURCE ?=
 HT_DEVELOPMENT_TRACE ?=
-HT_DEVELOPMENT_PROFILE ?= unified-retained-r47
+HT_DEVELOPMENT_PROFILE ?= cast-int64-r48
 
 .PHONY: development-source development-native development-example
 development-source:

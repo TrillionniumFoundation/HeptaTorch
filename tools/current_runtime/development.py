@@ -17,6 +17,7 @@ import stat
 import subprocess
 import sys
 import time
+import types
 
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -24,15 +25,24 @@ PACKAGES = REPOSITORY / "tools/current_runtime"
 PROFILE = "current96-live-dtype-r47"
 MISH_PROFILE = "current96-storage-signed-scalar-mish-r46"
 UNIFIED_PROFILE = "current96-unified-retained-r47"
-DEFAULT_PROFILE = UNIFIED_PROFILE
-PROFILE_CHOICES = {"unified-retained-r47": UNIFIED_PROFILE,
+CAST_INT64_PROFILE = "current96-cast-int64-r48"
+DEFAULT_PROFILE = CAST_INT64_PROFILE
+PROFILE_CHOICES = {"cast-int64-r48": CAST_INT64_PROFILE,
+                   "unified-retained-r47": UNIFIED_PROFILE,
                    "live-dtype-r47": PROFILE, "mish-r46": MISH_PROFILE}
+DEFAULT_PROFILE_CHOICE = next(name for name, profile in PROFILE_CHOICES.items()
+                              if profile == DEFAULT_PROFILE)
 LIVE_PROFILE_IDENTITY = {
     "bytes": 20675,
     "sha256": "4d85bebc042fbbffda4be4174939e19395d48224d576174f29a73c383ab044be",
 }
+CAST_INT64_PROFILE_IDENTITY = {
+    "bytes": 63178,
+    "sha256": "b25a1433309d3870a1461114aa3a88f46e7ffdf066ebf21c557c05bf44002029",
+}
 LIVE_ENTRY = "current96_live_dtype_audit_r47_v1/apply.py"
 PROFILE_FILES = {
+    CAST_INT64_PROFILE: ("development_profiles/cast_int64_r48.json", CAST_INT64_PROFILE_IDENTITY),
     PROFILE: ("development_profiles/live_dtype_r47.json", LIVE_PROFILE_IDENTITY),
     UNIFIED_PROFILE: ("development_profiles/unified_retained_r47.json", {'bytes': 53380, 'sha256': 'dd8f4c48a4153578517fed64964b8242b0da64bb54c0c1e22bc11a24166c3b96'}),
 }
@@ -432,6 +442,11 @@ def verify_cold(cold, profile):
         read_regular(member(cold, name + ".o"), {"bytes": unit["object_bytes"], "sha256": unit["object_sha256"]})
     for name, pin in TOOL_IDENTITIES.items():
         read_regular(cold / "toolchain" / name, pin)
+    binding_path = PACKAGES / "native_build_binding_r48.py"
+    binding = types.ModuleType("heptatorch_native_build_binding")
+    binding.__file__ = str(binding_path)
+    exec(compile(read_regular(binding_path), str(binding_path), "exec"), binding.__dict__)
+    binding.check_unit_binding(cold.parent / "assembly", cold / "heptatorch")
     return report
 
 
@@ -543,8 +558,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--output", type=Path, required=True, help="new development build directory")
     parser.add_argument("--source-only", action="store_true", help="assemble and check source without native tools")
-    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default="unified-retained-r47",
-                        help="registered pinned endpoint; unified-retained-r47 is the default")
+    parser.add_argument("--profile", choices=tuple(PROFILE_CHOICES), default=DEFAULT_PROFILE_CHOICE,
+                        help="registered pinned endpoint; " + DEFAULT_PROFILE_CHOICE + " is the default")
     reuse = parser.add_mutually_exclusive_group()
     reuse.add_argument("--base-assembly", type=Path,
                        help="reuse exact Mish source/client bytes, then apply the selected successor")
