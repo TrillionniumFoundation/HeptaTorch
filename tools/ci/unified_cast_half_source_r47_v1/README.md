@@ -3,12 +3,16 @@
 This workflow reconstructs the frozen CDE822e source and half18 source through
 their published commands, applies the fixed combined-source composer, reconstructs
 the published unified clients, applies the new half-client source overlay, and then applies the fixed BF16
-ToCopy no_grad fill source repair. It executes source reconstruction and Python source validation only.
+ToCopy no_grad fill source repair. A final independent stage applies the fixed half/BFloat16
+channels-last direct-cast source and frontend increment. The chain executes source
+reconstruction and Python source validation only.
 
 The source composer is fixed to publication
 b9a6f718286b4325678551bcff1149ccb6f1898b. The new client materializer is fixed to
 publication 4b793dc815462478c1f22fd5e82b61195be98d39. The BF16 source repair is fixed to publication
-e49e6ca00794a46b77f231a636e3b2afebbf6792. Their complete file identities
+e49e6ca00794a46b77f231a636e3b2afebbf6792. The format package is fixed to
+3637d2af3a758d0f9469df75a3e9aa50a8ffa955, including its final twelve-file manifest
+and source snapshots. Their complete file identities
 are in INPUTS.json. The client edit preimage remains the original unified28
 endpoint; this workflow does not replace either client with a different branch.
 
@@ -31,9 +35,11 @@ substitute for those execution receipts.
 ~~~
 
 The new independent workflow is .github/workflows/combined-cast-half-source-r47.yml.
-It does not rerun, cancel or alter the previous retained-cast or half-view jobs.
+It does not rerun or cancel the previous retained-cast, half-view or ten-stage jobs.
+The existing ten-stage run 52132366902 / job 161201984657 remains a distinct
+execution of its original commit and controls.
 
-## Ten bounded stages
+## Eleven bounded stages
 
 Every stage executes the complete published CLI in a fresh Python process.
 ORIGINAL_CGROUP_RUNNER.py and STAGE_ENTRY.py are unchanged complete copies of the
@@ -53,13 +59,16 @@ CPUQuotaPerSecUSec, UID, GID, working directory and exact command.
 | unified-clients | unified_public_interfaces_r47_v1/materialize.py | 120 s | 1 GiB | unified-clients/client14 and unified-clients/canonical_client14 |
 | unified-half-clients | unified_half_clients_r47_v1/MATERIALIZE.py | 180 s | 2 GiB | half-clients/candidate and half-clients/STATIC_SOURCE_INDEX.json |
 | bfloat16-fill | bfloat16_cast_nograd_fill_source_r47_v1/APPLY_SOURCE.py | 180 s | 2 GiB | bfloat16-fill/candidate and bfloat16-fill/STATIC_SOURCE_INDEX.json |
+| half-channels-last | half_channels_last_direct_cast_source_r47_v1/APPLY_SOURCE.py | 180 s | 2 GiB | half-channels-last/candidate and half-channels-last/STATIC_SOURCE_INDEX.json |
 
 All entries above are under tools/current_runtime/. The four half reconstruction
 budgets are verified against the complete original public resource documents and
 their selectors. The CDE parent, recovery and unified-client budgets are verified
-against the exact original published supervisor call sites. The combined-source, unified-half-clients and bfloat16-fill budgets are explicit
-new-stage declarations; they are not historical execution receipts. The
-product-stage deadlines sum to 2,100 seconds.
+against the exact original published supervisor call sites. The combined-source,
+unified-half-clients, bfloat16-fill and half-channels-last budgets are explicit
+new-stage declarations; they are not historical execution receipts. All original
+ten-stage contracts and resources remain unchanged. The eleven product-stage
+deadlines sum to 2,280 seconds.
 
 The workflow job deadline is 50 minutes, including checkout, the unchanged
 supervisor's bounded stop grace, output indexing and artifact upload. This does
@@ -90,6 +99,24 @@ its original before/after source gates, and its two-block/seventeen-instruction/
 one-external-call increment. The stage 9 same82 assertion is not applied to this
 intentional three-file repair.
 
+Stage 11 uses the stage 10 candidate and exact stage 10 source index as its base.
+It permits five source changes: runtime.hepta, manifest.json and the owning
+normalization_cast_forward_r46_v1, normalization_cast_low_r46_v1 and
+f32_f64_fill_joint_partition_r40_v1_extra_1 units. Only the three complete fixed
+functions change, adding nine blocks and 117 instructions with no new function.
+The original source checks still cover all 64 units and every original limit.
+Any missing import uses the existing aggregate function's complete ABI; the
+entry rejects a new dependency into scan19.
+
+The runner independently rereads all 110 before/after members and checks that
+only matching and canonical heptatorch/_tensor.py change among the 28 clients.
+It checks their complete fixed file pins, applies and reverses the whole
+5,021-to-6,230-byte .to method replacement, and requires the other 26 files to
+remain byte-identical. All 28 original and candidate client files are AST parsed.
+The format report must bind its original parent and final source gates to both
+actual indexes, with matching counts and original14 limits. The 9,174-byte
+complex native sibling and complex frontend target extension remain disabled.
+
 The pre-fill integrated layout remains available:
 
 ~~~text
@@ -104,11 +131,14 @@ The standalone canonical client directory is
 OUTPUT/half-clients/canonical_client14; the candidate directory uses the hyphenated
 canonical-client14 spelling. INPUTS.json records those CLI arguments explicitly.
 
-The final post-fill product is OUTPUT/bfloat16-fill/candidate with the same
-source82/client14/canonical-client14 layout and its own STATIC_SOURCE_INDEX.json.
-FINAL_REPORT.json records before_fill_integration and after_fill_integration
-separately; integration points to the post-fill result. Neither index inherits
-an earlier native result.
+The post-fill product remains OUTPUT/bfloat16-fill/candidate with its own
+STATIC_SOURCE_INDEX.json. The final post-format product is
+OUTPUT/half-channels-last/candidate with the same source82/client14/canonical-client14
+layout and a distinct STATIC_SOURCE_INDEX.json. FINAL_REPORT.json keeps
+before_fill_integration, after_fill_integration and after_format_integration
+separately; integration points to the final post-format result. The original
+stage 9 same82 check and stage 10 three-file/all28-equal check remain intact.
+No index inherits a native result.
 
 ## Failure and artifact handling
 
@@ -119,6 +149,11 @@ Neither a failure nor a skipped dependency can result in an overall pass.
 The complete prior nine-stage control inverse, inputs, workflow and handoff
 are retained in PRESERVED_NINE_STAGE_PREPARATION.json. That preparation was never
 executed or published as a workflow; it is not labeled a failed experiment.
+PRESERVED_TEN_STAGE_REVISION.json retains the complete prior published control
+history. CONTROL_REVISION.json contains the exact published ten-stage runner,
+new eleven-stage runner, seven unique forward/inverse edits, both complete input
+configurations and both workflow bodies. The original ten stages, published
+product scripts, cgroup runner and observer are unchanged.
 
 Every attempted stage retains its exact control, supervisor request, launch,
 stdout, stderr, observed cgroup and actual receipt when available. Stage-control
@@ -137,7 +172,8 @@ is 14 days.
 ## Qualification boundary
 
 There is no HIA cold build, linker run, Torch run, native process, original12
-qualification, original318 qualification or new numerical comparison here.
+qualification, original318 qualification, original2819 or full3043 qualification,
+or new numerical comparison here.
 The old 822e build document remains unavailable and no per-object cold comparison
 is claimed. Source-only checking cannot establish a new native image size or
 native behavior. Full SOURCE admission remains null.

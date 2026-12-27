@@ -229,6 +229,125 @@ def verify_fill(out, cfg, repo):
                 exact_source_count_increments=increments, native_image_size_measured=False,
                 compiler_executed=False, native_executed=False, full_SOURCE_admission=None)
 
+def verify_format(out, cfg, repo):
+    before_root, after_root = out / "bfloat16-fill", out / "half-channels-last"
+    before_index_path = before_root / "STATIC_SOURCE_INDEX.json"
+    after_index_path = after_root / "STATIC_SOURCE_INDEX.json"
+    before_index, after_index = parse(read(before_index_path)), parse(read(after_index_path))
+    need(before_index["schema"] == "r47.bf16-cast-nograd-fill-source.v1"
+         and after_index["schema"] == "r47.half-channels-last-direct-cast-source.v1",
+         "explicit before-format and after-format source schemas")
+    need(before_index["unit_count"] == after_index["unit_count"] == 64
+         and before_index["limits"] == after_index["limits"] == cfg["limits"],
+         "format preserves all64 and original14 limits")
+    spec_path = cfg["half_channels_last"]["spec"]
+    spec = parse(read(repo / relative(spec_path), cfg["repository_inputs"][spec_path]))
+    need(spec["schema"] == "r47.half-channels-last-direct-cast-complete-source.v1"
+         and spec["frontend"]["complex_target_extension_enabled"] is False
+         and spec["entry_scope"]["frontend_complex_extension_enabled"] is False,
+         "fixed real-only format specification")
+    functions = spec["functions"]
+    need(sorted(functions) == sorted(cfg["half_channels_last"]["functions"])
+         and len(functions) == 3, "exact three format functions")
+    expected_changes = sorted({
+        "tools/current_runtime/source/runtime.hepta",
+        "tools/current_runtime/source/manifest.json",
+        *(row["owner"] for row in functions.values()),
+    })
+    need(len(expected_changes) == 5, "runtime, manifest and three distinct owners")
+    before = verify_assembly(before_root / "candidate", before_index, True)
+    after = verify_assembly(after_root / "candidate", after_index, True)
+    changed = []
+    for name in before["source82"]:
+        left = read(before_root / "candidate/source82" / relative(name))
+        right = read(after_root / "candidate/source82" / relative(name))
+        if left != right:
+            changed.append(name)
+    need(sorted(changed) == expected_changes, "only five exact format source members change")
+    client_changes = {}
+    for role, group, directory in (("matching", "client14", "client14"),
+                                    ("canonical", "canonical_client14", "canonical-client14")):
+        row = spec["frontend"]["roles"][role]
+        changed_client = []
+        for name in before[group]:
+            left = read(before_root / "candidate" / directory / relative(name))
+            right = read(after_root / "candidate" / directory / relative(name))
+            if left != right:
+                changed_client.append(name)
+            if name == "heptatorch/_tensor.py":
+                need(pin(left) == ident(row["parent_file"])
+                     and pin(right) == ident(row["candidate_file"]),
+                     "whole fixed before/after format Tensor source")
+                old = row["whole_before_method_utf8"].encode()
+                new = row["whole_after_method_utf8"].encode()
+                need(pin(old) == ident(row["before"]) and pin(new) == ident(row["after"])
+                     and len(old) == 5021 and len(new) == 6230,
+                     "exact complete format methods")
+                need(left.count(old) == right.count(new) == 1
+                     and left.replace(old, new, 1) == right
+                     and right.replace(new, old, 1) == left,
+                     "whole frontend file forward and inverse")
+            else:
+                need(left == right, "other26 client bytes unchanged")
+            ast.parse(left, filename=group + "/before/" + name)
+            ast.parse(right, filename=group + "/after/" + name)
+        need(changed_client == ["heptatorch/_tensor.py"], "only one Tensor file per client")
+        client_changes[group] = changed_client
+    increments = {"functions": 0, "blocks": 9, "instructions": 117}
+    for key, increment in increments.items():
+        need(after_index[key] == before_index[key] + increment,
+             "exact format aggregate increment: " + key)
+    report_path = after_root / "REPORT.json"
+    report = parse(read(report_path))
+    need(report["status"] == "PASS_EXACT_HALF_CHANNELS_LAST_DIRECT_CAST_SOURCE_ONLY"
+         and report["changed_functions"] == sorted(functions)
+         and sorted(report["changed_source_members"]) == expected_changes
+         and report["changed_client_files"] == client_changes
+         and report["complete82_and28_forward_inverse"] is True
+         and report["all26_other_clients_unchanged"] is True
+         and report["all28_Python_AST_parsed"] is True,
+         "actual complete format source/client report")
+    need(report["original18797_builder_source_gate_executed"] is True
+         and report["original_parent_gate"] is not None
+         and report["original64_source_gate"] is not None
+         and report["original14limits"] == cfg["limits"],
+         "actual original format source gates")
+    for key in ("functions", "blocks", "instructions", "external_calls"):
+        need(report["original_parent_gate"][key] == before_index[key]
+             and report["original64_source_gate"][key] == after_index[key],
+             "format gate counts agree with both actual source indexes")
+    need(report["blocks_added"] == 9 and report["instructions_added"] == 117
+         and report["no_new_functions"] is True
+         and report["external_call_sites_added"] ==
+             after_index["external_calls"] - before_index["external_calls"],
+         "complete format increment and unchanged definition population")
+    need(report["no_added_scan19_edge"] is True
+         and report["complex_sibling_enabled"] is False
+         and report["complex_frontend_extension_enabled"] is False,
+         "no scan19 cycle or complex extension")
+    need(report["input_source_schema"] == before_index["schema"]
+         and report["input_source_index"] == entry(before_index_path)
+         and after_index["parent_index"] == entry(before_index_path),
+         "exact actual before-format index binding")
+    for key in ("compiler_executed", "linker_executed", "native_executed",
+                "Torch_executed", "historical_job_replayed"):
+        need(report[key] is False, "format source-only execution boundary: " + key)
+    for key in ("actual_cold", "actual_native", "full_SOURCE_admission",
+                "original2819_qualification", "original3043_qualification"):
+        need(report[key] is None, "no transferred format qualification: " + key)
+    for key in ("actual_cold", "actual_native", "actual_full_SOURCE"):
+        need(after_index[key] is None, "no transferred native source index qualification")
+    need(report["image_size_unmeasured"] is True, "no fabricated compiled image measurement")
+    return dict(before_format_index=entry(before_index_path),
+                after_format_index=entry(after_index_path), format_report=entry(report_path),
+                changed_source_members=expected_changes, changed_functions=sorted(functions),
+                changed_client_files=client_changes, source_files=82, client_files=28,
+                other26_clients_byte_equal=True, complete_two_Tensor_forward_inverse=True,
+                original14_limits=cfg["limits"], exact_source_count_increments=increments,
+                no_added_scan19_edge=True, complex_sibling_enabled=False,
+                complex_frontend_extension_enabled=False, native_image_size_measured=False,
+                compiler_executed=False, native_executed=False, full_SOURCE_admission=None)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--repository", type=Path, required=True)
@@ -280,7 +399,7 @@ def main():
         for name, expected in manifest["files"].items():
             read(code / relative(name), expected)
         cfg = parse(read(code / "INPUTS.json"))
-        need(cfg["stage_count"] == len(cfg["stages"]) == 10, "fixed ten-stage chain")
+        need(cfg["stage_count"] == len(cfg["stages"]) == 11, "fixed eleven-stage chain")
         need(len(cfg["limits"]) == 14, "complete original limit population")
         fixed = {name: read(repo / relative(name), expected)
                  for name, expected in cfg["repository_inputs"].items()}
@@ -364,7 +483,7 @@ def main():
         need(callable(module.run_bounded), "original bounded supervisor")
         states = {}
         names = [stage["name"] for stage in cfg["stages"]]
-        need(len(set(names)) == 10, "unique exact stage names")
+        need(len(set(names)) == 11, "unique exact stage names")
         for stage in cfg["stages"]:
             name = stage["name"]
             need(all(parent in states for parent in stage["dependencies"]),
@@ -428,6 +547,10 @@ def main():
                         record["integration"] = verify_fill(out, cfg, repo)
                         result["after_fill_integration"] = record["integration"]
                         result["integration"] = record["integration"]
+                    if name == "half-channels-last":
+                        record["integration"] = verify_format(out, cfg, repo)
+                        result["after_format_integration"] = record["integration"]
+                        result["integration"] = record["integration"]
                     record["status"] = "PASS"
             except BaseException as error:
                 record.update(status="FAIL", error=dict(type=type(error).__name__,
@@ -438,8 +561,8 @@ def main():
                 result["stages"].append(record)
                 states[name] = record["status"]
                 put(out / "stage-results" / (name + ".json"), record)
-        need(len(result["stages"]) == 10, "all ten stage dispositions recorded")
-        result["status"] = ("PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_AND_BF16_FILL"
+        need(len(result["stages"]) == 11, "all eleven stage dispositions recorded")
+        result["status"] = ("PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FILL_AND_FORMAT"
                             if all(value == "PASS" for value in states.values())
                             else "FAIL_NEW_CI_SOURCE_OR_CLIENT_STAGE")
         result["stage_states"] = states
@@ -475,7 +598,7 @@ def main():
                               stages=len(result["stages"]), new_CI_execution=True,
                               compiler_executed=False, native_executed=False),
                          sort_keys=True), flush=True)
-    return 0 if result["status"] == "PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_AND_BF16_FILL" else 1
+    return 0 if result["status"] == "PASS_NEW_CI_COMBINED_SOURCE_CLIENTS_FILL_AND_FORMAT" else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
