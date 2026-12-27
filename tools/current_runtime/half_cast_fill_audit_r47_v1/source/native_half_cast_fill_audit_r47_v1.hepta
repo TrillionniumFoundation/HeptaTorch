@@ -1,0 +1,66 @@
+fn native_half_cast_fill_audit_r47_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  valid:u64 = call(s,node) {"function":"rankn_previous_valid"}
+  one:u64 = const() {"value":1}
+  live:bool = compare.eq(valid,one)
+  branch live fields(s,node) zero()
+block fields(fs:mutbuf,fnode:u64)
+  p:u64 = call(fs,fnode) {"function":"dptr"}
+  rank:u64 = call(fs,p) {"function":"getw"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_offset)
+  dtype:u64 = call(fs,dtype_at) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(p,requires_offset)
+  requires:u64 = call(fs,requires_at) {"function":"getw"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(p,kind_offset)
+  kind:u64 = call(fs,kind_at) {"function":"getw"}
+  view_offset:u64 = const() {"value":664}
+  view_at:u64 = int.add.wrap(p,view_offset)
+  view:u64 = call(fs,view_at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  six:u64 = const() {"value":6}
+  thirteen:u64 = const() {"value":13}
+  copy_kind:u64 = const() {"value":64162}
+  one_f:u64 = const() {"value":1}
+  zero_f:u64 = const() {"value":0}
+  inline:bool = compare.le(rank,four)
+  bfloat:bool = compare.eq(dtype,six)
+  complex_half:bool = compare.eq(dtype,thirteen)
+  typed:bool = bool.or(bfloat,complex_half)
+  tracked:bool = compare.eq(requires,one_f)
+  cast:bool = compare.eq(kind,copy_kind)
+  plain:bool = compare.eq(view,zero_f)
+  a:bool = bool.and(inline,typed)
+  b:bool = bool.and(a,tracked)
+  c:bool = bool.and(b,cast)
+  selected:bool = bool.and(c,plain)
+  branch selected cast_graph(fs,fnode) complex_leaf_scope(fs,fnode,rank,dtype,requires,kind,view)
+block cast_graph(cgs:mutbuf,cgn:u64)
+  cast_result:u64 = const() {"value":2}
+  jump graph(cgs,cgn,cast_result)
+block complex_leaf_scope(cls:mutbuf,cln:u64,clr:u64,cld:u64,clq:u64,clk:u64,clv:u64)
+  cl_type:u64 = const() {"value":13}
+  cl_max:u64 = const() {"value":4}
+  cl_zero:u64 = const() {"value":0}
+  cl_one:u64 = const() {"value":1}
+  cl_typed:bool = compare.eq(cld,cl_type)
+  cl_inline:bool = compare.le(clr,cl_max)
+  cl_history0:u64 = bit.or(clq,clk)
+  cl_history:u64 = bit.or(cl_history0,clv)
+  cl_plain:bool = compare.eq(cl_history,cl_zero)
+  cl_a:bool = bool.and(cl_typed,cl_inline)
+  cl_selected:bool = bool.and(cl_a,cl_plain)
+  branch cl_selected graph(cls,cln,cl_one) zero()
+block graph(gs:mutbuf,gn:u64,expected:u64)
+  complete:u64 = call(gs,gn) {"function":"normalization_cast_graph_r46_v1"}
+  okay:bool = compare.eq(complete,expected)
+  one_g:u64 = const() {"value":1}
+  zero_g:u64 = const() {"value":0}
+  accepted:u64 = select(okay,one_g,zero_g)
+  ret(accepted)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
