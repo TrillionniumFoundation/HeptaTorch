@@ -22,7 +22,7 @@ This increment implements native graph classification, lease and external owners
 The 46-file package is 2,547,087 bytes. Three archive parts preserve 130 logical members totaling 50,520,802 bytes: all source units, both clients, the pinned runtime and builder, complete original cold-build records, and three earlier precompiler control failures with their corrections. Review files contain whole bodies for 17 modified functions, three new helpers and all seven matching-client edits with complete inverses.
 
 ```sh
-python3 tools/current_runtime/owned_cast_graph_saved_metadata_r47_v1/materialize.py --output /absolute/path/to/new-cast-source
+python3 -I -S -B tools/current_runtime/owned_cast_graph_saved_metadata_r47_v1/materialize.py --output /absolute/path/to/new-cast-source
 ```
 
 Use a new output directory. The materializer verifies every archive member, all original limits, function replacements, client inverses and recorded cold-build metadata. It executes no compiler, native image or PyTorch. Independent materialization job `1a2b586f258-d253-38fa0` exited 0.
