@@ -1,0 +1,19 @@
+{
+  "schema": "r47.canonical-two-public-error-methods.v1",
+  "edits": [
+    {
+      "class_name": "TensorSession",
+      "method_name": "from_bytes",
+      "before": "    def from_bytes(self, data, shape, *, dtype=float32, requires_grad=False):\n        \"\"\"Import literal little-endian values without a Python floating-point conversion.\"\"\"\n        if not isinstance(data, (bytes, bytearray, memoryview)):\n            raise TypeError(\"data must be bytes-like\")\n        shape, dtype = _shape(shape), _dtype(dtype, [])\n        _warn_storage_allocation(dtype)\n        commands = _rankn.literal_commands(bytes(data), shape, dtype,\n                                          _flag(requires_grad, \"requires_grad\"), _literal)\n        with self._gate:\n            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)\n",
+      "after": "    def from_bytes(self, data, shape, *, dtype=float32, requires_grad=False):\n        \"\"\"Import literal little-endian values without a Python floating-point conversion.\"\"\"\n        if not isinstance(data, (bytes, bytearray, memoryview)):\n            raise TypeError(\"data must be bytes-like\")\n        shape, dtype = _shape(shape), _dtype(dtype, [])\n        _warn_storage_allocation(dtype)\n        raw = bytes(data)\n        flag = _flag(requires_grad, \"requires_grad\")\n        if (flag and dtype.value in (1, 2, 9, 10, 11, 12)\n                and len(raw) == math.prod(shape) * dtype.itemsize):\n            raise RuntimeError(\"only Tensors of floating point dtype can require gradients\")\n        commands = _rankn.literal_commands(raw, shape, dtype, flag, _literal)\n        with self._gate:\n            return self._wrap(self.native.request(commands)[0], rankn=len(shape) > 4)\n",
+      "donor_group": "client14"
+    },
+    {
+      "class_name": "Tensor",
+      "method_name": "backward",
+      "before": "    def backward(self, gradient=None, *, retain_graph=False, create_graph=False):\n        retain = _flag(retain_graph, \"retain_graph\")\n        if _flag(create_graph, \"create_graph\"):\n            raise NotImplementedError(\"higher-order graph construction requires a native backend\")\n        with self._session._gate:\n            self._session.native.command(\n                57, self._session._handle(self),\n                0 if gradient is None else self._session._handle(gradient), retain)\n",
+      "after": "    def backward(self, gradient=None, *, retain_graph=False, create_graph=False):\n        retain = _flag(retain_graph, \"retain_graph\")\n        if _flag(create_graph, \"create_graph\"):\n            raise NotImplementedError(\"higher-order graph construction requires a native backend\")\n        with self._session._gate:\n            handle = self._session._handle(self)\n            seed = 0 if gradient is None else self._session._handle(gradient)\n            try:\n                self._session.native.command(57, handle, seed, retain)\n            except NativeError as error:\n                if error.status == 12:\n                    raise RuntimeError(\n                        \"element 0 of tensors does not require grad and does not have a grad_fn\") from None\n                raise\n",
+      "translated_status": 12
+    }
+  ]
+}
