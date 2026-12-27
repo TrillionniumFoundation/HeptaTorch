@@ -1,0 +1,99 @@
+{
+  "schema": "r47.complex-owned-query.dispatch.bounded-model.actual.v1",
+  "launch": {
+    "host": "ai395",
+    "executable": "/usr/bin/timeout",
+    "args": [
+      "--signal=TERM",
+      "60s",
+      "/usr/bin/python3",
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,pathlib,re,sys,time,traceback\nq=json.loads(sys.argv[1]);O=pathlib.Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef read(p):\n b=pathlib.Path(p[\"path\"]).read_bytes()\n assert pin(b)=={k:p[k]for k in(\"bytes\",\"sha256\")},p[\"path\"]\n return b\ndef put(n,b):\n if not isinstance(b,bytes):b=enc(b)\n p=O/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);return {\"path\":str(p),**pin(b)}\nstarted=time.monotonic()\nput(\"REQUEST.json\",q)\nput(\"CONTROLLER.py\",sys.orig_argv[-2].encode())\ntry:\n F={n:read(p)for n,p in q[\"controls\"].items()}\n S=json.loads(F[\"PATCH_SPEC.json\"]);E=json.loads(F[\"SOURCE_EVIDENCE.json\"])\n I=json.loads(read(S[\"parent_index\"]))\n runtime=read(I[\"source82\"][\"tools/current_runtime/source/runtime.hepta\"])\n assert pin(runtime)=={k:E[\"runtime\"][k]for k in(\"bytes\",\"sha256\")}\n definitions={m.group(1).decode():m.group(0)for m in re.finditer(rb\"(?ms)^fn (\\w+)\\([^\\n]*\\n.*?^end\\n\",runtime)}\n assert len(definitions)==I[\"functions\"]==4453\n source_bound={}\n for name,e in E[\"functions\"].items():\n  body=e[\"text\"].encode(\"ascii\")\n  assert pin(body)==e[\"pin\"]and definitions[name]==body,name\n  owner=read(I[\"source82\"][e[\"owner\"]])\n  assert owner.count(body)==1,name\n  source_bound[name]={\"pin\":e[\"pin\"],\"owner\":I[\"source82\"][e[\"owner\"]]}\n for role,key in((\"canonical\",\"canonical_client14\"),(\"matching\",\"client14\")):\n  t=read(I[key][\"heptatorch/_tensor.py\"])\n  assert pin(t)==E[\"clients\"][role][\"whole_file\"]\n  for name,e in E[\"clients\"][role][\"methods\"].items():\n   b=e[\"text\"].encode(\"ascii\");assert pin(b)==e[\"pin\"]and t.count(b)==1,(role,name)\n modules={}\n for name in(\"TRANSFORM.py\",\"INDEPENDENT_VERIFY.py\",\"MODEL.py\"):\n  ast.parse(F[name],filename=name)\n  ns={\"__name__\":\"exact_model_\"+name.replace(\".\",\"_\")}\n  exec(compile(F[name],name,\"exec\"),ns)\n  modules[name]=ns\n assert modules[\"TRANSFORM.py\"][\"forward\"](S[\"whole_before\"],S)==S[\"whole_after\"]\n assert modules[\"TRANSFORM.py\"][\"inverse\"](S[\"whole_after\"],S)==S[\"whole_before\"]\n V=modules[\"INDEPENDENT_VERIFY.py\"][\"verify\"](S)\n M=modules[\"MODEL.py\"][\"verify\"](S,E,F[\"ACTUAL_WIRE.json\"])\n vp=put(\"EXACT_SOURCE_PROOF.json\",V);mp=put(\"BOUNDED_MODEL_PROOF.json\",M)\n R={\"status\":\"PASS_READONLY_SOURCE_BINDING_AND_BOUNDED_DISPATCH_MODEL_ONLY\",\"source_proof\":vp,\n  \"model_proof\":mp,\"source_evidence\":q[\"controls\"][\"SOURCE_EVIDENCE.json\"],\"bound_functions\":source_bound,\n  \"controls\":q[\"controls\"],\"parent_index\":S[\"parent_index\"],\"elapsed_seconds\":time.monotonic()-started,\n  \"scope\":\"Read original source and original wire only; execute Python validators and bounded HIA model only. No HIA compiler, source gate, Torch, native, reference or comparator execution.\",\n  \"source_gate\":None,\"cold\":None,\"native\":None}\n rp=put(\"REPORT.json\",R)\n print(json.dumps({\"status\":R[\"status\"],\"report\":rp,\"source_proof\":vp,\"model_proof\":mp},sort_keys=True))\nexcept BaseException as exc:\n put(\"FAILURE.json\",{\"status\":\"FAIL_READONLY_MODEL\",\"type\":type(exc).__name__,\"error\":str(exc),\"traceback\":traceback.format_exc(),\"inputs\":q,\"elapsed_seconds\":time.monotonic()-started,\"source_gate\":None,\"cold\":None,\"native\":None})\n raise\n",
+      "{\"output\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1\",\"controls\":{\"PATCH_SPEC.json\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/PATCH_SPEC.json\",\"bytes\":45701,\"sha256\":\"d7a09686091105d80fb4579d0b8983fe92de18cc62e4bf5650479232b59c3009\"},\"TRANSFORM.py\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/TRANSFORM.py\",\"bytes\":1623,\"sha256\":\"a9159be708d024feec386a4e01c6c7598e96bf371c02ce6e79fe4f9abc83708d\"},\"INDEPENDENT_VERIFY.py\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/INDEPENDENT_VERIFY.py\",\"bytes\":3305,\"sha256\":\"b15375fcac94aa6ed0c7f09fa14bb1e8e88d505fc8fa1b32363a485875a53783\"},\"MODEL.py\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/MODEL.py\",\"bytes\":12221,\"sha256\":\"1189a44e5c3ca2df7ebbe56cb1f9b18cc4468cde86a61f32cf538c86ca7165ab\"},\"SOURCE_EVIDENCE.json\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/SOURCE_EVIDENCE.json\",\"bytes\":190852,\"sha256\":\"2a8cdeb0bcb386bfb34ed784d080afb4ce19876208c69ec6937d3d213dd74fbd\"},\"ACTUAL_WIRE.json\":{\"path\":\"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-v1/ACTUAL_WIRE.json\",\"bytes\":67952,\"sha256\":\"f531f8fbb230d7a2cec738e41de0e3414b4cfbc1e7763faaa5e18ee673860aa2\"}}}"
+    ],
+    "cwd": "/home/qq",
+    "env": {},
+    "idempotency_key": "heptatorch-lowhalf-complex-owned-query-dispatch-readonly-model-v1"
+  },
+  "start": {
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "host": "ai395",
+    "persistent_across_runtime_restart": true,
+    "reused": false,
+    "session_id": "dpty-66a1e54c6e3170aa0c2837a282efb16d836c080a33e12b0e94b98aa0129fdbbf",
+    "status": {
+      "boot": "7ff5b46e-da7c-4ebf-ada5-4177c459f080",
+      "bytes_seen": 0,
+      "bytes_stored": 0,
+      "capture_error": null,
+      "created_unix_ms": 1798409703614,
+      "output_complete": false,
+      "owner_pid": 1341108,
+      "pid": 1341114,
+      "state": "running"
+    }
+  },
+  "complete_output": {
+    "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-66a1e54c6e3170aa0c2837a282efb16d836c080a33e12b0e94b98aa0129fdbbf/output.log",
+    "available_end": 755,
+    "bytes_hex": "7b226d6f64656c5f70726f6f66223a207b226279746573223a2031343234382c202270617468223a20222f686f6d652f71712f4865707461546f7263682d776f726b2f7234372d6c6f772d68616c662d636f6d706c657834382d636173742d76312f6f776e65642d71756572792d64697370617463682d6d6f64656c2d76312f424f554e4445445f4d4f44454c5f50524f4f462e6a736f6e222c2022736861323536223a202262643662313765316636613662383537346434336439646430613537383234623465343438393965646635353766386166333263643662373737346430373536227d2c20227265706f7274223a207b226279746573223a20373938342c202270617468223a20222f686f6d652f71712f4865707461546f7263682d776f726b2f7234372d6c6f772d68616c662d636f6d706c657834382d636173742d76312f6f776e65642d71756572792d64697370617463682d6d6f64656c2d76312f5245504f52542e6a736f6e222c2022736861323536223a202237386564343563663665323533396339343634393966333436343637646562663761623438346338613463383066393835623435356430643235366333383238227d2c2022736f757263655f70726f6f66223a207b226279746573223a20313336342c202270617468223a20222f686f6d652f71712f4865707461546f7263682d776f726b2f7234372d6c6f772d68616c662d636f6d706c657834382d636173742d76312f6f776e65642d71756572792d64697370617463682d6d6f64656c2d76312f45584143545f534f555243455f50524f4f462e6a736f6e222c2022736861323536223a202265643637386432633037326362663039313165323836353438633862373133633435616333386131663231666663656637316165393863653139323565626335227d2c2022737461747573223a2022504153535f524541444f4e4c595f534f555243455f42494e44494e475f414e445f424f554e4445445f44495350415443485f4d4f44454c5f4f4e4c59227d0d0a",
+    "chunk_sha256": "bfdd91125c3f46af3bdbc02e5742eb0ddfec47060b653e544a6f922040da2cdc",
+    "controller_intent_retained": true,
+    "host": "ai395",
+    "next_offset": 755,
+    "offset": 0,
+    "output_complete": true,
+    "persistent_across_runtime_restart": true,
+    "session_id": "dpty-66a1e54c6e3170aa0c2837a282efb16d836c080a33e12b0e94b98aa0129fdbbf",
+    "status": {
+      "boot": "7ff5b46e-da7c-4ebf-ada5-4177c459f080",
+      "bytes_seen": 755,
+      "bytes_stored": 755,
+      "capture_error": null,
+      "closed": false,
+      "created_unix_ms": 1798409703614,
+      "exit_code": 0,
+      "output_complete": true,
+      "owner_pid": 1341108,
+      "pid": 1341114,
+      "state": "exited"
+    },
+    "storage": "target_archive",
+    "text": "{\"model_proof\": {\"bytes\": 14248, \"path\": \"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/BOUNDED_MODEL_PROOF.json\", \"sha256\": \"bd6b17e1f6a6b8574d43d9dd0a57824b4e44899edf557f8af32cd6b7774d0756\"}, \"report\": {\"bytes\": 7984, \"path\": \"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/REPORT.json\", \"sha256\": \"78ed45cf6e2539c946499f346467debf7ab484c8a4c80f985b455d0d256c3828\"}, \"source_proof\": {\"bytes\": 1364, \"path\": \"/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/EXACT_SOURCE_PROOF.json\", \"sha256\": \"ed678d2c072cbf0911e286548c8b713c45ac38a1f21ffcef71ae98ce1925ebc5\"}, \"status\": \"PASS_READONLY_SOURCE_BINDING_AND_BOUNDED_DISPATCH_MODEL_ONLY\"}\r\n",
+    "text_is_lossy": false,
+    "truncated_before_offset": false,
+    "utf8_pending": false
+  },
+  "files": {
+    "REPORT.json": {
+      "path": "/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/REPORT.json",
+      "bytes": 7984,
+      "sha256": "78ed45cf6e2539c946499f346467debf7ab484c8a4c80f985b455d0d256c3828"
+    },
+    "BOUNDED_MODEL_PROOF.json": {
+      "path": "/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/BOUNDED_MODEL_PROOF.json",
+      "bytes": 14248,
+      "sha256": "bd6b17e1f6a6b8574d43d9dd0a57824b4e44899edf557f8af32cd6b7774d0756"
+    },
+    "EXACT_SOURCE_PROOF.json": {
+      "path": "/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/EXACT_SOURCE_PROOF.json",
+      "bytes": 1364,
+      "sha256": "ed678d2c072cbf0911e286548c8b713c45ac38a1f21ffcef71ae98ce1925ebc5"
+    },
+    "REQUEST.json": {
+      "path": "/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/REQUEST.json",
+      "bytes": 1627,
+      "sha256": "3e021911dcb273d2f39f3daea11f492c20ddb663d9055e79911b42b9126cc380"
+    },
+    "CONTROLLER.py": {
+      "path": "/home/qq/HeptaTorch-work/r47-low-half-complex48-cast-v1/owned-query-dispatch-model-v1/CONTROLLER.py",
+      "bytes": 3268,
+      "sha256": "634109dd0ac47ce58345e11ace4349c8f8505b9b4a96c26b86a7dfe0870110dd"
+    }
+  },
+  "scope": "Actual timeout60 Python read-only source/wire binding and bounded interpreter, no source gate/cold/Torch/native. No MemoryMax was asserted for this readonly model."
+}
