@@ -1,3 +1,11 @@
+## CI13 follows the passed V4 and BF16 source entries
+
+The [thirteen-stage CI runner](../tools/ci/unified_cast_half_source_r47_v1/README.md) now uses the V4 capacity/support composer at stage7 and the independent BF16 capacity-owner entry at stage10. Both complete control revisions are retained, including the intervening V4 runner and configuration. All thirteen commands' other arguments, dependencies and outputs remain unchanged, with the original 2,640-second aggregate stage budgets, 50-minute job limit, cgroup runner, observer and fourteen source limits.
+
+All three complete Python runners compile. The actual [root check](../validation/r47-ci-v4-bf16-control-review-v1/REPORT.json) also ran the final, unmodified CI `verify_fill` function against the actual earlier half-client and newer BF16 outputs: all82 source members, all28 clients, four exact owner corners and the complete 5,501,995-byte source inverse passed. This is a read-only check of those actual files; a new full thirteen-stage GitHub Actions run remains separately observable after this push. The new combined cold image and both318 workload results remain required.
+
+---
+
 ## Original318 operator interface and actual portable checks
 
 The [operator adapter](../tools/current_runtime/half_complex_original318_operator_r47_v1/README.md) now binds the published 14,403-byte generic source entry and the named complex source schema's nested counts. The original 24,677-byte 318 controller, reference population, comparison rules and original resource limits are preserved. Four complete controller inverses and the two-file interface revision are checked against all 25 complete package members.

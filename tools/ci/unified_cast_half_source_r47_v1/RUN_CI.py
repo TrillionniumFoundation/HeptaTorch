@@ -223,9 +223,63 @@ def verify_fill(out, cfg, repo):
          and report["image_size_unmeasured"] is True, "fill source-only qualification boundary")
     for key in ("actual_cold", "actual_native", "actual_full_SOURCE"):
         need(after_index[key] is None, "no transferred fill native qualification")
+    capacity_cfg = cfg["bf16_capacity_owner"]
+    contract_path = capacity_cfg["contract"]
+    contract = parse(read(repo / relative(contract_path), cfg["repository_inputs"][contract_path]))
+    need(contract["schema"] == "r47.bf16-fill-capacity-owner-commutation.v1"
+         and contract["owner"] == spec["owner"] and contract["function"] == spec["function"]
+         and contract["source_variant"] == report["source_variant"] == "CDE_E_preserved",
+         "actual exact BF16 capacity-owner variant")
+    corners = {}
+    for key in ("original_before", "original_after", "capacity_before", "capacity_after"):
+        row = contract["corners"][key]
+        need(pin(row["whole_utf8"].encode()) == ident(row), "whole BF16 owner corner")
+        corners[key] = ident(row)
+    need(read(before_root / "candidate/source82" / relative(spec["owner"])) ==
+         contract["corners"]["capacity_before"]["whole_utf8"].encode()
+         and read(after_root / "candidate/source82" / relative(spec["owner"])) ==
+         contract["corners"]["capacity_after"]["whole_utf8"].encode(),
+         "actual complete relocated owner before and after")
+    capacity_fact = dict(schema="r47.bf16-fill-capacity-owner-fact.v1", owner=spec["owner"],
+                         original_variant="CDE_E_preserved", corners=corners, capacity_steps=7,
+                         complete_owner_forward_inverse=True, exact_commuting_square=True,
+                         original_BF16_function_edits_unchanged=True, original64_and14_required=True)
+    need(report["owner_capacity_composition"] == capacity_fact
+         and report["owner_capacity_contract"] == entry(repo / relative(contract_path)),
+         "actual exact capacity-owner result and contract")
+    identity_row = report["inverse_identity"]
+    identity = parse(read(absolute(identity_row["path"]), identity_row))
+    need(identity["file"] == report["inverse"], "one exact BF16 source inverse")
+    decompressor = zlib.decompressobj()
+    packed = read(absolute(report["inverse"]["path"]), report["inverse"])
+    raw_inverse = decompressor.decompress(packed) + decompressor.flush()
+    need(decompressor.eof and not decompressor.unused_data
+         and pin(raw_inverse) == identity["decoded"], "complete BF16 inverse decoding")
+    inverse = parse(raw_inverse)
+    need(inverse["schema"] == "r47.bf16-fill-complete82-inverse.v1"
+         and inverse["all82_inverse"] and inverse["all28_clients_unchanged"]
+         and inverse["function_specification"] == spec
+         and inverse["owner_capacity_composition"] == capacity_fact
+         and inverse["owner_capacity_contract"] == contract
+         and inverse["complete_parent_index"] == before_index,
+         "complete original BF16 source proof with exact capacity composition")
+    need(set(inverse["source82"]) == set(before["source82"]), "all82 BF16 inverse members")
+    for name, row in inverse["source82"].items():
+        need(row["before"] == before["source82"][name]
+             and row["after"] == after["source82"][name], "complete BF16 inverse identities")
+        if name in changed:
+            need(row["whole_before_utf8"].encode() ==
+                 read(before_root / "candidate/source82" / relative(name))
+                 and row["whole_after_utf8"].encode() ==
+                 read(after_root / "candidate/source82" / relative(name)),
+                 "complete changed BF16 inverse bytes")
+        else:
+            need(set(row) == {"before", "after"} and row["before"] == row["after"],
+                 "unchanged BF16 inverse member")
     return dict(before_fill_index=entry(before_root / "STATIC_SOURCE_INDEX.json"),
                 after_fill_index=entry(after_root / "STATIC_SOURCE_INDEX.json"),
                 fill_report=entry(report_path), changed_source_members=expected_changes,
+                owner_capacity_composition=capacity_fact, whole_source_inverse=report["inverse"],
                 changed_function=spec["function"], source_files=82, client_files=28,
                 all28_clients_byte_equal=True, original14_limits=cfg["limits"],
                 exact_source_count_increments=increments, native_image_size_measured=False,
@@ -774,29 +828,75 @@ def main():
         need(revision["original_cgroup_helper_unchanged"]
              and revision["original_stage_entry_unchanged"],
              "unchanged supervisor and observation contracts")
+        parent_revision_raw = read(code / "PRESERVED_SUPPORT_STAGE7_REVISION.json",
+                                   {"bytes": 387903, "sha256": "8f626846d5c5f2dc7d71841cb4cc28a95a3bb3897051eb776add6263523f469a"})
+        parent_revision = parse(parent_revision_raw)
+        need(revision["parent_stage7_V4_revision"] == pin(parent_revision_raw)
+             and parent_revision["whole_after_utf8"] == revision["whole_before_utf8"]
+             and parent_revision["whole_after_inputs_utf8"] == revision["whole_before_inputs_utf8"]
+             and parent_revision["whole_after_readme_utf8"] == revision["whole_before_readme_utf8"]
+             and parent_revision["whole_after_workflow_utf8"] == revision["whole_before_workflow_utf8"],
+             "complete two-stage control predecessor")
+        for before_key, after_key, changes_key in (
+                ("whole_before_utf8", "whole_after_utf8", "changes"),
+                ("whole_before_inputs_utf8", "whole_after_inputs_utf8", "inputs_changes"),
+                ("whole_before_readme_utf8", "whole_after_readme_utf8", "readme_changes"),
+                ("whole_before_workflow_utf8", "whole_after_workflow_utf8", "workflow_changes")):
+            text = parent_revision[before_key]
+            for change in parent_revision[changes_key]:
+                need(text.count(change["before"]) == 1, "unique preserved V4 control preimage")
+                text = text.replace(change["before"], change["after"], 1)
+            need(text == parent_revision[after_key], "complete preserved V4 control forward")
+            for change in reversed(parent_revision[changes_key]):
+                need(text.count(change["after"]) == 1, "unique preserved V4 control inverse")
+                text = text.replace(change["after"], change["before"], 1)
+            need(text == parent_revision[before_key], "complete preserved V4 control inverse")
         previous_cfg = parse(revision["whole_before_inputs_utf8"].encode())
-        need(revision["published_before_commit"] ==
-             "30ff8d5758872e2f3a7742893296029dac549228"
-             and previous_cfg["stage_count"] == len(previous_cfg["stages"]) == 13,
-             "fixed complete published CI13 predecessor")
+        published_cfg = parse(parent_revision["whole_before_inputs_utf8"].encode())
+        need(parent_revision["published_before_commit"] ==
+             "5475867f9ca08c4a7a192796fdee896b0e489c32"
+             and previous_cfg["stage_count"] == len(previous_cfg["stages"]) ==
+             published_cfg["stage_count"] == len(published_cfg["stages"]) == 13,
+             "fixed complete published CI13 and V4 predecessor")
         projection = cfg["saved_axis_projection"]
         need(projection["namespace"] ==
              "tools/current_runtime/combined_cast_half_view_projection_r47_v2", "fixed sibling source namespace")
+        need(projection == previous_cfg["saved_axis_projection"] == published_cfg["saved_axis_projection"],
+             "complete original V2 saved-axis input contract unchanged")
+        capacity_projection = cfg["capacity_projection"]
+        support_binding = cfg["support_binding"]
+        need(capacity_projection == previous_cfg["capacity_projection"]
+             and support_binding == previous_cfg["support_binding"]
+             and capacity_projection["namespace"] ==
+             "tools/current_runtime/combined_cast_half_view_capacity_r47_v3"
+             and support_binding["namespace"] ==
+             "tools/current_runtime/combined_cast_half_view_support_r47_v4",
+             "complete V4 capacity and support input contracts unchanged")
+        published_stages = json.loads(json.dumps(published_cfg["stages"]))
+        need(published_stages[6]["name"] == "combined-source"
+             and published_stages[6]["script"] ==
+             projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V2.py",
+             "exact published V2 stage7 entry")
+        published_stages[6]["script"] = support_binding["namespace"] + "/COMPOSE_RESTORED_SOURCE_V4.py"
+        need(previous_cfg["stages"] == published_stages
+             and parent_revision["stage7_revision"]["whole_before"] == published_cfg["stages"][6]
+             and parent_revision["stage7_revision"]["whole_after"] == previous_cfg["stages"][6],
+             "preserved exact stage7-only predecessor")
         expected_stages = json.loads(json.dumps(previous_cfg["stages"]))
-        need(expected_stages[6]["name"] == "combined-source"
-             and expected_stages[6]["script"] ==
-             "tools/current_runtime/combined_cast_half_view_source_r47_v1/COMPOSE_RESTORED_SOURCE.py",
-             "exact original stage7 entry")
-        expected_stages[6]["script"] = projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V2.py"
+        bf16_capacity = cfg["bf16_capacity_owner"]
+        need(expected_stages[9]["name"] == "bfloat16-fill"
+             and expected_stages[9]["script"] == bf16_capacity["original_entry"],
+             "exact original stage10 BF16 entry")
+        expected_stages[9]["script"] = bf16_capacity["namespace"] + "/APPLY_SOURCE.py"
         need(cfg["stages"] == expected_stages
-             and revision["stage7_revision"]["whole_before"] == previous_cfg["stages"][6]
-             and revision["stage7_revision"]["whole_after"] == cfg["stages"][6],
-             "only stage7 script path changes; all13 other fields preserved")
+             and revision["stage10_revision"]["whole_before"] == previous_cfg["stages"][9]
+             and revision["stage10_revision"]["whole_after"] == cfg["stages"][9],
+             "only stage10 script changes; all13 other fields preserved")
         need(revision["whole_after_inputs_utf8"].encode() == read(code / "INPUTS.json"),
              "complete current input configuration recorded")
         for name, expected in previous_cfg["repository_inputs"].items():
             need(cfg["repository_inputs"][name] == expected,
-                 "every original CI13 repository input identity preserved")
+                 "every original99 repository input identity preserved")
         projection_declaration = parse(fixed[projection["declaration"]])
         need((projection_declaration["timeout_seconds"],
               projection_declaration["memory_max_bytes"]) ==
@@ -804,6 +904,60 @@ def main():
               cfg["stages"][6]["memory_max_bytes"]) == (180, 2147483648)
              and projection_declaration["entry"] == "COMPOSE_RESTORED_SOURCE_V2.py",
              "same180s/2GiB and explicit sibling entry declaration")
+        capacity_declaration = parse(fixed[capacity_projection["declaration"]])
+        capacity_spec = parse(fixed[capacity_projection["spec"]])
+        support_declaration = parse(fixed[support_binding["declaration"]])
+        support_contract = parse(fixed[support_binding["contract"]])
+        need((capacity_declaration["resources"]["timeout_seconds"],
+              capacity_declaration["resources"]["memory_max_bytes"]) ==
+             (support_declaration["resources"]["timeout_seconds"],
+              support_declaration["resources"]["memory_max_bytes"]) ==
+             (cfg["stages"][6]["timeout_seconds"],
+              cfg["stages"][6]["memory_max_bytes"]) == (180, 2147483648)
+             and capacity_declaration["entry"] ==
+             capacity_projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V3.py"
+             and support_declaration["entry"] == cfg["stages"][6]["script"],
+             "same180s/2GiB and exact V3/V4 declarations")
+        need(capacity_spec["fixed_original_limits"] == cfg["limits"]
+             and pin(fixed[projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V2.py"]) ==
+             ident(capacity_spec["parent_entry"])
+             and pin(fixed[projection["original_source_helper"]]) ==
+             ident(capacity_spec["retained_original_helper"]),
+             "complete V2 and original helper retained; original14 limits")
+        need(support_contract["schema"] == "r47.complete-original-support-export-abi-binding.v1"
+             and pin(fixed[capacity_projection["namespace"] + "/COMPOSE_RESTORED_SOURCE_V3.py"]) ==
+             ident(support_contract["parent_entry"])
+             and pin(fixed[capacity_projection["spec"]]) ==
+             ident(support_contract["capacity_spec"])
+             and ident(support_contract["original_builder"]) ==
+             {"bytes": 18797, "sha256": "7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46"}
+             and set(support_contract["support_sources"]) == {"rng03", "owners"},
+             "complete frozen V3 and original support ABI contract")
+        for support_name, support_row in support_contract["support_sources"].items():
+            need(support_row["member"] ==
+                 "tools/current_runtime/source/units/" + support_name + ".hepta"
+                 and pin(support_row["whole_utf8"].encode()) == ident(support_row),
+                 "whole pinned support source")
+        bf16_declaration = parse(fixed[bf16_capacity["declaration"]])
+        bf16_contract = parse(fixed[bf16_capacity["contract"]])
+        need(bf16_declaration["schema"] == "r47.bf16-capacity-owner-source-cli.v1"
+             and (bf16_declaration["resources"]["timeout_seconds"],
+                  bf16_declaration["resources"]["memory_max_bytes"]) ==
+             (cfg["stages"][9]["timeout_seconds"], cfg["stages"][9]["memory_max_bytes"]) ==
+             (180, 2147483648)
+             and bf16_declaration["expected_status"] == cfg["stages"][9]["expected_status"]
+             and bf16_declaration["argv"][4] ==
+             "{repository}/" + cfg["stages"][9]["script"],
+             "same180s/2GiB and complete BF16 sibling declaration")
+        need(bf16_contract["original_specification"] ==
+             ident(cfg["repository_inputs"][cfg["bfloat16_fill"]["spec"]])
+             and bf16_contract["original_entry"] ==
+             ident(cfg["repository_inputs"][bf16_capacity["original_entry"]])
+             and bf16_contract["capacity_specification"] ==
+             ident(cfg["repository_inputs"][capacity_projection["spec"]])
+             and pin(fixed[bf16_capacity["namespace"] + "/PATCH_SPEC.json"]) ==
+             ident(cfg["repository_inputs"][cfg["bfloat16_fill"]["spec"]]),
+             "unchanged BF16 product specification and fixed capacity contract")
         for name in ("ORIGINAL_CGROUP_RUNNER.py", "STAGE_ENTRY.py"):
             need(cfg["scripts"][name] == previous_cfg["scripts"][name],
                  "original supervisor and observer script identities")
@@ -948,6 +1102,62 @@ def main():
                             after=projection_spec["after"], all_eleven_preimages_checked=True,
                             original_helper=projection_spec["original_composer"]),
                             "actual exact saved-axis-preserving stage7 projection")
+                        K = parse(fixed[cfg["capacity_projection"]["spec"]])
+                        SK = parse(fixed[cfg["support_binding"]["contract"]])
+                        current_index = parse(read(Path(report["source_index"]["path"]), report["source_index"]))
+                        current_metrics = parse(read(Path(report["pre_gate_metrics"]["path"]), report["pre_gate_metrics"]))
+                        expected_support = dict(
+                            original_builder=SK["original_builder"],
+                            support_sources={row["member"]: ident(row)
+                                             for row in SK["support_sources"].values()},
+                            complete64_import_ABIs_checked=True,
+                            local_support_private_names_resolved_locally=True,
+                            global_export_count=current_index["functions"] +
+                                sum(len(row["exports"]) for row in SK["support_sources"].values()),
+                            before_overcapacity_units_inventoried_only=True,
+                            after_original_unit_parser_used=True)
+                        moves = K["functions"]
+                        expected_capacity = dict(
+                            functions=[row["name"] for row in moves],
+                            changed_unit_paths=sorted(K["units"]), runtime_unchanged=True,
+                            all_existing_functions_and_ABIs_unchanged=True,
+                            exact_owner_changes={row["name"]: dict(
+                                before=row["from"], after=row["to"]) for row in moves},
+                            complete_unit_inverses=True, all82_inverse=True,
+                            all_core_and_support_edges_unchanged=True,
+                            external_calls_delta=K["expected_external_call_delta"]["total"],
+                            unit_metrics_before={p: row["metrics_before"] for p, row in K["units"].items()},
+                            unit_metrics_after={p: row["metrics_after"] for p, row in K["units"].items()},
+                            support_binding_v4=expected_support,
+                            original14_limits=cfg["limits"], compiler_executed=False,
+                            native_executed=False)
+                        need(report["capacity_projection_v3"] == expected_capacity
+                             and report["support_binding_v4"] == expected_support,
+                             "actual exact capacity and complete support ABI projections")
+                        need(current_index["limits"] == cfg["limits"]
+                             and current_index["unit_count"] == 64
+                             and report["original64_source_gate"]["global_exports"] ==
+                                 expected_support["global_export_count"]
+                             and len(report["original64_source_gate"]["module_dependencies"]) == 64,
+                             "current V4 source index64/14 and complete exports/dependencies")
+                        for member, row in K["units"].items():
+                            physical = out / "combined/candidate/source82" / relative(member)
+                            need(current_index["source82"][member]["path"] == str(physical)
+                                 and ident(current_index["source82"][member]) == ident(row["after"])
+                                 and pin(read(physical, row["after"])) == ident(row["after"]),
+                                 "complete capacity target unit bytes")
+                            need(all(current_metrics[member][key] == row["metrics_after"][key]
+                                     for key in ("bytes", "signatures", "blocks", "instructions"))
+                                 and current_metrics[member]["violations"] == [],
+                                 "actual capacity target metrics within original limits")
+                        for row in SK["support_sources"].values():
+                            physical = out / "combined/candidate/source82" / relative(row["member"])
+                            need(current_index["source82"][row["member"]]["path"] == str(physical)
+                                 and ident(current_index["source82"][row["member"]]) == ident(row)
+                                 and read(physical, row) == row["whole_utf8"].encode(),
+                                 "actual complete unchanged support sources")
+                        record["capacity_projection_v3"] = expected_capacity
+                        record["support_binding_v4"] = expected_support
                     if name == "unified-half-clients":
                         record["integration"] = verify_final(out, cfg)
                         result["before_fill_integration"] = record["integration"]

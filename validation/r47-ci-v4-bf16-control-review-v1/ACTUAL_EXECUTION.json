@@ -1,0 +1,153 @@
+{
+  "schema": "r47.root-ci-v4-bf16-review-execution.v1",
+  "request": {
+    "host": "ai395",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,resource,signal,stat,sys,time,traceback\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_AS,(1073741824,1073741824))\nresource.setrlimit(resource.RLIMIT_CPU,(30,30))\nsignal.alarm(60)\nq=Path(sys.argv[1]); want=json.loads(sys.argv[2]); out=Path(sys.argv[3])\ndef pin(b): return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef need(x,m):\n    if not x: raise ValueError(m)\ndef read(p):\n    s=p.lstat(); need(stat.S_ISREG(s.st_mode) and s.st_nlink==1,\"regular single-link file\")\n    b=p.read_bytes(); z=p.lstat()\n    need((s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns),\"input identity\")\n    return b\nraw=read(q); need(pin(raw)==want,\"whole bundle\")\nb=json.loads(raw); out.mkdir()\nR={\"schema\":\"r47.root-ci-v4-bf16-actual-review.v1\",\"started_ns\":time.time_ns(),\"input\":dict(path=str(q),**want),\"scope\":\"Python syntax/control contracts and unchanged CI verify_fill against original actual source files; no source gate or compiler execution\",\"source_gate_executed\":False,\"compiler_executed\":False,\"native_executed\":False,\"new_CI_execution\":False}\ntry:\n    asts={}; funcs={}\n    for name,s in b[\"runners\"].items():\n        a=ast.parse(s); compile(a,\"RUN_CI_\"+name+\".py\",\"exec\")\n        asts[name]=a\n        funcs[name]={n.name:ast.dump(n,include_attributes=False) for n in a.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\n    need(set(funcs[\"published\"])==set(funcs[\"v4\"])==set(funcs[\"bf16\"]),\"same function names\")\n    diff1=sorted(k for k in funcs[\"published\"] if funcs[\"published\"][k]!=funcs[\"v4\"][k])\n    diff2=sorted(k for k in funcs[\"v4\"] if funcs[\"v4\"][k]!=funcs[\"bf16\"][k])\n    need(diff1==[\"main\"] and diff2==[\"main\",\"verify_fill\"],\"only intended functions changed\")\n    configs={k:json.loads(v) for k,v in b[\"configs\"].items()}\n    p,v,f=(configs[k] for k in (\"published\",\"v4\",\"bf16\"))\n    stages=json.loads(json.dumps(p[\"stages\"])); stages[6][\"script\"]=\"tools/current_runtime/combined_cast_half_view_support_r47_v4/COMPOSE_RESTORED_SOURCE_V4.py\"\n    need(stages==v[\"stages\"],\"only stage7 script\")\n    stages[9][\"script\"]=\"tools/current_runtime/bfloat16_capacity_owner_source_r47_v2/APPLY_SOURCE.py\"\n    need(stages==f[\"stages\"],\"only stage10 script\")\n    need(all(c[\"stage_count\"]==len(c[\"stages\"])==13 for c in configs.values()),\"13 stages\")\n    need(all(sum(s[\"timeout_seconds\"] for s in c[\"stages\"])==2640 for c in configs.values()),\"same stage timeouts\")\n    need(p[\"limits\"]==v[\"limits\"]==f[\"limits\"] and len(f[\"limits\"])==14,\"all14 limits\")\n    need(all(v[\"repository_inputs\"][k]==x for k,x in p[\"repository_inputs\"].items()),\"all85 unchanged\")\n    need(all(f[\"repository_inputs\"][k]==x for k,x in v[\"repository_inputs\"].items()),\"all99 unchanged\")\n    need([len(c[\"repository_inputs\"]) for c in (p,v,f)]==[85,99,109],\"exact input growth\")\n    need(\"timeout-minutes: 50\" in b[\"workflow\"],\"original50min workflow\")\n    R[\"syntax_and_control\"]={\"compiled_complete_runners\":3,\"functions\":len(funcs[\"published\"]),\"changed_V4\":diff1,\"changed_BF16\":diff2,\"stage_count\":13,\"total_timeout_seconds\":2640,\"repository_inputs\":[85,99,109],\"all14_limits\":f[\"limits\"],\"workflow\":pin(b[\"workflow\"].encode())}\n    ns={\"__name__\":\"root_ci_readonly_review\",\"__file__\":str(q)}\n    exec(compile(asts[\"bf16\"],\"RUN_CI_bf16.py\",\"exec\"),ns)\n    class ActualRoots:\n        def __truediv__(self,name):\n            need(name in (\"half-clients\",\"bfloat16-fill\"),\"two actual stage roots only\")\n            return Path(b[\"stage_roots\"][name])\n    report_raw=read(Path(b[\"actual_bf16_report\"][\"path\"]))\n    need(pin(report_raw)=={k:b[\"actual_bf16_report\"][k] for k in (\"bytes\",\"sha256\")},\"exact actual BF16 report\")\n    R[\"actual_BF16_readonly_verification\"]=ns[\"verify_fill\"](ActualRoots(),f,Path(b[\"repository\"]))\n    R[\"status\"]=\"PASS_CI_CONTROL_COMPOSITION_AND_ACTUAL_BF16_RESULT_CHECK\"\nexcept BaseException as e:\n    R[\"status\"]=\"FAIL\"; R[\"error\"]=repr(e); R[\"traceback\"]=traceback.format_exc()\nfinally:\n    R[\"finished_ns\"]=time.time_ns()\n    rr=(json.dumps(R,sort_keys=True,indent=2)+\"\\n\").encode()\n    target=out/\"REPORT.json\"\n    with target.open(\"xb\") as fh: fh.write(rr)\n    print(json.dumps({\"status\":R[\"status\"],\"report\":dict(path=str(target),**pin(rr))},sort_keys=True),flush=True)\nsys.exit(0 if R[\"status\"].startswith(\"PASS_\") else 1)\n",
+      "/home/qq/HeptaTorch-work/r47-c192-ci-v4-bf16-review-inputs-v1.json",
+      "{\"bytes\":371854,\"sha256\":\"8a369268ecb7119e27f21175d01c782e8cc43e47024280b64d7455766f86d30e\"}",
+      "/home/qq/HeptaTorch-work/r47-c192-ci-v4-bf16-review-v1"
+    ],
+    "cwd": "/home/qq/HeptaTorch-work",
+    "idempotency_key": "r47-c192-ci-v4-bf16-readonly-review-v1"
+  },
+  "start": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"ai395\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-83ba985f1a2b63ae3089729cab5bfd70c5121209d43bc0a8555ab52fb5f4b6c0\",\"status\":{\"boot\":\"7ff5b46e-da7c-4ebf-ada5-4177c459f080\",\"bytes_seen\":255,\"bytes_stored\":255,\"capture_error\":null,\"created_unix_ms\":1798394636210,\"output_complete\":false,\"owner_pid\":264081,\"pid\":264185,\"state\":\"running\"}}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"archive_path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-83ba985f1a2b63ae3089729cab5bfd70c5121209d43bc0a8555ab52fb5f4b6c0/output.log\",\"available_end\":255,\"bytes_hex\":\"7b227265706f7274223a207b226279746573223a20343833352c202270617468223a20222f686f6d652f71712f4865707461546f7263682d776f726b2f7234372d633139322d63692d76342d626631362d7265766965772d76312f5245504f52542e6a736f6e222c2022736861323536223a202265613136666136316464656332396261356631633031306132613362663863653437663332643063613535306439613037373932646163366331623062623133227d2c2022737461747573223a2022504153535f43495f434f4e54524f4c5f434f4d504f534954494f4e5f414e445f41435455414c5f424631365f524553554c545f434845434b227d0d0a\",\"chunk_sha256\":\"a697a11e82c61352981643ea2e43ec142e350de55cae5a17c0518fc60c6d97a2\",\"controller_intent_retained\":true,\"host\":\"ai395\",\"next_offset\":255,\"offset\":0,\"output_complete\":true,\"persistent_across_runtime_restart\":true,\"session_id\":\"dpty-83ba985f1a2b63ae3089729cab5bfd70c5121209d43bc0a8555ab52fb5f4b6c0\",\"status\":{\"boot\":\"7ff5b46e-da7c-4ebf-ada5-4177c459f080\",\"bytes_seen\":255,\"bytes_stored\":255,\"capture_error\":null,\"closed\":false,\"created_unix_ms\":1798394636210,\"exit_code\":0,\"output_complete\":true,\"owner_pid\":264081,\"pid\":264185,\"state\":\"exited\"},\"storage\":\"target_archive\",\"text\":\"{\\\"report\\\": {\\\"bytes\\\": 4835, \\\"path\\\": \\\"/home/qq/HeptaTorch-work/r47-c192-ci-v4-bf16-review-v1/REPORT.json\\\", \\\"sha256\\\": \\\"ea16fa61ddec29ba5f1c010a2a3bf8ce47f32d0ca550d9a07792dac6c1b0bb13\\\"}, \\\"status\\\": \\\"PASS_CI_CONTROL_COMPOSITION_AND_ACTUAL_BF16_RESULT_CHECK\\\"}\\r\\n\",\"text_is_lossy\":false,\"truncated_before_offset\":false,\"utf8_pending\":false}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "actual_report": {
+    "bytes": 4835,
+    "sha256": "ea16fa61ddec29ba5f1c010a2a3bf8ce47f32d0ca550d9a07792dac6c1b0bb13"
+  },
+  "all_two_revision_complete_forward_reverse": [
+    {
+      "stage": "A",
+      "kind": "changes",
+      "edits": 4,
+      "before": {
+        "bytes": 61323,
+        "sha256": "d47b6503c0fbaeb9825b4da6401e8b6b7c9a3f92956201df2ddcffe2c2de2e84"
+      },
+      "after": {
+        "bytes": 68864,
+        "sha256": "c86d33e12adb99e65179333feb820cfe8e057e6e9bf75fa53ace6db8bead4684"
+      }
+    },
+    {
+      "stage": "A",
+      "kind": "inputs_changes",
+      "edits": 1,
+      "before": {
+        "bytes": 42022,
+        "sha256": "0fea2914f05fac2191d094cac882f99412dd10885be098c30f038e25354b296b"
+      },
+      "after": {
+        "bytes": 47798,
+        "sha256": "769bd2ead76c5dd4f05b59d247a194fc712dd709f45b961e8dd1eb6240032621"
+      }
+    },
+    {
+      "stage": "A",
+      "kind": "readme_changes",
+      "edits": 5,
+      "before": {
+        "bytes": 15106,
+        "sha256": "56f82d1cbc4fb0fc7017c969f4c72db56d42e07e595c26c669232f3f7bb0ae32"
+      },
+      "after": {
+        "bytes": 16141,
+        "sha256": "3f1c4ebfa03edd523005d38b54a4d2c3ac4575bffe1ddd40dbf36688441eece9"
+      }
+    },
+    {
+      "stage": "A",
+      "kind": "workflow_changes",
+      "edits": 0,
+      "before": {
+        "bytes": 2103,
+        "sha256": "2eed5105b0b352cf36fe2f114ae555ae8999f3e37ede85ca8186155a6be2a16b"
+      },
+      "after": {
+        "bytes": 2103,
+        "sha256": "2eed5105b0b352cf36fe2f114ae555ae8999f3e37ede85ca8186155a6be2a16b"
+      }
+    },
+    {
+      "stage": "B",
+      "kind": "changes",
+      "edits": 4,
+      "before": {
+        "bytes": 68864,
+        "sha256": "c86d33e12adb99e65179333feb820cfe8e057e6e9bf75fa53ace6db8bead4684"
+      },
+      "after": {
+        "bytes": 76868,
+        "sha256": "d96c1175e7453a3022cb0b0a073769df82ec7559d3c467b27676602eb0e5f266"
+      }
+    },
+    {
+      "stage": "B",
+      "kind": "inputs_changes",
+      "edits": 1,
+      "before": {
+        "bytes": 47798,
+        "sha256": "769bd2ead76c5dd4f05b59d247a194fc712dd709f45b961e8dd1eb6240032621"
+      },
+      "after": {
+        "bytes": 50566,
+        "sha256": "3a549e47e8ff71f9ca1030d122381026656d4d2f7ede6835587ecc4265176d07"
+      }
+    },
+    {
+      "stage": "B",
+      "kind": "readme_changes",
+      "edits": 4,
+      "before": {
+        "bytes": 16141,
+        "sha256": "3f1c4ebfa03edd523005d38b54a4d2c3ac4575bffe1ddd40dbf36688441eece9"
+      },
+      "after": {
+        "bytes": 17364,
+        "sha256": "51ccb8be2ce3c100dc240a35d1b7a66c45086f372038a0ce9b574fe035eec68e"
+      }
+    },
+    {
+      "stage": "B",
+      "kind": "workflow_changes",
+      "edits": 0,
+      "before": {
+        "bytes": 2103,
+        "sha256": "2eed5105b0b352cf36fe2f114ae555ae8999f3e37ede85ca8186155a6be2a16b"
+      },
+      "after": {
+        "bytes": 2103,
+        "sha256": "2eed5105b0b352cf36fe2f114ae555ae8999f3e37ede85ca8186155a6be2a16b"
+      }
+    }
+  ],
+  "whole_published_preimages_checked_at": "38f81e71fc7a7d881d6cdf48b9dc6713e5d81fb2",
+  "complete_final_manifest_members": 13,
+  "original_cgroup_and_observer_unchanged": true,
+  "full_CI_executed": false
+}
