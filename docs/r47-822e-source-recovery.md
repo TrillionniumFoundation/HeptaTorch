@@ -21,3 +21,15 @@
 原完整 source82／client28 逆变换解码后为 33910742 字节，SHA-256 `59cf482c40534d43d8c1c08af33d152ce7d8c3e62a699267b1910c4d96b7fc52`。其大文件尚未取回。恢复包提供从已发布 CDE 父组装精确重建的脚本，写入前要求完整哈希一致；该脚本尚未在本包执行。
 
 下一步是取回现有收集任务终态及原件，验证后无损归档所有原始文件；本次 Git 发布保留完整恢复入口和明确缺件。默认 profile、完整 SOURCE 与全 PyTorch 资格保持开放。机器记录见[本轮发布记录](r47-half-capacity-and-822e-recovery.json)。
+
+## 新的完整源码恢复入口
+
+[四文件恢复 CLI](../tools/current_runtime/recover_cde822e_source_r47_v1/README.md)已具体实现并全文审阅，20702 字节、子树 `d21860e666514cbe80ce25483e5decee2de4dc1e` 已独立核对。它在独立输出目录重建 `candidate/source82`、matching 和 canonical 两套客户端，保留原索引身份，重新核对原 33910742 字节全逆；同时执行原 T/V、三个负控、64 单元／14 上限、ABI、调用和 DAG 检查。
+
+```sh
+python3 -I -S -B tools/current_runtime/recover_cde822e_source_r47_v1/RECOVER_SOURCE82.py --repository /absolute/checkout --output /absolute/fresh-output
+```
+
+入口依赖固定 CDE211 包及其递归父包、已发布 56 文件 relay，另需原 F64 清理包的两个固定 donor。完整依赖及 SHA 在 README 中列出。编译器与链接器单独精确恢复，再执行新的 64＋1 冷构建。
+
+脚本尚未执行，实际执行槽为空；源码审阅与 Git 字节核验不代替运行。后续 CI 将产生独立结果。原 3918 收件终态、24 个原始缺件及未取回的原冷构建全文继续保持开放。
