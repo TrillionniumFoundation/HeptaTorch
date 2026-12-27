@@ -38,6 +38,21 @@ and integer alpha, with **2,582/2,582** component cases. Original baseline failu
 and complete native traces accompany both packages. These populations identify
 their exact source, client and executable versions.
 
+The [final combined clients](tools/current_runtime/current96_cast_int64_r48_v1/README.md)
+have now repeated all **1,208 cast cases** and **2,582 int64 cases** on the current
+`38d0806b` executable after executor recovery. Their complete reports bind the
+final 110-file assembly and all 64 compiled units, with every original transport
+member preserved in verified archives.
+
+The [storage layout client overlay](tools/current_runtime/current96_layout_client_r49_v1/README.md)
+exposes existing native clone, layout-query and contiguous-copy kernels for
+eleven additional untracked storage dtypes at rank 0..4, and supplies the
+canonical client's missing methods and functional clone forwarding. It changes
+three client files while retaining the same HIA source and executable. Both
+clients pass **268 layout checks and 31 functional clone checks**; 18 assembly
+identity and rejection checks also pass. Apply the overlay explicitly using its
+documented command; the default profile remains `cast-int64-r48`.
+
 The combined-image [original regression entries](docs/r48-same-image-regressions.md)
 run the complete 3,918 original cases and all 5,176 dtype observations separately.
 Their current execution results and the CI workflow are distinct from the

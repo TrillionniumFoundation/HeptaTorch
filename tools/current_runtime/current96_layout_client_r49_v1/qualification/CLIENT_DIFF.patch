@@ -1,0 +1,168 @@
+--- before/client14/heptatorch/_tensor.py
++++ after/client14/heptatorch/_tensor.py
+@@ -268,6 +268,11 @@
+ float8_e5m2, float8_e5m2fnuz = DType.float8_e5m2, DType.float8_e5m2fnuz
+ _FLOAT8_DTYPES = (float8_e4m3fn, float8_e4m3fnuz, float8_e5m2, float8_e5m2fnuz)
+ _STORAGE_DTYPES = (complex32,) + _FLOAT8_DTYPES
++# These additional layouts are admitted only without autograd. The existing
++# float32/float64/bool/int64 branches keep their original gradient behavior.
++_MEMORY_FORMAT_STORAGE_DTYPES = (
++    float16, bfloat16, DType.uint8, int8, int16, int32
++) + _STORAGE_DTYPES
+ 
+ 
+ def _flag(value, name):
+@@ -3245,9 +3250,13 @@
+ 
+     def _memory_format_metadata(self):
+         metadata = self.metadata()
+-        if len(metadata.shape) > 4 or metadata.dtype not in (float32, float64, int64, bool_dtype):
++        legacy = metadata.dtype in (float32, float64, int64, bool_dtype)
++        storage = (metadata.dtype in _MEMORY_FORMAT_STORAGE_DTYPES
++                   and not metadata.requires_grad)
++        if len(metadata.shape) > 4 or not (legacy or storage):
+             raise NotImplementedError(
+-                "native memory-format commands currently support real and bool tensors of rank 0..4")
++                "native memory-format commands require rank 0..4 and a supported "
++                "storage dtype; additional storage dtypes require requires_grad=False")
+         return metadata
+ 
+     def _is_contiguous_native(self, format):
+@@ -3381,9 +3390,11 @@
+         if not args and not kwargs:
+             with self._session._gate:
+                 metadata = self.metadata()
+-                if (len(metadata.shape) <= 4
+-                        and metadata.dtype in (float32, float64, int64, bool_dtype)
+-                        and (metadata.dtype is not float64 or not metadata.requires_grad)):
++                legacy = (metadata.dtype in (float32, float64, int64, bool_dtype)
++                          and (metadata.dtype is not float64 or not metadata.requires_grad))
++                storage = (metadata.dtype in _MEMORY_FORMAT_STORAGE_DTYPES
++                           and not metadata.requires_grad)
++                if len(metadata.shape) <= 4 and (legacy or storage):
+                     return self._memory_format_copy(143, preserve_format, metadata)
+                 return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
+         format = _memory_format_args(
+--- before/canonical-client14/heptatorch/_functional_ops.py
++++ after/canonical-client14/heptatorch/_functional_ops.py
+@@ -45,9 +45,9 @@
+     return _tensor(input).tanh()
+ 
+ 
+-def clone(input):
+-    """Copy using the native Tensor.clone default layout behavior."""
+-    return _tensor(input).clone()
++def clone(input, *args, **kwargs):
++    """Copy using the native Tensor.clone layout behavior."""
++    return _tensor(input).clone(*args, **kwargs)
+ 
+ 
+ def matmul(input, other):
+--- before/canonical-client14/heptatorch/_tensor.py
++++ after/canonical-client14/heptatorch/_tensor.py
+@@ -198,6 +198,23 @@
+         " * (Tensor tensor, bool non_blocking = False, bool copy = False, *, torch.memory_format memory_format = None)\n")
+ 
+ 
++def _memory_format_args(name, args, kwargs, *, default, allow_none=False):
++    if args:
++        count = len(args)
++        verb = "was" if count == 1 else "were"
++        raise TypeError(f"{name}() takes 0 positional arguments but {count} {verb} given")
++    unknown = next((key for key in kwargs if key != "memory_format"), None)
++    if unknown is not None:
++        raise TypeError(f"{name}() got an unexpected keyword argument '{unknown}'")
++    value = kwargs.get("memory_format", default)
++    if value is None and allow_none:
++        value = preserve_format
++    if not isinstance(value, memory_format):
++        raise TypeError(f"{name}(): argument 'memory_format' must be torch.memory_format, not "
++                        + type(value).__name__)
++    return value
++
++
+ class DType(Enum):
+     float32 = 0
+     bool = 1
+@@ -242,6 +259,11 @@
+ float8_e5m2, float8_e5m2fnuz = DType.float8_e5m2, DType.float8_e5m2fnuz
+ _FLOAT8_DTYPES = (float8_e4m3fn, float8_e4m3fnuz, float8_e5m2, float8_e5m2fnuz)
+ _STORAGE_DTYPES = (complex32,) + _FLOAT8_DTYPES
++# These additional layouts are admitted only without autograd. The existing
++# float32/float64/bool/int64 branches keep their original gradient behavior.
++_MEMORY_FORMAT_STORAGE_DTYPES = (
++    float16, bfloat16, DType.uint8, int8, int16, int32
++) + _STORAGE_DTYPES
+ uint8 = DType.uint8
+ 
+ 
+@@ -2061,6 +2083,44 @@
+                 raise RuntimeError("unflatten sizes do not multiply to the selected dimension")
+             return self.reshape(shape[:axis] + parts + shape[axis + 1:])
+ 
++    def _memory_format_metadata(self):
++        metadata = self.metadata()
++        legacy = metadata.dtype in (float32, float64, int64, bool_dtype)
++        storage = (metadata.dtype in _MEMORY_FORMAT_STORAGE_DTYPES
++                   and not metadata.requires_grad)
++        if len(metadata.shape) > 4 or not (legacy or storage):
++            raise NotImplementedError(
++                "native memory-format commands require rank 0..4 and a supported "
++                "storage dtype; additional storage dtypes require requires_grad=False")
++        return metadata
++
++
++    def _is_contiguous_native(self, format):
++        row = self._session.native.command(144, self._session._handle(self), _MEMORY_FORMAT_CODES[format])
++        if row.payload or row.value not in (0, 1):
++            raise ProtocolError("invalid native memory-format query result")
++        return bool(row.value)
++
++
++    def is_contiguous(self, *args, **kwargs):
++        """Ask HIA whether the current descriptor matches a memory format."""
++        format = _memory_format_args("is_contiguous", args, kwargs, default=contiguous_format)
++        with self._session._gate:
++            self._memory_format_metadata()
++            return self._is_contiguous_native(format)
++
++
++    def contiguous(self, *args, **kwargs):
++        """Return this Tensor when its layout matches, otherwise copy in HIA."""
++        format = _memory_format_args("contiguous", args, kwargs, default=contiguous_format)
++        with self._session._gate:
++            metadata = self._memory_format_metadata()
++            if self._is_contiguous_native(format):
++                # Opcode 145 acquires a public reference on its identity path.
++                # The existing Python object already owns that reference.
++                return self
++            return self._memory_format_copy(145, format, metadata)
++
+     def _memory_format_copy(self, opcode, format, metadata):
+         handle = self._session._handle(self)
+         try:
+@@ -2163,9 +2223,21 @@
+                 return converted
+             return result
+ 
+-    def clone(self):
+-        with self._session._gate:
+-            return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
++    def clone(self, *args, **kwargs):
++        """Copy in HIA, optionally choosing the destination memory format."""
++        if not args and not kwargs:
++            with self._session._gate:
++                metadata = self.metadata()
++                storage = (metadata.dtype in _MEMORY_FORMAT_STORAGE_DTYPES
++                           and not metadata.requires_grad)
++                if len(metadata.shape) <= 4 and storage:
++                    return self._memory_format_copy(143, preserve_format, metadata)
++                return self._session._wrap(self._session.native.command(18, self._session._handle(self)))
++        format = _memory_format_args(
++            "clone", args, kwargs, default=preserve_format, allow_none=True)
++        with self._session._gate:
++            metadata = self._memory_format_metadata()
++            return self._memory_format_copy(143, format, metadata)
+ 
+     def detach(self):
+         with self._session._gate:
