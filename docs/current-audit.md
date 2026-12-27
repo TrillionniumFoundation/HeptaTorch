@@ -1,3 +1,9 @@
+## R47 original318 input recovery
+
+Three missing historical control records have been recovered byte-for-byte from published Git material: the194,782-byte integer-backward controller/request inverse,54,679-byte numerical projection and168,452-byte baseline inverse. The first is the complete existing `derivation.whole_after_utf8` value inside half17's890,733-byte record; the other two are unchanged published blobs. Root read all three complete originals and matched their original sizes and SHA256 values. The extraction actually exited0 with complete output, and its full code, request, stream, terminal observation and published archive input are retained in the [recovery package](../validation/r47-original318-input-recovery-v1/README.md).
+
+This repairs missing input availability for the original318 entry without changing cases, comparison, Owner/physical replay checks or resource limits. The native runs on the newly built `d41fb828…` image have their own results; file recovery alone grants no numerical qualification.
+
 ## R47 original64 image-capacity blocker closed by a new cold build
 
 The exact leaf-plus-capacity source now has a genuinely successful original64 cold build. All64 original compiler calls and one linker exited0, with no reused objects and complete streams. The actual supervisor recorded42.151903 seconds under the unchanged600-second /4-GiB limit. The ELF is16,740,352 bytes / `d41fb828a89bf50cd32c856e74d59697237368e37aba1b10ef897d517ad9960a`, leaving36,864 bytes below the original16,777,216-byte cap. All14 source/object/link/image/stack limits remain fixed.
