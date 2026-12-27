@@ -1,0 +1,57 @@
+name: Half-view source-static reconstruction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/half-view-source-static-r47.yml'
+      - 'tools/ci/half_view_source_static_r47_v1/**'
+      - 'tools/current_runtime/half_view_portable_static_r47_v1/**'
+      - 'tools/current_runtime/half_view_capacity_source_r47_v1/**'
+      - 'tools/current_runtime/half_view_static_preparation_r47_v1/**'
+      - 'tools/current_runtime/half_view_composed_source_r47_v1/**'
+      - 'tools/current_runtime/lowrank_half_float8_cast_r47_v1/**'
+      - 'tools/current_runtime/lowrank_half_integer_backward_r47_v1/**'
+      - 'tools/current_runtime/lowrank_half_real_cast_candidate_r47_v1/**'
+      - 'tools/current_runtime/lowrank_permute_saved_metadata_r47_v1/**'
+      - 'tools/current_runtime/owned_cast_graph_saved_metadata_r47_v1/**'
+      - 'tools/current_runtime/f64_strided_cast_self_root_r47_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/half-view-source-static-r47.yml'
+      - 'tools/ci/half_view_source_static_r47_v1/**'
+      - 'tools/current_runtime/half_view_portable_static_r47_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: half-view-source-static-r47-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exact-half18-and-source-static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out the complete repository and all frozen parent packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Reconstruct half18 and run view32 with observed original cgroup limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/current_runtime/half_view_portable_static_r47_v1/github_actions_step.sh
+      - name: Preserve all new stage outputs, cgroup observations and failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: half-view-source-static-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/half-view-source-static-${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

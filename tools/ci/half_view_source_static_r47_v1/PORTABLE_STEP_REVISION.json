@@ -1,0 +1,95 @@
+{
+  "schema": "r47.half19.portable-cgroup-wiring-revision.v1",
+  "reason": "Unexecuted user-manager wrapper replaced by five-stage system cgroup execution with actual memory.max/deadline observation.",
+  "old_execution": null,
+  "new_execution": null,
+  "product_and_controller_unchanged": true,
+  "changed": [
+    {
+      "path": "github_actions_step.sh",
+      "before": {
+        "bytes": 971,
+        "sha256": "dfaf194a1e640a46ba898a905537b2b1778a0743ae0f63687e7e4b9ae5bba2fc",
+        "git_blob_sha1": "871908405e4cd479f28aea8c5ea8b6a30234b7d8"
+      },
+      "after": {
+        "bytes": 590,
+        "sha256": "80d04a6ae7896dd62eb70e93605d26e4e5fe68a820866fc82e409de2001010b9",
+        "git_blob_sha1": "f1cad0d0e50d3dd8513c921993397ffa0a214f64"
+      },
+      "whole_before_utf8": "#!/usr/bin/env bash\nset -euo pipefail\n: \"${GITHUB_WORKSPACE:?A checked-out repository is required}\"\n: \"${RUNNER_TEMP:?A separate runner temporary directory is required}\"\n: \"${HALF18_ASSEMBLY:?Set the exact published half18 assembly directory}\"\n: \"${GITHUB_RUN_ID:?}\"\n: \"${GITHUB_RUN_ATTEMPT:?}\"\ncase \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" in *[!0-9-]*) exit 2;; esac\ntask_output=\"${RUNNER_TEMP}/half-view-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\ntest ! -e \"${task_output}\"\nsystemd-run --user --quiet --wait --pipe --collect \\\n  --unit=\"hepta-half-view-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" \\\n  --property=RuntimeMaxSec=180s --property=MemoryMax=2147483648 \\\n  --property=\"WorkingDirectory=${GITHUB_WORKSPACE}\" \\\n  /usr/bin/python3 -I -S -B \\\n  \"${GITHUB_WORKSPACE}/tools/current_runtime/half_view_portable_static_r47_v1/RUN_PORTABLE_VIEW32.py\" \\\n  --repository \"${GITHUB_WORKSPACE}\" \\\n  --base-assembly \"${HALF18_ASSEMBLY}\" \\\n  --output \"${task_output}\"\n",
+      "whole_after_utf8": "#!/usr/bin/env bash\nset -euo pipefail\n: \"${GITHUB_WORKSPACE:?A checked-out repository is required}\"\n: \"${RUNNER_TEMP:?A separate runner temporary directory is required}\"\n: \"${GITHUB_RUN_ID:?}\"\n: \"${GITHUB_RUN_ATTEMPT:?}\"\ncase \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" in *[!0-9-]*) exit 2;; esac\ntask_output=\"${RUNNER_TEMP}/half-view-source-static-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\ntest ! -e \"${task_output}\"\nexec /usr/bin/python3 -I -S -B \\\n  \"${GITHUB_WORKSPACE}/tools/ci/half_view_source_static_r47_v1/RUN_CI.py\" \\\n  --repository \"${GITHUB_WORKSPACE}\" \\\n  --output \"${task_output}\"\n"
+    },
+    {
+      "path": "README.md",
+      "before": {
+        "bytes": 4651,
+        "sha256": "db4595eb0e196e83b67c7ed3c5e081cd0b75e8772a1a9aeb0d98d7e16e930d15",
+        "git_blob_sha1": "3b3dfaadbe63f159420a79f93bc253f74ba803f5"
+      },
+      "after": {
+        "bytes": 5320,
+        "sha256": "62fa48f5853ce810d4a76df66495ebe2be4a5e6460b60a33ba2c6520b4b591fe",
+        "git_blob_sha1": "1ee91be3a08d07eb1ba8f182cab8924f2c0ca630"
+      },
+      "whole_before_utf8": "# Portable half-view source-static entry\n\nThis entry accepts an exact reconstructed **half18** assembly and executes the\npublished source assembler with an explicit physical input map. It does not\ndepend on the original host directories. The original 41,179-byte source index,\noriginal request and original source capsule remain byte-for-byte preserved.\n\n## Execute\n\nFirst reconstruct the published `lowrank_half_integer_backward_r47_v1` parent,\nthen run the existing `lowrank_half_float8_cast_r47_v1/apply.py`. Its output\ncontains `assembly/source82`, `assembly/client14` and\n`assembly/canonical-client14`.\n\n```sh\npython3 -I -S -B tools/current_runtime/half_view_portable_static_r47_v1/RUN_PORTABLE_VIEW32.py \\\n  --repository /absolute/path/to/checkout \\\n  --base-assembly /absolute/path/to/half18-output/assembly \\\n  --output /absolute/path/to/fresh-view32-static\n```\n\nThe base directory has the same three-group layout used by the current recovery\ninterface. The bytes are deliberately different from the recovered CDE822e base.\nPassing CDE822e directly is rejected by the complete 82+28 identity checks.\nThis entry does not overwrite CDE, Cast's retained-parent repair, current clients,\nor the default development profile.\n\nFor GitHub Actions, the caller first reconstructs the exact half18 assembly and\nsets `HALF18_ASSEMBLY` to that absolute directory. Then invoke\n`bash tools/current_runtime/half_view_portable_static_r47_v1/github_actions_step.sh`.\nThe step uses a user systemd service with the original **180-second / 2-GiB**\nsource-static budget. Failure of the service manager remains a failure; it does\nnot silently run with a larger or missing budget. The entry can also be invoked\nby another supervisor enforcing those same limits.\n\n## Explicit bindings and complete inverses\n\nBefore the assembler runs, the wrapper checks every source and client file and\nthe complete directory membership. Each original absolute path is a logical key\nin `ABSOLUTE_INPUT_REBINDING.json`, bound to a concrete local regular file with\nthe exact original byte count and SHA256. Unmapped old paths are rejected.\nGenerated outputs are accepted only within the new, separate output directory\nand remain checked by their exact identities.\n\nOnly two textual changes adapt the original assembler: its physical read path\nuses the explicit resolver, and its request read uses the saved new request.\nThe wrapper stores both complete controller texts and their exact reverse edits.\nThe request changes only the output path and the explicitly corrected draft\ncapsule input; the original stdin bytes and old capsule are retained separately.\nThe original source index is not rewritten to pretend that the new locations\nwere the historical locations.\n\nThe safe capsule replaces the old half-only low-scatter root predicate with the\npublished F64/half union: parent-root, or self-root for dtype 4 through 6.\nThe independently published 7,239-byte F64 function and both complete composition\norders are checked. The new predicate body is 7,450 bytes; all other function\nbytes are unchanged. The original half-only draft remains in the published\nsource package and is never selected by this wrapper. Python recomputes all\n189 representatives of the 15 equality classes and both guard-removal negative\ncontrols before the source assembly.\n\nThe unchanged assembler then constructs all 82 source files and both 14-file\nclients, writes the whole source/function/import/export inverse, and runs the\noriginal 62 core plus two SUPPORT checks and all fourteen limits. The source-view\nsemantic edits precede pure predicate sharing and same-block constant reuse.\n\n## Execution boundary\n\nThe wrapper and original assembler are pending actual Python/HIA execution at\npublication. The included JavaScript construction check validates exact control\ntext inversion, 110 logical map rows and four rejection controls; it does not\nclaim a physical filesystem replay or HIA admission.\n\nA future exit zero from this CLI will mean only source-static admission under\nthe original gates. Compiler, linker, native318, Owner/wire replay and full SOURCE\nqualification remain separate. No prior native result is transferred.\nThe existing shared-type-v4 host result and its unavailable full original proof\nremain historical evidence; this wrapper does not claim to recover that job.\n\nOn failure, the new `PORTABLE_FAILURE.json` preserves the exception and partial\nsource-static output. On success, `PORTABLE_REPORT.json` binds the complete new\ninput map, read log, original/effective controls, corrected capsule and actual\nassembler handoff. Neither outcome changes any original host record or Git ref.\n",
+      "whole_after_utf8": "# Portable half-view source-static entry\n\nThis entry accepts an exact reconstructed **half18** assembly and executes the\npublished source assembler with an explicit physical input map. It does not\ndepend on the original host directories. The original 41,179-byte source index,\noriginal request and original source capsule remain byte-for-byte preserved.\n\n## Execute\n\nFirst reconstruct the published `lowrank_half_integer_backward_r47_v1` parent,\nthen run the existing `lowrank_half_float8_cast_r47_v1/apply.py`. Its output\ncontains `assembly/source82`, `assembly/client14` and\n`assembly/canonical-client14`.\n\n```sh\npython3 -I -S -B tools/current_runtime/half_view_portable_static_r47_v1/RUN_PORTABLE_VIEW32.py \\\n  --repository /absolute/path/to/checkout \\\n  --base-assembly /absolute/path/to/half18-output/assembly \\\n  --output /absolute/path/to/fresh-view32-static\n```\n\nThe base directory has the same three-group layout used by the current recovery\ninterface. The bytes are deliberately different from the recovered CDE822e base.\nPassing CDE822e directly is rejected by the complete 82+28 identity checks.\nThis entry does not overwrite CDE, Cast's retained-parent repair, current clients,\nor the default development profile.\n\nFor GitHub Actions, invoke\n`bash tools/current_runtime/half_view_portable_static_r47_v1/github_actions_step.sh`.\nThe separate `tools/ci/half_view_source_static_r47_v1/RUN_CI.py` orchestrator\nreconstructs the frozen 380a, half15, half17 and half18 stages before this entry.\nTheir original per-stage budgets are respectively **300 seconds / 2 GiB**,\n**120 seconds / 1 GiB**, **300 seconds / 2 GiB** and **300 seconds / 2 GiB**.\nThe final view32 stage retains **180 seconds / 2 GiB**.\n\nEach stage uses Cast's byte-identical `run_bounded` supervisor and\n`STAGE_ENTRY.py`: passwordless `sudo systemd-run` starts a system service,\nand the process checks its actual cgroup-v2 `memory.max`, systemd wall deadline,\nUID, GID, working directory, priority and CPU quota before executing the command.\nThe request, observed cgroup, complete stdout/stderr and terminal receipt are\nsaved for each stage. A missing service manager, failed limit check or nonzero\nstage remains an explicit failure; there is no unbounded fallback. The standalone\nentry can also be invoked by another supervisor enforcing its same 180-second /\n2-GiB limits. No historical job is restarted or represented as this new CI run.\n\n## Explicit bindings and complete inverses\n\nBefore the assembler runs, the wrapper checks every source and client file and\nthe complete directory membership. Each original absolute path is a logical key\nin `ABSOLUTE_INPUT_REBINDING.json`, bound to a concrete local regular file with\nthe exact original byte count and SHA256. Unmapped old paths are rejected.\nGenerated outputs are accepted only within the new, separate output directory\nand remain checked by their exact identities.\n\nOnly two textual changes adapt the original assembler: its physical read path\nuses the explicit resolver, and its request read uses the saved new request.\nThe wrapper stores both complete controller texts and their exact reverse edits.\nThe request changes only the output path and the explicitly corrected draft\ncapsule input; the original stdin bytes and old capsule are retained separately.\nThe original source index is not rewritten to pretend that the new locations\nwere the historical locations.\n\nThe safe capsule replaces the old half-only low-scatter root predicate with the\npublished F64/half union: parent-root, or self-root for dtype 4 through 6.\nThe independently published 7,239-byte F64 function and both complete composition\norders are checked. The new predicate body is 7,450 bytes; all other function\nbytes are unchanged. The original half-only draft remains in the published\nsource package and is never selected by this wrapper. Python recomputes all\n189 representatives of the 15 equality classes and both guard-removal negative\ncontrols before the source assembly.\n\nThe unchanged assembler then constructs all 82 source files and both 14-file\nclients, writes the whole source/function/import/export inverse, and runs the\noriginal 62 core plus two SUPPORT checks and all fourteen limits. The source-view\nsemantic edits precede pure predicate sharing and same-block constant reuse.\n\n## Execution boundary\n\nThe wrapper and original assembler are pending actual Python/HIA execution at\npublication. The included JavaScript construction check validates exact control\ntext inversion, 110 logical map rows and four rejection controls; it does not\nclaim a physical filesystem replay or HIA admission.\n\nA future exit zero from this CLI will mean only source-static admission under\nthe original gates. Compiler, linker, native318, Owner/wire replay and full SOURCE\nqualification remain separate. No prior native result is transferred.\nThe existing shared-type-v4 host result and its unavailable full original proof\nremain historical evidence; this wrapper does not claim to recover that job.\n\nOn failure, the new `PORTABLE_FAILURE.json` preserves the exception and partial\nsource-static output. On success, `PORTABLE_REPORT.json` binds the complete new\ninput map, read log, original/effective controls, corrected capsule and actual\nassembler handoff. Neither outcome changes any original host record or Git ref.\n"
+    },
+    {
+      "path": "PACKAGE_MANIFEST.json",
+      "before": {
+        "bytes": 1013,
+        "sha256": "d77ba3e4e60301abea27474bb0d1626f1a9fa5b0d4a2a7be1385553c025ee891",
+        "git_blob_sha1": "6515582d6010f3cfecc3a6ad5ef900f17b2926fb"
+      },
+      "after": {
+        "bytes": 1055,
+        "sha256": "b47ba20df810643de143f9e6d57e9fd153eb5f284c84fb6a9adb7eed8d6fb35d",
+        "git_blob_sha1": "807ddc461b48c976ec90161184dd403c3cf079cf"
+      },
+      "whole_before_utf8": "{\n  \"schema\": \"r47.half19.portable-static.package.v1\",\n  \"scope\": \"Exact logical-path relocation and F64-safe draft; Python/HIA execution pending\",\n  \"files\": {\n    \"RUN_PORTABLE_VIEW32.py\": {\n      \"bytes\": 19776,\n      \"sha256\": \"ac61234868fd3414e3a4fbdae672085894a5fe1020d1edc8907a4b22ab3da361\"\n    },\n    \"CAPSULE_CORRECTION.json\": {\n      \"bytes\": 37623,\n      \"sha256\": \"95c874dd3cb7ecb85feb8f36d93470f25c4a58235496a11c0d21084ce7eabab9\"\n    },\n    \"JS_CONSTRUCTION_CHECK.json\": {\n      \"bytes\": 58455,\n      \"sha256\": \"b711a5fcf932498fb4d54b0e848ed21f49aebf058114b10f3c1b53dd422c41a3\"\n    },\n    \"DECLARED_CLI.json\": {\n      \"bytes\": 1517,\n      \"sha256\": \"168cdd5838d63bc33174ab91734cb055c929899c7f4956c83e76badba08ea5cf\"\n    },\n    \"github_actions_step.sh\": {\n      \"bytes\": 971,\n      \"sha256\": \"dfaf194a1e640a46ba898a905537b2b1778a0743ae0f63687e7e4b9ae5bba2fc\"\n    },\n    \"README.md\": {\n      \"bytes\": 4651,\n      \"sha256\": \"db4595eb0e196e83b67c7ed3c5e081cd0b75e8772a1a9aeb0d98d7e16e930d15\"\n    }\n  }\n}\n",
+      "whole_after_utf8": "{\n  \"schema\": \"r47.half19.portable-static.package.v2\",\n  \"scope\": \"Exact logical-path relocation, F64-safe draft, and observed system-cgroup CI wiring; actual Python/HIA execution pending\",\n  \"files\": {\n    \"RUN_PORTABLE_VIEW32.py\": {\n      \"bytes\": 19776,\n      \"sha256\": \"ac61234868fd3414e3a4fbdae672085894a5fe1020d1edc8907a4b22ab3da361\"\n    },\n    \"CAPSULE_CORRECTION.json\": {\n      \"bytes\": 37623,\n      \"sha256\": \"95c874dd3cb7ecb85feb8f36d93470f25c4a58235496a11c0d21084ce7eabab9\"\n    },\n    \"JS_CONSTRUCTION_CHECK.json\": {\n      \"bytes\": 58455,\n      \"sha256\": \"b711a5fcf932498fb4d54b0e848ed21f49aebf058114b10f3c1b53dd422c41a3\"\n    },\n    \"DECLARED_CLI.json\": {\n      \"bytes\": 1517,\n      \"sha256\": \"168cdd5838d63bc33174ab91734cb055c929899c7f4956c83e76badba08ea5cf\"\n    },\n    \"github_actions_step.sh\": {\n      \"bytes\": 590,\n      \"sha256\": \"80d04a6ae7896dd62eb70e93605d26e4e5fe68a820866fc82e409de2001010b9\"\n    },\n    \"README.md\": {\n      \"bytes\": 5320,\n      \"sha256\": \"62fa48f5853ce810d4a76df66495ebe2be4a5e6460b60a33ba2c6520b4b591fe\"\n    }\n  }\n}\n"
+    },
+    {
+      "path": "LOCK.json",
+      "before": {
+        "bytes": 174,
+        "sha256": "cb8f25fe4844a4e51fa0b30eeef4375d4a856580865a107bc042bc4965f54a29",
+        "git_blob_sha1": "ed34d786a8b1a35fa944becd1d9a4ed8e62b9db7"
+      },
+      "after": {
+        "bytes": 174,
+        "sha256": "330b81e926ec4fdc4f3bd4109590ef7070d3fa644601b8550c792fee2e0db5f4",
+        "git_blob_sha1": "48ca20f6e34f1c4447a65a37c2ebef69ae609691"
+      },
+      "whole_before_utf8": "{\n  \"schema\": \"r47.half19.portable-static.lock.v1\",\n  \"manifest\": {\n    \"bytes\": 1013,\n    \"sha256\": \"d77ba3e4e60301abea27474bb0d1626f1a9fa5b0d4a2a7be1385553c025ee891\"\n  }\n}\n",
+      "whole_after_utf8": "{\n  \"schema\": \"r47.half19.portable-static.lock.v2\",\n  \"manifest\": {\n    \"bytes\": 1055,\n    \"sha256\": \"b47ba20df810643de143f9e6d57e9fd153eb5f284c84fb6a9adb7eed8d6fb35d\"\n  }\n}\n"
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "RUN_PORTABLE_VIEW32.py",
+      "bytes": 19776,
+      "sha256": "ac61234868fd3414e3a4fbdae672085894a5fe1020d1edc8907a4b22ab3da361",
+      "git_blob_sha1": "798b4015723cc0682c9d377ea753ebca97700b50"
+    },
+    {
+      "path": "CAPSULE_CORRECTION.json",
+      "bytes": 37623,
+      "sha256": "95c874dd3cb7ecb85feb8f36d93470f25c4a58235496a11c0d21084ce7eabab9",
+      "git_blob_sha1": "7d15e04ea6cd44e08e183dea01b7393e1b36259b"
+    },
+    {
+      "path": "JS_CONSTRUCTION_CHECK.json",
+      "bytes": 58455,
+      "sha256": "b711a5fcf932498fb4d54b0e848ed21f49aebf058114b10f3c1b53dd422c41a3",
+      "git_blob_sha1": "fd822e1e483e99a8d3ba138e908735f8bc4ac7ab"
+    },
+    {
+      "path": "DECLARED_CLI.json",
+      "bytes": 1517,
+      "sha256": "168cdd5838d63bc33174ab91734cb055c929899c7f4956c83e76badba08ea5cf",
+      "git_blob_sha1": "f46a28a7a67f106ab9390fe75e3ce31c6ba03211"
+    }
+  ]
+}
