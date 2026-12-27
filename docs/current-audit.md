@@ -6,6 +6,12 @@ The [complete cold archive](../validation/r47-current-capacity-original64-cold-v
 
 This closes this candidate's measured image-capacity/linker blocker. Numerical behavior remains a separate requirement on this same new image: both original318 client roles, original leaf16, original3043 and retained-cast suites. The new CI15 also has its own execution. No old native score, default-runtime promotion, full SOURCE or complete PyTorch admission follows from build success.
 
+## Original CI13 execution records retained in Git
+
+The [permanent CI13 record package](../validation/r47-ci13-source-run52149617460-v1/README.md) retains seven complete original texts from run52149617460, including all91 actual command/request/launch/receipt/cgroup/stream records, the complete final report, inputs,2,598-row artifact index and2,600-member ZIP audit. Its20 files total464,148 bytes. Eight strict base64 parts contain one263,447-byte compressed stream decoding to the exact2,408,479-byte bundle.
+
+The declared standard-library reader actually exited0, restored all seven files and91 nested records byte-for-byte, and rechecked the original thirteen commands and budgets. Root verified all20 complete Git blobs, manifest/lock, full compressed identity, and independently reconstructed the complete decoded bundle from its previously read original texts. The original ZIP and all2,600 member bodies remain outside this small record package; their full identities and original audit are retained. This preserves the original source-only CI result and grants no new source or native execution.
+
 ## R47 new fifteen-stage source CI
 
 The new `tools/ci/unified_cast_half_leaf_capacity_r47_v1` entry executes the unchanged complete thirteen-stage program, then the published complex-leaf and capacity V3 source entries. All15 original package files and the original50-minute workflow remain byte-identical. The two added stages each retain180 seconds /2GiB and reuse the original supervisor/observer. The new workflow has an explicit60-minute job ceiling for3,000 seconds of stage budgets plus orchestration and collection.
