@@ -1,0 +1,73 @@
+name: HIA high-rank F64 cast no-grad fill source materialization
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-highrank-f64-cast-nograd-fill-source-r47.yml'
+      - 'tools/ci/highrank_f64_cast_nograd_fill_r47_v1/**'
+      - 'tools/current_runtime/highrank_f64_cast_nograd_fill_r47_v1/**'
+      - 'tools/current_runtime/owned_rankn_existing_public_handle_r47_v2/**'
+      - 'tools/current_runtime/owned_rankn_accumulator_export_r47_v1/**'
+      - 'tools/current_runtime/combined_view_geometry_f64_r47_v1/**'
+      - 'tools/current_runtime/f64_strided_cast_self_root_r47_v1/**'
+      - 'tools/current_runtime/owned_view_saved_axes_r47_v1/**'
+      - 'tools/current_runtime/byte_import_integer_grad_errors_r47_v1/**'
+      - 'tools/current_runtime/lowrank_permute_saved_metadata_r47_v1/**'
+      - 'tools/current_runtime/owned_cast_graph_saved_metadata_r47_v1/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-highrank-f64-cast-nograd-fill-source-r47.yml'
+      - 'tools/ci/highrank_f64_cast_nograd_fill_r47_v1/**'
+      - 'tools/current_runtime/highrank_f64_cast_nograd_fill_r47_v1/**'
+      - 'tools/current_runtime/owned_rankn_existing_public_handle_r47_v2/**'
+      - 'tools/current_runtime/owned_rankn_accumulator_export_r47_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-highrank-f64-cast-nograd-fill-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete-source-and-records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the nine complete source packages
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/current_runtime/highrank_f64_cast_nograd_fill_r47_v1/
+            /tools/current_runtime/owned_rankn_existing_public_handle_r47_v2/
+            /tools/current_runtime/owned_rankn_accumulator_export_r47_v1/
+            /tools/current_runtime/combined_view_geometry_f64_r47_v1/
+            /tools/current_runtime/f64_strided_cast_self_root_r47_v1/
+            /tools/current_runtime/owned_view_saved_axes_r47_v1/
+            /tools/current_runtime/byte_import_integer_grad_errors_r47_v1/
+            /tools/current_runtime/lowrank_permute_saved_metadata_r47_v1/
+            /tools/current_runtime/owned_cast_graph_saved_metadata_r47_v1/
+            /tools/ci/highrank_f64_cast_nograd_fill_r47_v1/
+            /.github/workflows/hia-highrank-f64-cast-nograd-fill-source-r47.yml
+      - name: Execute the documented default CLI under 300 seconds and 2 GiB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/ci/highrank_f64_cast_nograd_fill_r47_v1/run.py --records "$RUNNER_TEMP/highrank-f64-cast-nograd-fill-cli-records"
+      - name: Preserve complete source reconstruction and CLI streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: highrank-f64-cast-nograd-fill-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/highrank-f64-cast-nograd-fill-r47/
+            ${{ runner.temp }}/highrank-f64-cast-nograd-fill-cli-records/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
