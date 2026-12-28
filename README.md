@@ -2,13 +2,15 @@
 
 ## Latest validated source increments
 
-The [17-stage GitHub source workflow](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52191543114) has completed successfully at commit `0a485b0`. Its [complete execution records](validation/r47-ci17-v2-actual-success-v1/README.md) preserve all 17 original commands and resource limits, all 3,249 artifact member identities, and the final 110 source/client files. This establishes the original CI17 `0fd88734` source endpoint; subsequent source increments retain their separate validation gates.
+The [21-stage GitHub source workflow](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52217938437) completed successfully at commit `3700e44`. Its [complete execution records](validation/r47-ci21-actual-success-v1/README.md) retain all 21 original stages, the unchanged earlier 18 stages, the final 110 source/client files, and the full artifact member index. The independent artifact reader checked all 3,916 indexed members, totaling 1,292,805,444 bytes. Native behavior remains attached to the separately executed image and clients.
 
-The [low-rank F32/F64 floating-cast increment](tools/current_runtime/real_source_low_cast_r47_v1/README.md), published in `30d7560`, adds two HIA function changes for tracked real-to-floating conversion and complex-gradient layout. Its actual source execution passed in 10.850788 seconds under the original 180-second/2-GiB bound: all 64 units, 14 limits, SSA bound 2,047, complete 110-file inverse, 13,860 dispatch states, 1,920 layout states and nine mutation controls. The other 4,453 functions and all 28 clients are byte-identical. The original 224 native cases remain the next regression target; this source result does not assign them a native pass count.
+The [graph request synchronization increment](tools/current_runtime/graph_owner_request_sync_r47_v1/README.md) changes one request method in each complete client tree while preserving the HIA source and original per-frame Owner synchronization. The new matching client passes the unchanged **196/196 high-rank half/BFloat16 cases**, with zero differences or errors, in 944.916795 seconds under the original 1200-second / 4-GiB limit. [Complete original records](validation/r47-graph-owner-sync-matching196-actual-v1/README.md) preserve the source, native image, exact client inverse, original comparator, full execution and Owner/wire indexes, and the preceding timeout.
+
+The [real-source cast composition](tools/current_runtime/real344_complex_source_composition_r47_v1/README.md) has completed a fresh [64-compiler/one-linker build](validation/r47-real344-original65-actual-v1/README.md): all 65 processes exited zero in 300.882208 seconds. Source `7f855762…` contains 4,456 functions in 64 units; executable `82b33d85…` is 16,748,544 bytes, leaving 28,672 bytes under the unchanged 16-MiB limit. Its original 344-case population is the next native acceptance gate. See the [current audit](docs/current-audit.md) and [execution queue](docs/continuation-plan.md) for exact source, client and population boundaries.
 
 HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native CPU execution and a Python client for the persistent runtime. The project target is the frozen PyTorch 2.15.0 revision [`31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`](https://github.com/pytorch/pytorch/commit/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457): **2,590 native declarations, 688 derivative declarations, and 17 complete subsystem contracts**.
 
-The current development source assembles **4,433 HIA functions in 64 typed units**, together with both public Python clients. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
+The default development profile assembles **4,433 HIA functions in 64 typed units**, together with both public Python clients. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
 
 ## R50 portable native source
 
@@ -19,8 +21,8 @@ The [R50 source package](runtime/current96_r50/README.md) provides the complete
 make r50-native HT_R50_OUTPUT=/tmp/heptatorch-r50
 ```
 
-The alpha-equivalent source builds a 16,707,584-byte native executable, freeing
-65,536 bytes within the original 16-MiB image limit. All 64 compilation units and
+The alpha-equivalent source builds a 16,707,584-byte native executable, leaving
+69,632 bytes within the original 16-MiB image limit. All 64 compilation units and
 fourteen resource limits remain unchanged. Source restoration and native cold
 compilation have their own [actual records](validation/current96-r50/).
 This package is the integration base for the next half/complex fixes; behavior
@@ -87,11 +89,18 @@ subsystem contracts continue to be tracked independently.
 
 ## Active cast and half-precision compatibility work
 
-The isolated candidate with source index `41fabec9…` has completed a fresh 64-compiler/one-linker build and now passes **318/318 cases in each original client population, with zero differing fields**. Its source contains 4,455 functions, 44,691 blocks and 211,306 instructions in 64 units. The `4966179e…` native image occupies 16,773,120 bytes, leaving 4,096 bytes within the original 16-MiB limit. All 83 differences previously measured on `51fc7cd6…` are resolved in this exact 318-case population.
+The following complete populations have distinct source and client identities:
 
-The [complete native records and portable record verifier](validation/r47-half-query-ssa-original318-actual-v1/README.md) retain all 184 original metadata files, both complete observations, original comparisons, 65 cold-process records and actual Owner/wire readback evidence. The [root archive read](validation/r47-half-query-ssa-original318-root-v1/COMPLETE_RECORD_READ.json) binds every archived payload to the same source and executable. These results do not promote the default development image or qualify another source revision.
+| Executed population | Exact endpoint | Recorded result |
+| --- | --- | --- |
+| Original318, both clients | Source `41fabec9…`, native `4966179e…` | 318/318 for each client; zero differences |
+| Original high-rank196, canonical client | Source `0aac865e…`, native `15847199…` | 196/196 on the original canonical client |
+| Original high-rank196, matching request-sync client | Client overlay `f545ccc9…`, native `15847199…` | 196/196; original resource limits retained |
+| Original65 cold build for real344 | Source `7f855762…`, native `82b33d85…` | 64 compiler processes plus one linker exited zero; native344 remains a separate gate |
 
-The [current audit](docs/current-audit.md#active-r47-complete-original318-execution-on-4966179e) and [active execution queue](docs/continuation-plan.md#active-r47-execution-queue) track the next combined capacity, high-rank half/BFloat16 and retained-complex-gradient work. The original high-rank196, original16/full3043, canonical permutation follow-up and all complete subsystem contracts retain their own acceptance gates. The broader full3043 population is not yet passing.
+The [original318 archive](validation/r47-half-query-ssa-original318-actual-v1/README.md), [canonical196 archive](validation/r47-high-half-release-canonical196-actual-v1/README.md), and [matching196 archive](validation/r47-graph-owner-sync-matching196-actual-v1/README.md) preserve their full observations and original comparisons. The matching196 full-record collector checked 3,489 artifacts, 156,668 wire frames, 1,964 Owner reads and 1,372 checkpoints. Raw Owner/wire products remain at their original host paths with complete indexes.
+
+The [complex-source narrow admission](tools/current_runtime/complex_source_narrow_admission_r47_v1/README.md) is a completed source increment. The broader tracked complex view/Owner/adjoint composition, its fresh cold build, and its original native populations retain separate gates. Native344, original16/full3043, canonical permutation follow-up and all complete subsystem contracts remain open. The [active execution queue](docs/continuation-plan.md#active-r47-execution-queue) tracks these obligations. Default development and portable R50/R51 images retain their own validation records.
 
 ## Published six-stage baseline
 
