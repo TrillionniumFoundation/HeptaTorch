@@ -1,0 +1,11 @@
+# Complete getw25 archive: root review
+
+The original 49-file package preserves 191 physical records and all 110 current source/client files with the complete literal 110-file parent inverse. Root read back every Git blob, checked all manifest and SHA256SUMS entries, and reconstructed the exact 4,878,500-byte XZ stream from its seven base64 parts. The bound actual reader verified the complete 127,216,057-byte decoded archive, including all five original zlib byte streams.
+
+The offline reader recomputes the complete 64-unit source-envelope, ABI and dependency checks, verifies all 27 changed files and 83 unchanged files, and checks the complete typed-forwarding projection. It reads the original recorded SSA, declaration and CFG proofs and the complete 64-unit machine records. The 25 wrappers retain their measured 942-to-162-byte code reduction and 992-to-640-byte frame reduction. The original native image is identified by its existing measurement; ELF files, native image bytes and link payload bytes remain outside this package.
+
+Archive V1's original strict failure remains intact. V2 fixes exactly 30 relative locators with a fixed absolute prefix, reorders the complete physical list by the recorded locale comparison, and changes fresh output/launch paths. Every original record identity and all other input fields remain unchanged. The supervisor differs from the original process controller only in its docstring and two schema labels; its complete three-edit inverse and original 180-second/2-GiB limits were checked.
+
+Actual V2 production exited successfully in 30.033307169 seconds. The same shipped reader, invoked with the frozen index and report paths, exited successfully in 9.215256792 seconds. Root checked the original request, exact command and controller, full stdout/stderr, and result bindings for all four processes. Its default no-argument entry resolves INDEX.json and the seven parts locally. No old absolute host paths are opened by the reader.
+
+This publishes complete reproducible source and evidence. It adds no new semantic-model, full SOURCE, compiler, or native-execution qualification. The original raw JSON is retained verbatim, including integer timestamps and all complete source strings.
