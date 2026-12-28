@@ -1,0 +1,32 @@
+{
+  "actual_native": null,
+  "after": {
+    "bytes": 638,
+    "sha256": "7bd86a271837c2f4683b144f231926161b128cdb8e21a603ffa29a8b40539ba1"
+  },
+  "before": {
+    "bytes": 243,
+    "sha256": "3dbba39a61d2df4d747504830540a4fd76bc5f60877725380104cfac5a2246a0"
+  },
+  "preserved_methods": [
+    "_OwnedGraphNativeSession._observed",
+    "_OwnedGraphNativeSession.exchange",
+    "_OwnedGraphNativeSession._graph_probe",
+    "TensorSession._sync_native_graph_owners",
+    "NativeSession.request",
+    "NativeSession.exchange",
+    "NativeSession.command"
+  ],
+  "schema": "r47.graph-owner-request-sync.patch.v1",
+  "scope": "Remove the extra request-wrapper graph synchronization after every enclosed actual exchange has already synchronized; preserve per-frame ownership observation, original lock order, no_grad control frames and closed-session cleanup.",
+  "source_context": {
+    "bytes": 32750,
+    "sha256": "854ae00b6173c316dbfa6ddffbc6de38e5bcfd938841ca279cf89b23366920bb"
+  },
+  "transport_context": {
+    "bytes": 16052,
+    "sha256": "4974022416cbdc61223a37101d3ac9f066cdea4290de74b75642a6f8cdb8f6bc"
+  },
+  "whole_after_utf8": "    def request(self, commands):\n        # NativeSession.request routes every actual frame through self.exchange.\n        # That boundary already synchronizes graph ownership. Keep its single\n        # synchronization and preserve the Session-before-transport lock order.\n        owner = self._graph_owner()\n        if owner is None:\n            return NativeSession.request(self, commands)\n        with owner._gate:\n            try:\n                return NativeSession.request(self, commands)\n            except BaseException:\n                if self.closed:\n                    owner._clear_native_graph_owners()\n                raise\n",
+  "whole_before_utf8": "    def request(self, commands):\n        # Always acquire the Session lock before NativeSession's transport lock,\n        # including request()'s no_grad control-frame lock scope.\n        return self._observed(NativeSession.request, commands)\n"
+}
