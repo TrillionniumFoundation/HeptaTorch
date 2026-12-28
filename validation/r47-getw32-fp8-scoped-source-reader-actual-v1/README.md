@@ -1,0 +1,3 @@
+# Scoped SOURCE small-record default reader actual
+
+This sibling packet contains the exact original launcher, input, request, wait4 report, independent streams, and terminal records for the closed 64-file small archive. The unchanged default reader exited 0 and checked all archived identities and execution relations. The archive itself was not modified with these records. The original 180-second / 2 GiB SOURCE result remains scoped, with full_SOURCE_admission null and all five historical semantic groups pending. This reader executed no SOURCE, HIA, model, compiler, or native program. Large proof transport remains separate and pending. All original integer timestamps are preserved in their raw JSON files.

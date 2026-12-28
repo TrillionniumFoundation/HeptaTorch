@@ -1,0 +1,9 @@
+# Scoped physical SOURCE actual records
+
+This closed 64-file packet preserves the original raw control, input, preparation, terminal, resource, output, and report bytes for one desktop execution. The original SOURCE process passed in 84.142456798 seconds under its observed 180-second / 2 GiB limit. Its complete physical 110-file output matches the already modeled `2a148553` endpoint: 4,460 functions, 44,254 blocks, 211,075 instructions, 25,246 external calls, and 64 units.
+
+The actual scope is `PASS_COMPLETE_PHYSICAL_SOURCE_WITH_BOUND_MODELS`. The gate reran complete composition, both whole-source inverses, physical 64-unit / 14-limit / ABI / DAG / SSA / CFG checks, four projection negatives, and the unchanged read-only original-model record check. It did not execute the five historical complete semantic groups, the HIA interpreter, a compiler, a linker, or native behavior. `full_SOURCE_admission` remains null. The five pending groups are explicitly preserved in the original reports and obligations.
+
+Run `python3 -I -S -B VERIFY.py` from this directory. The default reader is strictly offline and uses 10 CPU seconds / 512 MiB / 60 wall seconds. It checks closed membership, every archived byte, original command/resource/stream relations, the entire POST report except its two original clock fields, and the single output-locator inverse. It does not execute SOURCE or a model. Its actual execution records belong in a separate sibling archive.
+
+`LARGE_PROOF_LOCATORS.json` preserves complete compressed and decoded identities. These large proofs remain at their original locations and are not embedded in this small packet; permanent lossless transport is pending. The earlier six empty preparation transports are retained as a failure before any controller execution, with the exact corrected input locator inverse. Original nanosecond JSON is never reserialized.
