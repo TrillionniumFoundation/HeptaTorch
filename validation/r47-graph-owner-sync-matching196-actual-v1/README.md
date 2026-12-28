@@ -1,0 +1,11 @@
+# Original matching196 with the request synchronization overlay
+
+The recorded matching run passed 196 of the original 196 cases, with zero differences or errors, in 944.916794646997 seconds under the original 1200-second systemd limit and 4 GiB MemoryMax. Its complete source identity is f545ccc94a7c127e2dc63365c37a3ec50330335db287c1cf2f98930c23d3d67b and native identity is 1584719963245818486c21d042dfe0d3cb281083babb8e392beda00fb9316a71. The original 128+68 case order, strict comparer, 30-second native and 10-second replay budgets are unchanged.
+
+The separate original full-record collector read 3489 artifacts (200899921 bytes), replayed 156668 frames byte for byte, and checked 1964 Owner reads and 1372 checkpoints. Its complete controls, actual request and streams, full native report and full physical/decoded indexes are archived. The 200899921 bytes of raw Owner/wire products remain at their original host paths and are not embedded in this package.
+
+Both complete client14 trees, the exact two Tensor-file forward/inverse, source indexes, and the full recorded lifecycle model are archived. Only this new matching execution is qualified here. The old canonical196 run used its own earlier client bytes; it supplies the frozen original reference partition and unchanged reader/comparer code, not native qualification for the new canonical overlay. The earlier matching systemd timeout, SIGTERM and empty streams are retained separately in this archive.
+
+Run python3 -I -S -B VERIFY.py from this directory. The default reader checks every archived byte, reruns the original strict comparison over all 196 observations, and validates the matching source overlay, controller, exact live resource observations, original full-record collector result, and preserved old timeout. It does not execute clients, models, a compiler, native code or Torch, and does not repeat the raw Owner/wire collector. All original JSON, timestamps and nanoseconds are stored as their original bytes.
+
+CANONICAL_VERIFY.original.py and CONTROL_ADAPTATION.json preserve the exact original reader and all four reversible template edits; the two index literals are instantiated from the new lossless archive. PRODUCER.py and INPUTS.json record archive creation, not a native-run launch.
