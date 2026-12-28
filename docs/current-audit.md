@@ -1,3 +1,7 @@
+## R50 portable capacity source and actual cold build
+
+The [portable R50 package](../runtime/current96_r50/README.md) contains all 110 final source/client files and builds directly through `make r50-native`. A fresh 64-compiler/one-linker execution produced `39ea64c05a5fa0900cf89e89cf967a989469be053d2230e59078ed0f21d57c1c`: 16,707,584 bytes, with 69,632 bytes free under the original 16-MiB image limit. All fourteen limits remain unchanged. The alpha-equivalent source retains 4,455 functions and removes 465 blocks and 819 instructions from the 41fa parent. [Actual entry records](../validation/current96-r50/) include complete restoration, six malformed-package rejection controls and the cold build. Functional regressions and subsequent half/complex increments remain attached to their exact images.
+
 ## Active R47: complete original318 execution on 4966179e
 
 The [complete cold and native archive](../validation/r47-half-query-ssa-original318-actual-v1/README.md) binds source index `41fabec959d6eb9a622b35895c9927d1c51a04d32f29ca171c6b5a9e8bb17ee0` to the newly compiled `4966179e8b54e5fe2dd1911e70288b6a5a34b7933fdfba7babef754fe6e0bca6` executable. All 64 original compilation processes and the linker exited zero. The source has 4,455 functions, 44,691 blocks and 211,306 instructions in the unchanged 64-unit envelope. The executable is 16,773,120 bytes, leaving exactly 4,096 bytes under the original 16-MiB image limit.

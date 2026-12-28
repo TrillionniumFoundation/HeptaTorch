@@ -1773,3 +1773,14 @@ native-error-grad-v2-reproduce: | build
 	  --output "$(abspath $(HT_ERROR_GRAD_V2_OUTPUT))" \
 	  --timeout "$(HT_ERROR_GRAD_V2_TIMEOUT)" \
 	  --supervisor-children "$(HT_ERROR_GRAD_V2_SUPERVISOR_CHILDREN)"
+
+# Build the portable current cast/half HIA source with the original 64-unit builder.
+HT_R50_OUTPUT ?= $(CURDIR)/build/current96-r50
+HT_R50_PYTHON ?= python3
+
+.PHONY: r50-source r50-native
+r50-source:
+	"$(HT_R50_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --output "$(abspath $(HT_R50_OUTPUT))" --source-only
+
+r50-native:
+	"$(HT_R50_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --output "$(abspath $(HT_R50_OUTPUT))"

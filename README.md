@@ -4,7 +4,23 @@ HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native C
 
 The current development source assembles **4,433 HIA functions in 64 typed units**, together with both public Python clients. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.
 
-## Current development build
+## R50 portable native source
+
+The [R50 source package](runtime/current96_r50/README.md) provides the complete
+4,455-function HIA source and both clients in one pinned archive:
+
+```sh
+make r50-native HT_R50_OUTPUT=/tmp/heptatorch-r50
+```
+
+The alpha-equivalent source builds a 16,707,584-byte native executable, freeing
+65,536 bytes within the original 16-MiB image limit. All 64 compilation units and
+fourteen resource limits remain unchanged. Source restoration and native cold
+compilation have their own [actual records](validation/current96-r50/).
+This package is the integration base for the next half/complex fixes; behavior
+results remain attached to each tested source and image.
+
+## Earlier development profile
 
 The [development entry](tools/current_runtime/development.py) composes the current96, storage, signed-scalar, Mish, complex32/float8, unified dtype, retained-rank, public cast-autograd, and high-rank int64 increments into the default `cast-int64-r48` profile.
 
