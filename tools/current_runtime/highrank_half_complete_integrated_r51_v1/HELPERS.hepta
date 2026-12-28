@@ -1,0 +1,62 @@
+fn half_rankn_external_seed_valid_r47_v1(hhs_s:mutbuf,hhs_node:u64,hhs_scratch:u64) -> (u64) effects(read,write,trap) entry(hhs_start)
+block hhs_start(hhs_s:mutbuf,hhs_node:u64,hhs_scratch:u64)
+  hhs_zero:u64 = const() {"value":0}
+  hhs_eight:u64 = const() {"value":8}
+  hhs_end:u64 = call(hhs_s,hhs_eight) {"function":"getw"}
+  hhs_positive:bool = compare.gt(hhs_node,hhs_zero)
+  hhs_bounded:bool = compare.lt(hhs_node,hhs_end)
+  hhs_valid_node:bool = bool.and(hhs_positive,hhs_bounded)
+  branch hhs_valid_node hhs_dtype(hhs_s,hhs_node,hhs_scratch) hhs_no()
+block hhs_dtype(hhd_s:mutbuf,hhd_node:u64,hhd_scratch:u64)
+  hhd_dtype:u64 = call(hhd_s,hhd_node) {"function":"tensor_dtype"}
+  hhd_zero:u64 = const() {"value":0}
+  hhd_four:u64 = const() {"value":4}
+  hhd_single:bool = compare.eq(hhd_dtype,hhd_zero)
+  hhd_double:bool = compare.eq(hhd_dtype,hhd_four)
+  hhd_legacy:bool = bool.or(hhd_single,hhd_double)
+  branch hhd_legacy hhs_legacy(hhd_s,hhd_node,hhd_scratch) hhs_descriptor(hhd_s,hhd_node,hhd_scratch)
+block hhs_legacy(hhl_s:mutbuf,hhl_node:u64,hhl_scratch:u64)
+  hhl_valid:u64 = call(hhl_s,hhl_node,hhl_scratch) {"function":"r41_rankn_external_seed_valid"}
+  ret(hhl_valid)
+block hhs_descriptor(hhv_s:mutbuf,hhv_node:u64,hhv_scratch:u64)
+  hhv_valid:u64 = call(hhv_s,hhv_node) {"function":"rankn_descriptor_valid"}
+  hhv_one:u64 = const() {"value":1}
+  hhv_ok:bool = compare.eq(hhv_valid,hhv_one)
+  branch hhv_ok hhs_fields(hhv_s,hhv_node,hhv_scratch) hhs_no()
+block hhs_fields(hhf_s:mutbuf,hhf_node:u64,hhf_scratch:u64)
+  hhf_p:u64 = call(hhf_s,hhf_node) {"function":"dptr"}
+  hhf_rank:u64 = call(hhf_s,hhf_p) {"function":"getw"}
+  hhf_reqoff:u64 = const() {"value":32}
+  hhf_reqat:u64 = int.add.wrap(hhf_p,hhf_reqoff)
+  hhf_req:u64 = call(hhf_s,hhf_reqat) {"function":"getw"}
+  hhf_kindoff:u64 = const() {"value":40}
+  hhf_kindat:u64 = int.add.wrap(hhf_p,hhf_kindoff)
+  hhf_kind:u64 = call(hhf_s,hhf_kindat) {"function":"getw"}
+  hhf_state:u64 = bit.or(hhf_req,hhf_kind)
+  hhf_publicoff:u64 = const() {"value":200}
+  hhf_publicat:u64 = int.add.wrap(hhf_p,hhf_publicoff)
+  hhf_publicword:u64 = call(hhf_s,hhf_publicat) {"function":"getw"}
+  hhf_public:u64 = call(hhf_publicword) {"function":"native_softmin_protocol_public_count"}
+  hhf_versionoff:u64 = const() {"value":224}
+  hhf_versionat:u64 = int.add.wrap(hhf_p,hhf_versionoff)
+  hhf_version:u64 = call(hhf_s,hhf_versionat) {"function":"getw"}
+  hhf_live:u64 = call(hhf_s,hhf_version) {"function":"so_version_live"}
+  hhf_zero:u64 = const() {"value":0}
+  hhf_maxrank:u64 = const() {"value":64}
+  hhf_rank_ok:bool = compare.le(hhf_rank,hhf_maxrank)
+  hhf_external:bool = compare.eq(hhf_scratch,hhf_zero)
+  hhf_plain:bool = compare.eq(hhf_state,hhf_zero)
+  hhf_public_ok:bool = compare.gt(hhf_public,hhf_zero)
+  hhf_live_ok:bool = compare.ne(hhf_live,hhf_zero)
+  hhf_ok0:bool = bool.and(hhf_rank_ok,hhf_external)
+  hhf_ok1:bool = bool.and(hhf_ok0,hhf_plain)
+  hhf_ok2:bool = bool.and(hhf_ok1,hhf_public_ok)
+  hhf_ok3:bool = bool.and(hhf_ok2,hhf_live_ok)
+  branch hhf_ok3 hhs_layout(hhf_s,hhf_node) hhs_no()
+block hhs_layout(hhy_s:mutbuf,hhy_node:u64)
+  hhy_valid:u64 = call(hhy_s,hhy_node) {"function":"r41_rankn_seed_layout_valid"}
+  ret(hhy_valid)
+block hhs_no()
+  hhn_zero:u64 = const() {"value":0}
+  ret(hhn_zero)
+end

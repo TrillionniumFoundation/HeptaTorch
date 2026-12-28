@@ -1,0 +1,633 @@
+{
+  "client_composition": [
+    {
+      "changed": false,
+      "edits": [
+        {
+          "after": "    if requires_grad and dtype.value not in (0, 4, 5, 6):\n",
+          "before": "    if requires_grad and dtype.value not in (0, 4):\n",
+          "status": "already present in current parent"
+        }
+      ],
+      "path": "client14/heptatorch/_rankn.py"
+    },
+    {
+      "changed": true,
+      "edits": [
+        {
+          "after": "    if requires_grad and dtype.value not in (0, 4, 5, 6):\n",
+          "before": "    if requires_grad and dtype.value not in (0, 4):\n",
+          "status": "already present in current parent"
+        },
+        {
+          "after": "def metadata(tensor, handle, *, physical=False):\n",
+          "before": "def metadata(tensor, handle):\n",
+          "status": "applied"
+        },
+        {
+          "after": "    typed = native.command(96, handle, 6 if physical else 2)\n",
+          "before": "    typed = native.command(96, handle, 2)\n",
+          "status": "applied"
+        }
+      ],
+      "path": "canonical_client14/heptatorch/_rankn.py"
+    },
+    {
+      "changed": true,
+      "edits": [
+        {
+          "after": "def _physical_backward_metadata(tensor, *, half_only=False, complex_output=False):\n    \"\"\"Inspect failure metadata without rebasing an autograd view.\"\"\"\n    native = tensor._session.native\n    handle = tensor._session._handle(tensor)\n    try:\n        typed = native.command(96, handle, 6)\n    except NativeError:\n        return None\n    if len(typed.payload) != 40:\n        raise ProtocolError(\"incomplete native backward dtype metadata\")\n    code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n    try:\n        dtype = DType(code)\n    except ValueError as error:\n        raise ProtocolError(\"unsupported native backward dtype\") from error\n    if (typed.value != code or width != dtype.itemsize or not incarnation\n            or leaf not in (0, 1, 2) or view not in (0, 1)\n            or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n        raise ProtocolError(\"invalid native backward dtype metadata\")\n    if (half_only and dtype not in (float16, bfloat16)\n            and not (complex_output and dtype in (complex32, complex64, complex128))):\n        return None\n    if tensor._rankn:\n        try:\n            return _rankn.metadata(tensor, handle, physical=True)\n        except NativeError:\n            return None\n    try:\n        meta = native.command(13, handle)\n    except NativeError:\n        return None\n    if meta.value != handle or len(meta.payload) != 128:\n        raise ProtocolError(\"incomplete native backward Tensor metadata\")\n    words = struct.unpack(\"<16Q\", meta.payload)\n    rank, count, requires = words[:3]\n    if rank > 4:\n        return None\n    if requires not in (0, 1) or (leaf == 2 and requires != 1):\n        raise ProtocolError(\"invalid native backward Tensor metadata\")\n    shape, strides = words[3:3 + rank], words[7:7 + rank]\n    if math.prod(shape) != count or words[14] % width:\n        raise ProtocolError(\"inconsistent native backward shape or offset\")\n    return TensorMetadata(shape, strides, count, dtype, bool(requires), bool(leaf),\n                          incarnation, *words[11:])\n\n",
+          "before": "def _physical_backward_metadata(tensor, *, half_only=False, complex_output=False):\n    \"\"\"Inspect low-rank failure metadata without rebasing an autograd view.\"\"\"\n    native = tensor._session.native\n    handle = tensor._session._handle(tensor)\n    try:\n        typed = native.command(96, handle, 6)\n    except NativeError:\n        return None\n    if len(typed.payload) != 40:\n        raise ProtocolError(\"incomplete native backward dtype metadata\")\n    code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n    try:\n        dtype = DType(code)\n    except ValueError as error:\n        raise ProtocolError(\"unsupported native backward dtype\") from error\n    if (typed.value != code or width != dtype.itemsize or not incarnation\n            or leaf not in (0, 1, 2) or view not in (0, 1)\n            or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n        raise ProtocolError(\"invalid native backward dtype metadata\")\n    if (half_only and dtype not in (float16, bfloat16)\n            and not (complex_output and dtype in (complex32, complex64, complex128))):\n        return None\n    try:\n        meta = native.command(13, handle)\n    except NativeError:\n        return None\n    if meta.value != handle or len(meta.payload) != 128:\n        raise ProtocolError(\"incomplete native backward Tensor metadata\")\n    words = struct.unpack(\"<16Q\", meta.payload)\n    rank, count, requires = words[:3]\n    if rank > 4:\n        return None\n    if requires not in (0, 1) or (leaf == 2 and requires != 1):\n        raise ProtocolError(\"invalid native backward Tensor metadata\")\n    shape, strides = words[3:3 + rank], words[7:7 + rank]\n    if math.prod(shape) != count or words[14] % width:\n        raise ProtocolError(\"inconsistent native backward shape or offset\")\n    return TensorMetadata(shape, strides, count, dtype, bool(requires), bool(leaf),\n                          incarnation, *words[11:])\n\n",
+          "status": "applied"
+        },
+        {
+          "after": "    def grad_fn(self):\n        \"\"\"Read the native graph and retain the identity of a held Node.\"\"\"\n        with self._session._gate:\n            handle = self._session._handle(self)\n            try:\n                physical = self._metadata_native(physical=True)\n                owned = physical.dtype in (float32, float64) and len(physical.shape) <= 64\n                if (not owned and physical.dtype in (\n                        float16, bfloat16, complex32, complex64, complex128) + _FLOAT8_DTYPES\n                        and len(physical.shape) <= 64):\n                    owned = self._session.native._graph_probe(handle, 3)\n                row = self._session.native.command(96, handle, 7 if owned else 5)\n            except NativeError as error:\n                if error.status == 64115:\n                    raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None\n                raise\n            return (_native_owned_grad_node(self._session, row) if owned\n                    else _native_grad_node(self._session, row))\n\n",
+          "before": "    def grad_fn(self):\n        \"\"\"Read the native graph and retain the identity of a held Node.\"\"\"\n        with self._session._gate:\n            handle = self._session._handle(self)\n            try:\n                physical = self._metadata_native(physical=True)\n                owned = physical.dtype in (float32, float64) and len(physical.shape) <= 64\n                if (not owned and physical.dtype in (\n                        float16, bfloat16, complex32, complex64, complex128) + _FLOAT8_DTYPES\n                        and len(physical.shape) <= 4):\n                    owned = self._session.native._graph_probe(handle, 3)\n                row = self._session.native.command(96, handle, 7 if owned else 5)\n            except NativeError as error:\n                if error.status == 64115:\n                    raise RuntimeError(_NO_GRAD_VIEW_REBASE_ERROR) from None\n                raise\n            return (_native_owned_grad_node(self._session, row) if owned\n                    else _native_grad_node(self._session, row))\n\n",
+          "status": "applied"
+        }
+      ],
+      "path": "client14/heptatorch/_tensor.py"
+    },
+    {
+      "changed": true,
+      "edits": [
+        {
+          "after": "def _physical_backward_metadata(tensor, *, half_only=False, complex_output=False):\n    \"\"\"Inspect failure metadata without rebasing an autograd view.\"\"\"\n    native = tensor._session.native\n    handle = tensor._session._handle(tensor)\n    try:\n        typed = native.command(96, handle, 6)\n    except NativeError:\n        return None\n    if len(typed.payload) != 40:\n        raise ProtocolError(\"incomplete native backward dtype metadata\")\n    code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n    try:\n        dtype = DType(code)\n    except ValueError as error:\n        raise ProtocolError(\"unsupported native backward dtype\") from error\n    if (typed.value != code or width != dtype.itemsize or not incarnation\n            or leaf not in (0, 1, 2) or view not in (0, 1)\n            or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n        raise ProtocolError(\"invalid native backward dtype metadata\")\n    if (half_only and dtype not in (float16, bfloat16)\n            and not (complex_output and dtype in (complex32, complex64, complex128))):\n        return None\n    if tensor._rankn:\n        try:\n            return _rankn.metadata(tensor, handle, physical=True)\n        except NativeError:\n            return None\n    try:\n        meta = native.command(13, handle)\n    except NativeError:\n        return None\n    if meta.value != handle or len(meta.payload) != 128:\n        raise ProtocolError(\"incomplete native backward Tensor metadata\")\n    words = struct.unpack(\"<16Q\", meta.payload)\n    rank, count, requires = words[:3]\n    if rank > 4:\n        return None\n    if requires not in (0, 1) or (leaf == 2 and requires != 1):\n        raise ProtocolError(\"invalid native backward Tensor metadata\")\n    shape, strides = words[3:3 + rank], words[7:7 + rank]\n    if math.prod(shape) != count or words[14] % width:\n        raise ProtocolError(\"inconsistent native backward shape or offset\")\n    return TensorMetadata(shape, strides, count, dtype, bool(requires), bool(leaf),\n                          incarnation, *words[11:])\n\n",
+          "before": "def _physical_backward_metadata(tensor, *, half_only=False, complex_output=False):\n    \"\"\"Inspect low-rank failure metadata without rebasing an autograd view.\"\"\"\n    native = tensor._session.native\n    handle = tensor._session._handle(tensor)\n    try:\n        typed = native.command(96, handle, 6)\n    except NativeError:\n        return None\n    if len(typed.payload) != 40:\n        raise ProtocolError(\"incomplete native backward dtype metadata\")\n    code, width, incarnation, leaf, view = struct.unpack(\"<5Q\", typed.payload)\n    try:\n        dtype = DType(code)\n    except ValueError as error:\n        raise ProtocolError(\"unsupported native backward dtype\") from error\n    if (typed.value != code or width != dtype.itemsize or not incarnation\n            or leaf not in (0, 1, 2) or view not in (0, 1)\n            or (leaf == 2 and (view != 1 or dtype not in (float32, float64)))):\n        raise ProtocolError(\"invalid native backward dtype metadata\")\n    if (half_only and dtype not in (float16, bfloat16)\n            and not (complex_output and dtype in (complex32, complex64, complex128))):\n        return None\n    try:\n        meta = native.command(13, handle)\n    except NativeError:\n        return None\n    if meta.value != handle or len(meta.payload) != 128:\n        raise ProtocolError(\"incomplete native backward Tensor metadata\")\n    words = struct.unpack(\"<16Q\", meta.payload)\n    rank, count, requires = words[:3]\n    if rank > 4:\n        return None\n    if requires not in (0, 1) or (leaf == 2 and requires != 1):\n        raise ProtocolError(\"invalid native backward Tensor metadata\")\n    shape, strides = words[3:3 + rank], words[7:7 + rank]\n    if math.prod(shape) != count or words[14] % width:\n        raise ProtocolError(\"inconsistent native backward shape or offset\")\n    return TensorMetadata(shape, strides, count, dtype, bool(requires), bool(leaf),\n                          incarnation, *words[11:])\n\n",
+          "status": "applied"
+        }
+      ],
+      "path": "canonical_client14/heptatorch/_tensor.py"
+    }
+  ],
+  "native_qualification": null,
+  "original35_complete_function_changes": [
+    {
+      "actual_preimage": {
+        "bytes": 2128,
+        "sha256": "55f4b6459105686bfcf9ffee82ddeaaff5468c4ccf110dd61728b4cb50d20419"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "strided60015_span",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 2128,
+        "sha256": "55f4b6459105686bfcf9ffee82ddeaaff5468c4ccf110dd61728b4cb50d20419"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 5561,
+        "sha256": "5581a584bd9e7c0ef9385732f5ebc414133586b6a4746e0ceb3d758724804ab9"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "strided60015_allocate_gradient",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 5561,
+        "sha256": "5581a584bd9e7c0ef9385732f5ebc414133586b6a4746e0ceb3d758724804ab9"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 1718,
+        "sha256": "afbc44090d1101351daef34c543f2f4e06a95aa715857b77ded5022339a03ddc"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "retainedlayout_leaf_valid",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 1718,
+        "sha256": "afbc44090d1101351daef34c543f2f4e06a95aa715857b77ded5022339a03ddc"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 5149,
+        "sha256": "c369d63933189220aebb9d752275708acae58343e21d6ddf60baccf2920df46c"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "retainedlayout_gradient_valid",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 5149,
+        "sha256": "c369d63933189220aebb9d752275708acae58343e21d6ddf60baccf2920df46c"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 2049,
+        "sha256": "8fb2c48f7c223abada7a5e618cf1533c17b01b957ce9b486c0dd695e1a07ee23"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "strided60015_header",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 2049,
+        "sha256": "8fb2c48f7c223abada7a5e618cf1533c17b01b957ce9b486c0dd695e1a07ee23"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 2136,
+        "sha256": "cf5c5c83bfbb3431da6240cfee362492534a9c51230f9ae7405bd50e2a9fb3ee"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "strided60015_shape_equal",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 2136,
+        "sha256": "cf5c5c83bfbb3431da6240cfee362492534a9c51230f9ae7405bd50e2a9fb3ee"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 25272,
+        "sha256": "bea65c6607541580cd22a9b9c49028f7ae167d17cdd3e73e53d14928ca7130a5"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "scanad3845_basic",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 25272,
+        "sha256": "bea65c6607541580cd22a9b9c49028f7ae167d17cdd3e73e53d14928ca7130a5"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 23719,
+        "sha256": "80db3742f5214fd377e30e4ad601602064733a89ac8f7791156a5147ab44d739"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "r45_leaf_view_root_basic",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 23719,
+        "sha256": "80db3742f5214fd377e30e4ad601602064733a89ac8f7791156a5147ab44d739"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 18112,
+        "sha256": "c1351861c5b61262fc0af3e36097742538b61b541fd74abd024064f55e8394c4"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "r45_leaf_view_state_mode",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 18112,
+        "sha256": "c1351861c5b61262fc0af3e36097742538b61b541fd74abd024064f55e8394c4"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 2509,
+        "sha256": "eb4e8633ef42b0c959c9f18a96ae8c74faaac1c8d0b2e251212f4fd96ddc0689"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "strided60015_add_gradient",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 2509,
+        "sha256": "eb4e8633ef42b0c959c9f18a96ae8c74faaac1c8d0b2e251212f4fd96ddc0689"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 4956,
+        "sha256": "7611f7d40231805711bbe6434b821c15c5a21352d05f008959ee6d31fa0f80fd"
+      },
+      "adjustment": false,
+      "edit_count": 5,
+      "name": "strided60015_scatter",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 4956,
+        "sha256": "7611f7d40231805711bbe6434b821c15c5a21352d05f008959ee6d31fa0f80fd"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 1228,
+        "sha256": "a414cb5ce0992ec305a93ed952ef7aa0c949b5c29e87d748f4895f42de5dafe0"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "strided_numeric_real_add_v1",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 1228,
+        "sha256": "a414cb5ce0992ec305a93ed952ef7aa0c949b5c29e87d748f4895f42de5dafe0"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 8052,
+        "sha256": "1c0491eccefe17c19457d9affdb6c9dc3fa0c33b4af3d38a986f3c41a6457e8f"
+      },
+      "adjustment": false,
+      "edit_count": 5,
+      "name": "normalization_cast_seed_r46_v1",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 8052,
+        "sha256": "1c0491eccefe17c19457d9affdb6c9dc3fa0c33b4af3d38a986f3c41a6457e8f"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 5013,
+        "sha256": "b6a02a5a790d233f11aeb3dfff0b7e152286b1bb56bffecb2aceb7d4efd2fe82"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "r41_rankn_strided_header",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 5013,
+        "sha256": "b6a02a5a790d233f11aeb3dfff0b7e152286b1bb56bffecb2aceb7d4efd2fe82"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 15898,
+        "sha256": "94e78b41065e1d1c1bb18ecd8db8fdf16c8b36925b414d9a7ed7900fe4d5b668"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "stridedretain60025_readonly_root_structure",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 15898,
+        "sha256": "94e78b41065e1d1c1bb18ecd8db8fdf16c8b36925b414d9a7ed7900fe4d5b668"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 16656,
+        "sha256": "40742afc7f74410bc30cfdb347449d8ba9271b227e4c712bcb953193de79654f"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "stridedretain60025_root_structure",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 16656,
+        "sha256": "40742afc7f74410bc30cfdb347449d8ba9271b227e4c712bcb953193de79654f"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 1787,
+        "sha256": "1ea3ea364135fbc5c6d0817cda956c7a47f906f14d54bb1854f77ac68a63afe8"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "stridedlayout60021_gather",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 1787,
+        "sha256": "1ea3ea364135fbc5c6d0817cda956c7a47f906f14d54bb1854f77ac68a63afe8"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 5490,
+        "sha256": "5299e5781d6e98b97cf9c93bbca72582375c1c03411ce907f2878a7ebe4f4bb1"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "stridedlayout60021_raw_scatter",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 5490,
+        "sha256": "5299e5781d6e98b97cf9c93bbca72582375c1c03411ce907f2878a7ebe4f4bb1"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 7030,
+        "sha256": "48342711ab2ade190612dcf0f058b298a89901140f3f42797de1d4800dbfb7e4"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "stridedlayout60021_reduce",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 7030,
+        "sha256": "48342711ab2ade190612dcf0f058b298a89901140f3f42797de1d4800dbfb7e4"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 1220,
+        "sha256": "988a1563ae359c58753dfecc303fc864791923c40485a683341ca47cbf29f544"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "r43_view_edge_epoch_valid",
+      "origin_spec": "INNER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 1220,
+        "sha256": "988a1563ae359c58753dfecc303fc864791923c40485a683341ca47cbf29f544"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 12558,
+        "sha256": "f9c39a34fbdfe252c22b069a6b6f931795a3c1e5faf888cc59bdf5167ded685a"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "leaf_requires_grad",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 11184,
+        "sha256": "7b64302fcf1ae5a231d460031c9ea7b63fefaeaa405ce7b63a23dc4afed208b0"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 23111,
+        "sha256": "fd8856c2c01e67e156a944b669ae66088d82084ee0ca8acb086bf15f3d7b55ae"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "rankn_views_tensor",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 23111,
+        "sha256": "fd8856c2c01e67e156a944b669ae66088d82084ee0ca8acb086bf15f3d7b55ae"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 13200,
+        "sha256": "b0c0993007f0191223733f423e0ecc5650d5d92ecdaffc6ea572c6dc4a295899"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "rankn_to_copy_tensor",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 12335,
+        "sha256": "ed0126ae3cf439a552db03b41acd24a1b2a90b12a5dc6f536ef65948479538bd"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 40029,
+        "sha256": "810001fba6b810a8ef726b7eac41b249c6361631e9feb58aaf4452f92119a972"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "rankn_cast_ad_header_r46_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 40142,
+        "sha256": "8feae740667dae8279ce44bebaa73d04f8261c3ff72b0765adc907b5fcd29071"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 4300,
+        "sha256": "3bc120477fb548d7ac82ca34cd49f043c5481909bd620374f2fabd2a16b9a3ec"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "normalization_cast_selected_r46_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 4300,
+        "sha256": "3bc120477fb548d7ac82ca34cd49f043c5481909bd620374f2fabd2a16b9a3ec"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 10939,
+        "sha256": "625cf08c4a5514d9fb2c7696924a9c06bb1c1f9e51c88d0da2a6154a6505930e"
+      },
+      "adjustment": false,
+      "edit_count": 3,
+      "name": "normalization_cast_backward_r46_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 11054,
+        "sha256": "e87f00271421672910253d555298dabd09f675185e259893438902fe3839fc79"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 8377,
+        "sha256": "3e085a00ee17d0be4a97f0e34982e193d0ce48cbdda03db10226ef7375f477ce"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "normalization_cast_real_gradient_layout_r47_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 7244,
+        "sha256": "f9365f6c5b35b16ec09d1e4f00979c7c23eca06517c6656d61059137ef5c203b"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 2976,
+        "sha256": "417aebb470d6f874808a035fdafafca720715c4365b2d5f2f2423cb526eec828"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "native_half_cast_fill_audit_r47_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 2772,
+        "sha256": "abeffab95b11238932dc68918e1150f261d1402d8965d38640b781c9e08a8340"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 11764,
+        "sha256": "cb5f2bfbeb313cd0055b4ae66f659e3c8c6be256910d9bc4082c1ba75716fc65"
+      },
+      "adjustment": false,
+      "edit_count": 2,
+      "name": "half_dtype_audit",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 11764,
+        "sha256": "cb5f2bfbeb313cd0055b4ae66f659e3c8c6be256910d9bc4082c1ba75716fc65"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 9683,
+        "sha256": "49ede0695b378be4b8278a0e089ee30cde1a7fc8d358d4da5eb39fc54e4a8541"
+      },
+      "adjustment": true,
+      "edit_count": 1,
+      "name": "native_f32_nograd_fill_admit_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 10512,
+        "sha256": "cebb93ab6c32033f07cbd80a9ea4b5d3ab9d72e7e42f2fd2a8c48b4d8341f529"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 7323,
+        "sha256": "6f09ee8daa45e066ae31f795b0350d34ca6c7dfb3a8d2df3f43e9e5130fe8701"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "f32_grad_fill_previous_tensor_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 7435,
+        "sha256": "86bb1caab4b006f1ec70b9512a3529676e2e84a962b75a451e7b3bb8fabdaf64"
+      },
+      "preserved_prior_body_delta": true
+    },
+    {
+      "actual_preimage": {
+        "bytes": 1343,
+        "sha256": "d855ced05b396c8b685a24fa766fd21bead549796ec5c110a1b73df758ce1a67"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "native_half_owned_graph_type_admit_r47_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 1343,
+        "sha256": "d855ced05b396c8b685a24fa766fd21bead549796ec5c110a1b73df758ce1a67"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 17076,
+        "sha256": "321f04466fbc54fb1db1bf5422217a93e33d809ea5b59f958bafde8553899efe"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "capacity_graph_classification_shared_r46_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 17076,
+        "sha256": "321f04466fbc54fb1db1bf5422217a93e33d809ea5b59f958bafde8553899efe"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 111464,
+        "sha256": "16477f561f08d69153819c37f737303b5d4127d21e63f4828ccdae47cffb5257"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "native_f32_owned_graph_query_r46_v1",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": true,
+      "original_preimage": {
+        "bytes": 111464,
+        "sha256": "16477f561f08d69153819c37f737303b5d4127d21e63f4828ccdae47cffb5257"
+      },
+      "preserved_prior_body_delta": false
+    },
+    {
+      "actual_preimage": {
+        "bytes": 16641,
+        "sha256": "d597383015c23cdc4ce5ee4bd717c967d71164dc92a4b48888f0971135dd1ce9"
+      },
+      "adjustment": false,
+      "edit_count": 1,
+      "name": "backward_command",
+      "origin_spec": "OUTER_SPEC.json",
+      "original_parent_exact": false,
+      "original_preimage": {
+        "bytes": 13699,
+        "sha256": "4c3621b0a1e4e52737ca0149ddc709bc8dd35360c6d903ef924c60636b913ac7"
+      },
+      "preserved_prior_body_delta": true
+    }
+  ],
+  "source_only": true,
+  "source_parent": "/tmp/heptatorch-475e279a4f75/cast-live-owner-v1/candidate",
+  "source_parent_index": {
+    "bytes": 34364,
+    "sha256": "7b9ad9b98a2de412014e4fdc0a9c21a1aec1cbcc1abaf85a9c157e0ef97a9754"
+  },
+  "standalone_leaf_gradient_helpers_included": false
+}
