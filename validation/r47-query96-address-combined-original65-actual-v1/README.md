@@ -1,0 +1,7 @@
+# Address-inline combined original 65 cold build
+
+The unique new build completed in 33.148509168 seconds with actual exit 0 under the unchanged observed 600-second / 4-GiB cgroup. All 64 compiler processes and the final link completed successfully. No old objects were reused. The new image is 16,736,256 bytes, SHA256 89b43373747b7a9f6ef66306a8441a2a79e1be01ea39e4e22d81786953e78fd2, leaving 40,960 bytes under the original 16-MiB limit. The changed scan27 contains 8,182 instructions, 1,628 blocks and 116 definitions; all original 14 limits passed.
+
+This package preserves the complete original build/report/handoff, all 65 product records, the read-only SOURCE fact, all 17 operator records, complete command/stdin/streams, and the original SOURCE index/report/handoff. Original JSON bytes are preserved without timestamp reserialization. The compiler/linker and individual object/native files remain pinned at their original paths; this is an original-record archive, not an offline binary bundle.
+
+The original builder reports a maximum stack path of 459,408 bytes and total required stack of 463,504 bytes including reserve. This archive readback does not independently reparse ELF stack frames. The subsequent original128 prefix must run the unchanged full64 ELF/stack inspector. Original128/native performance results are still pending; no earlier image's qualification is transferred. V1 preparation's binding-scope failure remains in its separate immutable package.
