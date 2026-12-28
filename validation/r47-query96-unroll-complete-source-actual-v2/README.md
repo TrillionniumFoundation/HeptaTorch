@@ -1,0 +1,9 @@
+# Query96 V1-unroll complete SOURCE — corrected controller V2 actual PASS
+
+The unique V2 SOURCE completed with exit 0 in 115.750165930 seconds under the original observed 180-second / 2-GiB systemd limit. Complete stdout/stderr are 2077/0 bytes; no timeout occurred. The prior 4.394-second V1 assertion failure remains separately retained.
+
+Final index 38145 bytes / 7ce1dd7140cc4969613f1d9352b1d09b7146aeaef5beafffdb6c6f29847c2973 binds runtime 15629615 bytes / c117a63912b827d723df3cb9c4247bfa095239674aaffc01ef589f82bb97bc2b. Exactly one complete function and three source files differ from getter32; all 28 clients and 4458 other functions retain their bytes. Aggregate counts: 4459 functions, 44228 blocks, 210862 instructions, 25197 external calls, 64 units. The original parser measures scan27 at 256 signatures, 1626 blocks, 8095 instructions; the frozen component's historical 8086 statistic remains explicitly preserved and corrected in the physical gate.
+
+The actual complete gate reexecuted all original Owner/adjoint, 4640 getter-state, client160, graph40, seven-function1302+8, and unroll202+5 checks. Physical110 / original64 / all14limits / SSA2047 / declaration uniqueness / full CFG checks use the real candidate, while the explicit one-body and full32 inverses bind unchanged semantic model inputs. Whole original235 input identities were rechecked.
+
+This package preserves complete raw actual records, I/R/H, selected complete small proofs, and the unique dispatch observation. Large inverse, ABI, CFG, and model streams remain at their precise host paths and complete encoded/decoded pins in HANDOFF.json; this package does not claim standalone offline recovery of those streams. New cold, machine, stack, native, and performance qualification remain pending. No old b816 result is transferred.
