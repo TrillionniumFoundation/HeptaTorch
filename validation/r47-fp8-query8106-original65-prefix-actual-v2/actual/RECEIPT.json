@@ -1,0 +1,68 @@
+{
+  "GitHub_execution": false,
+  "cleanup": [],
+  "command": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Read-only exact SOURCE and model-record prefix; never start compiler or native.\"\"\"\nimport hashlib,json,os,stat,sys,time,traceback,types\nfrom pathlib import Path\nraw=sys.stdin.buffer.read();q=json.loads(raw);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\nWATCH={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert all(getattr(a,k)==getattr(z,k)==getattr(p.lstat(),k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")};WATCH[str(p)]=e;return b\ndef put(n,b):\n p=O/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef audit(event,args):\n if event==\"subprocess.Popen\"or event in(\"os.system\",\"os.fork\",\"os.forkpty\")or event.startswith((\"socket.connect\",\"os.exec\",\"os.spawn\")):raise AssertionError(\"read-only prefix cannot execute children\")\nsys.addaudithook(audit)\nput(\"PREFIX.py\",sys.orig_argv[-1].encode());put(\"REQUEST.raw.json\",raw)\nstart=time.time_ns();cpu=time.process_time_ns()\nR=dict(status=\"STARTING_READONLY_COMPLETE_SOURCE_PREFIX\",compiler_executed=False,HIA_executed=False,models_reexecuted=False,native_executed=False)\ntry:\n qr=read(q[\"cold_request\"]);cq=json.loads(qr);b=read(cq[\"binding\"]);m=types.ModuleType(\"_exact_fp8_source_cold_binding\");m.__file__=cq[\"binding\"][\"path\"];sys.modules[m.__name__]=m;exec(compile(b,m.__file__,\"exec\"),m.__dict__)\n result=m.source(read,cq)\n assert result[\"fact\"][\"counts\"]==cq[\"source_counts\"]and result[\"handoff\"][\"source_index\"]==cq[\"source_index\"]\n R.update(status=\"PASS_READONLY_COMPLETE_FP8_SOURCE_FOR_ORIGINAL65\",fact=result[\"fact\"],cold_request=q[\"cold_request\"],cold_output_created=Path(cq[\"output\"]).exists())\n assert R[\"cold_output_created\"]is False\nexcept BaseException as e:R.update(status=\"FAIL_READONLY_COMPLETE_FP8_SOURCE_FOR_ORIGINAL65\",error=dict(type=type(e).__name__,text=str(e)),traceback=traceback.format_exc())\nfor e in list(WATCH.values()):read(e)\nR.update(started_ns=start,finished_ns=time.time_ns(),cpu_ns=time.process_time_ns()-cpu,watched_inputs=WATCH)\nrp=put(\"REPORT.json\",enc(R));hp=put(\"HANDOFF.json\",enc(dict(status=R[\"status\"],report=rp,compiler_executed=False,native_executed=False)))\nprint(json.dumps(dict(status=R[\"status\"],report=rp,handoff=hp),sort_keys=True))\nraise SystemExit(0 if R[\"status\"].startswith(\"PASS_\")else 1)\n"
+  ],
+  "cwd": "/home/qian-qi",
+  "elapsed_seconds": 210.6673047610093,
+  "error": null,
+  "exit_code": 0,
+  "launch": {
+    "bytes": 1935,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/LAUNCH.json",
+    "sha256": "88d572571e9b210b3ace0426a3a006a42fb28ed239348fe9f72e625fb32d4638"
+  },
+  "memory_max_bytes": 4294967296,
+  "name": "heptatorch-r47-c188-fp8-query8106-readonly-prefix-cast-v2-followupv2.service",
+  "new_local_execution": true,
+  "observation_check": true,
+  "observed_cgroup": {
+    "bytes": 8413,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/OBSERVED_CGROUP.json",
+    "sha256": "27c0e1896adc6f5470f92933c465fd8e7ea27d165a9977cb08a2c7e5e5860a00"
+  },
+  "old_H_job_replayed": false,
+  "output_complete": true,
+  "request": {
+    "bytes": 4462,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/REQUEST.json",
+    "sha256": "d9b262f8958a9e7128fd1b8159e4785d2a4d9c6d82839001aa356c354513f731"
+  },
+  "schema": "r47.original318.actual-local-task.v1",
+  "stderr": {
+    "bytes": 0,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdin": {
+    "bytes": 578,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/stdin.bin",
+    "sha256": "bd74d8aa1a89484638a335f3090e2f138f65cbf9f53d17e6d6191827b2c7c63c"
+  },
+  "stdout": {
+    "bytes": 1003,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/stdout.log",
+    "sha256": "19b52c7ec98afdbb1b2a5359c187e6475b6c04937f8a7c8d752506dac5065181"
+  },
+  "supervisor_pid": 2442345,
+  "supervisor_timeout": false,
+  "task_kind": "cold",
+  "timeout_seconds": 600,
+  "unit": "heptatorch-r47-c188-fp8-query8106-readonly-prefix-cast-v2-followupv2.service",
+  "unit_after": {
+    "bytes": 598,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/UNIT_AFTER.json",
+    "sha256": "5a7570eb2d142b49aa1d996fcefd0b0856b1a492d4d3e08d487dc50cf2eea3e9"
+  },
+  "unit_before": {
+    "bytes": 598,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-query8106-original65-prefix-v2/UNIT_BEFORE.json",
+    "sha256": "5a7570eb2d142b49aa1d996fcefd0b0856b1a492d4d3e08d487dc50cf2eea3e9"
+  }
+}

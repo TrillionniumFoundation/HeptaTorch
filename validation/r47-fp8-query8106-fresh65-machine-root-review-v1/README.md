@@ -1,0 +1,9 @@
+# FP8 plus query8106: fresh original65 build and complete machine readback
+
+The current c6d8 SOURCE composition has a fresh 26509ccc image: 16,744,448 bytes, 32,768 bytes below the original 16-MiB ceiling. Original65 cold compilation completed in 233.000891730 seconds; the complete64 machine/stack readback completed in 167.685462868 seconds. Both used the unchanged 600-second, 4-GiB limits. The preceding complete read-only SOURCE binding completed in 210.667304761 seconds and inherits admission only from the actual c6d8 SOURCE run published in 1c058a8.
+
+This publication preserves 189 original control/preparation/prefix/cold/machine files, the first failed preparation, complete25-file V1/V2 endpoint text, and the original machine proof as lossless base64-encoded zlib. Root verified every Git blob, 16 complete code/declaration inverses, 175 manifest members, all65 process records and their source/object/native identities, core/support totals, resource bounds and the full compressed proof. The decoded proof identity and all64 machine/frame/call recomputations come from the original collector; root did not independently inflate that proof in the tool runtime.
+
+Core counts are 4,460 functions, 44,254 blocks and 211,151 instructions. The two original support units account for an additional 28 functions, 147 blocks and 694 instructions. The 459,408-byte longest stack path plus the original 4,096-byte reserve remains within the original limits. The sum of all function frames is a separate quantity.
+
+Fresh compilation and machine readback establish these stages only. No numerical/Owner behavioral pass is transferred to the new image, and the later ordinary-view candidate is a distinct composition. Strict full PyTorch qualification remains 0/2590 declarations, 0/688 derivatives and 0/17 subsystems.
