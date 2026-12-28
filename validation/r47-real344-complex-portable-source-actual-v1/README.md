@@ -1,0 +1,7 @@
+# Actual portable source execution: real344 and narrow complex
+
+The separately published 114-file source package ran through its declared materialize.py entry with a fresh output under the original 180-second, 2-GiB systemd resource limit. It exited 0 in 136.192327285 seconds, with complete 2,121-byte stdout and empty stderr. These files preserve all eight actual execution records, the complete request and launch, live cgroup observation, both unit snapshots, the portable and original SOURCE handoffs/reports, and the explicit two-path INPUTS projection with its whole byte inverse.
+
+The portable index is 939129ab6495c7e218c58dda9e6ade36137f46b38688d4c93a561d6cc0486f9e. All 110 file identities and every non-locator index field equal the frozen 7f8557622802f924098f5339b9ac6d6c0826083cea0bd9c01609ea8f8beae238 endpoint. The original SOURCE controller and all model code ran unchanged. Their original 344 cases, separate low224/high120 checks, three complete composition orders/inverses and complex dispatch/audit controls remain intact. No compiler, native session or Torch ran. These source results confer no new native qualification.
+
+The initial package and its portable_execution:null contract remain unchanged. This directory records the subsequent actual execution. Large regenerated source/model/SSA proofs remain at the exact paths and pins in the source handoff; this record set does not claim to archive those large files. READBACK_REPORT.json maps each completely read original file to its stored member.
