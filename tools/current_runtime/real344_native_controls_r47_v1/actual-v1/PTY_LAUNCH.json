@@ -1,0 +1,16 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import ast,hashlib,json,os,stat,sys\nfrom pathlib import Path\np=Path(\"/home/qq/HeptaTorch-work/r47-real344-cast-composition-cast-v1/ORIGINAL344_CONTROL_BUNDLE.v1.json\")\nraw=p.read_bytes()\nassert len(raw)==428719 and hashlib.sha256(raw).hexdigest()==\"1819e29d7bd3f1a8678e44e61c726256fe6ec90f02f30188b1e1eec146d0364f\"\nq=json.loads(raw)\nassert q[\"schema\"]==\"r47.real344.control-bundle.v1\"\nroots={k:Path(v) for k,v in q[\"roots\"].items()}\nparent=roots[\"prepared\"].parent\nassert parent==roots[\"controls\"].parent and not parent.exists()\nparent.mkdir()\nrows={}\nfor rel,e in q[\"files\"].items():\n role,relative=rel.split(\"/\",1)\n assert role in roots and relative and not Path(relative).is_absolute() and \"..\" not in Path(relative).parts\n out=roots[role]/relative\n assert not out.exists() and not any(x.is_symlink() for x in (out,*out.parents))\n out.parent.mkdir(parents=True,exist_ok=True)\n data=e[\"text\"].encode()\n assert len(data)==e[\"bytes\"] and hashlib.sha256(data).hexdigest()==e[\"sha256\"]\n if out.suffix==\".py\":compile(ast.parse(data,filename=str(out)),str(out),\"exec\")\n with out.open(\"xb\") as f:f.write(data);f.flush();os.fsync(f.fileno())\n assert out.read_bytes()==data and out.stat().st_nlink==1\n rows[rel]={\"path\":str(out),\"bytes\":len(data),\"sha256\":e[\"sha256\"]}\nreport={\"status\":\"PASS_EXACT14_CONTROLS_STAGED_AND_AST_ONLY\",\"bundle\":{\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},\"files\":rows,\"worker_executed\":False,\"native_executed\":False}\nrp=parent/\"STAGED_CONTROLS.json\";data=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nwith rp.open(\"xb\") as f:f.write(data);f.flush();os.fsync(f.fileno())\nassert rp.read_bytes()==data\nprint(json.dumps({\"status\":report[\"status\"],\"report\":{\"path\":str(rp),\"bytes\":len(data),\"sha256\":hashlib.sha256(data).hexdigest()}},sort_keys=True),flush=True)\nos.execv(\"/usr/bin/python3\",[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(roots[\"controls\"]/\"RUN_PREPARATION.py\")])\n"
+  ],
+  "cwd": "/home/qq/HeptaTorch-work",
+  "env": {},
+  "cols": 180,
+  "rows": 30,
+  "idempotency_key": "heptatorch-real344-native-preparation-cast-v1"
+}
