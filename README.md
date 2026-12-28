@@ -65,9 +65,11 @@ subsystem contracts continue to be tracked independently.
 
 ## Active cast and half-precision compatibility work
 
-The latest isolated HIA candidate has **4,453 functions in 64 units** and has completed a fresh 64-compiler/one-linker build. Both original 318-case client populations finish with **235 matches and 83 differences** on the same `51fc7cd6` image. The former case-397 saved-property query and case-400 view-release failures now match and complete cleanup.
+The isolated candidate with source index `41fabec9…` has completed a fresh 64-compiler/one-linker build and now passes **318/318 cases in each original client population, with zero differing fields**. Its source contains 4,455 functions, 44,691 blocks and 211,306 instructions in 64 units. The `4966179e…` native image occupies 16,773,120 bytes, leaving 4,096 bytes within the original 16-MiB limit. All 83 differences previously measured on `51fc7cd6…` are resolved in this exact 318-case population.
 
-The [complete original record and portable verifier](validation/r47-case397400-v2-original318-actual-v1/README.md) preserve all observations, differences and actual execution metadata. The [current audit](docs/current-audit.md#active-r47-complete-original318-execution-on-51fc7cd6) identifies the remaining complex cast, half-view gradient, fill and warning differences and links the implemented HIA increments. Follow the [active execution queue](docs/continuation-plan.md#active-r47-execution-queue) for the combined source, cold-build, native and broader full-contract gates.
+The [complete native records and portable record verifier](validation/r47-half-query-ssa-original318-actual-v1/README.md) retain all 184 original metadata files, both complete observations, original comparisons, 65 cold-process records and actual Owner/wire readback evidence. The [root archive read](validation/r47-half-query-ssa-original318-root-v1/COMPLETE_RECORD_READ.json) binds every archived payload to the same source and executable. These results do not promote the default development image or qualify another source revision.
+
+The [current audit](docs/current-audit.md#active-r47-complete-original318-execution-on-4966179e) and [active execution queue](docs/continuation-plan.md#active-r47-execution-queue) track the next combined capacity, high-rank half/BFloat16 and retained-complex-gradient work. The original high-rank196, original16/full3043, canonical permutation follow-up and all complete subsystem contracts retain their own acceptance gates. The broader full3043 population is not yet passing.
 
 ## Published six-stage baseline
 
