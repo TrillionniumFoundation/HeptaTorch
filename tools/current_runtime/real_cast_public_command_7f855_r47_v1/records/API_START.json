@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,pathlib,runpy,sys,time,traceback\nP=pathlib.Path\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b\n return {\"path\":str(p),**pin(b)}\nraw=sys.stdin.buffer.read();q=json.loads(raw);out=P(q[\"output\"]);assert out.is_absolute()and not out.exists();out.mkdir(parents=True)\nput(out/\"INPUT.json\",raw);put(out/\"CONTROL.py\",sys.orig_argv[-1].encode())\nR={\"schema\":\"r47.public60018.command-model.actual.v1\",\"started_time_ns\":time.time_ns(),\"pid\":os.getpid(),\"native_executed\":False,\"compiler_executed\":False,\"source_gate_executed\":False,\"Torch_executed\":False}\nstatus=1\ntry:\n controls=out/\"controls\";controls.mkdir()\n assert set(q[\"files\"])=={\"PATCH_SPEC.json\",\"MODEL.py\",\"FROZEN_VM.py\"}\n for name,row in q[\"files\"].items():\n  b=row[\"text\"].encode();assert pin(b)=={k:row[k]for k in(\"bytes\",\"sha256\")};put(controls/name,b)\n  if name.endswith(\".py\"):ast.parse(b,str(controls/name))\n cgroup=P(\"/proc/self/cgroup\").read_text();R[\"cgroup\"]=cgroup\n row=next(x for x in cgroup.splitlines()if x.startswith(\"0::\"));memory=P(\"/sys/fs/cgroup\")/row[3:].lstrip(\"/\")/\"memory.max\"\n R[\"memory_max_path\"]=str(memory);R[\"memory_max\"]=memory.read_text().strip();assert R[\"memory_max\"]==\"2147483648\"\n def audit(event,args):\n  if event in(\"subprocess.Popen\",\"os.system\",\"os.fork\",\"os.forkpty\")or event.startswith((\"socket.connect\",\"os.exec\",\"os.spawn\")):raise RuntimeError(\"bounded command model only\")\n sys.addaudithook(audit)\n sys.argv=[str(controls/\"MODEL.py\"),\"--output\",str(out/\"model\")]\n runpy.run_path(str(controls/\"MODEL.py\"),run_name=\"__main__\")\n report_raw=(out/\"model/REPORT.json\").read_bytes();report=json.loads(report_raw)\n assert report[\"status\"]==\"PASS_BOUNDED_COMPLETE_COMMAND_DISPATCH_AND_PUBLICATION_MODEL_ONLY\"\n assert report[\"wire_descriptor_states\"]==80232 and report[\"callee_contract_states\"]==640 and len(report[\"negative_controls\"])==22\n assert all(x[\"detected\"]for x in report[\"negative_controls\"])\n for name,row in q[\"files\"].items():assert(controls/name).read_bytes()==row[\"text\"].encode()\n assert not any(x==\"torch\"or x.startswith(\"torch.\")for x in sys.modules)\n R.update(status=\"PASS_ORIGINAL80232_640_22_COMMAND_MODEL_ONLY\",report={\"path\":str(out/\"model/REPORT.json\"),**pin(report_raw)},counts={\"wire_descriptor_states\":80232,\"callee_contract_states\":640,\"negative_controls\":22});status=0\nexcept BaseException as e:R.update(status=\"FAIL_ORIGINAL_COMMAND_MODEL\",error={\"type\":type(e).__name__,\"message\":str(e),\"traceback\":traceback.format_exc()})\nfinally:\n R[\"finished_time_ns\"]=time.time_ns();p=put(out/\"ACTUAL_MODEL_REPORT.json\",enc(R));print(json.dumps({\"status\":R[\"status\"],\"actual_report\":p},sort_keys=True),flush=True)\nraise SystemExit(status)\n"
+    ],
+    "created_unix_ms": 1798437657915,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2bb3cdd3b-49c7-45d6",
+    "idempotency_key": "heptatorch-r47-public60018-7f855-command-model-v1-c214",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2bb3cdd3b-49c7-45d6",
+    "request_digest": "1a489f65db13f80f0c7b23edf54208a1c2a89ac83606c47feeaca13d7e8f5604",
+    "request_fingerprint": 1893938903125325839,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2bb3cdd3b-49c7-45d6"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2bb3cdd3b-49c7-45d6"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
