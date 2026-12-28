@@ -1,0 +1,11 @@
+# Ordinary float32 view HIA correction and actual checks
+
+Two HIA functions now classify an ordinary float32 view (rank at most four, kind16, zero origin) as ViewBackward0 and expose its graph arity. The query admits class43 only with kind16, retaining the opaque NLL class43/kind63270 behavior. The existing squeeze marker remains intact. The complete before/after functions and byte-exact inverses add three instructions in total, without new calls, blocks, functions or imports. The current c6d8 owning unit uses 8,109 of 8,192 instructions.
+
+The unchanged original HIA VM executed the complete constructor/query component on the c6d8 function namespace: four positive views, eight atomic refusal checks, 960 classifier controls, 189 arity controls and 40 Owner-reader controls. It completed in 18.576244121 seconds, with 17.643223939 CPU seconds, under its separate 30-CPU-second / 60-wall-second / 2-GiB component profile. Model records, full proof transports, input identities and earlier failed harness versions are preserved.
+
+The full SOURCE attempt reached the unchanged 180-second / 2-GiB limit after 180.515000702 seconds and failed. Its complete output, original receipt and final unit state are retained. The subsequent read-only setup profile completed in 31.327235140 seconds; it measured the unchanged assembly at 18.101762936 CPU seconds and identified 85 parser calls over 76 distinct inputs. This profile does not execute SOURCE, a compiler or a native image.
+
+Root read all 198 Git blobs completely, checked their sizes and SHA-256/Git identities, verified all four whole-function forward/reverse relations across the old and c6d8 source bindings, verified the eight full SOURCE-control inverses, and checked the original result scope and terminal failure. Large proof transports were read in full; root did not inflate their decoded documents. The six original ledgers are included under `package-ledgers/`.
+
+Full SOURCE acceptance, original65 construction, native fixed16 before/after diagnostics, the complete original3043 populations and full PyTorch contract qualifications remain open for this candidate. The later scheduling revision and its actual result are separate records.
