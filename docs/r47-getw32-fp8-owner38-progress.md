@@ -1,6 +1,6 @@
 # Getter32, FP8 repeat, and high-complex integration
 
-The complete getter32 + FP8 SOURCE V4 now passes, published in [a5a9b753](https://github.com/TrillionniumFoundation/HeptaTorch/commit/a5a9b7538794d9c490c2412f5e66a3385b8adb26). It retains all64 units, all14 limits and all110 source/client files. The original full3043 attempt and full196 Owner attempt remain incomplete; their actual failures and measured HIA successors are retained. Complete-contract qualification remains **0/2590 native declarations,0/688 derivatives and0/17 subsystems** under the unchanged frozen acceptance target.
+The combined getter32 + FP8 endpoint has passed complete SOURCE V4, a fresh original65 cold build and all64 machine/frame/call/stack readback. The independent query-unroll endpoint has passed SOURCE, original65 and the complete fixed128 native/Owner/replay comparison. Further query and Owner components are published and entering their complete gates. The original full3043 and full196 Owner obligations remain open. Complete-contract qualification remains **0/2590 native declarations, 0/688 derivatives and 0/17 subsystems** under the frozen acceptance target.
 
 ## Completed increments
 
@@ -33,31 +33,41 @@ The getter32 aggregate has 15,627,348 bytes and SHA-256 `9a7ad540cbfd7c338be8249
 
 ## Latest complete SOURCE and measured blockers
 
-[Complete SOURCE V4](../validation/r47-getw32-fp8-full-semantic-source-v4-actual/README.md) exited0 in155.58872807100124 seconds under180 seconds/2GiB. Its43784-byte index is `ba7628698a3aa3e64363cf824a6213aece5bfb2e3333224507f8a26c6a956ff4`. The physical runtime `aae65cc9…` has4460 functions,44254 blocks,211075 instructions and25246 external calls. All five original groups finished by144.247947480 seconds; final proof persistence and110-file readback finished by154.259969488 seconds. Root matched every physical source/client identity to the previously verified composition. The seven primary originals are published, with auxiliary operator/child records following separately.
+The combined `ba762869…` SOURCE index binds4460 functions,44254 blocks,211075 instructions and25246 external calls across the original64 units. The full52 original SOURCE records are published. Its fresh cold image `c3103d6d9b875deed38cad502cfc4c6fe33ec63ffbfb89cfffa7f6c356b3187f` occupies16,744,448 bytes. All65 children exited0 within600 seconds/4GiB. The separate collector rechecked846 inputs and all64 full ELF objects, frame/call matrices, linker bytes and original stack paths. Maximum path459408 plus reserve4096 requires463504 bytes; summed frames9054432. See the [complete cold/machine review](../validation/r47-getw32-fp8-cold-machine-root-review-v1/README.md).
 
-| Current increment | Actual result | Qualification boundary |
+The pure-unroll `7ce1dd71…` SOURCE index binds4459 functions,44228 blocks and210862 instructions. All original five groups and the complete physical110 source/client readback passed under180 seconds/2GiB. The cold image is `b28899bee1798ac63dcb1f9c982e617afc31599aba179d9b9274dbbffd09b28e`,16,732,160 bytes. Its original128 run preserves ids512–639, all comparisons, full Owner state and capture/replay; the original1200-second/4GiB contract is unchanged. The [full85-file actual package](../validation/r47-query96-unroll-original128-paired-actual-v1/README.md) includes a lossless109-record metadata archive. Large raw events, Owner snapshots and wire streams remain at their exact pinned host paths and were fully read by the original analyzer.
+
+| Current increment | Actual result | Exact scope |
 | --- | --- | --- |
-| Original3043 canonical on b816 | Timeout1200.308003s; four complete batches/512 matches, fifth partial | Matching not started; full3043 remains open |
-| Sealed original128 diagnostic | 128/128, exact replay;250.844818s | Same b816 image; original Owner/wire checks retained |
-| Original128 CPU attribution | Query96 consumes61.25/95.76 capture CPU seconds and59.99/93.73 replay CPU seconds |0.01s tick resolution; command observations, not function sampling |
-| Payload-unroll HIA reader |202 original cases and5 mutants; portable replay passes | Actual SOURCE/cold/native results remain separate |
-| Address-inline HIA reader |202 original cases and10 mutants; portable replay passes | Separate candidate with complete ordered byte-read/trap equality |
-| Three getter forwarders |558 cases,4 dynamic/8 structural mutants; case1002 CPU17.106728→10.085513s | Full196 later timed out at180.137527s |
-| FP8 full SOURCE V1/V2 | Original180s timeouts retained | V2's five-group aggregate alone did not complete final proof/index work |
-| FP8 full SOURCE V3 | Exit1 after150.439576s | Exact Graph V2/V3 unit-name mismatch; successful subsets preserved |
-| FP8 full SOURCE V4 | Exit0 after155.588728s | Exact complete SOURCE gate closed; fresh cold/native still required |
+| Original3043 canonical on b816 | Timeout1200.308003s;512 completed matches, fifth batch partial | Full3043 remains open; matching not started |
+| Baseline original128 on b816 |128/128, exact replay;250.844818s | Same fixed128 diagnostic and original observer |
+| Unroll complete SOURCE V2 | Exit0;115.750166s | All original5 groups,64/14 and110 files |
+| Unroll original65 | All65 exit0;29.889188s | New b288 image; unchanged16-MiB cap |
+| Unroll original128 on b288 |128/128, zero differences;222.565372s | Full Owner/capture/replay; one paired observation |
+| Paired CPU readback | Query CPU61.25→52.92s capture;59.99→53.15s replay |0.01s ticks; no function-PC or statistical inference |
+| Query direct-loop component |4 symbolic,2304 concrete and6 mutation controls | Full source inverse; one added instruction |
+| Query directory-reader component |338 boundaries/6 mutants and original202/5 pass;2.298945s | Full original-VM bytes/traps; combined unit8106/8192 |
+| Three Owner resource guards |288 symbolic/6 mutants,255 full-HIA/5 mutants; independent replay passes | Three whole functions, original state and reads preserved |
+| Owner free-row tail |64 symbolic/6 trap-prefix/6 mutant controls,227 full-HIA/5 mutants | Same case1002 has20748 fewer blocks;215845 reads retained |
+| Combined FP8 SOURCE V4 | Exit0;155.588728s | All5 original groups and final110 readback |
+| Combined FP8 original65 | All65 exit0;130.656388s | New c310 image;32768 bytes headroom |
+| Combined FP8 machine readback | Exit0;68.629090s | Every64 ELF/frame/call/stack relation recomputed |
 
 ## Immediate blockers and acceptance order
 
-1. **Combined FP8 fresh cold/native.** Bind ba762869 to a new original65 build under600 seconds/4GiB:64 fresh objects and one link. Read all compiler/linker receipts, complete machine/image/stack evidence and enforce the original14 limits and16-MiB image cap. Run required native populations only on that exact new image.
-2. **Native cost and full3043.** Preserve all3043 cases, original48 children,128-case batches, strict comparisons, Owner state and1200 seconds/4GiB. Use the completed original128 measurements to evaluate HIA changes before another full run. No partial batch count qualifies3043.
-3. **One-reader corrected SOURCE.** The V1 attempt failed a unit-count assertion before SSA/models. The original builder actually reports8030→8095 instructions (+65;97 slots below8192). Historical component observations8021/8086 remain preserved. V2 corrects two controller spans through complete inverses and retains all128 controls,123 fixed inputs, original SPEC/HIA/VM/202 model and180s/2GiB. Address-inline remains a distinct later candidate.
-4. **High-complex full196 Owner.** Preserve all38 feature bodies, the three getter forwarders and196 original references under180s/2GiB. Progress markers precede assertions and are not completed-case totals. The three-read-guard CFG successor targets measured lookup/storage/private-hold hotspots; its component result needs complete archive/readback and does not qualify196.
-5. **Cumulative composition.** Compose compatible reader/FP8/high-complex bodies through complete bidirectional inverses. Repeat required original318, high-rank196, original16/full3043, tracked-complex/cast and canonical-permutation populations on each exact composed source/image/client endpoint.
+1. **Combined FP8 image-bound behavior.** The ba762869 SOURCE and c310 original65/machine gates are closed. Run complete canonical and matching344 with the same source, current clients, original inputs, strict comparisons and1200 seconds/4GiB. Explicit interpreter/location migrations retain complete old records and inverses. Higher-rank FP8 remains a separate domain.
+2. **Native cost and full3043.** Keep all3043 cases,128-case batches, native/replay children, full Owner observations and1200 seconds/4GiB. The unroll128 pair measures a useful reduction but does not establish full3043 admission. Integrate the published direct-loop and directory-reader layers through complete inverses, then use their exact new SOURCE/image for required execution.
+3. **Query composition gate.** The original builder reports8095 unroll instructions,8096 with direct-loop and8106 with both new components. Preserve the original5 semantic groups,1302/8 getter checks,202/5 reader checks,4/2304/6 direct-loop checks and338/6 directory checks. Complete physical SOURCE, original65 and machine readback attach to the composed endpoint.
+4. **High-complex full196 Owner.** Preserve38 feature bodies, three getter forwarders, four independently validated resource refinements, all196 references and the original total180s/2GiB. The42 full-fixture scheduler preserves five whole loop bodies, their parameter products and internal lifecycle order. Finish exact deletion-edit metadata handling and full factory preparation, then execute the complete Owner model. Progress markers and component fixtures do not qualify196.
+5. **Cumulative integration.** Compose reader, FP8 and high-complex bodies through complete bidirectional inverses. Run the required original318, high-rank196, original16/full3043, tracked-complex/cast and canonical-permutation populations on the exact composed source/image/client endpoint.
 6. **Full PyTorch contracts.** Complete Tensor ABI, allocator/Storage lifetime, dtype/layout/declarations, AD/transforms, frontend/module/optimizer services, serialization, accelerator/distributed/compiler/data/platform support and complete application/resource admission. Finite gates do not increment production complete-contract counts.
 
 ## Published entry points
 
+- [Combined FP8 complete original65 and machine review](../validation/r47-getw32-fp8-cold-machine-root-review-v1/README.md), [full machine proof](../validation/r47-getw32-fp8-original65-machine-readback-v1/machine/INDEX.json), and [original cold records](../validation/r47-getw32-fp8-original65-actual-v3/).
+- [Unroll complete SOURCE](../validation/r47-query96-unroll-complete-source-actual-v2/README.md), [original65](../validation/r47-query96-unroll-original65-actual-v1/), [complete original128 actual](../validation/r47-query96-unroll-original128-paired-actual-v1/README.md), and [preparation review](../validation/r47-query96-unroll-preparation-root-review-v1/README.md).
+- [Direct-loop component](../tools/current_runtime/query96_nonlease_loop_r47_v1/README.md) and [directory-reader component](../tools/current_runtime/query96_dptr_inline_r47_v1/README.md).
+- [Owner guard replay](../validation/r47-owner-three-guard-root-replay-v1/README.md), [free-tail replay](../validation/r47-owner-free-tail-root-review-v1/README.md), and [complete42 scheduler controls](../tools/current_runtime/owner196_parallel45_controls_r47_v1/README.md).
 - [Full FP8 SOURCE V4](../validation/r47-getw32-fp8-full-semantic-source-v4-actual/README.md), [V4 unit wiring](../tools/current_runtime/getw32_fp8_full_semantic_source_r47_v4/ROOT_REVIEW.md), and [V3 original failure](../validation/r47-getw32-fp8-full-semantic-source-v3-guard-failure/ROOT_REVIEW.md).
 - [Original3043 timeout](../validation/r47-getw32-original3043-canonical-timeout-v1/), [original128 CPU diagnosis](../validation/r47-getw32-original128-cpu-diagnostic-v1/), and [exact builder-count correction](../validation/r47-query96-unroll-source-control-correction-v2/ROOT_REVIEW.md).
 - [Payload unroll](../tools/current_runtime/query96_getw_unroll_r47_v1/), [address inline](../tools/current_runtime/query96_getw_inline_r47_v1/), and [three-getter/full196 records](https://github.com/TrillionniumFoundation/HeptaTorch/commit/7a4c1e526f487702d6678a66bb4c6dceca532d07).
