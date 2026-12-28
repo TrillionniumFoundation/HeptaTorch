@@ -1,0 +1,7 @@
+# Original Owner196 complete fixtures in one bounded process group
+
+The candidate retains every original196 input, all five original phase bodies, their full 42 argument combinations, every dynamic assertion and the original per-fixture VM state order. Each fixture starts a fresh VM from the same original Owner bytes. The four separately validated HIA resource refinements extend the existing41 specification to45; removing only those four complete rows and their declaration reproduces the entire original41 specification byte for byte.
+
+At most four fork workers share the unchanged original supervisor's total 180-second, 2-GiB cgroup. The original runner, observer and systemd limit implementation are unchanged. Every worker records its complete result, original lexer reparse/restoration, resource observations and terminal streams. The parent merges all42 results in the original order and unions all reached function names. Parent lexer counters explicitly describe parent prevalidation only; the exact per-worker counters and proofs remain separate. There is no HIA result cache.
+
+This commit records the frozen candidate and the actual readonly phase audit. It is not an assertion that the complete Owner model has passed, that physical45 SOURCE has passed, or that original196 native comparison has passed. The failed original180-second serial run remains unchanged. The 21-file ledger identifies changed controls and phase evidence; the complete runtime manifest retains the original immutable inputs at their recorded operator locations.
