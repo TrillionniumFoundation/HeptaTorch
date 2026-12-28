@@ -1,0 +1,7 @@
+# Fresh SOURCE checkout correction
+
+Run [52262810111](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52262810111) checked out 196,677 files before SOURCE started. The job was canceled roughly 12 minutes after its first runner record. Its successful parent-materialization receipt and incomplete SOURCE observation are preserved as original bytes; no SOURCE final receipt or SOURCE pass exists for this run.
+
+The correction uses eight anchored non-cone sparse paths covering exactly the 141 tracked input and control files needed by this coordinator. The pinned checkout action selects blob:none when sparse patterns are present. Its exact source-provider and git-command blobs were read to verify this behavior. All SOURCE bytes, Python programs, original helpers, CI22 files and execution limits are unchanged. Full before/after bytes for the five changed files are in COMPLETE_CONTROL_INVERSE.json. The next hosted run must qualify the correction.
+
+The complete original ZIP (14,597,489 bytes) and all 333 extracted members are retained on desktop at the exact path in ROOT_REVIEW.json. The collector actually verified every member and the full ZIP SHA256. ARTIFACT_FILES.original.json preserves every member pin. This Git package includes all 15 control/receipt/stage-result files outside the inputs directory, the complete original job log and collector; the 90,436,403 bytes of partial input/source members are not duplicated into this Git package.
