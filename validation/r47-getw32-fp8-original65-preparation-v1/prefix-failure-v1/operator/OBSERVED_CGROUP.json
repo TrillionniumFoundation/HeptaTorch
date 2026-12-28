@@ -1,0 +1,110 @@
+{
+  "GitHub_execution": false,
+  "actual_command": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Read-only exact SOURCE and model-record prefix; never start compiler or native.\"\"\"\nimport hashlib,json,os,stat,sys,time,traceback,types\nfrom pathlib import Path\nraw=sys.stdin.buffer.read();q=json.loads(raw);O=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\nWATCH={}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert all(getattr(a,k)==getattr(z,k)==getattr(p.lstat(),k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")};WATCH[str(p)]=e;return b\ndef put(n,b):\n p=O/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef audit(event,args):\n if event==\"subprocess.Popen\"or event in(\"os.system\",\"os.fork\",\"os.forkpty\")or event.startswith((\"socket.connect\",\"os.exec\",\"os.spawn\")):raise AssertionError(\"read-only prefix cannot execute children\")\nsys.addaudithook(audit)\nput(\"PREFIX.py\",sys.orig_argv[-1].encode());put(\"REQUEST.raw.json\",raw)\nstart=time.time_ns();cpu=time.process_time_ns()\nR=dict(status=\"STARTING_READONLY_COMPLETE_SOURCE_PREFIX\",compiler_executed=False,HIA_executed=False,models_reexecuted=False,native_executed=False)\ntry:\n qr=read(q[\"cold_request\"]);cq=json.loads(qr);b=read(cq[\"binding\"]);m=types.ModuleType(\"_exact_fp8_source_cold_binding\");m.__file__=cq[\"binding\"][\"path\"];sys.modules[m.__name__]=m;exec(compile(b,m.__file__,\"exec\"),m.__dict__)\n result=m.source(read,cq)\n assert result[\"fact\"][\"counts\"]==cq[\"source_counts\"]and result[\"handoff\"][\"source_index\"]==cq[\"source_index\"]\n R.update(status=\"PASS_READONLY_COMPLETE_FP8_SOURCE_FOR_ORIGINAL65\",fact=result[\"fact\"],cold_request=q[\"cold_request\"],cold_output_created=Path(cq[\"output\"]).exists())\n assert R[\"cold_output_created\"]is False\nexcept BaseException as e:R.update(status=\"FAIL_READONLY_COMPLETE_FP8_SOURCE_FOR_ORIGINAL65\",error=dict(type=type(e).__name__,text=str(e)),traceback=traceback.format_exc())\nfor e in list(WATCH.values()):read(e)\nR.update(started_ns=start,finished_ns=time.time_ns(),cpu_ns=time.process_time_ns()-cpu,watched_inputs=WATCH)\nrp=put(\"REPORT.json\",enc(R));hp=put(\"HANDOFF.json\",enc(dict(status=R[\"status\"],report=rp,compiler_executed=False,native_executed=False)))\nprint(json.dumps(dict(status=R[\"status\"],report=rp,handoff=hp),sort_keys=True))\nraise SystemExit(0 if R[\"status\"].startswith(\"PASS_\")else 1)\n"
+  ],
+  "ancestor_cgroups": [
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "4294967296",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice"
+    },
+    {
+      "path": "/sys/fs/cgroup"
+    }
+  ],
+  "boot_id": "515636a4-a67a-4c5e-8584-878761a062b7",
+  "cgroup_path": "/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service",
+  "controller": {
+    "bytes": 2713,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v1/READONLY_PREFIX.py",
+    "sha256": "827285bfbdec15bc145f16344b12b602404605928ab083f53ec84c2fd2f7650f"
+  },
+  "cwd": "/home/qian-qi",
+  "flags": "sys.flags(debug=0, inspect=0, interactive=0, optimize=0, dont_write_bytecode=1, no_user_site=1, no_site=1, ignore_environment=1, verbose=0, bytes_warning=0, quiet=0, hash_randomization=1, isolated=1, dev_mode=False, utf8_mode=0, warn_default_encoding=0, safe_path=True, int_max_str_digits=4300)",
+  "gid": 1000,
+  "interpreter_invocation_path": "/usr/bin/python3",
+  "memory_max": "4294967296",
+  "memory_max_file": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service/memory.max",
+  "new_local_execution": true,
+  "observed_time_ns": 1798478674669392595,
+  "old_H_job_replayed": false,
+  "original_launch": {
+    "bytes": 3787,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v1/PREFIX_LAUNCH.json",
+    "sha256": "9e049cd226feec079a79054e086a047f2b2ead3963617a0e9b57db0f0bf23d99"
+  },
+  "pid": 1058132,
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "request": {
+    "bytes": 4434,
+    "sha256": "b8403fc17085e3fa652eccad926589ad807636674bfc9f6de4588f4e1076b274"
+  },
+  "resolved_interpreter": {
+    "bytes": 8014048,
+    "path": "/usr/bin/python3.12",
+    "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a"
+  },
+  "runtime_max_seconds": 600.0,
+  "schema": "r47.original318.local-task-observed-cgroup.v1",
+  "stdin": {
+    "bytes": 563,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-fp8-original65-readonly-prefix-v1/stdin.bin",
+    "sha256": "b2e509952496048beb222fdd3b05c75c2501985cf95313ea1fbee14777a00161"
+  },
+  "stdin_bytes": 563,
+  "stdin_delivery": "verified-original-regular-file-fd0",
+  "stdin_physical": {
+    "bytes": 563,
+    "device": 2050,
+    "inode": 59562400,
+    "nlink": 1,
+    "offset": 0
+  },
+  "systemd_properties": {
+    "CPUQuotaPerSecUSec": "infinity",
+    "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service",
+    "ExecStart": "{ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 -I -S -B /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v1/LOCAL_TASK_STAGE_ENTRY.py /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-fp8-original65-readonly-prefix-v1/REQUEST.json /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-fp8-original65-readonly-prefix-v1/OBSERVED_CGROUP.json ; ignore_errors=no ; start_time=[Mon 2026-12-28 12:24:34 EST] ; stop_time=[n/a] ; pid=1058132 ; code=(null) ; status=0/0 }",
+    "LoadState": "loaded",
+    "MainPID": "1058132",
+    "MemoryMax": "4294967296",
+    "Nice": "0",
+    "RuntimeMaxUSec": "10min"
+  },
+  "systemd_query": [
+    "/usr/bin/systemctl",
+    "--user",
+    "show",
+    "heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service",
+    "--property=RuntimeMaxUSec,MemoryMax,ControlGroup,Nice,CPUQuotaPerSecUSec,MainPID,ExecStart,LoadState"
+  ],
+  "systemd_query_stdout": "RuntimeMaxUSec=10min\nMainPID=1058132\nExecStart={ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 -I -S -B /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v1/LOCAL_TASK_STAGE_ENTRY.py /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-fp8-original65-readonly-prefix-v1/REQUEST.json /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/actual-fp8-original65-readonly-prefix-v1/OBSERVED_CGROUP.json ; ignore_errors=no ; start_time=[Mon 2026-12-28 12:24:34 EST] ; stop_time=[n/a] ; pid=1058132 ; code=(null) ; status=0/0 }\nControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service\nCPUQuotaPerSecUSec=infinity\nMemoryMax=4294967296\nNice=0\nLoadState=loaded\n",
+  "task_kind": "cold",
+  "uid": 1000,
+  "unit": "heptatorch-r47-getw32-fp8-readonly-prefix-cast-v1.service"
+}
