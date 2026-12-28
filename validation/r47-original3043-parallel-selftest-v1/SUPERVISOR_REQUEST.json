@@ -1,0 +1,17 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,resource,signal,subprocess,time,traceback\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(20,20));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\ndef alarm(*args):raise TimeoutError(\"45 second selftest supervisor bound\")\nsignal.signal(signal.SIGALRM,alarm);signal.alarm(45)\nB=Path(__import__(\"sys\").argv[1]);O=B/\"selftest-supervisor-v1\";O.mkdir()\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\ndef put(n,o):\n b=o if isinstance(o,bytes)else(json.dumps(o,sort_keys=True,indent=2)+\"\\n\").encode();p=O/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return {\"path\":str(p),**pin(b)}\nprogram=B/\"controls-v1/SELFTEST.py\";assert pin(program.read_bytes())=={\"bytes\":5116,\"sha256\":\"9784a610fe31f5d10e32a257406e693d5d67f9db7ac02a4f68bcbc437fb0ab75\"}\nR={\"schema\":\"r47.original3043.parallel-selftest.actual.v1\",\"HIA_executed\":False,\"native_executed\":False,\"limits\":{\"cpu_seconds\":20,\"address_space_bytes\":536870912,\"wall_seconds\":45},\"stages\":[]};start=time.monotonic();p=None\ntry:\n for mode in(\"layout\",\"success\",\"failure\"):\n  command=[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(program),mode,str(B/(\"selftest-\"+mode+\"-v1\"))]\n  q={\"command\":command,\"environment\":{\"PATH\":\"/usr/bin:/bin\",\"PYTHONHASHSEED\":\"0\",\"LC_ALL\":\"C.UTF-8\"},\"timeout_seconds\":12};put(mode+\"-REQUEST.json\",q)\n  before=time.monotonic();p=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=q[\"environment\"],start_new_session=True)\n  stdout,stderr=p.communicate(timeout=12);row={\"mode\":mode,\"exit_code\":p.returncode,\"pid\":p.pid,\"elapsed_seconds\":time.monotonic()-before,\"stdout\":put(mode+\"-stdout.log\",stdout),\"stderr\":put(mode+\"-stderr.log\",stderr)};R[\"stages\"].append(row);p=None\n  assert row[\"exit_code\"]==0 and not stderr,(mode,row)\n R[\"status\"]=\"PASS_THREE_STATIC_AND_PROCESS_CONTROL_SELFTESTS\"\nexcept BaseException as e:\n R.update(status=\"FAIL_SELFTEST_SUPERVISOR\",error={\"type\":type(e).__name__,\"text\":str(e),\"traceback\":traceback.format_exc()})\n if p is not None:\n  try:os.killpg(p.pid,signal.SIGKILL)\n  except ProcessLookupError:pass\n  so,se=p.communicate();R[\"failed_child\"]={\"pid\":p.pid,\"exit_code\":p.returncode,\"stdout\":put(\"failed-stdout.log\",so),\"stderr\":put(\"failed-stderr.log\",se)}\nfinally:\n signal.alarm(0);R[\"elapsed_seconds\"]=time.monotonic()-start;R[\"usage\"]={k:getattr(resource.getrusage(resource.RUSAGE_CHILDREN),k)for k in(\"ru_utime\",\"ru_stime\",\"ru_maxrss\")};rp=put(\"ACTUAL.json\",R);print(json.dumps({\"status\":R[\"status\"],\"report\":rp},sort_keys=True),flush=True)\nraise SystemExit(0 if R[\"status\"]==\"PASS_THREE_STATIC_AND_PROCESS_CONTROL_SELFTESTS\"else 1)\n",
+    "/home/qq/HeptaTorch-work/r47-original3043-parallel-root-v1"
+  ],
+  "cwd": "/home/qq/HeptaTorch-work",
+  "env": {
+    "PYTHONHASHSEED": "0"
+  },
+  "idempotency_key": "r47-root-parallel3043-selftests-v1"
+}
