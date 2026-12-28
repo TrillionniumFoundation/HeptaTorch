@@ -1,0 +1,110 @@
+{
+  "GitHub_execution": false,
+  "actual_command": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Execute both unchanged original344 prefixes under the original 600-second/4-GiB readback budget.\"\"\"\nimport hashlib,json,os,stat,sys,time,traceback\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:a=os.fstat(f.fileno());b=f.read();z=os.fstat(f.fileno())\n assert stat.S_ISREG(a.st_mode)and a.st_nlink==1 and all(getattr(a,k)==getattr(z,k)==getattr(p.stat(),k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")};return b\ndef put(p,b):\n if not isinstance(b,bytes):b=enc(b)\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n e=dict(path=str(p),**pin(b));assert read(e)==b;return e\nraw=sys.stdin.buffer.read();Q=json.loads(raw);O=Path(Q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\nput(O/\"SOURCE.py\",sys.orig_argv[-1].encode());put(O/\"REQUEST.raw.json\",raw)\nstart=time.time_ns();cpu=time.process_time_ns()\nR=dict(status=\"CHECKING\",prefixes={},native_executed=False,compiler_executed=False,Torch_executed=False,models_executed=False,total_budget=dict(timeout_seconds=600,memory_max_bytes=4294967296))\ntry:\n assert Q[\"schema\"]==\"r47.getw32-fp8.original344-full-prefix-pair.v1\"\n code=read(Q[\"checker\"]);assert pin(code)=={\"bytes\":3828,\"sha256\":\"79d3b6f0caca3773a1e2779540b4aeca6ed1f4294aad73960854bec02ad03816\"}\n assert list(Q[\"roles\"])==[\"canonical\",\"matching\"]\n for role,e in Q[\"roles\"].items():\n  rq=json.loads(read(e));assert rq[\"client_kind\"]==role\n  oldargv=sys.argv;sys.argv=[Q[\"checker\"][\"path\"],e[\"path\"],str(O/role)]\n  try:\n   scope={\"__name__\":\"_unchanged_original344_prefix\",\"__file__\":Q[\"checker\"][\"path\"]}\n   try:exec(compile(code,Q[\"checker\"][\"path\"],\"exec\"),scope)\n   except SystemExit as stop:assert stop.code==0,(\"original prefix exit\",role,stop.code)\n  finally:sys.argv=oldargv\n  result_path=O/role/\"REPORT.json\";result_raw=result_path.read_bytes();result=json.loads(result_raw)\n  assert result[\"status\"]==\"PASS_COMPLETE_ORIGINAL344_PREFIX_ONLY\"and result[\"native_executed\"]is False\n  assert result[\"source_index\"]==Q[\"endpoint\"][\"source_index\"]and result[\"native\"]==Q[\"endpoint\"][\"native\"]\n  assert len(result[\"selected344_ids\"])==344 and result[\"source_cold_fact\"][\"new344_qualification\"]is None\n  R[\"prefixes\"][role]=dict(report=dict(path=str(result_path),**pin(result_raw)),elapsed_seconds=result[\"elapsed_seconds\"],read_inputs=len(result[\"read_inputs\"]),selected344_ids=result[\"selected344_ids\"])\n R[\"status\"]=\"PASS_COMPLETE_ORIGINAL344_BOTH_PREFIXES_ONLY\"\nexcept BaseException as e:R.update(status=\"FAIL_COMPLETE_ORIGINAL344_PREFIX_PAIR\",error=dict(type=type(e).__name__,text=str(e),traceback=traceback.format_exc()))\nR.update(started_time_ns=start,finished_time_ns=time.time_ns(),process_cpu_ns=time.process_time_ns()-cpu)\nrp=put(O/\"REPORT.json\",R);hp=put(O/\"HANDOFF.json\",dict(status=R[\"status\"],report=rp,native_executed=False,compiler_executed=False))\nprint(json.dumps(dict(status=R[\"status\"],report=rp,handoff=hp),sort_keys=True),flush=True)\nraise SystemExit(0 if R[\"status\"].startswith(\"PASS_\")else 1)\n"
+  ],
+  "ancestor_cgroups": [
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "4294967296",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-fp8-c310-original344-prefix-v1.service"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice"
+    },
+    {
+      "cpu.max": "max 100000",
+      "memory.max": "max",
+      "path": "/sys/fs/cgroup/user.slice"
+    },
+    {
+      "path": "/sys/fs/cgroup"
+    }
+  ],
+  "boot_id": "515636a4-a67a-4c5e-8584-878761a062b7",
+  "cgroup_path": "/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-fp8-c310-original344-prefix-v1.service",
+  "controller": {
+    "bytes": 3319,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/preparation-control-v1/PREFIX.py",
+    "sha256": "5a6c30e481a61c1dbdc47c1533f01f9f69a8de87c6111ab3ea551836ab43415f"
+  },
+  "cwd": "/home/qian-qi/HeptaTorch-work",
+  "flags": "sys.flags(debug=0, inspect=0, interactive=0, optimize=0, dont_write_bytecode=1, no_user_site=1, no_site=1, ignore_environment=1, verbose=0, bytes_warning=0, quiet=0, hash_randomization=1, isolated=1, dev_mode=False, utf8_mode=0, warn_default_encoding=0, safe_path=True, int_max_str_digits=4300)",
+  "gid": 1000,
+  "interpreter_invocation_path": "/usr/bin/python3",
+  "memory_max": "4294967296",
+  "memory_max_file": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-fp8-c310-original344-prefix-v1.service/memory.max",
+  "new_local_execution": true,
+  "observed_time_ns": 1798482523935073765,
+  "old_H_job_replayed": false,
+  "original_launch": {
+    "bytes": 7082,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/preparation-control-v1/PREFIX_LAUNCH.json",
+    "sha256": "e67c6b6db5eb4b84acaf9675bda6e52ac7b74c22e6251762b1b65a42b86b7568"
+  },
+  "pid": 1396773,
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "request": {
+    "bytes": 5098,
+    "sha256": "2463f3cdd5105b7e88e6b32a9aa38e8ed93b72385b34ffd1d99b285ed279e829"
+  },
+  "resolved_interpreter": {
+    "bytes": 8014048,
+    "path": "/usr/bin/python3.12",
+    "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a"
+  },
+  "runtime_max_seconds": 600.0,
+  "schema": "r47.original318.local-task-observed-cgroup.v1",
+  "stdin": {
+    "bytes": 3110,
+    "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/actual-prefix-v1/stdin.bin",
+    "sha256": "b9e4fd82c827d6ce0171a6e2a9534abd8c838df550ffaabc3d7144fa347c40c0"
+  },
+  "stdin_bytes": 3110,
+  "stdin_delivery": "verified-original-regular-file-fd0",
+  "stdin_physical": {
+    "bytes": 3110,
+    "device": 2050,
+    "inode": 1210499,
+    "nlink": 1,
+    "offset": 0
+  },
+  "systemd_properties": {
+    "CPUQuotaPerSecUSec": "infinity",
+    "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-fp8-c310-original344-prefix-v1.service",
+    "ExecStart": "{ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 -I -S -B /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v3/LOCAL_TASK_STAGE_ENTRY.py /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/actual-prefix-v1/REQUEST.json /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/actual-prefix-v1/OBSERVED_CGROUP.json ; ignore_errors=no ; start_time=[Mon 2026-12-28 13:28:43 EST] ; stop_time=[n/a] ; pid=1396773 ; code=(null) ; status=0/0 }",
+    "LoadState": "loaded",
+    "MainPID": "1396773",
+    "MemoryMax": "4294967296",
+    "Nice": "0",
+    "RuntimeMaxUSec": "10min"
+  },
+  "systemd_query": [
+    "/usr/bin/systemctl",
+    "--user",
+    "show",
+    "heptatorch-r47-fp8-c310-original344-prefix-v1.service",
+    "--property=RuntimeMaxUSec,MemoryMax,ControlGroup,Nice,CPUQuotaPerSecUSec,MainPID,ExecStart,LoadState"
+  ],
+  "systemd_query_stdout": "RuntimeMaxUSec=10min\nMainPID=1396773\nExecStart={ path=/usr/bin/python3 ; argv[]=/usr/bin/python3 -I -S -B /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/fp8-original65-controls-v3/LOCAL_TASK_STAGE_ENTRY.py /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/actual-prefix-v1/REQUEST.json /home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/original344-v1/actual-prefix-v1/OBSERVED_CGROUP.json ; ignore_errors=no ; start_time=[Mon 2026-12-28 13:28:43 EST] ; stop_time=[n/a] ; pid=1396773 ; code=(null) ; status=0/0 }\nControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/heptatorch-r47-fp8-c310-original344-prefix-v1.service\nCPUQuotaPerSecUSec=infinity\nMemoryMax=4294967296\nNice=0\nLoadState=loaded\n",
+  "task_kind": "cold",
+  "uid": 1000,
+  "unit": "heptatorch-r47-fp8-c310-original344-prefix-v1.service"
+}
