@@ -1,0 +1,9 @@
+# Address-inline combined original128 paired CPU diagnostic
+
+This new declaration binds complete SOURCE e7ac0149 and fresh image 89b43373 to the exact original case IDs 512 through 639, in original order. All 13 original helper/class definitions, the complete 12,094-byte numerical/Owner/replay tail and the 14,382-byte CPU observer remain byte-for-byte unchanged. Both complete fourteen-file clients equal the original baseline by content. No prior image's native or performance qualification is inherited.
+
+The adapter first executes the unchanged original 65-record verifier, then independently reparses all 64 new ELF objects with the original stack inspector and recomputes every native stack path. The full dependency prefix verifies all original 3,043 plan/reference rows before selecting the same 128. Original reference authority, error comparisons, complete Owner captures, original capture wire equality and whole wire replay remain mandatory. The resource limits remain 1,200 seconds / 4 GiB, 30 seconds per capture frame and 10 seconds per replay frame.
+
+The new SOURCE/cold adapter, two worker metadata edits and diagnostic-only operator pins have complete cumulative and immediate-parent forward/inverse records. Historical filenames containing UNROLL_TO_COMBINED retain the cumulative lineage; their explicit address_layer records preserve the exact combined-to-address change, and the entire preceding inverse documents are embedded unchanged. The original 41-member preparation controller and full-prefix controller remain unchanged.
+
+The initial baseline took 250.844817785 seconds; pure unroll took 222.565371710 seconds; loop plus directory took 230.013577734 seconds on the same host and observer. Those observations are context, not qualification for this candidate. AST, full prefix and operator prepare must complete before the unique new native dispatch. This is a bounded diagnostic; the original full3043 timeout remains a failed qualification.
