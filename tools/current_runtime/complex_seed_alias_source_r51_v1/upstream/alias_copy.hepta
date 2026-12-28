@@ -1,0 +1,113 @@
+fn normalization_cast_copy_r46_v1(s:mutbuf,shape:u64,source:u64,neg:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,shape:u64,source:u64,neg:u64)
+  alias_two:u64 = const() {"value":2}
+  alias_three:u64 = const() {"value":3}
+  alias_same_mode:bool = compare.eq(neg,alias_two)
+  alias_real_mode:bool = compare.eq(neg,alias_three)
+  alias_mode:bool = bool.or(alias_same_mode,alias_real_mode)
+  branch alias_mode alias_types(s,shape,source,alias_same_mode,alias_real_mode) copy(s,shape,source,neg)
+block alias_types(at_s:mutbuf,at_shape:u64,at_source:u64,at_same:bool,at_real:bool)
+  at_dtype:u64 = call(at_s,at_shape) {"function":"tensor_dtype"}
+  at_source_dtype:u64 = call(at_s,at_source) {"function":"tensor_dtype"}
+  at_seven:u64 = const() {"value":7}
+  at_eight:u64 = const() {"value":8}
+  at_c64:bool = compare.eq(at_source_dtype,at_seven)
+  at_c128:bool = compare.eq(at_source_dtype,at_eight)
+  at_complex:bool = bool.or(at_c64,at_c128)
+  at_identical:bool = compare.eq(at_dtype,at_source_dtype)
+  at_zero:u64 = const() {"value":0}
+  at_four:u64 = const() {"value":4}
+  at_component:u64 = select(at_c128,at_four,at_zero)
+  at_real_match:bool = compare.eq(at_dtype,at_component)
+  at_any_mode:bool = bool.or(at_same,at_real)
+  at_same_selected:bool = bool.and(at_any_mode,at_identical)
+  at_real_selected:bool = bool.and(at_real,at_real_match)
+  at_selected_pair:bool = bool.or(at_same_selected,at_real_selected)
+  at_selected:bool = bool.and(at_complex,at_selected_pair)
+  branch at_selected alias_shape(at_s,at_shape,at_source,at_dtype,at_real_selected) copy(at_s,at_shape,at_source,at_zero)
+block alias_shape(as_s:mutbuf,as_shape:u64,as_source:u64,as_dtype:u64,as_real:bool)
+  as_pointer:u64 = call(as_s,as_source) {"function":"dptr"}
+  as_shape_pointer:u64 = call(as_s,as_shape) {"function":"dptr"}
+  as_rank:u64 = call(as_s,as_pointer) {"function":"getw"}
+  as_shape_rank:u64 = call(as_s,as_shape_pointer) {"function":"getw"}
+  as_eight:u64 = const() {"value":8}
+  as_count_at:u64 = int.add.wrap(as_pointer,as_eight)
+  as_count:u64 = call(as_s,as_count_at) {"function":"getw"}
+  as_one:u64 = const() {"value":1}
+  as_four:u64 = const() {"value":4}
+  as_scalar:bool = compare.eq(as_count,as_one)
+  as_low:bool = compare.le(as_rank,as_four)
+  as_same_rank:bool = compare.eq(as_rank,as_shape_rank)
+  as_complex_alias:bool = bool.not(as_real)
+  as_count_valid:bool = bool.or(as_scalar,as_complex_alias)
+  as_scalar_low:bool = bool.and(as_count_valid,as_low)
+  as_selected:bool = bool.and(as_scalar_low,as_same_rank)
+  as_zero:u64 = const() {"value":0}
+  branch as_selected alias_allocate(as_s,as_source,as_dtype,as_real,as_pointer,as_rank,as_shape_pointer) copy(as_s,as_shape,as_source,as_zero)
+block alias_allocate(aa_s:mutbuf,aa_source:u64,aa_dtype:u64,aa_real:bool,aa_pointer:u64,aa_rank:u64,aa_shape:u64)
+  aa_shape_offset:u64 = const() {"value":96}
+  aa_shape_at:u64 = int.add.wrap(aa_shape,aa_shape_offset)
+  aa_zero:u64 = const() {"value":0}
+  aa_output:u64 = call(aa_s,aa_rank,aa_shape_at,aa_zero,aa_zero,aa_dtype) {"function":"typed_descriptor"}
+  aa_made:bool = compare.ne(aa_output,aa_zero)
+  branch aa_made alias_bind(aa_s,aa_source,aa_dtype,aa_real,aa_pointer,aa_rank,aa_output) zero()
+block alias_bind(ab_s:mutbuf,ab_source:u64,ab_dtype:u64,ab_real:bool,ab_pointer:u64,ab_rank:u64,ab_output:u64)
+  ab_bound:u64 = call(ab_s,ab_output,ab_source) {"function":"bind_alias"}
+  ab_one:u64 = const() {"value":1}
+  ab_ok:bool = compare.eq(ab_bound,ab_one)
+  branch ab_ok alias_fields(ab_s,ab_dtype,ab_real,ab_pointer,ab_rank,ab_output) zero()
+block alias_fields(af_s:mutbuf,af_dtype:u64,af_real:bool,af_pointer:u64,af_rank:u64,af_output:u64)
+  af_target:u64 = call(af_s,af_output) {"function":"dptr"}
+  af_data_offset:u64 = const() {"value":16}
+  af_data_at:u64 = int.add.wrap(af_pointer,af_data_offset)
+  af_data:u64 = call(af_s,af_data_at) {"function":"getw"}
+  af_target_data:u64 = int.add.wrap(af_target,af_data_offset)
+  af_write_data:u64 = call(af_s,af_target_data,af_data) {"function":"putw"}
+  af_dtype_offset:u64 = const() {"value":576}
+  af_dtype_at:u64 = int.add.wrap(af_target,af_dtype_offset)
+  af_write_dtype:u64 = call(af_s,af_dtype_at,af_dtype) {"function":"putw"}
+  af_root_offset:u64 = const() {"value":64}
+  af_root_at:u64 = int.add.wrap(af_target,af_root_offset)
+  af_write_root:u64 = call(af_s,af_root_at,af_output) {"function":"putw"}
+  af_public_offset:u64 = const() {"value":200}
+  af_public_at:u64 = int.add.wrap(af_target,af_public_offset)
+  af_zero:u64 = const() {"value":0}
+  af_private:u64 = call(af_s,af_public_at,af_zero) {"function":"putw"}
+  af_one:u64 = const() {"value":1}
+  af_two:u64 = const() {"value":2}
+  af_scale:u64 = select(af_real,af_two,af_one)
+  jump alias_strides(af_s,af_pointer,af_target,af_rank,af_scale,af_output,af_zero)
+block alias_strides(al_s:mutbuf,al_source:u64,al_target:u64,al_rank:u64,al_scale:u64,al_output:u64,al_index:u64)
+  al_more:bool = compare.lt(al_index,al_rank)
+  branch al_more alias_stride(al_s,al_source,al_target,al_rank,al_scale,al_output,al_index) done(al_output)
+block alias_stride(ax_s:mutbuf,ax_source:u64,ax_target:u64,ax_rank:u64,ax_scale:u64,ax_output:u64,ax_index:u64)
+  ax_eight:u64 = const() {"value":8}
+  ax_delta:u64 = int.mul.checked(ax_index,ax_eight)
+  ax_stride_offset:u64 = const() {"value":128}
+  ax_offset:u64 = int.add.checked(ax_stride_offset,ax_delta)
+  ax_source_at:u64 = int.add.wrap(ax_source,ax_offset)
+  ax_old_stride:u64 = call(ax_s,ax_source_at) {"function":"getw"}
+  ax_stride:u64 = int.mul.checked(ax_old_stride,ax_scale)
+  ax_target_at:u64 = int.add.wrap(ax_target,ax_offset)
+  ax_write:u64 = call(ax_s,ax_target_at,ax_stride) {"function":"putw"}
+  ax_one:u64 = const() {"value":1}
+  ax_next:u64 = int.add.checked(ax_index,ax_one)
+  jump alias_strides(ax_s,ax_source,ax_target,ax_rank,ax_scale,ax_output,ax_next)
+block copy(cp_s:mutbuf,cp_shape:u64,cp_source:u64,cp_neg:u64)
+  cp_dtype:u64 = call(cp_s,cp_shape) {"function":"tensor_dtype"}
+  cp_zero:u64 = const() {"value":0}
+  cp_one:u64 = const() {"value":1}
+  cp_output:u64 = call(cp_s,cp_shape,cp_dtype,cp_zero,cp_one) {"function":"normalization_cast_allocate_r46_v1"}
+  cp_made:bool = compare.ne(cp_output,cp_zero)
+  branch cp_made copy_into(cp_s,cp_source,cp_neg,cp_output) zero()
+block copy_into(ci_s:mutbuf,ci_source:u64,ci_neg:u64,ci_output:u64)
+  ci_copied:u64 = call(ci_s,ci_output,ci_source,ci_neg) {"function":"normalization_cast_copy_into_r46_v1"}
+  ci_one:u64 = const() {"value":1}
+  ci_ok:bool = compare.eq(ci_copied,ci_one)
+  branch ci_ok done(ci_output) zero()
+block done(done_output:u64)
+  ret(done_output)
+block zero()
+  zero_result:u64 = const() {"value":0}
+  ret(zero_result)
+end
