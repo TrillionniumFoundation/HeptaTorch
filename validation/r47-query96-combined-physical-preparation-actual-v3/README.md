@@ -1,0 +1,7 @@
+# Actual complete combined physical preparation
+
+The frozen V3 preparation completed once with exit0 in149.017757702 seconds under the original180-second/2-GiB POSIX address-space budget. Cgroup limits are not claimed for this preparation. All166 current controls,163 fixed dependencies, original105/128/166 controller inverses, AST checks and110 parent files were verified.
+
+The exact16,581-byte SOURCE prefix then constructed all110 physical candidate files, proved both complete component orders and both complete110 inverses, and executed the original64 ABI/DAG/14-limit, SSA, declaration-uniqueness and all8946 CFG-instance checks. The original semantic projection was reconstructed exactly. Physical counts are4459 functions /44228 blocks /210873 instructions /25196 external calls /64 units. The exact runtime is15630338 bytes, SHA25678f9a5d748391c51783591069207fc2e985020e564dbfc4228680e8a6020e1d2.
+
+This preparation stopped before all five original semantic model groups and grants no full SOURCE, compiler, cold or native qualification. The first SOURCE failure and second preparation metadata failure remain in their separate immutable archives. The complete prefix report lists produced candidate/proof paths and hashes; those larger products are endpoint-pinned here, not embedded or claimed as an offline artifact archive. All JSON process and report files included here retain their original UTF-8 bytes.
