@@ -1,0 +1,5 @@
+# Exact frozen request identity correction
+
+Preparation V2 stopped with exit1 after3.488259707 seconds, before creating any candidate/control output or executing the physical prefix. Its complete original report and process records are preserved here. The only mismatch was the old RUN_SOURCE_INPUTS.json identity retained in FIXED_INPUTS.json after the request was changed to fresh V2 execution paths.
+
+This follow-up updates that one fixed identity and its control-manifest identity. The other164 complete controls are unchanged, including the single owner-name correction, SOURCE.py, RUN_SOURCE.py, all products and all models. The complete accumulated four-file inverse to the first166-file package is retained. The preparation program and physical-prefix program are byte-identical to V2; they run in fresh preparation-v3 output under the same180-second/2-GiB POSIX budget. The complete166 byte identities,163 fixed references,165 manifest references,166 transport entries and full accumulated inverse were recomputed before freezing. The fresh SOURCE V2 command remains unexecuted until the complete preparation and physical-prefix checks pass.
