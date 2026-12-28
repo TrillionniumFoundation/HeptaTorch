@@ -1,0 +1,11 @@
+# Fresh hosted integral diagnostics SOURCE execution
+
+[GitHub run 52267258930](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52267258930), job 161635214880, passed at commit 19bb99bc794cd5a4d4d9d3611080e14460039491. Fresh parent110 preparation exited 0 in 0.7163516269999946 seconds under 60 seconds / 2 GiB. The original SOURCE program exited 0 in 105.78551919799997 seconds under 180 seconds / 2 GiB. The workflow keeps its 12-minute bound. Sparse checkout materialized all 141 required tracked files.
+
+The new index e0cc59c7a5045c160ee102c053cc00cb37de84a1f85cc3ca3ab1bd6e6e32439a differs from frozen ef9b only in 111 physical locators. All 110 source/client files are byte-identical to ef9b: 4,459 functions, 44,324 blocks, 211,201 instructions and 25,193 external calls in 64 units. All fourteen limits, ABI/DAG, SSA/CFG, original Owner/adjoint models, 4,640 getter states and three mutations, both 160-case/480-call client models and the 40-comparison/four-mutation graph model passed.
+
+The 31,938,195-byte artifact contains 350 files totaling 108,332,515 uncompressed bytes. Collection verified the whole ZIP digest and every member. A separate record-only reader then read all 350 files, decoded all seven proof streams, verified all 110 complete before/after pairs and matched every final source/client file to ef9b. It exited 0 in 9.109373391998815 seconds without executing SOURCE, models, compiler or native code.
+
+This package includes 33 full original reports, controls and receipts totaling 562,667 bytes, the complete member index, raw hosted log, collection/reader programs and their earlier unsuccessful attempts. Original raw JSON is unchanged. The original reserved full_SOURCE_admission field remains null; actual_source=true, the exact success status and detailed original checks establish this finite SOURCE result. Cold/native qualification is still separate.
+
+The complete ZIP and all extracted files remain at the locations in ARCHIVE_SCOPE.json. Large proof/source members are not duplicated in this metadata package; their complete identities remain in the original reports and index. Complete reproducible inputs are in the existing integral_leaf_diagnostics_graph_source_r47_v1 package. The earlier canceled workflow and partial source attempt remain preserved separately.
