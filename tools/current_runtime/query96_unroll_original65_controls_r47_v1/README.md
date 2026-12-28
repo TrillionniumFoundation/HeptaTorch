@@ -1,0 +1,7 @@
+# Fresh original65 for the completed query96-unroll V2 SOURCE
+
+The frozen source index is 38145/7ce1dd7140cc4969613f1d9352b1d09b7146aeaef5beafffdb6c6f29847c2973. The actual complete SOURCE passed under its original observed180s/2GiB budget; the binder reconstructs all four whole110 source relations, rechecks actual64/14/SSA/CFG, binds all original semantic proofs plus current202/5, and separately validates the narrow parser-observation controller correction.
+
+COLD.py 6852/e6a359d141ab52c7712e6d461d0ffc1fedcc7492c02838f142bb4828e79dabf1 and its original65 verify3503 body remain byte-identical. The cold task remains600s/4GiB with64 compiler invocations plus one linker, each child120s, all14 limits, fixed compiler/linker bytes, fresh objects, and complete product/readback records. The new source-manager environment branch requires the exact current receipt/request/launch SHA256 and all26 exact environment values. Cold/native observer paths and old branches remain unchanged.
+
+This package only freezes controls. Cold, machine stack/image, native numerical and performance results are pending. The old b816 image and the V1 failed SOURCE are not reused as new qualification. Execution: RUN_LOCAL_TASK.py --launch LAUNCH.json --launch-sha256 <whole recorded SHA256> --controller COLD.py --controller-sha256 e6a359d141ab52c7712e6d461d0ffc1fedcc7492c02838f142bb4828e79dabf1 --task-kind cold --unit heptatorch-r47-query96-unroll-original65-cold-v1.service --output <fresh operator directory> --execute.
