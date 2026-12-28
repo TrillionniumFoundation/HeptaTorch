@@ -1,0 +1,9 @@
+# Original196 Owner model with three getter forwarders: incomplete
+
+This archive preserves the single desktop execution of the complete original196 Owner model after adding three explicit whole-HIA getter forwarders. The original 38 feature bodies and two clients, all original expectations and negative controls, the primitive whitelist, and the 180-second / 2-GiB limit were retained. The passed numerical model was not rerun.
+
+The original systemd deadline terminated the execution after 180.1375269239943 seconds. UNIT_AFTER records Result=timeout and status 15. The model emitted progress through 1,500 controls at 171.12852358800592 seconds. Progress is printed before the next assertion; this is not a completed-control or original-case PASS count. The model output directory was empty after termination. There is no complete Owner196 proof and no SOURCE or native qualification.
+
+Preparation and the 19-Python AST check completed before dispatch. Complete controller, request, and manifest transformations are included. The specification retains the original38 and adds only three explicit equivalent read wrappers. RUN_MODEL.py, the original supervisor, and the observer retain their original bytes. All raw request, launch, observed-cgroup, before/after unit, receipt, streams, and outer reports are preserved. The outer supervisor_timeout field is false because the systemd RuntimeMaxUSec deadline terminated the process; it does not change the timeout result. Restoration after external termination is not claimed.
+
+EXTERNAL_INPUTS.json identifies the separate positive three-getter boundary/same-construction package, preserves all 67 actual control identities, and supplies complete input pins. Historical absolute paths are evidence locators, not portable paths created by this archive. Large original references and source inputs are not duplicated. This is a raw execution record and exact new-wiring package, not a self-contained historical model replay.
