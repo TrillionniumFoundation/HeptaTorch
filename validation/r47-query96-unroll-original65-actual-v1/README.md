@@ -1,0 +1,9 @@
+# Query96 unroll: fresh original64+link execution
+
+This package retains the exact UTF-8 originals of the fresh 65-process cold build for source index 7ce1dd7140cc4969613f1d9352b1d09b7146aeaef5beafffdb6c6f29847c2973. The original controller ran under the original 600-second / 4-GiB cgroup budget. All 64 compiler children and the link child exited zero; elapsed time was 29.88918799199746 seconds. The per-child 120-second budget and all 14 original limits were retained.
+
+The new image is 16,732,160 bytes, SHA256 b28899bee1798ac63dcb1f9c982e617afc31599aba179d9b9274dbbffd09b28e. The raw build records maximum_path_bytes=459408, required_stack_bytes=463504 and sum_all_frames_bytes=9048928. These are the new build's recorded stack results. A separate post-build whole64 ELF/stack recomputation is a prerequisite in the paired128 binding; its execution is not claimed by this archive. No old b816 or getter25 machine qualification is transferred.
+
+The producer COLD controller read all65 process records, all64 source/object pairs, the whole link payload and complete native image. Its complete product readback and source fact are retained. The product readback was additionally transferred as a strict complete zlib stream and decoded to the exact 95,041-byte JSON; its raw terminal transcript is retained. A rejected read using an invalid terminal identifier is also retained; it started no process and changed no file.
+
+The 17 operator files preserve the real launch, request, cgroup observation, streams and terminal receipt. Raw JSON files have not been parsed and reserialized. Full source semantic qualification is described by the separately published source records; full_SOURCE_admission remains null exactly as written there. No numerical/native behavior or full3043 result is claimed. The independently bound original128 paired diagnostic is pending.
