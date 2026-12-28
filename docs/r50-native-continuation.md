@@ -38,8 +38,32 @@ exits and all 110 source members. Full reports, references, transports,
 controllers, cold/source records and gradient-write records are archived in
 `validation/complex-retained-r50/OWNER_EVIDENCE.tar.xz`, with its index and review.
 The unpatched owner failure and canonical client's missing-copy_ failure remain
-preserved. The 53-pass result above uses the matching client; the canonical
-extension is being validated separately.
+preserved. The 53-pass result above was the matching-client execution.
+
+## Canonical API completion and half regression
+
+`tools/current_runtime/canonical_copy_r50` now adds the missing `copy_` and
+`add_` methods through the same native routes. Only two canonical files change.
+On the same `5e43b650…` image, both clients pass the original 53 controls and
+39 additional helper/argument cases: 17 refusals and 22 successful operations.
+Root rechecked both complete observation sets, warnings, clean exits and all
+110 source identities. The original canonical 0/53 failure remains preserved.
+
+The baseline `39ea64c0…` image passes all 318 original low-rank half cases
+against the frozen 2.15.0+cpu reference in 16-case shards. Six initial shards
+were terminated with signal 9; sequential recovery reran only those shards.
+The recovery verifies identical source, clients, build, controller and
+reference inputs across all 20 selected shards, then independently recomputes
+the original comparer over all 318 ordered observations. There are zero
+differences. Original 128-case-session attempts reached the separate
+1,200-second outer limit after 160 matching and 192 canonical observations;
+these incomplete executions remain recorded. All executions are preserved in
+`validation/current96-r50/HALF318_RECOVERY_EVIDENCE.tar.xz`.
+
+`tools/current_runtime/package_r50.py` binds a complete 110-file assembly to its
+actual 64+1 cold build before creating a portable archive. Its first execution
+reproduced the baseline archive byte-for-byte, including SHA-256
+`15bd08c9fd811b83ac53a127e249e455acf0d988241ee13dc3af67b22aec038c`.
 
 The portable default still builds `39ea64c0…`; candidate transformations require
 their own combined-image regression. Original-session performance, complete
