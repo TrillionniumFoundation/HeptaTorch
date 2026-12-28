@@ -1,0 +1,56 @@
+{
+  "schema": "r47.next-hia-hotspots-reader.definition-header-correction.v1",
+  "before": {
+    "bytes": 4244,
+    "sha256": "1b0db97753c972013384487c62e3b6f0d94867d1935b9cf1d62c13b6853ecfa0",
+    "whole_utf8": "import ast,base64,hashlib,json,os,re,resource,signal,stat,sys,time,traceback,zlib\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(30,30))\nresource.setrlimit(resource.RLIMIT_AS,(1073741824,1073741824))\nsignal.alarm(30)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(x):return {\"bytes\":len(x),\"sha256\":hashlib.sha256(x).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(e):\n p=Path(e[\"path\"])\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());b=f.read();z=os.fstat(f.fileno())\n q=p.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1 and all(getattr(a,k)==getattr(z,k)==getattr(q,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable file\")\n need(pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},\"pin \"+str(p));return b\nQ=json.loads(base64.b64decode(sys.argv[1],validate=True));out=Path(Q[\"output\"]);out.mkdir()\nstart=time.monotonic();cpu=time.process_time()\ndef write(n,b):\n p=out/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==b,\"write\");return dict(path=str(p),**pin(b))\nR={\"schema\":\"r47.highcomplex.next-hia-hotspots.readonly.v1\",\"host\":\"desktop\",\"inputs\":Q[\"inputs\"],\"targets\":Q[\"targets\"],\"product_edits\":False,\"model_executed\":False,\"SOURCE_executed\":False,\"native_executed\":False}\ntry:\n raw={k:read(e)for k,e in Q[\"inputs\"].items()};S=json.loads(raw[\"spec41\"]);I=json.loads(raw[\"index\"]);P=json.loads(raw[\"map\"])[\"files\"];old={}\n for m in re.finditer(rb\"(?m)^fn (\\w+)\\([^\\n]*\\n(?:.*\\n)*?end\\n\",raw[\"runtime\"]):\n  n=m.group(1).decode();need(n not in old,\"unique aggregate\");old[n]=m.group(0)\n need(len(old)==4459,\"all original4459\");current=dict(old)\n for n,e in S[\"functions\"].items():\n  before=e[\"before\"][\"text\"].encode();after=e[\"after\"][\"text\"].encode()\n  need(old.get(n,b\"\")==before,\"whole feature before\");current[n]=after\n owners={};owner_rows=[];private_namespaces=[]\n for path,e in P[\"source82\"].items():\n  if \"/source/units/\"not in path or not path.endswith(\".hepta\"):continue\n  need({k:e[k]for k in(\"bytes\",\"sha256\")}=={k:I[\"source82\"][path][k]for k in(\"bytes\",\"sha256\")},\"unit identity\")\n  u=read(e);found=[]\n  for n in Q[\"targets\"]:\n   matches=list(re.finditer(rb\"(?m)^fn \"+re.escape(n.encode())+rb\"\\([^\\n]*\\n(?:.*\\n)*?end\\n\",u))\n   for m in matches:\n    if m.group(0)!=old[n]:\n     private_namespaces.append(dict(owner=path,name=n,body=dict(pin(m.group(0)),whole_utf8=m.group(0).decode()),unit=dict(path=e[\"path\"],**pin(u)),matches_aggregate=False));continue\n    owners.setdefault(n,[]).append(path);found.append(n)\n  if found:owner_rows.append({\"owner\":path,\"physical\":e,\"whole_pin\":pin(u),\"targets\":found,\"imports\":[x.decode()for x in re.findall(rb\"(?m)^import fn [^\\n]+\",u)],\"instructions\":u.count(b\" = \"),\"defined_functions\":len(re.findall(rb\"(?m)^fn \",u)),\"signatures\":len(re.findall(rb\"(?m)^(?:import )?fn \",u))})\n rows={}\n for n in Q[\"targets\"]:\n  body=current[n];rows[n]={\"name\":n,\"current41\":dict(pin(body),whole_utf8=body.decode()),\"original_ef9b\":dict(pin(old[n]),whole_utf8=old[n].decode()),\"feature41_overlap\":n in S[\"functions\"],\"owners\":owners.get(n,[]),\"blocks\":len(re.findall(rb\"(?m)^block \",body)),\"instructions\":body.count(b\" = \"),\"callees\":sorted(set(x.decode()for x in re.findall(rb'\"function\":\"([^\"]+)\"',body)))}\n H=json.loads(raw[\"hotspot_report\"])\n R.update(status=\"PASS_READONLY_EXACT_HOTSPOT_EXTRACTION\",functions=rows,owner_rows=owner_rows,private_namespace_matches=private_namespaces,profile_rows=[x for x in H[\"top_exclusive_functions\"]if x[\"name\"]in Q[\"targets\"]],all_4459_original_aggregate_indexed=True,all64_unit_files_read=True)\nexcept BaseException as e:R.update(status=\"FAIL_READONLY_EXACT_HOTSPOT_EXTRACTION\",error={\"type\":type(e).__name__,\"text\":str(e),\"traceback\":traceback.format_exc()})\nR.update(elapsed_seconds=time.monotonic()-start,cpu_seconds=time.process_time()-cpu,limits={\"CPU\":list(resource.getrlimit(resource.RLIMIT_CPU)),\"AS\":list(resource.getrlimit(resource.RLIMIT_AS)),\"alarm\":30})\nrp=write(\"REPORT.json\",enc(R));hp=write(\"HANDOFF.json\",enc({\"status\":R[\"status\"],\"report\":rp}))\nprint(json.dumps({\"status\":R[\"status\"],\"report\":rp,\"handoff\":hp},sort_keys=True),flush=True)\nsys.exit(0 if R[\"status\"].startswith(\"PASS_\")else 1)\n"
+  },
+  "after": {
+    "bytes": 4363,
+    "sha256": "29a76a0e610e8bae1887009c8e85cb3ba667dd918761d1b3a11cbe4e42a00038",
+    "whole_utf8": "import ast,base64,hashlib,json,os,re,resource,signal,stat,sys,time,traceback,zlib\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(30,30))\nresource.setrlimit(resource.RLIMIT_AS,(1073741824,1073741824))\nsignal.alarm(30)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(x):return {\"bytes\":len(x),\"sha256\":hashlib.sha256(x).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(e):\n p=Path(e[\"path\"])\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());b=f.read();z=os.fstat(f.fileno())\n q=p.lstat();need(stat.S_ISREG(a.st_mode)and a.st_nlink==1 and all(getattr(a,k)==getattr(z,k)==getattr(q,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable file\")\n need(pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")},\"pin \"+str(p));return b\nQ=json.loads(base64.b64decode(sys.argv[1],validate=True));out=Path(Q[\"output\"]);out.mkdir()\nstart=time.monotonic();cpu=time.process_time()\ndef write(n,b):\n p=out/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==b,\"write\");return dict(path=str(p),**pin(b))\nR={\"schema\":\"r47.highcomplex.next-hia-hotspots.readonly.v3\",\"host\":\"desktop\",\"inputs\":Q[\"inputs\"],\"targets\":Q[\"targets\"],\"product_edits\":False,\"model_executed\":False,\"SOURCE_executed\":False,\"native_executed\":False}\ntry:\n raw={k:read(e)for k,e in Q[\"inputs\"].items()};S=json.loads(raw[\"spec41\"]);I=json.loads(raw[\"index\"]);P=json.loads(raw[\"map\"])[\"files\"];old={}\n for m in re.finditer(rb\"(?m)^fn (\\w+)\\([^\\n]*\\) -> \\([^\\n]*\\) effects\\([^\\n]*\\) entry\\(\\w+\\)\\n(?:.*\\n)*?end\\n\",raw[\"runtime\"]):\n  n=m.group(1).decode();need(n not in old,\"unique aggregate\");old[n]=m.group(0)\n need(len(old)==4459,\"all original4459\");current=dict(old)\n for n,e in S[\"functions\"].items():\n  before=e[\"before\"][\"text\"].encode();after=e[\"after\"][\"text\"].encode()\n  need(old.get(n,b\"\")==before,\"whole feature before\");current[n]=after\n owners={};owner_rows=[];private_namespaces=[]\n for path,e in P[\"source82\"].items():\n  if \"/source/units/\"not in path or not path.endswith(\".hepta\"):continue\n  need({k:e[k]for k in(\"bytes\",\"sha256\")}=={k:I[\"source82\"][path][k]for k in(\"bytes\",\"sha256\")},\"unit identity\")\n  u=read(e);found=[]\n  for n in Q[\"targets\"]:\n   matches=list(re.finditer(rb\"(?m)^fn \"+re.escape(n.encode())+rb\"\\([^\\n]*\\) -> \\([^\\n]*\\) effects\\([^\\n]*\\) entry\\(\\w+\\)\\n(?:.*\\n)*?end\\n\",u))\n   for m in matches:\n    if m.group(0)!=old[n]:\n     private_namespaces.append(dict(owner=path,name=n,body=dict(pin(m.group(0)),whole_utf8=m.group(0).decode()),unit=dict(path=e[\"path\"],**pin(u)),matches_aggregate=False));continue\n    owners.setdefault(n,[]).append(path);found.append(n)\n  if found:owner_rows.append({\"owner\":path,\"physical\":e,\"whole_pin\":pin(u),\"targets\":found,\"imports\":[x.decode()for x in re.findall(rb\"(?m)^fn [^\\n]+ external\\(\\)\",u)],\"instructions\":u.count(b\" = \"),\"defined_functions\":len(re.findall(rb\"(?m)^fn [^\\n]+ entry\\(\\w+\\)\",u)),\"signatures\":len(re.findall(rb\"(?m)^fn \",u))})\n rows={}\n for n in Q[\"targets\"]:\n  body=current[n];rows[n]={\"name\":n,\"current41\":dict(pin(body),whole_utf8=body.decode()),\"original_ef9b\":dict(pin(old[n]),whole_utf8=old[n].decode()),\"feature41_overlap\":n in S[\"functions\"],\"owners\":owners.get(n,[]),\"blocks\":len(re.findall(rb\"(?m)^block \",body)),\"instructions\":body.count(b\" = \"),\"callees\":sorted(set(x.decode()for x in re.findall(rb'\"function\":\"([^\"]+)\"',body)))}\n H=json.loads(raw[\"hotspot_report\"])\n R.update(status=\"PASS_READONLY_EXACT_HOTSPOT_EXTRACTION\",functions=rows,owner_rows=owner_rows,nonmatching_complete_unit_definitions=private_namespaces,profile_rows=[x for x in H[\"top_exclusive_functions\"]if x[\"name\"]in Q[\"targets\"]],all_4459_original_aggregate_indexed=True,all64_unit_files_read=True)\nexcept BaseException as e:R.update(status=\"FAIL_READONLY_EXACT_HOTSPOT_EXTRACTION\",error={\"type\":type(e).__name__,\"text\":str(e),\"traceback\":traceback.format_exc()})\nR.update(elapsed_seconds=time.monotonic()-start,cpu_seconds=time.process_time()-cpu,limits={\"CPU\":list(resource.getrlimit(resource.RLIMIT_CPU)),\"AS\":list(resource.getrlimit(resource.RLIMIT_AS)),\"alarm\":30})\nrp=write(\"REPORT.json\",enc(R));hp=write(\"HANDOFF.json\",enc({\"status\":R[\"status\"],\"report\":rp}))\nprint(json.dumps({\"status\":R[\"status\"],\"report\":rp,\"handoff\":hp},sort_keys=True),flush=True)\nsys.exit(0 if R[\"status\"].startswith(\"PASS_\")else 1)\n"
+  },
+  "edits": [
+    {
+      "offset": 1504,
+      "before_utf8": "rb\"(?m)^fn (\\w+)\\([^\\n]*\\n(?:.*\\n)*?end\\n\"",
+      "after_utf8": "rb\"(?m)^fn (\\w+)\\([^\\n]*\\) -> \\([^\\n]*\\) effects\\([^\\n]*\\) entry\\(\\w+\\)\\n(?:.*\\n)*?end\\n\""
+    },
+    {
+      "offset": 2309,
+      "before_utf8": "rb\"\\([^\\n]*\\n(?:.*\\n)*?end\\n\"",
+      "after_utf8": "rb\"\\([^\\n]*\\) -> \\([^\\n]*\\) effects\\([^\\n]*\\) entry\\(\\w+\\)\\n(?:.*\\n)*?end\\n\""
+    },
+    {
+      "offset": 2798,
+      "before_utf8": "re.findall(rb\"(?m)^import fn [^\\n]+\",u)",
+      "after_utf8": "re.findall(rb\"(?m)^fn [^\\n]+ external\\(\\)\",u)"
+    },
+    {
+      "offset": 2896,
+      "before_utf8": "len(re.findall(rb\"(?m)^fn \",u))",
+      "after_utf8": "len(re.findall(rb\"(?m)^fn [^\\n]+ entry\\(\\w+\\)\",u))"
+    },
+    {
+      "offset": 2960,
+      "before_utf8": "len(re.findall(rb\"(?m)^(?:import )?fn \",u))",
+      "after_utf8": "len(re.findall(rb\"(?m)^fn \",u))"
+    },
+    {
+      "offset": 3541,
+      "before_utf8": "private_namespace_matches=private_namespaces",
+      "after_utf8": "nonmatching_complete_unit_definitions=private_namespaces"
+    },
+    {
+      "offset": 1122,
+      "before_utf8": "\"schema\":\"r47.highcomplex.next-hia-hotspots.readonly.v1\"",
+      "after_utf8": "\"schema\":\"r47.highcomplex.next-hia-hotspots.readonly.v3\""
+    }
+  ],
+  "scope": "Distinguish entry-defined bodies from fn external declarations. V1 failure and V2 incorrect namespace classification remain historical records; no product HIA change.",
+  "prior_report": {
+    "bytes": 270921,
+    "sha256": "ecd429f3d185ba9698b060e5d939279401946fbece4d1de2e8d45f2745abbf85",
+    "git_blob": "a8f88bdb7f418612354ea5bd44286b9a0281a718"
+  }
+}
