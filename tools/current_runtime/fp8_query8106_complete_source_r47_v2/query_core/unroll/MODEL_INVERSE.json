@@ -1,0 +1,186 @@
+{
+  "schema": "r47.query96.original-full-HIA-model-extension-inverse.v1",
+  "before": {
+    "bytes": 7354,
+    "sha256": "f850bbd9bf3d6af2ce4ac62ca8ef03dbca0589d44e9dc306e2cdf4faadd73748"
+  },
+  "after": {
+    "bytes": 8949,
+    "sha256": "6fe78f9fd22725ad2b70f9a61a600d209e1600064d6a31d6e5f85a59525f7bd8"
+  },
+  "whole_before_utf8": "\"\"\"Full-HIA read equivalence for three source forwarders, using the unchanged original VM.\nEvery read loop is executed under explicit function-name namespaces, so no read primitive is selected.\n\"\"\"\nimport copy,hashlib,re,types\nMASK=(1<<64)-1\nHIGH=1<<63\nBASE=139264\nVM_PIN=dict(bytes=16098,sha256=\"cb9740d5d275e52399b8c7a82809b6069138617bfca3acf2ab336f02f04fccf3\")\nNAMES=(\"r45_leaf_view_getw\",\"f64selection_state_word_v1\",\"f64selection_low_state_word_r43_v1\")\ndef need(x,m):\n if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(e):return {k:e[k]for k in(\"bytes\",\"sha256\")}\ndef verify(S,vm_raw):\n need(pin(vm_raw)==VM_PIN and set(S[\"functions\"])==set(NAMES),\"complete exact component and original VM\")\n V=types.ModuleType(\"_getw3_original_full_body_vm\")\n exec(compile(vm_raw,\"SOURCE_MODEL.original.py\",\"exec\"),V.__dict__)\n methods={n:getattr(V.VM,n)for n in vars(V.VM)if type(getattr(V.VM,n))is types.FunctionType}\n primitive_before=copy.deepcopy(V.PRIMITIVES)\n deps={n:e[\"whole_utf8\"]for n,e in S[\"dependencies\"].items()}\n deps[\"getw\"]=S[\"canonical\"][\"whole_utf8\"]\n for n,e in S[\"dependencies\"].items():need(pin(deps[n].encode())==e[\"pin\"],\"whole actual dependency \"+n)\n need(pin(deps[\"getw\"].encode())==ident(S[\"canonical\"]),\"whole canonical reader\")\n projections={}\n def namespace(functions,prefix):\n  result={};rows={}\n  for name,body in functions.items():\n   token=\"fn \"+name+\"(\";need(body.count(token)==1,\"single whole function name\")\n   changed=body.replace(token,\"fn \"+prefix+name+\"(\",1)\n   for target in functions:changed=changed.replace('\"function\":\"'+target+'\"','\"function\":\"'+prefix+target+'\"')\n   calls=re.findall(r'\"function\":\"(\\w+)\"',changed)\n   need(set(calls)<={prefix+n for n in functions},\"complete renamed call closure\")\n   need(not(prefix+name).startswith(\"r43_local_getw_\")and prefix+name not in(\"dptr\",\"getw\",\"so_uget\",\"selfmul_getw_capacity_pub4_v1\"),\"no model read shortcut\")\n   back=changed.replace(\"fn \"+prefix+name+\"(\",token,1)\n   for target in functions:back=back.replace('\"function\":\"'+prefix+target+'\"','\"function\":\"'+target+'\"')\n   need(back==body,\"whole namespace inverse\")\n   result[prefix+name]=changed;rows[name]=dict(before=dict(whole_utf8=body,**pin(body.encode())),after=dict(whole_utf8=changed,**pin(changed.encode())),whole_inverse=True)\n  return result,rows\n class TraceBuffer(bytearray):\n  def __init__(self,*args):super().__init__(*args);self.byte_reads=[]\n  def __getitem__(self,key):\n   if type(key)is int:self.byte_reads.append(key)\n   return super().__getitem__(key)\n size=180000\n initial=bytearray((i*37+13)%256 for i in range(size))\n initial[8:16]=(118).to_bytes(8,\"little\")\n initial[BASE+16:BASE+24]=(64).to_bytes(8,\"little\")\n initial=bytes(initial)\n slots_values=[0,1,64,1048576,MASK,((1<<64)-144)//552]\n plain=[0,1,7,8,BASE-1,BASE,BASE+16,size-8,size-7,size-1,size,HIGH-1]\n pooled_offsets=[0,1,7,8,5263,5264,5265,HIGH-1]\n for slots in slots_values:\n  pb=(BASE+((552*slots+144)&MASK))&MASK\n  for at in(0,1,BASE,size-8,size-1,MASK):\n   off=(at-pb)&MASK\n   if off<HIGH:pooled_offsets.append(off)\n pooled_offsets=sorted(set(pooled_offsets))\n cases=[(s,p)for s in slots_values for p in plain+[HIGH+x for x in pooled_offsets]]\n need(len(cases)==186 and len(set(cases))==186,\"fixed whole 186 per-function boundary population\")\n def execute(functions,name,pointer,slots):\n  v=V.VM(functions,initial);v.memory=TraceBuffer(v.memory)\n  v.memory[BASE+16:BASE+24]=slots.to_bytes(8,\"little\")\n  before=bytes(v.memory)\n  try:outcome=dict(value=v.call(name,[1,pointer]))\n  except (AssertionError,IndexError,KeyError,TypeError,ValueError)as e:outcome=dict(error=type(e).__name__,message=str(e))\n  need(bytes(v.memory)==before,\"whole read-only Owner memory\")\n  return v,outcome,pin(before)\n def expected_trace(pointer,slots):\n  addr=((BASE+((552*slots+144)&MASK)+(pointer&(HIGH-1)))&MASK)if pointer>=HIGH else pointer\n  trace=list(range(BASE+16,BASE+24))if pointer>=HIGH else[]\n  for j in range(8):\n   at=(addr+j)&MASK\n   if at>=size:return trace,True\n   trace.append(at)\n  return trace,False\n records=[]\n for name in NAMES:\n  e=S[\"functions\"][name]\n  old=dict(deps);old[name]=e[\"before\"][\"whole_utf8\"]\n  new=dict(deps);new[name]=e[\"after\"][\"whole_utf8\"]\n  A,pa=namespace(old,\"baseline_\");B,pb=namespace(new,\"candidate_\")\n  projections[name]=dict(before=pa,after=pb)\n  for slots,pointer in cases:\n   a,av,state=execute(A,\"baseline_\"+name,pointer,slots)\n   b,bv,newstate=execute(B,\"candidate_\"+name,pointer,slots)\n   trace,failure=expected_trace(pointer,slots)\n   need(av==bv and state==newstate,\"exact value/error and whole Owner state\")\n   need(a.memory.byte_reads==b.memory.byte_reads==trace,\"complete ordered physical byte-read trace\")\n   need(a.reads==b.reads==len(trace),\"all original byte reads counted\")\n   need((\"error\"in av)==failure,\"independent exact byte-range error oracle\")\n   need(b.steps==a.steps+1,\"one explicit full-HIA wrapper block\")\n   ac={n.removeprefix(\"baseline_\"):v for n,v in a.calls.items()}\n   bc={n.removeprefix(\"candidate_\"):v for n,v in b.calls.items()}\n   expected=dict(ac);expected[\"getw\"]=expected.get(\"getw\",0)+1\n   need(bc==expected,\"one exact canonical call with complete old dynamic closure\")\n   records.append(dict(function=name,live_slots_decimal=str(slots),pointer_decimal=str(pointer),outcome={k:(str(v)if type(v)is int else v)for k,v in av.items()},whole_state=state,byte_read_addresses=trace,reads=a.reads,before_steps=a.steps,after_steps=b.steps,before_calls=ac,after_calls=bc))\n negatives=[]\n name=NAMES[0];original=S[\"functions\"][name][\"after\"][\"whole_utf8\"]\n mutations=[\n  (\"argument order\",original.replace(\"call(v0,v1)\",\"call(v1,v0)\",1)),\n  (\"return pointer\",original.replace(\"ret(v2)\",\"ret(v1)\",1)),\n  (\"wrong canonical reader\",original.replace('\"function\":\"getw\"','\"function\":\"so_uget\"',1)),\n  (\"duplicate physical read\",original.replace(\"  ret(v2)\",\"  v3:u64 = call(v0,v1) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v2)\",1))]\n for label,body in mutations:\n  old=dict(deps);old[name]=S[\"functions\"][name][\"before\"][\"whole_utf8\"]\n  new=dict(deps);new[name]=body\n  A,_=namespace(old,\"baseline_\");B,_=namespace(new,\"mutant_\")\n  a,av,_=execute(A,\"baseline_\"+name,BASE,64)\n  b,bv,_=execute(B,\"mutant_\"+name,BASE,64)\n  need(av!=bv or a.memory.byte_reads!=b.memory.byte_reads or a.reads!=b.reads,\"dynamic mutation must differ \"+label)\n  negatives.append(dict(name=label,detected=True,baseline=av,mutant=bv,baseline_trace=a.memory.byte_reads,mutant_trace=b.memory.byte_reads,baseline_reads=a.reads,mutant_reads=b.reads))\n need(len(records)==558 and len(negatives)==4,\"complete declared finite population\")\n need(all(getattr(V.VM,n)is method for n,method in methods.items())and V.PRIMITIVES==primitive_before,\"original VM executable methods and primitive whitelist unchanged\")\n return dict(schema=\"r47.three-getter-full-HIA-equivalence.v1\",status=\"PASS_558_FULL_HIA_READ_CONTROLS\",original_VM=VM_PIN,functions=3,cases_per_function=186,controls=records,mutation_controls=negatives,namespace_projections=projections,all_whole_memory_returns_errors_and_ordered_byte_reads_equal=True,extra_full_HIA_call_and_block=1,live_slots_mutated_after_initial_layout_validation=True,original_VM_methods_unchanged=True,primitive_whitelist_unchanged=True,full_Owner196_executed=False,SOURCE_executed=False,native_resource_qualification=False)\n",
+  "whole_after_utf8": "\"\"\"Full-HIA equivalence of one existing getter before and after fixed eight-byte unrolling.\nThe unchanged original VM executes the entire renamed call closure without read primitives.\nThe original 186 boundary cases and 16 additional truncated-buffer cases are retained individually.\n\"\"\"\nimport copy,hashlib,re,types\nMASK=(1<<64)-1\nHIGH=1<<63\nBASE=139264\nVM_PIN=dict(bytes=16098,sha256=\"cb9740d5d275e52399b8c7a82809b6069138617bfca3acf2ab336f02f04fccf3\")\nNAMES=(\"r43_local_getw_scan3920v1_27\",)\ndef need(x,m):\n if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(e):return {k:e[k]for k in(\"bytes\",\"sha256\")}\ndef verify(S,vm_raw):\n need(pin(vm_raw)==VM_PIN and set(S[\"functions\"])==set(NAMES),\"complete exact component and original VM\")\n V=types.ModuleType(\"_query96_original_full_body_vm\")\n exec(compile(vm_raw,\"SOURCE_MODEL.original.py\",\"exec\"),V.__dict__)\n methods={n:getattr(V.VM,n)for n in vars(V.VM)if type(getattr(V.VM,n))is types.FunctionType}\n primitive_before=copy.deepcopy(V.PRIMITIVES)\n deps={n:e[\"whole_utf8\"]for n,e in S[\"dependencies\"].items()}\n deps[\"getw\"]=S[\"canonical\"][\"whole_utf8\"]\n for n,e in S[\"dependencies\"].items():need(pin(deps[n].encode())==e[\"pin\"],\"whole actual dependency \"+n)\n need(pin(deps[\"getw\"].encode())==ident(S[\"canonical\"]),\"whole canonical reader\")\n projections={}\n def namespace(functions,prefix):\n  result={};rows={}\n  for name,body in functions.items():\n   token=\"fn \"+name+\"(\";need(body.count(token)==1,\"single whole function name\")\n   changed=body.replace(token,\"fn \"+prefix+name+\"(\",1)\n   for target in functions:changed=changed.replace('\"function\":\"'+target+'\"','\"function\":\"'+prefix+target+'\"')\n   calls=re.findall(r'\"function\":\"(\\w+)\"',changed)\n   need(set(calls)<={prefix+n for n in functions},\"complete renamed call closure\")\n   need(not(prefix+name).startswith(\"r43_local_getw_\")and prefix+name not in(\"dptr\",\"getw\",\"so_uget\",\"selfmul_getw_capacity_pub4_v1\"),\"no model read shortcut\")\n   back=changed.replace(\"fn \"+prefix+name+\"(\",token,1)\n   for target in functions:back=back.replace('\"function\":\"'+prefix+target+'\"','\"function\":\"'+target+'\"')\n   need(back==body,\"whole namespace inverse\")\n   result[prefix+name]=changed;rows[name]=dict(before=dict(whole_utf8=body,**pin(body.encode())),after=dict(whole_utf8=changed,**pin(changed.encode())),whole_inverse=True)\n  return result,rows\n class TraceBuffer(bytearray):\n  def __init__(self,*args):super().__init__(*args);self.byte_reads=[]\n  def __getitem__(self,key):\n   if type(key)is int:self.byte_reads.append(key)\n   return super().__getitem__(key)\n size=180000\n initial=bytearray((i*37+13)%256 for i in range(size))\n initial[8:16]=(118).to_bytes(8,\"little\")\n initial[BASE+16:BASE+24]=(64).to_bytes(8,\"little\")\n initial=bytes(initial)\n slots_values=[0,1,64,1048576,MASK,((1<<64)-144)//552]\n plain=[0,1,7,8,BASE-1,BASE,BASE+16,size-8,size-7,size-1,size,HIGH-1]\n pooled_offsets=[0,1,7,8,5263,5264,5265,HIGH-1]\n for slots in slots_values:\n  pb=(BASE+((552*slots+144)&MASK))&MASK\n  for at in(0,1,BASE,size-8,size-1,MASK):\n   off=(at-pb)&MASK\n   if off<HIGH:pooled_offsets.append(off)\n pooled_offsets=sorted(set(pooled_offsets))\n cases=[(s,p)for s in slots_values for p in plain+[HIGH+x for x in pooled_offsets]]\n need(len(cases)==186 and len(set(cases))==186,\"fixed whole 186 per-function boundary population\")\n def execute(functions,name,pointer,slots,memory_limit=None):\n  v=V.VM(functions,initial);v.memory=TraceBuffer(v.memory)\n  v.memory[BASE+16:BASE+24]=slots.to_bytes(8,\"little\")\n  if memory_limit is not None:\n   need(type(memory_limit)is int and 0<=memory_limit<=len(v.memory),\"explicit truncated-buffer boundary\")\n   del v.memory[memory_limit:]\n  before=bytes(v.memory)\n  try:outcome=dict(value=v.call(name,[1,pointer]))\n  except (AssertionError,IndexError,KeyError,TypeError,ValueError)as e:outcome=dict(error=type(e).__name__,message=str(e))\n  need(bytes(v.memory)==before,\"whole read-only Owner memory\")\n  return v,outcome,pin(before)\n def expected_trace(pointer,slots,memory_limit):\n  available=size if memory_limit is None else memory_limit\n  trace=[]\n  if pointer>=HIGH:\n   for at in range(BASE+16,BASE+24):\n    if at>=available:return trace,True,\"pool_header\"\n    trace.append(at)\n  addr=((BASE+((552*slots+144)&MASK)+(pointer&(HIGH-1)))&MASK)if pointer>=HIGH else pointer\n  for j in range(8):\n   at=(addr+j)&MASK\n   if at>=available:return trace,True,\"payload\"\n   trace.append(at)\n  return trace,False,None\n bounded_cases=[(slots,pointer,None)for slots,pointer in cases]\n bounded_cases += [(64,HIGH,BASE+16+j)for j in range(8)]\n bounded_cases += [(64,0,j)for j in range(8)]\n need(len(bounded_cases)==202 and len(set(bounded_cases))==202,\"original186 plus16 complete buffer-boundary cases\")\n records=[]\n for name in NAMES:\n  e=S[\"functions\"][name]\n  old=dict(deps);old[name]=e[\"before\"][\"whole_utf8\"]\n  new=dict(deps);new[name]=e[\"after\"][\"whole_utf8\"]\n  A,pa=namespace(old,\"baseline_\");B,pb=namespace(new,\"candidate_\")\n  projections[name]=dict(before=pa,after=pb)\n  for slots,pointer,memory_limit in bounded_cases:\n   a,av,state=execute(A,\"baseline_\"+name,pointer,slots,memory_limit)\n   b,bv,newstate=execute(B,\"candidate_\"+name,pointer,slots,memory_limit)\n   trace,failure,failure_phase=expected_trace(pointer,slots,memory_limit)\n   need(av==bv and state==newstate,\"exact value/error and whole Owner state\")\n   need(a.memory.byte_reads==b.memory.byte_reads==trace,\"complete ordered physical byte-read trace\")\n   need(a.reads==b.reads==len(trace),\"all original byte reads counted\")\n   need((\"error\"in av)==failure,\"independent exact byte-range error oracle\")\n   payload_reads=len(trace)-(8 if pointer>=HIGH and failure_phase!=\"pool_header\"else 0)\n   removed_blocks=1 if failure_phase==\"pool_header\"else(2*payload_reads+3 if failure else 19)\n   need(a.steps-b.steps==removed_blocks,\"exact removed canonical loop blocks including the trap prefix\")\n   ac={n.removeprefix(\"baseline_\"):v for n,v in a.calls.items()}\n   bc={n.removeprefix(\"candidate_\"):v for n,v in b.calls.items()}\n   expected=dict(ac);need(expected.pop(\"getw\")==1,\"one original canonical read call removed\")\n   need(bc==expected,\"complete remaining dynamic call closure unchanged\")\n   records.append(dict(function=name,memory_limit=memory_limit,failure_phase=failure_phase,removed_blocks=removed_blocks,live_slots_decimal=str(slots),pointer_decimal=str(pointer),outcome={k:(str(v)if type(v)is int else v)for k,v in av.items()},whole_state=state,byte_read_addresses=trace,reads=a.reads,before_steps=a.steps,after_steps=b.steps,before_calls=ac,after_calls=bc))\n negatives=[]\n name=NAMES[0];original=S[\"functions\"][name][\"after\"][\"whole_utf8\"]\n last_read=\"\\n\".join(original.splitlines()[60:68])+\"\\n\"\n need('v60:u64 = const() {\"value\":7}'in last_read and 'v67:u64 = bit.or(v59,v66)'in last_read,\"complete final byte-read span\")\n mutations=[\n  (\"argument order\",original.replace(\"call(v0,v1)\",\"call(v1,v0)\",1)),\n  (\"return pointer\",original.replace(\"ret(v67)\",\"ret(v1)\",1)),\n  (\"duplicate first byte\",original.replace('v12:u64 = const() {\"value\":1}','v12:u64 = const() {\"value\":0}',1)),\n  (\"wrong high-byte shift\",original.replace('v65:u64 = const() {\"value\":56}','v65:u64 = const() {\"value\":48}',1)),\n  (\"missing final byte read\",original.replace(last_read,\"\",1).replace(\"ret(v67)\",\"ret(v59)\",1))]\n need(all(body!=original for _,body in mutations),\"all five explicit model mutations differ\")\n for label,body in mutations:\n  old=dict(deps);old[name]=S[\"functions\"][name][\"before\"][\"whole_utf8\"]\n  new=dict(deps);new[name]=body\n  A,_=namespace(old,\"baseline_\");B,_=namespace(new,\"mutant_\")\n  a,av,_=execute(A,\"baseline_\"+name,BASE,64)\n  b,bv,_=execute(B,\"mutant_\"+name,BASE,64)\n  need(av!=bv or a.memory.byte_reads!=b.memory.byte_reads or a.reads!=b.reads,\"dynamic mutation must differ \"+label)\n  negatives.append(dict(name=label,detected=True,baseline=av,mutant=bv,baseline_trace=a.memory.byte_reads,mutant_trace=b.memory.byte_reads,baseline_reads=a.reads,mutant_reads=b.reads))\n need(len(records)==202 and len(negatives)==5,\"complete declared finite population\")\n need(all(getattr(V.VM,n)is method for n,method in methods.items())and V.PRIMITIVES==primitive_before,\"original VM executable methods and primitive whitelist unchanged\")\n return dict(schema=\"r47.query96.unrolled-getter-full-HIA-equivalence.v1\",status=\"PASS_202_FULL_HIA_READ_CONTROLS\",original_VM=VM_PIN,functions=1,cases_per_function=202,original_boundary_cases=186,additional_truncated_buffer_cases=16,controls=records,mutation_controls=negatives,namespace_projections=projections,all_whole_memory_returns_errors_and_ordered_byte_reads_equal=True,canonical_read_call_removed=1,exact_original_loop_block_delta_checked_per_case=True,live_slots_mutated_after_initial_layout_validation=True,original_VM_methods_unchanged=True,primitive_whitelist_unchanged=True,full_Owner196_executed=False,SOURCE_executed=False,native_resource_qualification=False)\n",
+  "exact_edits": [
+    {
+      "before": "\"\"\"Full-HIA read equivalence for three source forwarders, using the unchanged original VM.\nEvery read loop is executed under explicit function-name namespaces, so no read primitive is selected.\n\"\"\"",
+      "after": "\"\"\"Full-HIA equivalence of one existing getter before and after fixed eight-byte unrolling.\nThe unchanged original VM executes the entire renamed call closure without read primitives.\nThe original 186 boundary cases and 16 additional truncated-buffer cases are retained individually.\n\"\"\"",
+      "whole_before": {
+        "bytes": 7354,
+        "sha256": "f850bbd9bf3d6af2ce4ac62ca8ef03dbca0589d44e9dc306e2cdf4faadd73748"
+      },
+      "whole_after": {
+        "bytes": 7444,
+        "sha256": "6d1a126868adf4bbe0a0fb59956305b073f3965cb157cb923cc24725a3bb530a"
+      }
+    },
+    {
+      "before": "NAMES=(\"r45_leaf_view_getw\",\"f64selection_state_word_v1\",\"f64selection_low_state_word_r43_v1\")",
+      "after": "NAMES=(\"r43_local_getw_scan3920v1_27\",)",
+      "whole_before": {
+        "bytes": 7444,
+        "sha256": "6d1a126868adf4bbe0a0fb59956305b073f3965cb157cb923cc24725a3bb530a"
+      },
+      "whole_after": {
+        "bytes": 7389,
+        "sha256": "8b85e6ab27d33f8979115c842241f95723ed7d1acc5c02ffc32dbee2af41321f"
+      }
+    },
+    {
+      "before": "V=types.ModuleType(\"_getw3_original_full_body_vm\")",
+      "after": "V=types.ModuleType(\"_query96_original_full_body_vm\")",
+      "whole_before": {
+        "bytes": 7389,
+        "sha256": "8b85e6ab27d33f8979115c842241f95723ed7d1acc5c02ffc32dbee2af41321f"
+      },
+      "whole_after": {
+        "bytes": 7391,
+        "sha256": "2242a889b4accabf40bf203f50920048b8857b58a68ff0702b19ba88eb521658"
+      }
+    },
+    {
+      "before": " def execute(functions,name,pointer,slots):",
+      "after": " def execute(functions,name,pointer,slots,memory_limit=None):",
+      "whole_before": {
+        "bytes": 7391,
+        "sha256": "2242a889b4accabf40bf203f50920048b8857b58a68ff0702b19ba88eb521658"
+      },
+      "whole_after": {
+        "bytes": 7409,
+        "sha256": "f1875f03b06d1590ba3eea152c4ab402f620bc0bc4d42a6e2619665500013d65"
+      }
+    },
+    {
+      "before": "  v.memory[BASE+16:BASE+24]=slots.to_bytes(8,\"little\")\n  before=bytes(v.memory)",
+      "after": "  v.memory[BASE+16:BASE+24]=slots.to_bytes(8,\"little\")\n  if memory_limit is not None:\n   need(type(memory_limit)is int and 0<=memory_limit<=len(v.memory),\"explicit truncated-buffer boundary\")\n   del v.memory[memory_limit:]\n  before=bytes(v.memory)",
+      "whole_before": {
+        "bytes": 7409,
+        "sha256": "f1875f03b06d1590ba3eea152c4ab402f620bc0bc4d42a6e2619665500013d65"
+      },
+      "whole_after": {
+        "bytes": 7577,
+        "sha256": "983d5c6c8ff7c7b7fcc446408314357c7c86eeed9eb814eae04c960ea2f09db4"
+      }
+    },
+    {
+      "before": " def expected_trace(pointer,slots):\n  addr=((BASE+((552*slots+144)&MASK)+(pointer&(HIGH-1)))&MASK)if pointer>=HIGH else pointer\n  trace=list(range(BASE+16,BASE+24))if pointer>=HIGH else[]\n  for j in range(8):\n   at=(addr+j)&MASK\n   if at>=size:return trace,True\n   trace.append(at)\n  return trace,False\n",
+      "after": " def expected_trace(pointer,slots,memory_limit):\n  available=size if memory_limit is None else memory_limit\n  trace=[]\n  if pointer>=HIGH:\n   for at in range(BASE+16,BASE+24):\n    if at>=available:return trace,True,\"pool_header\"\n    trace.append(at)\n  addr=((BASE+((552*slots+144)&MASK)+(pointer&(HIGH-1)))&MASK)if pointer>=HIGH else pointer\n  for j in range(8):\n   at=(addr+j)&MASK\n   if at>=available:return trace,True,\"payload\"\n   trace.append(at)\n  return trace,False,None\n bounded_cases=[(slots,pointer,None)for slots,pointer in cases]\n bounded_cases += [(64,HIGH,BASE+16+j)for j in range(8)]\n bounded_cases += [(64,0,j)for j in range(8)]\n need(len(bounded_cases)==202 and len(set(bounded_cases))==202,\"original186 plus16 complete buffer-boundary cases\")\n",
+      "whole_before": {
+        "bytes": 7577,
+        "sha256": "983d5c6c8ff7c7b7fcc446408314357c7c86eeed9eb814eae04c960ea2f09db4"
+      },
+      "whole_after": {
+        "bytes": 8034,
+        "sha256": "52704dbee0cfb4a2de0da7b643b6a5f9fe5346754e56c2fe0d2f8a41982cdcaf"
+      }
+    },
+    {
+      "before": "  for slots,pointer in cases:\n   a,av,state=execute(A,\"baseline_\"+name,pointer,slots)\n   b,bv,newstate=execute(B,\"candidate_\"+name,pointer,slots)\n   trace,failure=expected_trace(pointer,slots)",
+      "after": "  for slots,pointer,memory_limit in bounded_cases:\n   a,av,state=execute(A,\"baseline_\"+name,pointer,slots,memory_limit)\n   b,bv,newstate=execute(B,\"candidate_\"+name,pointer,slots,memory_limit)\n   trace,failure,failure_phase=expected_trace(pointer,slots,memory_limit)",
+      "whole_before": {
+        "bytes": 8034,
+        "sha256": "52704dbee0cfb4a2de0da7b643b6a5f9fe5346754e56c2fe0d2f8a41982cdcaf"
+      },
+      "whole_after": {
+        "bytes": 8108,
+        "sha256": "dffaedc78d60dfc74c15fb0709b7f571c8b598c91ec2eb83639712911ed39fee"
+      }
+    },
+    {
+      "before": "   need(b.steps==a.steps+1,\"one explicit full-HIA wrapper block\")",
+      "after": "   payload_reads=len(trace)-(8 if pointer>=HIGH and failure_phase!=\"pool_header\"else 0)\n   removed_blocks=1 if failure_phase==\"pool_header\"else(2*payload_reads+3 if failure else 19)\n   need(a.steps-b.steps==removed_blocks,\"exact removed canonical loop blocks including the trap prefix\")",
+      "whole_before": {
+        "bytes": 8108,
+        "sha256": "dffaedc78d60dfc74c15fb0709b7f571c8b598c91ec2eb83639712911ed39fee"
+      },
+      "whole_after": {
+        "bytes": 8329,
+        "sha256": "4658e2c7d7843cc7c2d92de0505d12315767de9f13f3343b74a443b332a2a283"
+      }
+    },
+    {
+      "before": "   expected=dict(ac);expected[\"getw\"]=expected.get(\"getw\",0)+1\n   need(bc==expected,\"one exact canonical call with complete old dynamic closure\")",
+      "after": "   expected=dict(ac);need(expected.pop(\"getw\")==1,\"one original canonical read call removed\")\n   need(bc==expected,\"complete remaining dynamic call closure unchanged\")",
+      "whole_before": {
+        "bytes": 8329,
+        "sha256": "4658e2c7d7843cc7c2d92de0505d12315767de9f13f3343b74a443b332a2a283"
+      },
+      "whole_after": {
+        "bytes": 8351,
+        "sha256": "fd2b8b78d06570f94014d8615b5cc006e28cd1ac05334dbd90afc97251feb4c4"
+      }
+    },
+    {
+      "before": "   records.append(dict(function=name,live_slots_decimal=str(slots),pointer_decimal=str(pointer),outcome=",
+      "after": "   records.append(dict(function=name,memory_limit=memory_limit,failure_phase=failure_phase,removed_blocks=removed_blocks,live_slots_decimal=str(slots),pointer_decimal=str(pointer),outcome=",
+      "whole_before": {
+        "bytes": 8351,
+        "sha256": "fd2b8b78d06570f94014d8615b5cc006e28cd1ac05334dbd90afc97251feb4c4"
+      },
+      "whole_after": {
+        "bytes": 8435,
+        "sha256": "6f83e90a32f7bbbd3a4d2143bee22e41946fc9645fb1221d9041cc241d81cfb6"
+      }
+    },
+    {
+      "before": " mutations=[\n  (\"argument order\",original.replace(\"call(v0,v1)\",\"call(v1,v0)\",1)),\n  (\"return pointer\",original.replace(\"ret(v2)\",\"ret(v1)\",1)),\n  (\"wrong canonical reader\",original.replace('\"function\":\"getw\"','\"function\":\"so_uget\"',1)),\n  (\"duplicate physical read\",original.replace(\"  ret(v2)\",\"  v3:u64 = call(v0,v1) {\\\"function\\\":\\\"getw\\\"}\\n  ret(v2)\",1))]\n",
+      "after": " last_read=\"\\n\".join(original.splitlines()[60:68])+\"\\n\"\n need('v60:u64 = const() {\"value\":7}'in last_read and 'v67:u64 = bit.or(v59,v66)'in last_read,\"complete final byte-read span\")\n mutations=[\n  (\"argument order\",original.replace(\"call(v0,v1)\",\"call(v1,v0)\",1)),\n  (\"return pointer\",original.replace(\"ret(v67)\",\"ret(v1)\",1)),\n  (\"duplicate first byte\",original.replace('v12:u64 = const() {\"value\":1}','v12:u64 = const() {\"value\":0}',1)),\n  (\"wrong high-byte shift\",original.replace('v65:u64 = const() {\"value\":56}','v65:u64 = const() {\"value\":48}',1)),\n  (\"missing final byte read\",original.replace(last_read,\"\",1).replace(\"ret(v67)\",\"ret(v59)\",1))]\n need(all(body!=original for _,body in mutations),\"all five explicit model mutations differ\")\n",
+      "whole_before": {
+        "bytes": 8435,
+        "sha256": "6f83e90a32f7bbbd3a4d2143bee22e41946fc9645fb1221d9041cc241d81cfb6"
+      },
+      "whole_after": {
+        "bytes": 8821,
+        "sha256": "f2df30a7d305e73e16b1c4e6f9438042a84095fc4a72bfc94c66b14054930395"
+      }
+    },
+    {
+      "before": " need(len(records)==558 and len(negatives)==4,\"complete declared finite population\")",
+      "after": " need(len(records)==202 and len(negatives)==5,\"complete declared finite population\")",
+      "whole_before": {
+        "bytes": 8821,
+        "sha256": "f2df30a7d305e73e16b1c4e6f9438042a84095fc4a72bfc94c66b14054930395"
+      },
+      "whole_after": {
+        "bytes": 8821,
+        "sha256": "49f2cc5e9b4d175958bd704d6bef24d40f3d5da3178167e693e8c60e6287bd5a"
+      }
+    },
+    {
+      "before": "schema=\"r47.three-getter-full-HIA-equivalence.v1\",status=\"PASS_558_FULL_HIA_READ_CONTROLS\",original_VM=VM_PIN,functions=3,cases_per_function=186",
+      "after": "schema=\"r47.query96.unrolled-getter-full-HIA-equivalence.v1\",status=\"PASS_202_FULL_HIA_READ_CONTROLS\",original_VM=VM_PIN,functions=1,cases_per_function=202,original_boundary_cases=186,additional_truncated_buffer_cases=16",
+      "whole_before": {
+        "bytes": 8821,
+        "sha256": "49f2cc5e9b4d175958bd704d6bef24d40f3d5da3178167e693e8c60e6287bd5a"
+      },
+      "whole_after": {
+        "bytes": 8897,
+        "sha256": "0beb683ac7f416bb138cb6b4cc01aca8354ddaa85b8e0e3049069df01b2d2248"
+      }
+    },
+    {
+      "before": "extra_full_HIA_call_and_block=1",
+      "after": "canonical_read_call_removed=1,exact_original_loop_block_delta_checked_per_case=True",
+      "whole_before": {
+        "bytes": 8897,
+        "sha256": "0beb683ac7f416bb138cb6b4cc01aca8354ddaa85b8e0e3049069df01b2d2248"
+      },
+      "whole_after": {
+        "bytes": 8949,
+        "sha256": "6fe78f9fd22725ad2b70f9a61a600d209e1600064d6a31d6e5f85a59525f7bd8"
+      }
+    }
+  ],
+  "original_VM_executable_and_primitive_whitelist_unchanged": true,
+  "original186_boundary_population_preserved": true,
+  "additional16_truncated_buffer_cases": true
+}
