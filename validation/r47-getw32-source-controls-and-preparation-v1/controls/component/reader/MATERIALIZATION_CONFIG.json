@@ -1,0 +1,170 @@
+{
+  "output": "/home/qq/HeptaTorch-work/r47-integer148-diagnostics160-component-root-v1",
+  "files": {
+    "APPLY.py": {
+      "bytes": 3072,
+      "sha256": "8389c73369d403ae41f48addbbcddaea4218a6b54e2f7a694b1a6868590fc179",
+      "whole_utf8": "\"\"\"Apply the exact status-5 no-grad diagnostics increment to a pinned b85 client.\"\"\"\nimport argparse,hashlib,json,pathlib,stat,os\nP=pathlib.Path\nEXPECTED={\n \"canonical_client14\":(\"c81a75c022e6c583fafd73f881ed6b249305429fb603e4c3571781fafbb01f97\",\"1ed7304379dd47433a7d81a11b3041fea10e7bc202f1043bf1ddf206682d0cd0\"),\n \"client14\":(\"ba2841acb8146f653db71a3839d704462020e9ea22497c27f9c4f6cd43049982\",\"7ce5711d80040a8dbf5288384ec48fff295f53946385d66797bb2469cf21d115\")}\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef apply(source,role,spec):\n if role not in EXPECTED:raise ValueError(\"unsupported client role\")\n if not isinstance(source,bytes):raise TypeError(\"source must be complete UTF-8 bytes\")\n if pin(source)[\"sha256\"]!=EXPECTED[role][0]:raise ValueError(\"whole client preimage differs\")\n before=source.decode(\"utf-8\");after=before;part=spec[\"clients\"][role]\n for name in (\"backward\",\"physical_backward_metadata\"):\n  pair=part[name];a=pair[\"before\"][\"whole_utf8\"];b=pair[\"after\"][\"whole_utf8\"]\n  for side in (\"before\",\"after\"):\n   row=pair[side]\n   if pin(row[\"whole_utf8\"].encode())!={k:row[k] for k in (\"bytes\",\"sha256\")}:raise ValueError(\"function identity differs\")\n  if after.count(a)!=1:raise ValueError(\"function preimage is not unique\")\n  after=after.replace(a,b,1)\n restored=after\n for name in reversed((\"backward\",\"physical_backward_metadata\")):\n  pair=part[name];a=pair[\"before\"][\"whole_utf8\"];b=pair[\"after\"][\"whole_utf8\"]\n  if restored.count(b)!=1:raise ValueError(\"function inverse is not unique\")\n  restored=restored.replace(b,a,1)\n raw=after.encode()\n if restored!=before or pin(raw)[\"sha256\"]!=EXPECTED[role][1]:raise ValueError(\"whole client inverse or result differs\")\n compile(after,\"<patched-client>\",\"exec\")\n return raw\ndef read_regular(path):\n path=P(path)\n if not path.is_absolute() or any(x.is_symlink() for x in (path,*path.parents)):raise ValueError(\"absolute regular file required\")\n with path.open(\"rb\") as f:\n  st=os.fstat(f.fileno())\n  if not stat.S_ISREG(st.st_mode):raise ValueError(\"regular file required\")\n  raw=f.read();last=os.fstat(f.fileno())\n if (st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)!=(last.st_dev,last.st_ino,last.st_size,last.st_mtime_ns,last.st_ctime_ns):raise ValueError(\"input changed while reading\")\n return raw\ndef main():\n parser=argparse.ArgumentParser(description=__doc__)\n parser.add_argument(\"--role\",required=True,choices=tuple(EXPECTED))\n parser.add_argument(\"--input\",required=True,type=P)\n parser.add_argument(\"--output\",required=True,type=P)\n args=parser.parse_args()\n if args.output.exists():raise ValueError(\"output must be a fresh file\")\n spec=json.loads((P(__file__).parent/\"PATCH_SPEC.json\").read_bytes())\n raw=apply(read_regular(args.input),args.role,spec)\n args.output.parent.mkdir(parents=True,exist_ok=True)\n with args.output.open(\"xb\") as f:f.write(raw);f.flush();os.fsync(f.fileno())\n print(json.dumps(dict(role=args.role,output=str(args.output.absolute()),**pin(raw),native_validation_pending=True),sort_keys=True))\nif __name__==\"__main__\":main()\n"
+    },
+    "HIA_APPLY.py": {
+      "bytes": 1636,
+      "sha256": "08831f002da5b33544bf98b614c04df56e76bbb50096686282412043d949d50e",
+      "whole_utf8": "\"\"\"Apply the exact integral-gradient query function to a pinned aggregate or owner.\"\"\"\nimport hashlib,json,pathlib\nCONTAINERS={\n \"owner\":(508918,\"e39c547049ee44a8d7cc67e349b75d1593fc3a94fcd1f588dcddd6f6e026177f\"),\n \"original11000d\":(15647096,\"4db0d65324fb6d9b81dee06743249f6a75f4f55537beaf9cb10ad471f439d7dd\"),\n \"repaired0ebe\":(15647034,\"3ccad0f1c527800c472b3d63b9400a5ca00af71eec9cdcf4249500f8f6cb9052\")}\nBEFORE=(4900,\"1d5aeb04459b4501f151fda1999b4417676c93a688ebf164b8cec76c9df6c22c\")\nAFTER=(5234,\"8cc0cbe12b95cb043ed2de0a1e07b0c64fa7dea4eb864bb58379d76b3ab9258b\")\ndef pin(b):return(len(b),hashlib.sha256(b).hexdigest())\ndef function_pair(spec):\n old=spec[\"before\"][\"whole_utf8\"].encode();new=spec[\"after\"][\"whole_utf8\"].encode()\n if pin(old)!=BEFORE or pin(new)!=AFTER:raise ValueError(\"fixed complete function pair\")\n if spec[\"function\"]!=\"gradient_get_public\" or len(spec[\"exact_edits\"])!=1:raise ValueError(\"exact one function and one edit\")\n e=spec[\"exact_edits\"][0];a=e[\"before\"].encode();b=e[\"after\"].encode()\n if old.count(a)!=1 or new.count(b)!=1 or old.replace(a,b,1)!=new or new.replace(b,a,1)!=old:raise ValueError(\"full function forward inverse\")\n return old,new\ndef apply(source,kind,spec):\n if kind not in CONTAINERS or not isinstance(source,bytes) or pin(source)!=CONTAINERS[kind]:raise ValueError(\"complete pinned source container required\")\n old,new=function_pair(spec)\n if source.count(old)!=1:raise ValueError(\"one complete original function required\")\n after=source.replace(old,new,1)\n if after.count(new)!=1 or after.replace(new,old,1)!=source:raise ValueError(\"complete source container inverse\")\n return after\n"
+    },
+    "VERIFY.py": {
+      "bytes": 6618,
+      "sha256": "54b27aa347127018d8f32f17fd945889550c39d046ba25201de40543dbdd9566",
+      "whole_utf8": "\"\"\"Read every recorded model/input byte and verify the two exact product increments.\"\"\"\nimport base64,hashlib,json,pathlib,zlib\nfrom APPLY import apply as client_apply\nfrom HIA_APPLY import function_pair\nfrom FROZEN_HIA_VM import parse\nP=pathlib.Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(row):return {k:row[k] for k in (\"bytes\",\"sha256\")}\ndef unpack(path,transport,compressed,decoded):\n raw=path.read_bytes();assert pin(raw)==ident(transport)\n assert raw.endswith(b\"\\n\") and b\"\\n\" not in raw[:-1] and b\"\\r\" not in raw\n packed=base64.b64decode(raw[:-1],validate=True)\n if compressed is not None:assert pin(packed)==ident(compressed)\n z=zlib.decompressobj();whole=z.decompress(packed)+z.flush()\n assert z.eof and not z.unused_data and not z.unconsumed_tail and pin(whole)==ident(decoded)\n return json.loads(whole),len(whole)\ndef selected(record,count):\n assert not record[\"native_executed\"]\n if count==148:\n  assert record[\"schema\"]==\"r47.original3043.selected-whole-records.v1\" and record[\"original_record_value_utf8_preserved\"] and record[\"selection_only\"] and not record[\"reference_executed\"]\n elif count==160:\n  assert record[\"schema\"]==\"r47.diagnostics160.exact-original-records.v1\" and record[\"original_record_values_unchanged\"] and not record[\"Torch_executed\"]\n else:raise AssertionError(\"unknown original population\")\n assert len(record[\"rows\"])==len(record[\"selected_ids\"])==count and len(set(record[\"selected_ids\"]))==count\n rows={}\n for row in record[\"rows\"]:\n  cid=row[\"case_id\"];assert cid not in rows\n  for role in (\"plan\",\"reference\",\"observed\",\"differences\"):\n   assert pin(row[role][\"whole_utf8\"].encode())==ident(row[role])\n  values={r:json.loads(row[r][\"whole_utf8\"]) for r in (\"plan\",\"reference\",\"observed\",\"differences\")}\n  assert values[\"plan\"][\"id\"]==values[\"reference\"][\"case_id\"]==values[\"observed\"][\"case_id\"]==cid\n  assert values[\"differences\"][\"case\"]==values[\"plan\"] and values[\"differences\"][\"expected\"]==values[\"reference\"] and values[\"differences\"][\"actual\"]==values[\"observed\"]\n  rows[cid]=row\n assert sorted(rows)==record[\"selected_ids\"];return rows\ndef main(root=None):\n root=P(root) if root else P(__file__).parent\n spec=json.loads((root/\"PATCH_SPEC.json\").read_bytes());hs=json.loads((root/\"HIA_PATCH_SPEC.json\").read_bytes())\n hr=json.loads((root/\"actual/HIA_REPORT.json\").read_bytes());cr=json.loads((root/\"actual/CLIENT_REPORT.json\").read_bytes())\n assert hr[\"status\"]==\"PASS_BOUNDED_GRADIENT_QUERY_DOMAIN_AND_OLD_ROUTES\" and cr[\"status\"]==\"PASS_BOUNDED_CLIENT_DIAGNOSTICS_MODEL\"\n old,new=function_pair(hs);oe,ob=parse(old.decode());ne,nb=parse(new.decode())\n assert oe==ne and ob.keys()==nb.keys() and [k for k in ob if ob[k]!=nb[k]]==[\"select\"]\n h,hn=unpack(root/\"actual/HIA_COMPLETE_MODEL.json.zlib.b64\",hr[\"transport\"],hr[\"compressed\"],hr[\"model\"])\n assert len(h[\"states\"])==4640 and len(h[\"mutations\"])==3 and h[\"external_callees_are_bounded_contracts\"] and not h[\"Owner_execution_claimed\"]\n admitted=stable=invalid=0\n for st,a,b,positive in h[\"states\"]:\n  d,r,g,q,bd,e,n,m=st;expected=n==11 and d in (9,10,11,12) and 4<r<=64 and not(g|q|bd|e)\n  assert positive==expected\n  if d not in (9,10,11,12) or n==0:assert a==b;stable+=1\n  elif positive:assert b[\"value\"]==0 and a[\"value\"] in (401,402,403,404) and all(x[0] in (\"rankn_previous_public_node\",\"dptr\",\"getw\") for x in b[\"calls\"]);admitted+=1\n  else:assert a[\"value\"]==b[\"value\"] and [x for x in a[\"calls\"] if x[0] not in (\"dptr\",\"getw\")]==[x for x in b[\"calls\"] if x[0] not in (\"dptr\",\"getw\")];invalid+=1\n assert(admitted,stable,invalid)==(60,3520,1060)\n assert all(x[\"rejected\"] and x[\"mutant\"]!=x[\"required\"] for x in h[\"mutations\"])\n c,cn=unpack(root/\"actual/CLIENT_MODEL_COMPLETE.json.zlib.b64\",cr[\"transport\"],cr[\"compressed\"],cr[\"complete_model\"])\n assert c[\"model_only\"] and not c[\"native_executed\"] and not c[\"Torch_executed\"]\n checks={}\n for client in c[\"clients\"]:\n  role=client[\"role\"];before=(root/\"original\"/role/\"_tensor.py\").read_bytes();after=(root/\"candidate\"/role/\"_tensor.py\").read_bytes()\n  assert client_apply(before,role,spec)==after\n  assert len(client[\"fixed\"])==480 and client[\"counts\"][\"changed_error_fields_since_b85abd37\"]==216\n  assert all(x[\"candidate\"]==x[\"expected\"] for x in client[\"fixed\"])\n  assert len(client[\"unchanged_paths\"])==88 and len(client[\"negative_requires_leaf\"])==24 and len(client[\"additional_status5_negatives\"])==24\n  assert len(client[\"malformed_metadata\"])==7 and len(client[\"mutations\"])==6 and all(x[\"rejected\"] and x[\"result\"]!=x[\"required\"] for x in client[\"mutations\"])\n  for bad_role,bad_source in ((role,after),(role,before+b\"\\n\"),(\"unknown\",before)):\n   try:client_apply(bad_source,bad_role,spec)\n   except ValueError:pass\n   else:raise AssertionError(\"invalid application accepted\")\n  checks[role]=dict(original_cases=160,backward_calls=480,new_error_fields_since_b85=216,whole_module_inverse=True,apply_negative_controls=3)\n assert set(checks)=={\"canonical_client14\",\"client14\"}\n r148=json.loads((root/\"inputs/integer148/REPORT.json\").read_bytes())\n original148,n148=unpack(root/\"inputs/integer148/SELECTED_ORIGINAL_RECORDS.json.zlib.b64\",r148[\"transport\"],r148[\"compressed\"],r148[\"records\"])\n rows148=selected(original148,148)\n r160=json.loads((root/\"inputs/diagnostics160/REPORT.json\").read_bytes())\n original160,n160=unpack(root/\"inputs/diagnostics160/SELECTED_ORIGINAL_RECORDS.json.zlib.b64\",r160[\"SELECTED_ORIGINAL_RECORDS.json\"][\"transport\"],r160[\"SELECTED_ORIGINAL_RECORDS.json\"][\"compressed\"],r160[\"records\"])\n rows160=selected(original160,160)\n common=set(rows148)&set(rows160);assert len(common)==132\n assert all(rows148[i]==rows160[i] for i in common)\n fr=json.loads((root/\"inputs/integer148/FIELD_REPORT.json\").read_bytes())\n fields,nf=unpack(root/\"inputs/integer148/COMPLETE_FIELDS.json.zlib.b64\",fr[\"transport\"],None,fr[\"complete_fields\"])\n diag,nd=unpack(root/\"inputs/diagnostics160/ORIGINAL_1428_FIELDS.json.zlib.b64\",r160[\"ORIGINAL_1428_FIELDS.json\"][\"transport\"],r160[\"ORIGINAL_1428_FIELDS.json\"][\"compressed\"],r160[\"fields\"])\n assert fr[\"count\"]==148 and fr[\"field_count\"]==1980 and fr[\"all_error_diagnostics_only\"] is False\n assert len(diag[\"cases\"])==160 and diag[\"field_count\"]==1428\n result=dict(status=\"PASS_COMPLETE_INTEGER148_AND_DIAGNOSTICS160_COMPONENT_RECORDS\",clients=checks,hypothetical_getter_states=4640,full_model_bytes=hn+cn,full_original_input_bytes=n148+n160+nf+nd,source_gate_pending=True,Owner_execution_pending=True,compiler_executed=False,native_executed=False,Torch_executed=False)\n print(json.dumps(result,sort_keys=True));return result\nif __name__==\"__main__\":main()\n"
+    },
+    "PATCH_SPEC.json": {
+      "bytes": 34374,
+      "sha256": "084f0580f0b2bd163372e95f1ceb6602e69ccc7bebffa8c470b19904c309f7c3",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/PATCH_SPEC.json"
+    },
+    "HIA_PATCH_SPEC.json": {
+      "bytes": 12877,
+      "sha256": "ef5d611da701081f14c561bcab3f05c69610577fd31737b3e2ef157c62e137b4",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-getter-model-root-v1/SPEC.json"
+    },
+    "FROZEN_HIA_VM.py": {
+      "bytes": 13996,
+      "sha256": "a3362c0bb668660a48f025b690178cc7066b24b3aa9476e01a0ac0a2842958aa",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-getter-model-root-v1/FROZEN_VM.py"
+    },
+    "models/HIA_GETTER_MODEL.py": {
+      "bytes": 4851,
+      "sha256": "b4005fb976c5c33c9a73c4c7bc7ad5729dd02ab5b6d9fc96172229039ee1cb1e",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-getter-model-root-v1/MODEL.py"
+    },
+    "models/CLIENT_MODEL.py": {
+      "bytes": 16286,
+      "sha256": "921b02719de9740b963397956a91bdbfb3174e4135d58fa0c1a43bdb66931973",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/MODEL.py"
+    },
+    "failures/client-model-v1/MODEL.py": {
+      "bytes": 16262,
+      "sha256": "6797689599cad772388751be2450c74eff7b64c049fc91612cc9ff706130399b",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v1/MODEL.py"
+    },
+    "failures/client-model-v1/OUTPUT.txt": {
+      "bytes": 541,
+      "sha256": "0fb1c45ba08c43c7d79268efbff6cae3d58a9d1d6a5415d02a36c89d515e5ca9",
+      "whole_utf8": "Traceback (most recent call last):\r\n  File \u001b[35m\"<string>\"\u001b[0m, line \u001b[35m226\u001b[0m, in \u001b[35m<module>\u001b[0m\r\n    r=main();print(json.dumps(dict(status=r[\"status\"],counts=r[\"counts\"],report=files[\"REPORT.json\"],elapsed_seconds=r[\"elapsed_seconds\"]),sort_keys=True),flush=True)\r\n  File \u001b[35m\"<string>\"\u001b[0m, line \u001b[35m183\u001b[0m, in \u001b[35mmain\u001b[0m\r\n    b=run(new,s,s,7,corrupt=\"query_failure\");assert \u001b[1;31mb[0]==run(old,s,s,7)[0]\u001b[0m\r\n                                                    \u001b[1;31m^^^^^^^^^^^^^^^^^^^^^^^\u001b[0m\r\n\u001b[1;35mAssertionError\u001b[0m\r\n"
+    },
+    "inputs/diagnostics160/REPORT.json": {
+      "bytes": 1546,
+      "sha256": "790df4753de486920decc35abc8c2a5103f4338c2bdf1689d580a2bd009765a1",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-original-inputs-root-v1/REPORT.json"
+    },
+    "inputs/diagnostics160/SELECTED_ORIGINAL_RECORDS.json.zlib.b64": {
+      "bytes": 556309,
+      "sha256": "ae21ae48e9f335348fe882eb5c07c7e32da8444e784f3f472c54b34a92a98991",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-original-inputs-root-v1/SELECTED_ORIGINAL_RECORDS.json.zlib.b64"
+    },
+    "inputs/diagnostics160/ORIGINAL_1428_FIELDS.json.zlib.b64": {
+      "bytes": 50889,
+      "sha256": "2b5c2fa6cfb58d15298b6007253315e040ac6148abb9a18de33bcd0d70ba2816",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-original-inputs-root-v1/ORIGINAL_1428_FIELDS.json.zlib.b64"
+    },
+    "inputs/integer148/SELECTED_ORIGINAL_RECORDS.json.zlib.b64": {
+      "bytes": 509981,
+      "sha256": "cd7d2dc4c39b0773394085265febbf5c1a8a58d0ff0a51549d1b7b1a9300f522",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-original-records-root-v1/SELECTED_ORIGINAL_RECORDS.json.zlib.b64"
+    },
+    "inputs/integer148/COMPLETE_FIELDS.json.zlib.b64": {
+      "bytes": 50465,
+      "sha256": "23bcd4074cc7593b8f47802484463c4e19e8525c19050ea4b7c562090539d80e",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-field-classification-root-v2/COMPLETE_FIELDS.json.zlib.b64"
+    },
+    "inputs/integer148/CLASSIFY.py": {
+      "bytes": 3672,
+      "sha256": "63a16e37857b117f8d4575680f0db14335be6b5e0a9001c69dd5f99a597456f6",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-field-classification-root-v2/CLASSIFY.py"
+    },
+    "inputs/source/SOURCE_EVIDENCE.json": {
+      "bytes": 50073,
+      "sha256": "54bc978690e3af827fb9a6529459afd198efed0fc59f86c638dcadd0fa2bb435",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-source-root-v1/SOURCE_EVIDENCE.json"
+    },
+    "actual/HIA_REPORT.json": {
+      "bytes": 1215,
+      "sha256": "695f10307031805ba7d28d86496d1a0e96dd3193ee6b4a1983e1ad062b834b20",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-getter-model-root-v1/REPORT.json"
+    },
+    "actual/HIA_COMPLETE_MODEL.json.zlib.b64": {
+      "bytes": 94593,
+      "sha256": "c0b4a827fa9b2a909b23e7c202637be37fba4d6a489f831610dec82dcdbb79fa",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-getter-model-root-v1/COMPLETE_MODEL.json.zlib.b64"
+    },
+    "actual/CLIENT_REPORT.json": {
+      "bytes": 3166,
+      "sha256": "3cd4d8eebf367d2ec478e7caf842ddb7fa0a3a89e973be49920a74c41e9c6171",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/REPORT.json"
+    },
+    "failures/client-model-v1/FAILURE.json": {
+      "bytes": 185,
+      "sha256": "9425d06883ce553879c2a39251a241519ddc21845959aad449f8b67702a6ad3c",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v1/FAILURE.json"
+    },
+    "actual/CLIENT_ARTIFACTS.json": {
+      "bytes": 2624,
+      "sha256": "6301e78f9fb7c479988cdb89930d3481075318d586b898a59a265c68b174d983",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/ARTIFACTS.json"
+    },
+    "actual/CLIENT_MODEL_COMPLETE.json.zlib.b64": {
+      "bytes": 27461,
+      "sha256": "fa007b1d6cfb4f7d07846328daf39a4418e411d6d0b3bff4cff4fa61153bc55a",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/MODEL_COMPLETE.json.zlib.b64"
+    },
+    "inputs/integer148/REPORT.json": {
+      "bytes": 3591,
+      "sha256": "4716013eacd6fc52babd49c49e9523b84a5be7e570a008ac86926b388778f170",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-original-records-root-v1/REPORT.json"
+    },
+    "inputs/integer148/READ_REFERENCE_ROWS.py": {
+      "bytes": 4381,
+      "sha256": "3d90f59820ba9973c2d0478c0b3fcad014f544c8ad9925b19a66f1c8f4defa60",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-original-records-root-v1/READ_REFERENCE_ROWS.py"
+    },
+    "inputs/integer148/FIELD_REPORT.json": {
+      "bytes": 2036,
+      "sha256": "ed8fa299f7cefeb4ee4962ab59aa9aafe42e4e10a938d0af4def26022e4aa548",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-field-classification-root-v2/REPORT.json"
+    },
+    "inputs/source/REPORT.json": {
+      "bytes": 1709,
+      "sha256": "279715cc02cac6d3a2f034d0ddaadc8e7e716219cc9f4212522ec6582f4e6bbc",
+      "input": "/home/qq/HeptaTorch-work/r47-integer148-native-source-root-v1/REPORT.json"
+    },
+    "original/canonical_client14/_tensor.py": {
+      "bytes": 136318,
+      "sha256": "c81a75c022e6c583fafd73f881ed6b249305429fb603e4c3571781fafbb01f97",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/canonical_client14/ORIGINAL_tensor.py"
+    },
+    "candidate/canonical_client14/_tensor.py": {
+      "bytes": 136318,
+      "sha256": "1ed7304379dd47433a7d81a11b3041fea10e7bc202f1043bf1ddf206682d0cd0",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/canonical_client14/_tensor.py"
+    },
+    "original/client14/_tensor.py": {
+      "bytes": 188433,
+      "sha256": "ba2841acb8146f653db71a3839d704462020e9ea22497c27f9c4f6cd43049982",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/client14/ORIGINAL_tensor.py"
+    },
+    "candidate/client14/_tensor.py": {
+      "bytes": 188433,
+      "sha256": "7ce5711d80040a8dbf5288384ec48fff295f53946385d66797bb2469cf21d115",
+      "input": "/home/qq/HeptaTorch-work/r47-diagnostics160-client-model-root-v2/client14/_tensor.py"
+    },
+    "README.md": {
+      "bytes": 4331,
+      "sha256": "872abd153210dbebe340e6b9a00cc93b1fdd471d51cce02a0a4016b7f5486f69",
+      "whole_utf8": "# Integer leaf gradient queries and backward diagnostics\n\nThis component implements one HIA function change and one condition change in each of the two pinned Tensor clients. The complete HIA source gate, cold build, Owner execution and same-image native populations remain pending for this composition.\n\n## HIA gradient query\n\n`gradient_get_public` extends its existing integral no-gradient branch to dtype codes 9–12 (uint8, int8, int16 and int32). The existing public-handle resolver and the rank 5–64, zero gradient, requires-grad, binding and error predicates remain in place. Only the `select` block changes: six instructions are added, with no new function, block or external call.\n\nThe actual bounded HIA model passed in 0.795586894994 seconds under a 60-second / 1-GiB POSIX limit. It executed the complete function over 4,640 states, admitted 60 new states, preserved 3,520 complete old traces and preserved the legacy terminal and non-read calls for 1,060 rejected new-dtype states. Those rejected states may make additional read-only descriptor queries. Three mutations were detected. The public-handle and legacy callees are explicit bounded contracts; this result does not qualify complete Owner behavior.\n\n`HIA_APPLY.py` validates complete aggregate/owner preimages and the full function inverse. It accepts the original `11000d…` aggregate, the repaired `0ebe6356…` aggregate, or their unchanged `scan3920v1_28` owner. Integration must update the manifest and run the original source, cold and native gates.\n\n## Client diagnostics\n\nThe clients build on commit `b85abd37c99831d54a0137cee5616cc1f5139f6d`. The physical metadata query now restricts half-type selection only for status 2. For status 5, a valid physical leaf with requires-grad false reaches the existing missing-gradient RuntimeError. Status 2 shape/type diagnostics and success paths retain their previous behavior.\n\nThe actual model passed in 0.431132555997 seconds under the original 60-second / 2-GiB POSIX limit. Each client executed 480 backward calls from 160 original cases. It checked all 1,428 original error fields; **216 fields per client improve beyond b85**, while the remaining fields were already addressed by that predecessor or the broader metadata path. Each client also passed 88 unchanged-path controls, 24 status-7 and 24 status-5 negative controls, seven malformed/query-failure controls and six mutations. The matching client includes nine partial-backward controls. Four successful calls retain their original result and request.\n\nThe first model execution failed a query-failure oracle because its comparator used an uncorrupted baseline. The preserved V1 model and terminal identify that failure. V2 changes only that test-control comparison; the two product modules are identical between the runs.\n\n## Original records\n\nThe original 148-case integer cluster has 1,980 differences: 1,188 backward error fields from 132 cases and 792 gradient-query fields from 88 cases; 72 cases overlap. The 160-case client population combines the 132 error-diagnostic cases with the previous 28 post-forward cases. The 16 getter-only cases are retained in the complete 148-case archive.\n\nBoth selected-record archives preserve every original plan, expected observation, actual observation and difference object as its exact UTF-8 value substring. The full records and field lists are included as lossless base64/zlib files. These are records from the old `41fa…` / `4966179e…` native endpoint; no old result is transferred to this candidate.\n\nRun the portable record/application reader with:\n\n```sh\npython3 -B tools/current_runtime/integer_leaf_grad_and_diagnostics_r47_v1/VERIFY.py\n```\n\nApply a client only to its pinned whole b85 Tensor module:\n\n```sh\npython3 -B tools/current_runtime/integer_leaf_grad_and_diagnostics_r47_v1/APPLY.py \\\n  --role canonical_client14 --input /absolute/b85/_tensor.py \\\n  --output /absolute/fresh/_tensor.py\n```\n\nThe original full-client modules and exact candidate modules are included. The verification reader checks all packed records, full model state populations, whole-module forward/inverse application and rejection controls. It does not compile or execute a native image. The complete PyTorch registry remains 0/2,590 native declarations, 0/688 derivatives and 0/17 subsystem contracts.\n"
+    },
+    "MODEL_CONTROL_INVERSE.json": {
+      "bytes": 650,
+      "sha256": "fdfc594d33d79edf8092a81d1cdd891f14c18187b46da3d943264598d77bdd56",
+      "whole_utf8": "{\n  \"schema\": \"r47.diagnostics160.model-control-exact-inverse.v1\",\n  \"v1\": {\n    \"bytes\": 16262,\n    \"sha256\": \"6797689599cad772388751be2450c74eff7b64c049fc91612cc9ff706130399b\"\n  },\n  \"v2\": {\n    \"bytes\": 16286,\n    \"sha256\": \"921b02719de9740b963397956a91bdbfb3174e4135d58fa0c1a43bdb66931973\"\n  },\n  \"edits\": [\n    {\n      \"before\": \"b=run(new,s,s,7,corrupt=\\\"query_failure\\\");assert b[0]==run(old,s,s,7)[0]\",\n      \"after\": \"b=run(new,s,s,7,corrupt=\\\"query_failure\\\");assert b[0]==run(old,s,s,7,corrupt=\\\"query_failure\\\")[0]\"\n    }\n  ],\n  \"whole_forward_inverse\": true,\n  \"product_modules_changed\": false,\n  \"original_v1_failure_preserved\": true\n}\n"
+    }
+  }
+}
