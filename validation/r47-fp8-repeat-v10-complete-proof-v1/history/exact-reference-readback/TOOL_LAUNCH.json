@@ -1,0 +1,15 @@
+{
+  "host": "desktop",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,resource,signal,sys,zlib\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(5,5));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(20)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef need(v,m):\n if not v:raise AssertionError(m)\nQ=json.loads(sys.argv[1]);b=Path(Q[\"proof\"][\"compressed\"][\"path\"]).read_bytes();need(pin(b)=={k:Q[\"proof\"][\"compressed\"][k]for k in(\"bytes\",\"sha256\")},\"full proof\")\nz=zlib.decompressobj();raw=z.decompress(b,Q[\"proof\"][\"decoded\"][\"bytes\"]+1);need(z.eof and not z.unused_data and not z.unconsumed_tail and pin(raw)==Q[\"proof\"][\"decoded\"],\"complete decoded proof\");P=json.loads(raw)\nref=Path(Q[\"references\"][\"path\"]).read_bytes();need(pin(ref)=={k:Q[\"references\"][k]for k in(\"bytes\",\"sha256\")},\"whole fixed original references\");refs={r[\"case_id\"]:r for r in json.loads(ref)[\"rows\"]}\nrows=[]\nfor case in P[\"model\"][\"cases\"]:\n r=refs[case[\"case_id\"]][\"reference\"];whole=r[\"whole_utf8\"].encode();need(pin(whole)[\"sha256\"]==r[\"sha256\"],\"complete original member\");reference=json.loads(whole)\n errors=[]\n for actual in case[\"repeated\"]:\n  expected=reference[\"backward\"][actual[\"ordinal\"]-1][\"result\"][\"error\"];need(actual[\"original_reference_error\"]==expected,\"complete original error object\")\n  errors.append(dict(ordinal=actual[\"ordinal\"],whole_error=expected))\n rows.append(dict(case_id=case[\"case_id\"],reference_member=pin(whole),errors=errors))\nprint(json.dumps(dict(schema=\"r47.fp8-complete-original-reference-error-readback.v1\",proof=Q[\"proof\"],references=Q[\"references\"],cases=rows,complete_eight_original_error_objects_equal=True,model_executed=False),sort_keys=True),flush=True)\n",
+    "{\"proof\":{\"compressed\":{\"bytes\":1222751,\"path\":\"/home/qian-qi/HeptaTorch-work/r47-fp8-lowrank-source-cast-desktop-v1/repeat-negative-owner-model-v10/COMPLETE_PROOF.json.zlib\",\"sha256\":\"5b42a9886f91cc51dcc38c5e296e545443311ccc9c0a747428901dd70b2073ba\"},\"decoded\":{\"bytes\":19211220,\"sha256\":\"523fd5b45c5414afa8aa3d70e6f0e51977d1b0af73075543e38a104f853189bc\"}},\"references\":{\"path\":\"/home/qian-qi/HeptaTorch-work/r47-fp8-lowrank-source-cast-desktop-v1/controls-v1/SELECTED_ORIGINAL_RECORDS.json\",\"bytes\":3637350,\"sha256\":\"a15287ba30f5681973c8439d2387f104a5ce44c1993c6d0121fd5b82cd91fcd7\"}}"
+  ],
+  "cwd": "/home/qian-qi/HeptaTorch-work",
+  "env": {},
+  "idempotency_key": "r47-fp8-v10-original-reference-error-readback-v1-cast"
+}

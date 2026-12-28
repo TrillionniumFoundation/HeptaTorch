@@ -1,0 +1,9 @@
+# FP8 V10 complete proof and strict reader
+
+This publication adds the full original V10 proof: 1,222,751 compressed bytes, decoding to 19,211,220 original JSON bytes. Root reconstructed and hashed the exact compressed stream from both complete base64 parts. The actual default reader verified the complete decoded proof, all 191 visited HIA bodies, four cases, eight repeat steps, 130 negative controls, four helper mutants, 32 rollback states and six rollback mutants. It also checked the original lexical and primitive control populations.
+
+The successful default-reader process used the shipped 6,899-byte VERIFY.py with its ordinary no-argument entry. It exited 0 with 566,944,482 process CPU nanoseconds under the 10-second CPU, 512-MiB address-space and 60-second alarm limits. Root checked the exact supervisor, input, 21 materialized package files, PTY identity, terminal output and report. The original 21-file proof namespace and 10-file actual-reader namespace remain closed and unmodified by root review files.
+
+Reader V1 failed strict comparison because its expected error omitted qualified_type. Before changing the reader, a separate read-only check read the complete frozen reference records and proved that all eight original errors contain type, qualified_type and message. V2 adds that one original field and retains full object equality. Its complete one-span forward/reverse inverse, the failed V1 terminal and the original reference-readback actual are preserved.
+
+The original V10 report and wait4 files exactly match the model records in commit bceb78427c9e77bb8a86fd3f00f7161f1911ef65. Raw UTF-8 is retained without JSON normalization. This closes the large-proof delivery for that bounded model pass. It does not rerun the model, reconstruct the historical Owner, execute full owners.step_impl, or grant SOURCE, cold-build or native-execution qualification.
