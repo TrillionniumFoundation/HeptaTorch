@@ -1,5 +1,11 @@
 # HeptaTorch
 
+## Latest validated source increments
+
+The [17-stage GitHub source workflow](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52191543114) has completed successfully at commit `0a485b0`. Its [complete execution records](validation/r47-ci17-v2-actual-success-v1/README.md) preserve all 17 original commands and resource limits, all 3,249 artifact member identities, and the final 110 source/client files. This establishes the original CI17 `0fd88734` source endpoint; subsequent source increments retain their separate validation gates.
+
+The [low-rank F32/F64 floating-cast increment](tools/current_runtime/real_source_low_cast_r47_v1/README.md), published in `30d7560`, adds two HIA function changes for tracked real-to-floating conversion and complex-gradient layout. Its actual source execution passed in 10.850788 seconds under the original 180-second/2-GiB bound: all 64 units, 14 limits, SSA bound 2,047, complete 110-file inverse, 13,860 dispatch states, 1,920 layout states and nine mutation controls. The other 4,453 functions and all 28 clients are byte-identical. The original 224 native cases remain the next regression target; this source result does not assign them a native pass count.
+
 HeptaTorch implements PyTorch-compatible tensor operations in HIA, with native CPU execution and a Python client for the persistent runtime. The project target is the frozen PyTorch 2.15.0 revision [`31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457`](https://github.com/pytorch/pytorch/commit/31a77fc9c0a7c6fff15a1ff58c743f53b1a9d457): **2,590 native declarations, 688 derivative declarations, and 17 complete subsystem contracts**.
 
 The current development source assembles **4,433 HIA functions in 64 typed units**, together with both public Python clients. Arithmetic, gradients, storage, alias tracking, and mutation execute in the native HIA process within the implemented domains. Full PyTorch compatibility remains in progress; the complete-contract verifier registry currently has no production qualifications.

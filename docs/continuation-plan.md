@@ -1,5 +1,13 @@
 # Whole-PyTorch HIA rewrite: execution and acceptance plan
 
+## Current execution handoff
+
+CI17 v2 is now an actual successful 17-stage GitHub source run: [52191543114](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52191543114). [Original execution records](../validation/r47-ci17-v2-actual-success-v1/README.md) preserve every stage and original budget. Carry its source-identical `0fd88734` output into the subsequent 8c-to-41fa source/SSA increment through an explicit, checked predecessor-index relocation; the successful CI17 run alone does not qualify 41fa or later changes.
+
+The [real224 source increment](../tools/current_runtime/real_source_low_cast_r47_v1/README.md) is published and has passed its complete original source gate. Use its fixed `e846bf57` index, full source/client inverse and original 224-case selection for an independent original-65 cold build and unchanged dual-client native comparison. Keep the 16-MiB image bound and existing resource limits. A simultaneous feature composition remains selected267 + retained93 + high196; it has priority when its final source is ready, with one serialized cold/native dispatcher. Keep all four changed high196 clients paired with that composition, and preserve the other 24 client files exactly.
+
+The full PyTorch target remains 2,590 native declarations, 688 derivative declarations and 17 complete subsystem contracts. Continue using complete populations and original predicates; no source-only increment or partial native population closes that global target.
+
 ## Active R47 execution queue
 
 The latest complete original318 result is source index `41fabec9…` and native image `4966179e…`: all 64 compilation units plus link passed, and both unchanged original318 client populations passed **318/318 with zero differences**. The [current audit](current-audit.md#active-r47-complete-original318-execution-on-4966179e) and [complete original records](../validation/r47-half-query-ssa-original318-actual-v1/README.md) bind the exact source, clients, executable, reference and resource limits. The earlier 51fc result and its 83 differences remain historical evidence.

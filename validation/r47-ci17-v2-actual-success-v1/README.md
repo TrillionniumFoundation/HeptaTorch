@@ -1,0 +1,11 @@
+# Actual GitHub CI17 v2 source success
+
+GitHub Actions run [52191543114](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52191543114), job161392204305, completed successfully at commit `0a485b0ecd9a291ed5f1a3e620637b063651f073`. All17 original source stages passed. The preceding16-stage program, source commands, populations and original resource limits were retained.
+
+The complete uploaded ZIP contains3249 files and1,058,652,504 decoded bytes. Its253,129,631 bytes have SHA256 `273ee3f74c9b989ea1c686f82c79062d818cf22d05007f74be3cb9e10fc6ea79`. Every ZIP member was read completely. The original full member index, final report and every stage's actual receipt, observed cgroup, request, launch and complete output streams are preserved losslessly here. ROOT_REVIEW.json records the separate whole-record readback and every original resource budget. The final110 source/client files were also read and matched to the final index.
+
+The final relocated source index is `0740714fe8e02b36a9f950f89678e03f9d4815b3d9632c3bf5b1bb0328805df7`. Its source contents are the original CI17 `0fd88734` endpoint. This run does not qualify the later41fa, retained93, high196, selected267 or real224 increments. No compiler, linker, PyTorch or native image was executed by these17 source stages.
+
+The earlier failed run52177657811/job161347444426 remains failed and unchanged. The new run uses the published canonical-JSON reader correction in CI16 v2. A separate post-run artifact collector initially assumed a flat resource record for all stages; four legacy half-view stages preserve that record under resource.resource. COLLECTOR_CORRECTION.json retains that collector failure and the exact schema correction. It does not modify any CI stage or CI result.
+
+Files ending in `.json.zlib.b64` contain standard Base64 of a complete zlib stream; decoded identities are in ROOT_REVIEW.json. ALL_STAGE_RECORDS contains exact raw file payloads encoded independently, preserving original timestamps and integers. PACKAGE_FILES.json is the original collector manifest; PUBLISHED_FILES.json additionally binds this explanatory file. The full ZIP remains at the original operator-host path recorded in ROOT_REVIEW.json and the original GitHub artifact.
