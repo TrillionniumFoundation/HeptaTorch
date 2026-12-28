@@ -1,4 +1,14 @@
-## Active update: actual CI17 success and low-rank real conversion source
+## Current R51 portable native and live cast ownership
+
+The [complete R51 source package](../runtime/retained_cast_r51/README.md) now builds through `make r51-native`. All 110 source/client files were packaged against an actual 64+1 cold build, then independently restored and cold-built again. Both builds produced `05ecd9764ade57fccade230ff378d6a9b9430b09993a2300c5b5bd57a33b7310`: 16,723,968 bytes with 53,248 bytes free under the original image limit. The [portable execution records](../validation/retained-cast-r51/README.md) retain the successful fresh execution and its earlier temporary-disk failure separately.
+
+The [public 60018 command increment](../tools/current_runtime/real_cast_public_command_r51_v1/README.md) connects the original clients' tracked F32/F64 conversions to the HIA kernels and publishes the result before command cleanup. Its complete command model covers 80,872 states with 22 negative controls. The [live-Owner increment](../tools/current_runtime/cast_live_owner_r51_v1/README.md) then admits F16/C64/C128 ToCopy outputs through the existing complete graph validator. Both original clients pass the same 104-case native probe, with 888 live audits per client. Original cases 2803/2804 independently pass strict reference comparison, cleanup and complete wire replay for both clients.
+
+The original160 retained-gradient population remains **68/160** on this exact image: 80 gradient-clear and 12 seed-alias/version cases require the next composition. High-rank gradient/view lifecycle work and the complete original196/224/318/3043 populations retain their own image-bound results. The full-contract registry remains **0/2,590 native declarations, 0/688 derivatives and 0/17 subsystems**. These finite native results do not close those complete contracts.
+
+The R50 portable target and the earlier records below retain their original source, image, resource and population identities.
+
+## Earlier update: actual CI17 success and low-rank real conversion source
 
 GitHub run [52191543114](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52191543114), job 161392204305, completed with all 17 source stages passing at `0a485b0ecd9a291ed5f1a3e620637b063651f073`. The [actual record package](../validation/r47-ci17-v2-actual-success-v1/README.md) contains lossless full stage records, complete job log, final source index and all 3,249 member identities. Root readback checked all 124 stage record files and the final 110 source/client files against their original bytes and hashes, including every original observed cgroup and budget. The older run 52177657811 remains failed. The successful run establishes the original 4,453-function CI17 source; 41fa and later increments are separate endpoints.
 

@@ -1784,3 +1784,14 @@ r50-source:
 
 r50-native:
 	"$(HT_R50_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --output "$(abspath $(HT_R50_OUTPUT))"
+
+# Build the complete public-cast/retained-gradient source with live Owner fixes.
+HT_R51_OUTPUT ?= $(CURDIR)/build/retained-cast-r51
+HT_R51_PYTHON ?= python3
+
+.PHONY: r51-source r51-native
+r51-source:
+	"$(HT_R51_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/retained_cast_r51" --output "$(abspath $(HT_R51_OUTPUT))" --source-only
+
+r51-native:
+	"$(HT_R51_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/retained_cast_r51" --output "$(abspath $(HT_R51_OUTPUT))"

@@ -1,0 +1,82 @@
+name: HIA retained cast r51 portable native and live Owner
+
+on:
+  push:
+    paths:
+      - 'runtime/retained_cast_r51/**'
+      - 'tools/current_runtime/r50.py'
+      - 'tools/current_runtime/cast_live_owner_r51_v1/probe_native.py'
+      - '.github/workflows/retained-cast-r51-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heptatorch-retained-cast-r51-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Set unique native and probe output paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "R51_NATIVE_OUTPUT=$RUNNER_TEMP/retained-cast-r51-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "R51_PROBE_OUTPUT=$RUNNER_TEMP/retained-cast-r51-probes-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            >> "$GITHUB_ENV"
+      - name: Check out the complete source package and pinned tool restorer
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /runtime/retained_cast_r51/
+            /tools/current_runtime/r50.py
+            /tools/current_runtime/cast_live_owner_r51_v1/probe_native.py
+            /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz
+            /.github/workflows/retained-cast-r51-native.yml
+      - name: Restore all 110 files and cold-build the pinned native image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/r50.py \
+            --package runtime/retained_cast_r51 \
+            --output "$R51_NATIVE_OUTPUT"
+      - name: Check exact numerical bytes and live ownership with both original clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          native_sha="$(python3 -I -S -c 'import json; print(json.load(open("runtime/retained_cast_r51/SOURCE_INDEX.json"))["native"]["sha256"])')"
+          for client in client14 canonical-client14; do
+            python3 -I -S -B tools/current_runtime/cast_live_owner_r51_v1/probe_native.py \
+              --client "$R51_NATIVE_OUTPUT/candidate/$client" \
+              --native "$R51_NATIVE_OUTPUT/native/heptatorch" \
+              --native-sha256 "$native_sha" \
+              --output "$R51_PROBE_OUTPUT/$client"
+          done
+      - name: Preserve complete execution records and native request-response traces
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retained-cast-r51-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.R51_NATIVE_OUTPUT }}/REPORT.json
+            ${{ env.R51_NATIVE_OUTPUT }}/SOURCE_INDEX.json
+            ${{ env.R51_NATIVE_OUTPUT }}/*.stdout
+            ${{ env.R51_NATIVE_OUTPUT }}/*.stderr
+            ${{ env.R51_NATIVE_OUTPUT }}/toolchain/toolchain.json
+            ${{ env.R51_NATIVE_OUTPUT }}/native/build.json
+            ${{ env.R51_NATIVE_OUTPUT }}/native/manifest.json
+            ${{ env.R51_NATIVE_OUTPUT }}/native/*.stderr
+            ${{ env.R51_PROBE_OUTPUT }}/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
