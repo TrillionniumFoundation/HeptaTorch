@@ -1,0 +1,7 @@
+# Getter32 original65 actual build
+
+The original 64 compiler processes and one linker process completed under the original 600-second, 4 GiB observed cgroup. Every process returned zero with complete stdout/stderr EOF, and no object was reused. The image is 16,732,160 bytes with SHA-256 `b816ee7fe2e66f1ee99fee671d94ef4f89248a4dc445f69e063d5b58a80d036b`, leaving 45,056 bytes under the unchanged 16 MiB image limit.
+
+The root read all 60 supplied archive files in full, matched the 11 controls to the already published controls, checked all eight operator records against their whole raw bytes, and cross-checked all 65 child records, all 64 source/object records, link framing, source index and native identity. A separate original344 complete-prefix check re-ran the unchanged full SOURCE/cold binding and independently decoded all 64 object stack records using the original inspector. All 365 cold watched inputs were also read by that check. Maximum stack path remains 459,408 bytes; with the original 4,096-byte reserve, required stack is 463,504 bytes.
+
+The observed build elapsed time was 32.133952803 seconds. No speed comparison is inferred from earlier executions with different machine load. This commit closes the current getter32 build and record-binding step; fresh native behavioral tests remain separate. Original JSON and integer-valued records are stored verbatim. This compact package records complete artifact identities but does not embed the large source inverses, all object files or the executable itself.
