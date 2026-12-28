@@ -1,0 +1,3 @@
+# FP8 diagnostic archive default reader actual V2
+
+This directory preserves the complete isolated desktop invocation, original raw PTY bytes, and raw source/input/report of the default offline reader for validation/r47-fp8-prefix-optimization-and-diagnostics-v1. It verified all 102 package members and all 53 logical records without executing HIA, a model, SOURCE, compiler or native code. Actual exit was 0 under 10 CPU seconds, 512 MiB address-space limit and a 60-second alarm. The recorded CPU duration is exactly 2,376,837,391 ns. Nanosecond values in the original report remain raw UTF-8 bytes.
