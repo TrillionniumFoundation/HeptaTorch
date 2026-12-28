@@ -1,0 +1,7 @@
+# Complete SOURCE V3: exact Graph unit guard failure
+
+The full attempt exited 1 after 150.43957579501148 seconds under the original 180-second/2-GiB observed cgroup. It did not time out. All 33 original attempt/child records and eight preparation records are preserved as exact Git blobs. Root rechecked every original and 34 cross-record whole-byte bindings.
+
+The unchanged original Owner callable returned at 148.758310400 seconds. The three-group child completed the original adjoint, getter and both-client populations in 14.086332509 seconds (12.522413460 CPU seconds); parent readback of all its results completed at 149.461185043 seconds. Parent and child share the same original SOURCE cgroup. The recorded cgroup peak was 941,223,936 bytes, with zero oom and oom_kill events at the recorded observations. The result descriptors retain the full model archives at their original host paths; this compact record package does not contain every large archive byte.
+
+Graph exited 1 before its model started. Its complete 959-byte stderr identifies the preserved V2 unit-name literal, while the actual request/cgroup is V3. Both child streams reached EOF and both wait4 records were checked. This is a failed complete SOURCE gate, with no SOURCE/cold/native qualification transferred from its successful subsets. The exact V4 unit-wiring repair is published in 5649d28e43f7c4e983f22b0306897abea0b87531.
