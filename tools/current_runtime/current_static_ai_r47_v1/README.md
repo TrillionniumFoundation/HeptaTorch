@@ -1,6 +1,6 @@
 # Complete current static construction: AI execution
 
-The second AI execution completed the unchanged full current static construction and the original 64-unit physical gate under the original resource limits. This checkpoint retains the first failed execution, the exact preparation controls, and the complete second process report and streams. Ten of the eleven output artifacts have been read and independently decoded in full by the root reviewer. The remaining physical-gate artifact is being transported separately; this checkpoint does not mark that transport complete.
+The second AI execution completed the unchanged full current static construction and the original 64-unit physical gate under the original resource limits. This checkpoint retains the first failed execution, the exact preparation controls, and the complete second process report and streams. All eleven output artifacts have now been read in full by the root reviewer. Both original compressed payloads have been independently decompressed and checked through their complete decoded bytes. The complete original physical-gate zlib is preserved in fifteen bounded base64 parts in Git.
 
 ## Actual execution
 
@@ -19,7 +19,11 @@ The first execution stopped at the parser memo's unsupported `co_branches` code 
 
 `archive/` retains all 32 exact transfer payloads, requests, process records and independent readback records. `ROOT_TEN_ARTIFACT_READBACK.json` records the root's full envelope, original-byte and construction decoding checks. The saved outer `REQUEST.json` uses the controller's sorted serialization; its raw identity and the original request's raw identity are both preserved, and their complete parsed objects were compared. The initial eleven-file inventory remains unchanged as a historical record.
 
-The separately pending physical artifact is 9,862,257 bytes / `ddc87c50cdd3a557185684c8e6376657907cec4ac42b467c92df097849d971f4`, with expected full decoded identity 56,277,536 bytes / `655d1250f202416bb208ad7786672c95a2035992f2afc0330c467134b3362a77`. A follow-up will add the complete payload and root decoding receipt after all 206 transport parts have been verified.
+The complete physical artifact is retained in `actual_v2/complete-static/COMPLETE_CURRENT_PHYSICAL_GATE.json.zlib.parts/`. Its fifteen parts recover exactly 9,862,257 original zlib bytes / `ddc87c50cdd3a557185684c8e6376657907cec4ac42b467c92df097849d971f4`. Full decompression yields 56,277,536 bytes / `655d1250f202416bb208ad7786672c95a2035992f2afc0330c467134b3362a77`. Every Git part is read back completely and the whole original zlib is reconstructed before publication. The complete decoded bytes, zlib EOF and Adler checksum, SHA-256 identities and strict UTF-8 decoding were checked.
+
+Run `python3 tools/current_runtime/current_static_ai_r47_v1/transport/restore_physical_gate.py /new/path/COMPLETE_CURRENT_PHYSICAL_GATE.json.zlib` from the repository to restore a fresh output file. The utility checks the fixed index, every encoded and decoded part, complete compressed and decoded identities, and the complete output readback; it refuses to overwrite an existing output. The Python utility is provided for local restoration; this checkpoint's executed root readback uses the separately preserved complete decoding checks.
+
+`transport/` preserves the original 206-part host transfer, exact controller, launch, report, raw process records and complete per-part readback. `ROOT_COMPLETE11_ARTIFACT_READBACK.json` records the final eleven-artifact inventory. The initial pending records and unsuccessful single-object API readback attempts remain as historical evidence. The final Git transport uses bounded parts so the complete artifact is independently readable through the available API.
 
 ## Qualification scope
 

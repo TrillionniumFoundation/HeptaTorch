@@ -1,0 +1,22 @@
+{
+  "review": {
+    "schema": "r47.static-physical-transport-controller.v1",
+    "source": {
+      "bytes": 9862257,
+      "path": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/ai-current-static-profile-actual-v2/complete-static/COMPLETE_CURRENT_PHYSICAL_GATE.json.zlib",
+      "sha256": "ddc87c50cdd3a557185684c8e6376657907cec4ac42b467c92df097849d971f4"
+    },
+    "output": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/physical-static-v2-transfer-parts-v1",
+    "controller": {
+      "bytes": 3100,
+      "sha256": "d8e7f79daf3e60c20f2c817fbf2b8bb1a1153188e35d8f8601e4f9c283191529"
+    },
+    "cpu_seconds": 10,
+    "alarm_seconds": 30,
+    "outer_timeout_seconds": 35,
+    "memory_max_bytes": 268435456,
+    "pure_transport_only": true,
+    "source_unchanged": true
+  },
+  "whole_controller_utf8": "import os,stat,hashlib,base64,json,resource,signal\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(10,10))\nsignal.alarm(30)\nsource=\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/ai-current-static-profile-actual-v2/complete-static/COMPLETE_CURRENT_PHYSICAL_GATE.json.zlib\"\nexpected={\"bytes\":9862257,\"sha256\":\"ddc87c50cdd3a557185684c8e6376657907cec4ac42b467c92df097849d971f4\"}\nout=Path(\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/physical-static-v2-transfer-parts-v1\")\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(path):\n path=Path(path)\n for parent in [path.parent,*path.parents]:\n  if stat.S_ISLNK(parent.lstat().st_mode):raise ValueError(\"symlink component\")\n fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n try:\n  a=os.fstat(fd)\n  if not stat.S_ISREG(a.st_mode) or a.st_nlink!=1:raise ValueError(\"ordinary independent file\")\n  chunks=[]\n  while True:\n   c=os.read(fd,1048576)\n   if not c:break\n   chunks.append(c)\n  data=b\"\".join(chunks);b=os.fstat(fd);c=os.stat(path,follow_symlinks=False)\n  fields=(\"st_dev\",\"st_ino\",\"st_size\",\"st_mode\",\"st_nlink\",\"st_mtime_ns\",\"st_ctime_ns\")\n  if any(getattr(a,k)!=getattr(b,k) or getattr(a,k)!=getattr(c,k) for k in fields):raise ValueError(\"changed input\")\n  if len(data)!=a.st_size:raise ValueError(\"complete read\")\n  return data\n finally:os.close(fd)\ndef put(path,b):\n fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)\n try:\n  remaining=memoryview(b)\n  while remaining:\n   n=os.write(fd,remaining)\n   if n<=0:raise ValueError(\"short write\")\n   remaining=remaining[n:]\n  os.fsync(fd)\n finally:os.close(fd)\n if read(path)!=b:raise ValueError(\"whole output readback\")\n return dict(path=str(path),**pin(b))\nraw=read(source)\nif pin(raw)!=expected:raise ValueError(\"complete pinned physical artifact\")\nout.mkdir(exist_ok=False)\nrows=[];restored=[]\nfor index,start in enumerate(range(0,len(raw),48000)):\n chunk=raw[start:start+48000];encoded=base64.b64encode(chunk)\n entry=put(out/(\"part-%04d.b64\"%index),encoded)\n if len(encoded)>64000 or base64.b64decode(read(entry[\"path\"]),validate=True)!=chunk:raise ValueError(\"exact base64 roundtrip\")\n rows.append(dict(index=index,offset=start,raw=pin(chunk),encoded=entry))\n restored.append(base64.b64decode(read(entry[\"path\"]),validate=True))\nif b\"\".join(restored)!=raw or read(source)!=raw:raise ValueError(\"whole transport reconstruction and original reread\")\nreport=dict(schema=\"r47.static-physical-whole-base64-transport.v1\",status=\"PASS_COMPLETE_TRANSPORT_ONLY\",source=dict(path=source,**expected),parts=rows,part_count=len(rows),complete_raw_bytes=len(raw),source_unchanged=True,full_SOURCE_admission=None,structural_gate_executed=False,native_executed=False)\nreport_raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nsaved=put(out/\"REPORT.json\",report_raw)\nfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)\ntry:os.fsync(fd)\nfinally:os.close(fd)\nprint(json.dumps(dict(status=report[\"status\"],report=saved,parts=len(rows)),sort_keys=True),flush=True)\n"
+}
