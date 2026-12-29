@@ -1,0 +1,1 @@
+function hnorm(x){for(let i=0;i<8;i++){if(x&&typeof x==="object"&&x.structuredContent&&typeof x.structuredContent==="object"){x=x.structuredContent;continue;}if(x&&Array.isArray(x.content)){const t=x.content.filter(c=>c.type==="text").map(c=>c.text).join("\n");if(t){try{x=JSON.parse(t);continue;}catch{}}}return x;}throw Error("response nesting");}

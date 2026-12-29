@@ -1,0 +1,36 @@
+function verify374Records(raw,indexRaw,mcp,B,E,verifyObservation,caseSourcePath){
+ const need=(v,m)=>{if(!v)throw Error(m);},same=(a,b)=>E(a)===E(b),pin=x=>B.pin(x),empty=pin("");
+ const ix=JSON.parse(indexRaw),top=JSON.parse(raw.top),fixed=JSON.parse(raw.fixed),roles=["client14","canonical-client14"],native=top.native,rows=[],pids=new Set(),counts={};let totalFrames=0,totalClean=0,safeNumbers=0;
+ function numbers(x){if(typeof x==="number"){need(Number.isFinite(x)&&(!Number.isInteger(x)||Number.isSafeInteger(x)),"safe exact report numeric field");safeNumbers++;}else if(x&&typeof x==="object")Object.values(x).forEach(numbers);}
+ for(let j=0;j<2;j++){const role=roles[j],report=JSON.parse(raw[j===0?"client":"canonical"]),summary=top.rows[j];numbers(report);
+  need(report.schema==="heptatorch.module-gradient.native.r54.v2"&&report.status==="PASS"&&report.total===187&&report.passed===187&&report.cases.length===187,"complete role187");
+  need(report.label===top.label+":"+role&&same(report.native,native)&&same(report.plan,pin(raw.fixed))&&same(report.runner,pin(raw.runner)),"role native/plan/runner bindings");
+  const sources={};for(const[n,p]of Object.entries(ix.files)){const prefix=role+"/heptatorch/";if(n.startsWith(prefix))sources[n.slice(prefix.length)]=p;}need(Object.keys(sources).length===14&&same(sources,report.sources),"whole fourteen client files");
+  need(report.all_inputs_unchanged===true&&report.native_replay_performed===false&&report.pytorch_215_wheel_executed===false&&report.full_module_contract_qualified===false&&report.full_pytorch_rewrite_complete===false,"unchanged original scope");
+  need(report.numerical_oracle==="literal exact dyadic values"&&report.lifecycle_oracle==="native weak locks and all eight Storage words"&&report.upstream_contract==="frozen PyTorch 31a77fc9 Module.zero_grad source","original oracle provenance");
+  let frames=0,clean=0;
+  for(let i=0;i<187;i++){const row=report.cases[i],c=fixed[i],t=row.transport,q=row.complete_frame_readback;
+   need(same(row.case,c)&&row.status==="PASS"&&!row.error&&!row.cleanup_errors&&!row.process_or_trace_error,"every original ordered case");
+   need(t.clean_eof===true&&t.process_stopped===true&&t.exit_code===0&&same(t.cleanup_errors,[])&&t.error===null&&t.automatic_request_retry===false,"clean native transport");
+   need(same(t.binary_before,native)&&same(t.binary_after,native)&&same(t.stderr,empty)&&same(t.stdout_after_responses,empty),"native before/after and empty tails");
+   need(Number.isSafeInteger(t.pid)&&t.pid>0&&!pids.has(t.pid),"unique actual native pid");pids.add(t.pid);
+   need(same(pin(E(t)),row.transport_pin),"complete transport representation SHA");
+   need(Number.isInteger(row.frame_count)&&row.frame_count>0&&row.frame_count===t.attempted_frames&&row.frame_count===t.completed_frames&&row.frame_count===q.frame_count&&q.all_envelopes_events_and_statuses_checked===true,"all frame counts and original readback declaration");
+   need(same(q.requests,t["requests.frames.bin"])&&same(q.responses,t["responses.frames.bin"]),"complete request/response pin equality");
+   for(const n of ["requests.frames.bin","responses.frames.bin","frames.jsonl"]){const p=t[n];need(Number.isSafeInteger(p.bytes)&&p.bytes>0&&/^[0-9a-f]{64}$/.test(p.sha256),"entire capture identities");}
+   const expected=verifyObservation(c,row.observation,caseSourcePath,raw.cases,E);
+   frames+=row.frame_count;clean++;counts[c.kind]=(counts[c.kind]||0)+1;rows.push({role,ordinal:i+1,case:c,expected,status:"PASS_RECORDED_EXPECTATIONS",observation:pin(E(row.observation)),transport:row.transport_pin,frames:row.frame_count,requests:t["requests.frames.bin"],responses:t["responses.frames.bin"],events:t["frames.jsonl"],pid:t.pid});
+  }
+  need(report.native_processes_started===187&&report.clean_native_processes===clean&&report.partial_or_aborted_captures===0&&report.complete_frame_pairs===frames&&report.observed_completed_frames===frames,"recomputed complete role totals");
+  need(summary.role===role&&summary.status==="PASS"&&summary.passed===187&&summary.total===187&&summary.native_processes_started===187&&summary.clean_native_processes===187&&summary.complete_frame_pairs===frames&&same(summary.report,pin(raw[j===0?"client":"canonical"])),"top whole role binding");
+  const p=summary.process;need(p.started===true&&p.exit_code===0&&p.status==="PASS"&&p.timed_out===false&&p.stdout_EOF===true&&p.stderr_EOF===true&&same(p.stderr,empty),"actual role process terminal");
+  need(p.command[p.command.indexOf("--client")+1]===report.client&&p.command[p.command.indexOf("--expected-sha256")+1]===native.sha256,"actual selected role command");
+  totalFrames+=frames;totalClean+=clean;
+ }
+ need(top.status==="PASS"&&top.passed===374&&top.total===374&&top.native_processes_started===374&&top.clean_native_processes===totalClean&&top.complete_frame_pairs===totalFrames&&totalFrames===30520,"complete374 counts");
+ need(top.all_inputs_unchanged===true&&same(top.changed_inputs,[])&&top.full_module_contract_qualified===false&&top.full_pytorch_rewrite_complete===false&&top.original_native_build_reused===true&&top.new_cold_build_performed===false,"preserve exact qualifier scope");
+ need(mcp.status.state==="succeeded"&&mcp.status.exit_code===0&&mcp.status.timed_out===false&&mcp.status.cancelled===false&&mcp.status.automatic_retry===false&&mcp.status.output_complete===true&&mcp.status.terminal_publication_confirmed===true&&mcp.status.job_id===mcp.start.job.id&&mcp.streams.job_id===mcp.status.job_id,"authoritative actual outer terminal");
+ for(const name of ["stdout","stderr"]){const s=mcp.streams[name],b=B.utf8(s.text),hex=Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");need(s.offset===0&&s.size===b.length&&s.next_offset===b.length&&s.eof===true&&s.bytes_hex===hex&&mcp.status.log_bytes[name].seen===b.length&&mcp.status.log_bytes[name].stored===b.length&&mcp.status.log_truncated[name]===false&&mcp.status.log_synced[name]===true&&mcp.status.log_errors[name]===null,"complete original MCP stream");}
+ need(mcp.streams.stderr.text===""&&mcp.streams.stdout.text.endsWith("\n"),"whole outer streams");const lines=mcp.streams.stdout.text.slice(0,-1).split("\n").map(JSON.parse);need(lines.length===3&&same(lines[0],top.rows[0])&&same(lines[1],top.rows[1]),"two actual stdout role rows");need(same(lines[2],{status:"PASS",passed:374,total:374,native_processes_started:374,complete_frame_pairs:30520}),"actual summary");
+ return{schema:"r54.c8fd.original374.complete-report-observation-review.v1",status:"PASS_ALL374_RECORDED_EXPECTATIONS",case_counts:counts,cases:rows,total:374,clean_native_processes:totalClean,complete_frame_pairs:totalFrames,job_id:mcp.status.job_id,actual_stdout:pin(mcp.streams.stdout.text),safe_report_numbers:safeNumbers,full_module_contract_qualified:false,full_pytorch_rewrite_complete:false,new_native_execution:false,raw_wire_bytes_read:false,raw_wire_scope:"Complete374 report pin/count/readback declarations checked. Separate original collector owns the actual30520 frame byte verification.",unrecorded_in_case_assertions:"Original frozen cases executed these assertions; this independent review recomputes available recorded expectations and does not invent omitted snapshots."};
+}

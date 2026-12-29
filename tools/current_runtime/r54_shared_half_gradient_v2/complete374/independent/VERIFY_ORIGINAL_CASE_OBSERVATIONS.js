@@ -1,0 +1,31 @@
+function verify374Observation(c,v,sourcePath,casesText,E){
+ const need=(x,m)=>{if(!x)throw Error(c.name+": "+m);},same=(a,b)=>E(a)===E(b),width={float32:4,float64:8,float16:2,bfloat16:2};
+ function pack(dtype,values){need(width[dtype],"known dtype");const bytes=new Uint8Array(values.length*width[dtype]),d=new DataView(bytes.buffer);values.forEach((x,i)=>{if(dtype==="float32")d.setFloat32(i*4,x,true);else if(dtype==="float64")d.setFloat64(i*8,x,true);else if(dtype==="bfloat16"){const z=new DataView(new ArrayBuffer(4));z.setFloat32(0,x,true);need((z.getUint32(0,true)&65535)===0,"exact BF16 dyadic");d.setUint16(i*2,z.getUint32(0,true)>>>16,true);}else if(x===0)d.setUint16(i*2,0,true);else{const e=Math.floor(Math.log2(x)),f=(x/2**e-1)*1024;need(x>0&&Number.isInteger(f)&&e>=-14&&e<=15,"exact Half dyadic");d.setUint16(i*2,((e+15)<<10)|f,true);}});return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
+ function snapshot(s,dtype,rank,values){const shape=rank===0?[]:[2,...Array(rank-1).fill(1)],n=rank===0?1:2;need(s&&same(s.shape,shape)&&same(s.strides,shape.map(()=>1))&&s.dtype===dtype&&s.numel===n&&s.offset===0,"snapshot geometry");need(s.storage_bytes===n*width[dtype]&&s.data===pack(dtype,values.slice(0,n)),"exact data bytes and Storage size");for(const k of ["handle","incarnation","storage_id","version_id"])need(Number.isSafeInteger(s[k])&&s[k]>0,"live snapshot identity");need(Number.isSafeInteger(s.version)&&s.version>=0&&typeof s.is_leaf==="boolean"&&typeof s.requires_grad==="boolean","snapshot flags/version");}
+ const expected={kind:c.kind,dtype:c.dtype,rank:c.rank};
+ if(["bound","tracked_leaf","tracked_nonleaf"].includes(c.kind)){
+  const tracked=c.kind.startsWith("tracked_"),retained=c.retained===undefined?tracked:c.retained,p=c.shared?2:1;
+  snapshot(v.initial_gradient,c.dtype,c.rank,[4,6]);need(v.initial_gradient.version===0&&v.initial_gradient.requires_grad===tracked&&v.initial_gradient.is_leaf===(c.kind!=="tracked_nonleaf"),"initial gradient flags");
+  need(v.parameter_count===p&&v.calls===3&&v.disabled_parameter_calls===2&&v.parameter_values_unchanged===true&&v.parameter_versions_unchanged===true&&v.tied_parameter_deduplication===true,"Module parameter and iteration invariants");
+  need(v.initial_storage.length===8&&v.initial_storage.every(Number.isSafeInteger)&&v.after_gradients.length===p,"complete original Storage and bound gradient observations");
+  for(const g of v.after_gradients){if(c.set_to_none)need(g===null,"None clears bindings");else{snapshot(g,c.dtype,c.rank,[0,0]);need(g.storage_id===v.initial_gradient.storage_id&&g.version_id===v.initial_gradient.version_id&&(!retained||g.handle===v.initial_gradient.handle),"zero retains Storage/version/caller identity");need(g.version===v.initial_gradient.version+3*p&&g.is_leaf===true&&g.requires_grad===false,"exact shared version increment and detachment");}}
+  Object.assign(expected,{parameter_count:p,calls:3,after:c.set_to_none?"all None":"literal zeros",version:c.set_to_none?null:3*p,retained});
+ }else if(c.kind==="missing"){
+  need(v.calls===3&&v.no_gradient_allocated===true&&v.buffer_gradient_untouched===true,"missing gradient/buffer invariants");snapshot(v.parameter,c.dtype,c.rank,[2,3]);snapshot(v.buffer_gradient,c.dtype,c.rank,[4,6]);need(v.parameter.version===0&&v.parameter.requires_grad===true&&v.buffer_gradient.version===0,"untouched missing versions");expected.no_gradient_allocated=true;
+ }else if(c.kind==="pipeline"){
+  need(["SGD","Adam"].includes(c.optimizer),"fixed optimizer");const values=c.optimizer==="SGD"?[1.5,2.5]:[1.9375,2.9375];
+  need(v.optimizer===c.optimizer&&v.native_backwards===2&&v.native_optimizer_steps===2&&same(v.exact_expected_parameter,values),"complete pipeline and literal expected parameter");snapshot(v.initial_gradient,c.dtype,1,[4,4]);snapshot(v.second_gradient,c.dtype,1,[4,4]);snapshot(v.parameter,c.dtype,1,values);need(v.initial_gradient.version===1&&v.parameter.version===(c.set_to_none?1:2),"pipeline version distinction");
+  if(c.retained)need(c.set_to_none?v.second_gradient.handle!==v.initial_gradient.handle:v.second_gradient.handle===v.initial_gradient.handle,"retained caller backward identity");Object.assign(expected,{parameter:values,version:c.set_to_none?1:2,backwards:2,steps:2});
+ }else if(c.kind==="truthiness"){
+  const fail=["raising","native_ambiguous"].includes(c.value),unchanged=fail||["one","list","string","one_float","native_one","raising_missing"].includes(c.value);
+  need(v.argument===c.value&&same(v.truth_calls,c.value==="raising"?["bool"]:[]),"truth conversion exact count");snapshot(v.gradient,"float32",1,unchanged?[4,6]:[0,0]);need(v.gradient.version===(unchanged?0:1),"truth failure/mutation boundary");
+  if(fail)need(v.error_contract.type==="RuntimeError"&&(c.value==="raising"?v.error_contract.message==="caller truth conversion failed":v.error_contract.message.includes("ambiguous")),"original truth error");else need(!("error_contract" in v),"no unexpected error");Object.assign(expected,{unchanged_data:unchanged,version:unchanged?0:1,truth_calls:c.value==="raising"?["bool"]:[],error:fail?"RuntimeError":null});
+ }else if(c.kind==="replica"){
+  const m=casesText.match(/REPLICA_WARNING = \(\n([\s\S]*?)\)\n/);need(m,"original warning text");const warning=[...m[1].matchAll(/"([^"]*)"/g)].map(x=>x[1]).join(""),line=casesText.split("\n").findIndex(x=>x.includes('need(root.zero_grad() is None and p.grad is None, "replica warning'))+1;
+  need(line>0&&v.warnings.length===(c.warning_error?0:Number(c.replica)),"original warning count");
+  for(const w of v.warnings)need(w.category==="UserWarning"&&w.message===warning&&w.filename===sourcePath&&w.lineno===line,"complete original warning type/text/stacklevel");
+  need(c.warning_error?v.warning_error===warning:!("warning_error" in v),"warning error filter");Object.assign(expected,{warnings:v.warnings.length,warning_error:c.warning_error,caller_line:line});
+ }else throw Error("unknown original case "+c.kind);
+ if(["bound","tracked_leaf","tracked_nonleaf","pipeline"].includes(c.kind))need(v.storage_expired===true&&v.final_storage.length===8&&v.final_storage.every(Number.isSafeInteger)&&v.final_storage[5]===0&&v.final_storage[7]===1,"all eight final Storage words and expiry predicates");
+ return expected;
+}
