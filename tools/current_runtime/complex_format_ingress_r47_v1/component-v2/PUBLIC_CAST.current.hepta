@@ -1,0 +1,215 @@
+fn cast_public_to_copy_r48_v1(s:mutbuf,x:u64,target:u64,mode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,x:u64,target:u64,mode:u64)
+  valid_result:u64 = call(s,x) {"function":"valid"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid_result,one)
+  branch accepted select(s,x,target,mode) zero()
+block select(ss:mutbuf,sx:u64,st:u64,sm:u64)
+  sp:u64 = call(ss,sx) {"function":"dptr"}
+  sf:u64 = const() {"value":576}
+  sa:u64 = int.add.wrap(sp,sf)
+  sd:u64 = call(ss,sa) {"function":"getw"}
+  sr:u64 = call(ss,sp) {"function":"getw"}
+  sz:u64 = const() {"value":0}
+  so:u64 = const() {"value":1}
+  s4:u64 = const() {"value":4}
+  sf32:bool = compare.eq(sd,sz)
+  sf64:bool = compare.eq(sd,s4)
+  source_pair:bool = bool.or(sf32,sf64)
+  tf32:bool = compare.eq(st,sz)
+  tf64:bool = compare.eq(st,s4)
+  target_pair:bool = bool.or(tf32,tf64)
+  half_five:u64 = const() {"value":5}
+  half_six:u64 = const() {"value":6}
+  half_source_low:bool = compare.ge(sd,half_five)
+  half_source_high:bool = compare.le(sd,half_six)
+  half_source:bool = bool.and(half_source_low,half_source_high)
+  half_target_low:bool = compare.ge(st,half_five)
+  half_target_high:bool = compare.le(st,half_six)
+  half_target:bool = bool.and(half_target_low,half_target_high)
+  fp8_target_first:u64 = const() {"value":14}
+  fp8_target_last:u64 = const() {"value":17}
+  fp8_target_low:bool = compare.ge(st,fp8_target_first)
+  fp8_target_high:bool = compare.le(st,fp8_target_last)
+  fp8_target_type:bool = bool.and(fp8_target_low,fp8_target_high)
+  half_target_prior_real:bool = bool.or(target_pair,half_target)
+  half_target_existing:bool = bool.or(half_target_prior_real,fp8_target_type)
+  complex_target_type:bool = call(st) {"function":"normalization_cast_complex_type_r47_v1"}
+  half_target_real:bool = bool.or(half_target_existing,complex_target_type)
+  half_pair:bool = bool.and(half_source,half_target_real)
+  original_pair:bool = bool.and(source_pair,target_pair)
+  real224_previous_pair:bool = bool.or(original_pair,half_pair)
+  real224_reduced_target:bool = bool.or(half_target,fp8_target_type)
+  real224_extra_target:bool = bool.or(real224_reduced_target,complex_target_type)
+  real224_pair:bool = bool.and(source_pair,real224_extra_target)
+  real224_requires_offset:u64 = const() {"value":32}
+  real224_requires_at:u64 = int.add.wrap(sp,real224_requires_offset)
+  real224_requires:u64 = call(ss,real224_requires_at) {"function":"getw"}
+  real224_mode_offset:u64 = const() {"value":4080}
+  real224_mode:u64 = call(ss,real224_mode_offset) {"function":"getw"}
+  real224_tracked:bool = compare.eq(real224_requires,so)
+  real224_enabled:bool = compare.eq(real224_mode,sz)
+  real224_enabled_leaf:bool = bool.and(real224_tracked,real224_enabled)
+  real224_new_pair:bool = bool.and(real224_pair,real224_enabled_leaf)
+  complex49_first:u64 = const() {"value":7}
+  complex49_last:u64 = const() {"value":8}
+  complex49_source_low:bool = compare.ge(sd,complex49_first)
+  complex49_source_high:bool = compare.le(sd,complex49_last)
+  complex49_source:bool = bool.and(complex49_source_low,complex49_source_high)
+  complex49_target_high:bool = compare.le(st,complex49_last)
+  complex49_previous_target:bool = bool.and(complex_target_type,complex49_target_high)
+  complex49_target:bool = bool.or(complex49_previous_target,half_target_existing)
+  complex49_pair:bool = bool.and(complex49_source,complex49_target)
+  complex49_tracked:bool = bool.and(complex49_pair,real224_enabled_leaf)
+  complex49_previous_pair:bool = bool.or(real224_previous_pair,real224_new_pair)
+  fp8_public_previous:bool = bool.or(complex49_previous_pair,complex49_tracked)
+  fp8_public_low:bool = compare.ge(sd,fp8_target_first)
+  fp8_public_high:bool = compare.le(sd,fp8_target_last)
+  fp8_public_type:bool = bool.and(fp8_public_low,fp8_public_high)
+  fp8_public_kind_offset:u64 = const() {"value":40}
+  fp8_public_kind_at:u64 = int.add.wrap(sp,fp8_public_kind_offset)
+  fp8_public_kind:u64 = call(ss,fp8_public_kind_at) {"function":"getw"}
+  fp8_public_flags_offset:u64 = const() {"value":664}
+  fp8_public_flags_at:u64 = int.add.wrap(sp,fp8_public_flags_offset)
+  fp8_public_flags:u64 = call(ss,fp8_public_flags_at) {"function":"getw"}
+  fp8_public_leaf:bool = compare.eq(fp8_public_kind,sz)
+  fp8_public_plain:bool = compare.eq(fp8_public_flags,sz)
+  fp8_public_geometry:bool = bool.and(fp8_public_leaf,fp8_public_plain)
+  fp8_public_real:bool = bool.and(fp8_public_type,tf32)
+  fp8_public_tracked:bool = bool.and(fp8_public_real,real224_enabled_leaf)
+  fp8_public_selected:bool = bool.and(fp8_public_tracked,fp8_public_geometry)
+  pair:bool = bool.or(fp8_public_previous,fp8_public_selected)
+  lowrank:bool = compare.le(sr,s4)
+  mode_original:bool = compare.le(sm,so)
+  half_format_last:u64 = const() {"value":3}
+  half_format_known:bool = compare.le(sm,half_format_last)
+  real224_previous_format_source:bool = bool.or(half_source,real224_new_pair)
+  real224_format_source:bool = bool.or(real224_previous_format_source,complex49_tracked)
+  half_format_selected:bool = bool.and(real224_format_source,half_format_known)
+  mode_valid:bool = bool.or(mode_original,half_format_selected)
+  options_valid:bool = bool.and(lowrank,mode_valid)
+  selected:bool = bool.and(pair,options_valid)
+  branch selected format_rank(ss,sx,st,sm,sr) previous(ss,sx,st,sm)
+block format_rank(fr_s:mutbuf,fr_x:u64,fr_target:u64,fr_mode:u64,fr_rank:u64)
+  fr_one:u64 = const() {"value":1}
+  fr_ordinary:bool = compare.le(fr_mode,fr_one)
+  branch fr_ordinary refresh(fr_s,fr_x,fr_target,fr_mode) format_channels_rank(fr_s,fr_x,fr_target,fr_mode,fr_rank)
+block format_channels_rank(fc_s:mutbuf,fc_x:u64,fc_target:u64,fc_mode:u64,fc_rank:u64)
+  fc_two:u64 = const() {"value":2}
+  fc_four:u64 = const() {"value":4}
+  fc_channels:bool = compare.eq(fc_mode,fc_two)
+  fc_rank_four:bool = compare.eq(fc_rank,fc_four)
+  fc_valid:bool = bool.and(fc_channels,fc_rank_four)
+  branch fc_valid refresh(fc_s,fc_x,fc_target,fc_mode) format_rank_error(fc_s)
+block format_rank_error(fe_s:mutbuf)
+  fe_status:u64 = const() {"value":1}
+  fe_result:u64 = call(fe_s,fe_status) {"function":"terror"}
+  ret(fe_result)
+block previous(ps:mutbuf,px:u64,pt:u64,pm:u64)
+  previous_result:u64 = call(ps,px,pt,pm) {"function":"to_copy_tensor"}
+  ret(previous_result)
+block refresh(rs:mutbuf,rx:u64,rt:u64,rm:u64)
+  refreshed:u64 = call(rs,rx) {"function":"to_view_refresh"}
+  rone:u64 = const() {"value":1}
+  refresh_valid:bool = compare.eq(refreshed,rone)
+  branch refresh_valid flags(rs,rx,rt,rm) zero()
+block flags(fs:mutbuf,fx:u64,ft:u64,fm:u64)
+  fp:u64 = call(fs,fx) {"function":"dptr"}
+  ff:u64 = const() {"value":32}
+  fa:u64 = int.add.wrap(fp,ff)
+  fq:u64 = call(fs,fa) {"function":"getw"}
+  grad_mode_at:u64 = const() {"value":4080}
+  grad_mode:u64 = call(fs,grad_mode_at) {"function":"getw"}
+  fzero:u64 = const() {"value":0}
+  enabled:bool = compare.eq(grad_mode,fzero)
+  requires:u64 = select(enabled,fq,fzero)
+  untracked:bool = compare.eq(requires,fzero)
+  branch untracked allocate(fs,fx,ft,fm,requires) graph(fs,fx,ft,fm,requires)
+block graph(gs:mutbuf,gx:u64,gt:u64,gm:u64,gq:u64)
+  graph_result:u64 = call(gs,gx) {"function":"normalization_cast_graph_r46_v1"}
+  gzero:u64 = const() {"value":0}
+  graph_valid:bool = compare.ne(graph_result,gzero)
+  branch graph_valid allocate(gs,gx,gt,gm,gq) unsupported(gs)
+block allocate(as:mutbuf,ax:u64,at:u64,am:u64,aq:u64)
+  az:u64 = const() {"value":0}
+  output:u64 = call(as,ax,at,aq,az) {"function":"normalization_cast_allocate_r46_v1"}
+  allocated:bool = compare.ne(output,az)
+  branch allocated layout_select(as,ax,am,output) zero()
+block layout_select(ls:mutbuf,lx:u64,lm:u64,ly:u64)
+  lzero:u64 = const() {"value":0}
+  preserve:bool = compare.eq(lm,lzero)
+  branch preserve layout(ls,lx,ly) layout_format(ls,lx,lm,ly)
+block layout_format(lf_s:mutbuf,lf_x:u64,lf_mode:u64,lf_y:u64)
+  lf_one:u64 = const() {"value":1}
+  lf_contiguous:bool = compare.eq(lf_mode,lf_one)
+  branch lf_contiguous copy(lf_s,lf_x,lf_y) layout_channels_last(lf_s,lf_x,lf_y)
+block layout_channels_last(lc_s:mutbuf,lc_x:u64,lc_y:u64)
+  half_fmt_v3:u64 = call(lc_s,lc_x) {"function":"dptr"}
+  half_fmt_v4:u64 = call(lc_s,lc_y) {"function":"dptr"}
+  half_fmt_v5:u64 = const() {"value":104}
+  half_fmt_v6:u64 = int.add.wrap(half_fmt_v3,half_fmt_v5)
+  half_fmt_v7:u64 = call(lc_s,half_fmt_v6) {"function":"getw"}
+  half_fmt_v8:u64 = const() {"value":112}
+  half_fmt_v9:u64 = int.add.wrap(half_fmt_v3,half_fmt_v8)
+  half_fmt_v10:u64 = call(lc_s,half_fmt_v9) {"function":"getw"}
+  half_fmt_v11:u64 = const() {"value":120}
+  half_fmt_v12:u64 = int.add.wrap(half_fmt_v3,half_fmt_v11)
+  half_fmt_v13:u64 = call(lc_s,half_fmt_v12) {"function":"getw"}
+  half_fmt_v14:u64 = const() {"value":0}
+  half_fmt_v15:u64 = const() {"value":1}
+  half_fmt_v16:u64 = const() {"value":9223372036854775807}
+  half_fmt_v17:bool = compare.eq(half_fmt_v7,half_fmt_v14)
+  half_fmt_v18:u64 = select(half_fmt_v17,half_fmt_v15,half_fmt_v7)
+  half_fmt_v19:u64 = int.div.checked(half_fmt_v16,half_fmt_v18)
+  half_fmt_v20:bool = compare.gt(half_fmt_v13,half_fmt_v19)
+  half_fmt_v21:bool = compare.ne(half_fmt_v7,half_fmt_v14)
+  half_fmt_v22:bool = bool.and(half_fmt_v21,half_fmt_v20)
+  half_fmt_v23:u64 = int.mul.wrap(half_fmt_v7,half_fmt_v13)
+  half_fmt_v24:bool = compare.eq(half_fmt_v23,half_fmt_v14)
+  half_fmt_v25:u64 = select(half_fmt_v24,half_fmt_v15,half_fmt_v23)
+  half_fmt_v26:u64 = int.div.checked(half_fmt_v16,half_fmt_v25)
+  half_fmt_v27:bool = compare.gt(half_fmt_v10,half_fmt_v26)
+  half_fmt_v28:bool = compare.ne(half_fmt_v23,half_fmt_v14)
+  half_fmt_v29:bool = bool.and(half_fmt_v28,half_fmt_v27)
+  half_fmt_v30:bool = bool.or(half_fmt_v22,half_fmt_v29)
+  branch half_fmt_v30 format_rank_error(lc_s) layout_channels_write(lc_s,lc_x,lc_y,half_fmt_v4,half_fmt_v7,half_fmt_v23,half_fmt_v10)
+block layout_channels_write(lw_s:mutbuf,lw_x:u64,lw_y:u64,lw_p:u64,lw_c:u64,lw_cw:u64,lw_h:u64)
+  half_fmt_v39:u64 = int.mul.wrap(lw_cw,lw_h)
+  half_fmt_v40:u64 = const() {"value":128}
+  half_fmt_v41:u64 = int.add.wrap(lw_p,half_fmt_v40)
+  half_fmt_v42:u64 = call(lw_s,half_fmt_v41,half_fmt_v39) {"function":"putw"}
+  half_fmt_v43:u64 = const() {"value":1}
+  half_fmt_v44:u64 = const() {"value":136}
+  half_fmt_v45:u64 = int.add.wrap(lw_p,half_fmt_v44)
+  half_fmt_v46:u64 = call(lw_s,half_fmt_v45,half_fmt_v43) {"function":"putw"}
+  half_fmt_v47:u64 = const() {"value":144}
+  half_fmt_v48:u64 = int.add.wrap(lw_p,half_fmt_v47)
+  half_fmt_v49:u64 = call(lw_s,half_fmt_v48,lw_cw) {"function":"putw"}
+  half_fmt_v50:u64 = const() {"value":152}
+  half_fmt_v51:u64 = int.add.wrap(lw_p,half_fmt_v50)
+  half_fmt_v52:u64 = call(lw_s,half_fmt_v51,lw_c) {"function":"putw"}
+  jump copy(lw_s,lw_x,lw_y)
+block layout(ds:mutbuf,dx:u64,dy:u64)
+  dense_mode:u64 = const() {"value":1}
+  layout_result:u64 = call(ds,dy,dx,dense_mode) {"function":"dist_dense_layout"}
+  layout_ok:bool = compare.eq(layout_result,dense_mode)
+  branch layout_ok copy(ds,dx,dy) zero()
+block copy(cs:mutbuf,cx:u64,cy:u64)
+  czero:u64 = const() {"value":0}
+  copied:u64 = call(cs,cy,cx,czero) {"function":"normalization_cast_copy_into_r46_v1"}
+  cone:u64 = const() {"value":1}
+  copy_ok:bool = compare.eq(copied,cone)
+  branch copy_ok record(cs,cx,cy) zero()
+block record(es:mutbuf,ex:u64,ey:u64)
+  kind:u64 = const() {"value":64162}
+  ezero:u64 = const() {"value":0}
+  recorded:u64 = call(es,ey,kind,ex,ezero) {"function":"record"}
+  ret(recorded)
+block unsupported(us:mutbuf)
+  unsupported_status:u64 = const() {"value":5}
+  failed:u64 = call(us,unsupported_status) {"function":"terror"}
+  ret(failed)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
