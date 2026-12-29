@@ -1806,3 +1806,14 @@ r47-complex32-source:
 
 r47-complex32-native:
 	"$(HT_R47_COMPLEX32_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/complex32_native_r47" --output "$(abspath $(HT_R47_COMPLEX32_OUTPUT))"
+
+# Restore and build the current combined47 HIA and float8 seed-diagnostic candidate.
+HT_R47_COMBINED47_OUTPUT ?= $(CURDIR)/build/combined47-native-r47
+HT_R47_COMBINED47_PYTHON ?= python3
+
+.PHONY: r47-combined47-source r47-combined47-native
+r47-combined47-source:
+	"$(HT_R47_COMBINED47_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/combined47_native_r47" --output "$(abspath $(HT_R47_COMBINED47_OUTPUT))" --source-only
+
+r47-combined47-native:
+	"$(HT_R47_COMBINED47_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/combined47_native_r47" --output "$(abspath $(HT_R47_COMBINED47_OUTPUT))"

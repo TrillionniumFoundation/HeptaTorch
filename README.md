@@ -1,5 +1,16 @@
 # HeptaTorch
 
+## Build the current combined47 candidate
+
+The [current combined47 source package](runtime/combined47_native_r47/README.md) contains all **110 exact source and client files**, totaling **32,920,153 uncompressed bytes**, bound to source index `2a124c73…` and image `3b17c3b2…`. Its archive passed the unchanged package loader and the original source-only entry, including complete byte equality of every restored member. The original compiler, linker, 64-unit layout and all 14 build limits are preserved.
+
+```sh
+make r47-combined47-source HT_R47_COMBINED47_PYTHON=python3.12 HT_R47_COMBINED47_OUTPUT=/tmp/heptatorch-combined47-source
+make r47-combined47-native HT_R47_COMBINED47_PYTHON=python3.12 HT_R47_COMBINED47_OUTPUT=/tmp/heptatorch-combined47-native
+```
+
+Choose a fresh output directory for each command. The native executable is `native/heptatorch` below that directory. The [complete package and execution records](validation/r47-combined47-portable-2a12-v1/ROOT_REVIEW.json) bind this build entry to the actual fresh65 and original196 results below. Complete SOURCE admission and the full 3,043-case qualification remain open for this candidate.
+
 ## R52 optimizer lifecycle increment
 
 The [SGD client repair](tools/current_runtime/sgd_lifecycle_r52_v1/README.md)
