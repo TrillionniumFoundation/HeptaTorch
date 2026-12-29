@@ -54,10 +54,12 @@ retained, including every original integer token.
 The materializer does not execute a model, compiler, native image or SOURCE.
 Its original 60 CPU-second, 120-second alarm and 512-MiB limits remain fixed.
 The whole 210,502-byte input plan, report, negative controls and SSA relation
-are included. The report pins the full 1,127,116-byte fresh input readback;
-that large file is still on the execution host and is **not included in this
-commit**. Its remote pin is not represented as an independently transported
-full file.
+are included. The complete 1,127,116-byte fresh input readback is now included
+as `preflight/COMPLETE_INPUT_READBACK.json`: whole compressed transport,
+independent exact-byte decompression and the original report pin agree.
+All 1,046 original rows, 187 current rows, 23 stage files and ten real
+closed scopes are independently checked. Original rows and directory
+closures also match the full first-attempt readback exactly.
 
 ## Actual complete SOURCE and precise remaining failure
 

@@ -15,10 +15,12 @@ and input-identity rejection controls. All original 1,046 inputs, 169 directorie
 and ten closed scopes remained required. The 186 current declarations included
 162 new exact paths.
 
-The producer's 1,126,384-byte complete I/O readback remains pinned in the actual
-report; its full remote transport is not included in this checkpoint. The full
-210,240-byte input plan, all eight negative records, three-identity-edit SSA
-relation, actual reports and original MCP process texts are included.
+The producer's complete 1,126,384-byte I/O readback is now included as
+`preflight/COMPLETE_INPUT_READBACK.json`. Its whole compressed transport and
+independent exact-byte inverse match the original report pin. Every original
+1,046 row, current186 row, 23 stage files and ten directory closures has been
+checked in full. The complete 210,240-byte input plan, eight negative records,
+three-identity-edit SSA relation and original process texts are also included.
 
 ## Actual complete SOURCE rejection
 
