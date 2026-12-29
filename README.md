@@ -2,9 +2,11 @@
 
 ## Reproducible Complex32 native increment
 
-The [complete portable source](runtime/complex32_native_r47/README.md) now builds image `83e04701…` from all 110 source/client files. An independent clean build completed all 64 compilations and the linker in 66.499 seconds, reproducing the exact 16,760,832-byte image under the unchanged limits. Use `make r47-complex32-native` with a fresh `HT_R47_COMPLEX32_OUTPUT` directory.
+The [complete portable source](runtime/complex32_native_r47/README.md) builds image `9cc20272…` from all 110 source/client files. Fresh construction completed all 64 compiler children and the linker in **20.464076 seconds**, producing the 16,769,024-byte image under the unchanged original limits. Use `make r47-complex32-native` with a fresh `HT_R47_COMPLEX32_OUTPUT` directory.
 
-Both clients pass the selected 24 original cases. The complete 257 Complex32-input cases record **153 exact matches and 104 differences per client**, with every Owner/replay batch complete. Rank-5/6 admission (98 cases) and boolean/integer conversion (6 cases) remain open for this candidate; full SOURCE and original3043 acceptance remain separate.
+Both original clients now match **all 257 Complex32-input cases, with zero differences**, under the original **1,200-second / 4-GiB** limits. Canonical completed in **677.645534 seconds** and matching in **803.676184 seconds**, with all five original Owner/replay batches complete for each client. The [independent full-reference recount and complete records](validation/r47-complex32-joint-population-39d4e389-v1/README.md) retain the original observations, strict comparisons and previous 159/257 and 253/257 failures. Both complete observation files are byte-identical.
+
+The [complete machine readback for this image](validation/r47-complex-cast-joint-machine-39d4e389-v1/README.md) verifies every object, linker input and ELF byte; a separate algorithm recomputes all **8,367 stack-graph nodes**. Required stack including reserve is **464,048 bytes**. The [rank-N fill repair](tools/current_runtime/complex_rankn_fill_r47_v1/README.md) preserves full graph/Owner validation, preflight, version checks and writes; the [tracked complex64/128 integer repair](tools/current_runtime/complex_wide_integer_cast_r47_v1/README.md) is also integrated. Complete SOURCE, all 3,043 cases and the remaining full PyTorch contract gates continue separately.
 
 ## Latest validated HIA increments
 
