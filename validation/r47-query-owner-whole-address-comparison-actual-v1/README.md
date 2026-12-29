@@ -1,0 +1,17 @@
+# Complete Owner address-inline interpreter comparison
+
+This packet preserves the actual prepare and whole-function comparison records, including raw JSON nanoseconds and the original PTY bytes. The comparison exited 0 under the original 60-second CPU, 2 GiB address-space and 90-second alarm limits. It is a diagnostic on one captured F16 Owner buffer, with fresh memory for each endpoint.
+
+The entire current 110-file parent was read and pinned twice. The virtual candidate changes only the exact already-published 5,322-byte reader. The complete 12,943-byte Owner query is unchanged. Its 443-function closure is fully bound. Unit 27 changes from 8,106 to 8,182 instructions, 1,626 to 1,628 blocks, and keeps 256 signatures; all 14 original limits remain unchanged. No physical product source was written.
+
+The unchanged original component populations were actually executed: loop 2,304 controls and 6 mutants; original and inline readers 202 controls each, with 5 and 10 mutants; original and inline directory models 338 controls and 6 mutants each. Their full results are in the proof. The generic inherited report flag whole_original_populations_reexecuted remains false. Exact component coverage is given by original_component_populations and the complete proof; the full historical numerical and Owner populations were not run.
+
+On the same 2,271,888-byte captured memory, the original and candidate returned 1 and left every byte unchanged. All 116,200 byte reads occur at the same addresses in the same order. Every remaining function entry and argument sequence is identical. The exact removed calls are 8,675 object_address calls and 5,786 calls each to so_uget and so_data_base. Blocks fall from 148,918 to 30,309, exactly 118,609 fewer. Measured interpreter CPU is 10.601183720 seconds before and 7.722264926 seconds after.
+
+The prior native original128 result remains adverse for this reader: 267.228843 seconds with address inlining versus 230.013580 seconds for the 8,106-instruction endpoint, although all original128 cases matched. This packet performs no native benchmark or compilation, and grants no native speedup, SOURCE admission, or full Owner-model qualification. The missing unique original checkpoint-to-raw-buffer link stays null.
+
+proof/TRANSPORT.json lists two ordered strict base64 parts. Remove each part's single final LF, concatenate, decode once and verify the complete original compressed hash and size. Inflate the single zlib stream with an 18,873,365-byte bound, reject unused or unconsumed bytes, and verify the complete decoded hash. Both hashes were independently checked during packaging; the original compressed bytes were not recompressed.
+
+Controls are frozen separately under tools/current_runtime/query_owner_whole_address_comparison_r47_v1, ledger Git 49591c88ae52a442c489946cc90df95e221749f9. That ledger contains all six control files and complete control/spec inverses. The unchanged captured buffers and original 443-function closure are available in validation/r47-query-owner-whole-observation-complete-proofs-v1, ledger Git 2dbf5502f5a236fad0948561367d6e3ff119a5a2.
+
+A two-stream read of the existing proof encountered SSH255/session refusal after the model had finished. The subsequent single-stream transfer completed with full fixed-version and hash checks. The transport observation is retained; no model was rerun and no source or proof was modified.
