@@ -1,12 +1,12 @@
 # HeptaTorch
 
-## Current R54 build and SOURCE closure
+## Current R54 build and completed current47 SOURCE admission
 
-The [three bounded HIA metadata loops](tools/current_runtime/r54_module80_compact_metadata_v1/README.md) now pass the complete 110-file source construction and a [fresh original65 native build](tools/current_runtime/r54_module80_compact_metadata_v1/original65/README.md). All **64 compiler children and the linker** passed. The resulting **16,773,120-byte** image `7447179d…` fits the original **16 MiB** bound with **4,096 bytes** remaining. All fourteen original limits, 28 client files, 4,470 functions and original build populations are retained. Original374 execution is the next same-image behavioral gate.
+The [three bounded HIA metadata loops](tools/current_runtime/r54_module80_compact_metadata_v1/README.md) pass the complete 110-file source construction and a [fresh original65 native build](tools/current_runtime/r54_module80_compact_metadata_v1/original65/README.md). All **64 compiler children and the linker** passed. The **16,773,120-byte** image `7447179d…` fits the original **16 MiB** limit with **4,096 bytes** remaining. All fourteen original limits and original build populations are retained. Same-image original374 behavioral closure is still in progress.
 
-The [complete SOURCE inverse comparison repair](tools/current_runtime/page_cursor_source_json_inverse_fix_v1/README.md) passes its actual 249-mutation regression. The [v5 stage](tools/current_runtime/page_cursor_ai_source_v5/README.md) passed its complete original preflight and binder materialization. A subsequent prelaunch cross-check found a stale IO hash in `RUN_SOURCE_INPUTS.json`; the precise two-file metadata correction and a regression exercising the unchanged outer runner guard are in progress. Fresh SOURCE has not been admitted for that stage.
+The [fresh complete current47 SOURCE run](tools/current_runtime/page_cursor_ai_source_v5_actual/README.md) now **passes** with all original populations, 64 units and fourteen checks. Its inner SOURCE takes **42.021437078 seconds** under the unchanged **180-second / 2-GiB** limit, with the actual cgroup observed. All 15 complete archived records are published. The [two stale IO metadata edges](tools/current_runtime/page_cursor_ai_source_v5b/README.md) were repaired exactly, and the unchanged outer guard passes its added **1 positive / 8 negative** regression.
 
-Whole-project accounting remains **HOLD**, with **17 open subsystem contracts**. The separately qualified R53 ScalarType profile retains its **2 / 2,590 native** and **0 / 688 derivative** claims; these R54 build results do not change those counts.
+The admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/native fields remain null. Genuine positive binding and the unchanged original32 rejection suite follow. Whole-project accounting remains **HOLD**, with **17 open subsystem contracts**. The separately qualified R53 ScalarType profile retains **2 / 2,590 native** and **0 / 688 derivative** claims.
 
 ## Complete original model inputs on AI
 
