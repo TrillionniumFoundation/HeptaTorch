@@ -1,0 +1,9 @@
+# bf27 fresh original65 and original52 results
+
+The exact bf27 source endpoint produced native SHA256 `76a989b5337070f7aca02d527b4eddd25e3b6980626fc61973643e1898701b8a` in one fresh original65 build. The native is 16,769,024 bytes, leaving 8,192 bytes under the unchanged 16 MiB image limit. All 64 units, 14 original limits and 65 compiler/link children remain in force. The original controller fully read all source members, object products and native bytes.
+
+Both unchanged original clients then passed all 52 frozen numerical cases. Canonical took 19.724094784993213 seconds; matching took 24.62499141099397 seconds. Each used seven original reference batches, 14 capture/replay children and 534 full Owner reads, checked all eight tables and compared complete replay wire bytes. Both observation artifacts have the same 1,455,060-byte SHA256 `3a19d19e47ac859fa2b8ef70d361d023ae16f99becb21c2ccc0e33f10076c48a`. The population is the original 24 plus 6 Complex32 integer, 6 high-Complex32, 12 wide-complex integer and 4 rank-N mutation cases; the request preserves their complete original ordering and reference semantics. Each run retains the original 1,200-second / 4-GiB native budget.
+
+The package retains complete JSON reports, original65 build/product readback, frozen bound requests, whole request inverses and process observations. Every report pins its complete Owner/wire artifact population; the package does not copy those binary artifacts or claim an independent download of every artifact. Selected start observations are explicitly labeled; missing original provider response bytes are not reconstructed.
+
+These results close only the named cold and selected numerical gates on this endpoint. Complete source-Complex32 257 regression is pending, complete original3043 qualification is false, and complete SOURCE admission remains null.
