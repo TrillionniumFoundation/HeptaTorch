@@ -1,0 +1,9 @@
+# Genuine SOURCE collector v2: actual pass
+
+The collector ran once against the previously completed genuine R47 SOURCE records. Job `1a2c2a87f31-49c7-180c1` finished with exit 0, no timeout, 1088 stdout bytes, zero stderr bytes, complete EOF and durable output. It used the unchanged 15 CPU / 30 alarm / 35 outer seconds and 512 MiB limits; elapsed time was 2.804533943 seconds.
+
+This increment retains 14 prepared controls and 13 complete actual artifacts. Root replayed the complete driver and metadata inverses, joined every ordered read to its declared input, checked all 226 complete reads over 62 inputs and all 62 final rereads, and independently decoded the complete original collector return. The 50129-byte decoded return preserves all five original fields; the 10738-byte source contract is exactly the original returned byte sequence. The full contract, collection fact, request inverse and all original MCP texts are retained.
+
+The fixed collector changes only its binder identity. Its complete collect function and remaining code are unchanged. The binder's exact typed adapter handles the previously identified 1802-byte archive handoff; its separate five positive and 36 negative controls remain bound as actual inputs. The original NoEffects guard recorded no events.
+
+This is a genuine collection result. It does not rerun SOURCE or original65, execute the complete binding, or execute original32. Its source endpoint remains the R47 38d66e1833ddf96197e2fd69e2da495cd771ce210c29102babdd801cc25d3b17 index and 7679d0be native; no qualification transfers to the newer R54 image. A subsequent first original32 invocation was rejected during genuine positive binding on another historical relative-path metadata document; that separate result is preserved independently and remains open.
