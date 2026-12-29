@@ -2,7 +2,11 @@
 
 ## Current execution state
 
-The current combined c6d8 source passed complete SOURCE in 166.505152 seconds. Its original65 construction and all64 machine readback completed in 233.000892 and 167.685463 seconds respectively, producing image `26509ccc…` with 32,768 bytes of remaining image capacity. Complete native acceptance for that image is still pending. See the [current endpoint and blocker record](r47-getw32-fp8-owner38-progress.md) for the exact source/image and evidence links.
+The current combined47 source retains the original64 units and14 limits. Its fresh65 build passed in24.729234 seconds and produced image `3b17c3b2…` (16,769,024 bytes,8,192 bytes of image headroom). [Complete machine readback and independent stack review](../tools/current_runtime/highcomplex196_forward9_combined47_machine_controls_r47_v1/ACTUAL_READBACK.md) passed all64 objects and8,367 graph nodes; the maximum path is460,896 bytes and464,992 bytes including reserve. The canonical original196 run completed with192 matches and4 error-diagnostic differences. All original failure observations are [preserved](../tools/current_runtime/highcomplex196_forward9_combined47_canonical196_failure_r47_v1/README.md), and the client repair is in progress. Complete SOURCE and full original3043 acceptance remain open for this exact candidate.
+
+The preceding `bf27cf92…` / `76a989b5…` pair passed all257 original cases in both clients; its exact observations and Owner/wire replay remain [bound to that earlier source and image](../tools/current_runtime/complex_rankn_fill_source257_results_r47_v1/README.md). The e09 SOURCE19 scheduling work remains a separate source-bound task under the original180-second/2-GiB limit.
+
+The records below retain earlier R47 source and image states. The older c6d8 source passed complete SOURCE in166.505152 seconds; original65 construction and all64 machine readback completed in233.000892 and167.685463 seconds, producing image `26509ccc…` with32,768 bytes of remaining capacity. See its [endpoint and blocker record](r47-getw32-fp8-owner38-progress.md) for exact evidence.
 
 The complete original3043 baseline on the older b816 image finished for both clients. Each has 1,244 matches and 1,799 mismatches. Canonical mismatch classification is 1,481 source TypeErrors, 238 conversion NativeError-5 cases, two conversion NativeError-7 cases and 78 value/state differences. These complete failures guide the next HIA changes; they do not transfer a result to the current image.
 
