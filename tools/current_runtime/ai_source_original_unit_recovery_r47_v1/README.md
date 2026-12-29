@@ -1,0 +1,7 @@
+# Actual SOURCE unit recovery and observed retry
+
+This directory preserves the complete failed-unit recovery, read-only unknown-launch diagnostic and the subsequently observed SOURCE retry. Recovery job `1a2c1d95622-49c7-16028` archived the original four failed-launch files without replacement, retained all 15 frozen stage files, rejected eight unsafe states and reset only the already-terminal unit. All 23 original recovery files and complete tool responses are retained.
+
+The original retry `1a2c1db191d-49c7-16069` remains `launch_unknown`. Read-only probe `1a2c1e1331a-49c7-16180` captured complete before/after property tables for both units and three observations of the job/output paths. Both units were not found, inactive and dead with zero PIDs and empty control groups, and the three paths were absent throughout the probe. All 17 original diagnostic files are retained across the two complete bundles. The jobs parent existed and is not claimed to have been globally static.
+
+After those observations, only the outer idempotency key changed. Job `1a2c1e7f7f1-49c7-162b6` actually launched the unchanged SOURCE under the original 180-second / 2-GiB inner budget. It exited 1 without timeout after 19.994 seconds. The full outer artifact set, inner stdout/stderr, cgroup record, request, launch, receipt and complete MCP responses are preserved. SOURCE qualification remains open. Detailed inner Query failure diagnosis and its corrective adapter follow separately; this record does not promote partial phases to full SOURCE admission.
