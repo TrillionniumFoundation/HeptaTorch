@@ -46,6 +46,8 @@ The [strict AI SOURCE input binding](tools/current_runtime/ai_source_explicit_io
 
 The [R53 pure ScalarType source binding](tools/current_runtime/r53_puretype_source_binding_v1/README.md) now preserves the complete **110-file** current-source audit and original reference custody. Its **11-function** pure-type closure has **8 byte-identical functions** and **3 functions with 10 fully reconstructed edits**. All **14 changed entry functions** are retained in full for fresh behavioural validation. Two independent cold-build processes reported the same **16,764,928-byte** image `b7c2cf46…`; the source-owned observer, complete native matrix and independent machine readback are being integrated, with production counts unchanged.
 
+The [R53 source-owned original observer](tools/current_runtime/r53_puretype_native_binding_v1/README.md) has now completed its actual **4,608-case matrix**, **4,961 frames / 9,922 Owner endpoints**, and all original repeat, protocol, framing and foreign-family groups in **40.42468849601573 seconds**, with exit 0 and complete EOF. The unchanged native observer uses the new complete cold-pair binding. Full reference comparison, Owner replay, machine relocation verification and generic engine admission remain pending.
+
 ## Build the current combined47 candidate
 
 The [current combined47 source package](runtime/combined47_native_r47/README.md) contains all **110 exact source and client files**, totaling **32,920,153 uncompressed bytes**, bound to source index `2a124c73…` and image `3b17c3b2…`. Its archive passed the unchanged package loader and the original source-only entry, including complete byte equality of every restored member. The original compiler, linker, 64-unit layout and all 14 build limits are preserved.
