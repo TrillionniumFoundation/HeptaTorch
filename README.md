@@ -1,5 +1,11 @@
 # HeptaTorch
 
+## High-rank complex candidate and native validation
+
+The [47-function HIA composition and fresh native build](validation/r47-highcomplex196-forward9-combined47-fresh65-v1/README.md) retain all 64 compilation units and 14 limits. All 65 compiler/linker processes completed in **24.729234 seconds**. Image `3b17c3b2…` occupies **16,769,024 bytes**, leaving **8,192 bytes** under the unchanged 16-MiB limit. Its canonical high-rank complex196 run completed with **192 matched and 4 mismatched cases**; cases 2926–2929 remain explicit, and their repair is in progress. Complete SOURCE, machine/stack and full3043 qualification remain open for this candidate.
+
+The preceding `bf27cf92…` / `76a989b5…` [complete original257 pair](tools/current_runtime/complex_rankn_fill_source257_results_r47_v1/README.md) passed **257/257 in both clients**, with full byte-identical numerical observations and separately complete Owner/wire replay. Exact report and observation bytes, original control requests and all process receipts are preserved.
+
 ## Reproducible Complex32 native increment
 
 The [complete portable source](runtime/complex32_native_r47/README.md) builds image `9cc20272…` from all 110 source/client files. Fresh construction completed all 64 compiler children and the linker in **20.464076 seconds**, producing the 16,769,024-byte image under the unchanged original limits. Use `make r47-complex32-native` with a fresh `HT_R47_COMPLEX32_OUTPUT` directory.
