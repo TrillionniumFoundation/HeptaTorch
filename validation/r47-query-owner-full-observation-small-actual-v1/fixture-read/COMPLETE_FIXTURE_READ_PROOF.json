@@ -1,0 +1,330 @@
+{
+  "original_decoder_definitions": {
+    "Memory": "class Memory:\n    \"\"\"Decode the complete 84-word Tensor and actual Storage/Version objects.\"\"\"\n    def __init__(self, raw):\n        self.raw = raw\n        require(len(raw) >= BASE + 144 and raw[64:72] == b'HTSINT02'\n                and raw[BASE:BASE + 8] == b'HTOSIN02', 'actual current complete owner format')\n        self.slots, self.pool = self.q(BASE + 16), self.q(BASE + 24)\n        require(self.q(BASE + 8) == 2 and self.q(BASE + 48) == 1\n                and 4 <= self.slots <= 65536 and self.slots & (self.slots - 1) == 0\n                and 16 <= self.pool <= 1 << 30 and self.pool % 16 == 0,\n                'current so_state_header and so_state_size constraints')\n        self.start = BASE + 144 + 552 * self.slots\n        require(self.start + self.pool == len(raw), 'actual complete owner extent')\n\n    def q(self, offset):\n        require(0 <= offset <= len(self.raw) - 8, 'owner word bounds')\n        return struct.unpack_from('<Q', self.raw, offset)[0]\n\n    def row(self, kind, token):\n        slot = token & 0xffffff\n        require(1 <= kind <= 8 and token >> 24 & 255 == kind and 0 < slot <= self.slots,\n                'typed live handle extent')\n        row = struct.unpack_from('<8Q', self.raw, BASE + 128 + ((kind - 1) * self.slots + slot - 1) * 64)\n        require(row[0] == token >> 32 > 0 and row[1] == 1, 'typed live handle generation')\n        return row\n\n    def node(self, token):\n        index = self.row(1, token)[6]\n        require(0 < index < self.q(8), 'public_node descriptor index extent')\n        address = self.q(4096 + (index >> 8) * 8)\n        require(address >> 63 == 1, 'relative descriptor page address')\n        at = self.start + (address & (MASK >> 1)) + (index & 255) * 672\n        require(at <= len(self.raw) - 672, 'complete 84-word descriptor')\n        values = struct.unpack_from('<84Q', self.raw, at)\n        require(values[24] == token and values[25] == 1 and values[30] == 1 and values[38] > 0,\n                'public Tensor descriptor bound to live owner handle')\n        return values\n\n    def live_counts(self):\n        return [sum(self.q(BASE + 128 + ((kind - 1) * self.slots + slot) * 64 + 8)\n                    for slot in range(self.slots)) for kind in range(1, 9)]",
+    "indexed_node": "def indexed_node(memory, index):\n    require(0 < index < memory.q(8), 'retained descriptor index inside complete owner')\n    page = memory.q(4096 + (index >> 8) * 8)\n    require(page >> 63 == 1, 'relative descriptor page')\n    at = memory.start + (page & (MASK >> 1)) + (index & 255) * 672\n    require(at + 672 <= len(memory.raw), 'complete retained descriptor extent')\n    return struct.unpack_from('<84Q', memory.raw, at)",
+    "live_rows": "def live_rows(memory, kind):\n    result = {}\n    for slot in range(memory.slots):\n        at = 139264 + 128 + ((kind - 1) * memory.slots + slot) * 64\n        row = struct.unpack_from('<8Q', memory.raw, at)\n        require(row[1] in (0, 1), 'complete owner row state domain')\n        if row[1]:\n            token = (row[0] << 32) | (kind << 24) | (slot + 1)\n            result[token] = row\n    return result",
+    "require": "def require(value,message):\n    if not value:raise ValueError(message)"
+  },
+  "original_decoder_source": {
+    "bytes": 14175,
+    "sha256": "663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318",
+    "whole_utf8": "\"\"\"Own-child full-byte ownership observation; original decoders are copied unchanged.\"\"\"\nimport hashlib\nimport json\nimport lzma\nfrom pathlib import Path\nimport struct\nimport types\n\nBASE=139264\nMASK=(1<<64)-1\ndef require(value,message):\n    if not value:raise ValueError(message)\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\ndef pin(raw):return {\"bytes\":len(raw),\"sha256\":sha(raw)}\ndef put_json(path,value):\n    raw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\n    with Path(path).open(\"xb\")as stream:stream.write(raw)\n    require(Path(path).read_bytes()==raw,\"complete observation write/readback\")\n    return pin(raw)\n_TRANSPORT_PATH=Path(__file__).with_name(\"owner_client.py\")\n_TRANSPORT_RAW=_TRANSPORT_PATH.read_bytes()\nrequire(len(_TRANSPORT_RAW)==9780 and sha(_TRANSPORT_RAW)==\"dee3e4cb25ee1e5e06513e2f33478fbe274d9510ce2aaab9525815c72312946b\",\n        \"unchanged original own-child transport\")\ntransport=types.ModuleType(\"saved_error_fixed_owner_transport\")\ntransport.__file__=str(_TRANSPORT_PATH)\nexec(compile(_TRANSPORT_RAW,str(_TRANSPORT_PATH),\"exec\"),transport.__dict__)\n\nclass Memory:\n    \"\"\"Decode the complete 84-word Tensor and actual Storage/Version objects.\"\"\"\n    def __init__(self, raw):\n        self.raw = raw\n        require(len(raw) >= BASE + 144 and raw[64:72] == b'HTSINT02'\n                and raw[BASE:BASE + 8] == b'HTOSIN02', 'actual current complete owner format')\n        self.slots, self.pool = self.q(BASE + 16), self.q(BASE + 24)\n        require(self.q(BASE + 8) == 2 and self.q(BASE + 48) == 1\n                and 4 <= self.slots <= 65536 and self.slots & (self.slots - 1) == 0\n                and 16 <= self.pool <= 1 << 30 and self.pool % 16 == 0,\n                'current so_state_header and so_state_size constraints')\n        self.start = BASE + 144 + 552 * self.slots\n        require(self.start + self.pool == len(raw), 'actual complete owner extent')\n\n    def q(self, offset):\n        require(0 <= offset <= len(self.raw) - 8, 'owner word bounds')\n        return struct.unpack_from('<Q', self.raw, offset)[0]\n\n    def row(self, kind, token):\n        slot = token & 0xffffff\n        require(1 <= kind <= 8 and token >> 24 & 255 == kind and 0 < slot <= self.slots,\n                'typed live handle extent')\n        row = struct.unpack_from('<8Q', self.raw, BASE + 128 + ((kind - 1) * self.slots + slot - 1) * 64)\n        require(row[0] == token >> 32 > 0 and row[1] == 1, 'typed live handle generation')\n        return row\n\n    def node(self, token):\n        index = self.row(1, token)[6]\n        require(0 < index < self.q(8), 'public_node descriptor index extent')\n        address = self.q(4096 + (index >> 8) * 8)\n        require(address >> 63 == 1, 'relative descriptor page address')\n        at = self.start + (address & (MASK >> 1)) + (index & 255) * 672\n        require(at <= len(self.raw) - 672, 'complete 84-word descriptor')\n        values = struct.unpack_from('<84Q', self.raw, at)\n        require(values[24] == token and values[25] == 1 and values[30] == 1 and values[38] > 0,\n                'public Tensor descriptor bound to live owner handle')\n        return values\n\n    def live_counts(self):\n        return [sum(self.q(BASE + 128 + ((kind - 1) * self.slots + slot) * 64 + 8)\n                    for slot in range(self.slots)) for kind in range(1, 9)]\n\n\ndef indexed_node(memory, index):\n    require(0 < index < memory.q(8), 'retained descriptor index inside complete owner')\n    page = memory.q(4096 + (index >> 8) * 8)\n    require(page >> 63 == 1, 'relative descriptor page')\n    at = memory.start + (page & (MASK >> 1)) + (index & 255) * 672\n    require(at + 672 <= len(memory.raw), 'complete retained descriptor extent')\n    return struct.unpack_from('<84Q', memory.raw, at)\n\n\ndef live_rows(memory, kind):\n    result = {}\n    for slot in range(memory.slots):\n        at = 139264 + 128 + ((kind - 1) * memory.slots + slot) * 64\n        row = struct.unpack_from('<8Q', memory.raw, at)\n        require(row[1] in (0, 1), 'complete owner row state domain')\n        if row[1]:\n            token = (row[0] << 32) | (kind << 24) | (slot + 1)\n            result[token] = row\n    return result\n\n\ndef descriptor_only_contract(raw, root_index, root_storage, root_version):\n    memory = Memory(raw)\n    pages = (memory.q(8) + 255) // 256\n    require(memory.live_counts() == [0, pages, 0, 0, 0, pages, 0, 0], 'only descriptor pages remain')\n    storages, buffers = set(), set()\n    for index in range(pages):\n        buffer = memory.q(6144 + index * 8)\n        buffer_row = memory.row(6, buffer)\n        storage = buffer_row[2]\n        storage_row = memory.row(2, storage)\n        page = memory.q(4096 + index * 8)\n        require(page >> 63 == 1 and list(storage_row[2:]) == [page & (MASK >> 1), 172032, 172032, 1, 1, 0]\n                and buffer_row[3] == 1 and list(buffer_row[4:]) == [0, 0, 0, 0],\n                'exact descriptor-page Buffer and Storage geometry')\n        storages.add(storage)\n        buffers.add(buffer)\n    require(len(storages) == len(buffers) == pages and set(live_rows(memory, 2)) == storages\n            and set(live_rows(memory, 6)) == buffers,\n            'all remaining live rows are exact unique descriptor-page pairs')\n    root = indexed_node(memory, root_index)\n    require(root[38] == root[75] == 0 and root_storage not in live_rows(memory, 2)\n            and root_version not in live_rows(memory, 3), 'root, all root edges, original Storage and Version released')\n    return True\n\n\ndef proxy(native):\n    result=object.__new__(transport.OwnerSession)\n    result.pid=native.pid\n    result.base=None\n    result.poll=lambda:native._process.poll()\n    return result\n\nclass Collector:\n    def __init__(self,native,directory):\n        self.native=native\n        self.source=proxy(native)\n        self.directory=Path(directory)\n        self.directory.mkdir(parents=True,exist_ok=False)\n        self.records=[]\n        self.root=None\n        self.checks=0\n        self.finished=False\n\n    def capture(self,label):\n        observed=self.source.owner()\n        raw=observed[\"bytes\"]\n        memory=Memory(raw)\n        digest=sha(raw)\n        name=digest+\".owner.xz\"\n        path=self.directory/name\n        if not path.exists():\n            packed=lzma.compress(raw,preset=1)\n            with path.open(\"xb\")as stream:stream.write(packed)\n        decoder=lzma.LZMADecompressor()\n        restored=decoder.decompress(path.read_bytes())\n        require(decoder.eof and not decoder.unused_data and restored==raw,\"complete compressed owner readback\")\n        tables={str(kind):{str(token):list(row)for token,row in live_rows(memory,kind).items()}for kind in range(1,9)}\n        nodes={}\n        for index in range(1,memory.q(8)):\n            node=indexed_node(memory,index)\n            require(node[38] in(0,1),\"complete descriptor live flag domain\")\n            if node[38]:nodes[str(index)]=list(node)\n        for token,row in tables[\"1\"].items():\n            node=indexed_node(memory,row[6])\n            require(node[24]==int(token) and node[38]==node[30]==1,\n                    \"all live Tensor rows bind complete owned live descriptors\")\n            require(list(row[2:5])==list(node[27:30]),\"all Tensor rows bind actual Storage/Version/offset\")\n            memory.row(2,node[27]);memory.row(3,node[28])\n        census={\"frame\":self.native._completed,\"label\":label,\"slots\":memory.slots,\"next_node\":memory.q(8),\n                \"live_counts\":memory.live_counts(),\"all_eight_live_tables\":tables,\"all_live_descriptors84\":nodes}\n        cname=\"census-%04d.json\"%len(self.records)\n        cp=put_json(self.directory/cname,census)\n        row={\"frame\":self.native._completed,\"label\":label,\"pointer\":observed[\"pointer\"],\n             \"length\":observed[\"length\"],\"live\":observed[\"live\"],\"sha256\":digest,\"raw\":name,\n             \"census\":{\"path\":cname,**cp}}\n        self.records.append(row)\n        return {\"raw\":raw,\"memory\":memory,\"record\":row}\n\n    def bind_root(self,handle):\n        state=self.capture(\"root-created\")\n        memory=state[\"memory\"]\n        row=memory.row(1,handle);node=indexed_node(memory,row[6])\n        self.root={\"handle\":handle,\"index\":row[6],\"storage\":node[27],\"version\":node[28]}\n        return state[\"record\"]\n\n    def check_error(self,before,after,output,seed,leaf_gradient,mode,expected_status,transport_error):\n        bm,am=before[\"memory\"],after[\"memory\"]\n        if transport_error:\n            require(before[\"raw\"]==after[\"raw\"] and before[\"record\"][\"pointer\"]==after[\"record\"][\"pointer\"],\n                    \"native refusal preserves complete original owner pointer/bytes\")\n            self.checks+=1\n            return {\"complete_owner_rollback\":True,\"checks\":1}\n        oi=bm.row(1,output)[6];bi=bm.row(1,self.root[\"handle\"])[6];si=bm.row(1,seed)[6]\n        before_output=indexed_node(bm,oi);after_output=indexed_node(am,oi)\n        require(indexed_node(bm,bi)==indexed_node(am,bi),\"all84 leaf words unchanged by terminal semantic error\")\n        require(indexed_node(bm,si)==indexed_node(am,si),\"all84 explicit seed words unchanged by terminal semantic error\")\n        gi=bm.row(1,leaf_gradient)[6]\n        require(indexed_node(bm,gi)==indexed_node(am,gi),\"all84 held leaf-gradient words unchanged\")\n        checks=3\n        if mode==\"off\":\n            require(before_output==after_output,\"all84 output words unchanged without retained gradient\")\n            checks+=1\n        else:\n            changed={i for i,(a,b)in enumerate(zip(before_output,after_output))if a!=b}\n            require(changed<={45,48,49} and after_output[45]==1 and after_output[48]!=before_output[48]\n                    and after_output[48]>0,\"complete output descriptor changes only gradient binding\")\n            new=indexed_node(am,after_output[48])\n            require(new[40]==after_output[49] and new[25]==0 and new[50]==1 and new[26]>=1,\n                    \"fresh unpublished gradient is retained by exactly one private binding\")\n            require(new[0]==after_output[0] and new[1]==after_output[1] and new[4]==new[5]==0 and new[72]==4,\n                    \"new private gradient has exact detached F64 rank/numel\")\n            require(new[27] not in live_rows(bm,2) and new[28] not in live_rows(bm,3),\n                    \"new retained gradient owns fresh Storage and Version\")\n            am.row(2,new[27]);am.row(3,new[28])\n            checks+=4\n            old=before_output[48]\n            if old:\n                old_before=indexed_node(bm,old);old_after=indexed_node(am,old)\n                expected=list(old_before);expected[26]-=1;expected[50]-=1\n                require(list(old_after)==expected,\"all84 prior gradient words reflect only exact reference decrements\")\n                require(bm.row(2,old_before[27])==am.row(2,old_after[27])\n                        and bm.row(3,old_before[28])==am.row(3,old_after[28]),\n                        \"prior retained alias Storage/Version rows stay unchanged\")\n                checks+=2\n        self.checks+=checks\n        return {\"terminal_status\":expected_status,\"checks\":checks,\"full84_and_all8_tables_captured\":True}\n\n    def finish_after_release(self):\n        state=self.capture(\"all-public-handles-released\")\n        self.index_pin=put_json(self.directory/\"index.json\",self.records)\n        require(self.root is not None,\"actual root identity bound\")\n        descriptor_only_contract(state[\"raw\"],self.root[\"index\"],self.root[\"storage\"],self.root[\"version\"])\n        self.finished=True\n        self.final={\"full_owner_reads\":len(self.records),\"independent_field_checks\":self.checks,\n                    \"only_descriptor_pages_remain\":True,\"all_eight_tables_checked\":True,\n                    \"index\":self.index_pin}\n        put_json(self.directory/\"SUMMARY.json\",self.final)\n        return self.final\n\n    def summary(self):\n        require(self.finished,\"complete ownership qualification finished\")\n        return self.final\n\ndef replay_type(native_type):\n    class OwnerReplay(native_type):\n        def __init__(self,*args,**kwargs):\n            self._owner_basis=Path(kwargs[\"trace_directory\"]).parent/\"native/owners\"\n            self._owner_rows=json.loads((self._owner_basis/\"index.json\").read_bytes())\n            self._owner_at=0\n            self._owner_results=[]\n            super().__init__(*args,**kwargs)\n            self._owner_source=proxy(self)\n\n        def exchange(self,*args,**kwargs):\n            try:return super().exchange(*args,**kwargs)\n            finally:\n                while self._owner_at<len(self._owner_rows) and self._owner_rows[self._owner_at][\"frame\"]==self._completed:\n                    row=self._owner_rows[self._owner_at]\n                    decoder=lzma.LZMADecompressor()\n                    expected=decoder.decompress((self._owner_basis/row[\"raw\"]).read_bytes())\n                    require(decoder.eof and not decoder.unused_data and sha(expected)==row[\"sha256\"]\n                            and len(expected)==row[\"length\"],\"complete original owner capture\")\n                    actual=self._owner_source.owner()\n                    require(actual[\"bytes\"]==expected and actual[\"length\"]==row[\"length\"]\n                            and actual[\"live\"]==row[\"live\"],\"fresh deterministic replay compares every original owner byte\")\n                    self._owner_results.append({\"frame\":self._completed,\"sha256\":sha(actual[\"bytes\"]),\n                                                \"bytes\":actual[\"length\"],\"equal\":True})\n                    self._owner_at+=1\n\n        def close(self):\n            if getattr(self,\"_owner_close_recorded\",False):return super().close()\n            self._owner_close_recorded=True\n            complete=self._owner_at==len(self._owner_rows)\n            try:super().close()\n            finally:\n                if self._trace is not None:\n                    put_json(Path(self._trace)/\"full-owner-replay.json\",\n                             {\"status\":\"PASS\"if complete else\"FAIL\",\"reads\":self._owner_at,\n                              \"expected_reads\":len(self._owner_rows),\"records\":self._owner_results})\n            require(complete,\"fresh replay consumes every complete owner observation\")\n    return OwnerReplay\n"
+  },
+  "tasks": [
+    {
+      "attempts": [
+        {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 42188,
+            "sha256": "618b3659612f073116ab8452ee4ff0b04decc7db2c63a9de3ba90fcc16a99b0e"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947"
+          },
+          "mtime_ns": 1798503871146565425,
+          "next_node": 2889,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0003/batches/0000/native/owners/4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947.owner.xz"
+        }
+      ],
+      "candidate_files": 990,
+      "census": {
+        "bytes": 14034,
+        "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0003/batches/0000/native/owners/census-1236.json",
+        "sha256": "97c1357d441ef5bbc42af7b7c9b2a66dc36887fb071a3c246550e97b9db1e174"
+      },
+      "newest_eight_metadata": [
+        {
+          "bytes": 42188,
+          "mtime_ns": 1798503871146565425,
+          "name": "4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947.owner.xz"
+        },
+        {
+          "bytes": 42164,
+          "mtime_ns": 1798503869553586947,
+          "name": "b66b2af12e69d03efe76e095f11601dd26a122ef8f8ca17395cc93c775523198.owner.xz"
+        },
+        {
+          "bytes": 42136,
+          "mtime_ns": 1798503868643157013,
+          "name": "351917f78a561dbe2ce3386c58847d9ad4a9ed9503d4856a963aa419bbf0257d.owner.xz"
+        },
+        {
+          "bytes": 42008,
+          "mtime_ns": 1798503867242644409,
+          "name": "9a66e035d6f215ec484cba2cb60b0de583f44c4331ea086fe43bdd4c625a282f.owner.xz"
+        },
+        {
+          "bytes": 41924,
+          "mtime_ns": 1798503866540513454,
+          "name": "3b3fe5148c0a78dc4404f685e001ea8c9e76616a539486d48e16b681eb37ae0d.owner.xz"
+        },
+        {
+          "bytes": 41864,
+          "mtime_ns": 1798503866323832754,
+          "name": "8d8add1c9fed8a9e0e90ceca74dbadae99507a36cf1bb1e7e00dfceed1f58ae3.owner.xz"
+        },
+        {
+          "bytes": 41984,
+          "mtime_ns": 1798503865155304530,
+          "name": "d9f6119c6e3262d0ef5cad5193597b6a1f4a076536a3827a54e2fb3908149a90.owner.xz"
+        },
+        {
+          "bytes": 41916,
+          "mtime_ns": 1798503863742546767,
+          "name": "f17698b99b6b6f8678b23579c6176ec68316b5055ab340df3e1598d4b1f5f896.owner.xz"
+        }
+      ],
+      "selected": {
+        "all_original_owner_fields_compared": true,
+        "full_census": {
+          "bytes": 14034,
+          "sha256": "97c1357d441ef5bbc42af7b7c9b2a66dc36887fb071a3c246550e97b9db1e174",
+          "whole_utf8": "{\n  \"all_eight_live_tables\": {\n    \"1\": {\n      \"1602039578632\": [\n        373,\n        1,\n        1911294001167,\n        1602073133063,\n        0,\n        96,\n        2884,\n        0\n      ],\n      \"4311744513\": [\n        1,\n        1,\n        4328521730,\n        4345298945,\n        0,\n        4,\n        1,\n        0\n      ],\n      \"532592721922\": [\n        124,\n        1,\n        532609499139,\n        532626276354,\n        0,\n        12,\n        2874,\n        0\n      ],\n      \"532592721923\": [\n        124,\n        1,\n        618508845060,\n        532626276355,\n        0,\n        96,\n        2875,\n        0\n      ],\n      \"532592721924\": [\n        124,\n        1,\n        532609499142,\n        532626276356,\n        0,\n        4,\n        2876,\n        0\n      ],\n      \"532592721925\": [\n        124,\n        1,\n        532609499144,\n        532626276357,\n        0,\n        4,\n        2877,\n        0\n      ],\n      \"532592721926\": [\n        124,\n        1,\n        584149106698,\n        532626276358,\n        0,\n        96,\n        2878,\n        0\n      ],\n      \"889075007495\": [\n        207,\n        1,\n        1078070345750,\n        1413094572041,\n        0,\n        12,\n        2881,\n        0\n      ]\n    },\n    \"2\": {\n      \"103112769556\": [\n        24,\n        1,\n        173824,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1078070345750\": [\n        251,\n        1,\n        172464,\n        12,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"1241279102987\": [\n        289,\n        1,\n        1894288,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1387307991053\": [\n        323,\n        1,\n        1378192,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1430257664018\": [\n        333,\n        1,\n        1722256,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1911294001167\": [\n        445,\n        1,\n        172320,\n        96,\n        96,\n        1,\n        1,\n        0\n      ],\n      \"253436624921\": [\n        59,\n        1,\n        1034128,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521729\": [\n        1,\n        1,\n        0,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521730\": [\n        1,\n        1,\n        172032,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"47278194718\": [\n        11,\n        1,\n        690064,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"485364858892\": [\n        113,\n        1,\n        517888,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"532609499139\": [\n        124,\n        1,\n        172048,\n        12,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"532609499142\": [\n        124,\n        1,\n        172160,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"532609499143\": [\n        124,\n        1,\n        172176,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"532609499144\": [\n        124,\n        1,\n        172192,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"532609499145\": [\n        124,\n        1,\n        172208,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"536904466451\": [\n        125,\n        1,\n        1206160,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"584149106698\": [\n        136,\n        1,\n        172224,\n        96,\n        96,\n        1,\n        1,\n        0\n      ],\n      \"618508845060\": [\n        144,\n        1,\n        172064,\n        96,\n        96,\n        1,\n        1,\n        0\n      ],\n      \"704408190997\": [\n        164,\n        1,\n        1550224,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"884796817422\": [\n        206,\n        1,\n        862096,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"98817802245\": [\n        23,\n        1,\n        345856,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ]\n    },\n    \"3\": {\n      \"1413094572041\": [\n        329,\n        1,\n        1,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1602073133063\": [\n        373,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"4345298945\": [\n        1,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"532626276354\": [\n        124,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"532626276355\": [\n        124,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"532626276356\": [\n        124,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"532626276357\": [\n        124,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"532626276358\": [\n        124,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"4\": {},\n    \"5\": {},\n    \"6\": {\n      \"116064780300\": [\n        27,\n        1,\n        103112769556,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1280000917515\": [\n        298,\n        1,\n        1430257664018,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1413144903684\": [\n        329,\n        1,\n        532609499145,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1468979478530\": [\n        342,\n        1,\n        532609499143,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1838346665990\": [\n        428,\n        1,\n        884796817422,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"201964126211\": [\n        47,\n        1,\n        98817802245,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"2366627643399\": [\n        551,\n        1,\n        1387307991053,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"2976512999432\": [\n        693,\n        1,\n        1241279102987,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"330813145104\": [\n        77,\n        1,\n        253436624921,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"4395630593\": [\n        1,\n        1,\n        4328521729,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"55935238163\": [\n        13,\n        1,\n        47278194718,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"704475299854\": [\n        164,\n        1,\n        704408190997,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"773194776586\": [\n        180,\n        1,\n        536904466451,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"957878370309\": [\n        223,\n        1,\n        485364858892,\n        1,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"7\": {},\n    \"8\": {}\n  },\n  \"all_live_descriptors84\": {\n    \"1\": [\n      0,\n      1,\n      9223372036854947840,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      4311744513,\n      1,\n      0,\n      4328521730,\n      4345298945,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2874\": [\n      2,\n      6,\n      9223372036854947856,\n      0,\n      1,\n      0,\n      0,\n      0,\n      2874,\n      0,\n      0,\n      2,\n      2,\n      3,\n      0,\n      0,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      532592721922,\n      1,\n      2,\n      532609499139,\n      532626276354,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2874,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      2881,\n      2881,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      5,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2875\": [\n      2,\n      6,\n      9223372036854947872,\n      0,\n      1,\n      64162,\n      2874,\n      0,\n      2875,\n      1,\n      0,\n      0,\n      2,\n      3,\n      0,\n      0,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      532592721923,\n      1,\n      1,\n      618508845060,\n      532626276355,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2875,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      8,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2876\": [\n      0,\n      1,\n      9223372036854947968,\n      0,\n      1,\n      63325,\n      2875,\n      0,\n      2876,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      9223372036854947984,\n      0,\n      1,\n      0,\n      532592721924,\n      1,\n      0,\n      532609499142,\n      532626276356,\n      0,\n      1,\n      0,\n      1468979478530,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2876,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2877\": [\n      0,\n      1,\n      9223372036854948000,\n      0,\n      1,\n      63325,\n      2874,\n      0,\n      2877,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      9223372036854948016,\n      0,\n      0,\n      0,\n      532592721925,\n      1,\n      0,\n      532609499144,\n      532626276357,\n      0,\n      1,\n      0,\n      1413144903684,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2877,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2878\": [\n      2,\n      6,\n      9223372036854948032,\n      0,\n      0,\n      0,\n      0,\n      0,\n      2878,\n      0,\n      0,\n      0,\n      2,\n      3,\n      0,\n      0,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      532592721926,\n      1,\n      0,\n      584149106698,\n      532626276358,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2878,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      8,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2881\": [\n      2,\n      6,\n      9223372036854948272,\n      0,\n      0,\n      0,\n      0,\n      0,\n      2881,\n      0,\n      0,\n      0,\n      2,\n      3,\n      0,\n      0,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      889075007495,\n      1,\n      1,\n      1078070345750,\n      1413094572041,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2881,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      5,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2884\": [\n      2,\n      6,\n      9223372036854948128,\n      0,\n      0,\n      0,\n      0,\n      0,\n      2884,\n      0,\n      0,\n      0,\n      2,\n      3,\n      0,\n      0,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1602039578632,\n      1,\n      0,\n      1911294001167,\n      1602073133063,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2884,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      8,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ]\n  },\n  \"frame\": 89008,\n  \"label\": \"case-507-backward-1-after\",\n  \"live_counts\": [\n    8,\n    22,\n    8,\n    0,\n    0,\n    14,\n    0,\n    0\n  ],\n  \"next_node\": 2889,\n  \"slots\": 64\n}\n"
+        },
+        "full_raw_owner_identity": {
+          "bytes": 2271888,
+          "sha256": "4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947"
+        },
+        "live_holders": [
+          {
+            "active": 1,
+            "kind": 63325,
+            "node": 2876,
+            "parent_node": 2875,
+            "public_handle": 532592721924
+          },
+          {
+            "active": 1,
+            "kind": 63325,
+            "node": 2877,
+            "parent_node": 2874,
+            "public_handle": 532592721925
+          }
+        ],
+        "original": {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 42188,
+            "sha256": "618b3659612f073116ab8452ee4ff0b04decc7db2c63a9de3ba90fcc16a99b0e"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947"
+          },
+          "mtime_ns": 1798503871146565425,
+          "next_node": 2889,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0003/batches/0000/native/owners/4bc24c96ecab16018d54be542ccdd9f2cd8d0c6b4df63c0ea1fa289aeb9d8947.owner.xz"
+        },
+        "transported": {
+          "bytes": 42188,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-query-owner-scan-cast-v1/fixture-read-v1/task-0003.owner.original.xz",
+          "sha256": "618b3659612f073116ab8452ee4ff0b04decc7db2c63a9de3ba90fcc16a99b0e"
+        },
+        "unique_original_checkpoint_to_raw_link": null
+      },
+      "task": 3
+    },
+    {
+      "attempts": [
+        {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 41956,
+            "sha256": "c659a8aea370c3f437a31dde30dbaab7da1011f626c594e453c8fafb7fba20ef"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f"
+          },
+          "mtime_ns": 1798503870239105130,
+          "next_node": 2916,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0004/batches/0000/native/owners/e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f.owner.xz"
+        }
+      ],
+      "candidate_files": 1002,
+      "census": {
+        "bytes": 7283,
+        "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0004/batches/0000/native/owners/census-1252.json",
+        "sha256": "b96ffb0a0be6e4a67252e260e9ad349d0fb2b69b6b7008e202c40c281092e1ba"
+      },
+      "newest_eight_metadata": [
+        {
+          "bytes": 41956,
+          "mtime_ns": 1798503870239105130,
+          "name": "e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f.owner.xz"
+        },
+        {
+          "bytes": 41852,
+          "mtime_ns": 1798503869869360403,
+          "name": "e21b205b57d24e1ef183d1921c97ebaffbb11276d2ff020d7ae4ed9675f290c2.owner.xz"
+        },
+        {
+          "bytes": 41988,
+          "mtime_ns": 1798503868654722515,
+          "name": "ab55056a040d53b7e3ae834b27b6ba25f560806959d035a234beffc2e3c05a22.owner.xz"
+        },
+        {
+          "bytes": 41944,
+          "mtime_ns": 1798503867423446828,
+          "name": "42bd4b6b2e586569b633fd0536d529beffcbba525fc4140a2fb387aa0fd31e2c.owner.xz"
+        },
+        {
+          "bytes": 41904,
+          "mtime_ns": 1798503866962211659,
+          "name": "023abe38a1fd5f95ec0d300b0ceff20bb8ce11ea0f1f04c8d8a30f6af17739e5.owner.xz"
+        },
+        {
+          "bytes": 41856,
+          "mtime_ns": 1798503866063535665,
+          "name": "067c5fe2830ff5fbbdb91b21f16089510fb69299d7936c43d6d50dfe6fc4adf9.owner.xz"
+        },
+        {
+          "bytes": 41844,
+          "mtime_ns": 1798503865246202512,
+          "name": "4b5c0d3121b808d249b23c9c255dccabc2d2c421e78b8a458cdbe352dc14263e.owner.xz"
+        },
+        {
+          "bytes": 41780,
+          "mtime_ns": 1798503864095438273,
+          "name": "714a2f025f1828b8a58d97468726976a29067ca20ed43b5fdcaa97f2a3fcb34d.owner.xz"
+        }
+      ],
+      "selected": {
+        "all_original_owner_fields_compared": true,
+        "full_census": {
+          "bytes": 7283,
+          "sha256": "b96ffb0a0be6e4a67252e260e9ad349d0fb2b69b6b7008e202c40c281092e1ba",
+          "whole_utf8": "{\n  \"all_eight_live_tables\": {\n    \"1\": {\n      \"4311744513\": [\n        1,\n        1,\n        4328521730,\n        4345298945,\n        0,\n        4,\n        1,\n        0\n      ],\n      \"541182656514\": [\n        126,\n        1,\n        541199433731,\n        541216210946,\n        0,\n        12,\n        2914,\n        0\n      ],\n      \"541182656515\": [\n        126,\n        1,\n        541199433731,\n        541216210946,\n        0,\n        12,\n        2915,\n        0\n      ]\n    },\n    \"2\": {\n      \"1095250214928\": [\n        255,\n        1,\n        1033376,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1168264658961\": [\n        272,\n        1,\n        1377440,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"146062442508\": [\n        34,\n        1,\n        172240,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1473207336979\": [\n        343,\n        1,\n        1722384,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"1533336879117\": [\n        357,\n        1,\n        1894416,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"201897017362\": [\n        47,\n        1,\n        516480,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"30098325541\": [\n        7,\n        1,\n        1550352,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"309271199764\": [\n        72,\n        1,\n        689312,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"390875578372\": [\n        91,\n        1,\n        1205408,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521729\": [\n        1,\n        1,\n        0,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521730\": [\n        1,\n        1,\n        172032,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"541199433731\": [\n        126,\n        1,\n        172048,\n        12,\n        16,\n        2,\n        1,\n        0\n      ],\n      \"575559172101\": [\n        134,\n        1,\n        172064,\n        128,\n        128,\n        1,\n        1,\n        0\n      ],\n      \"850437079054\": [\n        198,\n        1,\n        861344,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"98817802247\": [\n        23,\n        1,\n        344416,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ]\n    },\n    \"3\": {\n      \"4345298945\": [\n        1,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"541216210946\": [\n        126,\n        1,\n        0,\n        2,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"4\": {},\n    \"5\": {},\n    \"6\": {\n      \"1159741833224\": [\n        270,\n        1,\n        1095250214928,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1310065688587\": [\n        305,\n        1,\n        1168264658961,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1499044249602\": [\n        349,\n        1,\n        575559172101,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1730972483590\": [\n        403,\n        1,\n        850437079054,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1834051698698\": [\n        427,\n        1,\n        1473207336979,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1945720848397\": [\n        453,\n        1,\n        1533336879117,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"30165434393\": [\n        7,\n        1,\n        30098325541,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"335108112393\": [\n        78,\n        1,\n        201897017362,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"365172883460\": [\n        85,\n        1,\n        146062442508,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"382352752652\": [\n        89,\n        1,\n        309271199764,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"4395630593\": [\n        1,\n        1,\n        4328521729,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"721655169027\": [\n        168,\n        1,\n        390875578372,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"773194776581\": [\n        180,\n        1,\n        98817802247,\n        1,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"7\": {},\n    \"8\": {}\n  },\n  \"all_live_descriptors84\": {\n    \"1\": [\n      0,\n      1,\n      9223372036854947840,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      4311744513,\n      1,\n      0,\n      4328521730,\n      4345298945,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2914\": [\n      3,\n      6,\n      9223372036854947856,\n      0,\n      1,\n      0,\n      0,\n      0,\n      2914,\n      0,\n      0,\n      1,\n      1,\n      2,\n      3,\n      0,\n      6,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      541182656514,\n      1,\n      2,\n      541199433731,\n      541216210946,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2914,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      6,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2915\": [\n      3,\n      6,\n      9223372036854947856,\n      0,\n      1,\n      44,\n      2914,\n      0,\n      2915,\n      1,\n      0,\n      0,\n      1,\n      3,\n      2,\n      0,\n      6,\n      1,\n      3,\n      0,\n      0,\n      0,\n      113,\n      1499044249602,\n      541182656515,\n      1,\n      0,\n      541199433731,\n      541216210946,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2915,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      6,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      2914,\n      2914,\n      0,\n      1\n    ]\n  },\n  \"frame\": 89804,\n  \"label\": \"case-637-before-to\",\n  \"live_counts\": [\n    3,\n    15,\n    2,\n    0,\n    0,\n    13,\n    0,\n    0\n  ],\n  \"next_node\": 2916,\n  \"slots\": 64\n}\n"
+        },
+        "full_raw_owner_identity": {
+          "bytes": 2271888,
+          "sha256": "e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f"
+        },
+        "live_holders": [],
+        "original": {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 41956,
+            "sha256": "c659a8aea370c3f437a31dde30dbaab7da1011f626c594e453c8fafb7fba20ef"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f"
+          },
+          "mtime_ns": 1798503870239105130,
+          "next_node": 2916,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0004/batches/0000/native/owners/e5bf494c72668f86aceeaa525b889b02dd405d82bfa8479875ec1d0c70ac470f.owner.xz"
+        },
+        "transported": {
+          "bytes": 41956,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-query-owner-scan-cast-v1/fixture-read-v1/task-0004.owner.original.xz",
+          "sha256": "c659a8aea370c3f437a31dde30dbaab7da1011f626c594e453c8fafb7fba20ef"
+        },
+        "unique_original_checkpoint_to_raw_link": null
+      },
+      "task": 4
+    },
+    {
+      "attempts": [
+        {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 36568,
+            "sha256": "f13fdf288a458c52113855f8fabed2c7931349bee0d25b8eff4fa07541307ab9"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c"
+          },
+          "mtime_ns": 1798503870769968048,
+          "next_node": 2524,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0005/batches/0000/native/owners/caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c.owner.xz"
+        }
+      ],
+      "candidate_files": 866,
+      "census": {
+        "bytes": 6746,
+        "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0005/batches/0000/native/owners/census-1082.json",
+        "sha256": "6bdfb90b6dcdebfcf9c5b574bbc4df52457314e26de3e380f263ea3acb0be3ca"
+      },
+      "newest_eight_metadata": [
+        {
+          "bytes": 36568,
+          "mtime_ns": 1798503870769968048,
+          "name": "caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c.owner.xz"
+        },
+        {
+          "bytes": 36464,
+          "mtime_ns": 1798503870148108089,
+          "name": "ab135d3b850802bc4e67b1477931bd00e00b49a1bf74f556c4f0015abb425214.owner.xz"
+        },
+        {
+          "bytes": 36616,
+          "mtime_ns": 1798503868907762023,
+          "name": "6e7fe46678122fd4af880e9e2fe932e1704aa4fef0c5c93b419696430cf9f628.owner.xz"
+        },
+        {
+          "bytes": 36572,
+          "mtime_ns": 1798503867445882984,
+          "name": "9f507ae86542b0cf37b49a5f5bd6a8fd51198c6f6e9b83edf7cf3415ed4971ab.owner.xz"
+        },
+        {
+          "bytes": 36536,
+          "mtime_ns": 1798503866989328367,
+          "name": "8dc265300d9a0223b9a205dd226aa1c4080ae9a8b59113751df6733718973609.owner.xz"
+        },
+        {
+          "bytes": 36480,
+          "mtime_ns": 1798503866158563646,
+          "name": "3303da1e74b74205ccdc084f0e2a47017711d4183297725da6a09567d97f9bb0.owner.xz"
+        },
+        {
+          "bytes": 36456,
+          "mtime_ns": 1798503865168972613,
+          "name": "f8d50ede37587cdaf3b89939ddcece8d90817d292849d5457f1f82d632fedfd0.owner.xz"
+        },
+        {
+          "bytes": 36372,
+          "mtime_ns": 1798503863639645027,
+          "name": "92b526d0c4f78edd40a7357698a608bb4ad27c32a73b8fbf27de409b4a3bb673.owner.xz"
+        }
+      ],
+      "selected": {
+        "all_original_owner_fields_compared": true,
+        "full_census": {
+          "bytes": 6746,
+          "sha256": "6bdfb90b6dcdebfcf9c5b574bbc4df52457314e26de3e380f263ea3acb0be3ca",
+          "whole_utf8": "{\n  \"all_eight_live_tables\": {\n    \"1\": {\n      \"4311744513\": [\n        1,\n        1,\n        4328521730,\n        4345298945,\n        0,\n        4,\n        1,\n        0\n      ],\n      \"468168212482\": [\n        109,\n        1,\n        468184989699,\n        468201766914,\n        0,\n        12,\n        2522,\n        0\n      ],\n      \"468168212483\": [\n        109,\n        1,\n        468184989699,\n        468201766914,\n        0,\n        12,\n        2523,\n        0\n      ]\n    },\n    \"2\": {\n      \"1425962696720\": [\n        332,\n        1,\n        1549824,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"154652377108\": [\n        36,\n        1,\n        345600,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521729\": [\n        1,\n        1,\n        0,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"4328521730\": [\n        1,\n        1,\n        172032,\n        4,\n        16,\n        1,\n        1,\n        0\n      ],\n      \"468184989699\": [\n        109,\n        1,\n        172048,\n        12,\n        16,\n        2,\n        1,\n        0\n      ],\n      \"506839695372\": [\n        118,\n        1,\n        517632,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"549789368324\": [\n        128,\n        1,\n        344144,\n        128,\n        128,\n        1,\n        1,\n        0\n      ],\n      \"670048452619\": [\n        156,\n        1,\n        1033728,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"773127667727\": [\n        180,\n        1,\n        689664,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"790307536913\": [\n        184,\n        1,\n        861696,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"794602504211\": [\n        185,\n        1,\n        1205760,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"85932900362\": [\n        20,\n        1,\n        172112,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ],\n      \"992170999826\": [\n        231,\n        1,\n        1377792,\n        172032,\n        172032,\n        1,\n        1,\n        0\n      ]\n    },\n    \"3\": {\n      \"4345298945\": [\n        1,\n        1,\n        0,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"468201766914\": [\n        109,\n        1,\n        0,\n        2,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"4\": {},\n    \"5\": {},\n    \"6\": {\n      \"1009417977864\": [\n        235,\n        1,\n        790307536913,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1116792160267\": [\n        260,\n        1,\n        992170999826,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1202691506181\": [\n        280,\n        1,\n        506839695372,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1331540525058\": [\n        310,\n        1,\n        549789368324,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1340130459658\": [\n        312,\n        1,\n        1425962696720,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"1958605750278\": [\n        456,\n        1,\n        670048452619,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"206259093516\": [\n        48,\n        1,\n        154652377108,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"262093668356\": [\n        61,\n        1,\n        85932900362,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"4395630593\": [\n        1,\n        1,\n        4328521729,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"524086673417\": [\n        122,\n        1,\n        773127667727,\n        1,\n        0,\n        0,\n        0,\n        0\n      ],\n      \"592806150158\": [\n        138,\n        1,\n        794602504211,\n        1,\n        0,\n        0,\n        0,\n        0\n      ]\n    },\n    \"7\": {},\n    \"8\": {}\n  },\n  \"all_live_descriptors84\": {\n    \"1\": [\n      0,\n      1,\n      9223372036854947840,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      4311744513,\n      1,\n      0,\n      4328521730,\n      4345298945,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2522\": [\n      4,\n      6,\n      9223372036854947856,\n      0,\n      1,\n      0,\n      0,\n      0,\n      2522,\n      0,\n      0,\n      1,\n      1,\n      1,\n      2,\n      3,\n      6,\n      6,\n      3,\n      1,\n      0,\n      0,\n      0,\n      0,\n      468168212482,\n      1,\n      2,\n      468184989699,\n      468201766914,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2522,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      6,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0\n    ],\n    \"2523\": [\n      4,\n      6,\n      9223372036854947856,\n      0,\n      1,\n      44,\n      2522,\n      0,\n      2523,\n      1,\n      0,\n      0,\n      1,\n      1,\n      3,\n      2,\n      6,\n      6,\n      1,\n      3,\n      0,\n      0,\n      113,\n      1331540525058,\n      468168212483,\n      1,\n      0,\n      468184989699,\n      468201766914,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      2523,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      1,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      6,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      0,\n      2522,\n      2522,\n      0,\n      1\n    ]\n  },\n  \"frame\": 77773,\n  \"label\": \"case-748-before-to\",\n  \"live_counts\": [\n    3,\n    13,\n    2,\n    0,\n    0,\n    11,\n    0,\n    0\n  ],\n  \"next_node\": 2524,\n  \"slots\": 64\n}\n"
+        },
+        "full_raw_owner_identity": {
+          "bytes": 2271888,
+          "sha256": "caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c"
+        },
+        "live_holders": [],
+        "original": {
+          "all8_tables_and_all84_live_descriptors_match": true,
+          "compressed": {
+            "bytes": 36568,
+            "sha256": "f13fdf288a458c52113855f8fabed2c7931349bee0d25b8eff4fa07541307ab9"
+          },
+          "decoded": {
+            "bytes": 2271888,
+            "sha256": "caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c"
+          },
+          "mtime_ns": 1798503870769968048,
+          "next_node": 2524,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-original3043-v1/native-v1/canonical/parallel-tasks/0005/batches/0000/native/owners/caee2cd36305bb538645a5d804db16d64efbf3421c8b7f0f86084d92e0f2466c.owner.xz"
+        },
+        "transported": {
+          "bytes": 36568,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-query-owner-scan-cast-v1/fixture-read-v1/task-0005.owner.original.xz",
+          "sha256": "f13fdf288a458c52113855f8fabed2c7931349bee0d25b8eff4fa07541307ab9"
+        },
+        "unique_original_checkpoint_to_raw_link": null
+      },
+      "task": 5
+    }
+  ]
+}
