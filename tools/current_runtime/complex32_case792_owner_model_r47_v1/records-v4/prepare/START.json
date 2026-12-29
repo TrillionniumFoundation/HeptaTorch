@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,resource,signal,sys,time\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));signal.alarm(60)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\nstarted=time.monotonic();q=json.load(sys.stdin);D=Path(q[\"directory\"]);D.mkdir(parents=True,exist_ok=False);rows={}\nfor n,r in q[\"files\"].items():\n assert Path(n).name==n and n not in rows\n b=r[\"whole_utf8\"].encode();assert pin(b)==r[\"pin\"]\n if n.endswith(\".py\"):ast.parse(b,filename=n);compile(b,n,\"exec\")\n p=D/n\n with p.open(\"xb\")as f:f.write(b)\n assert p.read_bytes()==b\n rows[n]=dict(path=str(p),**pin(b))\nmf=json.loads((D/\"CONTROL_MANIFEST.json\").read_bytes())\nassert set(mf[\"files\"])==set(rows)-{\"CONTROL_MANIFEST.json\"}\nfor n,p in mf[\"files\"].items():assert p==pin((D/n).read_bytes())\nQ=json.loads((D/\"INPUTS.json\").read_bytes())\nfor key in(\"source_index\",\"physical_inputs\"):\n p=Q[key];b=Path(p[\"path\"]).read_bytes();assert pin(b)=={k:p[k]for k in(\"bytes\",\"sha256\")}\nfor key in(\"product\",\"case792\",\"original_vm\",\"derived_vm\",\"vm_adapter\",\"lexical\",\"lexical_inverse\",\"model\",\"runner\"):\n p=Q[key];b=Path(p[\"path\"]).read_bytes();assert pin(b)=={k:p[k]for k in(\"bytes\",\"sha256\")}\nresult=dict(schema=\"r47.complex32.owner-model.control-preparation.v1\",status=\"PASS_EXACT_CONTROLS_AST_AND_ALL_DIRECT_INPUT_PINS\",elapsed_seconds=time.monotonic()-started,files=rows,source_index=Q[\"source_index\"],physical_inputs=Q[\"physical_inputs\"],limits=dict(cpu_seconds=resource.getrlimit(resource.RLIMIT_CPU),address_space_bytes=resource.getrlimit(resource.RLIMIT_AS),wall_seconds=60),source_gate_executed=False,model_executed=False,compiler_executed=False,native_executed=False,derived_working_copies_fsync=False)\nb=enc(result);p=D/\"PREPARATION_REPORT.json\"\nwith p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\nassert p.read_bytes()==b\nprint(json.dumps(dict(status=result[\"status\"],elapsed_seconds=result[\"elapsed_seconds\"],report=dict(path=str(p),**pin(b))),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798504037670,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2bf31bd26-49c7-e735",
+    "idempotency_key": "r47-complex32-original-case792-owner-controls-v4",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2bf31bd26-49c7-e735",
+    "request_digest": "a7cb0cb22f76ba420ce4447c2c8927f951ddd9934b83ed0fa94c47c868aad4c3",
+    "request_fingerprint": 12090771584046250562,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2bf31bd26-49c7-e735"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2bf31bd26-49c7-e735"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

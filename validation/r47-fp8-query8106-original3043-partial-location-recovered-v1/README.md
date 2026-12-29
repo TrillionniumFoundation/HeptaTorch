@@ -1,0 +1,13 @@
+# Original3043 timeout: exact partial-record recovery
+
+The original canonical 26509ccc full3043 run remains TIMEOUT under 1200 seconds / 4 GiB. Matching was not launched. This packet preserves the original read-only diagnostic proof and a successful, separately executed recovery of that existing proof. It does not confer numerical, Owner, complete SOURCE, cold, or full3043 qualification.
+
+The first diagnostic ended with signal 14 under 15 CPU seconds / 512 MiB / 30 seconds. Its complete compressed proof existed, but its REPORT.json was never produced. The separate recovery read only that 1,262,746-byte proof and the two original diagnostic input files. It verified the entire 10,452,070-byte decoded proof, all embedded original small-file identities, stopped request hex, and exact report linkage. Its original PTY exited 0 with 1,363 output bytes. The report retains exact integer timing/resource fields; all original JSON bytes are preserved unchanged.
+
+Tasks 0, 1 and 2 finished capture with clean EOF, exit 0 and 1,282 Owner records each, then stopped during replay. Their final replay frames were 11,315, 16,288 and 16,764. These map to the original capture boundaries for cases 16, 151 and 279. Task 2's last frame returned status 0 at the shared case-279-released/case-280-before boundary; no complete replay Owner record exists, so this is not proof that the following Owner comparisons completed.
+
+Tasks 3, 4 and 5 have no capture terminal or completed Owner index in the frozen proof. Their final capture frames, 89,017, 89,855 and 77,809, record parent cancellation while querying opcode 96 / mode 7 / action 2. No replay index exists for these tasks. Their exact last persisted case checkpoints remain a subsequent bounded-read question. Do not summarize all six tasks as completed captures.
+
+The full compressed proof is split into 20 strict base64 chunks in original byte order. proof/INDEX.json records both compressed and decoded full identities and every chunk. VERIFY.py is a default offline reader: it checks closed membership, every whole file, complete decompression, original source/input bindings, raw terminal bytes, all six report summaries and the supplementary terminal projection. It executes no product code. The separate recovery process is actual PASS; the offline archive reader has not yet been executed and carries no additional qualification.
+
+The packet intentionally distinguishes original transport stream hashes, V1's completed reads preserved in the proof, selected final-frame windows, and the later proof-only recovery. It does not rerun native, replay, numerical comparison or any Owner model. Full large Owner/wire files remain at their original host paths and are identified in the proof.
