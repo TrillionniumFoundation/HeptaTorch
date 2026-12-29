@@ -1,0 +1,19 @@
+# Complete original3043 on the getter32 endpoint
+
+These controls derive from the complete controller and request used by the archived matching run with 544 matched cases out of 3043. The archived controller is 24,741 bytes (SHA256 f9864de3db5761a89838bf8f2909bde965a77069a288b58c1585d6db1db7e0f7); the actual request is 38,844 bytes (54c8f3e04412619ba37d51829f5818ffcf7abb66e73cbe027d04a8e0d9ef8661), and the full launch is 43,078 bytes (3fbd58d5b8d53870274c3858044c8c759f5b4cc55b098a04e35e975ff5b8133d). Their raw bytes and original archive index are included in history/.
+
+The new worker makes six explicit top-level changes. It checks the complete archived C/Q/L, records exact controller and request inverses, admits canonical as an additional current role with the original matching request as historical provenance, and calls the unchanged 5,788-byte source/cold/client adapter published for getter32. All 13 original functions/classes and the complete 9,567-byte numerical, error, Owner and replay tail are byte-identical. The cumulative controller inverse also restores the complete 14,916-byte original published controller. The original reference authority, Python byte identity and its explicit physical mapping, all3043 IDs, original comparator and original warning capture are retained.
+
+Both roles bind source index 9f517e52a81604fb7284a33b7626accece58b1018b37e36ceab34a57b6705b59 and image b816ee7fe2e66f1ee99fee671d94ef4f89248a4dc445f69e063d5b58a80d036b. The unchanged adapter rereads the complete source/cold authority and independently recomputes all64 native stack paths. Both14 clients come directly from that SOURCE; no separate client overlay or previous behavior result is reused. The adapter's historical original344 schema name remains byte-identical and does not select cases.
+
+## Exact execution order
+
+Use the immutable host root /home/qq/HeptaTorch-work/r47-getw32-original3043-numeric-v1/controls-v1. VERIFY_CONTROLS.py checks all frozen code, Python AST, 13 original definitions, the full tail, all controller/request/launch inverses and the three operator modules' internal pins. Each role's RUN_PREFIX.py executes only the complete prefix under 600 wall seconds and 4 GiB POSIX address-space limit, explicitly without a cgroup claim. It creates a fresh prefix request and preserves the complete two-field output/projection inverse. It forbids all native/compiler subprocesses and stops before the original numerical-session boundary.
+
+Then use the dedicated native3043 operator prepare command in DECLARED_EXECUTIONS.json. The separate native commands are declarations, not recorded executions. They retain 1200 seconds / 4 GiB observed cgroup limits, 128-case batches, 30-second native and 10-second replay timeouts, all48 expected child processes, full Owner snapshots and complete byte replay. A unique heavy-window handoff is required before either native command is dispatched. Both populations run independently.
+
+CLASSIFY_ORIGINAL3043.py is a separate read-only post-run diagnostic. Its template intentionally has ready=false and null current reports. Once exact report pins exist, it recomputes the unmodified original diff for every observed case, checks the complete recorded differences, provides all3043 case rows and field/type/rank/group/stage censuses, and compares current matches with the same-population 544 and179 baselines. Unobserved prior matches are separate from observed regressions. This classifier does not claim a full raw Owner/wire collector or create native qualification.
+
+## State at freeze
+
+Only JavaScript byte-level construction and full inverses have been checked at this freeze. Python AST/control verification, both complete prefixes, operator prepare and both native runs are pending. The prior failed local inverse construction is preserved separately. No historical task was restarted and no native command was dispatched by this package's preparation.
