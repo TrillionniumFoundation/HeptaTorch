@@ -1,0 +1,33 @@
+{
+  "controller": {
+    "bytes": 2500,
+    "sha256": "ad39fdb24dfe6f4f612a4263017bdcedf71d6ec5f2a49d8a21e997bea3fd4139",
+    "whole_utf8": "async function transportSourceV5QueryPayload(ordinal){\n const need=(v,m)=>{if(!v)throw Error(m);},B=eval(\"(\"+load(\"byteTools\")+\")\")(),E=eval(\"(\"+load(\"pythonStyleJSON\")+\")\"),decode=eval(\"(\"+load(\"decodeBase64\")+\")\"),up=eval(\"(\"+load(\"gitUploadVerified\")+\")\");\n const item=load(\"r54SourceV5QueryPayloadPlan\").artifacts[ordinal];need(item&&item.ordinal===ordinal,\"fixed ordinal\");\n const key=\"r54SourceV5Payload:\"+ordinal,read=eval(\"(\"+load(\"r54QueryV5HReadHelper\")+\")\");\n const summary=await read(\"ai395\",item.artifact,key),bytes=decode(load(key+\":bytes\")),calls=load(key+\":calls\");\n need(B.sha256(bytes)===item.artifact.sha256&&bytes.length===item.artifact.bytes,\"whole actual compressed bytes\");\n const initial=calls.find(c=>c.label===\"initial_file_info\"),final=calls.find(c=>c.label===\"final_file_info\");need(initial&&final,\"whole actual file info pair\");\n const parts=[];for(let offset=0,index=0;offset<bytes.length;offset+=524288,index++){\n  const n=Math.min(524288,bytes.length-offset),selected=calls.filter(c=>c.label.startsWith(\"chunk_\")&&c.request.offset>=offset&&c.request.offset<offset+n);\n  need(selected.length===Math.ceil(n/65536),\"all original chunk calls\");\n  const record={schema:\"r54.c8fd.source-v5.exact-compressed-payload-readback-part.v1\",artifact:item.artifact,declared_decoded:item.declared_decoded,expected_version:summary.version,part_index:index,part_count:Math.ceil(bytes.length/524288),offset,bytes:n,sha256:B.sha256(bytes.subarray(offset,offset+n)),whole_file_info:index===0?initial.result:null,whole_file_info_after:offset+n===bytes.length?final.result:null,raw_complete_read_calls:selected.map(c=>({offset:c.request.offset,request:c.request,response:c.result})),new_model_executed:false};\n  const raw=E(record),name=\"payloads/\"+item.artifact.path.split(\"/\").at(-1)+\".part\"+String(index).padStart(3,\"0\")+\".json\";store(key+\":part\"+index+\":raw\",raw);\n  const git=await up(raw,key+\":part\"+index+\":publication\");parts.push({part_index:index,offset,bytes:n,sha256:record.sha256,envelope:{name,...git}});store(key+\":parts\",parts);\n }\n const result={ordinal,artifact:item.artifact,declared_decoded:item.declared_decoded,parts,version:summary.version,whole_compressed_sha256_verified:true,binary_read_calls:summary.binary_calls,full_initial_and_final_file_info_verified:true,decoded_independently_verified:false};\n store(key+\":transport\",result);return{ordinal,bytes:bytes.length,parts:parts.length,binary_read_calls:summary.binary_calls,whole_compressed_sha256_verified:true};\n}"
+  },
+  "helper_custody": {
+    "bytes": 11491,
+    "sha": "1422a11bee47654b73e661c0adb74309efd22fba",
+    "sha256": "2f5181dde0ad01e03d9318c409e4533885272581bc1dbb5233afe425e68bc564"
+  },
+  "model_reexecuted": false,
+  "new_H_processes": false,
+  "original_result": {
+    "bytes": 121553,
+    "name": "query-child/RESULT.json",
+    "physical_path": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-proposal-v5/query-group-child/RESULT.json",
+    "sha": "6dbd13fd7703fccbf39178093486e9b21ec37d40",
+    "sha256": "75648988dd809b886062939baedf31e644ccdb727d1d0945bc1644e4dc680add"
+  },
+  "plan": {
+    "bytes": 4150,
+    "sha": "760c20cb153640932470f25c5a9e2622ed79c967",
+    "sha256": "579b6af8bcd717242840d44bb410f0b979bfcdf7b36a5ecb0063f2d564386121"
+  },
+  "schema": "r54.c8fd.source-v5.query-compressed-transport-controller-custody.v1",
+  "source_qualification_created": false,
+  "whole_binary_reader": {
+    "bytes": 2273,
+    "sha256": "b3229ad9458fca32c8cf09c5c0fe3afdda0fd43f728c0dc200c69a8f3be6ddce",
+    "whole_utf8": "async function readFrozenHArtifact(host,row,key){\n const B=eval(\"(\"+load(\"byteTools\")+\")\")(),normal=eval(\"(\"+load(\"hnorm\")+\")\"),decode=eval(\"(\"+load(\"decodeBase64\")+\")\"),encode=eval(\"(\"+load(\"encodeBase64\")+\")\");\n const need=(v,m)=>{if(!v)throw Error(m);};\n if(load(key+\":verified\")===true){const data=load(key+\":bytes\");const bytes=decode(data);need(bytes.length===row.bytes&&B.sha256(bytes)===row.sha256,\"whole cached bytes\");return load(key+\":summary\");}\n let calls=load(key+\":calls\")||[];\n async function call(tool,args,label){\n  let saved=calls.find(x=>x.label===label);\n  if(!saved){const result=await tools[tool](args);saved={label,tool,request:args,result};calls.push(saved);store(key+\":calls\",calls);}\n  need(saved.result.isError!==true,\"original tool error \"+label);return normal(saved.result);\n }\n const info=await call(\"mcp__codex_apps__h_file_info\",{host,path:row.path},\"initial_file_info\");\n need(info.path===row.path&&info.size===row.bytes&&info.sha256===row.sha256,\"full initial file identity\");\n const bytes=new Uint8Array(row.bytes);let offset=0,count=0,eofs=0;\n while(offset<row.bytes){\n  const x=await call(\"mcp__codex_apps__h_binary_read\",{host,path:row.path,expected_version:info.version,offset,limit:65536},\"chunk_\"+offset);\n  const part=decode(x.data_base64);need(x.path===row.path&&x.size===row.bytes&&x.version===info.version&&x.offset===offset,\"fixed file chunk location\");\n  need(part.length===Math.min(65536,row.bytes-offset)&&x.next_offset===offset+part.length&&B.sha256(part)===x.chunk_sha256,\"full exact chunk bytes\");\n  need(x.eof===(x.next_offset===row.bytes),\"exact file EOF\");bytes.set(part,offset);offset=x.next_offset;count++;if(x.eof)eofs++;\n }\n need(offset===row.bytes&&eofs===1&&B.sha256(bytes)===row.sha256,\"complete exact file bytes\");\n const final=await call(\"mcp__codex_apps__h_file_info\",{host,path:row.path},\"final_file_info\");\n need(final.path===info.path&&final.size===info.size&&final.sha256===info.sha256&&final.version===info.version,\"full version unchanged after read\");\n store(key+\":bytes\",encode(bytes));\n const summary={row,version:info.version,binary_calls:count,exact_EOF:true,initial_final_file_info_equal:true,full_bytes_verified:true};\n store(key+\":summary\",summary);store(key+\":verified\",true);return summary;\n}"
+  }
+}
