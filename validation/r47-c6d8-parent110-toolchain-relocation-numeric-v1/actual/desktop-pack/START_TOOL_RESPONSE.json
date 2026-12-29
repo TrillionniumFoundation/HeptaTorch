@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Read exactly the declared current 110 members; archive original UTF-8 bytes.\"\"\"\nimport hashlib,json,os,pathlib,resource,signal,stat,sys,time,zlib\nP=pathlib.Path\nQ=json.loads(sys.stdin.read())\nresource.setrlimit(resource.RLIMIT_CPU,(10,10))\nresource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\nsignal.alarm(20)\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef read(q):\n p=P(q[\"path\"]);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode),\"regular input\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:b=f.read()\n  z=os.fstat(fd);need((a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns),\"stable complete input\")\n finally:os.close(fd)\n need(pin(b)=={k:q[k]for k in(\"bytes\",\"sha256\")},\"whole input pin \"+str(p))\n return b\nD=P(Q[\"output\"]);D.mkdir(parents=True,exist_ok=False);start=time.monotonic();cpu=time.process_time()\ndef put(n,b):\n p=D/n\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==b,\"complete output readback\")\n return dict(path=str(p),**pin(b))\nput(\"SOURCE.py\",sys.orig_argv[sys.orig_argv.index(\"-c\")+1].encode());put(\"INPUTS.json\",enc(Q))\ntry:\n ir=read(Q[\"index\"]);I=json.loads(ir);groups={};inventory=[];seen=set()\n for group,count in zip(Q[\"groups\"],Q[\"group_counts\"]):\n  need(len(I[group])==count,\"exact group count\")\n  members={}\n  for logical,q in sorted(I[group].items()):\n   need(q[\"path\"]not in seen,\"unique physical parent\");seen.add(q[\"path\"])\n   raw=read(q);text=raw.decode(\"utf-8\");need(text.encode()==raw,\"exact UTF8\")\n   members[logical]=dict(path=q[\"path\"],**pin(raw),whole_utf8=text);inventory.append(dict(group=group,logical=logical,path=q[\"path\"],**pin(raw)))\n  groups[group]=members\n package=dict(schema=\"r47.complex32.original-c6d8-parent110.transport.v1\",index=dict(**Q[\"index\"],whole_utf8=ir.decode()),groups=groups)\n raw=enc(package);packed=zlib.compress(raw,1)\n d=zlib.decompressobj();out=d.decompress(packed,len(raw)+1)\n need(out==raw and d.eof and not d.unused_data and not d.unconsumed_tail,\"one whole exact compression stream\")\n compressed=put(\"ORIGINAL_PARENT110.json.zlib\",packed)\n report=dict(schema=\"r47.complex32.parent110-readonly-transport.report.v1\",status=\"PASS_ALL110_ORIGINAL_UTF8_PINS_AND_EXACT_TRANSPORT\",index=Q[\"index\"],counts=dict(zip(Q[\"groups\"],Q[\"group_counts\"])),inventory=inventory,archive=dict(compressed=compressed,decoded=pin(raw),compression_level=1),resources=Q[\"budget\"],elapsed_seconds=time.monotonic()-start,cpu_seconds=time.process_time()-cpu,peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,SOURCE_executed=False,compiler_executed=False,native_executed=False)\n r=put(\"REPORT.json\",enc(report));print(json.dumps(dict(status=report[\"status\"],report=r,archive=report[\"archive\"],elapsed_seconds=report[\"elapsed_seconds\"]),sort_keys=True),flush=True)\nexcept BaseException as exc:\n import traceback\n put(\"FAILURE.json\",enc(dict(type=type(exc).__name__,message=str(exc),traceback=traceback.format_exc(),elapsed_seconds=time.monotonic()-start)))\n raise\n"
+    ],
+    "created_unix_ms": 1798500892245,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "desktop",
+    "id": "1a2bf01be55-49c7-e0bd",
+    "idempotency_key": "r47-complex32-c6d8-exact-parent110-transport-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2bf01be55-49c7-e0bd",
+    "request_digest": "3678b3590bf0509f722d358b9ba983ebf475925d19cf95897a67bccbce7c448c",
+    "request_fingerprint": 3925084270287147167,
+    "ssh_target": "desktop-ts",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2bf01be55-49c7-e0bd"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2bf01be55-49c7-e0bd"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
