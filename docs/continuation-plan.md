@@ -2,6 +2,16 @@
 
 ## Current execution state
 
+The current R54 candidate is source `c8fd9ba…` / native `a49e2c93…`, with 4,470 functions, 44,361 blocks and 211,340 instructions. [Two independent original65 builds](../tools/current_runtime/r54_shared_half_gradient_v2/second65/README.md) pass with all 64 objects identical and all 14 limits unchanged. The image is 16,773,120 bytes, leaving 4,096 bytes under 16 MiB; the [complete archive](../tools/current_runtime/r54_original65_a49e2c93_complete_archive_v1/README.md) preserves all 207 members.
+
+The unchanged original374 population now passes 374/374. [Complete reports and independent expectation recomputation](../tools/current_runtime/r54_shared_half_gradient_v2/complete374/independent/README.md) are published. Raw capture transport, complete current SOURCE, original3043/application acceptance and full-contract qualification remain separate work.
+
+Current SOURCE work preserves all original model populations while rebuilding physical/semantic and Owner relations and the four Query groups plus 67-case SSA closure. Separately, the original R47 binding chain has a [seven-input-copy repair](../tools/current_runtime/page_cursor_seven_input_copy_v1/README.md) passing 22 positive / 189 negative controls; its genuine original32 execution remains pending.
+
+Full accounting remains HOLD: 2,590 native declarations, 688 derivatives and 17 open subsystem contracts. The independently qualified R53 two-ScalarType profile is not transferred to R54. All original accelerator, distributed, serialization, compiler/export, frontend, derivative and platform requirements remain in scope.
+
+## Earlier combined47 execution state
+
 The current combined47 source retains the original64 units and14 limits. Its fresh65 build passed in24.729234 seconds and produced image `3b17c3b2…` (16,769,024 bytes,8,192 bytes of image headroom). [Complete machine readback and independent stack review](../tools/current_runtime/highcomplex196_forward9_combined47_machine_controls_r47_v1/ACTUAL_READBACK.md) passed all64 objects and8,367 graph nodes; the maximum path is460,896 bytes and464,992 bytes including reserve. The canonical original196 run completed with192 matches and4 error-diagnostic differences. All original failure observations are [preserved](../tools/current_runtime/highcomplex196_forward9_combined47_canonical196_failure_r47_v1/README.md), and the client repair is in progress. Complete SOURCE and full original3043 acceptance remain open for this exact candidate.
 
 The preceding `bf27cf92…` / `76a989b5…` pair passed all257 original cases in both clients; its exact observations and Owner/wire replay remain [bound to that earlier source and image](../tools/current_runtime/complex_rankn_fill_source257_results_r47_v1/README.md). The e09 SOURCE19 scheduling work remains a separate source-bound task under the original180-second/2-GiB limit.
