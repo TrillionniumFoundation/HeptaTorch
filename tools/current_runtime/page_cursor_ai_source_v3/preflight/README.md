@@ -1,0 +1,7 @@
+# Actual v3 adapter preflight
+
+Process `1a2c217ec34-49c7-16af2` completed with exit 0, no timeout and complete stdout/stderr EOF. The original five positive and twenty-four negative controls were retained. Five additional positives and twenty-eight additional negatives cover the original Query directory/callable binding, the complete five-locator request relation, exact archive stdout capture and the new unit propagation. All fifty-two negative controls rejected. The complete 101,220-byte control proof and all three original MCP response strings are included.
+
+All 23 actual stage paths and complete byte identities match the frozen delivery. The original 7,567-byte archive metadata verifier ran once; no model main or SOURCE ran in this preflight. Its 1,046-input initial and final inventories both report 977,190 bytes and the same SHA-256; their complete assistant transport is being delivered separately. The actual preflight used 1.4783433669945225 seconds, 1.368648767 CPU seconds and 74,744 KiB, under the original 15 CPU seconds, 30-second alarm and 512 MiB.
+
+The corresponding original-32 executor is included under `../original32/`. Its sole executable change is the exact binder identity: the complete 32-case logic, ordering, predicates, late-read checks, plan and resource handling are byte-identical. The updated executor remains unbound and has not executed a genuine positive or its complete 32-case population. The separately recorded SOURCE process is required before those gates can run.
