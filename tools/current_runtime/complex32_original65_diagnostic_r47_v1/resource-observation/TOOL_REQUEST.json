@@ -1,0 +1,14 @@
+{
+  "host": "ai395",
+  "executable": "/usr/bin/python3",
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,subprocess,sys,time\nfrom pathlib import Path\nq=json.loads(sys.stdin.buffer.read());u=q[\"unit\"]+\".service\";out=Path(q[\"output\"]);out.mkdir(parents=True,exist_ok=False)\nprops=[\"Id\",\"ActiveState\",\"SubState\",\"MainPID\",\"ControlGroup\",\"MemoryMax\",\"MemoryPeak\",\"MemoryCurrent\",\"CPUUsageNSec\",\"RuntimeMaxUSec\",\"Result\",\"ExecMainCode\",\"ExecMainStatus\",\"ExecMainStartTimestampMonotonic\",\"ExecMainExitTimestampMonotonic\"]\np=subprocess.run([\"/usr/bin/systemctl\",\"--user\",\"show\",u,\"--property=\"+\",\".join(props)],capture_output=True,timeout=10)\nraw=p.stdout;err=p.stderr;d={}\nif p.returncode==0:\n for l in raw.decode().splitlines():\n  k,v=l.split(\"=\",1);d[k]=v\ncg=d.get(\"ControlGroup\",\"\");pid=int(d.get(\"MainPID\",\"0\"));files={}\nif cg:\n root=Path(\"/sys/fs/cgroup\"+cg)\n for n in(\"memory.max\",\"memory.peak\",\"memory.current\",\"memory.events\",\"cpu.max\",\"cpu.stat\",\"pids.current\",\"cgroup.procs\"):\n  f=root/n\n  if f.is_file():files[str(f)]=f.read_text()\nif pid:\n for n in(\"cgroup\",\"stat\",\"status\"):\n  f=Path(\"/proc\")/str(pid)/n\n  if f.is_file():files[str(f)]=f.read_text()\nr=dict(schema=\"r47.complex32.original65-observed-systemd-resources.v1\",unit=u,job_id=q[\"job_id\"],observed_unix_ns=time.time_ns(),command=p.args,returncode=p.returncode,stdout_utf8=raw.decode(),stderr_utf8=err.decode(),properties=d,files=files,requested_budget=dict(wall_seconds=600,memory_max_bytes=4294967296))\nb=(json.dumps(r,indent=2,sort_keys=True)+\"\\n\").encode();f=out/\"REPORT.json\";f.write_bytes(b)\nassert f.read_bytes()==b\nprint(json.dumps(dict(report=dict(path=str(f),bytes=len(b),sha256=hashlib.sha256(b).hexdigest()),returncode=p.returncode,properties=d),sort_keys=True),flush=True)\n"
+  ],
+  "stdin": "{\n  \"unit\": \"hepta-runtime-job-1a2bf7364a9-49c7-f306\",\n  \"job_id\": \"1a2bf7364a9-49c7-f306\",\n  \"output\": \"/home/qq/HeptaTorch-work/r47-complex32-original-owner-model-numeric-v1/original65-actual-v1/resource-observation-v1\"\n}\n",
+  "idempotency_key": "r47-complex32-original65-resource-observation-v1",
+  "timeout_seconds": 30
+}
