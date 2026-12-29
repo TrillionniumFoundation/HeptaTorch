@@ -1,0 +1,9 @@
+# Original64+1 cold build: all compiles passed, link refused
+
+The frozen bound controller ran in job `1a2c238498d-49c7-16fd0` against source index `77bd55c779b649054bf271c02166dac50225e5f8556684d6bf9d5a6a0495ec70`. The actual outer result was exit 1 without timeout, with complete 1,383-byte stdout and empty stderr. This result is retained with the original MCP text and every full build/process/custody record.
+
+All 64 compilation children exited zero, reached complete stdout/stderr EOF, and emitted no stderr. Root joined every complete compiler input hash and object output identity to the 64-unit build record. The original order, unchanged builder, all 14 bounds, and all 115 complete input identities are retained. Step 65 invoked the original linker with 20,754,532 bytes, below the unchanged 33,554,432-byte link-input limit; it returned exit 2 with no stdout or stderr. No new native image was produced.
+
+The recomputed original stack graph has maximum path 465,536 bytes and required stack 469,632 bytes, including the original 4,096-byte reserve. The image limit stays 16,777,216 bytes. Link exit 2 alone does not establish which bound or check caused refusal. The frozen read-only diagnostic reads both original and candidate populations, all symbols and relocations, and requires complete byte-for-byte reconstruction of the accepted original image before reporting a candidate layout projection. The diagnostic inputs and its complete code inverse are retained separately; they do not constitute an actual successful link or runtime result.
+
+The controller retained and fully reread all 207 archive members. The 3,210,924-byte original archive has SHA256 `33a871385742a20904405cdd3cb8cb5350f0b88bde836cfda9f5e9375f5aa0bd`; full assistant transport of that archive remains pending. Runtime qualification, the original Module374 population, and full SOURCE admission remain open.
