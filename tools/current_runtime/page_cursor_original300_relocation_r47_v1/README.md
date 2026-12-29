@@ -1,0 +1,9 @@
+# Explicit binding of the original 300 model-record files across hosts
+
+The original 300 complete files (97,308,752 bytes) and 276 source-entity predicates are retained. The derived postcheck verifies the original source custody and the destination's actual file identities separately, preserving the complete original result except for explicitly verified location metadata and execution timestamps. The actual file reader remains unchanged. Every original/current source edit is preserved with complete before/after bytes and a reversible difference.
+
+The actual metadata controls passed on job `1a2c1c1180a-49c7-15b82`: 3 positive and 54 negative controls, 600 original-reader calls, 300 files, and 276 original entity predicates. All seven original helper bodies were checked. The process exited 0 without timeout in 11.616893732978497 seconds, using 1.410742888 CPU seconds and 53,144 KiB peak RSS. The actual control report, all 54 complete results, and original process responses are included.
+
+The first control attempt is preserved in full. It stopped after 19 negative controls because a deep-copied Python fixture retained shared references: mutating a call record also mutated the entity row and correctly triggered an earlier guard. Version 2 changes only that fixture construction to parse the serialized original proof. It leaves the production verifier, all 54 expected rejection conditions, populations, and resource limits unchanged.
+
+These controls exercise metadata and complete-result binding. They do not execute the original semantic postcheck or establish full SOURCE qualification. The 141,315-byte metadata-only current-result fixture and 1,296,503-byte metadata-only reader-proof fixture remain pending complete Git delivery in this checkpoint. Their exact identities are in the actual review. The 15-file SOURCE stage wires these reviewed controls into the full execution path; its actual run is a separate gate.
