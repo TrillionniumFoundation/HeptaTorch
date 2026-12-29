@@ -1,47 +1,101 @@
-# Complete R53 integrated HIA source package
+# R53 integrated native source package
 
-This package combines native gradient-state and shared-owner repairs, F32 tuple/list multi-axis sum, the page-cursor owner query and the verified SGD/Adam/AdamW interfaces in one source tree. It contains all 82 native source files and both complete fourteen-file clients.
+This package binds one complete 110-file source tree to a fresh HIA executable
+and the passing 842-case fixed integration population. It combines native
+gradient-state and owner repairs, F32 multi-axis sum, SGD/Adam/AdamW interfaces,
+typed WeakTensor/StrongHold ownership, complex rank-N and page-cursor support,
+and the two native Parameter cast repairs.
 
-| Property | Exact identity |
+## Exact source and native result
+
+| Item | Current result |
 | --- | --- |
-| Source files | 110: 82 + 14 + 14 |
-| Uncompressed source bytes | 32,877,921 |
-| SOURCE.tar.xz | 2,550,228 bytes; SHA256 `733f0befd3d4c23a333b680196a0f186fed43efb2ce6bf9d7c0da85a749ae68b` |
-| SOURCE_INDEX.json | SHA256 `90638dc65495b0ddb046d0bc8946b3f76b1dcc2246fb11f18da744aeede4dc70` |
-| Original composition index | SHA256 `d8abaf4192fabfabc9da50497ca83111da6ab50c42678039264acc643f303e8b` |
-| Native image | 16,769,024 bytes; SHA256 `f2b4a1a55586f9ea7cc0a5714e7457cf871da9f6f3139ba05f71b5d7034c6ad7` |
-| Native core | 4,458 functions, 44,336 blocks, 211,617 instructions |
-| Original image limit | 16,777,216 bytes; 8,192 bytes remaining |
+| Source population | 82 HIA/build files and two complete 14-file clients |
+| Complete source payload | 32,954,690 bytes |
+| Aggregate HIA | 4,463 functions, 44,229 blocks, 211,650 instructions |
+| Composition index | `6ca4eb49ca8245fd5a1c7c22095b808cc4e7f361f65095f22b6f5eae890515f5` |
+| Native ELF | `b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6` |
+| Actual fresh construction | All 64 compiler children and the linker pass; no object reuse |
+| Image size | 16,764,928 bytes; 12,288 bytes below the original 16-MiB limit |
+| Maximum stack path | 465,440 bytes; 469,536 bytes including the original reserve |
+| Complete fixed integration | 842/842; 866 clean native processes; 91,097 frame pairs |
 
-Complete composition preserves the original fourteen resource limits, 64-unit interfaces and highest SSA slot of 2047. Exact inverse checks cover all 110 files. Its fresh cold build completes all 64 compiler children and one linker without object reuse, with zero exits, complete EOFs and empty stderr. `COLD_BUILD.json` preserves the full build record.
+`SOURCE.tar.xz` is 2,573,448 bytes, SHA-256
+`7495b25395c0e49b6da2a3f659372f0fe385d8a0bf17bf58c56dee56d87f4241`.
+The unchanged original `r50.py` loader has restored every member, and all 110
+restored files were independently reread. `SOURCE_INDEX.json` is the loader's
+complete member index; `COMPOSITION_INDEX.json` retains the separate original
+composition identity. Neither index is substituted for the other.
 
-## Actual first integrated execution
+The complete independent machine reader reconstructs the actual linked ELF
+byte for byte, including its full startup prefix, all 26,478 relocations and
+all 64 object layouts. It verifies all 8,330 stack nodes, 28,110 edges and every
+function's stack path. The original fourteen limits remain unchanged.
 
-The complete unchanged population reports **672/680**, with a failing aggregate status. Both clients pass all 76 sum cases, 160 gradient-state cases and 92 optimizer cases. Each client passes 8/12 page-cursor cases; the four failures involve complex64/complex128 Node identity queries at rank 1 and tracked construction at rank 5. Complete high-rank complex/Owner integration is the next source increment.
+## Reproduction
 
-All 696 actual native transports are retained: 688 stop cleanly and eight failed page captures abort with exit code -15. Their eight replay sessions are never started. The test entry continues to return a nonzero status while these cases fail. It retains the original cases and expectations.
-
-## Restore, build and qualify
-
-Use Python 3.12 or newer on Linux x86-64. Each output directory must be fresh.
+Use Python 3.12 or later. The source/native output must be fresh; machine and
+test results have separate fresh directories.
 
 ```sh
-make r53-integrated-native \
-  HT_R53_INTEGRATED_PYTHON=python3 \
-  HT_R53_INTEGRATED_OUTPUT=/tmp/heptatorch-integrated-r53
-
-make r53-integrated-test \
-  HT_R53_INTEGRATED_PYTHON=python3 \
-  HT_R53_INTEGRATED_OUTPUT=/tmp/heptatorch-integrated-r53 \
-  HT_R53_INTEGRATED_TEST_OUTPUT=/tmp/heptatorch-integrated-r53-tests
+make r53-integrated-native HT_R53_INTEGRATED_OUTPUT=/tmp/heptatorch-r53-native
+make r53-integrated-machine HT_R53_INTEGRATED_OUTPUT=/tmp/heptatorch-r53-native HT_R53_INTEGRATED_TEST_OUTPUT=/tmp/heptatorch-r53-tests
+make r53-integrated-test HT_R53_INTEGRATED_OUTPUT=/tmp/heptatorch-r53-native HT_R53_INTEGRATED_TEST_OUTPUT=/tmp/heptatorch-r53-tests
 ```
 
-The native entry restores the exact compiler/linker from the committed archive and compiles every original unit. The executable is `native/heptatorch`; paired clients are `candidate/client14` and `candidate/canonical-client14`. The test entry binds the complete source index, every client file and actual build record to this image before executing the fixed 680-case population.
+The executable is `/tmp/heptatorch-r53-native/native/heptatorch`. Set
+`HT_R53_INTEGRATED_PYTHON` when the required Python has a different command name.
+`make r53-integrated-source` restores and verifies source only, using its own
+fresh `HT_R53_INTEGRATED_OUTPUT`.
 
-For restoration alone, use `make r53-integrated-source` with another fresh output. The unchanged loader is `tools/current_runtime/r50.py --package runtime/integrated_compat_r53`. `COMPOSITION_INDEX.json` retains the original composer metadata separately from the loader's exact index schema.
+The GitHub workflow performs actual-report adapter controls, fresh 64+1 native
+construction, complete machine readback, and all 842 original cases through the
+corrected v3 entry. Its artifact preserves native objects and link products,
+all complete test records, adapter controls and machine readback. Local entry
+checks and observed GitHub Actions outcomes are recorded separately.
 
-## Reproduction records
+## Fixed native populations
 
-The complete composer lives in `tools/current_runtime/integrated_compat_r53_v1/`. `tools/current_runtime/package_integrated_r53.py` creates the source archive from the indexed source and an actual successful cold build, then rereads every member with the original loader. `PACKAGE_REPORT.json` binds every member, archive, image and build receipt. `PORTABLE_RESTORE.json` records an actual CLI restoration and all 110 output rereads.
+| Population | Client 14 | Canonical client 14 | Total |
+| --- | ---: | ---: | ---: |
+| F32 multi-axis sum | 76/76 | 76/76 | 152/152 |
+| Gradient state | 160/160 | 160/160 | 320/320 |
+| SGD / Adam / AdamW | 92/92 | 92/92 | 184/184 |
+| Page cursor with independent replay | 12/12 | 12/12 | 24/24 |
+| Typed ownership | 38/38 | 38/38 | 76/76 |
+| Floating Parameter | 33/33 | 33/33 | 66/66 |
+| Gradient clear | 6/6 | 6/6 | 12/12 |
+| Shared gradient | 4/4 | 4/4 | 8/8 |
+| **Total** | **421/421** | **421/421** | **842/842** |
 
-The unchanged finite suite plans and actual executions live in `tests/integrated_compat_r53_v1/`. CI runs a fresh build and complete qualification, preserving raw protocol streams and child records on failure as well as success. Source composition, cold construction, finite native behavior and complete PyTorch acceptance retain separate status records.
+The original v2 842 controller completed every group but retained an aggregate
+status-adapter defect: it expected `PASS` from the successful 680 child, whose
+exact success token is `PASS_FINITE_INTEGRATED_QUALIFICATION`. Its original
+`FAIL` aggregate and all raw records remain unchanged. The separately pinned
+v3 reader checked every original group, process and frame and returned 842/842.
+All 6,215 original record files, totaling 62,293,526 bytes, remained unchanged.
+This successful readback starts no new native process. The v3 fresh-run entry
+has the same frozen original cases and corrected status adaptation.
+
+`QUALIFICATION_CUSTODY.json` binds both the preserved aggregate and successful
+complete readback. `COLD_BUILD.json`, `SOURCE_COLD_READBACK.json`,
+`PORTABLE_RESTORE.json` and `PACKAGE_REPORT.json` retain the distinct construction,
+machine and source-restoration results.
+
+## Source lineage and retained failures
+
+The source passes through the reversible original R53 integration, typed-owner
+increment, complete complex composition, 18 equivalent forwarding reductions,
+and two Parameter replacements. Complete inverses retain the preceding 110
+files. The forwarding changes remove 29,679 emitted text bytes across their
+eight units, as measured on actual objects; their complete source equivalence
+checks and call-graph checks are retained separately.
+
+The earlier `f2b4a1a5…` integration's 672/680 result, the typed image's original
+29/33 Parameter results, the missing-SSA compilation failure, and the subsequent
+image-capacity link refusal remain in their committed source and execution
+records. The new results belong to this exact source/client/image combination.
+
+The current finite population and machine checks support continued integration.
+Complete SOURCE semantic admission, the original 3,043-case qualification and
+the 17 full PyTorch subsystem contracts have separate acceptance gates.

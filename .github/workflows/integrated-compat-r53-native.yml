@@ -6,10 +6,18 @@ on:
       - 'runtime/integrated_compat_r53/**'
       - 'tools/current_runtime/r50.py'
       - 'tools/current_runtime/integrated_compat_r53_v1/**'
+      - 'tools/current_runtime/integrated_machine_readback_r53_v1/**'
       - 'tools/current_runtime/page_cursor_portable_r53_v1/evidence/**'
       - 'tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py'
       - 'artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz'
       - 'tests/integrated_compat_r53_v1/**'
+      - 'tests/integrated_qualification_r53_v3/**'
+      - 'tests/integrated_qualification_r53_v2/run.py'
+      - 'tests/integrated_typed_owner_r53_v1/**'
+      - 'tests/integrated_gradient_clear_r53_v1/**'
+      - 'tests/gradient_state_r53_v1/**'
+      - 'tests/python_half_parameter_r52_v1/**'
+      - 'tests/typed_weak_owner_r52_v1/**'
       - 'tests/f32_multiaxis_sum_r53_v1/**'
       - 'tests/python_requires_grad_attribute_r53_v2/**'
       - 'tests/python_adam_gradient_lifecycle_r53_v1/**'
@@ -47,17 +55,35 @@ jobs:
           sparse-checkout: |
             /runtime/integrated_compat_r53/
             /tools/current_runtime/r50.py
+            /tools/current_runtime/integrated_machine_readback_r53_v1/
             /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py
             /tools/current_runtime/page_cursor_portable_r53_v1/evidence/GRAD_CLEAR_FAILURES.json
             /tools/current_runtime/page_cursor_portable_r53_v1/evidence/OFFLINE_EXECUTION_CHECKPOINT.json
             /artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz
             /tests/integrated_compat_r53_v1/
+            /tests/integrated_qualification_r53_v3/
+            /tests/integrated_qualification_r53_v2/run.py
+            /tests/integrated_typed_owner_r53_v1/run.py
+            /tests/integrated_typed_owner_r53_v1/FROZEN_INPUTS.json
+            /tests/integrated_typed_owner_r53_v1/FIXED_PLANS.json
+            /tests/integrated_gradient_clear_r53_v1/run.py
+            /tests/gradient_state_r53_v1/shared.py
+            /tests/python_half_parameter_r52_v1/run.py
+            /tests/python_half_parameter_r52_v1/readback.py
+            /tests/typed_weak_owner_r52_v1/run.py
+            /tests/typed_weak_owner_r52_v1/readback.py
             /tests/f32_multiaxis_sum_r53_v1/
             /tests/python_requires_grad_attribute_r53_v2/
             /tests/python_adam_gradient_lifecycle_r53_v1/
             /tests/python_sgd_lifecycle_r52_v1/
             /tests/page_cursor_native_r53_v1/
             /.github/workflows/integrated-compat-r53-native.yml
+      - name: Check the adapter against retained complete success and failure reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/integrated_qualification_r53_v3/controls.py \
+            --output "$R53_TEST_OUTPUT-adapter-controls"
       - name: Restore all 110 files and cold-build the combined HIA image
         shell: bash
         run: |
@@ -65,16 +91,28 @@ jobs:
           python3 -I -S -B tools/current_runtime/r50.py \
             --package runtime/integrated_compat_r53 \
             --output "$R53_NATIVE_OUTPUT"
-      - name: Execute the unchanged 680-case integration population
+      - name: Independently read every linked byte and stack path
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I -S -B tests/integrated_compat_r53_v1/run.py \
+          python3 -I -S -B tools/current_runtime/integrated_machine_readback_r53_v1/run.py \
             --candidate "$R53_NATIVE_OUTPUT/candidate" \
             --composition-index runtime/integrated_compat_r53/COMPOSITION_INDEX.json \
-            --source-index-sha256 d8abaf4192fabfabc9da50497ca83111da6ab50c42678039264acc643f303e8b \
+            --source-index-sha256 6ca4eb49ca8245fd5a1c7c22095b808cc4e7f361f65095f22b6f5eae890515f5 \
             --binary "$R53_NATIVE_OUTPUT/native/heptatorch" \
-            --expected-sha256 f2b4a1a55586f9ea7cc0a5714e7457cf871da9f6f3139ba05f71b5d7034c6ad7 \
+            --expected-sha256 b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6 \
+            --build-report "$R53_NATIVE_OUTPUT/native/build.json" \
+            --output "$R53_TEST_OUTPUT-machine"
+      - name: Execute all five unchanged populations totaling 842 cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/integrated_qualification_r53_v3/run.py \
+            --candidate "$R53_NATIVE_OUTPUT/candidate" \
+            --composition-index runtime/integrated_compat_r53/COMPOSITION_INDEX.json \
+            --source-index-sha256 6ca4eb49ca8245fd5a1c7c22095b808cc4e7f361f65095f22b6f5eae890515f5 \
+            --binary "$R53_NATIVE_OUTPUT/native/heptatorch" \
+            --expected-sha256 b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6 \
             --build-report "$R53_NATIVE_OUTPUT/native/build.json" \
             --output "$R53_TEST_OUTPUT"
       - name: Preserve complete child records and native frames
@@ -88,12 +126,12 @@ jobs:
             ${{ env.R53_NATIVE_OUTPUT }}/*.stdout
             ${{ env.R53_NATIVE_OUTPUT }}/*.stderr
             ${{ env.R53_NATIVE_OUTPUT }}/toolchain/toolchain.json
-            ${{ env.R53_NATIVE_OUTPUT }}/native/build.json
-            ${{ env.R53_NATIVE_OUTPUT }}/native/manifest.json
-            ${{ env.R53_NATIVE_OUTPUT }}/native/*.stderr
+            ${{ env.R53_NATIVE_OUTPUT }}/native/
             ${{ env.R53_NATIVE_OUTPUT }}/candidate/client14/
             ${{ env.R53_NATIVE_OUTPUT }}/candidate/canonical-client14/
             ${{ env.R53_TEST_OUTPUT }}/
+            ${{ env.R53_TEST_OUTPUT }}-machine/
+            ${{ env.R53_TEST_OUTPUT }}-adapter-controls/
           if-no-files-found: error
           compression-level: 6
           retention-days: 14
