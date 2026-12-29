@@ -1,4 +1,4 @@
-name: HIA R53 integrated native compatibility
+name: HIA R53 native and named SGD compatibility
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
       - 'tools/current_runtime/r50.py'
       - 'tools/current_runtime/integrated_compat_r53_v1/**'
       - 'tools/current_runtime/integrated_machine_readback_r53_v1/**'
+      - 'tools/current_runtime/integrated_sgd_names_r54_v1/**'
+      - 'tests/integrated_sgd_names_r54_v1/**'
       - 'tools/current_runtime/page_cursor_portable_r53_v1/evidence/**'
       - 'tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py'
       - 'artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz'
@@ -56,6 +58,8 @@ jobs:
             /runtime/integrated_compat_r53/
             /tools/current_runtime/r50.py
             /tools/current_runtime/integrated_machine_readback_r53_v1/
+            /tools/current_runtime/integrated_sgd_names_r54_v1/
+            /tests/integrated_sgd_names_r54_v1/
             /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py
             /tools/current_runtime/page_cursor_portable_r53_v1/evidence/GRAD_CLEAR_FAILURES.json
             /tools/current_runtime/page_cursor_portable_r53_v1/evidence/OFFLINE_EXECUTION_CHECKPOINT.json
@@ -115,6 +119,14 @@ jobs:
             --expected-sha256 b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6 \
             --build-report "$R53_NATIVE_OUTPUT/native/build.json" \
             --output "$R53_TEST_OUTPUT"
+      - name: Compare named SGD on both clients and retain the original regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/integrated_sgd_names_r54_v1/ci.py \
+            --restored "$R53_NATIVE_OUTPUT" \
+            --composition-index runtime/integrated_compat_r53/COMPOSITION_INDEX.json \
+            --output "$R53_TEST_OUTPUT-sgd-names"
       - name: Preserve complete child records and native frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -132,6 +144,7 @@ jobs:
             ${{ env.R53_TEST_OUTPUT }}/
             ${{ env.R53_TEST_OUTPUT }}-machine/
             ${{ env.R53_TEST_OUTPUT }}-adapter-controls/
+            ${{ env.R53_TEST_OUTPUT }}-sgd-names/
           if-no-files-found: error
           compression-level: 6
           retention-days: 14

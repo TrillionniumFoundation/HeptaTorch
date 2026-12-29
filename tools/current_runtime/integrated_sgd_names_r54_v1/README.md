@@ -67,3 +67,19 @@ Run `tests/integrated_sgd_names_r54_v1/qualify.py` with `--base BASE`,
 `--candidate CANDIDATE`, `--native-build BUILD`, and a fresh `--output`.
 The qualifier executes all original and updated populations and preserves
 every result, including the expected nonzero baseline process exits.
+
+## Continuous integration entry
+
+`ci.py` accepts a restored R53 package and its complete fresh cold-build
+record. It preserves the package index, stages the exact composition index
+separately, and runs the unchanged composer and 276-process qualifier.
+`make r54-sgd-test` uses this entry after `make r53-integrated-native`.
+
+The R53 workflow runs it after the original cold build, machine readback and
+842-case qualification, retaining every child record. Its 40-minute limit
+and read-only repository permission remain. The entry was executed in full:
+112/112 named cases and 52/52 original regressions passed; the original
+8/112 baseline remains recorded. All 276 native processes and 12,892 frame
+pairs were checked again. `evidence/ci-entry-v1/` retains the complete capture
+records and entry checks. This local entry run performs no additional cold
+build and is separate from the earlier successful R53 remote CI run.

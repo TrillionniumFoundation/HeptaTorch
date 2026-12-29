@@ -20,6 +20,12 @@ r53-integrated-test:
 r53-integrated-machine:
 	"$(HT_R53_INTEGRATED_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/integrated_machine_readback_r53_v1/run.py" --candidate "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/candidate" --composition-index "$(CURDIR)/runtime/integrated_compat_r53/COMPOSITION_INDEX.json" --source-index-sha256 "$(HT_R53_INTEGRATED_INDEX_SHA256)" --binary "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/native/heptatorch" --expected-sha256 "$(HT_R53_INTEGRATED_SHA256)" --build-report "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/native/build.json" --output "$(abspath $(HT_R53_INTEGRATED_TEST_OUTPUT))-machine"
 
+# Strict named-SGD comparison reuses the complete R53 cold build above.
+HT_R54_SGD_OUTPUT ?= $(CURDIR)/build/sgd-names-r54
+.PHONY: r54-sgd-test
+r54-sgd-test:
+	"$(HT_R53_INTEGRATED_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/integrated_sgd_names_r54_v1/ci.py" --restored "$(abspath $(HT_R53_INTEGRATED_OUTPUT))" --composition-index "$(CURDIR)/runtime/integrated_compat_r53/COMPOSITION_INDEX.json" --output "$(abspath $(HT_R54_SGD_OUTPUT))"
+
 HEPTA_COMPILER ?= hia-native-compiler
 HEPTA_MODULE_COMPILER ?= hia-module-compiler
 HEPTA_MODULE_LINKER ?= hia-module-linker
