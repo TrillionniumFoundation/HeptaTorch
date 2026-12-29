@@ -1795,3 +1795,14 @@ r51-source:
 
 r51-native:
 	"$(HT_R51_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/retained_cast_r51" --output "$(abspath $(HT_R51_OUTPUT))"
+
+# Build the complete portable Complex32 native HIA increment.
+HT_R47_COMPLEX32_OUTPUT ?= $(CURDIR)/build/complex32-native-r47
+HT_R47_COMPLEX32_PYTHON ?= python3
+
+.PHONY: r47-complex32-source r47-complex32-native
+r47-complex32-source:
+	"$(HT_R47_COMPLEX32_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/complex32_native_r47" --output "$(abspath $(HT_R47_COMPLEX32_OUTPUT))" --source-only
+
+r47-complex32-native:
+	"$(HT_R47_COMPLEX32_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/complex32_native_r47" --output "$(abspath $(HT_R47_COMPLEX32_OUTPUT))"

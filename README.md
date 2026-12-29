@@ -1,5 +1,11 @@
 # HeptaTorch
 
+## Reproducible Complex32 native increment
+
+The [complete portable source](runtime/complex32_native_r47/README.md) now builds image `83e04701…` from all 110 source/client files. An independent clean build completed all 64 compilations and the linker in 66.499 seconds, reproducing the exact 16,760,832-byte image under the unchanged limits. Use `make r47-complex32-native` with a fresh `HT_R47_COMPLEX32_OUTPUT` directory.
+
+Both clients pass the selected 24 original cases. The complete 257 Complex32-input cases record **153 exact matches and 104 differences per client**, with every Owner/replay batch complete. Rank-5/6 admission (98 cases) and boolean/integer conversion (6 cases) remain open for this candidate; full SOURCE and original3043 acceptance remain separate.
+
 ## Latest validated HIA increments
 
 The current combined FP8/query endpoint has complete SOURCE, fresh original65 construction and all64 machine readback. [SOURCE admission](https://github.com/TrillionniumFoundation/HeptaTorch/commit/1c058a896ac829126552270e6e41a18312a34b29) completed in **166.505152 seconds** under the original **180-second / 2-GiB** limit. Index `c6d8e813…` binds 110 physical source/client files, all 64 typed units and the original 14 limits. Its core contains 4,460 functions, 44,254 blocks and 211,151 instructions; unit 27 uses **8,106/8,192 instructions**.
