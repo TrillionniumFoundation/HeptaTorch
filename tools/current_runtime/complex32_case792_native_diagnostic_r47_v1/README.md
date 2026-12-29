@@ -1,0 +1,9 @@
+# C32 original case 792: two-client native diagnostic records
+
+Both client roles executed the exact frozen original case 792 through the new C32 d9e4b4e7 native image. The actual diagnostic completed in 0.292583929 seconds with normal EOF from both native children. All 42 required input/output/seed/gradient value and metadata comparisons matched, including three retained/repeated backwards per role and gradient versions 0, 1 and 2. The case is dense rank 1, shape [6], strides [1], preserve_format; it does not test channels_last C1 or C2.
+
+All original 217 trace events and the four complete request/response streams are included without loss as Base64. WHOLE217_WIRE_READBACK.json records a read-only complete envelope, frame, payload, hash, atomic-refusal and normal-EOF check performed in the controller. The original native-client parser is included for provenance. VERIFY.py repeats record-only checks without executing clients, native or a compiler. Its own execution is not claimed by this package.
+
+The preliminary diagnostic captured six backward warning discrepancies, which are retained verbatim. It did not enable the original full3043 worker's set_warn_always(True). Warning equivalence is therefore explicitly unadmitted; the subsequent independent full257 diagnostic retains that original setting and strict whole observations. This package does not infer a product warning defect from that protocol difference.
+
+Full Owner-memory capture/replay, full257/full3043 qualification and complete SOURCE semantic admission are not claimed. The host image, original65 objects, and the large original source proofs remain at their original pinned locations. The previous original65 record archive is validation-independent and already published; the numerical result here belongs only to the new d9e4 image and these two case792 executions.

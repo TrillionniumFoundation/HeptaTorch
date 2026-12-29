@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,resource,signal,stat,sys,time\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(30,30));resource.setrlimit(resource.RLIMIT_AS,(1073741824,1073741824));signal.alarm(60)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\nt=time.monotonic();qr=sys.stdin.buffer.read();Q=json.loads(qr);C=Path(Q[\"directory\"]);D=Path(Q[\"output\"]);D.mkdir(parents=True,exist_ok=False);watch={}\ndef read(p,expected=None):\n p=Path(p);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n if expected is not None:assert pin(b)=={k:expected[k]for k in(\"bytes\",\"sha256\")}\n watch[str(p)]=pin(b);return b\ndef write(p,b):\n p=Path(p);assert not any(x.is_symlink()for x in(p,*p.parents));p.parent.mkdir(parents=True,exist_ok=True)\n if p.exists():assert read(p)==b;return False\n with p.open(\"xb\")as f:f.write(b);f.flush()\n assert read(p)==b;return True\nfiles={n:r[\"whole_utf8\"].encode()for n,r in Q[\"files\"].items()};created=[];reused=[]\nfor n,b in files.items():\n assert Path(n).name==n and pin(b)==Q[\"files\"][n][\"pin\"]\n (created if write(C/n,b)else reused).append(n)\n if n.endswith(\".py\"):compile(b,str(C/n),\"exec\");ast.parse(b)\nm=json.loads(files[\"CONTROL_MANIFEST.json\"]);assert set(m[\"files\"])==set(files)-{\"CONTROL_MANIFEST.json\"}\nfor n,p in m[\"files\"].items():assert pin(read(C/n))==p\niv=json.loads(files[\"WHOLE_CONTROLLER_INVERSE.json\"]);a=files[\"BACKWARD3.original.py\"];b=files[\"CASE792_NATIVE.py\"];assert a.decode()==iv[\"whole_before_utf8\"]and b.decode()==iv[\"whole_after_utf8\"]and pin(a)==iv[\"before\"]and pin(b)==iv[\"after\"]\nf=a\nfor e in iv[\"edits\"]:\n x=e[\"before_utf8\"].encode();y=e[\"after_utf8\"].encode();assert f.count(x)==1 and f.index(x)==e[\"offset\"];f=f.replace(x,y,1)\nassert f==b\nfor e in reversed(iv[\"edits\"]):\n x=e[\"after_utf8\"].encode();y=e[\"before_utf8\"].encode();assert f.count(x)==1 and f.index(x)==e[\"offset\"];f=f.replace(x,y,1)\nassert f==a\ndefs=[]\nfor old in ast.parse(a).body:\n if isinstance(old,ast.FunctionDef):\n  new=[x for x in ast.parse(b).body if isinstance(x,ast.FunctionDef)and x.name==old.name];assert len(new)==1\n  aa=ast.get_source_segment(a.decode(),old).encode();bb=ast.get_source_segment(b.decode(),new[0]).encode();assert aa==bb;defs.append(dict(name=old.name,**pin(aa)))\nassert len(defs)==11\nq=json.loads(files[\"INPUTS.json\"]);case=json.loads(files[\"ORIGINAL_CASE792.json\"]);assert files[\"FROZEN_EXAMPLE792.json\"]==b\"[\\n\"+files[\"ORIGINAL_CASE792.json\"]+b\"]\\n\"\nassert json.loads(files[\"FROZEN_EXAMPLE792.json\"])==[case]and case[\"case\"][\"id\"]==792 and case[\"case\"][\"shape\"]==[6]and case[\"case\"][\"memory_format\"]==\"preserve_format\"\nassert [w[\"after\"][\"root_grad\"][\"value\"][\"version\"]for w in case[\"expected\"][\"backward\"]]==[0,1,2]\nassert all(w[\"after\"][\"root_grad\"][\"value\"][\"strides\"]==[1]and w[\"after\"][\"root_grad\"][\"value\"][\"shape\"]==[6]for w in case[\"expected\"][\"backward\"])\nI=json.loads(read(q[\"source_index\"][\"path\"],q[\"source_index\"]));R=json.loads(read(q[\"build_report\"][\"path\"],q[\"build_report\"]));J=json.loads(read(R[\"build\"][\"path\"],R[\"build\"]));read(R[\"product_readback\"][\"path\"],R[\"product_readback\"])\nassert R[\"status\"]==\"PASS_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\"and R[\"error\"]is None and R[\"source_index\"]==q[\"source_index\"]and R[\"native\"]==q[\"native\"]\nassert I[\"functions\"]==4461 and I[\"instructions\"]==211465 and I[\"blocks\"]==44278 and I[\"unit_count\"]==64 and I[\"external_calls\"]==26467 and I[\"full_SOURCE_admission\"]is None\nassert J[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\"and len(J[\"processes\"])==65 and len(J[\"units\"])==64 and J[\"objects_reused\"]is False\nfor g,count in((\"source82\",82),(\"client14\",14),(\"canonical_client14\",14)):\n assert len(I[g])==count\n for e in I[g].values():read(e[\"path\"],e)\nassert q[\"clients\"]=={\"canonical\":I[\"canonical_client14\"],\"matching\":I[\"client14\"]}\nnb=read(q[\"native\"][\"path\"],q[\"native\"]);assert nb[:6]==b\"\\x7fELF\\x02\\x01\"and len(nb)<=J[\"limits\"][\"image_bytes\"]==16777216\nlaunch=json.loads(files[\"LAUNCH.json\"]);assert launch[\"args\"]==[\"-I\",\"-S\",\"-B\",str(C/\"CASE792_NATIVE.py\"),str(C/\"INPUTS.json\"),pin(files[\"INPUTS.json\"])[\"sha256\"],Q[\"actual_output\"]]\nassert launch[\"memory_max_bytes\"]==4294967296 and launch[\"timeout_seconds\"]==100\nfor p,e in list(watch.items()):read(p,e)\nr=dict(schema=\"r47.complex32-native792-control-and-whole-input-preparation.v1\",status=\"PASS_COMPLETE_CONTROLS_FULL_INVERSE_AST_110_COLD65_AND_CASE792_PREFIX\",files={n:dict(path=str(C/n),**pin(b))for n,b in files.items()},created=created,reused=reused,unchanged_original_helper_definitions=defs,case_ids=[792],expected_gradient_versions=[0,1,2],shape=[6],strides=[1],clients=[\"canonical\",\"matching\"],native=q[\"native\"],source_index=q[\"source_index\"],watched_inputs=watch,compiler_executed=False,native_executed=False,qualification=None,elapsed_seconds=time.monotonic()-t,budget=dict(cpu=resource.getrlimit(resource.RLIMIT_CPU),address_space=resource.getrlimit(resource.RLIMIT_AS),wall_alarm_seconds=60,cgroup_claimed=False))\nrb=enc(r);write(D/\"REQUEST.raw.json\",qr);write(D/\"REPORT.json\",rb)\nprint(json.dumps(dict(status=r[\"status\"],report=dict(path=str(D/\"REPORT.json\"),**pin(rb)),elapsed_seconds=r[\"elapsed_seconds\"]),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798508873820,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2bf7b885c-49c7-f50a",
+    "idempotency_key": "r47-complex32-original792-native-prepare-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2bf7b885c-49c7-f50a",
+    "request_digest": "05bde330f3ca67761e47daa0cbb1c3e4ca882599bbef569545ad5930861ee855",
+    "request_fingerprint": 413736540176017270,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2bf7b885c-49c7-f50a"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2bf7b885c-49c7-f50a"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
