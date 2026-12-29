@@ -12,6 +12,12 @@ A separate bounded read-only job, `1a2c3485950-49c7-1956d`, checked the full 29,
 
 The original complete report, all 32 complete control records, full readback proof, archive index, original MCP receipts, all prepared controls and final launch bindings are published here. Original plan records retain their earlier prepared metadata; each actual control record separately records its completed expected refusal.
 
-The complete remote transport of the 21,818,727-byte compressed archive is still being collected. The ledger explicitly retains that delivery state; this publication does not claim that the entire large archive has already been read into Git.
+The complete archive is now present in Git as 23 exact base64 fragments. Root independently read every fragment, recomputed each Git object and SHA-256 identity, checked all 455 original page and source-slice identities, reconstructed the 21,818,727-byte compressed archive, and verified all eight members of the 22,789,331-byte decoded archive. The nested complete result expands to exactly **29,058,763 bytes** with SHA-256 `758c68426aaca869461d8ef2f5f7698408c2f188609ca4a2bd90f236a6b1398d`.
+
+Both zlib layers passed strict header, exact compressed extent, exact decoded length and Adler-32 checks. The complete result passed strict UTF-8 validation. Its JSON tree was not parsed or reserialized, so large integer tokens and original result bytes remain intact.
+
+The [complete archive manifest](transport/COMPLETE_ARCHIVE_MANIFEST.json) records fragment order, byte extents and identities; [root's completed binary verification](transport/ROOT_COMPLETE_BINARY_VERIFICATION.json) records the actual checks. [Root's verifier custody](transport/ROOT_BINARY_VERIFIER_CUSTODY.json) preserves the exact control and helper implementations used. The earlier prepared custody and delivery records remain unchanged as historical records. The [final 80-file delivery ledger](transport/FINAL_DELIVERY_LEDGER.json) identifies the complete agent-delivered archive and metadata.
+
+This step reads and verifies the completed original32 artifacts. It starts no H process and runs no SOURCE, compiler, native image or model population.
 
 The positive SOURCE endpoint is the already admitted `38d66e18… / 5a34f7f0…` endpoint. These controls do not transfer qualification to the newer c8fd / a49 R54 source. Current R54 SOURCE, the original 3,043-case integration population and full PyTorch acceptance remain separate work.
