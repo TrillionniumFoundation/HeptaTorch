@@ -1,5 +1,12 @@
 # HeptaTorch
 
+## Complete original model inputs on AI
+
+The [original300 input closure](tools/current_runtime/page_cursor_original300_ai_inputs_r47_v1/README.md) now passes actual source-side and destination-side checks. All **300 original files / 97,308,752 bytes** and **276 original entity predicates** were verified on the source host. The AI hierarchy now holds **1,046 complete files / 249,582,537 bytes**: all 857 prior aliases remain exactly unchanged, with 189 additional logical inputs supplied by 162 existing whole-byte copies and 27 exact transferred payloads.
+
+The actual materialization completes in **7.118604 seconds / 0.999772 CPU seconds**. All 300 destination entities are separately observed; all 129 original directory locators and ten real closed scopes remain intact. Five full metadata files (**2,211,492 bytes**) were independently read from Git, preserving every original 64-bit integer lexeme. The source preparation, materializer, full inverses and original process receipts are published. The explicit entity-relation gate and complete SOURCE rerun proceed on these exact inputs.
+
+
 ## R53 complete ScalarType contract gate
 
 The [source-owned complete verifier](tools/current_runtime/r53_puretype_contract_gate_v1/README.md) now passes both exact native declarations, `can_cast(ScalarType, ScalarType)` and `promote_types(ScalarType, ScalarType)`, on the fixed R53 `cd7bd219… / b7c2cf46…` source/image pair. The unchanged 14,181-byte admission engine completes **three full callbacks**, the entire **4,608-entry** legal type domain, and all **eight original rejection controls**. The actual process exits 0 with complete streams and no timeout.
