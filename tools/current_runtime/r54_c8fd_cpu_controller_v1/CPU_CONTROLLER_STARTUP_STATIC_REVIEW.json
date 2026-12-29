@@ -1,0 +1,88 @@
+{
+  "schema": "r54.c8fd.cpu-controller-startup-minimal-source-review.v1",
+  "status": "STATIC_MINIMAL_CANDIDATE_NOT_HOST_VALIDATED",
+  "inputs": {
+    "original_supervisor": {
+      "git_blob_sha": "fa125bd28c719346e79b258dd63f36fcedb64c7b",
+      "bytes": 18375,
+      "sha256": "ec53d3ccd206f43dd18ad5963678df580b43479f7147e31a7b203f5ee6acdb31"
+    },
+    "original_entry": {
+      "git_blob_sha": "2ca0b1d28bb2f058090a58f7d17801fa157dc8af",
+      "bytes": 4251,
+      "sha256": "dce282c3d5cf4eb871511ea4c8b8b8b2e2c8278325f8fad0203daeb95e8ee653"
+    }
+  },
+  "candidate": {
+    "git_blob_sha": "eab7a2dd4b295d1d5bd0c8c0e64467ce514a58d8",
+    "bytes": 18402,
+    "sha256": "82dd4d30f5b40d4cbe644377eeaa09743bfd2910a19c1ce176ab329ecb9f206b",
+    "single_delta_bytes": 27,
+    "new_argv_item": "--property=CPUWeight=100",
+    "edited_callable": "run_bounded",
+    "other_complete_callables_unchanged": 14
+  },
+  "findings": [
+    "run_bounded constructs its systemd-run argv inline; no standalone pure argv builder exists in this original module.",
+    "The original argv configures memory accounting, MemoryMax=2147483648, RuntimeMaxSec=180, Nice=0, KillMode=control-group, TimeoutStopSec=15s and OOMPolicy=stop. It contains no explicit CPU controller activation property.",
+    "The only proposed code edit inserts one CPUWeight=100 property for the newly named transient service. The original stage name/unit, CLI, source identity, not-already-existing admission, request, supervision, cleanup, observation and result predicates remain complete.",
+    "LOCAL_STAGE_ENTRY.py remains byte-identical. Its actual Nice=0, CPUQuotaPerSecUSec=infinity, effective 2147483648-byte memory cap and 180-second runtime checks remain unchanged.",
+    "The entry records ancestor cpu.max files when present but does not require the leaf file. Query's subsequent strict actual cgroup reader must retain its missing-file rejection. No synthetic max value or fallback file is proposed."
+  ],
+  "preserved": {
+    "stage_timeout_seconds": 180,
+    "stage_memory_max_bytes": 2147483648,
+    "nice": 0,
+    "cpu_quota_property_added": false,
+    "original_unlimited_quota_check": true,
+    "original_parent_supervisor_wait_seconds": 225,
+    "whole_SOURCE_and_all_population_predicates_unchanged": true,
+    "original_entry_whole_bytes_unchanged": true,
+    "no_global_slice_property_commands": true,
+    "no_direct_cgroup_file_writes": true,
+    "no_new_delegate_permission": true,
+    "only_existing_owned_transient_unit_launch_mechanism": true
+  },
+  "official_semantics": {
+    "resource_control_url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html",
+    "systemd_run_url": "https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html",
+    "retrieval_note": "Current upstream documentation; installed host version and effective delegation still require actual verification.",
+    "paraphrase": "A configured CPUWeight activates the CPU controller through systemd; 100 is the kernel's default weight. Activation follows the cgroup hierarchy and may enable parent and sibling controller participation. Ancestor DisableControllers settings can neutralize a child setting. CPUQuota is separately configured; this candidate does not set it. systemd-run --property assigns a property to its newly created unit."
+  },
+  "required_host_probe": {
+    "new_unit_only": true,
+    "source_or_model_executed": false,
+    "keep_original_stage_entry": true,
+    "observe_from_inside_same_new_service": [
+      "/proc/self/cgroup",
+      "actual cgroup/cpu.max",
+      "actual cgroup/cpu.weight",
+      "actual cgroup/cpu.stat",
+      "actual cgroup/memory.max",
+      "systemctl --user show exact-unit CPUWeight,Nice,CPUQuotaPerSecUSec,RuntimeMaxUSec,MemoryMax,ControlGroup,MainPID,ExecStart",
+      "all actual ancestor cgroup.controllers and cgroup.subtree_control plus cpu.max where present"
+    ],
+    "required_observations": [
+      "leaf cpu.max exists and its quota token is max",
+      "leaf cpu.weight exists and is 100",
+      "actual unit CPUWeight is 100, Nice is 0 and CPUQuotaPerSecUSec is infinity",
+      "actual 180 seconds and 2147483648-byte effective memory cap remain",
+      "actual service ControlGroup and PID equal the process being checked",
+      "no conflicting explicit ancestor CPU quota is introduced"
+    ],
+    "negative_controls": [
+      "original missing cpu.max remains a rejection",
+      "a finite quota fails the unchanged unlimited-quota contract",
+      "a different weight fails the new explicit default-weight observation",
+      "wrong unit, CLI or resource declarations fail before launch"
+    ],
+    "host_availability_not_inferred_from_documentation": true
+  },
+  "scope": {
+    "actual_probe_executed": false,
+    "actual_SOURCE_executed": false,
+    "new_SOURCE_admission": null,
+    "new_model_or_native_qualification": null,
+    "existing_failure_preserved": true
+  }
+}
