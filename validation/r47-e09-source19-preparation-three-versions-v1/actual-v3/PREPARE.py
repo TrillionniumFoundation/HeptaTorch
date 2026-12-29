@@ -1,0 +1,177 @@
+"""Read-only exact materialized e09 controls and bounded structural/interface preflight.
+This preparation does not execute SOURCE, HIA models, compiler, or native code.
+"""
+import argparse,ast,concurrent.futures,copy,hashlib,json,os,resource,signal,stat,sys,time,traceback,types,zlib
+from pathlib import Path
+def need(v,m):
+ if not v:raise AssertionError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def ident(r):return {k:r[k]for k in("bytes","sha256")}
+def enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def pairs(rows):
+ d={}
+ for k,v in rows:need(k not in d,"unique JSON key");d[k]=v
+ return d
+def parse(b):return json.loads(b,object_pairs_hook=pairs)
+def rel(n):
+ p=Path(n);need(type(n)is str and n and not p.is_absolute()and str(p)==n and all(x not in(".","..","")for x in p.parts),"normalized relative path");return p
+WATCH={}
+def read(p,expected=None):
+ p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),"absolute ordinary input")
+ with p.open("rb")as f:
+  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,"regular single-link");b=f.read();z=os.fstat(f.fileno())
+ c=p.lstat();need(all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in("st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns")),"stable entire input")
+ if expected is not None:need(pin(b)==ident(expected),"full input identity "+str(p))
+ WATCH[str(p)]=pin(b);return b
+def put(p,b):
+ p=Path(p);b=b if type(b)is bytes else enc(b);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),"absolute ordinary new output")
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+ need(read(p)==b,"durable full readback");return dict(path=str(p),**pin(b))
+def module(name,b,path):
+ m=types.ModuleType(name);m.__file__=str(path);exec(compile(b,str(path),"exec"),m.__dict__);return m
+def inverse_record(b):
+ x=parse(b);before=x["before"]["whole_utf8"].encode();after=x["after"]["whole_utf8"].encode();need(pin(before)==ident(x["before"])and pin(after)==ident(x["after"]),"whole inverse endpoints")
+ if "edits"in x:
+  now=before
+  for row in x["edits"]:
+   a=row["before_utf8"].encode();z=row["after_utf8"].encode();at=row["offset"]
+   need(now[at:at+len(a)]==a and pin(now)==row["whole_before"],"whole forward offset and identity")
+   now=now[:at]+z+now[at+len(a):];need(pin(now)==row["whole_after"],"full intermediate identity")
+  need(now==after,"whole forward")
+  for row in reversed(x["edits"]):
+   a=row["before_utf8"].encode();z=row["after_utf8"].encode();at=row["offset"]
+   need(now[at:at+len(z)]==z,"whole reverse offset");now=now[:at]+a+now[at+len(z):]
+  need(now==before,"whole inverse")
+ return dict(before=pin(before),after=pin(after),edits=len(x.get("edits",[])),both_whole_endpoints=True)
+def main():
+ need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,"isolated strict Python")
+ a=argparse.ArgumentParser();a.add_argument("--inputs",type=Path,required=True);q=a.parse_args();Qraw=read(q.inputs.absolute());Q=parse(Qraw)
+ need(Q["schema"]=="r47.e09.complete-controls-preparation-inputs.v3","exact preparation schema")
+ resource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));signal.alarm(90)
+ out=Path(Q["output"]);dest=Path(Q["controls"]);old=Path(Q["original_controls"])
+ need(not out.exists()and dest.is_dir()and all(p.is_absolute()for p in(out,dest,old)),"independent create-only preparation")
+ out.mkdir(parents=True);start=time.monotonic_ns();cpu=time.process_time_ns();phase="inputs";stages=[]
+ def mark(n):
+  row=dict(name=n,elapsed_ns=time.monotonic_ns()-start,cpu_ns=time.process_time_ns()-cpu);stages.append(row);print(json.dumps(dict(preparation_phase=row),sort_keys=True),flush=True)
+ R=dict(schema="r47.e09.complete-controls-preparation.v1",status="STARTING",resource=dict(cpu_seconds=60,memory_max_bytes=2147483648,alarm_seconds=90),SOURCE_executed=False,HIA_model_executed=False,compiler_executed=False,native_executed=False,full_SOURCE_admission=None,host=dict(uname=list(os.uname()),uid=os.getuid(),gid=os.getgid(),python=sys.version,flags=str(sys.flags)))
+ try:
+  put(out/"REQUEST.json",Qraw);put(out/"PREPARE.py",read(Path(__file__).absolute(),Q["controller"]))
+  put(out/"OBSERVED_LIMITS.json",dict(cpu=list(resource.getrlimit(resource.RLIMIT_CPU)),address_space=list(resource.getrlimit(resource.RLIMIT_AS)),proc_limits=Path("/proc/self/limits").read_text(),pid=os.getpid(),cpu_seconds=60,alarm_seconds=90))
+  OL=parse(read(Q["original_ledger"]["path"],Q["original_ledger"]));need(len(OL["files"])==371,"all371 original control files")
+  old_bytes={n:read(old/rel(n),r)for n,r in OL["files"].items()}
+  old_manifest=parse(old_bytes["CONTROL_MANIFEST.json"]);need(set(old_bytes)==set(old_manifest["files"])|{"CONTROL_MANIFEST.json"},"original exact control closure")
+  for n,r in old_manifest["files"].items():need(pin(old_bytes[n])==r,"every original manifest input")
+  chunks=[read(e["path"],e)for e in Q["parts"]];payload=b"".join(chunks);need(pin(payload)==Q["transport"],"whole ordered transport");P=parse(payload)
+  new={}
+  for n,r in P["files"].items():
+   rel(n);b=r["whole_utf8"].encode();need(pin(b)==ident(r),"all complete new control text");new[n]=b
+  desired=dict(old_bytes);desired.update(new);manifest=parse(desired["CONTROL_MANIFEST.json"])
+  need(pin(desired["CONTROL_MANIFEST.json"])==Q["control_manifest"]and set(desired)==set(manifest["files"])|{"CONTROL_MANIFEST.json"},"entire new control closure")
+  for n,r in manifest["files"].items():need(pin(desired[n])==r,"every current control identity")
+  terminal=parse(read(Q["prior_materialization"]["terminal"]["path"],Q["prior_materialization"]["terminal"]))
+  need(terminal["output_complete"]is True and terminal["status"]["state"]=="exited"and terminal["status"]["exit_code"]==-14,"original90s materialization failure retained")
+  original_request=parse(read(Q["prior_materialization"]["request"]["path"],Q["prior_materialization"]["request"]))
+  need(original_request["controls"]==str(dest)and original_request["control_manifest"]==Q["control_manifest"]and original_request["parts"]==Q["parts"]and original_request["transport"]==Q["transport"],"same entire408 control/transport endpoints")
+  jobs=list(desired.items());need(len({str(dest/rel(n))for n,b in jobs})==len(jobs),"one exact existing path per control")
+  written=[]
+  for n,b in jobs:
+   actual=read(dest/rel(n),pin(b));need(actual==b,"every complete previously materialized byte");written.append(dict(path=str(dest/rel(n)),**pin(actual)))
+  need({p.relative_to(dest).as_posix()for p in dest.rglob("*")if p.is_file()}==set(desired),"exact actual control membership")
+  ast_rows={}
+  for n,b in desired.items():
+   if n.endswith(".py"):ast.parse(b,n);compile(b,n,"exec");ast_rows[n]=pin(b)
+  inv={}
+  for n in Q["control_inverses"]:inv[n]=inverse_record(desired[n])
+  put(out/"COMPLETE_CONTROL_INVERSES.json",inv);put(out/"ALL_PYTHON_AST.json",ast_rows);put(out/"MATERIALIZED_CONTROLS.json",written)
+  mark("all_original371_current_controls_durable_AST_and_whole_inverses")
+  phase="complete source interface construction"
+  SC=module("_exact_e09_source_preparation",desired["SOURCE.py"],dest/"SOURCE.py")
+  C=module("_exact_e09_original_component",desired["component/COMPOSE.py"],dest/"component/COMPOSE.py")
+  RC=module("_exact_e09_root_component",desired["ROOT_INTEGRATION.py"],dest/"ROOT_INTEGRATION.py")
+  JI=module("_exact_e09_original_query",desired["FP8_QUERY_INTEGRATION.py"],dest/"FP8_QUERY_INTEGRATION.py")
+  root_input=parse(desired["ROOT_INPUTS.json"]);root_fixed={n:desired["root_component/"+n]for n in root_input["files"]};S,I,D=RC.fixed_inputs(root_fixed)
+  fixed={n[len("component/controls/"):]:b for n,b in desired.items()if n.startswith("component/controls/")}
+  index=read(Q["base_index"]["path"],Q["base_index"]);PI=parse(index);groups={}
+  for g,d,count in SC.GROUPS:
+   need(len(PI[g])==count,"complete original source population");groups[g]={n:read(Path(Q["base_assembly"])/d/rel(n),r)for n,r in PI[g].items()}
+  original_modules=C.load_modules(fixed,groups);M=original_modules["M"]
+  header=groups["source82"][C.RP].split(b"\n",1)[0]+b"\n";function_rows=[]
+  for row in S["functions"]:
+   before=M.parse_source(header+row["whole_before"].encode());after=M.parse_source(header+row["whole_after"].encode())
+   need(before["signatures"]==after["signatures"]and before["definitions"][row["name"]]==row["whole_before"].encode()and after["definitions"][row["name"]]==row["whole_after"].encode(),"entire function envelope and original ABI")
+   need(after["blocks"]-before["blocks"]==row["block_delta"]and after["instructions"]-before["instructions"]==row["instruction_delta"],"original parser exact body deltas")
+   function_rows.append(dict(name=row["name"],before=pin(row["whole_before"].encode()),after=pin(row["whole_after"].encode()),blocks_delta=row["block_delta"],instructions_delta=row["instruction_delta"]))
+  negatives=[]
+  for label,mut in(("wrong_diagnostic_scalar",("E09_DIAGNOSTIC_SOURCE_INDEX.original.json",b"{}\n")),("missing_original_count_correction",("DIAGNOSTIC_COUNT_CORRECTION.json",b"{}\n")),("changed_complete_source_spec",("PATCH_SPEC.json",root_fixed["PATCH_SPEC.json"]+b" ")),("changed_to_tensor_original",("WHOLE_TO_TENSOR_INVERSE.json",root_fixed["WHOLE_TO_TENSOR_INVERSE.json"]+b" "))):
+   bad=dict(root_fixed);bad[mut[0]]=mut[1]
+   try:RC.fixed_inputs(bad)
+   except AssertionError:negatives.append(dict(name=label,rejected=True))
+   else:raise AssertionError("unbound component metadata accepted")
+  body=S["functions"][0]["whole_before"].encode()
+  for label,raw in(("bare_function_without_aggregate_header",body),("duplicate_complete_definition",header+body+body)):
+   try:M.parse_source(raw)
+   except ValueError:negatives.append(dict(name=label,rejected=True))
+   else:raise AssertionError("invalid original source parser input accepted")
+  need(len(negatives)==6,"six complete input/envelope controls")
+  mark("all_four_complete_functions_original_parser_and_six_rejections")
+  context=C.assemble(groups,fixed,Path(Q["base_assembly"]));mark("original_FP8_getter32_assemble")
+  physical_raw=read(Q["physical_parent_index"]["path"],Q["physical_parent_index"]);physical_index=parse(physical_raw)
+  physical={}
+  for g,d,count in SC.GROUPS:
+   need(len(physical_index[g])==count,"complete original FP8 parent")
+   physical[g]={n:read(Path(Q["physical_parent_assembly"])/d/rel(n),r)for n,r in physical_index[g].items()}
+  need(context["after"]==physical,"all110 exact actual ba source interface")
+  query_input=desired["QUERY_FIXED_INPUTS.json"];query_config=parse(query_input);query_fixed={n:desired["query_core/"+n]for n in query_config["files"]}
+  J=JI.prepare(C,context,query_fixed,query_input,physical_raw);mark("original_query8106_complete_interface")
+  E=RC.prepare(C,JI,context,J,root_fixed,fixed);mark("e09_all110_component_interface")
+  current=E["after"];metadata=parse(current["source82"][C.MP]);unit_rows=[];imported=0;local=0
+  for row in metadata["units"]:
+   path=C.PREFIX+row["path"];raw=current["source82"][path];u=M.parse_source(raw,unit=True);calls=[x.decode()for x in M.CALL.findall(raw)]
+   ex=sum(n in u["imports"]for n in calls);lo=len(calls)-ex;imported+=ex;local+=lo
+   unit_rows.append(dict(owner=row["name"],path=path,source=pin(raw),imports=len(u["imports"]),signatures=len(u["signatures"]),blocks=u["blocks"],instructions=u["instructions"],imported_calls=ex,local_calls=lo))
+  need(len(unit_rows)==64 and imported==25246 and local==26701 and imported+local==51947,"complete original64 imported/local occurrence recount")
+  semantic,projection=RC.project(C,JI,E,fixed,current["source82"][C.RP]);Core=module("_exact_e09_factory_core",desired["FULL_SEMANTIC_CORE.py"],dest/"FULL_SEMANTIC_CORE.py")
+  core_input=parse(desired["FULL_SEMANTIC_INPUTS.json"]);core_fixed={n:desired["semantic_core/"+n]for n in core_input["files"]}
+  O=parse(core_fixed["MODEL_OWNER_EFFECTIVE_SPEC.original.json"]);dead=parse(core_fixed["DEAD_BLOCK_SPEC.json"]);leaf=dead["function"]
+  need(O["new_helpers"][leaf]["text"]==dead["before"]["whole_utf8"],"entire original dead-block endpoint")
+  O["new_helpers"][leaf].update(text=dead["after"]["whole_utf8"],**pin(dead["after"]["whole_utf8"].encode()))
+  F=E["feature"]["S"];frows={r["name"]:r for r in F["functions"]};fresh=F["new_functions"][0]
+  need(len(O["functions"])==9 and len(O["new_helpers"])==3 and len(frows)==10 and len(F["new_functions"])==1 and not(set(O["functions"])&set(frows)),"exact Owner9 plus feature10 and unchanged helpers")
+  owner_base=Core.inverse_functions(groups["source82"][C.RP],O,True);baseline=M.parse_source(owner_base);now=M.parse_source(semantic)
+  combined=copy.deepcopy(O);combined["parent_runtime"]=pin(owner_base)
+  for n,row in frows.items():combined["functions"][n]=dict(before=dict(text=row["whole_before"],**row["before"]),after=dict(text=row["whole_after"],**row["after"]),exact_edits=copy.deepcopy(row["edits"]))
+  combined["new_helpers"][fresh["name"]]=dict(text=fresh["whole_after"],**fresh["after"])
+  need(len(combined["functions"])==19 and len(combined["new_helpers"])==4 and len(baseline["definitions"])==4456,"complete19/four/4456 factory population")
+  need(Core.apply_dictionary(baseline["definitions"],combined)==now["definitions"]and len(now["definitions"])==4460,"entire original model factory reconstructs current4460 dictionary")
+  need(Core.inverse_functions(semantic,combined,True)==owner_base,"whole current model runtime reverse to4456 baseline")
+  factory=put(out/"OWNER19_FACTORY_SPEC.json",combined)
+  proof=dict(component=E["composition"],model_composition=E["model_relation"],semantic_projection=projection,all64_unit_rows=unit_rows,complete_owner_factory_spec=factory)
+  full=enc(proof);compressed=zlib.compress(full,1);need(zlib.decompress(compressed)==full,"whole preparation proof compression")
+  pp=dict(compressed=put(out/"COMPLETE_PREPARATION_RELATIONS.json.zlib",compressed),decoded=pin(full))
+  mark("all64_original_parser_and_exact19_owner_factory")
+  final_watch=dict(WATCH)
+  final_jobs=[(dest/rel(n),None,b,"all current input bytes unchanged")for n,b in desired.items()]
+  final_jobs.extend((old/rel(n),None,b,"all371 original control bytes unchanged")for n,b in old_bytes.items())
+  need(all(str(path)in final_watch and final_watch[str(path)]==pin(b)for path,expected,b,label in final_jobs),"all original logical control reads already in complete watch")
+  final_jobs.extend((path,expected,None,None)for path,expected in final_watch.items())
+  def final_read(job):
+   path,expected,whole,label=job
+   value=read(path,expected)
+   if whole is not None:need(value==whole,label)
+   return dict(path=str(path),**pin(value))
+  with concurrent.futures.ThreadPoolExecutor(max_workers=4)as pool:
+   final_futures=[pool.submit(final_read,job)for job in final_jobs]
+   final_rows=[future.result()for future in final_futures]
+  need(len(final_rows)==len(final_jobs)and WATCH==final_watch,"all original reads joined with complete unchanged watch")
+  R["complete_final_readback"]=dict(workers=4,logical_items=len(final_jobs),unique_paths=len(final_watch),results_in_original_order=final_rows,full_original_read_function_unchanged=True)
+  R.update(status="PASS_COMPLETE_E09_CONTROLS_AND_FACTORY_ONLY",controls=len(desired),original_controls=371,AST=len(ast_rows),control_inverses=inv,function_rows=function_rows,input_negatives=negatives,all110_exact_target=True,all64_imported_calls=imported,all64_local_calls=local,owner_factory_rows=19,owner_factory_helpers=4,whole_original_baseline_functions=4456,whole_current_functions=4460,complete_proof=pp,current_control_manifest=pin(desired["CONTROL_MANIFEST.json"]),all_original_inputs_unchanged=True)
+ except BaseException as e:R.update(status="FAIL_COMPLETE_E09_CONTROLS_AND_FACTORY_ONLY",phase=phase,error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))
+ finally:
+  R.update(elapsed_ns=time.monotonic_ns()-start,cpu_ns=time.process_time_ns()-cpu,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,phases=stages)
+  wp=put(out/"WATCHED_INPUTS.json",WATCH);R["watched_inputs"]=wp
+  rp=put(out/"REPORT.json",R);actual=put(out/"ACTUAL.json",dict(report=rp,status=R["status"],exit_code=0 if R["status"]=="PASS_COMPLETE_E09_CONTROLS_AND_FACTORY_ONLY"else 1,pid=os.getpid(),host=R["host"],resource=R["resource"],elapsed_ns=R["elapsed_ns"],cpu_ns=R["cpu_ns"],maxrss_kib=R["maxrss_kib"]))
+  hp=put(out/"HANDOFF.json",dict(status=R["status"],report=rp,actual=actual,watched_inputs=wp,SOURCE_actual=None,native_actual=None))
+  print(json.dumps(dict(status=R["status"],handoff=hp,actual=actual),sort_keys=True),flush=True)
+ return 0 if R["status"]=="PASS_COMPLETE_E09_CONTROLS_AND_FACTORY_ONLY"else 1
+if __name__=="__main__":raise SystemExit(main())
