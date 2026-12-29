@@ -1,0 +1,11 @@
+# Complete e09 machine readback and retained attempt history
+
+The V4 readback passed with all 64 original source/object pairs, all 65 original compiler/linker records, the original linker payload and the complete executable. The unchanged inspector decoded every machine frame and checked each source call matrix against the object metadata. Root read the complete 3,839,875-byte decoded proof and the complete 385,750-byte compressed payload, bound all unit records to the original source and process pins, and independently recomputed all 8,350 per-function stack paths (4,488 physical definitions and 3,862 imported declarations).
+
+The maximum path is 459,408 bytes; the unchanged 4,096-byte reserve gives 463,504 bytes. The unchanged e09 image is 16,748,544 bytes, leaving 28,672 bytes below the original 16-MiB limit. The live operator observation verified the original 600-second wall and 4-GiB memory budget. V4 exited 0 with complete output in 19.168236719007837 seconds. The full compressed proof is retained as base64 alongside the original report and all operator records.
+
+The original diagnostic index recorded 25,249 imported calls. An independent census of all 64 units counted 51,947 total calls: 26,701 local calls and 25,246 imported calls. The four added calls consist of one imported call and three local calls. V4 preserves the original index and build records byte for byte and binds a separate corrected index through a complete single-field forward/inverse relation. The original builder, source and executable are unchanged.
+
+The archive also retains V1's parameter/local-name collision failure, V3's strict imported-count failure, the first census serialization failure and the complete subsequent correction controls. V2 was reviewed but never executed. These records are not relabeled as passing attempts.
+
+Root checked all 260 supplied files and whole-text inverses, reviewed the complete actual controller, and recomputed the complete proof graph. Root did not execute a second raw ELF decoder. The actual task is a readback qualification for the fixed e09 endpoint; it does not confer full SOURCE, native behavioral or original 3,043-case qualification, and it does not stand in for the later channels-layout image's separate machine record.

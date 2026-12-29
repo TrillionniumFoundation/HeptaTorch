@@ -1,0 +1,3 @@
+# e09 imported-call census: both actual attempts
+
+V1 stopped while serializing original import signatures containing bytes. V2 changed only that explicit metadata representation, including its complete inverse, and then read all 64 fixed physical units with the original parser. Current imported calls are 25,246 (25,245 in the parent); all calls are 51,947 (51,943 in the parent). The changed to_tensor has one new imported dptr call and three new local getter calls. The original index value 25,249 is retained and is reported as unequal; this census never edits it. Both original attempts retain their 15 CPU-second / 512-MiB / 30-second limits and exact raw controller, input, report and terminal records. No HIA, SOURCE, compiler, linker or native task was executed.

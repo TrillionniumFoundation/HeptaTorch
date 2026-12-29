@@ -1,0 +1,3 @@
+# e09 complete machine readback V1 failure
+
+The original 600-second / 4-GiB cgroup run ended normally with exit 1 after 10.369652983004926 seconds. The new read-only source-binding wrapper shadowed its `current` endpoint parameter with an original composition scratch variable. The report records TypeError and zero decoded units. No compiler, linker, native image or HIA model executed. The e09 source/image were unchanged. This packet preserves all 15 original operator artifacts, its complete inventory/handoff, both original child control/input records, the full failure report and every captured terminal byte. Corrected V2 controls are separate and have no actual machine qualification yet.
