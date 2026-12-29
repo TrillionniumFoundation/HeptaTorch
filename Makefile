@@ -1873,3 +1873,14 @@ r53-puretype-contract:
 	"$(HT_R53_PURETYPE_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/puretype_contract_r53_v1/run.py" \
 	  --root "$(HT_R53_PURETYPE_ROOT)" \
 	  --output "$(HT_R53_PURETYPE_OUTPUT)"
+
+# Restore or build the exact current R54 110-file HIA source package.
+HT_R54_OUTPUT ?= $(CURDIR)/build/current110-native-r54
+HT_R54_PYTHON ?= python3
+
+.PHONY: r54-source r54-native
+r54-source:
+	"$(HT_R54_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r54.py" --output "$(abspath $(HT_R54_OUTPUT))" --source-only
+
+r54-native:
+	"$(HT_R54_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r54.py" --output "$(abspath $(HT_R54_OUTPUT))"
