@@ -1,0 +1,11 @@
+# Ordinary F32 view query on the actual c6d8 source
+
+This independent candidate changes two complete HIA functions: capacity_graph_classification_shared_r46_v1 and native_f32_owned_graph_query_r46_v1. It retains the original class 43 NLL opaque restriction and Squeeze origin 65581 exception, and admits the existing ordinary F32 kind 16 view under its complete structural and graph checks.
+
+The current parent is the 44,162-byte c6d8e813b0ee7c6834615cb97a0fff83af4cf5e4dcfe7040a13105224ee2918f source index. Exactly the aggregate runtime, source manifest, and scan3920v1_27 unit change. There are 3 additional instructions and no new functions, blocks, calls, imports, ABI entries, or client changes. All 28 clients remain exact parent bytes.
+
+The separate unchanged view MODEL V4 has actually passed on this parent (18.576244120980846 seconds wall, 17.643223939 seconds CPU, original 30 CPU seconds / 2 GiB / 60 seconds alarm). Its complete proof contains four positive constructed views, eight atomic refusal controls, 960 classifier controls, 189 arity controls, 40 reader controls, and 183 complete helper bodies. Its observed root is explicitly distinguished from the later constructed view states.
+
+This frozen SOURCE control has not executed at package creation. RUN_SOURCE.py is the only source dispatcher. It uses the original 18,375-byte supervisor and 4,251-byte observer with one total 180-second / 2-GiB systemd unit. The original 371-file c6d8 control closure is read and pinned separately. The physical output is validated against all original 64 units, 14 limits, SSA and CFG checks. The five complete original semantic groups retain both current view postimages. The complete query populations execute under their explicit inverse-body relation, and the separately completed view model is bound by its whole proof and every helper body; it is not silently rerun or treated as native evidence.
+
+Eight whole-control inverses retain all original and modified UTF-8 bodies and every sequential edit offset. New proof and actual-output directories are create-only. Earlier failures and source/model records are not overwritten. Cold compilation and native 16 cases / 32 capture-replay children remain pending for this candidate.
