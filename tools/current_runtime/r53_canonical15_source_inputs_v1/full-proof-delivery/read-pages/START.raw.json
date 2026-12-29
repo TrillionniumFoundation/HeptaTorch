@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64, hashlib, json, os, resource, stat, sys, time\nfrom pathlib import Path\n\ndef need(ok, why):\n    if not ok: raise ValueError(why)\n\ndef enc(x):\n    return (json.dumps(x,sort_keys=True,indent=2,ensure_ascii=True)+\"\\n\").encode()\n\ndef pin(raw):\n    return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\n\ndef read(row):\n    p=Path(row[\"path\"]); before=p.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink==1,\"regular single-link input\")\n    with os.fdopen(os.open(p,os.O_RDONLY|os.O_NOFOLLOW),\"rb\") as stream:\n        a=os.fstat(stream.fileno()); raw=stream.read(row[\"bytes\"]+1); b=os.fstat(stream.fileno())\n    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns)==(b.st_dev,b.st_ino,b.st_size,b.st_mtime_ns),\"stable complete input\")\n    need(pin(raw)=={\"bytes\":row[\"bytes\"],\"sha256\":row[\"sha256\"]},\"exact input pin\")\n    return raw\n\ndef put(p,raw):\n    with p.open(\"xb\") as f:\n        f.write(raw); f.flush(); os.fsync(f.fileno())\n    row={\"path\":str(p),**pin(raw)}\n    need(read(row)==raw,\"complete page readback\")\n    return row\n\ndef main():\n    started=time.monotonic(); cpu=time.process_time()\n    resource.setrlimit(resource.RLIMIT_CPU,(10,10))\n    request_raw=sys.stdin.buffer.read(1048576); q=json.loads(request_raw)\n    need(set(q)=={\"schema\",\"transport_report\",\"output\",\"page_bytes\",\"resource\"},\"request keys\")\n    need(q[\"schema\"]==\"r53.canonical15.exact-base64-read-pages.request.v1\" and q[\"page_bytes\"]==46080,\"fixed page contract\")\n    need(q[\"resource\"]=={\"cpu_seconds\":10,\"timeout_seconds\":60,\"memory_max_bytes\":134217728},\"page resource\")\n    report=json.loads(read(q[\"transport_report\"]))\n    need(report[\"status\"]==\"PASS_ALL_EIGHT_EXACT_COMPRESSED_PROOFS_AND_COMPLETE_DECODED_IDENTITIES\",\"actual transport\")\n    out=Path(q[\"output\"]); need(not out.exists(),\"create-only page directory\"); out.mkdir(mode=0o700)\n    request=put(out/\"REQUEST.actual.json\",request_raw)\n    proofs={}\n    for name,entry in sorted(report[\"proofs\"].items()):\n        raw=read(entry[\"actual_copy\"])\n        need(pin(raw)=={\"bytes\":entry[\"source_compressed\"][\"bytes\"],\"sha256\":entry[\"source_compressed\"][\"sha256\"]},\"whole original compressed identity\")\n        pages=[]\n        for index,offset in enumerate(range(0,len(raw),q[\"page_bytes\"])):\n            data=raw[offset:offset+q[\"page_bytes\"]]\n            text=base64.b64encode(data)\n            row=put(out/(name+\".page%05d.b64\"%index),text)\n            need(base64.b64decode(read(row),validate=True)==data,\"lossless full byte page\")\n            pages.append({\"index\":index,\"offset\":offset,\"raw\":pin(data),\"text\":row})\n        need(sum(p[\"raw\"][\"bytes\"] for p in pages)==len(raw),\"complete page coverage\")\n        proofs[name]={\"original\":entry[\"source_compressed\"],\"actual_copy\":entry[\"actual_copy\"],\n                      \"decoded\":entry[\"source_decoded\"],\"pages\":pages}\n    result={\"schema\":\"r53.canonical15.exact-base64-read-pages.result.v1\",\"status\":\"PASS_ALL_EXACT_COMPRESSED_BYTE_PAGES\",\n            \"transport_report\":q[\"transport_report\"],\"request\":request,\"proofs\":proofs,\"page_bytes\":q[\"page_bytes\"],\n            \"complete_original_compressed_bytes\":sum(p[\"original\"][\"bytes\"] for p in proofs.values()),\n            \"page_count\":sum(len(p[\"pages\"]) for p in proofs.values()),\"resource\":q[\"resource\"],\n            \"elapsed_seconds\":time.monotonic()-started,\"cpu_seconds\":time.process_time()-cpu,\n            \"maximum_rss_kib\":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,\n            \"source_or_models_or_native_executed\":False,\"qualification_transferred\":False}\n    row=put(out/\"REPORT.json\",enc(result))\n    print(json.dumps({\"status\":result[\"status\"],\"report\":row,\"page_count\":result[\"page_count\"]},sort_keys=True),flush=True)\nif __name__==\"__main__\": main()\n"
+    ],
+    "created_unix_ms": 1798546134671,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c1b4168f-49c7-1592a",
+    "idempotency_key": "r53-canonical15-exact-compressed-read-pages-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c1b4168f-49c7-1592a",
+    "request_digest": "1ef3c6bfeb9ee2a920375bf7eea7f212e1e4c4f0a65abb61be41e095e9456024",
+    "request_fingerprint": 2230344768072639145,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c1b4168f-49c7-1592a"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c1b4168f-49c7-1592a"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
