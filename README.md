@@ -1,5 +1,12 @@
 # HeptaTorch
 
+## R53 complete ScalarType contract gate
+
+The [source-owned complete verifier](tools/current_runtime/r53_puretype_contract_gate_v1/README.md) now passes both exact native declarations, `can_cast(ScalarType, ScalarType)` and `promote_types(ScalarType, ScalarType)`, on the fixed R53 `cd7bd219… / b7c2cf46…` source/image pair. The unchanged 14,181-byte admission engine completes **three full callbacks**, the entire **4,608-entry** legal type domain, and all **eight original rejection controls**. The actual process exits 0 with complete streams and no timeout.
+
+This increment publishes the complete verifier, all eight reversible source edits, the original driver/launch inverses, both accepted candidate envelopes, and every capture/recovery outcome. The 65 HIA source files are unchanged; the manifest adds only the actual image identity and all 64 actual object identities. Capture validates **718 build + 143 readback members** and rereads **937 complete inputs**. The complete **17,213,350-byte predicate result** and **3,001,806-byte native observation** are undergoing full independent transport. The paired production-profile installation, framework controls and accounting follow separately; the default canonical runtime and global completion counts retain their existing state.
+
+
 ## R53 complete canonical SOURCE inputs
 
 The [complete input normalizer](tools/current_runtime/r53_canonical15_source_inputs_v1/README.md) now passes the unchanged 64-unit builder, fourteen limits, SSA2047, declaration and CFG checks for R53 image `b7c2cf46…`. The actual run took **76.354708 seconds / 52.608141 CPU seconds**, with **342,204 KiB** maximum RSS inside the original **180-second / 2-GiB** budget. It binds all **110 unchanged source/client members**, **581 complete input rows**, **4,463 functions / 44,229 blocks / 211,650 instructions / 26,478 external calls**, and both recorded 65-process cold builds.
