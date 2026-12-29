@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Create-only exact archive materialization; never executes archived code.\"\"\"\nimport ast,base64,hashlib,json,os,resource,signal,stat,sys,time\nfrom pathlib import Path,PurePosixPath\nresource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));signal.alarm(60)\nstarted=time.monotonic();raw=sys.stdin.buffer.read();Q=json.loads(raw);D=Path(Q[\"output\"]);D.mkdir(parents=True,exist_ok=False)\nA=D.parent/\"materialization-v1\";A.mkdir(exist_ok=False)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef same(q):return{k:q[k]for k in(\"bytes\",\"sha256\")}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(q):\n p=Path(q[\"path\"]);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);assert stat.S_ISREG(a.st_mode)and a.st_nlink==1\n  with os.fdopen(fd,\"rb\",closefd=False)as f:b=f.read()\n  z=os.fstat(fd);assert(a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n finally:os.close(fd)\n assert pin(b)==same(q),str(p);return b\nwith(A/\"INPUTS.json\").open(\"xb\")as f:f.write(raw)\ncache={};records={}\nfor name,q in Q[\"files\"].items():\n p=PurePosixPath(name);assert not p.is_absolute()and str(p)==name and\"..\"not in p.parts and\"\\\\\"not in name\n if q[\"kind\"]==\"copy\":b=read(q[\"source\"])\n elif q[\"kind\"]==\"pieces\":b=b\"\".join(read(dict(path=str(Path(Q[\"stage\"])/x[\"name\"]),**same(x)))for x in q[\"pieces\"])\n elif q[\"kind\"]==\"base64_slice\":\n  source=q[\"source\"];key=source[\"path\"]\n  if key not in cache:cache[key]=base64.b64encode(read(source))\n  b=cache[key][q[\"start\"]:q[\"start\"]+q[\"characters\"]]+b\"\\n\"\n else:raise AssertionError(\"unknown exact transport kind\")\n assert pin(b)==same(q),name\n out=D/name;out.parent.mkdir(parents=True,exist_ok=True)\n with out.open(\"xb\")as f:f.write(b)\n assert out.read_bytes()==b\n if name.endswith(\".py\"):ast.parse(b,filename=name)\n records[name]=dict(path=str(out),**pin(b))\nassert len(records)==Q[\"complete_original_package_files\"]\nfor name,x in records.items():read(x)\nR=dict(schema=\"r47.complex32.owner-package.actual-materialization.v1\",status=\"PASS_COMPLETE_CREATE_ONLY_ARCHIVE_BYTES_AND_AST\",files=records,all_files_rechecked=True,model_executed=False,source_gate_executed=False,compiler_executed=False,native_executed=False,elapsed_seconds=time.monotonic()-started,limits=dict(cpu=resource.getrlimit(resource.RLIMIT_CPU),address_space=resource.getrlimit(resource.RLIMIT_AS),wall_seconds=60,cgroup_claimed=False),input=dict(path=str(A/\"INPUTS.json\"),**pin(raw)))\nb=enc(R);p=A/\"REPORT.json\"\nwith p.open(\"xb\")as f:f.write(b)\nassert p.read_bytes()==b\nprint(json.dumps(dict(status=R[\"status\"],files=len(records),elapsed_seconds=R[\"elapsed_seconds\"],report=dict(path=str(p),**pin(b))),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798506518082,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2bf579642-49c7-ed54",
+    "idempotency_key": "r47-complex32-owner-archive-materialization-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2bf579642-49c7-ed54",
+    "request_digest": "ee76fe34f0bc4d4b56ba1a83e69f45ccae2630b4681fece61330304d19194fcf",
+    "request_fingerprint": 17183200931609333067,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2bf579642-49c7-ed54"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2bf579642-49c7-ed54"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
