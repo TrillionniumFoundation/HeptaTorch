@@ -1,5 +1,20 @@
 # HeptaTorch
 
+## R52 typed ownership and floating leaf increment
+
+The [four-function HIA increment](tools/current_runtime/half_parameter_r52_v1/README.md)
+repairs typed WeakTensor/StrongHold auditing, distinguishes public F64 holds
+from private geometry, updates the global dtype bound, and validates high-rank
+weak-reference creation. Floating detach aliases receive their own gradient
+owner. The complete source materializer retains all 110 files, 64 compilation
+units and fourteen original limits. Its fresh native image is
+`b9f3d4c5…492099`, **16,728,064 bytes**.
+
+Both clients pass the same [38 native ownership cases](tests/typed_weak_owner_r52_v1/README.md),
+up from 6/38 on the original image. Six original/intermediate/final runs preserve
+**228 native processes and 4,808 complete frame pairs**. Parameter cast repairs
+and combined optimizer validation continue as separate increments.
+
 ## Page-cursor HIA candidate
 
 The [HIA page-cursor change](tools/current_runtime/query_page_cursor_whole_ssa_r47_v1/README.md) now has a [fresh original65 build](tools/current_runtime/query_page_cursor_fresh65_r47_v1/README.md). All 64 compiler children and the linker passed in **43.029031 seconds** under the original **600-second / 4-GiB** limit. New image `7679d0be…` remains **16,769,024 bytes**, with **8,192 bytes** of headroom. The change adds three blocks while preserving all 211,637 instructions, all 14 limits and every client byte. Complete SOURCE, machine/stack admission and numerical execution of this image continue separately.
@@ -14,6 +29,7 @@ make r47-combined47-native HT_R47_COMBINED47_PYTHON=python3.12 HT_R47_COMBINED47
 ```
 
 Choose a fresh output directory for each command. The native executable is `native/heptatorch` below that directory. The [complete package and execution records](validation/r47-combined47-portable-2a12-v1/ROOT_REVIEW.json) bind this build entry to the actual fresh65 and original196 results below. Complete SOURCE admission and the full 3,043-case qualification remain open for this candidate.
+
 
 ## R52 optimizer lifecycle increment
 

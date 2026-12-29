@@ -45,7 +45,7 @@ class Parameter(Tensor):
         session = data._session
         with session._gate:
             handle = session._handle(data)
-            if requires and data.dtype not in (float32, float64):
+            if requires and not data.is_floating_point():
                 raise TypeError("only floating-point Parameters can require gradients")
             commands = [(19, handle)]
             if requires:
