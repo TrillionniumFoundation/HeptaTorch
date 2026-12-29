@@ -120,7 +120,10 @@ class ContractAdmissionTests(unittest.TestCase):
             self.root, rows, "native", "schema", {"unimplemented"}, "qualified", self.registry)
         self.assertEqual(set(qualified), {TARGET[1]})
         self.assertEqual(errors, [])
-        self.assertEqual(len(C.VERIFIERS), 0)
+        self.assertEqual(set(C.VERIFIERS), {
+            ("native", "can_cast(ScalarType from_, ScalarType to) -> bool"),
+            ("native", "promote_types(ScalarType type1, ScalarType type2) -> ScalarType"),
+        })
 
     def test_production_registry_cannot_admit_fixture(self):
         with self.assertRaisesRegex(ValueError, "no reviewed"):

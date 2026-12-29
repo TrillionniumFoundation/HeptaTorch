@@ -1862,3 +1862,14 @@ r53-optimizer-test:
 r53-optimizer-readback:
 	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tests/python_adam_gradient_lifecycle_r53_v1/readback.py"
 	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tests/python_canonical_adam_r53_v1/readback.py"
+
+# Admit the complete ScalarType pair only against its exact, captured R53 source root.
+HT_R53_PURETYPE_ROOT ?=
+HT_R53_PURETYPE_OUTPUT ?= $(HT_R53_PURETYPE_ROOT)/qualification-r53
+HT_R53_PURETYPE_PYTHON ?= python3
+
+.PHONY: r53-puretype-contract
+r53-puretype-contract:
+	"$(HT_R53_PURETYPE_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/puretype_contract_r53_v1/run.py" \
+	  --root "$(HT_R53_PURETYPE_ROOT)" \
+	  --output "$(HT_R53_PURETYPE_OUTPUT)"

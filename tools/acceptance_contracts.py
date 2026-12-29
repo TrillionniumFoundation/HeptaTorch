@@ -2,7 +2,8 @@
 
 This module does not qualify a PyTorch contract by itself. A reviewed verifier
 must be registered for the exact declaration/subsystem after its implementation
-and complete independent qualification exist. There are no such verifiers yet.
+and complete independent qualification exist. The registered ScalarType pair
+accepts only its exact R53 source/image and complete independently checked evidence.
 """
 import hashlib
 import inspect
@@ -43,10 +44,26 @@ class Verifier(NamedTuple):
     max_total_bytes: int = 256 * 1024 * 1024
 
 
-# Keys are ("native", exact_schema), ("derivative", exact_name), or
-# ("subsystem", exact_gate_id). Entries and callables are source-reviewed code,
-# never paths/imports supplied by a ledger, command-line flag, or evidence file.
-VERIFIERS = MappingProxyType({})
+# Keys and callback code are source-owned. No evidence or CLI chooses imports.
+def _current_r53_verifiers():
+    import importlib.util
+    from types import SimpleNamespace
+
+    source = Path(__file__).with_name("acceptance_verifiers") / "puretype48_r53_v1.py"
+    spec = importlib.util.spec_from_file_location("_heptatorch_current_r53_puretype", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    registry = module.build_specs(SimpleNamespace(Verifier=Verifier, Verdict=Verdict))
+    required = {
+        ("native", "can_cast(ScalarType from_, ScalarType to) -> bool"),
+        ("native", "promote_types(ScalarType type1, ScalarType type2) -> ScalarType"),
+    }
+    if set(registry) != required:
+        raise ValueError("exact reviewed current R53 native declarations required")
+    return registry
+
+
+VERIFIERS = MappingProxyType(_current_r53_verifiers())
 
 
 def need(condition, message):

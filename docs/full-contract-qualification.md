@@ -8,10 +8,21 @@ remains open; it can return zero when all required contracts have been independe
 qualified and the complete target ledger agrees. Invalid accounting or evidence
 returns code 1.
 
-The current production registry is empty. Consequently the qualified counts
-remain **0 / 2,590**, **0 / 688**, and **0 / 17**, regardless of passing finite
-runtime suites. This change implements the admission mechanism, not additional
-PyTorch functionality or a full-contract behavioral verifier.
+The production registry contains two source-owned ScalarType verifiers for the
+exact R53 source and native image. Its explicit qualification profile passes the
+unchanged checker with **2 / 2,590** native contracts, **0 / 688** derivatives,
+and **17 open subsystem gates**. The repository's default canonical source root
+retains **0 / 2,590**, **0 / 688**, and **0 / 17**; claims are bound to the exact
+manifest and image on which the complete verification ran.
+
+The [R53 profile entry](../tools/current_runtime/puretype_contract_r53_v1/README.md)
+provides source materialization, the `make r53-puretype-contract` entry, and
+verified profile activation. Its actual production run passes all 25 original
+framework tests and independently runs both registered callbacks through Make
+and again through the unchanged acceptance checker. Its complete result,
+original failed preparation, and whole metadata inverses are retained alongside
+the profile. Original target denominators and all subsystem requirements remain
+unchanged.
 
 ## Register a real complete-contract verifier
 
