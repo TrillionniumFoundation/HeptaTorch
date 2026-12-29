@@ -72,3 +72,5 @@ their absolute provenance. Fresh native execution is portable through `run.py`.
 
 Full SOURCE semantic admission, the original 3,043-case qualification and the
 17 complete PyTorch subsystem contracts retain their separate acceptance gates.
+
+The [complete original capture and independent reviews](../../validation/integrated_highcomplex_review_r53_v1/README.md) retain all 6,215 native execution files in a fully decoded and rehashed archive, alongside the original failed aggregate and its correction.
