@@ -11,6 +11,7 @@ import numbers
 import struct
 
 from ._native import ProtocolError
+from ._grad_mode import enable_grad
 from ._tensor import Tensor, float32, float64
 
 
@@ -191,21 +192,33 @@ class SGD:
         if any(row.value != 1 or row.payload for row in rows):
             raise ProtocolError("native SGD mutation returned an invalid acknowledgement")
 
+    def _has_gradient(self, handle):
+        # Opcode 91 publishes one owned native reference even when the caller
+        # only needs a presence test. Balance it before scheduling mutations;
+        # the parameter's gradient binding independently keeps the Tensor live.
+        gradient = self._session.native.command(91, handle)
+        if gradient.payload:
+            raise ProtocolError("native gradient query returned a payload")
+        if not gradient.value:
+            return False
+        self._session._release_owned_public_reference(gradient.value)
+        return True
+
     def step(self, closure=None):
         """Evaluate an optional closure once and commit one native update frame."""
         if closure is not None and not callable(closure):
             raise TypeError("closure must be callable")
         with self._session._gate:
-            loss = None if closure is None else closure()
+            loss = None
+            if closure is not None:
+                with enable_grad():
+                    loss = closure()
             groups = self._snapshot()
             commands = []
             for group in groups:
                 for parameter in group["params"]:
                     handle = self._session._handle(parameter)
-                    gradient = self._session.native.command(91, handle)
-                    if gradient.payload:
-                        raise ProtocolError("native gradient query returned a payload")
-                    if gradient.value:
+                    if self._has_gradient(handle):
                         if parameter.dtype is float64:
                             commands.append((60130, 1, handle, _rate64_bits(group["lr"])))
                         else:
@@ -223,10 +236,7 @@ class SGD:
             for group in groups:
                 for parameter in group["params"]:
                     handle = self._session._handle(parameter)
-                    gradient = self._session.native.command(91, handle)
-                    if gradient.payload:
-                        raise ProtocolError("native gradient query returned a payload")
-                    if gradient.value:
+                    if self._has_gradient(handle):
                         commands.append((92, handle, 0) if set_to_none else (8, handle))
             self._mutate(commands)
 

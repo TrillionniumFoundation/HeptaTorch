@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## R52 optimizer lifecycle increment
+
+The [SGD client repair](tools/current_runtime/sgd_lifecycle_r52_v1/README.md)
+balances temporary native gradient references, enables gradients inside closures,
+and fixes the explicit R51 canonical client's F64 update route. Both clients pass
+the same [26 native lifecycle cases](tests/python_sgd_lifecycle_r52_v1/README.md)
+on a freshly reproduced R51 image: canonical improves from 5/26 to 26/26 and
+matching from 20/26 to 26/26. All five runs, including the intermediate route
+failure, are preserved with 130 native processes and 6,688 complete frame pairs.
+The default binding retains its existing profile's F64 command; the R51 overlay
+has its own exact client composition and native validation.
+
 ## High-rank complex candidate and native validation
 
 The [float8 seed-diagnostic repair and fresh build](tools/current_runtime/highcomplex196_float8_seed_diagnostics_r47_v1/README.md) bind complete110 index `2a124c73…` to native `3b17c3b2…`. The [complete original196 pair](tools/current_runtime/highcomplex196_float8_pair_results_r47_v1/README.md) now passes **196/196 with zero differences in both clients**, in **196.049823** and **206.000859 seconds**. Independent full readback checked all **3,583 artifacts per client**, complete Owner tables/censuses and every capture/replay frame. Both full observation files are byte-identical. The only change from the preserved 192/196 result is the first invalid backward's three error fields in cases **2926–2929**; all later backward and gradient fields are unchanged.
