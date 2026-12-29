@@ -1,0 +1,9 @@
+# Compact HIA metadata scans under the original image limit
+
+Three complete HIA functions replace repeated metadata-read instruction sequences with bounded loops: `scanad3845_basic`, `scanad3845_view_state`, and `ranknmmad3128_geometry`. Their complete source bodies are in `hia/`; the complete twenty-endpoint patch includes all seventeen earlier endpoint objects unchanged plus these three rewrites.
+
+The rewrites retain the original 32, 52 and 51 read operations respectively, including every gap and every intentionally excluded OR operand. The basic scan still reads offset 600 at the original position, captures it and excludes it from the aggregate. Ordered mutable-state calls and every external-trap prefix are preserved. The complete unchanged continuations and typed SSA operand relations are checked. Across all three functions, 18 symbolic terminal paths, 516 external-trap prefixes and all 57 complete negative mutants were checked. These checks were independently repeated by root; they are symbolic source checks, not a native execution claim.
+
+Total change: 15,257 fewer source bytes, 412 fewer instructions and six added basic blocks. All original seventeen patch endpoints, external callee sets, owner moves, 28 client files and fourteen resource limits remain intact.
+
+Actual full110 preparation job `1a2c2665c8d-49c7-177cf` exited 0 without timeout, with both complete durable logs. The prepared source has 4,470 functions, 44,344 blocks, 211,407 instructions, maximum SSA slot 2,041 and the original 64-unit population. All 110 before/after/inverse rows, the full 62-member physical composition and the original declaration, operand, composer and external-header controls are included. The bound original65 controller changes only four source/output identities; its algorithms and budgets remain byte-identical. Actual compilation and original374 execution are tracked separately.

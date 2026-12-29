@@ -1,0 +1,3034 @@
+{
+  "checker": {
+    "bytes": 9314,
+    "sha256": "9ed5125039a9c219d808b0dd460bb09b1798614ad036a9255c34057d25abbc6e",
+    "whole_utf8": "function verifyTwoMetadataPrefixContinuations(before, after) {\n const U64=(1n<<64n)-1n;\n const canon=x=>typeof x===\"bigint\"?{u64:x.toString()}:typeof x===\"boolean\"?x:Array.isArray(x)?x.map(canon):x&&typeof x===\"object\"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,canon(v)])):x;\n const encoded=x=>JSON.stringify(canon(x));\n const same=(a,b)=>encoded(a)===encoded(b);\n function parse(text){\n   const lines=text.trimEnd().split(\"\\n\"),h=lines[0].match(/^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)$/);\n   if(!h||lines.at(-1)!==\"end\")throw Error(\"whole function syntax\");\n   const blocks=new Map();let block=null,definitions=new Set();\n   for(const l of lines.slice(1,-1)){\n    const b=l.match(/^block (\\w+)\\(([^)]*)\\)$/);\n    if(b){if(blocks.has(b[1]))throw Error(\"duplicate block\");block={name:b[1],params:b[2]?b[2].split(\",\").map(x=>x.split(\":\")):[],lines:[]};if(block.params.length>16)throw Error(\"parameter limit\");for(const[n]of block.params){if(definitions.has(n))throw Error(\"duplicate SSA\");definitions.add(n);}blocks.set(block.name,block);continue;}\n    if(!block)throw Error(\"instruction without block\");\n    const instruction=l.match(/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/);\n    if(instruction){if(definitions.has(instruction[1]))throw Error(\"duplicate SSA\");definitions.add(instruction[1]);block.lines.push({kind:\"instruction\",name:instruction[1],type:instruction[2],op:instruction[3],args:instruction[4]?instruction[4].split(\",\"):[],attrs:instruction[5]||null});}\n    else block.lines.push({kind:\"terminal\",text:l.trim()});\n   }\n   if(!blocks.has(h[5]))throw Error(\"entry\");\n   for(const b of blocks.values()){if(b.lines.at(-1)?.kind!==\"terminal\"||b.lines.slice(0,-1).some(i=>i.kind===\"terminal\"))throw Error(\"one final terminator\");}\n   return {header:h[0],name:h[1],params:h[2].split(\",\").map(p=>p.split(\":\")),entry:h[5],blocks,definitions};\n }\n function op(name,args) {\n  if(name===\"int.mul.wrap\")return args.every(x=>typeof x===\"bigint\")?(args[0]*args[1])&U64:{op:name,args};\n  if(name===\"int.add.wrap\")return args.every(x=>typeof x===\"bigint\")?(args[0]+args[1])&U64:{op:name,args};\n  if(name===\"bit.or\")return args.every(x=>typeof x===\"bigint\")?(args[0]|args[1])&U64:{op:name,args};\n  if(name.startsWith(\"compare.\")){\n    const cmp=name.slice(8);\n    if(args.every(x=>typeof x===\"bigint\"))return ({eq:()=>args[0]===args[1],ne:()=>args[0]!==args[1],lt:()=>args[0]<args[1],le:()=>args[0]<=args[1],gt:()=>args[0]>args[1],ge:()=>args[0]>=args[1]})[cmp]();\n    if(cmp===\"eq\"&&args[0]?.kind===\"geometry-not-one\"&&args[1]===1n)return false;\n    return {op:name,args};\n  }\n  if(name===\"bool.and\"||name===\"bool.or\")return args.every(x=>typeof x===\"boolean\")?(name===\"bool.and\"?args[0]&&args[1]:args[0]||args[1]):{op:name,args};\n  if(name===\"select\"){if(typeof args[0]===\"boolean\")return args[0]?args[1]:args[2];return{op:name,args};}\n  throw Error(\"unsupported instruction: \"+name);\n }\n function execute(P,decisions,trapAt=null) {\n  let label=P.entry,values=[{input:\"state\",type:\"mutbuf\"},{input:\"node\",type:\"u64\"}],steps=0,callCount=0,decisionIndex=0;\n  const calls=[],trace=[];\n  while(true){\n   if(++steps>500)throw Error(\"bounded loop\");\n   if(P.name===\"ranknmmad3128_geometry\"&&label===\"data\")return{kind:\"unchanged-continuation\",label,arguments:values,calls,steps};\n   const block=P.blocks.get(label);if(!block||block.params.length!==values.length)throw Error(\"block signature\");\n   const env=new Map(block.params.map(([n],i)=>[n,values[i]]));\n   const get=n=>{if(!env.has(n))throw Error(\"undefined SSA in block \"+label+\": \"+n);return env.get(n);};\n   let next=null;\n   for(const I of block.lines){\n    if(I.kind===\"instruction\"){\n      if(P.name===\"scanad3845_view_state\"&&I.name===\"a215\"){\n       const names=label===\"fields\"?[\"fields_s\",\"fields_node\",\"a4\",\"a5\",\"a6\",\"a214\"]:label===\"vsm_after\"?[\"vsma_s\",\"vsma_node\",\"vsma_ptr\",\"vsma_zero\",\"vsma_one\",\"vsma_acc\"]:null;\n       if(!names)throw Error(\"exact original view continuation boundary\");\n       return{kind:\"unchanged-continuation\",label:\"fields_before_a215\",arguments:names.map(get),calls,steps};\n      }\n      let v;\n      if(I.op===\"const\"){const m=I.attrs?.match(/^\\{\"value\":([0-9]+)\\}$/);if(!m)throw Error(\"exact integer const\");v=BigInt(m[1]);if(v>U64)throw Error(\"u64 constant\");}\n      else if(I.op===\"call\"){\n        const m=I.attrs?.match(/^\\{\"function\":\"(\\w+)\"\\}$/);if(!m)throw Error(\"call attr\");const args=I.args.map(get);\n        const record={ordinal:callCount,function:m[1],arguments:args};calls.push(record);\n        if(trapAt===callCount)return {kind:\"external-trap\",trap_ordinal:callCount,calls,steps};\n        v={external_result:callCount,type:I.type};\n        callCount++;env.set(I.name,v);continue;\n      }else {if(I.attrs!==null)throw Error(\"unexpected attr\");v=op(I.op,I.args.map(get));}\n      env.set(I.name,v);continue;\n    }\n    let m=I.text.match(/^jump (\\w+)\\(([^)]*)\\)$/);\n    if(m){next={label:m[1],values:m[2]?m[2].split(\",\").map(get):[]};break;}\n    m=I.text.match(/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/);\n    if(m){let pred=get(m[1]);if(typeof pred!==\"boolean\"){if(decisionIndex>=decisions.length)return{kind:\"symbolic-branch\",predicate:pred,calls,steps,decision_index:decisionIndex};pred=decisions[decisionIndex++];}const target=pred?[m[2],m[3]]:[m[4],m[5]];next={label:target[0],values:target[1]?target[1].split(\",\").map(get):[]};break;}\n    m=I.text.match(/^ret\\(([^)]*)\\)$/);\n    if(m)return {kind:\"return\",result:get(m[1]),calls,steps};\n    throw Error(\"terminal syntax\");\n   }\n   if(!next)throw Error(\"missing successor\");label=next.label;values=next.values;\n  }\n }\n const A=parse(before),B=parse(after);\n if(A.header!==B.header||A.params.length!==2||![\"scanad3845_view_state\",\"ranknmmad3128_geometry\"].includes(A.name))throw Error(\"original whole selected ABI\");\n const view=A.name===\"scanad3845_view_state\",oldBegin=view?\"  a7:u64\":\"  v151:u64\",newBegin=view?\"  vsm_first:u64\":\"  grm_first:u64\",boundary=view?\"  a215:u64\":\"  v355:bool\",tail=view?\"\\nblock root_select\":\"\\nblock data\";\n const mapping=view?{fields_s:\"vsma_s\",fields_node:\"vsma_node\",a4:\"vsma_ptr\",a5:\"vsma_zero\",a6:\"vsma_one\",a214:\"vsma_acc\"}:{s_g149:\"grma_s\",node_g149:\"grma_node\",p_g149:\"grma_ptr\",rank_g149:\"grma_rank\",v150:\"grma_zero\",v354:\"grma_acc\"};\n if(before.indexOf(oldBegin)<0||after.indexOf(newBegin)<0||before.indexOf(boundary)<0||after.indexOf(boundary)<0||before.indexOf(tail)<0||after.indexOf(tail)<0)throw Error(\"whole selected regions exist\");\n if(before.slice(0,before.indexOf(oldBegin))!==after.slice(0,after.indexOf(newBegin)))throw Error(\"whole original prefix changed\");\n const originalMiddle=before.slice(before.indexOf(boundary),before.indexOf(tail)).replace(/\\b[A-Za-z_][A-Za-z_0-9]*\\b/g,n=>mapping[n]||n);\n if(originalMiddle!==after.slice(after.indexOf(boundary),after.indexOf(tail))||before.slice(before.indexOf(tail))!==after.slice(after.indexOf(tail)))throw Error(\"whole original continuation or pure operand relation changed\");\n const queue=[[]],branches=[],cases=[];\n while(queue.length){\n  if(queue.length+branches.length+cases.length>32)throw Error(\"bounded complete symbolic tree\");\n  const decisions=queue.shift(),old=execute(A,decisions),fresh=execute(B,decisions);\n  if(old.kind!==fresh.kind||!same(old.calls,fresh.calls))throw Error(\"complete ordered external call trace mismatch\");\n  if(old.kind===\"symbolic-branch\"){\n   if(old.decision_index!==fresh.decision_index||!same(old.predicate,fresh.predicate))throw Error(\"complete branch predicate mismatch\");\n   branches.push({decisions,predicate:encoded(old.predicate),complete_call_prefix:old.calls.map(encoded)});\n   queue.push([...decisions,false],[...decisions,true]);continue;\n  }\n  if(old.kind===\"return\"){if(!same(old.result,fresh.result))throw Error(\"whole early return mismatch\");}\n  else if(old.kind===\"unchanged-continuation\"){if(old.label!==fresh.label||!same(old.arguments,fresh.arguments))throw Error(\"whole continuation arguments mismatch\");}\n  else throw Error(\"unexpected complete prefix terminal\");\n  const traps=[];\n  for(let i=0;i<old.calls.length;i++){\n   const x=execute(A,decisions,i),y=execute(B,decisions,i);\n   if(x.kind!==\"external-trap\"||y.kind!==x.kind||x.trap_ordinal!==y.trap_ordinal||!same(x.calls,y.calls))throw Error(\"complete trap prefix mismatch\");\n   traps.push({ordinal:i,complete_call_prefix_equal:true});\n  }\n  cases.push({decisions,complete_external_call_count:old.calls.length,complete_symbolic_call_trace:old.calls.map(encoded),\n    terminal_kind:old.kind,complete_symbolic_return:encoded(old.result??null),complete_continuation_arguments:encoded(old.arguments??null),complete_external_trap_prefixes:traps,old_block_steps:old.steps,new_block_steps:fresh.steps});\n }\n return {schema:\"r54.module80.two-complete-prefix-continuations.symbolic-control.v1\",function:A.name,complete_symbolic_branches:branches,complete_terminal_paths:cases,whole_original_prefix_and_tail_byte_identical:true,whole_middle_alpha_equivalent:true,unchanged_continuation_executed:false,\n  whole_function_original_and_new_parsed:true,all_external_return_words_arbitrary:true,\n  mutable_state_effects_preserved_by_identical_ordered_calls:true,extra_checked_or_trapping_operations:false,\n  physical_memory_or_native_execution:false,actual_original64_source_qualification:false};\n}"
+  },
+  "checker_inverse_replay": [
+    {
+      "after": {
+        "bytes": 7112,
+        "sha256": "9c043ecb56970e131d6c0d5b8a9d0b9c9db82b1c5c8a8e6a43e9daddda71f785"
+      },
+      "before": {
+        "bytes": 7102,
+        "sha256": "3814df21b6b6bcc73a39b70ea60bc7209f28734c3c9c92db1493a486b5df8aa1"
+      },
+      "forward": true,
+      "index": 0,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7219,
+        "sha256": "38378e8e62568a3f74275ecd373f8459c039f1134c954fdccb4b61f9a01f59bd"
+      },
+      "before": {
+        "bytes": 7112,
+        "sha256": "9c043ecb56970e131d6c0d5b8a9d0b9c9db82b1c5c8a8e6a43e9daddda71f785"
+      },
+      "forward": true,
+      "index": 1,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7349,
+        "sha256": "015b86d3a571f524bd7f5f40f15e51421ee5ea9baab3722de9949354b45068c9"
+      },
+      "before": {
+        "bytes": 7219,
+        "sha256": "38378e8e62568a3f74275ecd373f8459c039f1134c954fdccb4b61f9a01f59bd"
+      },
+      "forward": true,
+      "index": 2,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7782,
+        "sha256": "9b155a1bd108b5a43da64980da79573a47b2fa92095d879146ac87907e301920"
+      },
+      "before": {
+        "bytes": 7349,
+        "sha256": "015b86d3a571f524bd7f5f40f15e51421ee5ea9baab3722de9949354b45068c9"
+      },
+      "forward": true,
+      "index": 3,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 8875,
+        "sha256": "163bf5fb8f0bd7da25aff52a4d17e8e9c62912ebbf82581e315bb5675f6f925e"
+      },
+      "before": {
+        "bytes": 7782,
+        "sha256": "9b155a1bd108b5a43da64980da79573a47b2fa92095d879146ac87907e301920"
+      },
+      "forward": true,
+      "index": 4,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 9093,
+        "sha256": "1e74ed2ccf87617c8691d79de16deb28350bca10a343e29e84b2b73e1b0a7bf6"
+      },
+      "before": {
+        "bytes": 8875,
+        "sha256": "163bf5fb8f0bd7da25aff52a4d17e8e9c62912ebbf82581e315bb5675f6f925e"
+      },
+      "forward": true,
+      "index": 5,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 9183,
+        "sha256": "748b2f7ea8bb4efb894f6976bd9f00bb03d9be98d6d14673e4cb88e7aebf44b6"
+      },
+      "before": {
+        "bytes": 9093,
+        "sha256": "1e74ed2ccf87617c8691d79de16deb28350bca10a343e29e84b2b73e1b0a7bf6"
+      },
+      "forward": true,
+      "index": 6,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 9314,
+        "sha256": "9ed5125039a9c219d808b0dd460bb09b1798614ad036a9255c34057d25abbc6e"
+      },
+      "before": {
+        "bytes": 9183,
+        "sha256": "748b2f7ea8bb4efb894f6976bd9f00bb03d9be98d6d14673e4cb88e7aebf44b6"
+      },
+      "forward": true,
+      "index": 7,
+      "reverse": true
+    }
+  ],
+  "current17_patch": {
+    "bytes": 139988,
+    "git_sha": "12adc7ae297a1ba099eacba6d332c80898ab4b0a",
+    "selected_functions_unchanged": true,
+    "sha256": "6c9d1b1829f157466be0e7106e5ba7e452f31ed17ff47b5d691a061a7b8f46ac"
+  },
+  "findings": [
+    "Both complete original functions equal the frozen original198 preimages. The seventeen-function R54 patch leaves these functions unchanged.",
+    "All four source inverse steps and all eight checker inverse steps independently reconstruct the entire old and new files in both directions. Running the pure source generator on each complete original function reproduces each complete candidate exactly.",
+    "view_state visits exactly the original 52 offsets and ORs every returned word, including offset 600. Its ten gaps are exact; 408 and 576 remain outside this chain and retain their original later reads.",
+    "geometry visits exactly the original 51 offsets through getw, including all thirteen discarded reads. Its OR mask is checked separately for every original offset. Neither 576 nor 600 enters this chain.",
+    "Both loop cursors depend only on fixed constants and their prior cursor, never on a reader result. Each new address is the same captured pointer plus the same offset using the original wrapping addition.",
+    "All old suffix free operands are explicitly accounted for: six in view and six in geometry. Original state, node, pointer and rank snapshots are carried; only immutable zero/one constants are recreated.",
+    "The full view continuation after a215 retains its checked shift and all later reads through exact operand renaming plus a byte-identical tail. The symbolic checker intentionally stops before that continuation and compares all six live inputs.",
+    "The geometry checker follows both the original inline route and the complete extended prefix, preserving private_hold/slot queries and every rejection before the selected loop. It stops at the byte-identical data continuation with all four original inputs.",
+    "Every complete original and candidate block passes independent formal-entry, globally unique SSA, local-use, typed edge-arity, return-type and maximum-sixteen-parameter checks. View loop has five parameters; geometry loop has six, while unchanged geometry blocks retain the original overall maximum nine.",
+    "The supplied complete symbolic artifacts retain three view paths and twelve geometry paths, including every external trap prefix. Seventeen and twenty-seven negative source artifacts are independently reconstructed and their supplied rejection records checked; this review did not rerun the symbolic model."
+  ],
+  "generator": {
+    "bytes": 3634,
+    "sha256": "9ecbe3ae9df35732cf8ac4ef83bc711fd2fcd6b6f89e9837e400ad5efb961e17",
+    "whole_utf8": "function makeRangeMetadataLoop(raw,cfg){\n const begin=raw.indexOf(cfg.begin),end=raw.indexOf(cfg.end,begin),tail=raw.indexOf(cfg.tail,end);if(begin<0||end<0||tail<0)throw Error(\"regions\");\n const prefix=raw.slice(0,begin),old=raw.slice(begin,end),middle=raw.slice(end,tail),suffix=raw.slice(tail);\n const ls=old.trimEnd().split(\"\\n\"),reads=[];let acc=cfg.initialAcc;\n if(ls.length%4)throw Error(\"original four-instruction groups\");\n for(let i=0;i<ls.length;i+=4){\n  const a=ls[i].match(/^  (\\w+):u64 = const\\(\\) \\{\"value\":([0-9]+)\\}$/),b=ls[i+1].match(/^  (\\w+):u64 = int.add.wrap\\((\\w+),(\\w+)\\)$/),c=ls[i+2].match(/^  (\\w+):u64 = call\\((\\w+),(\\w+)\\) \\{\"function\":\"(\\w+)\"\\}$/),d=ls[i+3].match(/^  (\\w+):u64 = bit.or\\((\\w+),(\\w+)\\)$/);\n  if(!a||!b||!c||!d||b[2]!==cfg.oldPointer||b[3]!==a[1]||c[2]!==cfg.oldState||c[3]!==b[1]||c[4]!==cfg.reader||d[2]!==acc||(d[3]!==c[1]&&d[3]!==cfg.oldZero))throw Error(\"complete original read/OR structure\");\n  reads.push({offset:Number(a[2]),include:d[3]===c[1],constant:a[1],address:b[1],result:c[1],accumulator:d[1]});acc=d[1];\n }\n if(acc!==cfg.oldAccumulator||reads.length!==cfg.count)throw Error(\"whole selected population\");\n const offsets=reads.map(x=>x.offset);if(offsets.some((x,i)=>!Number.isSafeInteger(x)||i&&x<=offsets[i-1]))throw Error(\"ordered offsets\");\n const gaps=[];for(let i=0;i<offsets.length-1;i++)if(offsets[i+1]!==offsets[i]+8)gaps.push([offsets[i],offsets[i+1]]);\n const tag=cfg.tag,params=cfg.carry.map(x=>tag+\"_\"+x.name+\":\"+x.type),names=cfg.carry.map(x=>tag+\"_\"+x.name),start=cfg.carry.map(x=>x.old);\n const constants=new Set([0,8,offsets.at(-1),...gaps.flat(),...(cfg.includeConstants||[])]);\n let loop='  '+tag+'_first:u64 = const() {\"value\":'+offsets[0]+'}\\n  jump '+tag+'_loop('+[...start,tag+'_first',cfg.initialAcc].join(\",\")+')\\n';\n loop+='block '+tag+'_loop('+[...params,tag+'_offset:u64',tag+'_acc:u64'].join(\",\")+')\\n';\n loop+='  '+tag+'_address:u64 = int.add.wrap('+tag+'_ptr,'+tag+'_offset)\\n  '+tag+'_word:u64 = call('+tag+'_s,'+tag+'_address) {\"function\":\"'+cfg.reader+'\"}\\n';\n for(const n of [...constants].sort((a,b)=>a-b))loop+='  '+tag+'_c'+n+':u64 = const() {\"value\":'+n+'}\\n';\n let word=tag+'_word';\n if(cfg.includeCode){loop+=cfg.includeCode.replaceAll(\"$\",tag);word=tag+'_selected';}\n loop+='  '+tag+'_joined:u64 = bit.or('+tag+'_acc,'+word+')\\n  '+tag+'_done:bool = compare.eq('+tag+'_offset,'+tag+'_c'+offsets.at(-1)+')\\n  '+tag+'_step:u64 = int.add.wrap('+tag+'_offset,'+tag+'_c8)\\n';\n let next=tag+'_step';\n gaps.forEach(([a,b],i)=>{loop+='  '+tag+'_gap'+i+':bool = compare.eq('+tag+'_offset,'+tag+'_c'+a+')\\n  '+tag+'_next'+i+':u64 = select('+tag+'_gap'+i+','+tag+'_c'+b+','+next+')\\n';next=tag+'_next'+i;});\n const afterTag=tag+'a',afterParams=cfg.carry.map(x=>afterTag+'_'+x.name+':'+x.type),afterNames=cfg.carry.map(x=>afterTag+'_'+x.name);\n loop+='  branch '+tag+'_done '+tag+'_after('+[...names,tag+'_joined'].join(\",\")+') '+tag+'_loop('+[...names,next,tag+'_joined'].join(\",\")+')\\nblock '+tag+'_after('+[...afterParams,afterTag+'_acc:u64'].join(\",\")+')\\n';\n const mapping={};for(let i=0;i<cfg.carry.length;i++)mapping[cfg.carry[i].old]=afterNames[i];mapping[cfg.oldAccumulator]=afterTag+'_acc';mapping[cfg.oldZero]=afterTag+'_zero';\n loop+='  '+afterTag+'_zero:u64 = const() {\"value\":0}\\n';\n if(cfg.oldOne){mapping[cfg.oldOne]=afterTag+'_one';loop+='  '+afterTag+'_one:u64 = const() {\"value\":1}\\n';}\n const renamed=middle.replace(/\\b[A-Za-z_][A-Za-z_0-9]*\\b/g,n=>mapping[n]||n);\n return{before:raw,after:prefix+loop+renamed+suffix,prefix,old_region:old,new_region:loop,old_middle:middle,new_middle:renamed,suffix,mapping,reads,gaps,cfg};\n}"
+  },
+  "input_files": [
+    {
+      "bytes": 61412,
+      "name": "scanad3845_view_state/WHOLE_INVERSE.json",
+      "sha": "97993ae2ed8b197c5330ce2dbe457ed2f2d4c598",
+      "sha256": "bf11c0d327ecf7fd087909bf1ca466d6d92492719ce71cdaddca25a8c1fb4f7c"
+    },
+    {
+      "bytes": 24675,
+      "name": "scanad3845_view_state/COMPLETE_PREFIX_RESULTS.json",
+      "sha": "fb8938aba020d9dda4765799d01bf77bdae061b4",
+      "sha256": "f923096a9651b9cc95de7cce56b8f651e312894968bc944f51f9c2950c35dac5"
+    },
+    {
+      "bytes": 221881,
+      "name": "scanad3845_view_state/COMPLETE_NEGATIVE_CONTROLS.json",
+      "sha": "6f8774400b5a005f102d5b0cd2b3f40509ae729d",
+      "sha256": "69386ae6a5e07823e1f8ab6826dda7e03dff3a1235cf54761b4b4ddfd5d9798e"
+    },
+    {
+      "bytes": 63599,
+      "name": "ranknmmad3128_geometry/WHOLE_INVERSE.json",
+      "sha": "feec6ef127ac711dd4d07a2415e72f2fd058f4b4",
+      "sha256": "1ab43ad29101704ead96f89893bc9e7425eac2f357c9dce627c09fcea3bac2fe"
+    },
+    {
+      "bytes": 149448,
+      "name": "ranknmmad3128_geometry/COMPLETE_PREFIX_RESULTS.json",
+      "sha": "9da7225ded24e91af2915863c15b15efb6e73954",
+      "sha256": "6fc4983dc374faafa14db6a23c9a5303aa169d17fa527b4a44f56787ca31cd5f"
+    },
+    {
+      "bytes": 486528,
+      "name": "ranknmmad3128_geometry/COMPLETE_NEGATIVE_CONTROLS.json",
+      "sha": "c9b3817c65ec8555dd27405887e6f8e466eb4e78",
+      "sha256": "2326cd83cd1b0d443cf293bb01abcd9bed5a6f1cd940998def6569ce7a3f153a"
+    },
+    {
+      "bytes": 9314,
+      "name": "VERIFY_TWO_COMPLETE_PREFIX_CONTINUATIONS.js",
+      "sha": "86faf87e672ac6490f06114f58cf19bd1748c1d9",
+      "sha256": "9ed5125039a9c219d808b0dd460bb09b1798614ad036a9255c34057d25abbc6e"
+    },
+    {
+      "bytes": 24809,
+      "name": "CHECKER_EIGHT_STEP_WHOLE_INVERSE.json",
+      "sha": "43c31b0239e60160b9a68d056ae4a8587e167083",
+      "sha256": "854f909fc5020a653ff956b1c68fade30be6ca223c11c594b3fb100af3568f85"
+    },
+    {
+      "bytes": 3634,
+      "name": "MAKE_OFFSET_LOOPS.js",
+      "sha": "645d46eb5c00c3651da326abc771eeddf8640a54",
+      "sha256": "9ecbe3ae9df35732cf8ac4ef83bc711fd2fcd6b6f89e9837e400ad5efb961e17"
+    }
+  ],
+  "input_ledger": {
+    "bytes": 2906,
+    "git_sha": "b4aee85880107affe15da89e4e5dc522b07408a8",
+    "sha256": "cdb657225e1b12bcc9f56ad0c03580eae9ab647ea8b5104aabe81cc169e5c9de"
+  },
+  "original198": {
+    "decoded": {
+      "bytes": 767707,
+      "sha256": "cde5f35ea1f7e435f0dbcfe7d02d6731d59ee6afb7c73841c7df5052a25149f5"
+    },
+    "git_sha": "7f0d04f44fdae0d207c48574a5e30a06b2617a18"
+  },
+  "qualification": {
+    "compiler_or_linker_executed": false,
+    "host_process_started": false,
+    "model_reexecuted_here": false,
+    "native_executed": false,
+    "original64_gate_executed": false,
+    "original_SOURCE_qualified": false,
+    "registry_count_changed": false
+  },
+  "remaining": [
+    "Integrate exact preimages through the complete source composer and original 64 gates.",
+    "Rerun the original 65 compilation/link flow with the unchanged 16 MiB ceiling.",
+    "Run the original full native and lifecycle populations on the resulting concrete image; the prefix records provide no inherited runtime qualification."
+  ],
+  "reviewer": "r47_precision_recover2",
+  "schedule_mask_liveness_and_recorded_controls": [
+    {
+      "all_live_operands_in_explicit_mapping": true,
+      "complete_mutants": [
+        {
+          "edit": {
+            "after": "vsm_next0:u64 = select(vsm_gap0,vsm_step,",
+            "before": "vsm_next0:u64 = select(vsm_gap0,vsm_c40,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12024,
+            "sha256": "5c75745009c51cef50be8367c16c9616a6abe0ac88f0805e9eebbef6e5039eec"
+          },
+          "name": "gap_24_40",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next1:u64 = select(vsm_gap1,vsm_step,",
+            "before": "vsm_next1:u64 = select(vsm_gap1,vsm_c72,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12024,
+            "sha256": "2c557bebb9a56ea2ecf67ff01432630687220d9896787dcd92932f4ef20234bb"
+          },
+          "name": "gap_56_72",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next2:u64 = select(vsm_gap2,vsm_step,",
+            "before": "vsm_next2:u64 = select(vsm_gap2,vsm_c160,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "9422883611b20ee0843e390cf5d460d82bb8a24c4bd33bb7718743d91d8a7006"
+          },
+          "name": "gap_80_160",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next3:u64 = select(vsm_gap3,vsm_step,",
+            "before": "vsm_next3:u64 = select(vsm_gap3,vsm_c248,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "647fa36dcadc24bddb3897f678baf0015225210c51e6d02b1092fc3b8b594bc0"
+          },
+          "name": "gap_184_248",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next4:u64 = select(vsm_gap4,vsm_step,",
+            "before": "vsm_next4:u64 = select(vsm_gap4,vsm_c312,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "49e10a1a2012fd09d433a365c0795d46739638db80d295c813634cdd7b70e0c0"
+          },
+          "name": "gap_296_312",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next5:u64 = select(vsm_gap5,vsm_step,",
+            "before": "vsm_next5:u64 = select(vsm_gap5,vsm_c328,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "a96c258549abafac25df21aba73e27c1ebc3dd6a12964eadcf2ae642ba3a60cc"
+          },
+          "name": "gap_312_328",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next6:u64 = select(vsm_gap6,vsm_step,",
+            "before": "vsm_next6:u64 = select(vsm_gap6,vsm_c368,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "885d1f850d61ccd84bb33a4ea18e4abcdd32d491379f077e1dac68cfbf00cc93"
+          },
+          "name": "gap_352_368",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next7:u64 = select(vsm_gap7,vsm_step,",
+            "before": "vsm_next7:u64 = select(vsm_gap7,vsm_c400,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "900d9f02dcbd7fd622dc6267256ba92b1d04eb2d922a447b4dfb114a585add78"
+          },
+          "name": "gap_376_400",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next8:u64 = select(vsm_gap8,vsm_step,",
+            "before": "vsm_next8:u64 = select(vsm_gap8,vsm_c416,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "8bf1cfdcea8157ef21c83aa383957d75cdfda69400944bdc6909056cc0a25241"
+          },
+          "name": "gap_400_416",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_next9:u64 = select(vsm_gap9,vsm_step,",
+            "before": "vsm_next9:u64 = select(vsm_gap9,vsm_c584,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "b5543b3a660e0630f2867bf71fa3359f0258372d3bf0dfbd56216a5945cc182b"
+          },
+          "name": "gap_568_584",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_last:u64 = const() {\"value\":624}\n  vsm_done:bool = compare.eq(vsm_offset,mut_last)",
+            "before": "vsm_done:bool = compare.eq(vsm_offset,vsm_c632)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12062,
+            "sha256": "2130de0ed33866631193c6a7626e332c0d6505c7f9ff0316504b8fddb31ae6d4"
+          },
+          "name": "omit_last",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_last:u64 = const() {\"value\":640}\n  vsm_done:bool = compare.eq(vsm_offset,mut_last)",
+            "before": "vsm_done:bool = compare.eq(vsm_offset,vsm_c632)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12062,
+            "sha256": "fc7a06482f86c538d5f9e7e3ddaf775f4144016adc781b9774e9658835ece514"
+          },
+          "name": "read_past_last",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_first:u64 = const() {\"value\":40}",
+            "before": "vsm_first:u64 = const() {\"value\":24}"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "c039ec25b70e8910c31b5cec774c50f5b7c28ed1fe1898f0724fb7fc50e6b972"
+          },
+          "name": "omit_first",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_word:u64 = call(vsm_s,vsm_address) {\"function\":\"getw\"}",
+            "before": "vsm_word:u64 = call(vsm_s,vsm_address) {\"function\":\"f64selection_state_word_v1\"}"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12001,
+            "sha256": "46912787c869eb6da6dcee18f2194b5a7efdac60413afb68a6839c4cfbed3a43"
+          },
+          "name": "reader_identity",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsm_address:u64 = int.add.wrap(vsm_ptr,vsm_node)",
+            "before": "vsm_address:u64 = int.add.wrap(vsm_ptr,vsm_offset)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12021,
+            "sha256": "c068eb82a5fef58e446124df7c05462585d8b6bf6cb5909b543b880539ba0126"
+          },
+          "name": "wrapped_address",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_600:u64 = const() {\"value\":600}\n  mut_at600:bool = compare.eq(vsm_offset,mut_600)\n  mut_value:u64 = select(mut_at600,vsm_c0,vsm_word)\n  vsm_joined:u64 = bit.or(vsm_acc,mut_value)",
+            "before": "vsm_joined:u64 = bit.or(vsm_acc,vsm_word)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12164,
+            "sha256": "cafb1e57713f4e8622e102e94f05388cbde5639f0728bb00a3133bddffd1bd3c"
+          },
+          "name": "exclude_600",
+          "recorded_rejection": "whole continuation arguments mismatch"
+        },
+        {
+          "edit": {
+            "after": "vsma_zero:u64 = const() {\"value\":1}",
+            "before": "vsma_zero:u64 = const() {\"value\":0}"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 12023,
+            "sha256": "ba7219861de911eb01796ab5c061772d6bc6678f82e78382a843fdff3a09df2f"
+          },
+          "name": "constant_snapshot",
+          "recorded_rejection": "whole continuation arguments mismatch"
+        }
+      ],
+      "contribution_mask": [
+        {
+          "include": true,
+          "offset": 24
+        },
+        {
+          "include": true,
+          "offset": 40
+        },
+        {
+          "include": true,
+          "offset": 48
+        },
+        {
+          "include": true,
+          "offset": 56
+        },
+        {
+          "include": true,
+          "offset": 72
+        },
+        {
+          "include": true,
+          "offset": 80
+        },
+        {
+          "include": true,
+          "offset": 160
+        },
+        {
+          "include": true,
+          "offset": 168
+        },
+        {
+          "include": true,
+          "offset": 176
+        },
+        {
+          "include": true,
+          "offset": 184
+        },
+        {
+          "include": true,
+          "offset": 248
+        },
+        {
+          "include": true,
+          "offset": 256
+        },
+        {
+          "include": true,
+          "offset": 264
+        },
+        {
+          "include": true,
+          "offset": 272
+        },
+        {
+          "include": true,
+          "offset": 280
+        },
+        {
+          "include": true,
+          "offset": 288
+        },
+        {
+          "include": true,
+          "offset": 296
+        },
+        {
+          "include": true,
+          "offset": 312
+        },
+        {
+          "include": true,
+          "offset": 328
+        },
+        {
+          "include": true,
+          "offset": 336
+        },
+        {
+          "include": true,
+          "offset": 344
+        },
+        {
+          "include": true,
+          "offset": 352
+        },
+        {
+          "include": true,
+          "offset": 368
+        },
+        {
+          "include": true,
+          "offset": 376
+        },
+        {
+          "include": true,
+          "offset": 400
+        },
+        {
+          "include": true,
+          "offset": 416
+        },
+        {
+          "include": true,
+          "offset": 424
+        },
+        {
+          "include": true,
+          "offset": 432
+        },
+        {
+          "include": true,
+          "offset": 440
+        },
+        {
+          "include": true,
+          "offset": 448
+        },
+        {
+          "include": true,
+          "offset": 456
+        },
+        {
+          "include": true,
+          "offset": 464
+        },
+        {
+          "include": true,
+          "offset": 472
+        },
+        {
+          "include": true,
+          "offset": 480
+        },
+        {
+          "include": true,
+          "offset": 488
+        },
+        {
+          "include": true,
+          "offset": 496
+        },
+        {
+          "include": true,
+          "offset": 504
+        },
+        {
+          "include": true,
+          "offset": 512
+        },
+        {
+          "include": true,
+          "offset": 520
+        },
+        {
+          "include": true,
+          "offset": 528
+        },
+        {
+          "include": true,
+          "offset": 536
+        },
+        {
+          "include": true,
+          "offset": 544
+        },
+        {
+          "include": true,
+          "offset": 552
+        },
+        {
+          "include": true,
+          "offset": 560
+        },
+        {
+          "include": true,
+          "offset": 568
+        },
+        {
+          "include": true,
+          "offset": 584
+        },
+        {
+          "include": true,
+          "offset": 592
+        },
+        {
+          "include": true,
+          "offset": 600
+        },
+        {
+          "include": true,
+          "offset": 608
+        },
+        {
+          "include": true,
+          "offset": 616
+        },
+        {
+          "include": true,
+          "offset": 624
+        },
+        {
+          "include": true,
+          "offset": 632
+        }
+      ],
+      "function": "scanad3845_view_state",
+      "middle_free_operands": [
+        "a214",
+        "a4",
+        "a5",
+        "a6",
+        "fields_node",
+        "fields_s"
+      ],
+      "offset_schedule": [
+        24,
+        40,
+        48,
+        56,
+        72,
+        80,
+        160,
+        168,
+        176,
+        184,
+        248,
+        256,
+        264,
+        272,
+        280,
+        288,
+        296,
+        312,
+        328,
+        336,
+        344,
+        352,
+        368,
+        376,
+        400,
+        416,
+        424,
+        432,
+        440,
+        448,
+        456,
+        464,
+        472,
+        480,
+        488,
+        496,
+        504,
+        512,
+        520,
+        528,
+        536,
+        544,
+        552,
+        560,
+        568,
+        584,
+        592,
+        600,
+        608,
+        616,
+        624,
+        632
+      ],
+      "original_middle": {
+        "bytes": 3059,
+        "sha256": "a9c5523454f2a1c3a2876a6920714b6994e9bb9b67f972e27277ac2acd862048"
+      },
+      "recorded_paths": [
+        {
+          "arguments": "null",
+          "calls": 1,
+          "decisions": [
+            true
+          ],
+          "terminal": "return",
+          "traps": 1
+        },
+        {
+          "arguments": "null",
+          "calls": 2,
+          "decisions": [
+            false,
+            false
+          ],
+          "terminal": "return",
+          "traps": 2
+        },
+        {
+          "arguments": "[{\"input\":\"state\",\"type\":\"mutbuf\"},{\"input\":\"node\",\"type\":\"u64\"},{\"external_result\":2,\"type\":\"u64\"},{\"u64\":\"0\"},{\"u64\":\"1\"},{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"u64\":\"0\"},{\"external_result\":3,\"type\":\"u64\"}]},{\"external_result\":4,\"type\":\"u64\"}]},{\"external_result\":5,\"type\":\"u64\"}]},{\"external_result\":6,\"type\":\"u64\"}]},{\"external_result\":7,\"type\":\"u64\"}]},{\"external_result\":8,\"type\":\"u64\"}]},{\"external_result\":9,\"type\":\"u64\"}]},{\"external_result\":10,\"type\":\"u64\"}]},{\"external_result\":11,\"type\":\"u64\"}]},{\"external_result\":12,\"type\":\"u64\"}]},{\"external_result\":13,\"type\":\"u64\"}]},{\"external_result\":14,\"type\":\"u64\"}]},{\"external_result\":15,\"type\":\"u64\"}]},{\"external_result\":16,\"type\":\"u64\"}]},{\"external_result\":17,\"type\":\"u64\"}]},{\"external_result\":18,\"type\":\"u64\"}]},{\"external_result\":19,\"type\":\"u64\"}]},{\"external_result\":20,\"type\":\"u64\"}]},{\"external_result\":21,\"type\":\"u64\"}]},{\"external_result\":22,\"type\":\"u64\"}]},{\"external_result\":23,\"type\":\"u64\"}]},{\"external_result\":24,\"type\":\"u64\"}]},{\"external_result\":25,\"type\":\"u64\"}]},{\"external_result\":26,\"type\":\"u64\"}]},{\"external_result\":27,\"type\":\"u64\"}]},{\"external_result\":28,\"type\":\"u64\"}]},{\"external_result\":29,\"type\":\"u64\"}]},{\"external_result\":30,\"type\":\"u64\"}]},{\"external_result\":31,\"type\":\"u64\"}]},{\"external_result\":32,\"type\":\"u64\"}]},{\"external_result\":33,\"type\":\"u64\"}]},{\"external_result\":34,\"type\":\"u64\"}]},{\"external_result\":35,\"type\":\"u64\"}]},{\"external_result\":36,\"type\":\"u64\"}]},{\"external_result\":37,\"type\":\"u64\"}]},{\"external_result\":38,\"type\":\"u64\"}]},{\"external_result\":39,\"type\":\"u64\"}]},{\"external_result\":40,\"type\":\"u64\"}]},{\"external_result\":41,\"type\":\"u64\"}]},{\"external_result\":42,\"type\":\"u64\"}]},{\"external_result\":43,\"type\":\"u64\"}]},{\"external_result\":44,\"type\":\"u64\"}]},{\"external_result\":45,\"type\":\"u64\"}]},{\"external_result\":46,\"type\":\"u64\"}]},{\"external_result\":47,\"type\":\"u64\"}]},{\"external_result\":48,\"type\":\"u64\"}]},{\"external_result\":49,\"type\":\"u64\"}]},{\"external_result\":50,\"type\":\"u64\"}]},{\"external_result\":51,\"type\":\"u64\"}]},{\"external_result\":52,\"type\":\"u64\"}]},{\"external_result\":53,\"type\":\"u64\"}]},{\"external_result\":54,\"type\":\"u64\"}]}]",
+          "calls": 55,
+          "decisions": [
+            false,
+            true
+          ],
+          "terminal": "unchanged-continuation",
+          "traps": 55
+        }
+      ]
+    },
+    {
+      "all_live_operands_in_explicit_mapping": true,
+      "complete_mutants": [
+        {
+          "edit": {
+            "after": "grm_next0:u64 = select(grm_gap0,grm_step,",
+            "before": "grm_next0:u64 = select(grm_gap0,grm_c88,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16662,
+            "sha256": "0a09961c55abeee47e67f0a392f55c2e92e9adc20849fdac290d6b89b9814780"
+          },
+          "name": "gap_56_88",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next1:u64 = select(grm_gap1,grm_step,",
+            "before": "grm_next1:u64 = select(grm_gap1,grm_c208,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "51faa75cbb64e810fef52b3c0126d90e85aa4a65b371c8b4628ab3b5a11a8003"
+          },
+          "name": "gap_88_208",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next2:u64 = select(grm_gap2,grm_step,",
+            "before": "grm_next2:u64 = select(grm_gap2,grm_c248,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "435bb8d1ea1de81a745cfbd5c0218f42408ea9ba39c33afd89064b86ca4bf04d"
+          },
+          "name": "gap_208_248",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next3:u64 = select(grm_gap3,grm_step,",
+            "before": "grm_next3:u64 = select(grm_gap3,grm_c312,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "6787441a8bf181072c6acc0143e4afb7fb4226dc160a9aea5d64b4cee1125e41"
+          },
+          "name": "gap_296_312",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next4:u64 = select(grm_gap4,grm_step,",
+            "before": "grm_next4:u64 = select(grm_gap4,grm_c328,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "2f5f7aecafbf58d27cc465fadb1dfdd9a6edd414408aed8e59845c831cf54794"
+          },
+          "name": "gap_312_328",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next5:u64 = select(grm_gap5,grm_step,",
+            "before": "grm_next5:u64 = select(grm_gap5,grm_c360,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "8bd040d742421df6c748ab1b2df2cc3cf2be2decc2346d1a9ebc87a3ea7bcdcc"
+          },
+          "name": "gap_328_360",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next6:u64 = select(grm_gap6,grm_step,",
+            "before": "grm_next6:u64 = select(grm_gap6,grm_c384,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "edf1bb411841b9a7e96d0cf136022dfd82b873e1a7816ad02dc2e723546414a7"
+          },
+          "name": "gap_360_384",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next7:u64 = select(grm_gap7,grm_step,",
+            "before": "grm_next7:u64 = select(grm_gap7,grm_c584,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "2e285d7bf361c33da49518a376afd4551cc2f18752f48bc90d14b0833d759c8f"
+          },
+          "name": "gap_568_584",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_next8:u64 = select(grm_gap8,grm_step,",
+            "before": "grm_next8:u64 = select(grm_gap8,grm_c608,"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "1a75c269cbf3ee883066fcb06649fe1e1323efb79774d3a9dfe0142877476c72"
+          },
+          "name": "gap_592_608",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_last:u64 = const() {\"value\":656}\n  grm_done:bool = compare.eq(grm_offset,mut_last)",
+            "before": "grm_done:bool = compare.eq(grm_offset,grm_c664)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16700,
+            "sha256": "df644f0e0d8163af5c076d56191cc0024ab688980074a7e778e6d18210f9e4a5"
+          },
+          "name": "omit_last",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_last:u64 = const() {\"value\":672}\n  grm_done:bool = compare.eq(grm_offset,mut_last)",
+            "before": "grm_done:bool = compare.eq(grm_offset,grm_c664)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16700,
+            "sha256": "12b5fdab737ad2880f9d9aedbd0613729034f7b1f47a319a8fa6361308a3f3ff"
+          },
+          "name": "read_past_last",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_first:u64 = const() {\"value\":32}",
+            "before": "grm_first:u64 = const() {\"value\":24}"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16661,
+            "sha256": "110c773f12a95c70197310278df09bfab9920ba1301a1126c34755406ee49c2a"
+          },
+          "name": "omit_first",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_word:u64 = call(grm_s,grm_address) {\"function\":\"f64selection_state_word_v1\"}",
+            "before": "grm_word:u64 = call(grm_s,grm_address) {\"function\":\"getw\"}"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16683,
+            "sha256": "1d9bf44579c113fa0227b1c149366b34b178f6228cfd70a006401cf995447353"
+          },
+          "name": "reader_identity",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "grm_address:u64 = int.add.wrap(grm_ptr,grm_node)",
+            "before": "grm_address:u64 = int.add.wrap(grm_ptr,grm_offset)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16659,
+            "sha256": "1fe088c74127ed3ccddf54a08b47d8eeeb3b6d94191eb0fbe9cffdcc26c70975"
+          },
+          "name": "wrapped_address",
+          "recorded_rejection": "complete ordered external call trace mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":32}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16798,
+            "sha256": "cff7f5c2fb810bf51a5be6112e242c42b24c4f160938460fdbbb95bde87f6c94"
+          },
+          "name": "include_excluded_32",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":40}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16798,
+            "sha256": "fc2149a9d25983068ffc816fc6443da8fc0e4589c66a495360d0bcedeec8fda5"
+          },
+          "name": "include_excluded_40",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":48}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16798,
+            "sha256": "ecbcec43d8da9f71e139b67c930aaac23f610f270bf1cd09b21ee17fd6e297da"
+          },
+          "name": "include_excluded_48",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":56}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16798,
+            "sha256": "4ef567f9d969ddb7845bb3a34363703dc22ae0b476ca852e1646d25540363bea"
+          },
+          "name": "include_excluded_56",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":88}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16798,
+            "sha256": "5a0389f13a8ae59bdec2034a01b53cd571a6acb391147fe62c214329fdef3305"
+          },
+          "name": "include_excluded_88",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":208}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "88a88f5be5cd74841b27c858daa7bf2babac2f408492635a90a426d66b001484"
+          },
+          "name": "include_excluded_208",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":280}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "f26d4b2d78ed0a69a26bfd3a3d783c90b397ac919bf63963f3846bb3e8bf056a"
+          },
+          "name": "include_excluded_280",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":288}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "d5393cf2f1cd547a23a26b0caa6068ee679561d8cf42d7533b00e391ecc6ebb5"
+          },
+          "name": "include_excluded_288",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":328}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "d31710bec3ca5c160ec6a6f370ed4c4266b19aa71ea9a0ca0f99f1da15689106"
+          },
+          "name": "include_excluded_328",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":360}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "d2f7e26680933ea9860148e246003154de08e9d48d12c9ea43ebd0e1af091246"
+          },
+          "name": "include_excluded_360",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":384}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "ff79ee75db4a7f73dbbd58a38e03d1d709b76b2bb1a285948edfbe0eba497396"
+          },
+          "name": "include_excluded_384",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":392}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "8fc433d33a638aaf1325c9a0e0719977d075664413457fbada5d248f92290ad7"
+          },
+          "name": "include_excluded_392",
+          "recorded_rejection": "complete branch predicate mismatch"
+        },
+        {
+          "edit": {
+            "after": "mut_offset:u64 = const() {\"value\":400}\n  mut_here:bool = compare.eq(grm_offset,mut_offset)\n  mut_keep:bool = bool.or(grm_keep,mut_here)\n  grm_selected:u64 = select(mut_keep,grm_word,grm_c0)",
+            "before": "grm_selected:u64 = select(grm_keep,grm_word,grm_c0)"
+          },
+          "independently_reconstructed": true,
+          "mutant": {
+            "bytes": 16799,
+            "sha256": "47c773f115399b3fa8b04718e9e5bc207771c50649034690f9b8eb6ddc34062e"
+          },
+          "name": "include_excluded_400",
+          "recorded_rejection": "complete branch predicate mismatch"
+        }
+      ],
+      "contribution_mask": [
+        {
+          "include": true,
+          "offset": 24
+        },
+        {
+          "include": false,
+          "offset": 32
+        },
+        {
+          "include": false,
+          "offset": 40
+        },
+        {
+          "include": false,
+          "offset": 48
+        },
+        {
+          "include": false,
+          "offset": 56
+        },
+        {
+          "include": false,
+          "offset": 88
+        },
+        {
+          "include": false,
+          "offset": 208
+        },
+        {
+          "include": true,
+          "offset": 248
+        },
+        {
+          "include": true,
+          "offset": 256
+        },
+        {
+          "include": true,
+          "offset": 264
+        },
+        {
+          "include": true,
+          "offset": 272
+        },
+        {
+          "include": false,
+          "offset": 280
+        },
+        {
+          "include": false,
+          "offset": 288
+        },
+        {
+          "include": true,
+          "offset": 296
+        },
+        {
+          "include": true,
+          "offset": 312
+        },
+        {
+          "include": false,
+          "offset": 328
+        },
+        {
+          "include": false,
+          "offset": 360
+        },
+        {
+          "include": false,
+          "offset": 384
+        },
+        {
+          "include": false,
+          "offset": 392
+        },
+        {
+          "include": false,
+          "offset": 400
+        },
+        {
+          "include": true,
+          "offset": 408
+        },
+        {
+          "include": true,
+          "offset": 416
+        },
+        {
+          "include": true,
+          "offset": 424
+        },
+        {
+          "include": true,
+          "offset": 432
+        },
+        {
+          "include": true,
+          "offset": 440
+        },
+        {
+          "include": true,
+          "offset": 448
+        },
+        {
+          "include": true,
+          "offset": 456
+        },
+        {
+          "include": true,
+          "offset": 464
+        },
+        {
+          "include": true,
+          "offset": 472
+        },
+        {
+          "include": true,
+          "offset": 480
+        },
+        {
+          "include": true,
+          "offset": 488
+        },
+        {
+          "include": true,
+          "offset": 496
+        },
+        {
+          "include": true,
+          "offset": 504
+        },
+        {
+          "include": true,
+          "offset": 512
+        },
+        {
+          "include": true,
+          "offset": 520
+        },
+        {
+          "include": true,
+          "offset": 528
+        },
+        {
+          "include": true,
+          "offset": 536
+        },
+        {
+          "include": true,
+          "offset": 544
+        },
+        {
+          "include": true,
+          "offset": 552
+        },
+        {
+          "include": true,
+          "offset": 560
+        },
+        {
+          "include": true,
+          "offset": 568
+        },
+        {
+          "include": true,
+          "offset": 584
+        },
+        {
+          "include": true,
+          "offset": 592
+        },
+        {
+          "include": true,
+          "offset": 608
+        },
+        {
+          "include": true,
+          "offset": 616
+        },
+        {
+          "include": true,
+          "offset": 624
+        },
+        {
+          "include": true,
+          "offset": 632
+        },
+        {
+          "include": true,
+          "offset": 640
+        },
+        {
+          "include": true,
+          "offset": 648
+        },
+        {
+          "include": true,
+          "offset": 656
+        },
+        {
+          "include": true,
+          "offset": 664
+        }
+      ],
+      "function": "ranknmmad3128_geometry",
+      "middle_free_operands": [
+        "node_g149",
+        "p_g149",
+        "rank_g149",
+        "s_g149",
+        "v150",
+        "v354"
+      ],
+      "offset_schedule": [
+        24,
+        32,
+        40,
+        48,
+        56,
+        88,
+        208,
+        248,
+        256,
+        264,
+        272,
+        280,
+        288,
+        296,
+        312,
+        328,
+        360,
+        384,
+        392,
+        400,
+        408,
+        416,
+        424,
+        432,
+        440,
+        448,
+        456,
+        464,
+        472,
+        480,
+        488,
+        496,
+        504,
+        512,
+        520,
+        528,
+        536,
+        544,
+        552,
+        560,
+        568,
+        584,
+        592,
+        608,
+        616,
+        624,
+        632,
+        640,
+        648,
+        656,
+        664
+      ],
+      "original_middle": {
+        "bytes": 95,
+        "sha256": "49aa63e13d641f5a9034e49e21d9c7668f6295ce2f10cb24a2c13dcbf0669934"
+      },
+      "recorded_paths": [
+        {
+          "arguments": "null",
+          "calls": 1,
+          "decisions": [
+            false
+          ],
+          "terminal": "return",
+          "traps": 1
+        },
+        {
+          "arguments": "null",
+          "calls": 4,
+          "decisions": [
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 4
+        },
+        {
+          "arguments": "null",
+          "calls": 5,
+          "decisions": [
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 5
+        },
+        {
+          "arguments": "null",
+          "calls": 13,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          "terminal": "return",
+          "traps": 13
+        },
+        {
+          "arguments": "null",
+          "calls": 6,
+          "decisions": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 6
+        },
+        {
+          "arguments": "[{\"input\":\"state\",\"type\":\"mutbuf\"},{\"input\":\"node\",\"type\":\"u64\"},{\"external_result\":1,\"type\":\"u64\"},{\"external_result\":4,\"type\":\"u64\"}]",
+          "calls": 6,
+          "decisions": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "terminal": "unchanged-continuation",
+          "traps": 6
+        },
+        {
+          "arguments": "null",
+          "calls": 15,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 15
+        },
+        {
+          "arguments": "null",
+          "calls": 24,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 24
+        },
+        {
+          "arguments": "null",
+          "calls": 33,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 33
+        },
+        {
+          "arguments": "null",
+          "calls": 34,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 34
+        },
+        {
+          "arguments": "null",
+          "calls": 85,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false
+          ],
+          "terminal": "return",
+          "traps": 85
+        },
+        {
+          "arguments": "[{\"input\":\"state\",\"type\":\"mutbuf\"},{\"input\":\"node\",\"type\":\"u64\"},{\"external_result\":1,\"type\":\"u64\"},{\"external_result\":4,\"type\":\"u64\"}]",
+          "calls": 85,
+          "decisions": [
+            true,
+            true,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "terminal": "unchanged-continuation",
+          "traps": 85
+        }
+      ]
+    }
+  ],
+  "schema": "r54.module80.two-offset-loops.independent-static-review.precision.v1",
+  "source_counts": {
+    "geometry": {
+      "blocks_after": 27,
+      "blocks_before": 25,
+      "instructions_after": 296,
+      "instructions_before": 444
+    },
+    "selected_three_including_basic": {
+      "added_blocks": 6,
+      "instruction_reduction": 412,
+      "machine_code_savings_measured": false
+    },
+    "view": {
+      "blocks_after": 13,
+      "blocks_before": 11,
+      "instructions_after": 221,
+      "instructions_before": 380
+    }
+  },
+  "static_inspector": {
+    "bytes": 3358,
+    "sha256": "131081fc35676b5d34641e42577324ed70eb62ea9db6ed2bfb4f03df1bfda80d",
+    "whole_utf8": "function inspectWholeHIAFunction(text) {\n const rows=text.trimEnd().split(\"\\n\"),h=rows[0].match(/^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)$/);\n if(!h||rows.at(-1)!==\"end\")throw Error(\"function syntax\");\n const params=s=>s?s.split(\",\").map(x=>{const m=x.match(/^(\\w+):(\\w+)$/);if(!m)throw Error(\"parameter\");return {name:m[1],type:m[2]};}):[];\n const blocks=[],byName=new Map(),all=new Set(),calls=new Set();let b=null,instructions=0;\n for(const line of rows.slice(1,-1)){\n  const bm=line.match(/^block (\\w+)\\(([^)]*)\\)$/);\n  if(bm){if(byName.has(bm[1]))throw Error(\"duplicate block\");b={name:bm[1],params:params(bm[2]),lines:[]};if(b.params.length>16)throw Error(\"parameter ceiling\");byName.set(b.name,b);blocks.push(b);for(const p of b.params){if(all.has(p.name))throw Error(\"global duplicate parameter\");all.add(p.name);}continue;}\n  if(!b)throw Error(\"instruction outside block\");\n  const im=line.match(/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/);\n  if(im){if(all.has(im[1]))throw Error(\"global duplicate result\");all.add(im[1]);b.lines.push({kind:\"instruction\",name:im[1],type:im[2],op:im[3],args:im[4]?im[4].split(\",\"):[],attrs:im[5]?JSON.parse(im[5]):null});instructions++;if(im[3]===\"call\"){if(!im[5])throw Error(\"call attrs\");calls.add(JSON.parse(im[5]).function);}}\n  else b.lines.push({kind:\"terminal\",text:line.trim()});\n }\n const entry=byName.get(h[5]);if(!entry||JSON.stringify(entry.params)!==JSON.stringify(params(h[2])))throw Error(\"formal-entry mismatch\");\n let branchEdges=0;\n for(const block of blocks){\n  if(block.lines.at(-1)?.kind!==\"terminal\"||block.lines.slice(0,-1).some(x=>x.kind!==\"instruction\"))throw Error(\"terminal placement\");\n  const env=new Map(block.params.map(p=>[p.name,p.type]));\n  const get=n=>{if(!env.has(n))throw Error(\"undefined block local \"+block.name+\":\"+n);return env.get(n);};\n  const edge=(name,args)=>{const dest=byName.get(name),a=args?args.split(\",\"):[];if(!dest||a.length!==dest.params.length)throw Error(\"edge arity\");for(let i=0;i<a.length;i++)if(get(a[i])!==dest.params[i].type)throw Error(\"edge type\");branchEdges++;};\n  for(const line of block.lines){\n   if(line.kind===\"instruction\"){line.args.forEach(get);if(line.op===\"select\"&&(line.args.length!==3||get(line.args[0])!==\"bool\"||get(line.args[1])!==line.type||get(line.args[2])!==line.type))throw Error(\"select type\");env.set(line.name,line.type);continue;}\n   let m=line.text.match(/^jump (\\w+)\\(([^)]*)\\)$/);if(m){edge(m[1],m[2]);continue;}\n   m=line.text.match(/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/);if(m){if(get(m[1])!==\"bool\")throw Error(\"branch predicate type\");edge(m[2],m[3]);edge(m[4],m[5]);continue;}\n   m=line.text.match(/^ret\\(([^)]*)\\)$/);if(m){const a=m[1]?m[1].split(\",\"):[],types=h[3]?h[3].split(\",\"):[];if(a.length!==types.length||a.some((v,i)=>get(v)!==types[i]))throw Error(\"return type\");continue;}\n   throw Error(\"unsupported terminal \"+line.text);\n  }\n }\n return {name:h[1],header:rows[0],block_count:blocks.length,instruction_count:instructions,max_parameters:Math.max(...blocks.map(x=>x.params.length)),block_parameters:blocks.map(x=>({name:x.name,arity:x.params.length})),unique_ssa_count:all.size,typed_branch_edges:branchEdges,calls:[...calls].sort(),formal_entry_exact:true,all_block_local_uses_defined:true,global_ssa_unique:true,all_edge_types_arity_checked:true};\n}"
+  },
+  "status": "REVIEWED_EXACT_SOURCES_AND_RECORDED_CUT_CONTROLS",
+  "whole_functions": [
+    {
+      "after": {
+        "bytes": 12023,
+        "sha256": "8e2501ebea6531373b05632377de609e2494ba787be2dd2cc471227dee6624d3",
+        "whole_utf8": "fn scanad3845_view_state(r45vs_s:mutbuf,r45vs_node:u64) -> (u64) effects(read,write,trap) entry(r45vs_entry)\nblock r45vs_entry(r45vs_s:mutbuf,r45vs_node:u64)\n  r45vs_result:u64 = call(r45vs_s,r45vs_node) {\"function\":\"r45_leaf_view_state\"}\n  r45vs_one:u64 = const() {\"value\":1}\n  r45vs_ok:bool = compare.eq(r45vs_result,r45vs_one)\n  branch r45vs_ok r45vs_good() start(r45vs_s,r45vs_node)\nblock r45vs_good()\n  r45vs_return:u64 = const() {\"value\":1}\n  ret(r45vs_return)\nblock start(start_s:mutbuf,start_node:u64)\n  a1:u64 = call(start_s,start_node) {\"function\":\"u1542_rankn_adview_geometry_valid\"}\n  a2:u64 = const() {\"value\":1}\n  a3:bool = compare.eq(a1,a2)\n  branch a3 fields(start_s,start_node) no()\nblock fields(fields_s:mutbuf,fields_node:u64)\n  a4:u64 = call(fields_s,fields_node) {\"function\":\"dptr\"}\n  a5:u64 = const() {\"value\":0}\n  a6:u64 = const() {\"value\":1}\n  vsm_first:u64 = const() {\"value\":24}\n  jump vsm_loop(fields_s,fields_node,a4,vsm_first,a5)\nblock vsm_loop(vsm_s:mutbuf,vsm_node:u64,vsm_ptr:u64,vsm_offset:u64,vsm_acc:u64)\n  vsm_address:u64 = int.add.wrap(vsm_ptr,vsm_offset)\n  vsm_word:u64 = call(vsm_s,vsm_address) {\"function\":\"f64selection_state_word_v1\"}\n  vsm_c0:u64 = const() {\"value\":0}\n  vsm_c8:u64 = const() {\"value\":8}\n  vsm_c24:u64 = const() {\"value\":24}\n  vsm_c40:u64 = const() {\"value\":40}\n  vsm_c56:u64 = const() {\"value\":56}\n  vsm_c72:u64 = const() {\"value\":72}\n  vsm_c80:u64 = const() {\"value\":80}\n  vsm_c160:u64 = const() {\"value\":160}\n  vsm_c184:u64 = const() {\"value\":184}\n  vsm_c248:u64 = const() {\"value\":248}\n  vsm_c296:u64 = const() {\"value\":296}\n  vsm_c312:u64 = const() {\"value\":312}\n  vsm_c328:u64 = const() {\"value\":328}\n  vsm_c352:u64 = const() {\"value\":352}\n  vsm_c368:u64 = const() {\"value\":368}\n  vsm_c376:u64 = const() {\"value\":376}\n  vsm_c400:u64 = const() {\"value\":400}\n  vsm_c416:u64 = const() {\"value\":416}\n  vsm_c568:u64 = const() {\"value\":568}\n  vsm_c584:u64 = const() {\"value\":584}\n  vsm_c632:u64 = const() {\"value\":632}\n  vsm_joined:u64 = bit.or(vsm_acc,vsm_word)\n  vsm_done:bool = compare.eq(vsm_offset,vsm_c632)\n  vsm_step:u64 = int.add.wrap(vsm_offset,vsm_c8)\n  vsm_gap0:bool = compare.eq(vsm_offset,vsm_c24)\n  vsm_next0:u64 = select(vsm_gap0,vsm_c40,vsm_step)\n  vsm_gap1:bool = compare.eq(vsm_offset,vsm_c56)\n  vsm_next1:u64 = select(vsm_gap1,vsm_c72,vsm_next0)\n  vsm_gap2:bool = compare.eq(vsm_offset,vsm_c80)\n  vsm_next2:u64 = select(vsm_gap2,vsm_c160,vsm_next1)\n  vsm_gap3:bool = compare.eq(vsm_offset,vsm_c184)\n  vsm_next3:u64 = select(vsm_gap3,vsm_c248,vsm_next2)\n  vsm_gap4:bool = compare.eq(vsm_offset,vsm_c296)\n  vsm_next4:u64 = select(vsm_gap4,vsm_c312,vsm_next3)\n  vsm_gap5:bool = compare.eq(vsm_offset,vsm_c312)\n  vsm_next5:u64 = select(vsm_gap5,vsm_c328,vsm_next4)\n  vsm_gap6:bool = compare.eq(vsm_offset,vsm_c352)\n  vsm_next6:u64 = select(vsm_gap6,vsm_c368,vsm_next5)\n  vsm_gap7:bool = compare.eq(vsm_offset,vsm_c376)\n  vsm_next7:u64 = select(vsm_gap7,vsm_c400,vsm_next6)\n  vsm_gap8:bool = compare.eq(vsm_offset,vsm_c400)\n  vsm_next8:u64 = select(vsm_gap8,vsm_c416,vsm_next7)\n  vsm_gap9:bool = compare.eq(vsm_offset,vsm_c568)\n  vsm_next9:u64 = select(vsm_gap9,vsm_c584,vsm_next8)\n  branch vsm_done vsm_after(vsm_s,vsm_node,vsm_ptr,vsm_joined) vsm_loop(vsm_s,vsm_node,vsm_ptr,vsm_next9,vsm_joined)\nblock vsm_after(vsma_s:mutbuf,vsma_node:u64,vsma_ptr:u64,vsma_acc:u64)\n  vsma_zero:u64 = const() {\"value\":0}\n  vsma_one:u64 = const() {\"value\":1}\n  a215:u64 = const() {\"value\":32}\n  a216:u64 = int.add.wrap(vsma_ptr,a215)\n  a217:u64 = call(vsma_s,a216) {\"function\":\"f64selection_state_word_v1\"}\n  a218:u64 = const() {\"value\":576}\n  a219:u64 = int.add.wrap(vsma_ptr,a218)\n  a220:u64 = call(vsma_s,a219) {\"function\":\"f64selection_state_word_v1\"}\n  a221:u64 = const() {\"value\":200}\n  a222:u64 = int.add.wrap(vsma_ptr,a221)\n  a223:u64 = call(vsma_s,a222) {\"function\":\"f64selection_state_word_v1\"}\n  a224:u64 = call(a223) {\"function\":\"native_softmin_protocol_public_count\"}\n  a225:u64 = const() {\"value\":208}\n  a226:u64 = int.add.wrap(vsma_ptr,a225)\n  a227:u64 = call(vsma_s,a226) {\"function\":\"f64selection_state_word_v1\"}\n  a228:u64 = const() {\"value\":640}\n  a229:u64 = int.add.wrap(vsma_ptr,a228)\n  a230:u64 = call(vsma_s,a229) {\"function\":\"f64selection_state_word_v1\"}\n  a231:u64 = const() {\"value\":320}\n  a232:u64 = int.add.wrap(vsma_ptr,a231)\n  a233:u64 = call(vsma_s,a232) {\"function\":\"f64selection_state_word_v1\"}\n  a234:u64 = const() {\"value\":664}\n  a235:u64 = int.add.wrap(vsma_ptr,a234)\n  a236:u64 = call(vsma_s,a235) {\"function\":\"f64selection_state_word_v1\"}\n  a237:bool = compare.eq(vsma_acc,vsma_zero)\n  a238:bool = compare.le(a217,vsma_one)\n  a239:u64 = const() {\"value\":408}\n  a240:u64 = int.add.wrap(vsma_ptr,a239)\n  a241:u64 = call(vsma_s,a240) {\"function\":\"f64selection_state_word_v1\"}\n  a242:bool = compare.eq(a241,vsma_one)\n  a243:u64 = const() {\"value\":64}\n  a244:u64 = int.add.wrap(vsma_ptr,a243)\n  a245:u64 = call(vsma_s,a244) {\"function\":\"f64selection_state_word_v1\"}\n  a246:bool = compare.eq(a245,vsma_node)\n  a247:bool = compare.eq(a220,vsma_zero)\n  a248:u64 = const() {\"value\":4}\n  a249:bool = compare.eq(a220,a248)\n  a250:bool = bool.or(a247,a249)\n  a251:bool = compare.eq(a223,vsma_zero)\n  a252:bool = compare.gt(a224,vsma_zero)\n  a253:bool = bool.or(a251,a252)\n  a254:u64 = const() {\"value\":88}\n  a255:u64 = int.add.wrap(vsma_ptr,a254)\n  a256:u64 = call(vsma_s,a255) {\"function\":\"f64selection_state_word_v1\"}\n  a257:bool = compare.eq(a256,a227)\n  a258:u64 = const() {\"value\":4294967295}\n  a259:bool = compare.le(a227,a258)\n  a260:bool = compare.gt(a233,vsma_zero)\n  a261:bool = compare.gt(a230,vsma_zero)\n  a262:bool = compare.lt(a230,vsma_node)\n  a263:u64 = int.shl.checked(a217,vsma_one)\n  a264:u64 = bit.or(vsma_one,a263)\n  ngv_nine:u64 = const() {\"value\":9}\n  ngv_created:bool = compare.eq(a236,ngv_nine)\n  ngv_requires:bool = compare.eq(a217,vsma_one)\n  ngv_plain:bool = bool.and(ngv_created,ngv_requires)\n  ngv_original:bool = compare.eq(a236,a264)\n  a265:bool = bool.or(ngv_original,ngv_plain)\n  a266:bool = bool.and(a237,a238)\n  a267:bool = bool.and(a266,a242)\n  a268:bool = bool.and(a267,a246)\n  a269:bool = bool.and(a268,a250)\n  a270:bool = bool.and(a269,a253)\n  a271:bool = bool.and(a270,a257)\n  a272:bool = bool.and(a271,a259)\n  a273:bool = bool.and(a272,a260)\n  a274:bool = bool.and(a273,a261)\n  a275:bool = bool.and(a274,a262)\n  a276:bool = bool.and(a275,a265)\n  a277:u64 = const() {\"value\":648}\n  a278:u64 = int.add.wrap(vsma_ptr,a277)\n  a279:u64 = call(vsma_s,a278) {\"function\":\"f64selection_state_word_v1\"}\n  branch a276 root_select(vsma_s,vsma_node,a230,a279,ngv_plain) no()\nblock root_select(ngvs_s:mutbuf,ngvs_node:u64,ngvs_base:u64,ngvs_generation:u64,ngvs_plain:bool)\n  branch ngvs_plain ng_root(ngvs_s,ngvs_node,ngvs_base,ngvs_generation) root(ngvs_s,ngvs_node,ngvs_base,ngvs_generation)\nblock ng_root(ngvr_s:mutbuf,ngvr_node:u64,ngvr_base:u64,ngvr_generation:u64)\n  ngvr_valid:u64 = call(ngvr_s,ngvr_base) {\"function\":\"scanad3845_leaf_strict\"}\n  ngvr_one:u64 = const() {\"value\":1}\n  ngvr_ok:bool = compare.eq(ngvr_valid,ngvr_one)\n  branch ngvr_ok ng_root_private(ngvr_s,ngvr_node,ngvr_base,ngvr_generation) no()\nblock ng_root_private(ngvp_s:mutbuf,ngvp_node:u64,ngvp_base:u64,ngvp_generation:u64)\n  ngvp_pointer:u64 = call(ngvp_s,ngvp_base,ngvp_generation) {\"function\":\"rankn_previous_private_tensor\"}\n  ngvp_zero:u64 = const() {\"value\":0}\n  ngvp_ok:bool = compare.gt(ngvp_pointer,ngvp_zero)\n  ngvp_true:bool = compare.eq(ngvp_zero,ngvp_zero)\n  branch ngvp_ok history(ngvp_s,ngvp_node,ngvp_pointer,ngvp_true) no()\nblock root(root_s:mutbuf,root_node:u64,root_base:u64,root_generation:u64)\n  a280:u64 = call(root_s,root_base,root_generation) {\"function\":\"rankn_adview_common_private_base\"}\n  a281:u64 = const() {\"value\":0}\n  a282:bool = compare.ne(a280,a281)\n  ngv_root_false:bool = compare.ne(a281,a281)\n  branch a282 history(root_s,root_node,a280,ngv_root_false) no()\nblock history(history_s:mutbuf,history_node:u64,history_root:u64,history_ng:bool)\n  a283:u64 = call(history_s,history_node) {\"function\":\"dptr\"}\n  a284:u64 = const() {\"value\":0}\n  a285:u64 = const() {\"value\":24}\n  a286:u64 = int.add.wrap(history_root,a285)\n  a287:u64 = call(history_s,a286) {\"function\":\"f64selection_state_word_v1\"}\n  a288:u64 = const() {\"value\":32}\n  a289:u64 = int.add.wrap(history_root,a288)\n  a290:u64 = call(history_s,a289) {\"function\":\"f64selection_state_word_v1\"}\n  a291:u64 = const() {\"value\":40}\n  a292:u64 = int.add.wrap(history_root,a291)\n  a293:u64 = call(history_s,a292) {\"function\":\"f64selection_state_word_v1\"}\n  a294:u64 = const() {\"value\":408}\n  a295:u64 = int.add.wrap(history_root,a294)\n  a296:u64 = call(history_s,a295) {\"function\":\"f64selection_state_word_v1\"}\n  a297:u64 = const() {\"value\":664}\n  a298:u64 = int.add.wrap(history_root,a297)\n  a299:u64 = call(history_s,a298) {\"function\":\"f64selection_state_word_v1\"}\n  a300:u64 = bit.or(a284,a287)\n  ngv_root_requires:u64 = select(history_ng,a284,a290)\n  a301:u64 = bit.or(a300,ngv_root_requires)\n  a302:u64 = bit.or(a301,a293)\n  a303:u64 = bit.or(a302,a296)\n  a304:u64 = bit.or(a303,a299)\n  a305:u64 = const() {\"value\":600}\n  a306:u64 = int.add.wrap(history_root,a305)\n  a307:u64 = call(history_s,a306) {\"function\":\"f64selection_state_word_v1\"}\n  a308:u64 = const() {\"value\":208}\n  a309:u64 = int.add.wrap(history_root,a308)\n  a310:u64 = call(history_s,a309) {\"function\":\"f64selection_state_word_v1\"}\n  a311:u64 = const() {\"value\":656}\n  a312:u64 = int.add.wrap(a283,a311)\n  a313:u64 = call(history_s,a312) {\"function\":\"f64selection_state_word_v1\"}\n  a314:u64 = call(history_s,history_node) {\"function\":\"tversion\"}\n  ngv_root_one:u64 = const() {\"value\":1}\n  ngv_root_tracked:bool = compare.eq(a290,ngv_root_one)\n  ngv_root_ordinary:bool = bool.not(history_ng)\n  ngv_root_scope:bool = bool.or(ngv_root_ordinary,ngv_root_tracked)\n  ngv_root_zero_fields:bool = compare.eq(a304,a284)\n  a315:bool = bool.and(ngv_root_zero_fields,ngv_root_scope)\n  a316:u64 = const() {\"value\":576}\n  a317:u64 = int.add.wrap(history_root,a316)\n  a318:u64 = call(history_s,a317) {\"function\":\"f64selection_state_word_v1\"}\n  a320:u64 = int.add.wrap(a283,a316)\n  a321:u64 = call(history_s,a320) {\"function\":\"f64selection_state_word_v1\"}\n  a322:bool = compare.eq(a318,a321)\n  a323:u64 = const() {\"value\":216}\n  a324:u64 = int.add.wrap(history_root,a323)\n  a325:u64 = call(history_s,a324) {\"function\":\"f64selection_state_word_v1\"}\n  a327:u64 = int.add.wrap(a283,a323)\n  a328:u64 = call(history_s,a327) {\"function\":\"f64selection_state_word_v1\"}\n  a329:bool = compare.eq(a325,a328)\n  a330:u64 = const() {\"value\":224}\n  a331:u64 = int.add.wrap(history_root,a330)\n  a332:u64 = call(history_s,a331) {\"function\":\"f64selection_state_word_v1\"}\n  a334:u64 = int.add.wrap(a283,a330)\n  a335:u64 = call(history_s,a334) {\"function\":\"f64selection_state_word_v1\"}\n  a336:bool = compare.eq(a332,a335)\n  a337:u64 = const() {\"value\":320}\n  a338:u64 = int.add.wrap(history_root,a337)\n  a339:u64 = call(history_s,a338) {\"function\":\"f64selection_state_word_v1\"}\n  a340:u64 = const() {\"value\":648}\n  a341:u64 = int.add.wrap(a283,a340)\n  a342:u64 = call(history_s,a341) {\"function\":\"f64selection_state_word_v1\"}\n  a343:bool = compare.eq(a339,a342)\n  a346:u64 = call(history_s,a338) {\"function\":\"f64selection_state_word_v1\"}\n  a348:u64 = int.add.wrap(a283,a337)\n  a349:u64 = call(history_s,a348) {\"function\":\"f64selection_state_word_v1\"}\n  a350:bool = compare.lt(a346,a349)\n  a351:bool = compare.gt(a307,a284)\n  a352:bool = compare.le(a307,a310)\n  a353:bool = compare.le(a313,a314)\n  a354:bool = bool.and(a315,a322)\n  a355:bool = bool.and(a354,a329)\n  a356:bool = bool.and(a355,a336)\n  a357:bool = bool.and(a356,a343)\n  a358:bool = bool.and(a357,a350)\n  a359:bool = bool.and(a358,a351)\n  a360:bool = bool.and(a359,a352)\n  a361:bool = bool.and(a360,a353)\n  branch a361 binding(history_s,history_node) no()\nblock binding(binding_s:mutbuf,binding_node:u64)\n  a362:u64 = call(binding_s,binding_node) {\"function\":\"scanad3845_binding\"}\n  ret(a362)\nblock no()\n  a363:u64 = const() {\"value\":0}\n  ret(a363)\nend\n"
+      },
+      "before": {
+        "bytes": 18312,
+        "sha256": "817b089984936ff9eed23f3492f75b23e10aaa81fc2458d97c8245528bf52f36",
+        "whole_utf8": "fn scanad3845_view_state(r45vs_s:mutbuf,r45vs_node:u64) -> (u64) effects(read,write,trap) entry(r45vs_entry)\nblock r45vs_entry(r45vs_s:mutbuf,r45vs_node:u64)\n  r45vs_result:u64 = call(r45vs_s,r45vs_node) {\"function\":\"r45_leaf_view_state\"}\n  r45vs_one:u64 = const() {\"value\":1}\n  r45vs_ok:bool = compare.eq(r45vs_result,r45vs_one)\n  branch r45vs_ok r45vs_good() start(r45vs_s,r45vs_node)\nblock r45vs_good()\n  r45vs_return:u64 = const() {\"value\":1}\n  ret(r45vs_return)\nblock start(start_s:mutbuf,start_node:u64)\n  a1:u64 = call(start_s,start_node) {\"function\":\"u1542_rankn_adview_geometry_valid\"}\n  a2:u64 = const() {\"value\":1}\n  a3:bool = compare.eq(a1,a2)\n  branch a3 fields(start_s,start_node) no()\nblock fields(fields_s:mutbuf,fields_node:u64)\n  a4:u64 = call(fields_s,fields_node) {\"function\":\"dptr\"}\n  a5:u64 = const() {\"value\":0}\n  a6:u64 = const() {\"value\":1}\n  a7:u64 = const() {\"value\":24}\n  a8:u64 = int.add.wrap(a4,a7)\n  a9:u64 = call(fields_s,a8) {\"function\":\"f64selection_state_word_v1\"}\n  a10:u64 = bit.or(a5,a9)\n  a11:u64 = const() {\"value\":40}\n  a12:u64 = int.add.wrap(a4,a11)\n  a13:u64 = call(fields_s,a12) {\"function\":\"f64selection_state_word_v1\"}\n  a14:u64 = bit.or(a10,a13)\n  a15:u64 = const() {\"value\":48}\n  a16:u64 = int.add.wrap(a4,a15)\n  a17:u64 = call(fields_s,a16) {\"function\":\"f64selection_state_word_v1\"}\n  a18:u64 = bit.or(a14,a17)\n  a19:u64 = const() {\"value\":56}\n  a20:u64 = int.add.wrap(a4,a19)\n  a21:u64 = call(fields_s,a20) {\"function\":\"f64selection_state_word_v1\"}\n  a22:u64 = bit.or(a18,a21)\n  a23:u64 = const() {\"value\":72}\n  a24:u64 = int.add.wrap(a4,a23)\n  a25:u64 = call(fields_s,a24) {\"function\":\"f64selection_state_word_v1\"}\n  a26:u64 = bit.or(a22,a25)\n  a27:u64 = const() {\"value\":80}\n  a28:u64 = int.add.wrap(a4,a27)\n  a29:u64 = call(fields_s,a28) {\"function\":\"f64selection_state_word_v1\"}\n  a30:u64 = bit.or(a26,a29)\n  a31:u64 = const() {\"value\":160}\n  a32:u64 = int.add.wrap(a4,a31)\n  a33:u64 = call(fields_s,a32) {\"function\":\"f64selection_state_word_v1\"}\n  a34:u64 = bit.or(a30,a33)\n  a35:u64 = const() {\"value\":168}\n  a36:u64 = int.add.wrap(a4,a35)\n  a37:u64 = call(fields_s,a36) {\"function\":\"f64selection_state_word_v1\"}\n  a38:u64 = bit.or(a34,a37)\n  a39:u64 = const() {\"value\":176}\n  a40:u64 = int.add.wrap(a4,a39)\n  a41:u64 = call(fields_s,a40) {\"function\":\"f64selection_state_word_v1\"}\n  a42:u64 = bit.or(a38,a41)\n  a43:u64 = const() {\"value\":184}\n  a44:u64 = int.add.wrap(a4,a43)\n  a45:u64 = call(fields_s,a44) {\"function\":\"f64selection_state_word_v1\"}\n  a46:u64 = bit.or(a42,a45)\n  a47:u64 = const() {\"value\":248}\n  a48:u64 = int.add.wrap(a4,a47)\n  a49:u64 = call(fields_s,a48) {\"function\":\"f64selection_state_word_v1\"}\n  a50:u64 = bit.or(a46,a49)\n  a51:u64 = const() {\"value\":256}\n  a52:u64 = int.add.wrap(a4,a51)\n  a53:u64 = call(fields_s,a52) {\"function\":\"f64selection_state_word_v1\"}\n  a54:u64 = bit.or(a50,a53)\n  a55:u64 = const() {\"value\":264}\n  a56:u64 = int.add.wrap(a4,a55)\n  a57:u64 = call(fields_s,a56) {\"function\":\"f64selection_state_word_v1\"}\n  a58:u64 = bit.or(a54,a57)\n  a59:u64 = const() {\"value\":272}\n  a60:u64 = int.add.wrap(a4,a59)\n  a61:u64 = call(fields_s,a60) {\"function\":\"f64selection_state_word_v1\"}\n  a62:u64 = bit.or(a58,a61)\n  a63:u64 = const() {\"value\":280}\n  a64:u64 = int.add.wrap(a4,a63)\n  a65:u64 = call(fields_s,a64) {\"function\":\"f64selection_state_word_v1\"}\n  a66:u64 = bit.or(a62,a65)\n  a67:u64 = const() {\"value\":288}\n  a68:u64 = int.add.wrap(a4,a67)\n  a69:u64 = call(fields_s,a68) {\"function\":\"f64selection_state_word_v1\"}\n  a70:u64 = bit.or(a66,a69)\n  a71:u64 = const() {\"value\":296}\n  a72:u64 = int.add.wrap(a4,a71)\n  a73:u64 = call(fields_s,a72) {\"function\":\"f64selection_state_word_v1\"}\n  a74:u64 = bit.or(a70,a73)\n  a75:u64 = const() {\"value\":312}\n  a76:u64 = int.add.wrap(a4,a75)\n  a77:u64 = call(fields_s,a76) {\"function\":\"f64selection_state_word_v1\"}\n  a78:u64 = bit.or(a74,a77)\n  a79:u64 = const() {\"value\":328}\n  a80:u64 = int.add.wrap(a4,a79)\n  a81:u64 = call(fields_s,a80) {\"function\":\"f64selection_state_word_v1\"}\n  a82:u64 = bit.or(a78,a81)\n  a83:u64 = const() {\"value\":336}\n  a84:u64 = int.add.wrap(a4,a83)\n  a85:u64 = call(fields_s,a84) {\"function\":\"f64selection_state_word_v1\"}\n  a86:u64 = bit.or(a82,a85)\n  a87:u64 = const() {\"value\":344}\n  a88:u64 = int.add.wrap(a4,a87)\n  a89:u64 = call(fields_s,a88) {\"function\":\"f64selection_state_word_v1\"}\n  a90:u64 = bit.or(a86,a89)\n  a91:u64 = const() {\"value\":352}\n  a92:u64 = int.add.wrap(a4,a91)\n  a93:u64 = call(fields_s,a92) {\"function\":\"f64selection_state_word_v1\"}\n  a94:u64 = bit.or(a90,a93)\n  a95:u64 = const() {\"value\":368}\n  a96:u64 = int.add.wrap(a4,a95)\n  a97:u64 = call(fields_s,a96) {\"function\":\"f64selection_state_word_v1\"}\n  a98:u64 = bit.or(a94,a97)\n  a99:u64 = const() {\"value\":376}\n  a100:u64 = int.add.wrap(a4,a99)\n  a101:u64 = call(fields_s,a100) {\"function\":\"f64selection_state_word_v1\"}\n  a102:u64 = bit.or(a98,a101)\n  a103:u64 = const() {\"value\":400}\n  a104:u64 = int.add.wrap(a4,a103)\n  a105:u64 = call(fields_s,a104) {\"function\":\"f64selection_state_word_v1\"}\n  a106:u64 = bit.or(a102,a105)\n  a107:u64 = const() {\"value\":416}\n  a108:u64 = int.add.wrap(a4,a107)\n  a109:u64 = call(fields_s,a108) {\"function\":\"f64selection_state_word_v1\"}\n  a110:u64 = bit.or(a106,a109)\n  a111:u64 = const() {\"value\":424}\n  a112:u64 = int.add.wrap(a4,a111)\n  a113:u64 = call(fields_s,a112) {\"function\":\"f64selection_state_word_v1\"}\n  a114:u64 = bit.or(a110,a113)\n  a115:u64 = const() {\"value\":432}\n  a116:u64 = int.add.wrap(a4,a115)\n  a117:u64 = call(fields_s,a116) {\"function\":\"f64selection_state_word_v1\"}\n  a118:u64 = bit.or(a114,a117)\n  a119:u64 = const() {\"value\":440}\n  a120:u64 = int.add.wrap(a4,a119)\n  a121:u64 = call(fields_s,a120) {\"function\":\"f64selection_state_word_v1\"}\n  a122:u64 = bit.or(a118,a121)\n  a123:u64 = const() {\"value\":448}\n  a124:u64 = int.add.wrap(a4,a123)\n  a125:u64 = call(fields_s,a124) {\"function\":\"f64selection_state_word_v1\"}\n  a126:u64 = bit.or(a122,a125)\n  a127:u64 = const() {\"value\":456}\n  a128:u64 = int.add.wrap(a4,a127)\n  a129:u64 = call(fields_s,a128) {\"function\":\"f64selection_state_word_v1\"}\n  a130:u64 = bit.or(a126,a129)\n  a131:u64 = const() {\"value\":464}\n  a132:u64 = int.add.wrap(a4,a131)\n  a133:u64 = call(fields_s,a132) {\"function\":\"f64selection_state_word_v1\"}\n  a134:u64 = bit.or(a130,a133)\n  a135:u64 = const() {\"value\":472}\n  a136:u64 = int.add.wrap(a4,a135)\n  a137:u64 = call(fields_s,a136) {\"function\":\"f64selection_state_word_v1\"}\n  a138:u64 = bit.or(a134,a137)\n  a139:u64 = const() {\"value\":480}\n  a140:u64 = int.add.wrap(a4,a139)\n  a141:u64 = call(fields_s,a140) {\"function\":\"f64selection_state_word_v1\"}\n  a142:u64 = bit.or(a138,a141)\n  a143:u64 = const() {\"value\":488}\n  a144:u64 = int.add.wrap(a4,a143)\n  a145:u64 = call(fields_s,a144) {\"function\":\"f64selection_state_word_v1\"}\n  a146:u64 = bit.or(a142,a145)\n  a147:u64 = const() {\"value\":496}\n  a148:u64 = int.add.wrap(a4,a147)\n  a149:u64 = call(fields_s,a148) {\"function\":\"f64selection_state_word_v1\"}\n  a150:u64 = bit.or(a146,a149)\n  a151:u64 = const() {\"value\":504}\n  a152:u64 = int.add.wrap(a4,a151)\n  a153:u64 = call(fields_s,a152) {\"function\":\"f64selection_state_word_v1\"}\n  a154:u64 = bit.or(a150,a153)\n  a155:u64 = const() {\"value\":512}\n  a156:u64 = int.add.wrap(a4,a155)\n  a157:u64 = call(fields_s,a156) {\"function\":\"f64selection_state_word_v1\"}\n  a158:u64 = bit.or(a154,a157)\n  a159:u64 = const() {\"value\":520}\n  a160:u64 = int.add.wrap(a4,a159)\n  a161:u64 = call(fields_s,a160) {\"function\":\"f64selection_state_word_v1\"}\n  a162:u64 = bit.or(a158,a161)\n  a163:u64 = const() {\"value\":528}\n  a164:u64 = int.add.wrap(a4,a163)\n  a165:u64 = call(fields_s,a164) {\"function\":\"f64selection_state_word_v1\"}\n  a166:u64 = bit.or(a162,a165)\n  a167:u64 = const() {\"value\":536}\n  a168:u64 = int.add.wrap(a4,a167)\n  a169:u64 = call(fields_s,a168) {\"function\":\"f64selection_state_word_v1\"}\n  a170:u64 = bit.or(a166,a169)\n  a171:u64 = const() {\"value\":544}\n  a172:u64 = int.add.wrap(a4,a171)\n  a173:u64 = call(fields_s,a172) {\"function\":\"f64selection_state_word_v1\"}\n  a174:u64 = bit.or(a170,a173)\n  a175:u64 = const() {\"value\":552}\n  a176:u64 = int.add.wrap(a4,a175)\n  a177:u64 = call(fields_s,a176) {\"function\":\"f64selection_state_word_v1\"}\n  a178:u64 = bit.or(a174,a177)\n  a179:u64 = const() {\"value\":560}\n  a180:u64 = int.add.wrap(a4,a179)\n  a181:u64 = call(fields_s,a180) {\"function\":\"f64selection_state_word_v1\"}\n  a182:u64 = bit.or(a178,a181)\n  a183:u64 = const() {\"value\":568}\n  a184:u64 = int.add.wrap(a4,a183)\n  a185:u64 = call(fields_s,a184) {\"function\":\"f64selection_state_word_v1\"}\n  a186:u64 = bit.or(a182,a185)\n  a187:u64 = const() {\"value\":584}\n  a188:u64 = int.add.wrap(a4,a187)\n  a189:u64 = call(fields_s,a188) {\"function\":\"f64selection_state_word_v1\"}\n  a190:u64 = bit.or(a186,a189)\n  a191:u64 = const() {\"value\":592}\n  a192:u64 = int.add.wrap(a4,a191)\n  a193:u64 = call(fields_s,a192) {\"function\":\"f64selection_state_word_v1\"}\n  a194:u64 = bit.or(a190,a193)\n  a195:u64 = const() {\"value\":600}\n  a196:u64 = int.add.wrap(a4,a195)\n  a197:u64 = call(fields_s,a196) {\"function\":\"f64selection_state_word_v1\"}\n  a198:u64 = bit.or(a194,a197)\n  a199:u64 = const() {\"value\":608}\n  a200:u64 = int.add.wrap(a4,a199)\n  a201:u64 = call(fields_s,a200) {\"function\":\"f64selection_state_word_v1\"}\n  a202:u64 = bit.or(a198,a201)\n  a203:u64 = const() {\"value\":616}\n  a204:u64 = int.add.wrap(a4,a203)\n  a205:u64 = call(fields_s,a204) {\"function\":\"f64selection_state_word_v1\"}\n  a206:u64 = bit.or(a202,a205)\n  a207:u64 = const() {\"value\":624}\n  a208:u64 = int.add.wrap(a4,a207)\n  a209:u64 = call(fields_s,a208) {\"function\":\"f64selection_state_word_v1\"}\n  a210:u64 = bit.or(a206,a209)\n  a211:u64 = const() {\"value\":632}\n  a212:u64 = int.add.wrap(a4,a211)\n  a213:u64 = call(fields_s,a212) {\"function\":\"f64selection_state_word_v1\"}\n  a214:u64 = bit.or(a210,a213)\n  a215:u64 = const() {\"value\":32}\n  a216:u64 = int.add.wrap(a4,a215)\n  a217:u64 = call(fields_s,a216) {\"function\":\"f64selection_state_word_v1\"}\n  a218:u64 = const() {\"value\":576}\n  a219:u64 = int.add.wrap(a4,a218)\n  a220:u64 = call(fields_s,a219) {\"function\":\"f64selection_state_word_v1\"}\n  a221:u64 = const() {\"value\":200}\n  a222:u64 = int.add.wrap(a4,a221)\n  a223:u64 = call(fields_s,a222) {\"function\":\"f64selection_state_word_v1\"}\n  a224:u64 = call(a223) {\"function\":\"native_softmin_protocol_public_count\"}\n  a225:u64 = const() {\"value\":208}\n  a226:u64 = int.add.wrap(a4,a225)\n  a227:u64 = call(fields_s,a226) {\"function\":\"f64selection_state_word_v1\"}\n  a228:u64 = const() {\"value\":640}\n  a229:u64 = int.add.wrap(a4,a228)\n  a230:u64 = call(fields_s,a229) {\"function\":\"f64selection_state_word_v1\"}\n  a231:u64 = const() {\"value\":320}\n  a232:u64 = int.add.wrap(a4,a231)\n  a233:u64 = call(fields_s,a232) {\"function\":\"f64selection_state_word_v1\"}\n  a234:u64 = const() {\"value\":664}\n  a235:u64 = int.add.wrap(a4,a234)\n  a236:u64 = call(fields_s,a235) {\"function\":\"f64selection_state_word_v1\"}\n  a237:bool = compare.eq(a214,a5)\n  a238:bool = compare.le(a217,a6)\n  a239:u64 = const() {\"value\":408}\n  a240:u64 = int.add.wrap(a4,a239)\n  a241:u64 = call(fields_s,a240) {\"function\":\"f64selection_state_word_v1\"}\n  a242:bool = compare.eq(a241,a6)\n  a243:u64 = const() {\"value\":64}\n  a244:u64 = int.add.wrap(a4,a243)\n  a245:u64 = call(fields_s,a244) {\"function\":\"f64selection_state_word_v1\"}\n  a246:bool = compare.eq(a245,fields_node)\n  a247:bool = compare.eq(a220,a5)\n  a248:u64 = const() {\"value\":4}\n  a249:bool = compare.eq(a220,a248)\n  a250:bool = bool.or(a247,a249)\n  a251:bool = compare.eq(a223,a5)\n  a252:bool = compare.gt(a224,a5)\n  a253:bool = bool.or(a251,a252)\n  a254:u64 = const() {\"value\":88}\n  a255:u64 = int.add.wrap(a4,a254)\n  a256:u64 = call(fields_s,a255) {\"function\":\"f64selection_state_word_v1\"}\n  a257:bool = compare.eq(a256,a227)\n  a258:u64 = const() {\"value\":4294967295}\n  a259:bool = compare.le(a227,a258)\n  a260:bool = compare.gt(a233,a5)\n  a261:bool = compare.gt(a230,a5)\n  a262:bool = compare.lt(a230,fields_node)\n  a263:u64 = int.shl.checked(a217,a6)\n  a264:u64 = bit.or(a6,a263)\n  ngv_nine:u64 = const() {\"value\":9}\n  ngv_created:bool = compare.eq(a236,ngv_nine)\n  ngv_requires:bool = compare.eq(a217,a6)\n  ngv_plain:bool = bool.and(ngv_created,ngv_requires)\n  ngv_original:bool = compare.eq(a236,a264)\n  a265:bool = bool.or(ngv_original,ngv_plain)\n  a266:bool = bool.and(a237,a238)\n  a267:bool = bool.and(a266,a242)\n  a268:bool = bool.and(a267,a246)\n  a269:bool = bool.and(a268,a250)\n  a270:bool = bool.and(a269,a253)\n  a271:bool = bool.and(a270,a257)\n  a272:bool = bool.and(a271,a259)\n  a273:bool = bool.and(a272,a260)\n  a274:bool = bool.and(a273,a261)\n  a275:bool = bool.and(a274,a262)\n  a276:bool = bool.and(a275,a265)\n  a277:u64 = const() {\"value\":648}\n  a278:u64 = int.add.wrap(a4,a277)\n  a279:u64 = call(fields_s,a278) {\"function\":\"f64selection_state_word_v1\"}\n  branch a276 root_select(fields_s,fields_node,a230,a279,ngv_plain) no()\nblock root_select(ngvs_s:mutbuf,ngvs_node:u64,ngvs_base:u64,ngvs_generation:u64,ngvs_plain:bool)\n  branch ngvs_plain ng_root(ngvs_s,ngvs_node,ngvs_base,ngvs_generation) root(ngvs_s,ngvs_node,ngvs_base,ngvs_generation)\nblock ng_root(ngvr_s:mutbuf,ngvr_node:u64,ngvr_base:u64,ngvr_generation:u64)\n  ngvr_valid:u64 = call(ngvr_s,ngvr_base) {\"function\":\"scanad3845_leaf_strict\"}\n  ngvr_one:u64 = const() {\"value\":1}\n  ngvr_ok:bool = compare.eq(ngvr_valid,ngvr_one)\n  branch ngvr_ok ng_root_private(ngvr_s,ngvr_node,ngvr_base,ngvr_generation) no()\nblock ng_root_private(ngvp_s:mutbuf,ngvp_node:u64,ngvp_base:u64,ngvp_generation:u64)\n  ngvp_pointer:u64 = call(ngvp_s,ngvp_base,ngvp_generation) {\"function\":\"rankn_previous_private_tensor\"}\n  ngvp_zero:u64 = const() {\"value\":0}\n  ngvp_ok:bool = compare.gt(ngvp_pointer,ngvp_zero)\n  ngvp_true:bool = compare.eq(ngvp_zero,ngvp_zero)\n  branch ngvp_ok history(ngvp_s,ngvp_node,ngvp_pointer,ngvp_true) no()\nblock root(root_s:mutbuf,root_node:u64,root_base:u64,root_generation:u64)\n  a280:u64 = call(root_s,root_base,root_generation) {\"function\":\"rankn_adview_common_private_base\"}\n  a281:u64 = const() {\"value\":0}\n  a282:bool = compare.ne(a280,a281)\n  ngv_root_false:bool = compare.ne(a281,a281)\n  branch a282 history(root_s,root_node,a280,ngv_root_false) no()\nblock history(history_s:mutbuf,history_node:u64,history_root:u64,history_ng:bool)\n  a283:u64 = call(history_s,history_node) {\"function\":\"dptr\"}\n  a284:u64 = const() {\"value\":0}\n  a285:u64 = const() {\"value\":24}\n  a286:u64 = int.add.wrap(history_root,a285)\n  a287:u64 = call(history_s,a286) {\"function\":\"f64selection_state_word_v1\"}\n  a288:u64 = const() {\"value\":32}\n  a289:u64 = int.add.wrap(history_root,a288)\n  a290:u64 = call(history_s,a289) {\"function\":\"f64selection_state_word_v1\"}\n  a291:u64 = const() {\"value\":40}\n  a292:u64 = int.add.wrap(history_root,a291)\n  a293:u64 = call(history_s,a292) {\"function\":\"f64selection_state_word_v1\"}\n  a294:u64 = const() {\"value\":408}\n  a295:u64 = int.add.wrap(history_root,a294)\n  a296:u64 = call(history_s,a295) {\"function\":\"f64selection_state_word_v1\"}\n  a297:u64 = const() {\"value\":664}\n  a298:u64 = int.add.wrap(history_root,a297)\n  a299:u64 = call(history_s,a298) {\"function\":\"f64selection_state_word_v1\"}\n  a300:u64 = bit.or(a284,a287)\n  ngv_root_requires:u64 = select(history_ng,a284,a290)\n  a301:u64 = bit.or(a300,ngv_root_requires)\n  a302:u64 = bit.or(a301,a293)\n  a303:u64 = bit.or(a302,a296)\n  a304:u64 = bit.or(a303,a299)\n  a305:u64 = const() {\"value\":600}\n  a306:u64 = int.add.wrap(history_root,a305)\n  a307:u64 = call(history_s,a306) {\"function\":\"f64selection_state_word_v1\"}\n  a308:u64 = const() {\"value\":208}\n  a309:u64 = int.add.wrap(history_root,a308)\n  a310:u64 = call(history_s,a309) {\"function\":\"f64selection_state_word_v1\"}\n  a311:u64 = const() {\"value\":656}\n  a312:u64 = int.add.wrap(a283,a311)\n  a313:u64 = call(history_s,a312) {\"function\":\"f64selection_state_word_v1\"}\n  a314:u64 = call(history_s,history_node) {\"function\":\"tversion\"}\n  ngv_root_one:u64 = const() {\"value\":1}\n  ngv_root_tracked:bool = compare.eq(a290,ngv_root_one)\n  ngv_root_ordinary:bool = bool.not(history_ng)\n  ngv_root_scope:bool = bool.or(ngv_root_ordinary,ngv_root_tracked)\n  ngv_root_zero_fields:bool = compare.eq(a304,a284)\n  a315:bool = bool.and(ngv_root_zero_fields,ngv_root_scope)\n  a316:u64 = const() {\"value\":576}\n  a317:u64 = int.add.wrap(history_root,a316)\n  a318:u64 = call(history_s,a317) {\"function\":\"f64selection_state_word_v1\"}\n  a320:u64 = int.add.wrap(a283,a316)\n  a321:u64 = call(history_s,a320) {\"function\":\"f64selection_state_word_v1\"}\n  a322:bool = compare.eq(a318,a321)\n  a323:u64 = const() {\"value\":216}\n  a324:u64 = int.add.wrap(history_root,a323)\n  a325:u64 = call(history_s,a324) {\"function\":\"f64selection_state_word_v1\"}\n  a327:u64 = int.add.wrap(a283,a323)\n  a328:u64 = call(history_s,a327) {\"function\":\"f64selection_state_word_v1\"}\n  a329:bool = compare.eq(a325,a328)\n  a330:u64 = const() {\"value\":224}\n  a331:u64 = int.add.wrap(history_root,a330)\n  a332:u64 = call(history_s,a331) {\"function\":\"f64selection_state_word_v1\"}\n  a334:u64 = int.add.wrap(a283,a330)\n  a335:u64 = call(history_s,a334) {\"function\":\"f64selection_state_word_v1\"}\n  a336:bool = compare.eq(a332,a335)\n  a337:u64 = const() {\"value\":320}\n  a338:u64 = int.add.wrap(history_root,a337)\n  a339:u64 = call(history_s,a338) {\"function\":\"f64selection_state_word_v1\"}\n  a340:u64 = const() {\"value\":648}\n  a341:u64 = int.add.wrap(a283,a340)\n  a342:u64 = call(history_s,a341) {\"function\":\"f64selection_state_word_v1\"}\n  a343:bool = compare.eq(a339,a342)\n  a346:u64 = call(history_s,a338) {\"function\":\"f64selection_state_word_v1\"}\n  a348:u64 = int.add.wrap(a283,a337)\n  a349:u64 = call(history_s,a348) {\"function\":\"f64selection_state_word_v1\"}\n  a350:bool = compare.lt(a346,a349)\n  a351:bool = compare.gt(a307,a284)\n  a352:bool = compare.le(a307,a310)\n  a353:bool = compare.le(a313,a314)\n  a354:bool = bool.and(a315,a322)\n  a355:bool = bool.and(a354,a329)\n  a356:bool = bool.and(a355,a336)\n  a357:bool = bool.and(a356,a343)\n  a358:bool = bool.and(a357,a350)\n  a359:bool = bool.and(a358,a351)\n  a360:bool = bool.and(a359,a352)\n  a361:bool = bool.and(a360,a353)\n  branch a361 binding(history_s,history_node) no()\nblock binding(binding_s:mutbuf,binding_node:u64)\n  a362:u64 = call(binding_s,binding_node) {\"function\":\"scanad3845_binding\"}\n  ret(a362)\nblock no()\n  a363:u64 = const() {\"value\":0}\n  ret(a363)\nend\n"
+      },
+      "function": "scanad3845_view_state"
+    },
+    {
+      "after": {
+        "bytes": 16661,
+        "sha256": "5f8da8f07bdfa9c83d9ea4e17f2ac28f3ee67e1782ca137b0158369538a87dde",
+        "whole_utf8": "fn ranknmmad3128_geometry(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(s:mutbuf,node:u64)\n  v1:u64 = const() {\"value\":0}\n  v2:bool = compare.gt(node,v1)\n  v3:u64 = const() {\"value\":8}\n  v4:u64 = call(s,v3) {\"function\":\"getw\"}\n  v5:bool = compare.lt(node,v4)\n  v6:bool = bool.and(v2,v5)\n  branch v6 g7(s,node) bad()\nblock g7(s_g7:mutbuf,node_g7:u64)\n  v8:u64 = call(s_g7,node_g7) {\"function\":\"dptr\"}\n  v9:u64 = const() {\"value\":304}\n  v10:u64 = int.add.wrap(v8,v9)\n  v11:u64 = call(s_g7,v10) {\"function\":\"getw\"}\n  v12:u64 = const() {\"value\":1}\n  v13:bool = compare.eq(v11,v12)\n  v14:u64 = const() {\"value\":240}\n  v15:u64 = int.add.wrap(v8,v14)\n  v16:u64 = call(s_g7,v15) {\"function\":\"getw\"}\n  v17:bool = compare.eq(v16,v12)\n  v18:bool = bool.and(v13,v17)\n  branch v18 g19(s_g7,node_g7,v8) bad()\nblock g19(s_g19:mutbuf,node_g19:u64,p_g19:u64)\n  v20:u64 = call(s_g19,p_g19) {\"function\":\"getw\"}\n  v21:u64 = const() {\"value\":64}\n  v22:bool = compare.le(v20,v21)\n  branch v22 g23(s_g19,node_g19,p_g19,v20) bad()\nblock g23(s_g23:mutbuf,node_g23:u64,p_g23:u64,rank_g23:u64)\n  v24:u64 = const() {\"value\":4}\n  v25:bool = compare.le(rank_g23,v24)\n  branch v25 inline(s_g23,node_g23,p_g23,rank_g23) extended(s_g23,node_g23,p_g23,rank_g23)\nblock inline(s_inline:mutbuf,node_inline:u64,p_inline:u64,rank_inline:u64)\n  v26:u64 = const() {\"value\":96}\n  v27:u64 = int.add.wrap(p_inline,v26)\n  v28:u64 = call(s_inline,v27) {\"function\":\"getw\"}\n  v29:u64 = const() {\"value\":5931051888428469041}\n  v30:bool = compare.ne(v28,v29)\n  branch v30 g31(s_inline,node_inline,p_inline,rank_inline) bad()\nblock g31(s_g31:mutbuf,node_g31:u64,p_g31:u64,rank_g31:u64)\n  jump data(s_g31,node_g31,p_g31,rank_g31)\nblock extended(s_extended:mutbuf,node_extended:u64,p_extended:u64,rank_extended:u64)\n  v32:u64 = const() {\"value\":64}\n  v33:u64 = const() {\"value\":16}\n  v34:u64 = int.mul.wrap(rank_extended,v33)\n  v35:u64 = int.add.wrap(v32,v34)\n  v36:u64 = const() {\"value\":320}\n  v37:u64 = int.add.wrap(p_extended,v36)\n  v38:u64 = call(s_extended,v37) {\"function\":\"getw\"}\n  v39:u64 = const() {\"value\":0}\n  v40:bool = compare.eq(v39,v39)\n  v41:u64 = const() {\"value\":96}\n  v42:u64 = int.add.wrap(p_extended,v41)\n  v43:u64 = call(s_extended,v42) {\"function\":\"getw\"}\n  v44:u64 = const() {\"value\":5931051888428469041}\n  v45:bool = compare.eq(v43,v44)\n  v46:bool = bool.and(v40,v45)\n  v47:u64 = const() {\"value\":112}\n  v48:u64 = int.add.wrap(p_extended,v47)\n  v49:u64 = call(s_extended,v48) {\"function\":\"getw\"}\n  v50:bool = compare.eq(v49,v35)\n  v51:bool = bool.and(v46,v50)\n  v52:u64 = const() {\"value\":120}\n  v53:u64 = int.add.wrap(p_extended,v52)\n  v54:u64 = call(s_extended,v53) {\"function\":\"getw\"}\n  v55:bool = compare.eq(v54,node_extended)\n  v56:bool = bool.and(v51,v55)\n  v57:u64 = const() {\"value\":128}\n  v58:u64 = int.add.wrap(p_extended,v57)\n  v59:u64 = call(s_extended,v58) {\"function\":\"getw\"}\n  v60:bool = compare.eq(v59,v38)\n  v61:bool = bool.and(v56,v60)\n  v62:u64 = const() {\"value\":136}\n  v63:u64 = int.add.wrap(p_extended,v62)\n  v64:u64 = call(s_extended,v63) {\"function\":\"getw\"}\n  v65:bool = compare.eq(v64,rank_extended)\n  v66:bool = bool.and(v61,v65)\n  v67:u64 = const() {\"value\":144}\n  v68:u64 = int.add.wrap(p_extended,v67)\n  v69:u64 = call(s_extended,v68) {\"function\":\"getw\"}\n  v70:bool = compare.eq(v69,v39)\n  v71:bool = bool.and(v66,v70)\n  v72:u64 = const() {\"value\":152}\n  v73:u64 = int.add.wrap(p_extended,v72)\n  v74:u64 = call(s_extended,v73) {\"function\":\"getw\"}\n  v75:bool = compare.eq(v74,v39)\n  v76:bool = bool.and(v71,v75)\n  branch v76 g77(s_extended,node_extended,p_extended,rank_extended,v35,v38) bad()\nblock g77(s_g77:mutbuf,node_g77:u64,p_g77:u64,rank_g77:u64,bytes_g77:u64,inc_g77:u64)\n  v78:u64 = const() {\"value\":104}\n  v79:u64 = int.add.wrap(p_g77,v78)\n  v80:u64 = call(s_g77,v79) {\"function\":\"getw\"}\n  v81:u64 = call(s_g77,v80,bytes_g77) {\"function\":\"private_hold\"}\n  v82:u64 = const() {\"value\":0}\n  v83:bool = compare.ne(v81,v82)\n  branch v83 g84(s_g77,node_g77,p_g77,rank_g77,bytes_g77,inc_g77,v80,v81) bad()\nblock g84(s_g84:mutbuf,node_g84:u64,p_g84:u64,rank_g84:u64,bytes_g84:u64,inc_g84:u64,hold_g84:u64,geo_g84:u64)\n  v85:u64 = const() {\"value\":40}\n  v86:u64 = int.add.wrap(geo_g84,v85)\n  v87:u64 = call(s_g84,v86) {\"function\":\"getw\"}\n  v88:u64 = const() {\"value\":8}\n  v89:u64 = int.add.wrap(p_g84,v88)\n  v90:u64 = call(s_g84,v89) {\"function\":\"getw\"}\n  v91:bool = compare.eq(v87,v90)\n  v92:u64 = call(s_g84,geo_g84) {\"function\":\"getw\"}\n  v93:u64 = const() {\"value\":5931051888428470065}\n  v94:bool = compare.eq(v92,v93)\n  v95:bool = bool.and(v91,v94)\n  v96:u64 = int.add.wrap(geo_g84,v88)\n  v97:u64 = call(s_g84,v96) {\"function\":\"getw\"}\n  v98:u64 = const() {\"value\":1}\n  v99:bool = compare.eq(v97,v98)\n  v100:bool = bool.and(v95,v99)\n  v101:u64 = const() {\"value\":16}\n  v102:u64 = int.add.wrap(geo_g84,v101)\n  v103:u64 = call(s_g84,v102) {\"function\":\"getw\"}\n  v104:bool = compare.eq(v103,rank_g84)\n  v105:bool = bool.and(v100,v104)\n  v106:u64 = const() {\"value\":24}\n  v107:u64 = int.add.wrap(geo_g84,v106)\n  v108:u64 = call(s_g84,v107) {\"function\":\"getw\"}\n  v109:bool = compare.eq(v108,node_g84)\n  v110:bool = bool.and(v105,v109)\n  v111:u64 = const() {\"value\":32}\n  v112:u64 = int.add.wrap(geo_g84,v111)\n  v113:u64 = call(s_g84,v112) {\"function\":\"getw\"}\n  v114:bool = compare.eq(v113,inc_g84)\n  v115:bool = bool.and(v110,v114)\n  v116:u64 = const() {\"value\":48}\n  v117:u64 = int.add.wrap(geo_g84,v116)\n  v118:u64 = call(s_g84,v117) {\"function\":\"getw\"}\n  v119:bool = compare.eq(v118,bytes_g84)\n  v120:bool = bool.and(v115,v119)\n  v121:u64 = const() {\"value\":56}\n  v122:u64 = int.add.wrap(geo_g84,v121)\n  v123:u64 = call(s_g84,v122) {\"function\":\"getw\"}\n  v124:u64 = const() {\"value\":0}\n  v125:bool = compare.eq(v123,v124)\n  v126:bool = bool.and(v120,v125)\n  branch v126 g127(s_g84,node_g84,p_g84,rank_g84,bytes_g84,inc_g84,hold_g84) bad()\nblock g127(s_g127:mutbuf,node_g127:u64,p_g127:u64,rank_g127:u64,bytes_g127:u64,inc_g127:u64,hold_g127:u64)\n  v128:u64 = const() {\"value\":6}\n  v129:u64 = call(s_g127,v128,hold_g127) {\"function\":\"so_slot_lookup\"}\n  v130:u64 = const() {\"value\":16}\n  v131:u64 = int.add.wrap(v129,v130)\n  v132:u64 = call(s_g127,v131) {\"function\":\"so_uget\"}\n  v133:u64 = call(s_g127,v132) {\"function\":\"so_storage_live\"}\n  v134:u64 = const() {\"value\":40}\n  v135:u64 = int.add.wrap(v133,v134)\n  v136:u64 = call(s_g127,v135) {\"function\":\"so_uget\"}\n  v137:u64 = const() {\"value\":1}\n  v138:bool = compare.eq(v136,v137)\n  v139:u64 = const() {\"value\":48}\n  v140:u64 = int.add.wrap(v133,v139)\n  v141:u64 = call(s_g127,v140) {\"function\":\"so_uget\"}\n  v142:bool = compare.eq(v141,v137)\n  v143:bool = bool.and(v138,v142)\n  rn_hof32:u64 = const() {\"value\":32}\n  rn_hat32:u64 = int.add.wrap(v129,rn_hof32)\n  rn_hw32:u64 = call(s_g127,rn_hat32) {\"function\":\"so_uget\"}\n  rn_htag:u64 = const() {\"value\":4}\n  rn_heq32:bool = compare.eq(rn_hw32,rn_htag)\n  rn_hok32:bool = bool.and(v143,rn_heq32)\n  rn_hat40:u64 = int.add.wrap(v129,v134)\n  rn_hw40:u64 = call(s_g127,rn_hat40) {\"function\":\"so_uget\"}\n  rn_heq40:bool = compare.eq(rn_hw40,node_g127)\n  rn_hok40:bool = bool.and(rn_hok32,rn_heq40)\n  rn_hat48:u64 = int.add.wrap(v129,v139)\n  rn_hw48:u64 = call(s_g127,rn_hat48) {\"function\":\"so_uget\"}\n  rn_heq48:bool = compare.eq(rn_hw48,inc_g127)\n  rn_hok48:bool = bool.and(rn_hok40,rn_heq48)\n  rn_hof56:u64 = const() {\"value\":56}\n  rn_hat56:u64 = int.add.wrap(v129,rn_hof56)\n  rn_hw56:u64 = call(s_g127,rn_hat56) {\"function\":\"so_uget\"}\n  rn_heq56:bool = compare.eq(rn_hw56,bytes_g127)\n  rn_hok56:bool = bool.and(rn_hok48,rn_heq56)\n  branch rn_hok56 g144(s_g127,node_g127,p_g127,rank_g127,v132) bad()\nblock g144(s_g144:mutbuf,node_g144:u64,p_g144:u64,rank_g144:u64,gs_g144:u64)\n  v145:u64 = const() {\"value\":216}\n  v146:u64 = int.add.wrap(p_g144,v145)\n  v147:u64 = call(s_g144,v146) {\"function\":\"getw\"}\n  v148:bool = compare.ne(gs_g144,v147)\n  branch v148 g149(s_g144,node_g144,p_g144,rank_g144) bad()\nblock g149(s_g149:mutbuf,node_g149:u64,p_g149:u64,rank_g149:u64)\n  v150:u64 = const() {\"value\":0}\n  grm_first:u64 = const() {\"value\":24}\n  jump grm_loop(s_g149,node_g149,p_g149,rank_g149,grm_first,v150)\nblock grm_loop(grm_s:mutbuf,grm_node:u64,grm_ptr:u64,grm_rank:u64,grm_offset:u64,grm_acc:u64)\n  grm_address:u64 = int.add.wrap(grm_ptr,grm_offset)\n  grm_word:u64 = call(grm_s,grm_address) {\"function\":\"getw\"}\n  grm_c0:u64 = const() {\"value\":0}\n  grm_c8:u64 = const() {\"value\":8}\n  grm_c24:u64 = const() {\"value\":24}\n  grm_c56:u64 = const() {\"value\":56}\n  grm_c88:u64 = const() {\"value\":88}\n  grm_c208:u64 = const() {\"value\":208}\n  grm_c248:u64 = const() {\"value\":248}\n  grm_c272:u64 = const() {\"value\":272}\n  grm_c296:u64 = const() {\"value\":296}\n  grm_c312:u64 = const() {\"value\":312}\n  grm_c328:u64 = const() {\"value\":328}\n  grm_c360:u64 = const() {\"value\":360}\n  grm_c384:u64 = const() {\"value\":384}\n  grm_c408:u64 = const() {\"value\":408}\n  grm_c568:u64 = const() {\"value\":568}\n  grm_c584:u64 = const() {\"value\":584}\n  grm_c592:u64 = const() {\"value\":592}\n  grm_c608:u64 = const() {\"value\":608}\n  grm_c664:u64 = const() {\"value\":664}\n  grm_first_selected:bool = compare.eq(grm_offset,grm_c24)\n  grm_lower_selected:bool = compare.ge(grm_offset,grm_c248)\n  grm_upper_selected:bool = compare.le(grm_offset,grm_c272)\n  grm_range_selected:bool = bool.and(grm_lower_selected,grm_upper_selected)\n  grm_at296:bool = compare.eq(grm_offset,grm_c296)\n  grm_at312:bool = compare.eq(grm_offset,grm_c312)\n  grm_high_selected:bool = compare.ge(grm_offset,grm_c408)\n  grm_keep0:bool = bool.or(grm_first_selected,grm_range_selected)\n  grm_keep1:bool = bool.or(grm_keep0,grm_at296)\n  grm_keep2:bool = bool.or(grm_keep1,grm_at312)\n  grm_keep:bool = bool.or(grm_keep2,grm_high_selected)\n  grm_selected:u64 = select(grm_keep,grm_word,grm_c0)\n  grm_joined:u64 = bit.or(grm_acc,grm_selected)\n  grm_done:bool = compare.eq(grm_offset,grm_c664)\n  grm_step:u64 = int.add.wrap(grm_offset,grm_c8)\n  grm_gap0:bool = compare.eq(grm_offset,grm_c56)\n  grm_next0:u64 = select(grm_gap0,grm_c88,grm_step)\n  grm_gap1:bool = compare.eq(grm_offset,grm_c88)\n  grm_next1:u64 = select(grm_gap1,grm_c208,grm_next0)\n  grm_gap2:bool = compare.eq(grm_offset,grm_c208)\n  grm_next2:u64 = select(grm_gap2,grm_c248,grm_next1)\n  grm_gap3:bool = compare.eq(grm_offset,grm_c296)\n  grm_next3:u64 = select(grm_gap3,grm_c312,grm_next2)\n  grm_gap4:bool = compare.eq(grm_offset,grm_c312)\n  grm_next4:u64 = select(grm_gap4,grm_c328,grm_next3)\n  grm_gap5:bool = compare.eq(grm_offset,grm_c328)\n  grm_next5:u64 = select(grm_gap5,grm_c360,grm_next4)\n  grm_gap6:bool = compare.eq(grm_offset,grm_c360)\n  grm_next6:u64 = select(grm_gap6,grm_c384,grm_next5)\n  grm_gap7:bool = compare.eq(grm_offset,grm_c568)\n  grm_next7:u64 = select(grm_gap7,grm_c584,grm_next6)\n  grm_gap8:bool = compare.eq(grm_offset,grm_c592)\n  grm_next8:u64 = select(grm_gap8,grm_c608,grm_next7)\n  branch grm_done grm_after(grm_s,grm_node,grm_ptr,grm_rank,grm_joined) grm_loop(grm_s,grm_node,grm_ptr,grm_rank,grm_next8,grm_joined)\nblock grm_after(grma_s:mutbuf,grma_node:u64,grma_ptr:u64,grma_rank:u64,grma_acc:u64)\n  grma_zero:u64 = const() {\"value\":0}\n  v355:bool = compare.eq(grma_acc,grma_zero)\n  branch v355 g31(grma_s,grma_node,grma_ptr,grma_rank) bad()\nblock data(s_data:mutbuf,node_data:u64,p_data:u64,rank_data:u64)\n  v357:u64 = const() {\"value\":576}\n  v358:u64 = int.add.wrap(p_data,v357)\n  v359:u64 = call(s_data,v358) {\"function\":\"getw\"}\n  v360:u64 = const() {\"value\":6}\n  v361:bool = compare.le(v359,v360)\n  v362:u64 = const() {\"value\":3}\n  v363:bool = compare.ne(v359,v362)\n  v364:bool = bool.and(v361,v363)\n  branch v364 g365(s_data,node_data,p_data,rank_data,v359) bad()\nblock g365(s_g365:mutbuf,node_g365:u64,p_g365:u64,rank_g365:u64,dtype_g365:u64)\n  v366:u64 = call(dtype_g365) {\"function\":\"dtype_width\"}\n  v367:u64 = const() {\"value\":192}\n  v368:u64 = int.add.wrap(p_g365,v367)\n  v369:u64 = call(s_g365,v368) {\"function\":\"getw\"}\n  v370:u64 = call(s_g365,v369) {\"function\":\"so_tensor_live\"}\n  v371:u64 = const() {\"value\":0}\n  v372:bool = compare.ne(v370,v371)\n  branch v372 g373(s_g365,node_g365,p_g365,rank_g365,v366,v370) bad()\nblock g373(s_g373:mutbuf,node_g373:u64,p_g373:u64,rank_g373:u64,width_g373:u64,row_g373:u64)\n  v374:u64 = const() {\"value\":48}\n  v375:u64 = int.add.wrap(row_g373,v374)\n  v376:u64 = call(s_g373,v375) {\"function\":\"so_uget\"}\n  v377:bool = compare.eq(v376,node_g373)\n  branch v377 g378(s_g373,node_g373,p_g373,rank_g373,width_g373,row_g373) bad()\nblock g378(s_g378:mutbuf,node_g378:u64,p_g378:u64,rank_g378:u64,width_g378:u64,row_g378:u64)\n  v379:u64 = const() {\"value\":216}\n  v380:u64 = int.add.wrap(p_g378,v379)\n  v381:u64 = call(s_g378,v380) {\"function\":\"getw\"}\n  v382:u64 = call(s_g378,v381) {\"function\":\"so_storage_live\"}\n  v383:u64 = const() {\"value\":0}\n  v384:bool = compare.ne(v382,v383)\n  branch v384 g385(s_g378,node_g378,p_g378,rank_g378,width_g378,row_g378,v381,v382) bad()\nblock g385(s_g385:mutbuf,node_g385:u64,p_g385:u64,rank_g385:u64,width_g385:u64,row_g385:u64,storage_g385:u64,sr_g385:u64)\n  v386:u64 = const() {\"value\":16}\n  v387:u64 = int.add.wrap(row_g385,v386)\n  v388:u64 = call(s_g385,v387) {\"function\":\"so_uget\"}\n  v389:bool = compare.eq(v388,storage_g385)\n  branch v389 g390(s_g385,node_g385,p_g385,rank_g385,width_g385,row_g385,sr_g385) bad()\nblock g390(s_g390:mutbuf,node_g390:u64,p_g390:u64,rank_g390:u64,width_g390:u64,row_g390:u64,sr_g390:u64)\n  v391:u64 = const() {\"value\":24}\n  v392:u64 = int.add.wrap(row_g390,v391)\n  v393:u64 = call(s_g390,v392) {\"function\":\"so_uget\"}\n  v394:u64 = const() {\"value\":224}\n  v395:u64 = int.add.wrap(p_g390,v394)\n  v396:u64 = call(s_g390,v395) {\"function\":\"getw\"}\n  v397:bool = compare.eq(v393,v396)\n  branch v397 g398(s_g390,node_g390,p_g390,rank_g390,width_g390,row_g390,sr_g390) bad()\nblock g398(s_g398:mutbuf,node_g398:u64,p_g398:u64,rank_g398:u64,width_g398:u64,row_g398:u64,sr_g398:u64)\n  v399:u64 = const() {\"value\":24}\n  v400:u64 = int.add.wrap(sr_g398,v399)\n  v401:u64 = call(s_g398,v400) {\"function\":\"so_uget\"}\n  v402:u64 = const() {\"value\":232}\n  v403:u64 = int.add.wrap(p_g398,v402)\n  v404:u64 = call(s_g398,v403) {\"function\":\"getw\"}\n  v405:u64 = const() {\"value\":1073741824}\n  v406:bool = compare.le(v404,v405)\n  v407:u64 = int.rem.checked(v404,width_g398)\n  v408:u64 = const() {\"value\":0}\n  v409:bool = compare.eq(v407,v408)\n  v410:u64 = int.rem.checked(v401,width_g398)\n  v411:bool = compare.eq(v410,v408)\n  v412:bool = bool.and(v409,v411)\n  v413:bool = bool.and(v406,v412)\n  branch v413 g414(s_g398,node_g398,p_g398,rank_g398,width_g398,row_g398,sr_g398,v401,v404) bad()\nblock g414(s_g414:mutbuf,node_g414:u64,p_g414:u64,rank_g414:u64,width_g414:u64,row_g414:u64,sr_g414:u64,length_g414:u64,offset_g414:u64)\n  v415:u64 = const() {\"value\":32}\n  v416:u64 = int.add.wrap(row_g414,v415)\n  v417:u64 = call(s_g414,v416) {\"function\":\"so_uget\"}\n  v418:bool = compare.eq(v417,offset_g414)\n  branch v418 g419(s_g414,node_g414,p_g414,rank_g414,width_g414,sr_g414,length_g414,offset_g414) bad()\nblock g419(s_g419:mutbuf,node_g419:u64,p_g419:u64,rank_g419:u64,width_g419:u64,sr_g419:u64,length_g419:u64,offset_g419:u64)\n  v420:u64 = const() {\"value\":16}\n  v421:u64 = int.add.wrap(p_g419,v420)\n  v422:u64 = call(s_g419,v421) {\"function\":\"getw\"}\n  v423:u64 = const() {\"value\":9223372036854775808}\n  v424:u64 = int.add.wrap(sr_g419,v420)\n  v425:u64 = call(s_g419,v424) {\"function\":\"so_uget\"}\n  v426:u64 = int.add.wrap(v423,v425)\n  v427:u64 = int.add.wrap(v426,offset_g419)\n  v428:bool = compare.eq(v422,v427)\n  branch v428 g429(s_g419,node_g419,p_g419,rank_g419,width_g419,length_g419,offset_g419) bad()\nblock g429(s_g429:mutbuf,node_g429:u64,p_g429:u64,rank_g429:u64,width_g429:u64,length_g429:u64,offset_g429:u64)\n  v430:u64 = const() {\"value\":8}\n  v431:u64 = int.add.wrap(p_g429,v430)\n  v432:u64 = call(s_g429,v431) {\"function\":\"getw\"}\n  v433:u64 = const() {\"value\":16777216}\n  v434:bool = compare.le(v432,v433)\n  branch v434 g435(s_g429,node_g429,rank_g429,width_g429,length_g429,offset_g429,v432) bad()\nblock g435(s_g435:mutbuf,node_g435:u64,rank_g435:u64,width_g435:u64,length_g435:u64,offset_g435:u64,count_g435:u64)\n  v436:u64 = call(s_g435,node_g435) {\"function\":\"rankn_shape_base\"}\n  v437:u64 = call(s_g435,node_g435) {\"function\":\"rankn_stride_base\"}\n  v438:u64 = int.div.checked(length_g435,width_g435)\n  v439:u64 = int.div.checked(offset_g435,width_g435)\n  v440:u64 = call(s_g435,rank_g435,v436,v437,v438,v439) {\"function\":\"rankn_geometry_count\"}\n  v441:u64 = const() {\"value\":1}\n  v442:u64 = int.add.wrap(count_g435,v441)\n  v443:bool = compare.eq(v440,v442)\n  branch v443 g444() bad()\nblock g444()\n  v445:u64 = const() {\"value\":1}\n  ret(v445)\nblock bad()\n  v446:u64 = const() {\"value\":0}\n  ret(v446)\nend\n"
+      },
+      "before": {
+        "bytes": 21536,
+        "sha256": "f12de0a676da8bc49efd05242e6453154860484a4a250c5efd3f530174fa92be",
+        "whole_utf8": "fn ranknmmad3128_geometry(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(s:mutbuf,node:u64)\n  v1:u64 = const() {\"value\":0}\n  v2:bool = compare.gt(node,v1)\n  v3:u64 = const() {\"value\":8}\n  v4:u64 = call(s,v3) {\"function\":\"getw\"}\n  v5:bool = compare.lt(node,v4)\n  v6:bool = bool.and(v2,v5)\n  branch v6 g7(s,node) bad()\nblock g7(s_g7:mutbuf,node_g7:u64)\n  v8:u64 = call(s_g7,node_g7) {\"function\":\"dptr\"}\n  v9:u64 = const() {\"value\":304}\n  v10:u64 = int.add.wrap(v8,v9)\n  v11:u64 = call(s_g7,v10) {\"function\":\"getw\"}\n  v12:u64 = const() {\"value\":1}\n  v13:bool = compare.eq(v11,v12)\n  v14:u64 = const() {\"value\":240}\n  v15:u64 = int.add.wrap(v8,v14)\n  v16:u64 = call(s_g7,v15) {\"function\":\"getw\"}\n  v17:bool = compare.eq(v16,v12)\n  v18:bool = bool.and(v13,v17)\n  branch v18 g19(s_g7,node_g7,v8) bad()\nblock g19(s_g19:mutbuf,node_g19:u64,p_g19:u64)\n  v20:u64 = call(s_g19,p_g19) {\"function\":\"getw\"}\n  v21:u64 = const() {\"value\":64}\n  v22:bool = compare.le(v20,v21)\n  branch v22 g23(s_g19,node_g19,p_g19,v20) bad()\nblock g23(s_g23:mutbuf,node_g23:u64,p_g23:u64,rank_g23:u64)\n  v24:u64 = const() {\"value\":4}\n  v25:bool = compare.le(rank_g23,v24)\n  branch v25 inline(s_g23,node_g23,p_g23,rank_g23) extended(s_g23,node_g23,p_g23,rank_g23)\nblock inline(s_inline:mutbuf,node_inline:u64,p_inline:u64,rank_inline:u64)\n  v26:u64 = const() {\"value\":96}\n  v27:u64 = int.add.wrap(p_inline,v26)\n  v28:u64 = call(s_inline,v27) {\"function\":\"getw\"}\n  v29:u64 = const() {\"value\":5931051888428469041}\n  v30:bool = compare.ne(v28,v29)\n  branch v30 g31(s_inline,node_inline,p_inline,rank_inline) bad()\nblock g31(s_g31:mutbuf,node_g31:u64,p_g31:u64,rank_g31:u64)\n  jump data(s_g31,node_g31,p_g31,rank_g31)\nblock extended(s_extended:mutbuf,node_extended:u64,p_extended:u64,rank_extended:u64)\n  v32:u64 = const() {\"value\":64}\n  v33:u64 = const() {\"value\":16}\n  v34:u64 = int.mul.wrap(rank_extended,v33)\n  v35:u64 = int.add.wrap(v32,v34)\n  v36:u64 = const() {\"value\":320}\n  v37:u64 = int.add.wrap(p_extended,v36)\n  v38:u64 = call(s_extended,v37) {\"function\":\"getw\"}\n  v39:u64 = const() {\"value\":0}\n  v40:bool = compare.eq(v39,v39)\n  v41:u64 = const() {\"value\":96}\n  v42:u64 = int.add.wrap(p_extended,v41)\n  v43:u64 = call(s_extended,v42) {\"function\":\"getw\"}\n  v44:u64 = const() {\"value\":5931051888428469041}\n  v45:bool = compare.eq(v43,v44)\n  v46:bool = bool.and(v40,v45)\n  v47:u64 = const() {\"value\":112}\n  v48:u64 = int.add.wrap(p_extended,v47)\n  v49:u64 = call(s_extended,v48) {\"function\":\"getw\"}\n  v50:bool = compare.eq(v49,v35)\n  v51:bool = bool.and(v46,v50)\n  v52:u64 = const() {\"value\":120}\n  v53:u64 = int.add.wrap(p_extended,v52)\n  v54:u64 = call(s_extended,v53) {\"function\":\"getw\"}\n  v55:bool = compare.eq(v54,node_extended)\n  v56:bool = bool.and(v51,v55)\n  v57:u64 = const() {\"value\":128}\n  v58:u64 = int.add.wrap(p_extended,v57)\n  v59:u64 = call(s_extended,v58) {\"function\":\"getw\"}\n  v60:bool = compare.eq(v59,v38)\n  v61:bool = bool.and(v56,v60)\n  v62:u64 = const() {\"value\":136}\n  v63:u64 = int.add.wrap(p_extended,v62)\n  v64:u64 = call(s_extended,v63) {\"function\":\"getw\"}\n  v65:bool = compare.eq(v64,rank_extended)\n  v66:bool = bool.and(v61,v65)\n  v67:u64 = const() {\"value\":144}\n  v68:u64 = int.add.wrap(p_extended,v67)\n  v69:u64 = call(s_extended,v68) {\"function\":\"getw\"}\n  v70:bool = compare.eq(v69,v39)\n  v71:bool = bool.and(v66,v70)\n  v72:u64 = const() {\"value\":152}\n  v73:u64 = int.add.wrap(p_extended,v72)\n  v74:u64 = call(s_extended,v73) {\"function\":\"getw\"}\n  v75:bool = compare.eq(v74,v39)\n  v76:bool = bool.and(v71,v75)\n  branch v76 g77(s_extended,node_extended,p_extended,rank_extended,v35,v38) bad()\nblock g77(s_g77:mutbuf,node_g77:u64,p_g77:u64,rank_g77:u64,bytes_g77:u64,inc_g77:u64)\n  v78:u64 = const() {\"value\":104}\n  v79:u64 = int.add.wrap(p_g77,v78)\n  v80:u64 = call(s_g77,v79) {\"function\":\"getw\"}\n  v81:u64 = call(s_g77,v80,bytes_g77) {\"function\":\"private_hold\"}\n  v82:u64 = const() {\"value\":0}\n  v83:bool = compare.ne(v81,v82)\n  branch v83 g84(s_g77,node_g77,p_g77,rank_g77,bytes_g77,inc_g77,v80,v81) bad()\nblock g84(s_g84:mutbuf,node_g84:u64,p_g84:u64,rank_g84:u64,bytes_g84:u64,inc_g84:u64,hold_g84:u64,geo_g84:u64)\n  v85:u64 = const() {\"value\":40}\n  v86:u64 = int.add.wrap(geo_g84,v85)\n  v87:u64 = call(s_g84,v86) {\"function\":\"getw\"}\n  v88:u64 = const() {\"value\":8}\n  v89:u64 = int.add.wrap(p_g84,v88)\n  v90:u64 = call(s_g84,v89) {\"function\":\"getw\"}\n  v91:bool = compare.eq(v87,v90)\n  v92:u64 = call(s_g84,geo_g84) {\"function\":\"getw\"}\n  v93:u64 = const() {\"value\":5931051888428470065}\n  v94:bool = compare.eq(v92,v93)\n  v95:bool = bool.and(v91,v94)\n  v96:u64 = int.add.wrap(geo_g84,v88)\n  v97:u64 = call(s_g84,v96) {\"function\":\"getw\"}\n  v98:u64 = const() {\"value\":1}\n  v99:bool = compare.eq(v97,v98)\n  v100:bool = bool.and(v95,v99)\n  v101:u64 = const() {\"value\":16}\n  v102:u64 = int.add.wrap(geo_g84,v101)\n  v103:u64 = call(s_g84,v102) {\"function\":\"getw\"}\n  v104:bool = compare.eq(v103,rank_g84)\n  v105:bool = bool.and(v100,v104)\n  v106:u64 = const() {\"value\":24}\n  v107:u64 = int.add.wrap(geo_g84,v106)\n  v108:u64 = call(s_g84,v107) {\"function\":\"getw\"}\n  v109:bool = compare.eq(v108,node_g84)\n  v110:bool = bool.and(v105,v109)\n  v111:u64 = const() {\"value\":32}\n  v112:u64 = int.add.wrap(geo_g84,v111)\n  v113:u64 = call(s_g84,v112) {\"function\":\"getw\"}\n  v114:bool = compare.eq(v113,inc_g84)\n  v115:bool = bool.and(v110,v114)\n  v116:u64 = const() {\"value\":48}\n  v117:u64 = int.add.wrap(geo_g84,v116)\n  v118:u64 = call(s_g84,v117) {\"function\":\"getw\"}\n  v119:bool = compare.eq(v118,bytes_g84)\n  v120:bool = bool.and(v115,v119)\n  v121:u64 = const() {\"value\":56}\n  v122:u64 = int.add.wrap(geo_g84,v121)\n  v123:u64 = call(s_g84,v122) {\"function\":\"getw\"}\n  v124:u64 = const() {\"value\":0}\n  v125:bool = compare.eq(v123,v124)\n  v126:bool = bool.and(v120,v125)\n  branch v126 g127(s_g84,node_g84,p_g84,rank_g84,bytes_g84,inc_g84,hold_g84) bad()\nblock g127(s_g127:mutbuf,node_g127:u64,p_g127:u64,rank_g127:u64,bytes_g127:u64,inc_g127:u64,hold_g127:u64)\n  v128:u64 = const() {\"value\":6}\n  v129:u64 = call(s_g127,v128,hold_g127) {\"function\":\"so_slot_lookup\"}\n  v130:u64 = const() {\"value\":16}\n  v131:u64 = int.add.wrap(v129,v130)\n  v132:u64 = call(s_g127,v131) {\"function\":\"so_uget\"}\n  v133:u64 = call(s_g127,v132) {\"function\":\"so_storage_live\"}\n  v134:u64 = const() {\"value\":40}\n  v135:u64 = int.add.wrap(v133,v134)\n  v136:u64 = call(s_g127,v135) {\"function\":\"so_uget\"}\n  v137:u64 = const() {\"value\":1}\n  v138:bool = compare.eq(v136,v137)\n  v139:u64 = const() {\"value\":48}\n  v140:u64 = int.add.wrap(v133,v139)\n  v141:u64 = call(s_g127,v140) {\"function\":\"so_uget\"}\n  v142:bool = compare.eq(v141,v137)\n  v143:bool = bool.and(v138,v142)\n  rn_hof32:u64 = const() {\"value\":32}\n  rn_hat32:u64 = int.add.wrap(v129,rn_hof32)\n  rn_hw32:u64 = call(s_g127,rn_hat32) {\"function\":\"so_uget\"}\n  rn_htag:u64 = const() {\"value\":4}\n  rn_heq32:bool = compare.eq(rn_hw32,rn_htag)\n  rn_hok32:bool = bool.and(v143,rn_heq32)\n  rn_hat40:u64 = int.add.wrap(v129,v134)\n  rn_hw40:u64 = call(s_g127,rn_hat40) {\"function\":\"so_uget\"}\n  rn_heq40:bool = compare.eq(rn_hw40,node_g127)\n  rn_hok40:bool = bool.and(rn_hok32,rn_heq40)\n  rn_hat48:u64 = int.add.wrap(v129,v139)\n  rn_hw48:u64 = call(s_g127,rn_hat48) {\"function\":\"so_uget\"}\n  rn_heq48:bool = compare.eq(rn_hw48,inc_g127)\n  rn_hok48:bool = bool.and(rn_hok40,rn_heq48)\n  rn_hof56:u64 = const() {\"value\":56}\n  rn_hat56:u64 = int.add.wrap(v129,rn_hof56)\n  rn_hw56:u64 = call(s_g127,rn_hat56) {\"function\":\"so_uget\"}\n  rn_heq56:bool = compare.eq(rn_hw56,bytes_g127)\n  rn_hok56:bool = bool.and(rn_hok48,rn_heq56)\n  branch rn_hok56 g144(s_g127,node_g127,p_g127,rank_g127,v132) bad()\nblock g144(s_g144:mutbuf,node_g144:u64,p_g144:u64,rank_g144:u64,gs_g144:u64)\n  v145:u64 = const() {\"value\":216}\n  v146:u64 = int.add.wrap(p_g144,v145)\n  v147:u64 = call(s_g144,v146) {\"function\":\"getw\"}\n  v148:bool = compare.ne(gs_g144,v147)\n  branch v148 g149(s_g144,node_g144,p_g144,rank_g144) bad()\nblock g149(s_g149:mutbuf,node_g149:u64,p_g149:u64,rank_g149:u64)\n  v150:u64 = const() {\"value\":0}\n  v151:u64 = const() {\"value\":24}\n  v152:u64 = int.add.wrap(p_g149,v151)\n  v153:u64 = call(s_g149,v152) {\"function\":\"getw\"}\n  v154:u64 = bit.or(v150,v153)\n  v155:u64 = const() {\"value\":32}\n  v156:u64 = int.add.wrap(p_g149,v155)\n  v157:u64 = call(s_g149,v156) {\"function\":\"getw\"}\n  v158:u64 = bit.or(v154,v150)\n  v159:u64 = const() {\"value\":40}\n  v160:u64 = int.add.wrap(p_g149,v159)\n  v161:u64 = call(s_g149,v160) {\"function\":\"getw\"}\n  v162:u64 = bit.or(v158,v150)\n  v163:u64 = const() {\"value\":48}\n  v164:u64 = int.add.wrap(p_g149,v163)\n  v165:u64 = call(s_g149,v164) {\"function\":\"getw\"}\n  v166:u64 = bit.or(v162,v150)\n  v167:u64 = const() {\"value\":56}\n  v168:u64 = int.add.wrap(p_g149,v167)\n  v169:u64 = call(s_g149,v168) {\"function\":\"getw\"}\n  v170:u64 = bit.or(v166,v150)\n  v171:u64 = const() {\"value\":88}\n  v172:u64 = int.add.wrap(p_g149,v171)\n  v173:u64 = call(s_g149,v172) {\"function\":\"getw\"}\n  v174:u64 = bit.or(v170,v150)\n  v175:u64 = const() {\"value\":208}\n  v176:u64 = int.add.wrap(p_g149,v175)\n  v177:u64 = call(s_g149,v176) {\"function\":\"getw\"}\n  v178:u64 = bit.or(v174,v150)\n  v179:u64 = const() {\"value\":248}\n  v180:u64 = int.add.wrap(p_g149,v179)\n  v181:u64 = call(s_g149,v180) {\"function\":\"getw\"}\n  v182:u64 = bit.or(v178,v181)\n  v183:u64 = const() {\"value\":256}\n  v184:u64 = int.add.wrap(p_g149,v183)\n  v185:u64 = call(s_g149,v184) {\"function\":\"getw\"}\n  v186:u64 = bit.or(v182,v185)\n  v187:u64 = const() {\"value\":264}\n  v188:u64 = int.add.wrap(p_g149,v187)\n  v189:u64 = call(s_g149,v188) {\"function\":\"getw\"}\n  v190:u64 = bit.or(v186,v189)\n  v191:u64 = const() {\"value\":272}\n  v192:u64 = int.add.wrap(p_g149,v191)\n  v193:u64 = call(s_g149,v192) {\"function\":\"getw\"}\n  v194:u64 = bit.or(v190,v193)\n  v195:u64 = const() {\"value\":280}\n  v196:u64 = int.add.wrap(p_g149,v195)\n  v197:u64 = call(s_g149,v196) {\"function\":\"getw\"}\n  v198:u64 = bit.or(v194,v150)\n  v199:u64 = const() {\"value\":288}\n  v200:u64 = int.add.wrap(p_g149,v199)\n  v201:u64 = call(s_g149,v200) {\"function\":\"getw\"}\n  v202:u64 = bit.or(v198,v150)\n  v203:u64 = const() {\"value\":296}\n  v204:u64 = int.add.wrap(p_g149,v203)\n  v205:u64 = call(s_g149,v204) {\"function\":\"getw\"}\n  v206:u64 = bit.or(v202,v205)\n  v207:u64 = const() {\"value\":312}\n  v208:u64 = int.add.wrap(p_g149,v207)\n  v209:u64 = call(s_g149,v208) {\"function\":\"getw\"}\n  v210:u64 = bit.or(v206,v209)\n  v211:u64 = const() {\"value\":328}\n  v212:u64 = int.add.wrap(p_g149,v211)\n  v213:u64 = call(s_g149,v212) {\"function\":\"getw\"}\n  v214:u64 = bit.or(v210,v150)\n  v215:u64 = const() {\"value\":360}\n  v216:u64 = int.add.wrap(p_g149,v215)\n  v217:u64 = call(s_g149,v216) {\"function\":\"getw\"}\n  v218:u64 = bit.or(v214,v150)\n  v219:u64 = const() {\"value\":384}\n  v220:u64 = int.add.wrap(p_g149,v219)\n  v221:u64 = call(s_g149,v220) {\"function\":\"getw\"}\n  v222:u64 = bit.or(v218,v150)\n  v223:u64 = const() {\"value\":392}\n  v224:u64 = int.add.wrap(p_g149,v223)\n  v225:u64 = call(s_g149,v224) {\"function\":\"getw\"}\n  v226:u64 = bit.or(v222,v150)\n  v227:u64 = const() {\"value\":400}\n  v228:u64 = int.add.wrap(p_g149,v227)\n  v229:u64 = call(s_g149,v228) {\"function\":\"getw\"}\n  v230:u64 = bit.or(v226,v150)\n  v231:u64 = const() {\"value\":408}\n  v232:u64 = int.add.wrap(p_g149,v231)\n  v233:u64 = call(s_g149,v232) {\"function\":\"getw\"}\n  v234:u64 = bit.or(v230,v233)\n  v235:u64 = const() {\"value\":416}\n  v236:u64 = int.add.wrap(p_g149,v235)\n  v237:u64 = call(s_g149,v236) {\"function\":\"getw\"}\n  v238:u64 = bit.or(v234,v237)\n  v239:u64 = const() {\"value\":424}\n  v240:u64 = int.add.wrap(p_g149,v239)\n  v241:u64 = call(s_g149,v240) {\"function\":\"getw\"}\n  v242:u64 = bit.or(v238,v241)\n  v243:u64 = const() {\"value\":432}\n  v244:u64 = int.add.wrap(p_g149,v243)\n  v245:u64 = call(s_g149,v244) {\"function\":\"getw\"}\n  v246:u64 = bit.or(v242,v245)\n  v247:u64 = const() {\"value\":440}\n  v248:u64 = int.add.wrap(p_g149,v247)\n  v249:u64 = call(s_g149,v248) {\"function\":\"getw\"}\n  v250:u64 = bit.or(v246,v249)\n  v251:u64 = const() {\"value\":448}\n  v252:u64 = int.add.wrap(p_g149,v251)\n  v253:u64 = call(s_g149,v252) {\"function\":\"getw\"}\n  v254:u64 = bit.or(v250,v253)\n  v255:u64 = const() {\"value\":456}\n  v256:u64 = int.add.wrap(p_g149,v255)\n  v257:u64 = call(s_g149,v256) {\"function\":\"getw\"}\n  v258:u64 = bit.or(v254,v257)\n  v259:u64 = const() {\"value\":464}\n  v260:u64 = int.add.wrap(p_g149,v259)\n  v261:u64 = call(s_g149,v260) {\"function\":\"getw\"}\n  v262:u64 = bit.or(v258,v261)\n  v263:u64 = const() {\"value\":472}\n  v264:u64 = int.add.wrap(p_g149,v263)\n  v265:u64 = call(s_g149,v264) {\"function\":\"getw\"}\n  v266:u64 = bit.or(v262,v265)\n  v267:u64 = const() {\"value\":480}\n  v268:u64 = int.add.wrap(p_g149,v267)\n  v269:u64 = call(s_g149,v268) {\"function\":\"getw\"}\n  v270:u64 = bit.or(v266,v269)\n  v271:u64 = const() {\"value\":488}\n  v272:u64 = int.add.wrap(p_g149,v271)\n  v273:u64 = call(s_g149,v272) {\"function\":\"getw\"}\n  v274:u64 = bit.or(v270,v273)\n  v275:u64 = const() {\"value\":496}\n  v276:u64 = int.add.wrap(p_g149,v275)\n  v277:u64 = call(s_g149,v276) {\"function\":\"getw\"}\n  v278:u64 = bit.or(v274,v277)\n  v279:u64 = const() {\"value\":504}\n  v280:u64 = int.add.wrap(p_g149,v279)\n  v281:u64 = call(s_g149,v280) {\"function\":\"getw\"}\n  v282:u64 = bit.or(v278,v281)\n  v283:u64 = const() {\"value\":512}\n  v284:u64 = int.add.wrap(p_g149,v283)\n  v285:u64 = call(s_g149,v284) {\"function\":\"getw\"}\n  v286:u64 = bit.or(v282,v285)\n  v287:u64 = const() {\"value\":520}\n  v288:u64 = int.add.wrap(p_g149,v287)\n  v289:u64 = call(s_g149,v288) {\"function\":\"getw\"}\n  v290:u64 = bit.or(v286,v289)\n  v291:u64 = const() {\"value\":528}\n  v292:u64 = int.add.wrap(p_g149,v291)\n  v293:u64 = call(s_g149,v292) {\"function\":\"getw\"}\n  v294:u64 = bit.or(v290,v293)\n  v295:u64 = const() {\"value\":536}\n  v296:u64 = int.add.wrap(p_g149,v295)\n  v297:u64 = call(s_g149,v296) {\"function\":\"getw\"}\n  v298:u64 = bit.or(v294,v297)\n  v299:u64 = const() {\"value\":544}\n  v300:u64 = int.add.wrap(p_g149,v299)\n  v301:u64 = call(s_g149,v300) {\"function\":\"getw\"}\n  v302:u64 = bit.or(v298,v301)\n  v303:u64 = const() {\"value\":552}\n  v304:u64 = int.add.wrap(p_g149,v303)\n  v305:u64 = call(s_g149,v304) {\"function\":\"getw\"}\n  v306:u64 = bit.or(v302,v305)\n  v307:u64 = const() {\"value\":560}\n  v308:u64 = int.add.wrap(p_g149,v307)\n  v309:u64 = call(s_g149,v308) {\"function\":\"getw\"}\n  v310:u64 = bit.or(v306,v309)\n  v311:u64 = const() {\"value\":568}\n  v312:u64 = int.add.wrap(p_g149,v311)\n  v313:u64 = call(s_g149,v312) {\"function\":\"getw\"}\n  v314:u64 = bit.or(v310,v313)\n  v315:u64 = const() {\"value\":584}\n  v316:u64 = int.add.wrap(p_g149,v315)\n  v317:u64 = call(s_g149,v316) {\"function\":\"getw\"}\n  v318:u64 = bit.or(v314,v317)\n  v319:u64 = const() {\"value\":592}\n  v320:u64 = int.add.wrap(p_g149,v319)\n  v321:u64 = call(s_g149,v320) {\"function\":\"getw\"}\n  v322:u64 = bit.or(v318,v321)\n  v323:u64 = const() {\"value\":608}\n  v324:u64 = int.add.wrap(p_g149,v323)\n  v325:u64 = call(s_g149,v324) {\"function\":\"getw\"}\n  v326:u64 = bit.or(v322,v325)\n  v327:u64 = const() {\"value\":616}\n  v328:u64 = int.add.wrap(p_g149,v327)\n  v329:u64 = call(s_g149,v328) {\"function\":\"getw\"}\n  v330:u64 = bit.or(v326,v329)\n  v331:u64 = const() {\"value\":624}\n  v332:u64 = int.add.wrap(p_g149,v331)\n  v333:u64 = call(s_g149,v332) {\"function\":\"getw\"}\n  v334:u64 = bit.or(v330,v333)\n  v335:u64 = const() {\"value\":632}\n  v336:u64 = int.add.wrap(p_g149,v335)\n  v337:u64 = call(s_g149,v336) {\"function\":\"getw\"}\n  v338:u64 = bit.or(v334,v337)\n  v339:u64 = const() {\"value\":640}\n  v340:u64 = int.add.wrap(p_g149,v339)\n  v341:u64 = call(s_g149,v340) {\"function\":\"getw\"}\n  v342:u64 = bit.or(v338,v341)\n  v343:u64 = const() {\"value\":648}\n  v344:u64 = int.add.wrap(p_g149,v343)\n  v345:u64 = call(s_g149,v344) {\"function\":\"getw\"}\n  v346:u64 = bit.or(v342,v345)\n  v347:u64 = const() {\"value\":656}\n  v348:u64 = int.add.wrap(p_g149,v347)\n  v349:u64 = call(s_g149,v348) {\"function\":\"getw\"}\n  v350:u64 = bit.or(v346,v349)\n  v351:u64 = const() {\"value\":664}\n  v352:u64 = int.add.wrap(p_g149,v351)\n  v353:u64 = call(s_g149,v352) {\"function\":\"getw\"}\n  v354:u64 = bit.or(v350,v353)\n  v355:bool = compare.eq(v354,v150)\n  branch v355 g31(s_g149,node_g149,p_g149,rank_g149) bad()\nblock data(s_data:mutbuf,node_data:u64,p_data:u64,rank_data:u64)\n  v357:u64 = const() {\"value\":576}\n  v358:u64 = int.add.wrap(p_data,v357)\n  v359:u64 = call(s_data,v358) {\"function\":\"getw\"}\n  v360:u64 = const() {\"value\":6}\n  v361:bool = compare.le(v359,v360)\n  v362:u64 = const() {\"value\":3}\n  v363:bool = compare.ne(v359,v362)\n  v364:bool = bool.and(v361,v363)\n  branch v364 g365(s_data,node_data,p_data,rank_data,v359) bad()\nblock g365(s_g365:mutbuf,node_g365:u64,p_g365:u64,rank_g365:u64,dtype_g365:u64)\n  v366:u64 = call(dtype_g365) {\"function\":\"dtype_width\"}\n  v367:u64 = const() {\"value\":192}\n  v368:u64 = int.add.wrap(p_g365,v367)\n  v369:u64 = call(s_g365,v368) {\"function\":\"getw\"}\n  v370:u64 = call(s_g365,v369) {\"function\":\"so_tensor_live\"}\n  v371:u64 = const() {\"value\":0}\n  v372:bool = compare.ne(v370,v371)\n  branch v372 g373(s_g365,node_g365,p_g365,rank_g365,v366,v370) bad()\nblock g373(s_g373:mutbuf,node_g373:u64,p_g373:u64,rank_g373:u64,width_g373:u64,row_g373:u64)\n  v374:u64 = const() {\"value\":48}\n  v375:u64 = int.add.wrap(row_g373,v374)\n  v376:u64 = call(s_g373,v375) {\"function\":\"so_uget\"}\n  v377:bool = compare.eq(v376,node_g373)\n  branch v377 g378(s_g373,node_g373,p_g373,rank_g373,width_g373,row_g373) bad()\nblock g378(s_g378:mutbuf,node_g378:u64,p_g378:u64,rank_g378:u64,width_g378:u64,row_g378:u64)\n  v379:u64 = const() {\"value\":216}\n  v380:u64 = int.add.wrap(p_g378,v379)\n  v381:u64 = call(s_g378,v380) {\"function\":\"getw\"}\n  v382:u64 = call(s_g378,v381) {\"function\":\"so_storage_live\"}\n  v383:u64 = const() {\"value\":0}\n  v384:bool = compare.ne(v382,v383)\n  branch v384 g385(s_g378,node_g378,p_g378,rank_g378,width_g378,row_g378,v381,v382) bad()\nblock g385(s_g385:mutbuf,node_g385:u64,p_g385:u64,rank_g385:u64,width_g385:u64,row_g385:u64,storage_g385:u64,sr_g385:u64)\n  v386:u64 = const() {\"value\":16}\n  v387:u64 = int.add.wrap(row_g385,v386)\n  v388:u64 = call(s_g385,v387) {\"function\":\"so_uget\"}\n  v389:bool = compare.eq(v388,storage_g385)\n  branch v389 g390(s_g385,node_g385,p_g385,rank_g385,width_g385,row_g385,sr_g385) bad()\nblock g390(s_g390:mutbuf,node_g390:u64,p_g390:u64,rank_g390:u64,width_g390:u64,row_g390:u64,sr_g390:u64)\n  v391:u64 = const() {\"value\":24}\n  v392:u64 = int.add.wrap(row_g390,v391)\n  v393:u64 = call(s_g390,v392) {\"function\":\"so_uget\"}\n  v394:u64 = const() {\"value\":224}\n  v395:u64 = int.add.wrap(p_g390,v394)\n  v396:u64 = call(s_g390,v395) {\"function\":\"getw\"}\n  v397:bool = compare.eq(v393,v396)\n  branch v397 g398(s_g390,node_g390,p_g390,rank_g390,width_g390,row_g390,sr_g390) bad()\nblock g398(s_g398:mutbuf,node_g398:u64,p_g398:u64,rank_g398:u64,width_g398:u64,row_g398:u64,sr_g398:u64)\n  v399:u64 = const() {\"value\":24}\n  v400:u64 = int.add.wrap(sr_g398,v399)\n  v401:u64 = call(s_g398,v400) {\"function\":\"so_uget\"}\n  v402:u64 = const() {\"value\":232}\n  v403:u64 = int.add.wrap(p_g398,v402)\n  v404:u64 = call(s_g398,v403) {\"function\":\"getw\"}\n  v405:u64 = const() {\"value\":1073741824}\n  v406:bool = compare.le(v404,v405)\n  v407:u64 = int.rem.checked(v404,width_g398)\n  v408:u64 = const() {\"value\":0}\n  v409:bool = compare.eq(v407,v408)\n  v410:u64 = int.rem.checked(v401,width_g398)\n  v411:bool = compare.eq(v410,v408)\n  v412:bool = bool.and(v409,v411)\n  v413:bool = bool.and(v406,v412)\n  branch v413 g414(s_g398,node_g398,p_g398,rank_g398,width_g398,row_g398,sr_g398,v401,v404) bad()\nblock g414(s_g414:mutbuf,node_g414:u64,p_g414:u64,rank_g414:u64,width_g414:u64,row_g414:u64,sr_g414:u64,length_g414:u64,offset_g414:u64)\n  v415:u64 = const() {\"value\":32}\n  v416:u64 = int.add.wrap(row_g414,v415)\n  v417:u64 = call(s_g414,v416) {\"function\":\"so_uget\"}\n  v418:bool = compare.eq(v417,offset_g414)\n  branch v418 g419(s_g414,node_g414,p_g414,rank_g414,width_g414,sr_g414,length_g414,offset_g414) bad()\nblock g419(s_g419:mutbuf,node_g419:u64,p_g419:u64,rank_g419:u64,width_g419:u64,sr_g419:u64,length_g419:u64,offset_g419:u64)\n  v420:u64 = const() {\"value\":16}\n  v421:u64 = int.add.wrap(p_g419,v420)\n  v422:u64 = call(s_g419,v421) {\"function\":\"getw\"}\n  v423:u64 = const() {\"value\":9223372036854775808}\n  v424:u64 = int.add.wrap(sr_g419,v420)\n  v425:u64 = call(s_g419,v424) {\"function\":\"so_uget\"}\n  v426:u64 = int.add.wrap(v423,v425)\n  v427:u64 = int.add.wrap(v426,offset_g419)\n  v428:bool = compare.eq(v422,v427)\n  branch v428 g429(s_g419,node_g419,p_g419,rank_g419,width_g419,length_g419,offset_g419) bad()\nblock g429(s_g429:mutbuf,node_g429:u64,p_g429:u64,rank_g429:u64,width_g429:u64,length_g429:u64,offset_g429:u64)\n  v430:u64 = const() {\"value\":8}\n  v431:u64 = int.add.wrap(p_g429,v430)\n  v432:u64 = call(s_g429,v431) {\"function\":\"getw\"}\n  v433:u64 = const() {\"value\":16777216}\n  v434:bool = compare.le(v432,v433)\n  branch v434 g435(s_g429,node_g429,rank_g429,width_g429,length_g429,offset_g429,v432) bad()\nblock g435(s_g435:mutbuf,node_g435:u64,rank_g435:u64,width_g435:u64,length_g435:u64,offset_g435:u64,count_g435:u64)\n  v436:u64 = call(s_g435,node_g435) {\"function\":\"rankn_shape_base\"}\n  v437:u64 = call(s_g435,node_g435) {\"function\":\"rankn_stride_base\"}\n  v438:u64 = int.div.checked(length_g435,width_g435)\n  v439:u64 = int.div.checked(offset_g435,width_g435)\n  v440:u64 = call(s_g435,rank_g435,v436,v437,v438,v439) {\"function\":\"rankn_geometry_count\"}\n  v441:u64 = const() {\"value\":1}\n  v442:u64 = int.add.wrap(count_g435,v441)\n  v443:bool = compare.eq(v440,v442)\n  branch v443 g444() bad()\nblock g444()\n  v445:u64 = const() {\"value\":1}\n  ret(v445)\nblock bad()\n  v446:u64 = const() {\"value\":0}\n  ret(v446)\nend\n"
+      },
+      "function": "ranknmmad3128_geometry"
+    }
+  ],
+  "whole_source_and_structure": [
+    {
+      "after_structure": {
+        "all_block_local_uses_defined": true,
+        "all_edge_types_arity_checked": true,
+        "block_count": 13,
+        "block_parameters": [
+          {
+            "arity": 2,
+            "name": "r45vs_entry"
+          },
+          {
+            "arity": 0,
+            "name": "r45vs_good"
+          },
+          {
+            "arity": 2,
+            "name": "start"
+          },
+          {
+            "arity": 2,
+            "name": "fields"
+          },
+          {
+            "arity": 5,
+            "name": "vsm_loop"
+          },
+          {
+            "arity": 4,
+            "name": "vsm_after"
+          },
+          {
+            "arity": 5,
+            "name": "root_select"
+          },
+          {
+            "arity": 4,
+            "name": "ng_root"
+          },
+          {
+            "arity": 4,
+            "name": "ng_root_private"
+          },
+          {
+            "arity": 4,
+            "name": "root"
+          },
+          {
+            "arity": 4,
+            "name": "history"
+          },
+          {
+            "arity": 2,
+            "name": "binding"
+          },
+          {
+            "arity": 0,
+            "name": "no"
+          }
+        ],
+        "calls": [
+          "dptr",
+          "f64selection_state_word_v1",
+          "native_softmin_protocol_public_count",
+          "r45_leaf_view_state",
+          "rankn_adview_common_private_base",
+          "rankn_previous_private_tensor",
+          "scanad3845_binding",
+          "scanad3845_leaf_strict",
+          "tversion",
+          "u1542_rankn_adview_geometry_valid"
+        ],
+        "formal_entry_exact": true,
+        "global_ssa_unique": true,
+        "header": "fn scanad3845_view_state(r45vs_s:mutbuf,r45vs_node:u64) -> (u64) effects(read,write,trap) entry(r45vs_entry)",
+        "instruction_count": 221,
+        "max_parameters": 5,
+        "name": "scanad3845_view_state",
+        "typed_branch_edges": 19,
+        "unique_ssa_count": 259
+      },
+      "all_original_reads": [
+        {
+          "accumulator": "a10",
+          "address": "a8",
+          "constant": "a7",
+          "include": true,
+          "offset": 24,
+          "result": "a9"
+        },
+        {
+          "accumulator": "a14",
+          "address": "a12",
+          "constant": "a11",
+          "include": true,
+          "offset": 40,
+          "result": "a13"
+        },
+        {
+          "accumulator": "a18",
+          "address": "a16",
+          "constant": "a15",
+          "include": true,
+          "offset": 48,
+          "result": "a17"
+        },
+        {
+          "accumulator": "a22",
+          "address": "a20",
+          "constant": "a19",
+          "include": true,
+          "offset": 56,
+          "result": "a21"
+        },
+        {
+          "accumulator": "a26",
+          "address": "a24",
+          "constant": "a23",
+          "include": true,
+          "offset": 72,
+          "result": "a25"
+        },
+        {
+          "accumulator": "a30",
+          "address": "a28",
+          "constant": "a27",
+          "include": true,
+          "offset": 80,
+          "result": "a29"
+        },
+        {
+          "accumulator": "a34",
+          "address": "a32",
+          "constant": "a31",
+          "include": true,
+          "offset": 160,
+          "result": "a33"
+        },
+        {
+          "accumulator": "a38",
+          "address": "a36",
+          "constant": "a35",
+          "include": true,
+          "offset": 168,
+          "result": "a37"
+        },
+        {
+          "accumulator": "a42",
+          "address": "a40",
+          "constant": "a39",
+          "include": true,
+          "offset": 176,
+          "result": "a41"
+        },
+        {
+          "accumulator": "a46",
+          "address": "a44",
+          "constant": "a43",
+          "include": true,
+          "offset": 184,
+          "result": "a45"
+        },
+        {
+          "accumulator": "a50",
+          "address": "a48",
+          "constant": "a47",
+          "include": true,
+          "offset": 248,
+          "result": "a49"
+        },
+        {
+          "accumulator": "a54",
+          "address": "a52",
+          "constant": "a51",
+          "include": true,
+          "offset": 256,
+          "result": "a53"
+        },
+        {
+          "accumulator": "a58",
+          "address": "a56",
+          "constant": "a55",
+          "include": true,
+          "offset": 264,
+          "result": "a57"
+        },
+        {
+          "accumulator": "a62",
+          "address": "a60",
+          "constant": "a59",
+          "include": true,
+          "offset": 272,
+          "result": "a61"
+        },
+        {
+          "accumulator": "a66",
+          "address": "a64",
+          "constant": "a63",
+          "include": true,
+          "offset": 280,
+          "result": "a65"
+        },
+        {
+          "accumulator": "a70",
+          "address": "a68",
+          "constant": "a67",
+          "include": true,
+          "offset": 288,
+          "result": "a69"
+        },
+        {
+          "accumulator": "a74",
+          "address": "a72",
+          "constant": "a71",
+          "include": true,
+          "offset": 296,
+          "result": "a73"
+        },
+        {
+          "accumulator": "a78",
+          "address": "a76",
+          "constant": "a75",
+          "include": true,
+          "offset": 312,
+          "result": "a77"
+        },
+        {
+          "accumulator": "a82",
+          "address": "a80",
+          "constant": "a79",
+          "include": true,
+          "offset": 328,
+          "result": "a81"
+        },
+        {
+          "accumulator": "a86",
+          "address": "a84",
+          "constant": "a83",
+          "include": true,
+          "offset": 336,
+          "result": "a85"
+        },
+        {
+          "accumulator": "a90",
+          "address": "a88",
+          "constant": "a87",
+          "include": true,
+          "offset": 344,
+          "result": "a89"
+        },
+        {
+          "accumulator": "a94",
+          "address": "a92",
+          "constant": "a91",
+          "include": true,
+          "offset": 352,
+          "result": "a93"
+        },
+        {
+          "accumulator": "a98",
+          "address": "a96",
+          "constant": "a95",
+          "include": true,
+          "offset": 368,
+          "result": "a97"
+        },
+        {
+          "accumulator": "a102",
+          "address": "a100",
+          "constant": "a99",
+          "include": true,
+          "offset": 376,
+          "result": "a101"
+        },
+        {
+          "accumulator": "a106",
+          "address": "a104",
+          "constant": "a103",
+          "include": true,
+          "offset": 400,
+          "result": "a105"
+        },
+        {
+          "accumulator": "a110",
+          "address": "a108",
+          "constant": "a107",
+          "include": true,
+          "offset": 416,
+          "result": "a109"
+        },
+        {
+          "accumulator": "a114",
+          "address": "a112",
+          "constant": "a111",
+          "include": true,
+          "offset": 424,
+          "result": "a113"
+        },
+        {
+          "accumulator": "a118",
+          "address": "a116",
+          "constant": "a115",
+          "include": true,
+          "offset": 432,
+          "result": "a117"
+        },
+        {
+          "accumulator": "a122",
+          "address": "a120",
+          "constant": "a119",
+          "include": true,
+          "offset": 440,
+          "result": "a121"
+        },
+        {
+          "accumulator": "a126",
+          "address": "a124",
+          "constant": "a123",
+          "include": true,
+          "offset": 448,
+          "result": "a125"
+        },
+        {
+          "accumulator": "a130",
+          "address": "a128",
+          "constant": "a127",
+          "include": true,
+          "offset": 456,
+          "result": "a129"
+        },
+        {
+          "accumulator": "a134",
+          "address": "a132",
+          "constant": "a131",
+          "include": true,
+          "offset": 464,
+          "result": "a133"
+        },
+        {
+          "accumulator": "a138",
+          "address": "a136",
+          "constant": "a135",
+          "include": true,
+          "offset": 472,
+          "result": "a137"
+        },
+        {
+          "accumulator": "a142",
+          "address": "a140",
+          "constant": "a139",
+          "include": true,
+          "offset": 480,
+          "result": "a141"
+        },
+        {
+          "accumulator": "a146",
+          "address": "a144",
+          "constant": "a143",
+          "include": true,
+          "offset": 488,
+          "result": "a145"
+        },
+        {
+          "accumulator": "a150",
+          "address": "a148",
+          "constant": "a147",
+          "include": true,
+          "offset": 496,
+          "result": "a149"
+        },
+        {
+          "accumulator": "a154",
+          "address": "a152",
+          "constant": "a151",
+          "include": true,
+          "offset": 504,
+          "result": "a153"
+        },
+        {
+          "accumulator": "a158",
+          "address": "a156",
+          "constant": "a155",
+          "include": true,
+          "offset": 512,
+          "result": "a157"
+        },
+        {
+          "accumulator": "a162",
+          "address": "a160",
+          "constant": "a159",
+          "include": true,
+          "offset": 520,
+          "result": "a161"
+        },
+        {
+          "accumulator": "a166",
+          "address": "a164",
+          "constant": "a163",
+          "include": true,
+          "offset": 528,
+          "result": "a165"
+        },
+        {
+          "accumulator": "a170",
+          "address": "a168",
+          "constant": "a167",
+          "include": true,
+          "offset": 536,
+          "result": "a169"
+        },
+        {
+          "accumulator": "a174",
+          "address": "a172",
+          "constant": "a171",
+          "include": true,
+          "offset": 544,
+          "result": "a173"
+        },
+        {
+          "accumulator": "a178",
+          "address": "a176",
+          "constant": "a175",
+          "include": true,
+          "offset": 552,
+          "result": "a177"
+        },
+        {
+          "accumulator": "a182",
+          "address": "a180",
+          "constant": "a179",
+          "include": true,
+          "offset": 560,
+          "result": "a181"
+        },
+        {
+          "accumulator": "a186",
+          "address": "a184",
+          "constant": "a183",
+          "include": true,
+          "offset": 568,
+          "result": "a185"
+        },
+        {
+          "accumulator": "a190",
+          "address": "a188",
+          "constant": "a187",
+          "include": true,
+          "offset": 584,
+          "result": "a189"
+        },
+        {
+          "accumulator": "a194",
+          "address": "a192",
+          "constant": "a191",
+          "include": true,
+          "offset": 592,
+          "result": "a193"
+        },
+        {
+          "accumulator": "a198",
+          "address": "a196",
+          "constant": "a195",
+          "include": true,
+          "offset": 600,
+          "result": "a197"
+        },
+        {
+          "accumulator": "a202",
+          "address": "a200",
+          "constant": "a199",
+          "include": true,
+          "offset": 608,
+          "result": "a201"
+        },
+        {
+          "accumulator": "a206",
+          "address": "a204",
+          "constant": "a203",
+          "include": true,
+          "offset": 616,
+          "result": "a205"
+        },
+        {
+          "accumulator": "a210",
+          "address": "a208",
+          "constant": "a207",
+          "include": true,
+          "offset": 624,
+          "result": "a209"
+        },
+        {
+          "accumulator": "a214",
+          "address": "a212",
+          "constant": "a211",
+          "include": true,
+          "offset": 632,
+          "result": "a213"
+        }
+      ],
+      "before_structure": {
+        "all_block_local_uses_defined": true,
+        "all_edge_types_arity_checked": true,
+        "block_count": 11,
+        "block_parameters": [
+          {
+            "arity": 2,
+            "name": "r45vs_entry"
+          },
+          {
+            "arity": 0,
+            "name": "r45vs_good"
+          },
+          {
+            "arity": 2,
+            "name": "start"
+          },
+          {
+            "arity": 2,
+            "name": "fields"
+          },
+          {
+            "arity": 5,
+            "name": "root_select"
+          },
+          {
+            "arity": 4,
+            "name": "ng_root"
+          },
+          {
+            "arity": 4,
+            "name": "ng_root_private"
+          },
+          {
+            "arity": 4,
+            "name": "root"
+          },
+          {
+            "arity": 4,
+            "name": "history"
+          },
+          {
+            "arity": 2,
+            "name": "binding"
+          },
+          {
+            "arity": 0,
+            "name": "no"
+          }
+        ],
+        "calls": [
+          "dptr",
+          "f64selection_state_word_v1",
+          "native_softmin_protocol_public_count",
+          "r45_leaf_view_state",
+          "rankn_adview_common_private_base",
+          "rankn_previous_private_tensor",
+          "scanad3845_binding",
+          "scanad3845_leaf_strict",
+          "tversion",
+          "u1542_rankn_adview_geometry_valid"
+        ],
+        "formal_entry_exact": true,
+        "global_ssa_unique": true,
+        "header": "fn scanad3845_view_state(r45vs_s:mutbuf,r45vs_node:u64) -> (u64) effects(read,write,trap) entry(r45vs_entry)",
+        "instruction_count": 380,
+        "max_parameters": 5,
+        "name": "scanad3845_view_state",
+        "typed_branch_edges": 16,
+        "unique_ssa_count": 409
+      },
+      "function": "scanad3845_view_state",
+      "gaps": [
+        [
+          24,
+          40
+        ],
+        [
+          56,
+          72
+        ],
+        [
+          80,
+          160
+        ],
+        [
+          184,
+          248
+        ],
+        [
+          296,
+          312
+        ],
+        [
+          312,
+          328
+        ],
+        [
+          352,
+          368
+        ],
+        [
+          376,
+          400
+        ],
+        [
+          400,
+          416
+        ],
+        [
+          568,
+          584
+        ]
+      ],
+      "mapping": {
+        "a214": "vsma_acc",
+        "a4": "vsma_ptr",
+        "a5": "vsma_zero",
+        "a6": "vsma_one",
+        "fields_node": "vsma_node",
+        "fields_s": "vsma_s"
+      },
+      "original_chain": {
+        "bytes": 8952,
+        "sha256": "e4c74d0cb8a33ea8fc9d01b5c092bc8e832876620530f06772393e52e0019129"
+      },
+      "original_prefix": {
+        "bytes": 866,
+        "sha256": "3969e2d51c0213f9a548c47d8f39198a68ee3082b1473399cbe37d65402d0497"
+      },
+      "original_suffix": {
+        "bytes": 5435,
+        "sha256": "4ca62f30b5bb4f14596f94c49c1dd5e40d2e2b5835fa7e56e309bf95bb798891"
+      },
+      "source_inverse_replay": [
+        {
+          "after": {
+            "bytes": 11911,
+            "sha256": "f37d3d7eee6cbb6d9c1f031babbcbfb5426b97c782e89914f17a80f3085a7b9b"
+          },
+          "before": {
+            "bytes": 18312,
+            "sha256": "817b089984936ff9eed23f3492f75b23e10aaa81fc2458d97c8245528bf52f36"
+          },
+          "forward": true,
+          "index": 0,
+          "reverse": true
+        },
+        {
+          "after": {
+            "bytes": 12023,
+            "sha256": "8e2501ebea6531373b05632377de609e2494ba787be2dd2cc471227dee6624d3"
+          },
+          "before": {
+            "bytes": 11911,
+            "sha256": "f37d3d7eee6cbb6d9c1f031babbcbfb5426b97c782e89914f17a80f3085a7b9b"
+          },
+          "forward": true,
+          "index": 1,
+          "reverse": true
+        }
+      ],
+      "whole_source_generator_reproduced": true
+    },
+    {
+      "after_structure": {
+        "all_block_local_uses_defined": true,
+        "all_edge_types_arity_checked": true,
+        "block_count": 27,
+        "block_parameters": [
+          {
+            "arity": 2,
+            "name": "start"
+          },
+          {
+            "arity": 2,
+            "name": "g7"
+          },
+          {
+            "arity": 3,
+            "name": "g19"
+          },
+          {
+            "arity": 4,
+            "name": "g23"
+          },
+          {
+            "arity": 4,
+            "name": "inline"
+          },
+          {
+            "arity": 4,
+            "name": "g31"
+          },
+          {
+            "arity": 4,
+            "name": "extended"
+          },
+          {
+            "arity": 6,
+            "name": "g77"
+          },
+          {
+            "arity": 8,
+            "name": "g84"
+          },
+          {
+            "arity": 7,
+            "name": "g127"
+          },
+          {
+            "arity": 5,
+            "name": "g144"
+          },
+          {
+            "arity": 4,
+            "name": "g149"
+          },
+          {
+            "arity": 6,
+            "name": "grm_loop"
+          },
+          {
+            "arity": 5,
+            "name": "grm_after"
+          },
+          {
+            "arity": 4,
+            "name": "data"
+          },
+          {
+            "arity": 5,
+            "name": "g365"
+          },
+          {
+            "arity": 6,
+            "name": "g373"
+          },
+          {
+            "arity": 6,
+            "name": "g378"
+          },
+          {
+            "arity": 8,
+            "name": "g385"
+          },
+          {
+            "arity": 7,
+            "name": "g390"
+          },
+          {
+            "arity": 7,
+            "name": "g398"
+          },
+          {
+            "arity": 9,
+            "name": "g414"
+          },
+          {
+            "arity": 8,
+            "name": "g419"
+          },
+          {
+            "arity": 7,
+            "name": "g429"
+          },
+          {
+            "arity": 7,
+            "name": "g435"
+          },
+          {
+            "arity": 0,
+            "name": "g444"
+          },
+          {
+            "arity": 0,
+            "name": "bad"
+          }
+        ],
+        "calls": [
+          "dptr",
+          "dtype_width",
+          "getw",
+          "private_hold",
+          "rankn_geometry_count",
+          "rankn_shape_base",
+          "rankn_stride_base",
+          "so_slot_lookup",
+          "so_storage_live",
+          "so_tensor_live",
+          "so_uget"
+        ],
+        "formal_entry_exact": true,
+        "global_ssa_unique": true,
+        "header": "fn ranknmmad3128_geometry(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)",
+        "instruction_count": 296,
+        "max_parameters": 9,
+        "name": "ranknmmad3128_geometry",
+        "typed_branch_edges": 48,
+        "unique_ssa_count": 434
+      },
+      "all_original_reads": [
+        {
+          "accumulator": "v154",
+          "address": "v152",
+          "constant": "v151",
+          "include": true,
+          "offset": 24,
+          "result": "v153"
+        },
+        {
+          "accumulator": "v158",
+          "address": "v156",
+          "constant": "v155",
+          "include": false,
+          "offset": 32,
+          "result": "v157"
+        },
+        {
+          "accumulator": "v162",
+          "address": "v160",
+          "constant": "v159",
+          "include": false,
+          "offset": 40,
+          "result": "v161"
+        },
+        {
+          "accumulator": "v166",
+          "address": "v164",
+          "constant": "v163",
+          "include": false,
+          "offset": 48,
+          "result": "v165"
+        },
+        {
+          "accumulator": "v170",
+          "address": "v168",
+          "constant": "v167",
+          "include": false,
+          "offset": 56,
+          "result": "v169"
+        },
+        {
+          "accumulator": "v174",
+          "address": "v172",
+          "constant": "v171",
+          "include": false,
+          "offset": 88,
+          "result": "v173"
+        },
+        {
+          "accumulator": "v178",
+          "address": "v176",
+          "constant": "v175",
+          "include": false,
+          "offset": 208,
+          "result": "v177"
+        },
+        {
+          "accumulator": "v182",
+          "address": "v180",
+          "constant": "v179",
+          "include": true,
+          "offset": 248,
+          "result": "v181"
+        },
+        {
+          "accumulator": "v186",
+          "address": "v184",
+          "constant": "v183",
+          "include": true,
+          "offset": 256,
+          "result": "v185"
+        },
+        {
+          "accumulator": "v190",
+          "address": "v188",
+          "constant": "v187",
+          "include": true,
+          "offset": 264,
+          "result": "v189"
+        },
+        {
+          "accumulator": "v194",
+          "address": "v192",
+          "constant": "v191",
+          "include": true,
+          "offset": 272,
+          "result": "v193"
+        },
+        {
+          "accumulator": "v198",
+          "address": "v196",
+          "constant": "v195",
+          "include": false,
+          "offset": 280,
+          "result": "v197"
+        },
+        {
+          "accumulator": "v202",
+          "address": "v200",
+          "constant": "v199",
+          "include": false,
+          "offset": 288,
+          "result": "v201"
+        },
+        {
+          "accumulator": "v206",
+          "address": "v204",
+          "constant": "v203",
+          "include": true,
+          "offset": 296,
+          "result": "v205"
+        },
+        {
+          "accumulator": "v210",
+          "address": "v208",
+          "constant": "v207",
+          "include": true,
+          "offset": 312,
+          "result": "v209"
+        },
+        {
+          "accumulator": "v214",
+          "address": "v212",
+          "constant": "v211",
+          "include": false,
+          "offset": 328,
+          "result": "v213"
+        },
+        {
+          "accumulator": "v218",
+          "address": "v216",
+          "constant": "v215",
+          "include": false,
+          "offset": 360,
+          "result": "v217"
+        },
+        {
+          "accumulator": "v222",
+          "address": "v220",
+          "constant": "v219",
+          "include": false,
+          "offset": 384,
+          "result": "v221"
+        },
+        {
+          "accumulator": "v226",
+          "address": "v224",
+          "constant": "v223",
+          "include": false,
+          "offset": 392,
+          "result": "v225"
+        },
+        {
+          "accumulator": "v230",
+          "address": "v228",
+          "constant": "v227",
+          "include": false,
+          "offset": 400,
+          "result": "v229"
+        },
+        {
+          "accumulator": "v234",
+          "address": "v232",
+          "constant": "v231",
+          "include": true,
+          "offset": 408,
+          "result": "v233"
+        },
+        {
+          "accumulator": "v238",
+          "address": "v236",
+          "constant": "v235",
+          "include": true,
+          "offset": 416,
+          "result": "v237"
+        },
+        {
+          "accumulator": "v242",
+          "address": "v240",
+          "constant": "v239",
+          "include": true,
+          "offset": 424,
+          "result": "v241"
+        },
+        {
+          "accumulator": "v246",
+          "address": "v244",
+          "constant": "v243",
+          "include": true,
+          "offset": 432,
+          "result": "v245"
+        },
+        {
+          "accumulator": "v250",
+          "address": "v248",
+          "constant": "v247",
+          "include": true,
+          "offset": 440,
+          "result": "v249"
+        },
+        {
+          "accumulator": "v254",
+          "address": "v252",
+          "constant": "v251",
+          "include": true,
+          "offset": 448,
+          "result": "v253"
+        },
+        {
+          "accumulator": "v258",
+          "address": "v256",
+          "constant": "v255",
+          "include": true,
+          "offset": 456,
+          "result": "v257"
+        },
+        {
+          "accumulator": "v262",
+          "address": "v260",
+          "constant": "v259",
+          "include": true,
+          "offset": 464,
+          "result": "v261"
+        },
+        {
+          "accumulator": "v266",
+          "address": "v264",
+          "constant": "v263",
+          "include": true,
+          "offset": 472,
+          "result": "v265"
+        },
+        {
+          "accumulator": "v270",
+          "address": "v268",
+          "constant": "v267",
+          "include": true,
+          "offset": 480,
+          "result": "v269"
+        },
+        {
+          "accumulator": "v274",
+          "address": "v272",
+          "constant": "v271",
+          "include": true,
+          "offset": 488,
+          "result": "v273"
+        },
+        {
+          "accumulator": "v278",
+          "address": "v276",
+          "constant": "v275",
+          "include": true,
+          "offset": 496,
+          "result": "v277"
+        },
+        {
+          "accumulator": "v282",
+          "address": "v280",
+          "constant": "v279",
+          "include": true,
+          "offset": 504,
+          "result": "v281"
+        },
+        {
+          "accumulator": "v286",
+          "address": "v284",
+          "constant": "v283",
+          "include": true,
+          "offset": 512,
+          "result": "v285"
+        },
+        {
+          "accumulator": "v290",
+          "address": "v288",
+          "constant": "v287",
+          "include": true,
+          "offset": 520,
+          "result": "v289"
+        },
+        {
+          "accumulator": "v294",
+          "address": "v292",
+          "constant": "v291",
+          "include": true,
+          "offset": 528,
+          "result": "v293"
+        },
+        {
+          "accumulator": "v298",
+          "address": "v296",
+          "constant": "v295",
+          "include": true,
+          "offset": 536,
+          "result": "v297"
+        },
+        {
+          "accumulator": "v302",
+          "address": "v300",
+          "constant": "v299",
+          "include": true,
+          "offset": 544,
+          "result": "v301"
+        },
+        {
+          "accumulator": "v306",
+          "address": "v304",
+          "constant": "v303",
+          "include": true,
+          "offset": 552,
+          "result": "v305"
+        },
+        {
+          "accumulator": "v310",
+          "address": "v308",
+          "constant": "v307",
+          "include": true,
+          "offset": 560,
+          "result": "v309"
+        },
+        {
+          "accumulator": "v314",
+          "address": "v312",
+          "constant": "v311",
+          "include": true,
+          "offset": 568,
+          "result": "v313"
+        },
+        {
+          "accumulator": "v318",
+          "address": "v316",
+          "constant": "v315",
+          "include": true,
+          "offset": 584,
+          "result": "v317"
+        },
+        {
+          "accumulator": "v322",
+          "address": "v320",
+          "constant": "v319",
+          "include": true,
+          "offset": 592,
+          "result": "v321"
+        },
+        {
+          "accumulator": "v326",
+          "address": "v324",
+          "constant": "v323",
+          "include": true,
+          "offset": 608,
+          "result": "v325"
+        },
+        {
+          "accumulator": "v330",
+          "address": "v328",
+          "constant": "v327",
+          "include": true,
+          "offset": 616,
+          "result": "v329"
+        },
+        {
+          "accumulator": "v334",
+          "address": "v332",
+          "constant": "v331",
+          "include": true,
+          "offset": 624,
+          "result": "v333"
+        },
+        {
+          "accumulator": "v338",
+          "address": "v336",
+          "constant": "v335",
+          "include": true,
+          "offset": 632,
+          "result": "v337"
+        },
+        {
+          "accumulator": "v342",
+          "address": "v340",
+          "constant": "v339",
+          "include": true,
+          "offset": 640,
+          "result": "v341"
+        },
+        {
+          "accumulator": "v346",
+          "address": "v344",
+          "constant": "v343",
+          "include": true,
+          "offset": 648,
+          "result": "v345"
+        },
+        {
+          "accumulator": "v350",
+          "address": "v348",
+          "constant": "v347",
+          "include": true,
+          "offset": 656,
+          "result": "v349"
+        },
+        {
+          "accumulator": "v354",
+          "address": "v352",
+          "constant": "v351",
+          "include": true,
+          "offset": 664,
+          "result": "v353"
+        }
+      ],
+      "before_structure": {
+        "all_block_local_uses_defined": true,
+        "all_edge_types_arity_checked": true,
+        "block_count": 25,
+        "block_parameters": [
+          {
+            "arity": 2,
+            "name": "start"
+          },
+          {
+            "arity": 2,
+            "name": "g7"
+          },
+          {
+            "arity": 3,
+            "name": "g19"
+          },
+          {
+            "arity": 4,
+            "name": "g23"
+          },
+          {
+            "arity": 4,
+            "name": "inline"
+          },
+          {
+            "arity": 4,
+            "name": "g31"
+          },
+          {
+            "arity": 4,
+            "name": "extended"
+          },
+          {
+            "arity": 6,
+            "name": "g77"
+          },
+          {
+            "arity": 8,
+            "name": "g84"
+          },
+          {
+            "arity": 7,
+            "name": "g127"
+          },
+          {
+            "arity": 5,
+            "name": "g144"
+          },
+          {
+            "arity": 4,
+            "name": "g149"
+          },
+          {
+            "arity": 4,
+            "name": "data"
+          },
+          {
+            "arity": 5,
+            "name": "g365"
+          },
+          {
+            "arity": 6,
+            "name": "g373"
+          },
+          {
+            "arity": 6,
+            "name": "g378"
+          },
+          {
+            "arity": 8,
+            "name": "g385"
+          },
+          {
+            "arity": 7,
+            "name": "g390"
+          },
+          {
+            "arity": 7,
+            "name": "g398"
+          },
+          {
+            "arity": 9,
+            "name": "g414"
+          },
+          {
+            "arity": 8,
+            "name": "g419"
+          },
+          {
+            "arity": 7,
+            "name": "g429"
+          },
+          {
+            "arity": 7,
+            "name": "g435"
+          },
+          {
+            "arity": 0,
+            "name": "g444"
+          },
+          {
+            "arity": 0,
+            "name": "bad"
+          }
+        ],
+        "calls": [
+          "dptr",
+          "dtype_width",
+          "getw",
+          "private_hold",
+          "rankn_geometry_count",
+          "rankn_shape_base",
+          "rankn_stride_base",
+          "so_slot_lookup",
+          "so_storage_live",
+          "so_tensor_live",
+          "so_uget"
+        ],
+        "formal_entry_exact": true,
+        "global_ssa_unique": true,
+        "header": "fn ranknmmad3128_geometry(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)",
+        "instruction_count": 444,
+        "max_parameters": 9,
+        "name": "ranknmmad3128_geometry",
+        "typed_branch_edges": 45,
+        "unique_ssa_count": 571
+      },
+      "function": "ranknmmad3128_geometry",
+      "gaps": [
+        [
+          56,
+          88
+        ],
+        [
+          88,
+          208
+        ],
+        [
+          208,
+          248
+        ],
+        [
+          296,
+          312
+        ],
+        [
+          312,
+          328
+        ],
+        [
+          328,
+          360
+        ],
+        [
+          360,
+          384
+        ],
+        [
+          568,
+          584
+        ],
+        [
+          592,
+          608
+        ]
+      ],
+      "mapping": {
+        "node_g149": "grma_node",
+        "p_g149": "grma_ptr",
+        "rank_g149": "grma_rank",
+        "s_g149": "grma_s",
+        "v150": "grma_zero",
+        "v354": "grma_acc"
+      },
+      "original_chain": {
+        "bytes": 7950,
+        "sha256": "9494c498bee161091dce14427eaa3a96d457012a995080167ab54a844d5d3bc0"
+      },
+      "original_prefix": {
+        "bytes": 8025,
+        "sha256": "5319536d873a59120a49e8e624f963173de1d3da6c9da66481a67c7a6d16c6fc"
+      },
+      "original_suffix": {
+        "bytes": 5466,
+        "sha256": "c6ad7ccb2c8bbdb81128c34f47c5b8cbfa3df53477d4551b6f8564d3c21d923a"
+      },
+      "source_inverse_replay": [
+        {
+          "after": {
+            "bytes": 16650,
+            "sha256": "18c3ceeafe376d85a946a4f31b51c8a7a03db09379fc176962f4491610b2c46a"
+          },
+          "before": {
+            "bytes": 21536,
+            "sha256": "f12de0a676da8bc49efd05242e6453154860484a4a250c5efd3f530174fa92be"
+          },
+          "forward": true,
+          "index": 0,
+          "reverse": true
+        },
+        {
+          "after": {
+            "bytes": 16661,
+            "sha256": "5f8da8f07bdfa9c83d9ea4e17f2ac28f3ee67e1782ca137b0158369538a87dde"
+          },
+          "before": {
+            "bytes": 16650,
+            "sha256": "18c3ceeafe376d85a946a4f31b51c8a7a03db09379fc176962f4491610b2c46a"
+          },
+          "forward": true,
+          "index": 1,
+          "reverse": true
+        }
+      ],
+      "whole_source_generator_reproduced": true
+    }
+  ]
+}

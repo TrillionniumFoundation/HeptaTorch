@@ -1,0 +1,860 @@
+{
+  "checker": {
+    "bytes": 7724,
+    "sha256": "a4b3f74272fe1e014b4234f77c7ff56022a674333dd7025cbbdabedd4d6ed968",
+    "whole_utf8": "function verifyScanBasicContinuationSymbolic(before, after) {\n const U64=(1n<<64n)-1n;\n const canon=x=>typeof x===\"bigint\"?{u64:x.toString()}:typeof x===\"boolean\"?x:Array.isArray(x)?x.map(canon):x&&typeof x===\"object\"?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,canon(v)])):x;\n const encoded=x=>JSON.stringify(canon(x));\n const same=(a,b)=>encoded(a)===encoded(b);\n function parse(text){\n   const lines=text.trimEnd().split(\"\\n\"),h=lines[0].match(/^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)$/);\n   if(!h||lines.at(-1)!==\"end\")throw Error(\"whole function syntax\");\n   const blocks=new Map();let block=null,definitions=new Set();\n   for(const l of lines.slice(1,-1)){\n    const b=l.match(/^block (\\w+)\\(([^)]*)\\)$/);\n    if(b){if(blocks.has(b[1]))throw Error(\"duplicate block\");block={name:b[1],params:b[2]?b[2].split(\",\").map(x=>x.split(\":\")):[],lines:[]};if(block.params.length>16)throw Error(\"parameter limit\");for(const[n]of block.params){if(definitions.has(n))throw Error(\"duplicate SSA\");definitions.add(n);}blocks.set(block.name,block);continue;}\n    if(!block)throw Error(\"instruction without block\");\n    const instruction=l.match(/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/);\n    if(instruction){if(definitions.has(instruction[1]))throw Error(\"duplicate SSA\");definitions.add(instruction[1]);block.lines.push({kind:\"instruction\",name:instruction[1],type:instruction[2],op:instruction[3],args:instruction[4]?instruction[4].split(\",\"):[],attrs:instruction[5]||null});}\n    else block.lines.push({kind:\"terminal\",text:l.trim()});\n   }\n   if(!blocks.has(h[5]))throw Error(\"entry\");\n   for(const b of blocks.values()){if(b.lines.at(-1)?.kind!==\"terminal\"||b.lines.slice(0,-1).some(i=>i.kind===\"terminal\"))throw Error(\"one final terminator\");}\n   return {header:h[0],name:h[1],params:h[2].split(\",\").map(p=>p.split(\":\")),entry:h[5],blocks,definitions};\n }\n function op(name,args) {\n  if(name===\"int.add.wrap\")return args.every(x=>typeof x===\"bigint\")?(args[0]+args[1])&U64:{op:name,args};\n  if(name===\"bit.or\")return args.every(x=>typeof x===\"bigint\")?(args[0]|args[1])&U64:{op:name,args};\n  if(name.startsWith(\"compare.\")){\n    const cmp=name.slice(8);\n    if(args.every(x=>typeof x===\"bigint\"))return ({eq:()=>args[0]===args[1],ne:()=>args[0]!==args[1],lt:()=>args[0]<args[1],le:()=>args[0]<=args[1],gt:()=>args[0]>args[1],ge:()=>args[0]>=args[1]})[cmp]();\n    if(cmp===\"eq\"&&args[0]?.kind===\"geometry-not-one\"&&args[1]===1n)return false;\n    return {op:name,args};\n  }\n  if(name===\"bool.and\"||name===\"bool.or\")return args.every(x=>typeof x===\"boolean\")?(name===\"bool.and\"?args[0]&&args[1]:args[0]||args[1]):{op:name,args};\n  if(name===\"select\"){if(typeof args[0]===\"boolean\")return args[0]?args[1]:args[2];return{op:name,args};}\n  throw Error(\"unsupported instruction: \"+name);\n }\n function execute(P,decisions,trapAt=null) {\n  let label=P.entry,values=[{input:\"state\",type:\"mutbuf\"},{input:\"node\",type:\"u64\"}],steps=0,callCount=0,decisionIndex=0;\n  const calls=[],trace=[];\n  while(true){\n   if(++steps>500)throw Error(\"bounded loop\");\n   if(label==='roots_start')return{kind:'unchanged-continuation',label,arguments:values,calls,steps};\n   const block=P.blocks.get(label);if(!block||block.params.length!==values.length)throw Error(\"block signature\");\n   const env=new Map(block.params.map(([n],i)=>[n,values[i]]));\n   const get=n=>{if(!env.has(n))throw Error(\"undefined SSA in block \"+label+\": \"+n);return env.get(n);};\n   let next=null;\n   for(const I of block.lines){\n    if(I.kind===\"instruction\"){\n      let v;\n      if(I.op===\"const\"){const m=I.attrs?.match(/^\\{\"value\":([0-9]+)\\}$/);if(!m)throw Error(\"exact integer const\");v=BigInt(m[1]);if(v>U64)throw Error(\"u64 constant\");}\n      else if(I.op===\"call\"){\n        const m=I.attrs?.match(/^\\{\"function\":\"(\\w+)\"\\}$/);if(!m)throw Error(\"call attr\");const args=I.args.map(get);\n        const record={ordinal:callCount,function:m[1],arguments:args};calls.push(record);\n        if(trapAt===callCount)return {kind:\"external-trap\",trap_ordinal:callCount,calls,steps};\n        v={external_result:callCount,type:I.type};\n        callCount++;env.set(I.name,v);continue;\n      }else {if(I.attrs!==null)throw Error(\"unexpected attr\");v=op(I.op,I.args.map(get));}\n      env.set(I.name,v);continue;\n    }\n    let m=I.text.match(/^jump (\\w+)\\(([^)]*)\\)$/);\n    if(m){next={label:m[1],values:m[2]?m[2].split(\",\").map(get):[]};break;}\n    m=I.text.match(/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/);\n    if(m){let pred=get(m[1]);if(typeof pred!==\"boolean\"){if(decisionIndex>=decisions.length)return{kind:\"symbolic-branch\",predicate:pred,calls,steps,decision_index:decisionIndex};pred=decisions[decisionIndex++];}const target=pred?[m[2],m[3]]:[m[4],m[5]];next={label:target[0],values:target[1]?target[1].split(\",\").map(get):[]};break;}\n    m=I.text.match(/^ret\\(([^)]*)\\)$/);\n    if(m)return {kind:\"return\",result:get(m[1]),calls,steps};\n    throw Error(\"terminal syntax\");\n   }\n   if(!next)throw Error(\"missing successor\");label=next.label;values=next.values;\n  }\n }\n const A=parse(before),B=parse(after);\n if(A.header!==B.header||A.params.length!==2||A.name!==\"scanad3845_basic\")throw Error(\"original whole ABI and selected function\");\n const tailA=before.slice(before.indexOf(\"\\nblock roots_start\")),tailB=after.slice(after.indexOf(\"\\nblock roots_start\"));\n if(!tailA||tailA!==tailB)throw Error(\"complete original continuation changed\");\n const queue=[[]],branches=[],cases=[];\n while(queue.length){\n  if(queue.length+branches.length+cases.length>32)throw Error(\"bounded complete symbolic tree\");\n  const decisions=queue.shift(),old=execute(A,decisions),fresh=execute(B,decisions);\n  if(old.kind!==fresh.kind||!same(old.calls,fresh.calls))throw Error(\"complete ordered external call trace mismatch\");\n  if(old.kind===\"symbolic-branch\"){\n   if(old.decision_index!==fresh.decision_index||!same(old.predicate,fresh.predicate))throw Error(\"complete branch predicate mismatch\");\n   branches.push({decisions,predicate:encoded(old.predicate),complete_call_prefix:old.calls.map(encoded)});\n   queue.push([...decisions,false],[...decisions,true]);continue;\n  }\n  if(old.kind===\"return\"){if(!same(old.result,fresh.result))throw Error(\"whole early return mismatch\");}\n  else if(old.kind===\"unchanged-continuation\"){if(old.label!==fresh.label||!same(old.arguments,fresh.arguments))throw Error(\"complete continuation argument mismatch\");}\n  else throw Error(\"unexpected whole prefix terminal\");\n  const traps=[];\n  for(let i=0;i<old.calls.length;i++){\n   const x=execute(A,decisions,i),y=execute(B,decisions,i);\n   if(x.kind!==\"external-trap\"||y.kind!==x.kind||x.trap_ordinal!==y.trap_ordinal||!same(x.calls,y.calls))throw Error(\"complete trap prefix mismatch\");\n   traps.push({ordinal:i,complete_call_prefix_equal:true});\n  }\n  cases.push({decisions,complete_external_call_count:old.calls.length,complete_symbolic_call_trace:old.calls.map(encoded),\n    terminal_kind:old.kind,complete_symbolic_return:encoded(old.result??null),complete_continuation_arguments:encoded(old.arguments??null),complete_external_trap_prefixes:traps,old_block_steps:old.steps,new_block_steps:fresh.steps});\n }\n return {schema:\"r54.module80.scan-basic-original-continuation-symbolic-control.v1\",function:A.name,complete_symbolic_branches:branches,complete_terminal_paths:cases,complete_original_roots_continuation_byte_identical:true,roots_continuation_executed:false,\n  whole_function_original_and_new_parsed:true,all_external_return_words_arbitrary:true,\n  mutable_state_effects_preserved_by_identical_ordered_calls:true,extra_checked_or_trapping_operations:false,\n  physical_memory_or_native_execution:false,actual_original64_source_qualification:false};\n}"
+  },
+  "checker_inverse_replay": [
+    {
+      "after": {
+        "bytes": 7111,
+        "sha256": "3ad8a3941441728e21ab2445f4ce2b3ba11d296510ed6afde6390cd9c8132806"
+      },
+      "before": {
+        "bytes": 7102,
+        "sha256": "3814df21b6b6bcc73a39b70ea60bc7209f28734c3c9c92db1493a486b5df8aa1"
+      },
+      "forward": true,
+      "index": 0,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7213,
+        "sha256": "8a5793bf5b7bc107b84c17559c7019296362c968119fd406209266d7e6921adc"
+      },
+      "before": {
+        "bytes": 7111,
+        "sha256": "3ad8a3941441728e21ab2445f4ce2b3ba11d296510ed6afde6390cd9c8132806"
+      },
+      "forward": true,
+      "index": 1,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7320,
+        "sha256": "80b38b20f26fad8a5db37589fa0b8e6079648bf74b30574c8202f958a610cf4b"
+      },
+      "before": {
+        "bytes": 7213,
+        "sha256": "8a5793bf5b7bc107b84c17559c7019296362c968119fd406209266d7e6921adc"
+      },
+      "forward": true,
+      "index": 2,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7537,
+        "sha256": "4f813f532a517fe84936b53f6dd9db9cc4aee21593467af5cc354fd9ecd96380"
+      },
+      "before": {
+        "bytes": 7320,
+        "sha256": "80b38b20f26fad8a5db37589fa0b8e6079648bf74b30574c8202f958a610cf4b"
+      },
+      "forward": true,
+      "index": 3,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7627,
+        "sha256": "d63d1b629da2655fb51b3969e18b337426466523a818a89a1b259235c6205493"
+      },
+      "before": {
+        "bytes": 7537,
+        "sha256": "4f813f532a517fe84936b53f6dd9db9cc4aee21593467af5cc354fd9ecd96380"
+      },
+      "forward": true,
+      "index": 4,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 7724,
+        "sha256": "a4b3f74272fe1e014b4234f77c7ff56022a674333dd7025cbbdabedd4d6ed968"
+      },
+      "before": {
+        "bytes": 7627,
+        "sha256": "d63d1b629da2655fb51b3969e18b337426466523a818a89a1b259235c6205493"
+      },
+      "forward": true,
+      "index": 5,
+      "reverse": true
+    }
+  ],
+  "findings": [
+    "The complete original selected function equals the before bytes. None of the selected basic/view/geometry/plain functions is replaced in the frozen seventeen-function patch.",
+    "The added loop uses the original reader with identical state and wrapped pointer-plus-offset expressions. Its exact 32-step offset schedule excludes 576; 600 is the twenty-fourth read.",
+    "Every original read remains unconditional within the selected metadata chain. The value from 600 remains the original snapshot passed to roots_start, and contributes zero to the OR expression exactly as before.",
+    "State, node, pointer, rank, dtype, tracked, scope2, idle and clean are carried without rereading. Zero, one, four, dtype-equals-zero and pointer-plus-32 are reconstructed only by nontrapping pure operations on these captured values.",
+    "The full 5696-byte prefix and 11221-byte roots continuation are byte-identical. The intervening suffix differs only by the complete explicit operand mapping.",
+    "Full structural inspection covers every block including the unchanged roots continuation: exact formal-entry parameters, global unique SSA definitions, block-local defined uses, typed edge arities, return types and sixteen-parameter ceiling.",
+    "The recorded symbolic checker compares arbitrary external result expressions and identical ordered calls, all branch predicates and all eleven continuation arguments. Its cut is explicit and the roots continuation is not executed.",
+    "Thirteen complete recorded mutants are independently reconstructed from unique anchors and whole-source hashes. Their supplied rejection records are retained; the symbolic model was not reexecuted by this review."
+  ],
+  "inputs": {
+    "current17_patch": {
+      "bytes": 139988,
+      "git_sha": "12adc7ae297a1ba099eacba6d332c80898ab4b0a",
+      "sha256": "6c9d1b1829f157466be0e7106e5ba7e452f31ed17ff47b5d691a061a7b8f46ac"
+    },
+    "files": [
+      {
+        "bytes": 72771,
+        "name": "SCAN_BASIC_WHOLE_INVERSE.json",
+        "sha": "a2b5e733dd5bae1452290d87c309841ee038723e",
+        "sha256": "1bdbf4eeb4ab2e80fc1146bca26d6d7074de3f9d4cf3be222ee61289384da730"
+      },
+      {
+        "bytes": 7724,
+        "name": "VERIFY_SCAN_BASIC_CONTINUATION.js",
+        "sha": "ab9bae4a3aa63431e65931fd61de1227dd47eb29",
+        "sha256": "a4b3f74272fe1e014b4234f77c7ff56022a674333dd7025cbbdabedd4d6ed968"
+      },
+      {
+        "bytes": 20396,
+        "name": "CHECKER_WHOLE_INVERSE.json",
+        "sha": "0805cd099bc8d3ad036a389841040056d4784865",
+        "sha256": "3b4f97abf29eb497f5e911f20bbf22d5dcf40ac243afc61906c90e9e0323a2b7"
+      },
+      {
+        "bytes": 74959,
+        "name": "COMPLETE_SYMBOLIC_RESULTS.json",
+        "sha": "d9f05114e55c27490e71e7e5fc76c45f908057b7",
+        "sha256": "6a3e4ce71b6d9b646fece2d4311117f13bbe08159780878665b5d81b9292bf55"
+      },
+      {
+        "bytes": 319038,
+        "name": "THIRTEEN_COMPLETE_NEGATIVE_CONTROLS.json",
+        "sha": "e82ffe12108feed9cfe7e8d867401fd1b2b2572c",
+        "sha256": "a87d282db698cfbcb799921c2c0b3ec88ea6737436ba904d791d4b470f7cd61d"
+      }
+    ],
+    "ledger": {
+      "bytes": 2075,
+      "git_sha": "8e7e5a3b28336cd607f2e1fd16c081e16f0eb2eb",
+      "sha256": "8fa70c85921eac45e1319d710007c8792ef410fdabebf873bcff15618659a1af"
+    },
+    "original198": {
+      "decoded": {
+        "bytes": 767707,
+        "sha256": "cde5f35ea1f7e435f0dbcfe7d02d6731d59ee6afb7c73841c7df5052a25149f5"
+      },
+      "git_sha": "7f0d04f44fdae0d207c48574a5e30a06b2617a18"
+    }
+  },
+  "negative_artifacts": [
+    {
+      "edit": {
+        "after": "select(scb_is600,scb_word,scb_word)",
+        "before": "select(scb_is600,scb_zero,scb_word)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "54c4e370099f4d9a685e16a381e0bbc68422b0e7aac32ec68ea904b423786a92"
+      },
+      "name": "include_600_in_OR",
+      "recorded_rejection": "complete branch predicate mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_600:u64 = const() {\"value\":592}",
+        "before": "scb_600:u64 = const() {\"value\":600}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "9b2d8bcbcdc6b8e64b5c4af7aaf834b13edf43eeb68cad0d0d372a16fd150c50"
+      },
+      "name": "capture_and_exclude_592",
+      "recorded_rejection": "complete branch predicate mismatch"
+    },
+    {
+      "edit": {
+        "after": "select(scb_is600,scb_roots600,scb_roots600)",
+        "before": "select(scb_is600,scb_word,scb_roots600)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23277,
+        "sha256": "bf5cee3006c8d22e3207f3fb5763e0720a8c59b59c7e6cdb3c032f136274be2a"
+      },
+      "name": "discard_600_snapshot",
+      "recorded_rejection": "complete continuation argument mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_after_gap:u64 = const() {\"value\":576}",
+        "before": "scb_after_gap:u64 = const() {\"value\":584}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "61648bf620994413c77e83b76c3b11e9af6f0c18bf4c036f0baf1495d5e7b34e"
+      },
+      "name": "read_576_in_gap",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_last:u64 = const() {\"value\":656}",
+        "before": "scb_last:u64 = const() {\"value\":664}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "ba1249ac92a8a6118ad84da0f143843623780936bd26c418131f6f8715a65149"
+      },
+      "name": "omit_664",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_last:u64 = const() {\"value\":672}",
+        "before": "scb_last:u64 = const() {\"value\":664}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "88ab2dfb8885d9818a256d799009d599512b9deccdecb9cdd98e4211580ef371"
+      },
+      "name": "read_past_664",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_step:u64 = const() {\"value\":16}",
+        "before": "scb_step:u64 = const() {\"value\":8}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23274,
+        "sha256": "9bf57581b78aa43233222ae7c93a8df2a307e716f65864b658d5a958774b56c5"
+      },
+      "name": "skip_every_second_word",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_word:u64 = call(scb_s,scb_address) {\"function\":\"getw\"}",
+        "before": "scb_word:u64 = call(scb_s,scb_address) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23236,
+        "sha256": "6f1c726c0d07ccfb6a517c3fe91d6d0f2c0537f928513896789dd711d866b9bb"
+      },
+      "name": "replace_original_reader",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_address:u64 = int.add.wrap(scb_ptr,scb_rank)",
+        "before": "scb_address:u64 = int.add.wrap(scb_ptr,scb_offset)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23271,
+        "sha256": "1a614b1c5cd0f3178e9989b82087139fe14bdeba33266b9d5aef09dfad9a21b2"
+      },
+      "name": "alter_wrapped_address",
+      "recorded_rejection": "complete ordered external call trace mismatch"
+    },
+    {
+      "edit": {
+        "after": "ngb_tracked_leaf:bool = bool.and(ngb_leaf,sca_clean)",
+        "before": "ngb_tracked_leaf:bool = bool.and(ngb_leaf,sca_tracked)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23271,
+        "sha256": "c072843932045f243b8c8fdce3a0af071f8005185cdef5d6afb473e7131db6de"
+      },
+      "name": "overwrite_tracked_snapshot",
+      "recorded_rejection": "complete continuation argument mismatch"
+    },
+    {
+      "edit": {
+        "after": "sca_f32:bool = compare.eq(sca_dtype,sca_four)",
+        "before": "sca_f32:bool = compare.eq(sca_dtype,sca_zero)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23273,
+        "sha256": "090e812d1d124d758ce38d070840ca9ed1597d3b90d30aedbc78275e8ae369ab"
+      },
+      "name": "wrong_pure_dtype_reconstruction",
+      "recorded_rejection": "complete continuation argument mismatch"
+    },
+    {
+      "edit": {
+        "after": "scb_loop_first,v9,v9)",
+        "before": "scb_loop_first,v73,v9)"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23272,
+        "sha256": "7d1747bada2be03e58a5d4ee8f3c2d8cbc236c43fc1015714bc34ac712501292"
+      },
+      "name": "discard_prefix_union",
+      "recorded_rejection": "complete branch predicate mismatch"
+    },
+    {
+      "edit": {
+        "after": "roots_start(sca_s,sca_node,sca_ptr,sca_acc,",
+        "before": "roots_start(sca_s,sca_node,sca_ptr,sca_roots600,"
+      },
+      "independently_reconstructed": true,
+      "mutant": {
+        "bytes": 23268,
+        "sha256": "1ed9ec85ea774fc16710900ac485aff40d5b1ccedfffe0ed767fbbb2a904ce6e"
+      },
+      "name": "replace_600_boundary_with_union",
+      "recorded_rejection": "complete continuation argument mismatch"
+    }
+  ],
+  "qualification": {
+    "compiler_or_linker_executed": false,
+    "host_process_started": false,
+    "model_reexecuted_here": false,
+    "native_executed": false,
+    "original64_gate_executed": false,
+    "original_SOURCE_qualified": false,
+    "registry_count_changed": false
+  },
+  "recorded_control_paths": [
+    {
+      "calls": 1,
+      "continuation_arguments": "null",
+      "decisions": [
+        false
+      ],
+      "terminal": "return",
+      "traps": 1
+    },
+    {
+      "calls": 73,
+      "continuation_arguments": "null",
+      "decisions": [
+        true,
+        false
+      ],
+      "terminal": "return",
+      "traps": 73
+    },
+    {
+      "calls": 73,
+      "continuation_arguments": "[{\"input\":\"state\",\"type\":\"mutbuf\"},{\"input\":\"node\",\"type\":\"u64\"},{\"external_result\":1,\"type\":\"u64\"},{\"external_result\":50,\"type\":\"u64\"},{\"op\":\"bool.or\",\"args\":[{\"op\":\"bool.and\",\"args\":[{\"op\":\"bool.and\",\"args\":[{\"op\":\"bool.and\",\"args\":[{\"op\":\"compare.eq\",\"args\":[{\"external_result\":7,\"type\":\"u64\"},{\"u64\":\"1\"}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"0\"}]}]},{\"op\":\"compare.le\",\"args\":[{\"external_result\":2,\"type\":\"u64\"},{\"u64\":\"4\"}]}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":8,\"type\":\"u64\"},{\"u64\":\"1\"}]}]},{\"op\":\"bool.and\",\"args\":[{\"op\":\"bool.and\",\"args\":[{\"op\":\"compare.eq\",\"args\":[{\"external_result\":72,\"type\":\"u64\"},{\"u64\":\"0\"}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":8,\"type\":\"u64\"},{\"u64\":\"1\"}]}]},{\"op\":\"bool.or\",\"args\":[{\"op\":\"bool.or\",\"args\":[{\"op\":\"compare.eq\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"0\"}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"4\"}]}]},{\"op\":\"bool.and\",\"args\":[{\"op\":\"bool.or\",\"args\":[{\"op\":\"bool.and\",\"args\":[{\"op\":\"compare.gt\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"4\"}]},{\"op\":\"compare.le\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"8\"}]}]},{\"op\":\"bool.and\",\"args\":[{\"op\":\"compare.eq\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"13\"}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":64,\"type\":\"u64\"},{\"u64\":\"0\"}]}]}]},{\"op\":\"compare.gt\",\"args\":[{\"external_result\":2,\"type\":\"u64\"},{\"u64\":\"4\"}]}]}]}]}]},{\"op\":\"compare.eq\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"op\":\"bit.or\",\"args\":[{\"external_result\":10,\"type\":\"u64\"},{\"external_result\":11,\"type\":\"u64\"}]},{\"external_result\":12,\"type\":\"u64\"}]},{\"u64\":\"0\"}]},{\"op\":\"compare.eq\",\"args\":[{\"external_result\":13,\"type\":\"u64\"},{\"u64\":\"0\"}]},{\"external_result\":67,\"type\":\"u64\"},{\"external_result\":71,\"type\":\"u64\"},{\"external_result\":62,\"type\":\"u64\"},{\"op\":\"bool.and\",\"args\":[{\"op\":\"compare.eq\",\"args\":[{\"external_result\":3,\"type\":\"u64\"},{\"u64\":\"4\"}]},{\"op\":\"compare.gt\",\"args\":[{\"external_result\":2,\"type\":\"u64\"},{\"u64\":\"4\"}]}]}]",
+      "decisions": [
+        true,
+        true
+      ],
+      "terminal": "unchanged-continuation",
+      "traps": 73
+    }
+  ],
+  "region_review": {
+    "callee_set_unchanged": true,
+    "exit_parameters": 11,
+    "loop_parameters": 12,
+    "original32": [
+      {
+        "included_in_or": true,
+        "offset": 408,
+        "or_operand": "v76",
+        "ordinal": 1,
+        "word": "v76"
+      },
+      {
+        "included_in_or": true,
+        "offset": 416,
+        "or_operand": "v80",
+        "ordinal": 2,
+        "word": "v80"
+      },
+      {
+        "included_in_or": true,
+        "offset": 424,
+        "or_operand": "v84",
+        "ordinal": 3,
+        "word": "v84"
+      },
+      {
+        "included_in_or": true,
+        "offset": 432,
+        "or_operand": "v88",
+        "ordinal": 4,
+        "word": "v88"
+      },
+      {
+        "included_in_or": true,
+        "offset": 440,
+        "or_operand": "v92",
+        "ordinal": 5,
+        "word": "v92"
+      },
+      {
+        "included_in_or": true,
+        "offset": 448,
+        "or_operand": "v96",
+        "ordinal": 6,
+        "word": "v96"
+      },
+      {
+        "included_in_or": true,
+        "offset": 456,
+        "or_operand": "v100",
+        "ordinal": 7,
+        "word": "v100"
+      },
+      {
+        "included_in_or": true,
+        "offset": 464,
+        "or_operand": "v104",
+        "ordinal": 8,
+        "word": "v104"
+      },
+      {
+        "included_in_or": true,
+        "offset": 472,
+        "or_operand": "v108",
+        "ordinal": 9,
+        "word": "v108"
+      },
+      {
+        "included_in_or": true,
+        "offset": 480,
+        "or_operand": "v112",
+        "ordinal": 10,
+        "word": "v112"
+      },
+      {
+        "included_in_or": true,
+        "offset": 488,
+        "or_operand": "v116",
+        "ordinal": 11,
+        "word": "v116"
+      },
+      {
+        "included_in_or": true,
+        "offset": 496,
+        "or_operand": "v120",
+        "ordinal": 12,
+        "word": "v120"
+      },
+      {
+        "included_in_or": true,
+        "offset": 504,
+        "or_operand": "v124",
+        "ordinal": 13,
+        "word": "v124"
+      },
+      {
+        "included_in_or": true,
+        "offset": 512,
+        "or_operand": "v128",
+        "ordinal": 14,
+        "word": "v128"
+      },
+      {
+        "included_in_or": true,
+        "offset": 520,
+        "or_operand": "v132",
+        "ordinal": 15,
+        "word": "v132"
+      },
+      {
+        "included_in_or": true,
+        "offset": 528,
+        "or_operand": "v136",
+        "ordinal": 16,
+        "word": "v136"
+      },
+      {
+        "included_in_or": true,
+        "offset": 536,
+        "or_operand": "v140",
+        "ordinal": 17,
+        "word": "v140"
+      },
+      {
+        "included_in_or": true,
+        "offset": 544,
+        "or_operand": "v144",
+        "ordinal": 18,
+        "word": "v144"
+      },
+      {
+        "included_in_or": true,
+        "offset": 552,
+        "or_operand": "v148",
+        "ordinal": 19,
+        "word": "v148"
+      },
+      {
+        "included_in_or": true,
+        "offset": 560,
+        "or_operand": "v152",
+        "ordinal": 20,
+        "word": "v152"
+      },
+      {
+        "included_in_or": true,
+        "offset": 568,
+        "or_operand": "v156",
+        "ordinal": 21,
+        "word": "v156"
+      },
+      {
+        "included_in_or": true,
+        "offset": 584,
+        "or_operand": "v160",
+        "ordinal": 22,
+        "word": "v160"
+      },
+      {
+        "included_in_or": true,
+        "offset": 592,
+        "or_operand": "v164",
+        "ordinal": 23,
+        "word": "v164"
+      },
+      {
+        "included_in_or": false,
+        "offset": 600,
+        "or_operand": "v9",
+        "ordinal": 24,
+        "word": "v168"
+      },
+      {
+        "included_in_or": true,
+        "offset": 608,
+        "or_operand": "v172",
+        "ordinal": 25,
+        "word": "v172"
+      },
+      {
+        "included_in_or": true,
+        "offset": 616,
+        "or_operand": "v176",
+        "ordinal": 26,
+        "word": "v176"
+      },
+      {
+        "included_in_or": true,
+        "offset": 624,
+        "or_operand": "v180",
+        "ordinal": 27,
+        "word": "v180"
+      },
+      {
+        "included_in_or": true,
+        "offset": 632,
+        "or_operand": "v184",
+        "ordinal": 28,
+        "word": "v184"
+      },
+      {
+        "included_in_or": true,
+        "offset": 640,
+        "or_operand": "v188",
+        "ordinal": 29,
+        "word": "v188"
+      },
+      {
+        "included_in_or": true,
+        "offset": 648,
+        "or_operand": "v192",
+        "ordinal": 30,
+        "word": "v192"
+      },
+      {
+        "included_in_or": true,
+        "offset": 656,
+        "or_operand": "v196",
+        "ordinal": 31,
+        "word": "v196"
+      },
+      {
+        "included_in_or": true,
+        "offset": 664,
+        "or_operand": "v200",
+        "ordinal": 32,
+        "word": "v200"
+      }
+    ],
+    "original600_result": "v168",
+    "original600_snapshot_ordinal": 24,
+    "original_union_result": "v201",
+    "parameter_snapshots": [
+      "state",
+      "node",
+      "pointer",
+      "rank",
+      "dtype",
+      "tracked",
+      "scope2",
+      "idle",
+      "clean"
+    ],
+    "prefix": {
+      "bytes": 5696,
+      "sha256": "123ae84c4b7e6a61c47f9391e3b45385e3403aa5f35a793da9eed95ab393d801"
+    },
+    "roots_suffix": {
+      "bytes": 11221,
+      "sha256": "d8186db162c41faea22312fe4093ab8b9092c6f6b98a8a1b30feff2541527421"
+    },
+    "successor_schedule": [
+      408,
+      416,
+      424,
+      432,
+      440,
+      448,
+      456,
+      464,
+      472,
+      480,
+      488,
+      496,
+      504,
+      512,
+      520,
+      528,
+      536,
+      544,
+      552,
+      560,
+      568,
+      584,
+      592,
+      600,
+      608,
+      616,
+      624,
+      632,
+      640,
+      648,
+      656,
+      664
+    ],
+    "suffix_pure_operand_mapping": true
+  },
+  "remaining": [
+    "Apply the candidate with exact current source preimage and complete manifest reconstruction.",
+    "Execute the unchanged original source gates and original 65 compilation/link constraints.",
+    "Retain the original 16 MiB image ceiling and full native/Owner populations before granting any runtime qualification."
+  ],
+  "reviewer": "r47_precision_recover2",
+  "schema": "r54.module80.scan-basic-captured-loop.independent-static-review.precision.v1",
+  "source_index": {
+    "bytes": 22935,
+    "sha256": "2c09dfcb6810f219cc2f601c61cc36bfee7dedd26a78875dec8ab3f3a74a118e"
+  },
+  "source_inverse_replay": [
+    {
+      "after": {
+        "bytes": 23202,
+        "sha256": "e5426b2ff340dde186c5433c8e83f67b3b5a9a5632cf1de308b87594f0ec5d56"
+      },
+      "before": {
+        "bytes": 27366,
+        "sha256": "4b6eeee65eb0da2d594b62439fdd957a9d92841a82756243f24e05ae34acdc4b"
+      },
+      "forward": true,
+      "index": 0,
+      "reverse": true
+    },
+    {
+      "after": {
+        "bytes": 23273,
+        "sha256": "45d786018da224396deb483306bd9dc538d9d40680d41ae98748eee627239554"
+      },
+      "before": {
+        "bytes": 23202,
+        "sha256": "e5426b2ff340dde186c5433c8e83f67b3b5a9a5632cf1de308b87594f0ec5d56"
+      },
+      "forward": true,
+      "index": 1,
+      "reverse": true
+    }
+  ],
+  "static_inspector": {
+    "bytes": 3358,
+    "sha256": "131081fc35676b5d34641e42577324ed70eb62ea9db6ed2bfb4f03df1bfda80d",
+    "whole_utf8": "function inspectWholeHIAFunction(text) {\n const rows=text.trimEnd().split(\"\\n\"),h=rows[0].match(/^fn (\\w+)\\(([^)]*)\\) -> \\(([^)]*)\\) effects\\(([^)]*)\\) entry\\((\\w+)\\)$/);\n if(!h||rows.at(-1)!==\"end\")throw Error(\"function syntax\");\n const params=s=>s?s.split(\",\").map(x=>{const m=x.match(/^(\\w+):(\\w+)$/);if(!m)throw Error(\"parameter\");return {name:m[1],type:m[2]};}):[];\n const blocks=[],byName=new Map(),all=new Set(),calls=new Set();let b=null,instructions=0;\n for(const line of rows.slice(1,-1)){\n  const bm=line.match(/^block (\\w+)\\(([^)]*)\\)$/);\n  if(bm){if(byName.has(bm[1]))throw Error(\"duplicate block\");b={name:bm[1],params:params(bm[2]),lines:[]};if(b.params.length>16)throw Error(\"parameter ceiling\");byName.set(b.name,b);blocks.push(b);for(const p of b.params){if(all.has(p.name))throw Error(\"global duplicate parameter\");all.add(p.name);}continue;}\n  if(!b)throw Error(\"instruction outside block\");\n  const im=line.match(/^  (\\w+):(\\w+) = ([\\w.]+)\\(([^)]*)\\)(?: (\\{.*\\}))?$/);\n  if(im){if(all.has(im[1]))throw Error(\"global duplicate result\");all.add(im[1]);b.lines.push({kind:\"instruction\",name:im[1],type:im[2],op:im[3],args:im[4]?im[4].split(\",\"):[],attrs:im[5]?JSON.parse(im[5]):null});instructions++;if(im[3]===\"call\"){if(!im[5])throw Error(\"call attrs\");calls.add(JSON.parse(im[5]).function);}}\n  else b.lines.push({kind:\"terminal\",text:line.trim()});\n }\n const entry=byName.get(h[5]);if(!entry||JSON.stringify(entry.params)!==JSON.stringify(params(h[2])))throw Error(\"formal-entry mismatch\");\n let branchEdges=0;\n for(const block of blocks){\n  if(block.lines.at(-1)?.kind!==\"terminal\"||block.lines.slice(0,-1).some(x=>x.kind!==\"instruction\"))throw Error(\"terminal placement\");\n  const env=new Map(block.params.map(p=>[p.name,p.type]));\n  const get=n=>{if(!env.has(n))throw Error(\"undefined block local \"+block.name+\":\"+n);return env.get(n);};\n  const edge=(name,args)=>{const dest=byName.get(name),a=args?args.split(\",\"):[];if(!dest||a.length!==dest.params.length)throw Error(\"edge arity\");for(let i=0;i<a.length;i++)if(get(a[i])!==dest.params[i].type)throw Error(\"edge type\");branchEdges++;};\n  for(const line of block.lines){\n   if(line.kind===\"instruction\"){line.args.forEach(get);if(line.op===\"select\"&&(line.args.length!==3||get(line.args[0])!==\"bool\"||get(line.args[1])!==line.type||get(line.args[2])!==line.type))throw Error(\"select type\");env.set(line.name,line.type);continue;}\n   let m=line.text.match(/^jump (\\w+)\\(([^)]*)\\)$/);if(m){edge(m[1],m[2]);continue;}\n   m=line.text.match(/^branch (\\w+) (\\w+)\\(([^)]*)\\) (\\w+)\\(([^)]*)\\)$/);if(m){if(get(m[1])!==\"bool\")throw Error(\"branch predicate type\");edge(m[2],m[3]);edge(m[4],m[5]);continue;}\n   m=line.text.match(/^ret\\(([^)]*)\\)$/);if(m){const a=m[1]?m[1].split(\",\"):[],types=h[3]?h[3].split(\",\"):[];if(a.length!==types.length||a.some((v,i)=>get(v)!==types[i]))throw Error(\"return type\");continue;}\n   throw Error(\"unsupported terminal \"+line.text);\n  }\n }\n return {name:h[1],header:rows[0],block_count:blocks.length,instruction_count:instructions,max_parameters:Math.max(...blocks.map(x=>x.params.length)),block_parameters:blocks.map(x=>({name:x.name,arity:x.params.length})),unique_ssa_count:all.size,typed_branch_edges:branchEdges,calls:[...calls].sort(),formal_entry_exact:true,all_block_local_uses_defined:true,global_ssa_unique:true,all_edge_types_arity_checked:true};\n}"
+  },
+  "static_structure": {
+    "after": {
+      "all_block_local_uses_defined": true,
+      "all_edge_types_arity_checked": true,
+      "block_count": 14,
+      "block_parameters": [
+        {
+          "arity": 2,
+          "name": "start"
+        },
+        {
+          "arity": 2,
+          "name": "metadata"
+        },
+        {
+          "arity": 12,
+          "name": "scb_metadata_loop"
+        },
+        {
+          "arity": 11,
+          "name": "scb_metadata_after"
+        },
+        {
+          "arity": 11,
+          "name": "roots_start"
+        },
+        {
+          "arity": 11,
+          "name": "roots_scope"
+        },
+        {
+          "arity": 8,
+          "name": "roots_prepare"
+        },
+        {
+          "arity": 11,
+          "name": "roots_scan"
+        },
+        {
+          "arity": 11,
+          "name": "roots_candidate"
+        },
+        {
+          "arity": 12,
+          "name": "roots_validate"
+        },
+        {
+          "arity": 11,
+          "name": "roots_next"
+        },
+        {
+          "arity": 2,
+          "name": "roots_done"
+        },
+        {
+          "arity": 0,
+          "name": "roots_good"
+        },
+        {
+          "arity": 0,
+          "name": "no"
+        }
+      ],
+      "calls": [
+        "dptr",
+        "native_softmin_protocol_public_count",
+        "r43_local_getw_alpha_f64_partition_r39_v1",
+        "ranknmmad3128_dtype",
+        "scanad3845_geometry",
+        "scanad3845_selected",
+        "so_uget",
+        "so_version_live"
+      ],
+      "formal_entry_exact": true,
+      "global_ssa_unique": true,
+      "header": "fn scanad3845_basic(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)",
+      "instruction_count": 353,
+      "max_parameters": 12,
+      "name": "scanad3845_basic",
+      "typed_branch_edges": 21,
+      "unique_ssa_count": 457
+    },
+    "before": {
+      "all_block_local_uses_defined": true,
+      "all_edge_types_arity_checked": true,
+      "block_count": 12,
+      "block_parameters": [
+        {
+          "arity": 2,
+          "name": "start"
+        },
+        {
+          "arity": 2,
+          "name": "metadata"
+        },
+        {
+          "arity": 11,
+          "name": "roots_start"
+        },
+        {
+          "arity": 11,
+          "name": "roots_scope"
+        },
+        {
+          "arity": 8,
+          "name": "roots_prepare"
+        },
+        {
+          "arity": 11,
+          "name": "roots_scan"
+        },
+        {
+          "arity": 11,
+          "name": "roots_candidate"
+        },
+        {
+          "arity": 12,
+          "name": "roots_validate"
+        },
+        {
+          "arity": 11,
+          "name": "roots_next"
+        },
+        {
+          "arity": 2,
+          "name": "roots_done"
+        },
+        {
+          "arity": 0,
+          "name": "roots_good"
+        },
+        {
+          "arity": 0,
+          "name": "no"
+        }
+      ],
+      "calls": [
+        "dptr",
+        "native_softmin_protocol_public_count",
+        "r43_local_getw_alpha_f64_partition_r39_v1",
+        "ranknmmad3128_dtype",
+        "scanad3845_geometry",
+        "scanad3845_selected",
+        "so_uget",
+        "so_version_live"
+      ],
+      "formal_entry_exact": true,
+      "global_ssa_unique": true,
+      "header": "fn scanad3845_basic(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)",
+      "instruction_count": 458,
+      "max_parameters": 12,
+      "name": "scanad3845_basic",
+      "typed_branch_edges": 18,
+      "unique_ssa_count": 539
+    }
+  },
+  "status": "REVIEWED_EXACT_SOURCE_AND_RECORDED_CUT_CONTROLS",
+  "whole_function": {
+    "after": {
+      "bytes": 23273,
+      "sha256": "45d786018da224396deb483306bd9dc538d9d40680d41ae98748eee627239554",
+      "whole_utf8": "fn scanad3845_basic(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_node:u64)\n  v1:u64 = call(start_s,start_node) {\"function\":\"scanad3845_geometry\"}\n  v2:u64 = const() {\"value\":1}\n  v3:bool = compare.eq(v1,v2)\n  branch v3 metadata(start_s,start_node) no()\nblock metadata(metadata_s:mutbuf,metadata_node:u64)\n  v4:u64 = call(metadata_s,metadata_node) {\"function\":\"dptr\"}\n  v5:u64 = call(metadata_s,v4) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v6:u64 = const() {\"value\":576}\n  v7:u64 = int.add.wrap(v4,v6)\n  v8:u64 = call(metadata_s,v7) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v9:u64 = const() {\"value\":0}\n  v10:u64 = const() {\"value\":24}\n  v11:u64 = int.add.wrap(v4,v10)\n  v12:u64 = call(metadata_s,v11) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v13:u64 = bit.or(v9,v12)\n  v14:u64 = const() {\"value\":160}\n  v15:u64 = int.add.wrap(v4,v14)\n  v16:u64 = call(metadata_s,v15) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v17:u64 = bit.or(v13,v16)\n  v18:u64 = const() {\"value\":168}\n  v19:u64 = int.add.wrap(v4,v18)\n  v20:u64 = call(metadata_s,v19) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_selected:u64 = call(metadata_s,metadata_node) {\"function\":\"scanad3845_selected\"}\n  epoch_one:u64 = const() {\"value\":1}\n  epoch_scan:bool = compare.eq(epoch_selected,epoch_one)\n  epoch_f32:bool = compare.eq(v8,v9)\n  epoch_four:u64 = const() {\"value\":4}\n  epoch_rank:bool = compare.le(v5,epoch_four)\n  epoch_req_offset:u64 = const() {\"value\":32}\n  epoch_req_at:u64 = int.add.wrap(v4,epoch_req_offset)\n  epoch_req:u64 = call(metadata_s,epoch_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_tracked:bool = compare.eq(epoch_req,epoch_one)\n  epoch_current:u64 = call(metadata_s,v10) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_nonzero:bool = compare.gt(v20,v9)\n  epoch_not_future:bool = compare.le(v20,epoch_current)\n  epoch_work_offset:u64 = const() {\"value\":3992}\n  epoch_work:u64 = call(metadata_s,epoch_work_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_count_offset:u64 = const() {\"value\":4000}\n  epoch_count:u64 = call(metadata_s,epoch_count_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_cursor_offset:u64 = const() {\"value\":4008}\n  epoch_cursor:u64 = call(metadata_s,epoch_cursor_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_pending:u64 = bit.or(epoch_work,epoch_count)\n  epoch_pending_all:u64 = bit.or(epoch_pending,epoch_cursor)\n  epoch_idle:bool = compare.eq(epoch_pending_all,v9)\n  epoch_status:u64 = call(metadata_s,v9) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_clean:bool = compare.eq(epoch_status,v9)\n  epoch_scope0:bool = bool.and(epoch_scan,epoch_f32)\n  epoch_scope1:bool = bool.and(epoch_scope0,epoch_rank)\n  epoch_scope2:bool = bool.and(epoch_scope1,epoch_tracked)\n  epoch_valid0:bool = bool.and(epoch_nonzero,epoch_not_future)\n  epoch_valid1:bool = bool.and(epoch_valid0,epoch_idle)\n  epoch_valid2:bool = bool.and(epoch_valid1,epoch_clean)\n  epoch_allowed:bool = bool.and(epoch_scope2,epoch_valid2)\n  epoch_remainder:u64 = select(epoch_allowed,v9,v20)\n  v21:u64 = bit.or(v17,epoch_remainder)\n  v22:u64 = const() {\"value\":176}\n  v23:u64 = int.add.wrap(v4,v22)\n  v24:u64 = call(metadata_s,v23) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v25:u64 = bit.or(v21,v9)\n  v26:u64 = const() {\"value\":184}\n  v27:u64 = int.add.wrap(v4,v26)\n  v28:u64 = call(metadata_s,v27) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v29:u64 = bit.or(v25,v28)\n  v30:u64 = const() {\"value\":248}\n  v31:u64 = int.add.wrap(v4,v30)\n  v32:u64 = call(metadata_s,v31) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v33:u64 = bit.or(v29,v32)\n  v34:u64 = const() {\"value\":256}\n  v35:u64 = int.add.wrap(v4,v34)\n  v36:u64 = call(metadata_s,v35) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v37:u64 = bit.or(v33,v36)\n  v38:u64 = const() {\"value\":264}\n  v39:u64 = int.add.wrap(v4,v38)\n  v40:u64 = call(metadata_s,v39) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v41:u64 = bit.or(v37,v40)\n  v42:u64 = const() {\"value\":272}\n  v43:u64 = int.add.wrap(v4,v42)\n  v44:u64 = call(metadata_s,v43) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v45:u64 = bit.or(v41,v44)\n  v46:u64 = const() {\"value\":296}\n  v47:u64 = int.add.wrap(v4,v46)\n  v48:u64 = call(metadata_s,v47) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v49:u64 = bit.or(v45,v9)\n  v50:u64 = const() {\"value\":312}\n  v51:u64 = int.add.wrap(v4,v50)\n  v52:u64 = call(metadata_s,v51) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v53:u64 = bit.or(v49,v52)\n  v54:u64 = const() {\"value\":336}\n  v55:u64 = int.add.wrap(v4,v54)\n  v56:u64 = call(metadata_s,v55) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v57:u64 = bit.or(v53,v56)\n  v58:u64 = const() {\"value\":344}\n  v59:u64 = int.add.wrap(v4,v58)\n  v60:u64 = call(metadata_s,v59) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v61:u64 = bit.or(v57,v60)\n  v62:u64 = const() {\"value\":352}\n  v63:u64 = int.add.wrap(v4,v62)\n  v64:u64 = call(metadata_s,v63) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v65:u64 = bit.or(v61,v64)\n  v66:u64 = const() {\"value\":368}\n  v67:u64 = int.add.wrap(v4,v66)\n  v68:u64 = call(metadata_s,v67) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v69:u64 = bit.or(v65,v68)\n  v70:u64 = const() {\"value\":376}\n  v71:u64 = int.add.wrap(v4,v70)\n  v72:u64 = call(metadata_s,v71) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v73:u64 = bit.or(v69,v72)\n  scb_loop_first:u64 = const() {\"value\":408}\n  jump scb_metadata_loop(metadata_s,metadata_node,v4,v5,v8,epoch_tracked,epoch_scope2,epoch_idle,epoch_clean,scb_loop_first,v73,v9)\nblock scb_metadata_loop(scb_s:mutbuf,scb_node:u64,scb_ptr:u64,scb_rank:u64,scb_dtype:u64,scb_tracked:bool,scb_scope2:bool,scb_idle:bool,scb_clean:bool,scb_offset:u64,scb_acc:u64,scb_roots600:u64)\n  scb_address:u64 = int.add.wrap(scb_ptr,scb_offset)\n  scb_word:u64 = call(scb_s,scb_address) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  scb_zero:u64 = const() {\"value\":0}\n  scb_600:u64 = const() {\"value\":600}\n  scb_is600:bool = compare.eq(scb_offset,scb_600)\n  scb_next_roots600:u64 = select(scb_is600,scb_word,scb_roots600)\n  scb_or_word:u64 = select(scb_is600,scb_zero,scb_word)\n  scb_next_acc:u64 = bit.or(scb_acc,scb_or_word)\n  scb_last:u64 = const() {\"value\":664}\n  scb_done:bool = compare.eq(scb_offset,scb_last)\n  scb_step:u64 = const() {\"value\":8}\n  scb_increment:u64 = int.add.wrap(scb_offset,scb_step)\n  scb_before_gap:u64 = const() {\"value\":568}\n  scb_after_gap:u64 = const() {\"value\":584}\n  scb_gap:bool = compare.eq(scb_offset,scb_before_gap)\n  scb_next_offset:u64 = select(scb_gap,scb_after_gap,scb_increment)\n  branch scb_done scb_metadata_after(scb_s,scb_node,scb_ptr,scb_rank,scb_dtype,scb_tracked,scb_scope2,scb_idle,scb_clean,scb_next_acc,scb_next_roots600) scb_metadata_loop(scb_s,scb_node,scb_ptr,scb_rank,scb_dtype,scb_tracked,scb_scope2,scb_idle,scb_clean,scb_next_offset,scb_next_acc,scb_next_roots600)\nblock scb_metadata_after(sca_s:mutbuf,sca_node:u64,sca_ptr:u64,sca_rank:u64,sca_dtype:u64,sca_tracked:bool,sca_scope2:bool,sca_idle:bool,sca_clean:bool,sca_acc:u64,sca_roots600:u64)\n  sca_zero:u64 = const() {\"value\":0}\n  sca_one:u64 = const() {\"value\":1}\n  sca_four:u64 = const() {\"value\":4}\n  sca_f32:bool = compare.eq(sca_dtype,sca_zero)\n  sca_req_offset:u64 = const() {\"value\":32}\n  sca_req_at:u64 = int.add.wrap(sca_ptr,sca_req_offset)\n  v203:bool = compare.eq(sca_acc,sca_zero)\n  v204:u64 = const() {\"value\":200}\n  v205:u64 = int.add.wrap(sca_ptr,v204)\n  v206:u64 = call(sca_s,v205) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v207:u64 = call(v206) {\"function\":\"native_softmin_protocol_public_count\"}\n  v209:bool = compare.eq(v206,sca_zero)\n  v211:bool = compare.gt(v207,sca_zero)\n  v212:bool = bool.or(v209,v211)\n  v213:u64 = const() {\"value\":224}\n  v214:u64 = int.add.wrap(sca_ptr,v213)\n  v215:u64 = call(sca_s,v214) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v216:u64 = call(sca_s,v215) {\"function\":\"so_version_live\"}\n  v217:u64 = call(sca_dtype) {\"function\":\"ranknmmad3128_dtype\"}\n  hh196_basic_original:bool = compare.eq(v217,sca_one)\n  hh196_basic_last:u64 = const() {\"value\":8}\n  hh196_basic_lower:bool = compare.gt(sca_dtype,sca_four)\n  hh196_basic_upper:bool = compare.le(sca_dtype,hh196_basic_last)\n  c32_basic_prior:bool = bool.and(hh196_basic_lower,hh196_basic_upper)\n  c32_basic_thirteen:u64 = const() {\"value\":13}\n  c32_basic_type:bool = compare.eq(sca_dtype,c32_basic_thirteen)\n  c32_basic_kind_offset:u64 = const() {\"value\":40}\n  c32_basic_kind_at:u64 = int.add.wrap(sca_ptr,c32_basic_kind_offset)\n  c32_basic_kind:u64 = call(sca_s,c32_basic_kind_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  c32_basic_leaf:bool = compare.eq(c32_basic_kind,sca_zero)\n  c32_basic_selected:bool = bool.and(c32_basic_type,c32_basic_leaf)\n  hh196_basic_half:bool = bool.or(c32_basic_prior,c32_basic_selected)\n  hh196_basic_high:bool = compare.gt(sca_rank,sca_four)\n  hh196_basic_admitted:bool = bool.and(hh196_basic_half,hh196_basic_high)\n  v219:bool = bool.or(hh196_basic_original,hh196_basic_admitted)\n  v221:bool = compare.ge(sca_rank,sca_zero)\n  v222:u64 = const() {\"value\":64}\n  v223:bool = compare.le(sca_rank,v222)\n  v225:u64 = int.add.wrap(sca_ptr,v222)\n  v226:u64 = call(sca_s,v225) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v227:bool = compare.eq(v226,sca_node)\n  v230:u64 = call(sca_s,sca_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v232:bool = compare.le(v230,sca_one)\n  v233:u64 = const() {\"value\":208}\n  v234:u64 = int.add.wrap(sca_ptr,v233)\n  v235:u64 = call(sca_s,v234) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v236:u64 = const() {\"value\":4294967295}\n  v237:bool = compare.le(v235,v236)\n  v238:u64 = const() {\"value\":88}\n  v239:u64 = int.add.wrap(sca_ptr,v238)\n  v240:u64 = call(sca_s,v239) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v243:u64 = call(sca_s,v234) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v244:bool = compare.le(v240,v243)\n  v245:u64 = const() {\"value\":400}\n  v246:u64 = int.add.wrap(sca_ptr,v245)\n  v247:u64 = call(sca_s,v246) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  shared_high:bool = compare.gt(sca_rank,sca_four)\n  v248:u64 = select(shared_high,v236,sca_one)\n  v249:bool = compare.le(v247,v248)\n  v251:bool = compare.gt(v216,sca_zero)\n  v252:u64 = const() {\"value\":320}\n  v253:u64 = int.add.wrap(sca_ptr,v252)\n  v254:u64 = call(sca_s,v253) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v256:bool = compare.gt(v254,sca_zero)\n  v257:bool = bool.and(v203,v212)\n  v258:bool = bool.and(v257,v219)\n  v259:bool = bool.and(v258,v221)\n  v260:bool = bool.and(v259,v223)\n  v261:bool = bool.and(v260,v227)\n  v262:bool = bool.and(v261,v232)\n  v263:bool = bool.and(v262,v237)\n  v264:bool = bool.and(v263,v244)\n  v265:bool = bool.and(v264,v249)\n  v266:bool = bool.and(v265,v251)\n  v267:bool = bool.and(v266,v256)\n  v270:u64 = select(v267,sca_one,sca_zero)\n  ngb_kind_offset:u64 = const() {\"value\":40}\n  ngb_kind_at:u64 = int.add.wrap(sca_ptr,ngb_kind_offset)\n  ngb_kind:u64 = call(sca_s,ngb_kind_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ngb_leaf:bool = compare.eq(ngb_kind,sca_zero)\n  ngb_f64:bool = compare.eq(sca_dtype,sca_four)\n  hh196_root_original:bool = bool.or(sca_f32,ngb_f64)\n  ngb_real:bool = bool.or(hh196_root_original,hh196_basic_admitted)\n  ngb_tracked_leaf:bool = bool.and(ngb_leaf,sca_tracked)\n  ngb_plain_scope:bool = bool.and(ngb_tracked_leaf,ngb_real)\n  ngb_root_scope:bool = bool.or(sca_scope2,ngb_plain_scope)\n  r46rc_low_children:bool = bool.and(ngb_f64,shared_high)\n  branch v267 roots_start(sca_s,sca_node,sca_ptr,sca_roots600,ngb_root_scope,sca_idle,sca_clean,v235,v254,v216,r46rc_low_children) no()\nblock roots_start(rs_s:mutbuf,rs_node:u64,rs_pointer:u64,rs_expected:u64,rs_scope:bool,rs_idle:bool,rs_clean:bool,rs_total:u64,rs_generation:u64,rs_version:u64,r46rc_start_low:bool)\n  rs_zero:u64 = const() {\"value\":0}\n  rs_absent:bool = compare.eq(rs_expected,rs_zero)\n  branch rs_absent roots_good() roots_scope(rs_s,rs_node,rs_pointer,rs_expected,rs_scope,rs_idle,rs_clean,rs_total,rs_generation,rs_version,r46rc_start_low)\nblock roots_scope(rc_s:mutbuf,rc_node:u64,rc_pointer:u64,rc_expected:u64,rc_scope:bool,rc_idle:bool,rc_clean:bool,rc_total:u64,rc_generation:u64,rc_version:u64,r46rc_scope_low:bool)\n  rc_counted:bool = compare.le(rc_expected,rc_total)\n  rc_ok0:bool = bool.and(rc_scope,rc_idle)\n  rc_ok1:bool = bool.and(rc_ok0,rc_clean)\n  rc_ok2:bool = bool.and(rc_ok1,rc_counted)\n  rc_eight:u64 = const() {\"value\":8}\n  rc_end:u64 = call(rc_s,rc_eight) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rc_possible:bool = compare.lt(rc_expected,rc_end)\n  rc_ok3:bool = bool.and(rc_ok2,rc_possible)\n  branch rc_ok3 roots_prepare(rc_s,rc_node,rc_pointer,rc_expected,rc_generation,rc_version,rc_end,r46rc_scope_low) no()\nblock roots_prepare(rp_s:mutbuf,rp_node:u64,rp_pointer:u64,rp_expected:u64,rp_generation:u64,rp_version:u64,rp_end:u64,r46rc_prepare_low:bool)\n  rp_storage_offset:u64 = const() {\"value\":216}\n  rp_storage_at:u64 = int.add.wrap(rp_pointer,rp_storage_offset)\n  rp_storage:u64 = call(rp_s,rp_storage_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rp_version_offset:u64 = const() {\"value\":224}\n  rp_version_at:u64 = int.add.wrap(rp_pointer,rp_version_offset)\n  rp_version_handle:u64 = call(rp_s,rp_version_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rp_counter_offset:u64 = const() {\"value\":16}\n  rp_counter_at:u64 = int.add.wrap(rp_version,rp_counter_offset)\n  rp_counter:u64 = call(rp_s,rp_counter_at) {\"function\":\"so_uget\"}\n  rp_one:u64 = const() {\"value\":1}\n  rp_zero:u64 = const() {\"value\":0}\n  jump roots_scan(rp_s,rp_node,rp_expected,rp_generation,rp_storage,rp_version_handle,rp_counter,rp_end,rp_one,rp_zero,r46rc_prepare_low)\nblock roots_scan(rt_s:mutbuf,rt_node:u64,rt_expected:u64,rt_generation:u64,rt_storage:u64,rt_version:u64,rt_counter:u64,rt_end:u64,rt_index:u64,rt_count:u64,r46rc_scan_low:bool)\n  rt_more:bool = compare.lt(rt_index,rt_end)\n  branch rt_more roots_candidate(rt_s,rt_node,rt_expected,rt_generation,rt_storage,rt_version,rt_counter,rt_end,rt_index,rt_count,r46rc_scan_low) roots_done(rt_expected,rt_count)\nblock roots_candidate(ri_s:mutbuf,ri_node:u64,ri_expected:u64,ri_generation:u64,ri_storage:u64,ri_version:u64,ri_counter:u64,ri_end:u64,ri_index:u64,ri_count:u64,r46rc_candidate_low:bool)\n  ri_pointer:u64 = call(ri_s,ri_index) {\"function\":\"dptr\"}\n  ri_root_offset:u64 = const() {\"value\":640}\n  ri_root_at:u64 = int.add.wrap(ri_pointer,ri_root_offset)\n  ri_root:u64 = call(ri_s,ri_root_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ri_matches:bool = compare.eq(ri_root,ri_node)\n  branch ri_matches roots_validate(ri_s,ri_node,ri_expected,ri_generation,ri_storage,ri_version,ri_counter,ri_end,ri_index,ri_count,ri_pointer,r46rc_candidate_low) roots_next(ri_s,ri_node,ri_expected,ri_generation,ri_storage,ri_version,ri_counter,ri_end,ri_index,ri_count,r46rc_candidate_low)\nblock roots_validate(rv_s:mutbuf,rv_node:u64,rv_expected:u64,rv_generation:u64,rv_storage:u64,rv_version:u64,rv_counter:u64,rv_end:u64,rv_index:u64,rv_count:u64,rv_pointer:u64,r46rc_validate_low:bool)\n  rv_one:u64 = const() {\"value\":1}\n  rv_zero:u64 = const() {\"value\":0}\n  rv_live_offset:u64 = const() {\"value\":304}\n  rv_live_at:u64 = int.add.wrap(rv_pointer,rv_live_offset)\n  rv_live:u64 = call(rv_s,rv_live_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_live_ok:bool = compare.eq(rv_live,rv_one)\n  rv_owner_offset:u64 = const() {\"value\":240}\n  rv_owner_at:u64 = int.add.wrap(rv_pointer,rv_owner_offset)\n  rv_owner:u64 = call(rv_s,rv_owner_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_owner_ok:bool = compare.eq(rv_owner,rv_one)\n  rv_view_offset:u64 = const() {\"value\":408}\n  rv_view_at:u64 = int.add.wrap(rv_pointer,rv_view_offset)\n  rv_view:u64 = call(rv_s,rv_view_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_view_ok:bool = compare.eq(rv_view,rv_one)\n  rv_flags_offset:u64 = const() {\"value\":664}\n  rv_flags_at:u64 = int.add.wrap(rv_pointer,rv_flags_offset)\n  rv_flags:u64 = call(rv_s,rv_flags_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_three:u64 = const() {\"value\":3}\n  rv_flags_one:bool = compare.eq(rv_flags,rv_one)\n  rv_flags_three:bool = compare.eq(rv_flags,rv_three)\n  ngb_rv_nine:u64 = const() {\"value\":9}\n  ngb_rv_created:bool = compare.eq(rv_flags,ngb_rv_nine)\n  ngb_rv_legacy:bool = bool.or(rv_flags_one,rv_flags_three)\n  r46nm_parent_legacy_flags:bool = bool.or(ngb_rv_legacy,ngb_rv_created)\n  rv_req_offset:u64 = const() {\"value\":32}\n  rv_req_at:u64 = int.add.wrap(rv_pointer,rv_req_offset)\n  rv_req:u64 = call(rv_s,rv_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_req_ok:bool = compare.eq(rv_req,rv_one)\n  rv_dtype_offset:u64 = const() {\"value\":576}\n  rv_dtype_at:u64 = int.add.wrap(rv_pointer,rv_dtype_offset)\n  rv_dtype:u64 = call(rv_s,rv_dtype_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ngb_rv_four:u64 = const() {\"value\":4}\n  ngb_rv_f32:bool = compare.eq(rv_dtype,rv_zero)\n  ngb_rv_f64:bool = compare.eq(rv_dtype,ngb_rv_four)\n  r41_rv_rank:u64 = call(rv_s,rv_pointer) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  r41_rv_rank_min:bool = compare.gt(r41_rv_rank,ngb_rv_four)\n  r41_rv_rank_maximum:u64 = const() {\"value\":64}\n  r41_rv_rank_max:bool = compare.le(r41_rv_rank,r41_rv_rank_maximum)\n  r41_rv_rank_ok:bool = bool.and(r41_rv_rank_min,r41_rv_rank_max)\n  r41_rv_op_offset:u64 = const() {\"value\":40}\n  r41_rv_op_at:u64 = int.add.wrap(rv_pointer,r41_rv_op_offset)\n  r41_rv_op:u64 = call(rv_s,r41_rv_op_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  r41_rv_pending:bool = compare.eq(r41_rv_op,rv_zero)\n  r41_rv_as_strided:u64 = const() {\"value\":44}\n  r41_rv_recorded:bool = compare.eq(r41_rv_op,r41_rv_as_strided)\n  r41_rv_op_ok:bool = bool.or(r41_rv_pending,r41_rv_recorded)\n  r41_rv_tracked_rank:bool = bool.and(r41_rv_rank_ok,rv_flags_one)\n  r41_rv_tracked:bool = bool.and(r41_rv_tracked_rank,r41_rv_op_ok)\n  r41_rv_admitted:bool = bool.or(ngb_rv_created,r41_rv_tracked)\n  r46rc_child_low:bool = compare.le(r41_rv_rank,ngb_rv_four)\n  r46rc_low_shape:bool = bool.and(r46rc_validate_low,r46rc_child_low)\n  r46rc_low_kind:bool = bool.and(r46rc_low_shape,r41_rv_op_ok)\n  r46nm_parent_mask:u64 = const() {\"value\":4294967295}\n  r46nm_parent_low:u64 = bit.and(rv_flags,r46nm_parent_mask)\n  r46nm_parent_tag:u64 = const() {\"value\":273}\n  r46nm_parent_named:bool = compare.eq(r46nm_parent_low,r46nm_parent_tag)\n  r46nm_parent_recorded:bool = bool.and(r46rc_low_shape,r41_rv_recorded)\n  r46nm_parent_valid:bool = bool.and(r46nm_parent_recorded,r46nm_parent_named)\n  rv_flags_ok:bool = bool.or(r46nm_parent_legacy_flags,r46nm_parent_valid)\n  r46nm_parent_tracked:bool = bool.or(rv_flags_one,r46nm_parent_valid)\n  r46rc_low_flags:bool = bool.and(r46rc_low_kind,r46nm_parent_tracked)\n  r46rc_admitted:bool = bool.or(r41_rv_admitted,r46rc_low_flags)\n  ngb_rv_f64_created:bool = bool.and(ngb_rv_f64,r46rc_admitted)\n  hh196_child_original:bool = bool.or(ngb_rv_f32,ngb_rv_f64_created)\n  hh196_child_last:u64 = const() {\"value\":8}\n  hh196_child_lower:bool = compare.gt(rv_dtype,ngb_rv_four)\n  hh196_child_upper:bool = compare.le(rv_dtype,hh196_child_last)\n  c32_child_prior:bool = bool.and(hh196_child_lower,hh196_child_upper)\n  c32_child_thirteen:u64 = const() {\"value\":13}\n  c32_child_complex:bool = compare.eq(rv_dtype,c32_child_thirteen)\n  hh196_child_half:bool = bool.or(c32_child_prior,c32_child_complex)\n  hh196_child_high:bool = bool.and(hh196_child_half,r41_rv_rank_ok)\n  hh196_child_flags:bool = bool.and(hh196_child_high,r41_rv_admitted)\n  hh196_child_rootp:u64 = call(rv_s,rv_node) {\"function\":\"dptr\"}\n  hh196_child_type_at:u64 = int.add.wrap(hh196_child_rootp,rv_dtype_offset)\n  hh196_child_root_type:u64 = call(rv_s,hh196_child_type_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  hh196_child_same_type:bool = compare.eq(rv_dtype,hh196_child_root_type)\n  hh196_child_valid:bool = bool.and(hh196_child_flags,hh196_child_same_type)\n  rv_dtype_ok:bool = bool.or(hh196_child_original,hh196_child_valid)\n  rv_inc_offset:u64 = const() {\"value\":648}\n  rv_inc_at:u64 = int.add.wrap(rv_pointer,rv_inc_offset)\n  rv_inc:u64 = call(rv_s,rv_inc_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_inc_ok:bool = compare.eq(rv_inc,rv_generation)\n  rv_order_offset:u64 = const() {\"value\":320}\n  rv_order_at:u64 = int.add.wrap(rv_pointer,rv_order_offset)\n  rv_order:u64 = call(rv_s,rv_order_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_order_ok:bool = compare.gt(rv_order,rv_generation)\n  rv_storage_offset:u64 = const() {\"value\":216}\n  rv_storage_at:u64 = int.add.wrap(rv_pointer,rv_storage_offset)\n  rv_actual_storage:u64 = call(rv_s,rv_storage_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_storage_ok:bool = compare.eq(rv_actual_storage,rv_storage)\n  rv_version_offset:u64 = const() {\"value\":224}\n  rv_version_at:u64 = int.add.wrap(rv_pointer,rv_version_offset)\n  rv_actual_version:u64 = call(rv_s,rv_version_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_version_ok:bool = compare.eq(rv_actual_version,rv_version)\n  rv_saved_offset:u64 = const() {\"value\":656}\n  rv_saved_at:u64 = int.add.wrap(rv_pointer,rv_saved_offset)\n  rv_saved:u64 = call(rv_s,rv_saved_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_saved_ok:bool = compare.le(rv_saved,rv_counter)\n  rv_space:bool = compare.lt(rv_count,rv_expected)\n  rv_ok0:bool = bool.and(rv_live_ok,rv_owner_ok)\n  rv_ok1:bool = bool.and(rv_ok0,rv_view_ok)\n  rv_ok2:bool = bool.and(rv_ok1,rv_flags_ok)\n  rv_ok3:bool = bool.and(rv_ok2,rv_req_ok)\n  rv_ok4:bool = bool.and(rv_ok3,rv_dtype_ok)\n  rv_ok5:bool = bool.and(rv_ok4,rv_inc_ok)\n  rv_ok6:bool = bool.and(rv_ok5,rv_order_ok)\n  rv_ok7:bool = bool.and(rv_ok6,rv_storage_ok)\n  rv_ok8:bool = bool.and(rv_ok7,rv_version_ok)\n  rv_ok9:bool = bool.and(rv_ok8,rv_saved_ok)\n  rv_ok10:bool = bool.and(rv_ok9,rv_space)\n  rv_new_count:u64 = int.add.wrap(rv_count,rv_one)\n  branch rv_ok10 roots_next(rv_s,rv_node,rv_expected,rv_generation,rv_storage,rv_version,rv_counter,rv_end,rv_index,rv_new_count,r46rc_validate_low) no()\nblock roots_next(rn_s:mutbuf,rn_node:u64,rn_expected:u64,rn_generation:u64,rn_storage:u64,rn_version:u64,rn_counter:u64,rn_end:u64,rn_index:u64,rn_count:u64,r46rc_next_low:bool)\n  rn_one:u64 = const() {\"value\":1}\n  rn_next:u64 = int.add.wrap(rn_index,rn_one)\n  jump roots_scan(rn_s,rn_node,rn_expected,rn_generation,rn_storage,rn_version,rn_counter,rn_end,rn_next,rn_count,r46rc_next_low)\nblock roots_done(rd_expected:u64,rd_count:u64)\n  rd_exact:bool = compare.eq(rd_expected,rd_count)\n  branch rd_exact roots_good() no()\nblock roots_good()\n  rg_one:u64 = const() {\"value\":1}\n  ret(rg_one)\nblock no()\n  v271:u64 = const() {\"value\":0}\n  ret(v271)\nend\n"
+    },
+    "before": {
+      "bytes": 27366,
+      "sha256": "4b6eeee65eb0da2d594b62439fdd957a9d92841a82756243f24e05ae34acdc4b",
+      "whole_utf8": "fn scanad3845_basic(start_s:mutbuf,start_node:u64) -> (u64) effects(read,write,trap) entry(start)\nblock start(start_s:mutbuf,start_node:u64)\n  v1:u64 = call(start_s,start_node) {\"function\":\"scanad3845_geometry\"}\n  v2:u64 = const() {\"value\":1}\n  v3:bool = compare.eq(v1,v2)\n  branch v3 metadata(start_s,start_node) no()\nblock metadata(metadata_s:mutbuf,metadata_node:u64)\n  v4:u64 = call(metadata_s,metadata_node) {\"function\":\"dptr\"}\n  v5:u64 = call(metadata_s,v4) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v6:u64 = const() {\"value\":576}\n  v7:u64 = int.add.wrap(v4,v6)\n  v8:u64 = call(metadata_s,v7) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v9:u64 = const() {\"value\":0}\n  v10:u64 = const() {\"value\":24}\n  v11:u64 = int.add.wrap(v4,v10)\n  v12:u64 = call(metadata_s,v11) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v13:u64 = bit.or(v9,v12)\n  v14:u64 = const() {\"value\":160}\n  v15:u64 = int.add.wrap(v4,v14)\n  v16:u64 = call(metadata_s,v15) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v17:u64 = bit.or(v13,v16)\n  v18:u64 = const() {\"value\":168}\n  v19:u64 = int.add.wrap(v4,v18)\n  v20:u64 = call(metadata_s,v19) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_selected:u64 = call(metadata_s,metadata_node) {\"function\":\"scanad3845_selected\"}\n  epoch_one:u64 = const() {\"value\":1}\n  epoch_scan:bool = compare.eq(epoch_selected,epoch_one)\n  epoch_f32:bool = compare.eq(v8,v9)\n  epoch_four:u64 = const() {\"value\":4}\n  epoch_rank:bool = compare.le(v5,epoch_four)\n  epoch_req_offset:u64 = const() {\"value\":32}\n  epoch_req_at:u64 = int.add.wrap(v4,epoch_req_offset)\n  epoch_req:u64 = call(metadata_s,epoch_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_tracked:bool = compare.eq(epoch_req,epoch_one)\n  epoch_current:u64 = call(metadata_s,v10) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_nonzero:bool = compare.gt(v20,v9)\n  epoch_not_future:bool = compare.le(v20,epoch_current)\n  epoch_work_offset:u64 = const() {\"value\":3992}\n  epoch_work:u64 = call(metadata_s,epoch_work_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_count_offset:u64 = const() {\"value\":4000}\n  epoch_count:u64 = call(metadata_s,epoch_count_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_cursor_offset:u64 = const() {\"value\":4008}\n  epoch_cursor:u64 = call(metadata_s,epoch_cursor_offset) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_pending:u64 = bit.or(epoch_work,epoch_count)\n  epoch_pending_all:u64 = bit.or(epoch_pending,epoch_cursor)\n  epoch_idle:bool = compare.eq(epoch_pending_all,v9)\n  epoch_status:u64 = call(metadata_s,v9) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  epoch_clean:bool = compare.eq(epoch_status,v9)\n  epoch_scope0:bool = bool.and(epoch_scan,epoch_f32)\n  epoch_scope1:bool = bool.and(epoch_scope0,epoch_rank)\n  epoch_scope2:bool = bool.and(epoch_scope1,epoch_tracked)\n  epoch_valid0:bool = bool.and(epoch_nonzero,epoch_not_future)\n  epoch_valid1:bool = bool.and(epoch_valid0,epoch_idle)\n  epoch_valid2:bool = bool.and(epoch_valid1,epoch_clean)\n  epoch_allowed:bool = bool.and(epoch_scope2,epoch_valid2)\n  epoch_remainder:u64 = select(epoch_allowed,v9,v20)\n  v21:u64 = bit.or(v17,epoch_remainder)\n  v22:u64 = const() {\"value\":176}\n  v23:u64 = int.add.wrap(v4,v22)\n  v24:u64 = call(metadata_s,v23) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v25:u64 = bit.or(v21,v9)\n  v26:u64 = const() {\"value\":184}\n  v27:u64 = int.add.wrap(v4,v26)\n  v28:u64 = call(metadata_s,v27) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v29:u64 = bit.or(v25,v28)\n  v30:u64 = const() {\"value\":248}\n  v31:u64 = int.add.wrap(v4,v30)\n  v32:u64 = call(metadata_s,v31) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v33:u64 = bit.or(v29,v32)\n  v34:u64 = const() {\"value\":256}\n  v35:u64 = int.add.wrap(v4,v34)\n  v36:u64 = call(metadata_s,v35) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v37:u64 = bit.or(v33,v36)\n  v38:u64 = const() {\"value\":264}\n  v39:u64 = int.add.wrap(v4,v38)\n  v40:u64 = call(metadata_s,v39) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v41:u64 = bit.or(v37,v40)\n  v42:u64 = const() {\"value\":272}\n  v43:u64 = int.add.wrap(v4,v42)\n  v44:u64 = call(metadata_s,v43) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v45:u64 = bit.or(v41,v44)\n  v46:u64 = const() {\"value\":296}\n  v47:u64 = int.add.wrap(v4,v46)\n  v48:u64 = call(metadata_s,v47) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v49:u64 = bit.or(v45,v9)\n  v50:u64 = const() {\"value\":312}\n  v51:u64 = int.add.wrap(v4,v50)\n  v52:u64 = call(metadata_s,v51) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v53:u64 = bit.or(v49,v52)\n  v54:u64 = const() {\"value\":336}\n  v55:u64 = int.add.wrap(v4,v54)\n  v56:u64 = call(metadata_s,v55) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v57:u64 = bit.or(v53,v56)\n  v58:u64 = const() {\"value\":344}\n  v59:u64 = int.add.wrap(v4,v58)\n  v60:u64 = call(metadata_s,v59) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v61:u64 = bit.or(v57,v60)\n  v62:u64 = const() {\"value\":352}\n  v63:u64 = int.add.wrap(v4,v62)\n  v64:u64 = call(metadata_s,v63) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v65:u64 = bit.or(v61,v64)\n  v66:u64 = const() {\"value\":368}\n  v67:u64 = int.add.wrap(v4,v66)\n  v68:u64 = call(metadata_s,v67) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v69:u64 = bit.or(v65,v68)\n  v70:u64 = const() {\"value\":376}\n  v71:u64 = int.add.wrap(v4,v70)\n  v72:u64 = call(metadata_s,v71) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v73:u64 = bit.or(v69,v72)\n  v74:u64 = const() {\"value\":408}\n  v75:u64 = int.add.wrap(v4,v74)\n  v76:u64 = call(metadata_s,v75) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v77:u64 = bit.or(v73,v76)\n  v78:u64 = const() {\"value\":416}\n  v79:u64 = int.add.wrap(v4,v78)\n  v80:u64 = call(metadata_s,v79) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v81:u64 = bit.or(v77,v80)\n  v82:u64 = const() {\"value\":424}\n  v83:u64 = int.add.wrap(v4,v82)\n  v84:u64 = call(metadata_s,v83) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v85:u64 = bit.or(v81,v84)\n  v86:u64 = const() {\"value\":432}\n  v87:u64 = int.add.wrap(v4,v86)\n  v88:u64 = call(metadata_s,v87) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v89:u64 = bit.or(v85,v88)\n  v90:u64 = const() {\"value\":440}\n  v91:u64 = int.add.wrap(v4,v90)\n  v92:u64 = call(metadata_s,v91) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v93:u64 = bit.or(v89,v92)\n  v94:u64 = const() {\"value\":448}\n  v95:u64 = int.add.wrap(v4,v94)\n  v96:u64 = call(metadata_s,v95) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v97:u64 = bit.or(v93,v96)\n  v98:u64 = const() {\"value\":456}\n  v99:u64 = int.add.wrap(v4,v98)\n  v100:u64 = call(metadata_s,v99) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v101:u64 = bit.or(v97,v100)\n  v102:u64 = const() {\"value\":464}\n  v103:u64 = int.add.wrap(v4,v102)\n  v104:u64 = call(metadata_s,v103) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v105:u64 = bit.or(v101,v104)\n  v106:u64 = const() {\"value\":472}\n  v107:u64 = int.add.wrap(v4,v106)\n  v108:u64 = call(metadata_s,v107) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v109:u64 = bit.or(v105,v108)\n  v110:u64 = const() {\"value\":480}\n  v111:u64 = int.add.wrap(v4,v110)\n  v112:u64 = call(metadata_s,v111) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v113:u64 = bit.or(v109,v112)\n  v114:u64 = const() {\"value\":488}\n  v115:u64 = int.add.wrap(v4,v114)\n  v116:u64 = call(metadata_s,v115) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v117:u64 = bit.or(v113,v116)\n  v118:u64 = const() {\"value\":496}\n  v119:u64 = int.add.wrap(v4,v118)\n  v120:u64 = call(metadata_s,v119) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v121:u64 = bit.or(v117,v120)\n  v122:u64 = const() {\"value\":504}\n  v123:u64 = int.add.wrap(v4,v122)\n  v124:u64 = call(metadata_s,v123) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v125:u64 = bit.or(v121,v124)\n  v126:u64 = const() {\"value\":512}\n  v127:u64 = int.add.wrap(v4,v126)\n  v128:u64 = call(metadata_s,v127) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v129:u64 = bit.or(v125,v128)\n  v130:u64 = const() {\"value\":520}\n  v131:u64 = int.add.wrap(v4,v130)\n  v132:u64 = call(metadata_s,v131) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v133:u64 = bit.or(v129,v132)\n  v134:u64 = const() {\"value\":528}\n  v135:u64 = int.add.wrap(v4,v134)\n  v136:u64 = call(metadata_s,v135) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v137:u64 = bit.or(v133,v136)\n  v138:u64 = const() {\"value\":536}\n  v139:u64 = int.add.wrap(v4,v138)\n  v140:u64 = call(metadata_s,v139) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v141:u64 = bit.or(v137,v140)\n  v142:u64 = const() {\"value\":544}\n  v143:u64 = int.add.wrap(v4,v142)\n  v144:u64 = call(metadata_s,v143) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v145:u64 = bit.or(v141,v144)\n  v146:u64 = const() {\"value\":552}\n  v147:u64 = int.add.wrap(v4,v146)\n  v148:u64 = call(metadata_s,v147) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v149:u64 = bit.or(v145,v148)\n  v150:u64 = const() {\"value\":560}\n  v151:u64 = int.add.wrap(v4,v150)\n  v152:u64 = call(metadata_s,v151) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v153:u64 = bit.or(v149,v152)\n  v154:u64 = const() {\"value\":568}\n  v155:u64 = int.add.wrap(v4,v154)\n  v156:u64 = call(metadata_s,v155) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v157:u64 = bit.or(v153,v156)\n  v158:u64 = const() {\"value\":584}\n  v159:u64 = int.add.wrap(v4,v158)\n  v160:u64 = call(metadata_s,v159) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v161:u64 = bit.or(v157,v160)\n  v162:u64 = const() {\"value\":592}\n  v163:u64 = int.add.wrap(v4,v162)\n  v164:u64 = call(metadata_s,v163) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v165:u64 = bit.or(v161,v164)\n  v166:u64 = const() {\"value\":600}\n  v167:u64 = int.add.wrap(v4,v166)\n  v168:u64 = call(metadata_s,v167) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v169:u64 = bit.or(v165,v9)\n  v170:u64 = const() {\"value\":608}\n  v171:u64 = int.add.wrap(v4,v170)\n  v172:u64 = call(metadata_s,v171) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v173:u64 = bit.or(v169,v172)\n  v174:u64 = const() {\"value\":616}\n  v175:u64 = int.add.wrap(v4,v174)\n  v176:u64 = call(metadata_s,v175) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v177:u64 = bit.or(v173,v176)\n  v178:u64 = const() {\"value\":624}\n  v179:u64 = int.add.wrap(v4,v178)\n  v180:u64 = call(metadata_s,v179) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v181:u64 = bit.or(v177,v180)\n  v182:u64 = const() {\"value\":632}\n  v183:u64 = int.add.wrap(v4,v182)\n  v184:u64 = call(metadata_s,v183) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v185:u64 = bit.or(v181,v184)\n  v186:u64 = const() {\"value\":640}\n  v187:u64 = int.add.wrap(v4,v186)\n  v188:u64 = call(metadata_s,v187) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v189:u64 = bit.or(v185,v188)\n  v190:u64 = const() {\"value\":648}\n  v191:u64 = int.add.wrap(v4,v190)\n  v192:u64 = call(metadata_s,v191) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v193:u64 = bit.or(v189,v192)\n  v194:u64 = const() {\"value\":656}\n  v195:u64 = int.add.wrap(v4,v194)\n  v196:u64 = call(metadata_s,v195) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v197:u64 = bit.or(v193,v196)\n  v198:u64 = const() {\"value\":664}\n  v199:u64 = int.add.wrap(v4,v198)\n  v200:u64 = call(metadata_s,v199) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v201:u64 = bit.or(v197,v200)\n  v203:bool = compare.eq(v201,v9)\n  v204:u64 = const() {\"value\":200}\n  v205:u64 = int.add.wrap(v4,v204)\n  v206:u64 = call(metadata_s,v205) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v207:u64 = call(v206) {\"function\":\"native_softmin_protocol_public_count\"}\n  v209:bool = compare.eq(v206,v9)\n  v211:bool = compare.gt(v207,v9)\n  v212:bool = bool.or(v209,v211)\n  v213:u64 = const() {\"value\":224}\n  v214:u64 = int.add.wrap(v4,v213)\n  v215:u64 = call(metadata_s,v214) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v216:u64 = call(metadata_s,v215) {\"function\":\"so_version_live\"}\n  v217:u64 = call(v8) {\"function\":\"ranknmmad3128_dtype\"}\n  hh196_basic_original:bool = compare.eq(v217,epoch_one)\n  hh196_basic_last:u64 = const() {\"value\":8}\n  hh196_basic_lower:bool = compare.gt(v8,epoch_four)\n  hh196_basic_upper:bool = compare.le(v8,hh196_basic_last)\n  c32_basic_prior:bool = bool.and(hh196_basic_lower,hh196_basic_upper)\n  c32_basic_thirteen:u64 = const() {\"value\":13}\n  c32_basic_type:bool = compare.eq(v8,c32_basic_thirteen)\n  c32_basic_kind_offset:u64 = const() {\"value\":40}\n  c32_basic_kind_at:u64 = int.add.wrap(v4,c32_basic_kind_offset)\n  c32_basic_kind:u64 = call(metadata_s,c32_basic_kind_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  c32_basic_leaf:bool = compare.eq(c32_basic_kind,v9)\n  c32_basic_selected:bool = bool.and(c32_basic_type,c32_basic_leaf)\n  hh196_basic_half:bool = bool.or(c32_basic_prior,c32_basic_selected)\n  hh196_basic_high:bool = compare.gt(v5,epoch_four)\n  hh196_basic_admitted:bool = bool.and(hh196_basic_half,hh196_basic_high)\n  v219:bool = bool.or(hh196_basic_original,hh196_basic_admitted)\n  v221:bool = compare.ge(v5,v9)\n  v222:u64 = const() {\"value\":64}\n  v223:bool = compare.le(v5,v222)\n  v225:u64 = int.add.wrap(v4,v222)\n  v226:u64 = call(metadata_s,v225) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v227:bool = compare.eq(v226,metadata_node)\n  v230:u64 = call(metadata_s,epoch_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v232:bool = compare.le(v230,epoch_one)\n  v233:u64 = const() {\"value\":208}\n  v234:u64 = int.add.wrap(v4,v233)\n  v235:u64 = call(metadata_s,v234) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v236:u64 = const() {\"value\":4294967295}\n  v237:bool = compare.le(v235,v236)\n  v238:u64 = const() {\"value\":88}\n  v239:u64 = int.add.wrap(v4,v238)\n  v240:u64 = call(metadata_s,v239) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v243:u64 = call(metadata_s,v234) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v244:bool = compare.le(v240,v243)\n  v245:u64 = const() {\"value\":400}\n  v246:u64 = int.add.wrap(v4,v245)\n  v247:u64 = call(metadata_s,v246) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  shared_high:bool = compare.gt(v5,epoch_four)\n  v248:u64 = select(shared_high,v236,epoch_one)\n  v249:bool = compare.le(v247,v248)\n  v251:bool = compare.gt(v216,v9)\n  v252:u64 = const() {\"value\":320}\n  v253:u64 = int.add.wrap(v4,v252)\n  v254:u64 = call(metadata_s,v253) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  v256:bool = compare.gt(v254,v9)\n  v257:bool = bool.and(v203,v212)\n  v258:bool = bool.and(v257,v219)\n  v259:bool = bool.and(v258,v221)\n  v260:bool = bool.and(v259,v223)\n  v261:bool = bool.and(v260,v227)\n  v262:bool = bool.and(v261,v232)\n  v263:bool = bool.and(v262,v237)\n  v264:bool = bool.and(v263,v244)\n  v265:bool = bool.and(v264,v249)\n  v266:bool = bool.and(v265,v251)\n  v267:bool = bool.and(v266,v256)\n  v270:u64 = select(v267,epoch_one,v9)\n  ngb_kind_offset:u64 = const() {\"value\":40}\n  ngb_kind_at:u64 = int.add.wrap(v4,ngb_kind_offset)\n  ngb_kind:u64 = call(metadata_s,ngb_kind_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ngb_leaf:bool = compare.eq(ngb_kind,v9)\n  ngb_f64:bool = compare.eq(v8,epoch_four)\n  hh196_root_original:bool = bool.or(epoch_f32,ngb_f64)\n  ngb_real:bool = bool.or(hh196_root_original,hh196_basic_admitted)\n  ngb_tracked_leaf:bool = bool.and(ngb_leaf,epoch_tracked)\n  ngb_plain_scope:bool = bool.and(ngb_tracked_leaf,ngb_real)\n  ngb_root_scope:bool = bool.or(epoch_scope2,ngb_plain_scope)\n  r46rc_low_children:bool = bool.and(ngb_f64,shared_high)\n  branch v267 roots_start(metadata_s,metadata_node,v4,v168,ngb_root_scope,epoch_idle,epoch_clean,v235,v254,v216,r46rc_low_children) no()\nblock roots_start(rs_s:mutbuf,rs_node:u64,rs_pointer:u64,rs_expected:u64,rs_scope:bool,rs_idle:bool,rs_clean:bool,rs_total:u64,rs_generation:u64,rs_version:u64,r46rc_start_low:bool)\n  rs_zero:u64 = const() {\"value\":0}\n  rs_absent:bool = compare.eq(rs_expected,rs_zero)\n  branch rs_absent roots_good() roots_scope(rs_s,rs_node,rs_pointer,rs_expected,rs_scope,rs_idle,rs_clean,rs_total,rs_generation,rs_version,r46rc_start_low)\nblock roots_scope(rc_s:mutbuf,rc_node:u64,rc_pointer:u64,rc_expected:u64,rc_scope:bool,rc_idle:bool,rc_clean:bool,rc_total:u64,rc_generation:u64,rc_version:u64,r46rc_scope_low:bool)\n  rc_counted:bool = compare.le(rc_expected,rc_total)\n  rc_ok0:bool = bool.and(rc_scope,rc_idle)\n  rc_ok1:bool = bool.and(rc_ok0,rc_clean)\n  rc_ok2:bool = bool.and(rc_ok1,rc_counted)\n  rc_eight:u64 = const() {\"value\":8}\n  rc_end:u64 = call(rc_s,rc_eight) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rc_possible:bool = compare.lt(rc_expected,rc_end)\n  rc_ok3:bool = bool.and(rc_ok2,rc_possible)\n  branch rc_ok3 roots_prepare(rc_s,rc_node,rc_pointer,rc_expected,rc_generation,rc_version,rc_end,r46rc_scope_low) no()\nblock roots_prepare(rp_s:mutbuf,rp_node:u64,rp_pointer:u64,rp_expected:u64,rp_generation:u64,rp_version:u64,rp_end:u64,r46rc_prepare_low:bool)\n  rp_storage_offset:u64 = const() {\"value\":216}\n  rp_storage_at:u64 = int.add.wrap(rp_pointer,rp_storage_offset)\n  rp_storage:u64 = call(rp_s,rp_storage_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rp_version_offset:u64 = const() {\"value\":224}\n  rp_version_at:u64 = int.add.wrap(rp_pointer,rp_version_offset)\n  rp_version_handle:u64 = call(rp_s,rp_version_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rp_counter_offset:u64 = const() {\"value\":16}\n  rp_counter_at:u64 = int.add.wrap(rp_version,rp_counter_offset)\n  rp_counter:u64 = call(rp_s,rp_counter_at) {\"function\":\"so_uget\"}\n  rp_one:u64 = const() {\"value\":1}\n  rp_zero:u64 = const() {\"value\":0}\n  jump roots_scan(rp_s,rp_node,rp_expected,rp_generation,rp_storage,rp_version_handle,rp_counter,rp_end,rp_one,rp_zero,r46rc_prepare_low)\nblock roots_scan(rt_s:mutbuf,rt_node:u64,rt_expected:u64,rt_generation:u64,rt_storage:u64,rt_version:u64,rt_counter:u64,rt_end:u64,rt_index:u64,rt_count:u64,r46rc_scan_low:bool)\n  rt_more:bool = compare.lt(rt_index,rt_end)\n  branch rt_more roots_candidate(rt_s,rt_node,rt_expected,rt_generation,rt_storage,rt_version,rt_counter,rt_end,rt_index,rt_count,r46rc_scan_low) roots_done(rt_expected,rt_count)\nblock roots_candidate(ri_s:mutbuf,ri_node:u64,ri_expected:u64,ri_generation:u64,ri_storage:u64,ri_version:u64,ri_counter:u64,ri_end:u64,ri_index:u64,ri_count:u64,r46rc_candidate_low:bool)\n  ri_pointer:u64 = call(ri_s,ri_index) {\"function\":\"dptr\"}\n  ri_root_offset:u64 = const() {\"value\":640}\n  ri_root_at:u64 = int.add.wrap(ri_pointer,ri_root_offset)\n  ri_root:u64 = call(ri_s,ri_root_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ri_matches:bool = compare.eq(ri_root,ri_node)\n  branch ri_matches roots_validate(ri_s,ri_node,ri_expected,ri_generation,ri_storage,ri_version,ri_counter,ri_end,ri_index,ri_count,ri_pointer,r46rc_candidate_low) roots_next(ri_s,ri_node,ri_expected,ri_generation,ri_storage,ri_version,ri_counter,ri_end,ri_index,ri_count,r46rc_candidate_low)\nblock roots_validate(rv_s:mutbuf,rv_node:u64,rv_expected:u64,rv_generation:u64,rv_storage:u64,rv_version:u64,rv_counter:u64,rv_end:u64,rv_index:u64,rv_count:u64,rv_pointer:u64,r46rc_validate_low:bool)\n  rv_one:u64 = const() {\"value\":1}\n  rv_zero:u64 = const() {\"value\":0}\n  rv_live_offset:u64 = const() {\"value\":304}\n  rv_live_at:u64 = int.add.wrap(rv_pointer,rv_live_offset)\n  rv_live:u64 = call(rv_s,rv_live_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_live_ok:bool = compare.eq(rv_live,rv_one)\n  rv_owner_offset:u64 = const() {\"value\":240}\n  rv_owner_at:u64 = int.add.wrap(rv_pointer,rv_owner_offset)\n  rv_owner:u64 = call(rv_s,rv_owner_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_owner_ok:bool = compare.eq(rv_owner,rv_one)\n  rv_view_offset:u64 = const() {\"value\":408}\n  rv_view_at:u64 = int.add.wrap(rv_pointer,rv_view_offset)\n  rv_view:u64 = call(rv_s,rv_view_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_view_ok:bool = compare.eq(rv_view,rv_one)\n  rv_flags_offset:u64 = const() {\"value\":664}\n  rv_flags_at:u64 = int.add.wrap(rv_pointer,rv_flags_offset)\n  rv_flags:u64 = call(rv_s,rv_flags_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_three:u64 = const() {\"value\":3}\n  rv_flags_one:bool = compare.eq(rv_flags,rv_one)\n  rv_flags_three:bool = compare.eq(rv_flags,rv_three)\n  ngb_rv_nine:u64 = const() {\"value\":9}\n  ngb_rv_created:bool = compare.eq(rv_flags,ngb_rv_nine)\n  ngb_rv_legacy:bool = bool.or(rv_flags_one,rv_flags_three)\n  r46nm_parent_legacy_flags:bool = bool.or(ngb_rv_legacy,ngb_rv_created)\n  rv_req_offset:u64 = const() {\"value\":32}\n  rv_req_at:u64 = int.add.wrap(rv_pointer,rv_req_offset)\n  rv_req:u64 = call(rv_s,rv_req_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_req_ok:bool = compare.eq(rv_req,rv_one)\n  rv_dtype_offset:u64 = const() {\"value\":576}\n  rv_dtype_at:u64 = int.add.wrap(rv_pointer,rv_dtype_offset)\n  rv_dtype:u64 = call(rv_s,rv_dtype_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  ngb_rv_four:u64 = const() {\"value\":4}\n  ngb_rv_f32:bool = compare.eq(rv_dtype,rv_zero)\n  ngb_rv_f64:bool = compare.eq(rv_dtype,ngb_rv_four)\n  r41_rv_rank:u64 = call(rv_s,rv_pointer) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  r41_rv_rank_min:bool = compare.gt(r41_rv_rank,ngb_rv_four)\n  r41_rv_rank_maximum:u64 = const() {\"value\":64}\n  r41_rv_rank_max:bool = compare.le(r41_rv_rank,r41_rv_rank_maximum)\n  r41_rv_rank_ok:bool = bool.and(r41_rv_rank_min,r41_rv_rank_max)\n  r41_rv_op_offset:u64 = const() {\"value\":40}\n  r41_rv_op_at:u64 = int.add.wrap(rv_pointer,r41_rv_op_offset)\n  r41_rv_op:u64 = call(rv_s,r41_rv_op_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  r41_rv_pending:bool = compare.eq(r41_rv_op,rv_zero)\n  r41_rv_as_strided:u64 = const() {\"value\":44}\n  r41_rv_recorded:bool = compare.eq(r41_rv_op,r41_rv_as_strided)\n  r41_rv_op_ok:bool = bool.or(r41_rv_pending,r41_rv_recorded)\n  r41_rv_tracked_rank:bool = bool.and(r41_rv_rank_ok,rv_flags_one)\n  r41_rv_tracked:bool = bool.and(r41_rv_tracked_rank,r41_rv_op_ok)\n  r41_rv_admitted:bool = bool.or(ngb_rv_created,r41_rv_tracked)\n  r46rc_child_low:bool = compare.le(r41_rv_rank,ngb_rv_four)\n  r46rc_low_shape:bool = bool.and(r46rc_validate_low,r46rc_child_low)\n  r46rc_low_kind:bool = bool.and(r46rc_low_shape,r41_rv_op_ok)\n  r46nm_parent_mask:u64 = const() {\"value\":4294967295}\n  r46nm_parent_low:u64 = bit.and(rv_flags,r46nm_parent_mask)\n  r46nm_parent_tag:u64 = const() {\"value\":273}\n  r46nm_parent_named:bool = compare.eq(r46nm_parent_low,r46nm_parent_tag)\n  r46nm_parent_recorded:bool = bool.and(r46rc_low_shape,r41_rv_recorded)\n  r46nm_parent_valid:bool = bool.and(r46nm_parent_recorded,r46nm_parent_named)\n  rv_flags_ok:bool = bool.or(r46nm_parent_legacy_flags,r46nm_parent_valid)\n  r46nm_parent_tracked:bool = bool.or(rv_flags_one,r46nm_parent_valid)\n  r46rc_low_flags:bool = bool.and(r46rc_low_kind,r46nm_parent_tracked)\n  r46rc_admitted:bool = bool.or(r41_rv_admitted,r46rc_low_flags)\n  ngb_rv_f64_created:bool = bool.and(ngb_rv_f64,r46rc_admitted)\n  hh196_child_original:bool = bool.or(ngb_rv_f32,ngb_rv_f64_created)\n  hh196_child_last:u64 = const() {\"value\":8}\n  hh196_child_lower:bool = compare.gt(rv_dtype,ngb_rv_four)\n  hh196_child_upper:bool = compare.le(rv_dtype,hh196_child_last)\n  c32_child_prior:bool = bool.and(hh196_child_lower,hh196_child_upper)\n  c32_child_thirteen:u64 = const() {\"value\":13}\n  c32_child_complex:bool = compare.eq(rv_dtype,c32_child_thirteen)\n  hh196_child_half:bool = bool.or(c32_child_prior,c32_child_complex)\n  hh196_child_high:bool = bool.and(hh196_child_half,r41_rv_rank_ok)\n  hh196_child_flags:bool = bool.and(hh196_child_high,r41_rv_admitted)\n  hh196_child_rootp:u64 = call(rv_s,rv_node) {\"function\":\"dptr\"}\n  hh196_child_type_at:u64 = int.add.wrap(hh196_child_rootp,rv_dtype_offset)\n  hh196_child_root_type:u64 = call(rv_s,hh196_child_type_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  hh196_child_same_type:bool = compare.eq(rv_dtype,hh196_child_root_type)\n  hh196_child_valid:bool = bool.and(hh196_child_flags,hh196_child_same_type)\n  rv_dtype_ok:bool = bool.or(hh196_child_original,hh196_child_valid)\n  rv_inc_offset:u64 = const() {\"value\":648}\n  rv_inc_at:u64 = int.add.wrap(rv_pointer,rv_inc_offset)\n  rv_inc:u64 = call(rv_s,rv_inc_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_inc_ok:bool = compare.eq(rv_inc,rv_generation)\n  rv_order_offset:u64 = const() {\"value\":320}\n  rv_order_at:u64 = int.add.wrap(rv_pointer,rv_order_offset)\n  rv_order:u64 = call(rv_s,rv_order_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_order_ok:bool = compare.gt(rv_order,rv_generation)\n  rv_storage_offset:u64 = const() {\"value\":216}\n  rv_storage_at:u64 = int.add.wrap(rv_pointer,rv_storage_offset)\n  rv_actual_storage:u64 = call(rv_s,rv_storage_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_storage_ok:bool = compare.eq(rv_actual_storage,rv_storage)\n  rv_version_offset:u64 = const() {\"value\":224}\n  rv_version_at:u64 = int.add.wrap(rv_pointer,rv_version_offset)\n  rv_actual_version:u64 = call(rv_s,rv_version_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_version_ok:bool = compare.eq(rv_actual_version,rv_version)\n  rv_saved_offset:u64 = const() {\"value\":656}\n  rv_saved_at:u64 = int.add.wrap(rv_pointer,rv_saved_offset)\n  rv_saved:u64 = call(rv_s,rv_saved_at) {\"function\":\"r43_local_getw_alpha_f64_partition_r39_v1\"}\n  rv_saved_ok:bool = compare.le(rv_saved,rv_counter)\n  rv_space:bool = compare.lt(rv_count,rv_expected)\n  rv_ok0:bool = bool.and(rv_live_ok,rv_owner_ok)\n  rv_ok1:bool = bool.and(rv_ok0,rv_view_ok)\n  rv_ok2:bool = bool.and(rv_ok1,rv_flags_ok)\n  rv_ok3:bool = bool.and(rv_ok2,rv_req_ok)\n  rv_ok4:bool = bool.and(rv_ok3,rv_dtype_ok)\n  rv_ok5:bool = bool.and(rv_ok4,rv_inc_ok)\n  rv_ok6:bool = bool.and(rv_ok5,rv_order_ok)\n  rv_ok7:bool = bool.and(rv_ok6,rv_storage_ok)\n  rv_ok8:bool = bool.and(rv_ok7,rv_version_ok)\n  rv_ok9:bool = bool.and(rv_ok8,rv_saved_ok)\n  rv_ok10:bool = bool.and(rv_ok9,rv_space)\n  rv_new_count:u64 = int.add.wrap(rv_count,rv_one)\n  branch rv_ok10 roots_next(rv_s,rv_node,rv_expected,rv_generation,rv_storage,rv_version,rv_counter,rv_end,rv_index,rv_new_count,r46rc_validate_low) no()\nblock roots_next(rn_s:mutbuf,rn_node:u64,rn_expected:u64,rn_generation:u64,rn_storage:u64,rn_version:u64,rn_counter:u64,rn_end:u64,rn_index:u64,rn_count:u64,r46rc_next_low:bool)\n  rn_one:u64 = const() {\"value\":1}\n  rn_next:u64 = int.add.wrap(rn_index,rn_one)\n  jump roots_scan(rn_s,rn_node,rn_expected,rn_generation,rn_storage,rn_version,rn_counter,rn_end,rn_next,rn_count,r46rc_next_low)\nblock roots_done(rd_expected:u64,rd_count:u64)\n  rd_exact:bool = compare.eq(rd_expected,rd_count)\n  branch rd_exact roots_good() no()\nblock roots_good()\n  rg_one:u64 = const() {\"value\":1}\n  ret(rg_one)\nblock no()\n  v271:u64 = const() {\"value\":0}\n  ret(v271)\nend\n"
+    }
+  }
+}
