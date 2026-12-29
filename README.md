@@ -12,6 +12,18 @@ The [fresh complete current47 SOURCE run](tools/current_runtime/page_cursor_ai_s
 
 The admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/native fields remain null. The [genuine positive binding and all original32 rejection controls](tools/current_runtime/page_cursor_original32_all_pass_v1/README.md) now **pass 32/32**, with the original plan, predicates and resource limits retained. Whole-project accounting remains **HOLD**, with **17 open subsystem contracts**. The separately qualified R53 ScalarType profile retains **2 / 2,590 native** and **0 / 688 derivative** claims.
 
+## Current c8fd full SOURCE integration
+
+The [complete 22-file current SOURCE stage](tools/current_runtime/r54_c8fd_full_source_v1/README.md) has passed actual
+materialization, all 13 Python syntax checks, the complete 744-input loading
+plan and eight exact I/O rejection controls while preserving the original
+1,046 inputs, 169 directories and ten closed scopes. Its first actual complete
+SOURCE attempt reached the all-64 original-14 / SSA / CFG gate, then correctly
+rejected a missing fixed composition-readback input in the Query child.
+The original 180-second / 2-GiB limit was observed. The exact failure and
+442,499-byte dependency are preserved; a separate v2 stage adds that dependency
+and its final readback. Current R54 full SOURCE admission remains pending.
+
 ## Complete original model inputs on AI
 
 The [original300 input closure](tools/current_runtime/page_cursor_original300_ai_inputs_r47_v1/README.md) now passes actual source-side and destination-side checks. All **300 original files / 97,308,752 bytes** and **276 original entity predicates** were verified on the source host. The AI hierarchy now holds **1,046 complete files / 249,582,537 bytes**: all 857 prior aliases remain exactly unchanged, with 189 additional logical inputs supplied by 162 existing whole-byte copies and 27 exact transferred payloads.
