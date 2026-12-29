@@ -1,17 +1,23 @@
-# Current page-cursor original source257 results
+# Page-cursor image: complete original257 pair
 
-The canonical client now passes **257/257 original complex32 source cases, with zero differences**, on the fresh HIA image `7679d0be…` and canonical diagnostic source index `38d66e18…` (the same 110 physical members as origin index `5a34f7f0…`). Actual job `1a2c0a3e1e8-49c7-12f72` completed in **998.930316 seconds** under the unchanged **1,200-second / 4-GiB** limit.
+Both original clients now pass all257 cases against the unchanged original strict reference on fresh native image `7679d0be7d2a76966a968b04151d0361ef5c1dea7eef607c99f6c8c7b9036505`. Source index `38d66e18…` retains the exact110 physical rows of prepared origin index `5a34f7f0…`.
 
-The unchanged 11,725-byte population controller retains every original case, strict comparison function, five reference batch boundaries, and all ten native capture/replay children. The request differs from the preceding passing endpoint only in five data fields: client root, cold-build report, native image, output directory and source index. Its complete before/after request and inverse are included.
+| Actual execution | Job | Matched | Different | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Canonical original257 | `1a2c0a3e1e8-49c7-12f72` | 257 | 0 | 998.930316 |
+| Matching original257 | `1a2c0b51c2c-49c7-131d4` | 257 | 0 | 869.457165 |
+| Independent complete pair readback | `1a2c0cbadfb-49c7-13555` | Both complete | 0 | 41.217811 |
 
-## Complete actual results
+Each native execution retains the original257 case IDs, five original128-case batch boundaries, ten native capture/replay children, and original1200-second /4-GiB limits. The11725-byte original population controller and all13 observation/strict/Owner functions remain unchanged. Current request changes are preserved as complete exact inverses. Both stdout streams contain all257 case outcomes plus their terminal; both stderr streams are empty.
 
-The original driver records **204,928 request/response frames in capture and again in replay**, **2,580 Owner reads**, **1,799 checkpoints**, and all **257 per-case releases**. All five batches pass the original Owner and complete replay checks. The complete report indexes **4,664 artifacts / 264,381,248 bytes**.
+## Complete results and independent readback
 
-The root reviewer has fully read and decoded the six original result files: report, differences, observations, evidence, checkpoints and original-function custody, totaling **12,328,771 bytes**. All 257 observation/evidence entries, seven checkpoints per case, exact native children, complete artifact index and full terminal logs are checked. The original raw JSON bytes and compressed envelope streams are preserved. The current packet does not claim independent root readback of every indexed Owner/wire artifact; that pair-wide readback follows both clients' execution.
+Both six-file original result sets are preserved as exact zlib/base64 envelopes. Root independently decompressed **12,328,771 bytes** for canonical and **12,324,966 bytes** for matching, verifying complete packed/unpacked lengths, SHA256, stream EOF and Adler32. Original result JSON was never reserialized for delivery. The entire **8,414,203-byte** observation file is byte-identical across clients, and both are compared field for field against the original strict reference.
 
-## Status
+The unchanged pair reader read every original artifact: **4,664 files /264,381,248 bytes** for canonical and **4,664 files /307,208,117 bytes** for matching, totaling **571,589,365 bytes**. It separately verified each client's capture/replay bytes, all eight Owner tables, descriptors, censuses,2,580 Owner reads,1,799 checkpoints and257 release records. Canonical has204,928 capture and replay frames; matching has256,155 each. Cross-client wire-byte equality is not asserted.
 
-Canonical: **PASS**. Matching: **running; qualification pending**. Independent complete pair readback: **pending**. Complete physical SOURCE and full3043 qualification: **open**.
+The complete **9,470-row /3,222,057-byte** input ledger is retained in an exact envelope. Root decoded every ledger row and crosschecked all9,328 artifact identities and all watched input identities against both original reports. All514 derived release records were compared losslessly with their original complete evidence records. [PAIR_ROOT_REVIEW.json](PAIR_ROOT_REVIEW.json) records that independent review; [pair/REPORT.json](pair/REPORT.json) records the actual full readback. All original requests, unchanged controllers and raw MCP process receipts are retained, including initial uncertain launch acknowledgments reconciled to their actual successful jobs.
 
-See [CANONICAL_ROOT_REVIEW.json](CANONICAL_ROOT_REVIEW.json), `canonical/`, `controls/` and `receipts/` for complete current inputs, exact-byte results and actual process records.
+## Qualification scope
+
+These are complete original257 native results for the exact page-cursor image. The unchanged64-unit layout,14 limits and16-MiB image limit remain in effect; the image occupies16,769,024 bytes with8,192 bytes of headroom. Complete current SOURCE and the full3043 native population remain separate gates. These records do not claim whole-PyTorch replacement.
