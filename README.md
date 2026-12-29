@@ -17,7 +17,7 @@ and combined optimizer validation continue as separate increments.
 
 ## Page-cursor HIA candidate
 
-The [HIA page-cursor change](tools/current_runtime/query_page_cursor_whole_ssa_r47_v1/README.md) now has a [fresh original65 build](tools/current_runtime/query_page_cursor_fresh65_r47_v1/README.md). All 64 compiler children and the linker passed in **43.029031 seconds** under the original **600-second / 4-GiB** limit. New image `7679d0be…` remains **16,769,024 bytes**, with **8,192 bytes** of headroom. The change adds three blocks while preserving all 211,637 instructions, all 14 limits and every client byte. Complete SOURCE, machine/stack admission and numerical execution of this image continue separately.
+The [HIA page-cursor change](tools/current_runtime/query_page_cursor_whole_ssa_r47_v1/README.md) now has a [fresh original65 build](tools/current_runtime/query_page_cursor_fresh65_r47_v1/README.md). All 64 compiler children and the linker passed in **43.029031 seconds** under the original **600-second / 4-GiB** limit. New image `7679d0be…` remains **16,769,024 bytes**, with **8,192 bytes** of headroom. The change adds three blocks while preserving all 211,637 instructions, all 14 limits and every client byte. The [reusable complete machine binding](tools/current_runtime/page_cursor_readonly_machine_binding_r47_v1/README.md) now passes in **7.941143 seconds**, re-reading **455 pinned inputs**, decoding all 64 object frames and recomputing a byte-identical **3,905,756-byte** original machine proof. Maximum stack path is **460,896 bytes**, with **464,992 bytes** including reserve. Complete SOURCE and full numerical execution of this image continue separately.
 
 ## Build the current combined47 candidate
 
