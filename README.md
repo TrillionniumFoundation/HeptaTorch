@@ -1,5 +1,12 @@
 # HeptaTorch
 
+## R53 complete canonical SOURCE inputs
+
+The [complete input normalizer](tools/current_runtime/r53_canonical15_source_inputs_v1/README.md) now passes the unchanged 64-unit builder, fourteen limits, SSA2047, declaration and CFG checks for R53 image `b7c2cf46…`. The actual run took **76.354708 seconds / 52.608141 CPU seconds**, with **342,204 KiB** maximum RSS inside the original **180-second / 2-GiB** budget. It binds all **110 unchanged source/client members**, **581 complete input rows**, **4,463 functions / 44,229 blocks / 211,650 instructions / 26,478 external calls**, and both recorded 65-process cold builds.
+
+The adapter preserves the three original raw indexes and constructs the same sixteen-field canonical/origin schema with a complete inverse. Both clients retain every byte and all 28 ASTs; the current source partition contains **45 changed / 2 added / 0 removed / 4,416 unchanged functions**. Complete code, **34 main + 12 client inverse edits**, sixteen rejection controls, all small actual outputs and original process receipts are published. Eight full compressed proof files (**24,854,033 bytes; 188,908,797 bytes decoded**) are undergoing complete transfer and independent readback. Full SOURCE semantic admission, original model populations, machine qualification and the original 3,043-case gate remain separate pending work.
+
+
 ## R53 integrated native candidate
 
 The [complete R53 source package](runtime/integrated_compat_r53/README.md) combines native gradient-state and owner fixes, F32 multi-axis sum, both clients' SGD/Adam/AdamW interfaces, typed ownership, complex rank-N and page-cursor support, and native Parameter cast repairs in one exact 110-file tree. All 64 fresh compiler children and the linker pass under the original fourteen limits. Image `b7c2cf46…` is **16,764,928 bytes**, leaving **12,288 bytes** of image capacity. The original loader has restored and reread every source/client member.

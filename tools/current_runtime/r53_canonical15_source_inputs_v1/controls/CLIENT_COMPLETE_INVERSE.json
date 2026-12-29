@@ -1,0 +1,197 @@
+{
+  "Python_executed": false,
+  "after": {
+    "bytes": 6534,
+    "sha256": "9b65cfb9ee0fc740eca390e3d4d01b4aca7b9d4f4e07820eb1ec488e2bf3a559",
+    "whole_utf8": "\"\"\"Complete explicitly selected client input relation. No client model executes.\nEvery old/new byte is retained for every selected changed file. Every remaining\nclient file must be identical. AST rows describe complete syntax; they do not\ngrant behavioral equivalence or replace the original client populations.\n\"\"\"\nimport ast,hashlib,json\nGROUPS=(\"client14\",\"canonical_client14\")\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef encode(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef identity(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef syntax(raw):\n text=raw.decode(\"utf-8\");need(text.encode()==raw,\"complete UTF8 roundtrip\")\n tree=ast.parse(text);rows=[];offsets=[0]\n for line in raw.splitlines(keepends=True):offsets.append(offsets[-1]+len(line))\n def segment(node):\n  if not hasattr(node,\"end_lineno\"):return None\n  return raw[offsets[node.lineno-1]+node.col_offset:offsets[node.end_lineno-1]+node.end_col_offset].decode()\n def walk(node,path):\n  for i,child in enumerate(ast.iter_child_nodes(node)):\n   label=path+\"/\"+str(i)+\":\"+type(child).__name__\n   if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n    label+=\":\"+child.name\n    attributes={k:ast.dump(v,include_attributes=False)if isinstance(v,ast.AST)else\n     [ast.dump(x,include_attributes=False)if isinstance(x,ast.AST)else x for x in v]if isinstance(v,list)else v\n     for k,v in ast.iter_fields(child)if k!=\"body\"}\n    rows.append(dict(path=label,name=child.name,kind=type(child).__name__,\n     declaration_fields=attributes,complete_ast=ast.dump(child,include_attributes=True),\n     source_segment=segment(child)))\n   walk(child,label)\n walk(tree,\"module\")\n return dict(source=pin(raw),complete_ast=ast.dump(tree,include_attributes=True),definitions=rows,\n  calls=[dict(ast=ast.dump(x,include_attributes=True),source_segment=segment(x))\n         for x in ast.walk(tree)if isinstance(x,ast.Call)])\ndef validate_groups(groups,rows):\n need(set(groups)==set(GROUPS)and set(rows)==set(GROUPS),\"exact two client roles\")\n for group in GROUPS:\n  need(type(groups[group])is dict and len(groups[group])==len(rows[group])==14\n       and set(groups[group])==set(rows[group]),\"complete14 client membership \"+group)\n  for name,raw in groups[group].items():\n   need(type(raw)is bytes and pin(raw)==identity(rows[group][name]),\"complete fixed client bytes \"+group+\"/\"+name)\ndef selected_changes(rows,expected):\n need(set(expected)==set(GROUPS),\"both explicitly selected client roles\")\n pairs=set()\n for group in GROUPS:\n  names=expected[group];need(type(names)is list and names==sorted(set(names))and set(names)<=set(rows[group]),\"exact explicit changed member names\")\n  pairs.update((group,name)for name in names)\n return pairs\ndef restore(proof,groups,direction,old_rows,new_rows,expected_changes):\n selected=selected_changes(old_rows,expected_changes)\n need(direction in(\"forward\",\"inverse\"),\"exact restoration direction\")\n need(proof[\"schema\"]==\"r53.complete-eight-file-client-input-relation.v1\"\n      and proof[\"old_member_rows\"]==old_rows and proof[\"new_member_rows\"]==new_rows and proof[\"expected_changed_files\"]==expected_changes,\"exact whole client endpoint rows\")\n source_rows,target_rows=(old_rows,new_rows)if direction==\"forward\"else(new_rows,old_rows)\n validate_groups(groups,source_rows);result={g:dict(v)for g,v in groups.items()}\n need(len(proof[\"changed_files\"])==len(selected) and len(proof[\"unchanged_files\"])==28-len(selected),\"complete selected/unchanged partition\")\n seen=set()\n for r in proof[\"changed_files\"]:\n  group,name=r[\"group\"],r[\"name\"];need((group,name)not in seen,\"unique whole file relation\");seen.add((group,name))\n  need((group,name)in selected,\"only explicitly selected changed files\")\n  before=r[\"before\"][\"whole_utf8\"].encode();after=r[\"after\"][\"whole_utf8\"].encode()\n  need(pin(before)==identity(r[\"before\"])==identity(old_rows[group][name])\n       and pin(after)==identity(r[\"after\"])==identity(new_rows[group][name])\n       and before!=after,\"whole distinct client endpoints\")\n  actual,want=(before,after)if direction==\"forward\"else(after,before)\n  need(result[group][name]==actual,\"entire restoration input\");result[group][name]=want\n need(seen==selected,\"all explicitly selected complete file changes\")\n for r in proof[\"unchanged_files\"]:\n  group,name=r[\"group\"],r[\"name\"];need((group,name)not in seen,\"complete nonoverlapping client population\");seen.add((group,name))\n  need(identity(old_rows[group][name])==identity(new_rows[group][name])==r[\"identity\"]\n       and result[group][name]==groups[group][name],\"all unchanged bytes retained\")\n need(seen=={(g,n)for g in GROUPS for n in groups[g]},\"exact complete28 file population\")\n validate_groups(result,target_rows);return result\ndef bind(old_groups,new_groups,old_rows,new_rows,expected_changes):\n selected=selected_changes(old_rows,expected_changes)\n validate_groups(old_groups,old_rows);validate_groups(new_groups,new_rows)\n changed=[];same=[];all_syntax={}\n for group in GROUPS:\n  all_syntax[group]={}\n  for name in sorted(old_groups[group]):\n   before,after=old_groups[group][name],new_groups[group][name]\n   old_ast,new_ast=syntax(before),syntax(after)\n   all_syntax[group][name]=dict(before=old_ast,after=new_ast,whole_bytes_equal=before==after)\n   if before==after:same.append(dict(group=group,name=name,identity=pin(before)))\n   else:changed.append(dict(group=group,name=name,\n    before=dict(**pin(before),whole_utf8=before.decode()),after=dict(**pin(after),whole_utf8=after.decode())))\n need({(r[\"group\"],r[\"name\"])for r in changed}==selected\n      and len(same)==28-len(selected),\"exact selected changed and unchanged complete client files\")\n proof=dict(schema=\"r53.complete-eight-file-client-input-relation.v1\",\n  status=\"PASS_FULL_CLIENT_INPUT_BYTES_AND_SYNTAX_ONLY\",old_member_rows=old_rows,new_member_rows=new_rows,expected_changed_files=expected_changes,\n  changed_files=changed,unchanged_files=same,all28_complete_syntax=all_syntax,\n  all_original_client_files_retained=True,all_selected_complete_forward_inverse=True,\n  original_client_population_executed=False,model_behavioral_equivalence=None,\n  full_SOURCE_admission=None,native3043_qualification=None,full_PyTorch_qualification=None)\n need(restore(proof,old_groups,\"forward\",old_rows,new_rows,expected_changes)==new_groups\n      and restore(proof,new_groups,\"inverse\",old_rows,new_rows,expected_changes)==old_groups,\"complete28 forward and inverse\")\n return proof\n"
+  },
+  "before": {
+    "bytes": 6009,
+    "sha256": "5824556e532cea06b0f3b84cf39bfadcdf370b9f1033d61ed3c853cd10154bc2",
+    "whole_utf8": "\"\"\"Complete R53 eight-file client input relation. No client model executes.\nEvery old/new byte is retained for the eight changed files. All twenty remaining\nclient files must be identical. AST rows describe complete syntax; they do not\ngrant behavioral equivalence or replace the original client populations.\n\"\"\"\nimport ast,hashlib,json\nGROUPS=(\"client14\",\"canonical_client14\")\nCHANGED=(\"heptatorch/_rankn.py\",\"heptatorch/_tensor.py\",\"heptatorch/nn.py\",\"heptatorch/optim.py\")\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef encode(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef identity(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef syntax(raw):\n text=raw.decode(\"utf-8\");need(text.encode()==raw,\"complete UTF8 roundtrip\")\n tree=ast.parse(text);rows=[];offsets=[0]\n for line in raw.splitlines(keepends=True):offsets.append(offsets[-1]+len(line))\n def segment(node):\n  if not hasattr(node,\"end_lineno\"):return None\n  return raw[offsets[node.lineno-1]+node.col_offset:offsets[node.end_lineno-1]+node.end_col_offset].decode()\n def walk(node,path):\n  for i,child in enumerate(ast.iter_child_nodes(node)):\n   label=path+\"/\"+str(i)+\":\"+type(child).__name__\n   if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):\n    label+=\":\"+child.name\n    attributes={k:ast.dump(v,include_attributes=False)if isinstance(v,ast.AST)else\n     [ast.dump(x,include_attributes=False)if isinstance(x,ast.AST)else x for x in v]if isinstance(v,list)else v\n     for k,v in ast.iter_fields(child)if k!=\"body\"}\n    rows.append(dict(path=label,name=child.name,kind=type(child).__name__,\n     declaration_fields=attributes,complete_ast=ast.dump(child,include_attributes=True),\n     source_segment=segment(child)))\n   walk(child,label)\n walk(tree,\"module\")\n return dict(source=pin(raw),complete_ast=ast.dump(tree,include_attributes=True),definitions=rows,\n  calls=[dict(ast=ast.dump(x,include_attributes=True),source_segment=segment(x))\n         for x in ast.walk(tree)if isinstance(x,ast.Call)])\ndef validate_groups(groups,rows):\n need(set(groups)==set(GROUPS)and set(rows)==set(GROUPS),\"exact two client roles\")\n for group in GROUPS:\n  need(type(groups[group])is dict and len(groups[group])==len(rows[group])==14\n       and set(groups[group])==set(rows[group]),\"complete14 client membership \"+group)\n  for name,raw in groups[group].items():\n   need(type(raw)is bytes and pin(raw)==identity(rows[group][name]),\"complete fixed client bytes \"+group+\"/\"+name)\ndef restore(proof,groups,direction,old_rows,new_rows):\n need(direction in(\"forward\",\"inverse\"),\"exact restoration direction\")\n need(proof[\"schema\"]==\"r53.complete-eight-file-client-input-relation.v1\"\n      and proof[\"old_member_rows\"]==old_rows and proof[\"new_member_rows\"]==new_rows,\"exact whole client endpoint rows\")\n source_rows,target_rows=(old_rows,new_rows)if direction==\"forward\"else(new_rows,old_rows)\n validate_groups(groups,source_rows);result={g:dict(v)for g,v in groups.items()}\n need(len(proof[\"changed_files\"])==8 and len(proof[\"unchanged_files\"])==20,\"complete eight/twenty partition\")\n seen=set()\n for r in proof[\"changed_files\"]:\n  group,name=r[\"group\"],r[\"name\"];need((group,name)not in seen,\"unique whole file relation\");seen.add((group,name))\n  need(group in GROUPS and name in CHANGED,\"only eight explicitly named files\")\n  before=r[\"before\"][\"whole_utf8\"].encode();after=r[\"after\"][\"whole_utf8\"].encode()\n  need(pin(before)==identity(r[\"before\"])==identity(old_rows[group][name])\n       and pin(after)==identity(r[\"after\"])==identity(new_rows[group][name])\n       and before!=after,\"whole distinct client endpoints\")\n  actual,want=(before,after)if direction==\"forward\"else(after,before)\n  need(result[group][name]==actual,\"entire restoration input\");result[group][name]=want\n need(seen=={(g,n)for g in GROUPS for n in CHANGED},\"all eight complete file changes\")\n for r in proof[\"unchanged_files\"]:\n  group,name=r[\"group\"],r[\"name\"];need((group,name)not in seen,\"complete nonoverlapping client population\");seen.add((group,name))\n  need(identity(old_rows[group][name])==identity(new_rows[group][name])==r[\"identity\"]\n       and result[group][name]==groups[group][name],\"all unchanged bytes retained\")\n need(seen=={(g,n)for g in GROUPS for n in groups[g]},\"exact complete28 file population\")\n validate_groups(result,target_rows);return result\ndef bind(old_groups,new_groups,old_rows,new_rows):\n validate_groups(old_groups,old_rows);validate_groups(new_groups,new_rows)\n changed=[];same=[];all_syntax={}\n for group in GROUPS:\n  all_syntax[group]={}\n  for name in sorted(old_groups[group]):\n   before,after=old_groups[group][name],new_groups[group][name]\n   old_ast,new_ast=syntax(before),syntax(after)\n   all_syntax[group][name]=dict(before=old_ast,after=new_ast,whole_bytes_equal=before==after)\n   if before==after:same.append(dict(group=group,name=name,identity=pin(before)))\n   else:changed.append(dict(group=group,name=name,\n    before=dict(**pin(before),whole_utf8=before.decode()),after=dict(**pin(after),whole_utf8=after.decode())))\n need({(r[\"group\"],r[\"name\"])for r in changed}=={(g,n)for g in GROUPS for n in CHANGED}\n      and len(same)==20,\"exact R53 eight changed and twenty unchanged client files\")\n proof=dict(schema=\"r53.complete-eight-file-client-input-relation.v1\",\n  status=\"PASS_FULL_CLIENT_INPUT_BYTES_AND_SYNTAX_ONLY\",old_member_rows=old_rows,new_member_rows=new_rows,\n  changed_files=changed,unchanged_files=same,all28_complete_syntax=all_syntax,\n  all_original_client_files_retained=True,all_eight_complete_forward_inverse=True,\n  original_client_population_executed=False,model_behavioral_equivalence=None,\n  full_SOURCE_admission=None,native3043_qualification=None,full_PyTorch_qualification=None)\n need(restore(proof,old_groups,\"forward\",old_rows,new_rows)==new_groups\n      and restore(proof,new_groups,\"inverse\",old_rows,new_rows)==old_groups,\"complete28 forward and inverse\")\n return proof\n"
+  },
+  "complete_forward_and_inverse": true,
+  "edits": [
+    {
+      "after_file": {
+        "bytes": 5911,
+        "sha256": "3f2a86653ba0d740c6f8f01c13baa691a0e5b090fa74d23c907a82c520e43b2a"
+      },
+      "after_utf8": "",
+      "before_file": {
+        "bytes": 6009,
+        "sha256": "5824556e532cea06b0f3b84cf39bfadcdf370b9f1033d61ed3c853cd10154bc2"
+      },
+      "before_utf8": "CHANGED=(\"heptatorch/_rankn.py\",\"heptatorch/_tensor.py\",\"heptatorch/nn.py\",\"heptatorch/optim.py\")\n",
+      "index": 1,
+      "offset_bytes": 378,
+      "offset_characters": 378
+    },
+    {
+      "after_file": {
+        "bytes": 6337,
+        "sha256": "a4b85012601bdd0d2b7f5a6971c1e50fa754dc86318bfaa08a9dc66f4342d3a6"
+      },
+      "after_utf8": "def selected_changes(rows,expected):\n need(set(expected)==set(GROUPS),\"both explicitly selected client roles\")\n pairs=set()\n for group in GROUPS:\n  names=expected[group];need(type(names)is list and names==sorted(set(names))and set(names)<=set(rows[group]),\"exact explicit changed member names\")\n  pairs.update((group,name)for name in names)\n return pairs\ndef restore(proof,groups,direction,old_rows,new_rows,expected_changes):\n selected=selected_changes(old_rows,expected_changes)\n",
+      "before_file": {
+        "bytes": 5911,
+        "sha256": "3f2a86653ba0d740c6f8f01c13baa691a0e5b090fa74d23c907a82c520e43b2a"
+      },
+      "before_utf8": "def restore(proof,groups,direction,old_rows,new_rows):\n",
+      "index": 2,
+      "offset_bytes": 2471,
+      "offset_characters": 2471
+    },
+    {
+      "after_file": {
+        "bytes": 6391,
+        "sha256": "51462b1c4ef394564290e2027668b7d3fcbe476251d5ae3e047c9586c7b8dcf5"
+      },
+      "after_utf8": "and proof[\"old_member_rows\"]==old_rows and proof[\"new_member_rows\"]==new_rows and proof[\"expected_changed_files\"]==expected_changes,\"exact whole client endpoint rows\")",
+      "before_file": {
+        "bytes": 6337,
+        "sha256": "a4b85012601bdd0d2b7f5a6971c1e50fa754dc86318bfaa08a9dc66f4342d3a6"
+      },
+      "before_utf8": "and proof[\"old_member_rows\"]==old_rows and proof[\"new_member_rows\"]==new_rows,\"exact whole client endpoint rows\")",
+      "index": 3,
+      "offset_bytes": 3103,
+      "offset_characters": 3103
+    },
+    {
+      "after_file": {
+        "bytes": 6423,
+        "sha256": "be6946e6999b9e9e8035b5b6df99d8b06e53b4fbbaec9a3812ae77d33034b268"
+      },
+      "after_utf8": "need(len(proof[\"changed_files\"])==len(selected) and len(proof[\"unchanged_files\"])==28-len(selected),\"complete selected/unchanged partition\")",
+      "before_file": {
+        "bytes": 6391,
+        "sha256": "51462b1c4ef394564290e2027668b7d3fcbe476251d5ae3e047c9586c7b8dcf5"
+      },
+      "before_utf8": "need(len(proof[\"changed_files\"])==8 and len(proof[\"unchanged_files\"])==20,\"complete eight/twenty partition\")",
+      "index": 4,
+      "offset_bytes": 3444,
+      "offset_characters": 3444
+    },
+    {
+      "after_file": {
+        "bytes": 6416,
+        "sha256": "d64ea6c035ff614023e62c645f951267db8d58564b2703408d589ae06d6462ab"
+      },
+      "after_utf8": "need((group,name)in selected,\"only explicitly selected changed files\")",
+      "before_file": {
+        "bytes": 6423,
+        "sha256": "be6946e6999b9e9e8035b5b6df99d8b06e53b4fbbaec9a3812ae77d33034b268"
+      },
+      "before_utf8": "need(group in GROUPS and name in CHANGED,\"only eight explicitly named files\")",
+      "index": 5,
+      "offset_bytes": 3749,
+      "offset_characters": 3749
+    },
+    {
+      "after_file": {
+        "bytes": 6399,
+        "sha256": "92e72b28a566854c2dfd4031812cd2b36b1cbe834a6be2a5699ca0abe81c05c2"
+      },
+      "after_utf8": "need(seen==selected,\"all explicitly selected complete file changes\")",
+      "before_file": {
+        "bytes": 6416,
+        "sha256": "d64ea6c035ff614023e62c645f951267db8d58564b2703408d589ae06d6462ab"
+      },
+      "before_utf8": "need(seen=={(g,n)for g in GROUPS for n in CHANGED},\"all eight complete file changes\")",
+      "index": 6,
+      "offset_bytes": 4275,
+      "offset_characters": 4275
+    },
+    {
+      "after_file": {
+        "bytes": 6470,
+        "sha256": "edbe5411ef4f15ad0aa77caeddd5d059be551deee448ff91688d46c9ad5f91be"
+      },
+      "after_utf8": "def bind(old_groups,new_groups,old_rows,new_rows,expected_changes):\n selected=selected_changes(old_rows,expected_changes)\n",
+      "before_file": {
+        "bytes": 6399,
+        "sha256": "92e72b28a566854c2dfd4031812cd2b36b1cbe834a6be2a5699ca0abe81c05c2"
+      },
+      "before_utf8": "def bind(old_groups,new_groups,old_rows,new_rows):\n",
+      "index": 7,
+      "offset_bytes": 4823,
+      "offset_characters": 4823
+    },
+    {
+      "after_file": {
+        "bytes": 6454,
+        "sha256": "1b9f2fa03d1fbd80a92c84b8d431ff7dbbef30eb8732162cd13a4c468894e352"
+      },
+      "after_utf8": "need({(r[\"group\"],r[\"name\"])for r in changed}==selected\n      and len(same)==28-len(selected),\"exact selected changed and unchanged complete client files\")",
+      "before_file": {
+        "bytes": 6470,
+        "sha256": "edbe5411ef4f15ad0aa77caeddd5d059be551deee448ff91688d46c9ad5f91be"
+      },
+      "before_utf8": "need({(r[\"group\"],r[\"name\"])for r in changed}=={(g,n)for g in GROUPS for n in CHANGED}\n      and len(same)==20,\"exact R53 eight changed and twenty unchanged client files\")",
+      "index": 8,
+      "offset_bytes": 5591,
+      "offset_characters": 5591
+    },
+    {
+      "after_file": {
+        "bytes": 6494,
+        "sha256": "b7ca4dd56cabbd1e94297f46a6953fec850a809ebe80d8d82ffc0af7f5e07eaf"
+      },
+      "after_utf8": "status=\"PASS_FULL_CLIENT_INPUT_BYTES_AND_SYNTAX_ONLY\",old_member_rows=old_rows,new_member_rows=new_rows,expected_changed_files=expected_changes,",
+      "before_file": {
+        "bytes": 6454,
+        "sha256": "1b9f2fa03d1fbd80a92c84b8d431ff7dbbef30eb8732162cd13a4c468894e352"
+      },
+      "before_utf8": "status=\"PASS_FULL_CLIENT_INPUT_BYTES_AND_SYNTAX_ONLY\",old_member_rows=old_rows,new_member_rows=new_rows,",
+      "index": 9,
+      "offset_bytes": 5820,
+      "offset_characters": 5820
+    },
+    {
+      "after_file": {
+        "bytes": 6497,
+        "sha256": "bbcfea2c7c6e0b430956d749398290e9cfd7aefeb84bf2ba7216ff9d6ccc652b"
+      },
+      "after_utf8": "all_original_client_files_retained=True,all_selected_complete_forward_inverse=True,",
+      "before_file": {
+        "bytes": 6494,
+        "sha256": "b7ca4dd56cabbd1e94297f46a6953fec850a809ebe80d8d82ffc0af7f5e07eaf"
+      },
+      "before_utf8": "all_original_client_files_retained=True,all_eight_complete_forward_inverse=True,",
+      "index": 10,
+      "offset_bytes": 6046,
+      "offset_characters": 6046
+    },
+    {
+      "after_file": {
+        "bytes": 6531,
+        "sha256": "f1024845b3c97f8e0e3af7a23cd19fc00a864a53aafd6870c6ec2ff6dbcf1834"
+      },
+      "after_utf8": "need(restore(proof,old_groups,\"forward\",old_rows,new_rows,expected_changes)==new_groups\n      and restore(proof,new_groups,\"inverse\",old_rows,new_rows,expected_changes)==old_groups,\"complete28 forward and inverse\")",
+      "before_file": {
+        "bytes": 6497,
+        "sha256": "bbcfea2c7c6e0b430956d749398290e9cfd7aefeb84bf2ba7216ff9d6ccc652b"
+      },
+      "before_utf8": "need(restore(proof,old_groups,\"forward\",old_rows,new_rows)==new_groups\n      and restore(proof,new_groups,\"inverse\",old_rows,new_rows)==old_groups,\"complete28 forward and inverse\")",
+      "index": 11,
+      "offset_bytes": 6302,
+      "offset_characters": 6302
+    },
+    {
+      "after_file": {
+        "bytes": 6534,
+        "sha256": "9b65cfb9ee0fc740eca390e3d4d01b4aca7b9d4f4e07820eb1ec488e2bf3a559"
+      },
+      "after_utf8": "\"\"\"Complete explicitly selected client input relation. No client model executes.\nEvery old/new byte is retained for every selected changed file. Every remaining\nclient file must be identical.",
+      "before_file": {
+        "bytes": 6531,
+        "sha256": "f1024845b3c97f8e0e3af7a23cd19fc00a864a53aafd6870c6ec2ff6dbcf1834"
+      },
+      "before_utf8": "\"\"\"Complete R53 eight-file client input relation. No client model executes.\nEvery old/new byte is retained for the eight changed files. All twenty remaining\nclient files must be identical.",
+      "index": 12,
+      "offset_bytes": 0,
+      "offset_characters": 0
+    }
+  ],
+  "schema": "heptatorch.complete-control-forward-inverse.v1"
+}
