@@ -14,7 +14,9 @@ The admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/native fie
 
 ## Current c8fd full SOURCE integration
 
-The [second complete current SOURCE stage](tools/current_runtime/r54_c8fd_full_source_v2/README.md) repairs the missing fixed Query composition input and passes actual preflight with all **745 execution inputs**, **187 current allowlist rows**, **13 syntax checks** and **eight I/O rejection controls**. Its complete SOURCE attempt reaches the all-64 / original-14 SSA and CFG gate; all four original Query groups (**1,302 + 202 + 2,304 + 338** positives with all original negatives) pass. The subsequent Owner relation rejects its outdated 256-entry ABI equality before the current 67-case model begins. The exact original failure, cancelled Core child, complete control inverses and observed **180-second / 2-GiB** resource authority are published. A precise current Owner declaration relation is being implemented; current R54 full SOURCE admission remains pending.
+The [third complete current SOURCE stage](tools/current_runtime/r54_c8fd_full_source_v3/README.md) implements the precise current Owner declaration relation: all **116 definitions** and all retained **254 ABIs** are checked against the full original **256-entry** declaration record, including the two unused removed imports. Its actual preflight passes all **745 execution inputs**, **187 current allowlist rows**, **13 syntax checks** and **eight I/O rejection controls**, and executes the same complete Owner relation used by SOURCE.
+
+The actual SOURCE attempt then fails before Query or Core is forked because its service has no `cpu.max`. Its complete original failure and observed resource records are published. The [explicit default CPU-controller fix and actual probe](tools/current_runtime/r54_c8fd_cpu_controller_v1/README.md) preserve the original **180-second / 2-GiB** budget, Nice=0, unlimited quota and all model populations. Complete current R54 SOURCE admission remains pending.
 
 ## Current c8fd SGD comparison
 

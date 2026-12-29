@@ -1,0 +1,17 @@
+{
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "import hashlib,json,os,pathlib,resource,signal,stat,sys,zlib\nresource.setrlimit(resource.RLIMIT_CPU,(15,15))\nresource.setrlimit(resource.RLIMIT_AS,(134217728,134217728))\nsignal.alarm(30)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ordinary(p):\n p=pathlib.Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute path\");return p\ndef read(r):\n p=ordinary(r[\"path\"])\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"single-link regular input\")\n  b=f.read();c=os.fstat(f.fileno())\n d=p.stat()\n need(all(getattr(a,k)==getattr(c,k)==getattr(d,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"whole stable file\")\n need(pin(b)=={k:r[k]for k in(\"bytes\",\"sha256\")},\"exact whole input\")\n return b\ndef put(p,b):\n p=ordinary(p)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n r=dict(path=str(p),**pin(b));need(read(r)==b,\"whole output readback\");return r\nq=json.loads(sys.stdin.buffer.read());need(q[\"schema\"]==\"r54.c8fd.v3-complete-preflight-transport.v1\"and len(q[\"inputs\"])==2,\"exact two readbacks\")\nout=ordinary(q[\"output\"]);need(not out.exists(),\"new output\");out.mkdir()\nrecords=[]\nfor i,r in enumerate(q[\"inputs\"],1):\n b=read(r);need(len(b)<2097152,\"bounded input\")\n c=zlib.compress(b,9);need(zlib.decompress(c)==b,\"complete transport inverse\")\n cr=put(out/(\"readback-v%d.json.zlib\"%i),c)\n need(read(r)==b,\"fresh unchanged source\")\n records.append(dict(original=r,compressed=cr,format=\"single-zlib\",whole_bytes_preserved=True,original_not_parsed_or_reserialized=True))\nreport=dict(schema=q[\"schema\"],status=\"PASS_COMPLETE_PREFLIGHT_AND_OWNER_TRANSPORT_ONLY\",records=records,\n source_executed=False,models_executed=False,native_executed=False,original_qualification_changed=False,\n original_inputs_read_only=True,resource=dict(cpu_seconds=15,alarm_seconds=30,memory_max_bytes=134217728))\nraw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nrow=put(out/\"REPORT.json\",raw)\nfd=os.open(out,os.O_RDONLY|os.O_DIRECTORY)\ntry:os.fsync(fd)\nfinally:os.close(fd)\nprint(json.dumps(dict(status=report[\"status\"],report=row),sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+  "executable": "/usr/bin/python3",
+  "host": "ai395",
+  "idempotency_key": "r54-c8fd-v3-complete-preflight-owner-exact-transport-v1",
+  "memory_max_bytes": 134217728,
+  "nice": 19,
+  "stdin": "{\n  \"inputs\": [\n    {\n      \"bytes\": 1127116,\n      \"path\": \"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-stage-preparation-v3/COMPLETE_INPUT_READBACK.json\",\n      \"sha256\": \"ff346928dacebbc824136a52c0eebb9bd03a79d0a84e69c414ca6abd54aca52b\"\n    },\n    {\n      \"bytes\": 1672171,\n      \"path\": \"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-stage-preparation-v3/COMPLETE_OWNER_RELATION.json\",\n      \"sha256\": \"d680cc8d82a999759ebbb97c326e1a277762d93e06d0d0e78debfce866a49765\"\n    }\n  ],\n  \"output\": \"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-v3-complete-preflight-transport-v1\",\n  \"schema\": \"r54.c8fd.v3-complete-preflight-transport.v1\"\n}\n",
+  "timeout_seconds": 35
+}
