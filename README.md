@@ -42,6 +42,8 @@ The [lifetime-repaired full desktop SOURCE attempt](tools/current_runtime/page_c
 
 The [adjacent immutable Core state change](tools/current_runtime/current_core_adjacent_state_r47_v1/README.md) now passes the complete original **75 inverse / 75 replay** proof and all **20 controls** under the unchanged **15-CPU-second / 30-wall-second / 512-MiB** standalone budget. Actual whole-job CPU was **13.095233151 seconds**. All **444** ordered hash inputs were independently checked; the original **49,396-byte proof** is reproduced byte for byte. This qualifies the preparation function; complete SOURCE admission and same-image full3043 execution remain pending.
 
+The [strict AI SOURCE input binding](tools/current_runtime/ai_source_explicit_io_r47_v1/README.md) passed **5 positive / 24 negative controls** with all **857 inputs**, **10 real directory sets** and **9 stage files** fully checked. Its first actual full SOURCE run exited **1 without timeout** at a previously undeclared historical model-index path. The original failure and complete input custody are preserved; explicit dependency-closure repair is in progress, and complete SOURCE admission remains pending.
+
 ## Build the current combined47 candidate
 
 The [current combined47 source package](runtime/combined47_native_r47/README.md) contains all **110 exact source and client files**, totaling **32,920,153 uncompressed bytes**, bound to source index `2a124c73…` and image `3b17c3b2…`. Its archive passed the unchanged package loader and the original source-only entry, including complete byte equality of every restored member. The original compiler, linker, 64-unit layout and all 14 build limits are preserved.

@@ -1,0 +1,254 @@
+"""Explicit AI SOURCE file-location adapter.
+Every content read delegates to the captured original complete reader.
+The original SOURCE, Query and SSA algorithms are not replaced or cached.
+"""
+import copy,hashlib,json,os,stat,sys
+from pathlib import Path
+RESOURCE={"timeout_seconds":180,"memory_max_bytes":2147483648}
+QUERY_PIN={"bytes":29628,"sha256":"d91c5e35482b87df14a6870af7ba9c422f57d66e7ed739ea25eca45d37aa5daa"}
+SSA_PIN={"bytes":51758,"sha256":"e4741d685ec559af3b0444942a28c562a7f210c716c1c214ec09b78ebcf051c1"}
+READER_PIN={"bytes":620,"sha256":"744b93c21d68ba8da03cfb66b61ed84c0a51971415923ecba715410a0f369bb1"}
+def need(value,message):
+ if not value:raise AssertionError(message)
+def pin(raw):
+ need(type(raw)is bytes,"entire bytes")
+ return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+def ident(row):
+ need(type(row)is dict and type(row.get("bytes"))is int and row["bytes"]>=0
+  and type(row.get("sha256"))is str and len(row["sha256"])==64
+  and all(c in"0123456789abcdef"for c in row["sha256"]),"complete byte identity")
+ return {k:row[k]for k in("bytes","sha256")}
+def path(value):
+ need(isinstance(value,(str,os.PathLike)),"explicit file path")
+ text=os.fspath(value);need(type(text)is str,"text path")
+ p=Path(text);need(p.is_absolute()and str(p)==text and not text.startswith("//")
+  and "\x00"not in text and ".."not in p.parts,"normalized absolute path")
+ return p
+def row(value):
+ need(type(value)is dict and set(value)=={"path","bytes","sha256"},"complete immutable file row")
+ return dict(path=str(path(value["path"])),**ident(value))
+def pairs(values):
+ result={}
+ for key,value in values:
+  need(key not in result,"unique JSON key");result[key]=value
+ return result
+def parse(raw):return json.loads(raw,object_pairs_hook=pairs)
+def inside(p,root):return p==root or root in p.parents
+def ordinary_directory(p):
+ need(not any(v.is_symlink()for v in(p,*p.parents))and p.is_dir(),"actual ordinary directory")
+ return p
+class AliasIO:
+ def __init__(self,strict,settings,settings_row,alias_raw,directory_raw,stage_manifest,stage_manifest_row):
+  need(callable(strict),"captured original complete reader");self.strict=strict
+  self.settings=copy.deepcopy(settings);self.settings_row=row(settings_row)
+  self.stage_manifest=copy.deepcopy(stage_manifest);self.stage_manifest_row=row(stage_manifest_row)
+  need(settings["schema"]=="r47.ai-source-explicit-io-settings.v1"
+   and settings["resource"]==RESOURCE and settings["original_source_reader"]==READER_PIN
+   and settings["full_SOURCE_admission"]is None,"explicit original-budget location-only settings")
+  need(pin(alias_raw)==ident(settings["read_aliases"])and pin(directory_raw)==ident(settings["directory_aliases"]),
+   "whole immutable alias documents")
+  self.aliases=parse(alias_raw);self.directory_document=parse(directory_raw)
+  need(self.aliases["schema"]==settings["read_alias_schema"]
+   and self.directory_document["schema"]==settings["directory_alias_schema"],"exact explicit alias schemas")
+  need(self.directory_document["complete_file_aliases"]==settings["read_aliases"]
+   and self.directory_document["virtual_inventory_used_instead_of_rglob"]is False
+   and self.directory_document["full_SOURCE_admission"]is None,"real directory closure and exact complete file map")
+  self.input_root=path(settings["input_root"]);self.stage_root=path(settings["stage_root"])
+  self.output_roots=tuple(path(settings[k])for k in("source_output","actual_output"))
+  roots=(self.input_root,self.stage_root,*self.output_roots)
+  need(len(set(roots))==4 and all(not inside(a,b)for a in roots for b in roots if a!=b),"four independent actual roots")
+  self.files={};self.actual_files={}
+  for item in self.aliases["aliases"]:
+   need(type(item)is dict and set(item)=={"logical","actual","complete_bytes_equal","evidence"}
+    and item["complete_bytes_equal"]is True,"entire explicit byte-equal alias")
+   logical,actual=row(item["logical"]),row(item["actual"])
+   need(ident(logical)==ident(actual)and actual["path"]==str(self.input_root)+"/logical"+logical["path"],
+    "original full logical identity and explicit actual hierarchy")
+   need(logical["path"]not in self.files and actual["path"]not in self.actual_files,"one bijective physical alias")
+   self.files[logical["path"]]=dict(logical=logical,actual=actual)
+   self.actual_files[actual["path"]]=dict(logical=logical,actual=actual)
+  need(len(self.files)==settings["input_count"]and sum(x["logical"]["bytes"]for x in self.files.values())==settings["input_bytes"],
+   "entire fixed input population")
+  self.directories={}
+  for item in self.directory_document["directories"]:
+   need(set(item)=={"logical","actual"},"explicit directory mapping")
+   logical,actual=path(item["logical"]),path(item["actual"])
+   need(str(actual)==str(self.input_root)+"/logical"+str(logical)and str(logical)not in self.directories,
+    "one actual directory for each unchanged logical directory")
+   self.directories[str(logical)]=actual
+  need(len(self.directories)==settings["directory_count"],"all complete physical directory locators")
+  scopes=self.directory_document["closed_scopes"]
+  need(len(scopes)==len(settings["closed_scope_counts"])and len({v["name"]for v in scopes})==len(scopes)
+   and {v["name"]:v["expected_count"]for v in scopes}==settings["closed_scope_counts"],"all original closed scopes")
+  for scope in scopes:
+   need(set(scope)=={"name","logical","actual","expected_count","expected_relative_files","actual_relative_files","all_real_rglob_files_checked"}
+    and scope["all_real_rglob_files_checked"]is True,"entire original directory evidence")
+   names=scope["expected_relative_files"]
+   need(type(names)is list and names==sorted(set(names))and len(names)==scope["expected_count"]
+    and names==scope["actual_relative_files"],"whole fixed real member set")
+   need(str(self.directory(scope["logical"]))==scope["actual"],"complete physical directory identity")
+   expected=sorted(str(path(p).relative_to(path(scope["logical"])))for p in self.files
+    if inside(path(p),path(scope["logical"])))
+   need(names==expected,"closed scope equals complete corresponding file aliases")
+  self.stage_files={}
+  need(type(stage_manifest.get("files"))is dict,"complete actual stage manifest")
+  for name,identity in stage_manifest["files"].items():
+   rel=Path(name);need(type(name)is str and str(rel)==name and not rel.is_absolute()and ".."not in rel.parts,"normalized stage name")
+   self.stage_files[str(self.stage_root/rel)]=dict(path=str(self.stage_root/rel),**ident(identity))
+  self.stage_files[self.stage_manifest_row["path"]]=self.stage_manifest_row
+  need(self.stage_manifest_row["path"]==str(self.stage_root/"CONTROL_MANIFEST.json")
+   and self.settings_row["path"]in self.stage_files
+   and self.stage_files[self.settings_row["path"]]==self.settings_row,"exact independent new stage")
+  self.fixed_documents={r["path"]:row(r)for r in(settings["read_aliases"],settings["directory_aliases"])}
+ def directory(self,value):
+  logical=str(path(value));need(logical in self.directories,"declared real input directory "+logical)
+  return ordinary_directory(self.directories[logical])
+ def location(self,value):
+  p=path(value);key=str(p)
+  if key in self.files:return dict(self.files[key]["actual"])
+  if key in self.actual_files:return dict(self.actual_files[key]["actual"])
+  if key in self.stage_files:return dict(self.stage_files[key])
+  if key in self.fixed_documents:return dict(self.fixed_documents[key])
+  need(any(inside(p,root)for root in self.output_roots),"unknown input path is not an owned output "+key)
+  return dict(path=key)
+ def read(self,value,expected=None):
+  selected=self.location(value)
+  if expected is not None:
+   identity=ident(expected)
+   if "bytes"in selected:need(identity==ident(selected),"expected bytes match alias, authority path remains unchanged")
+  else:identity=ident(selected)if"bytes"in selected else None
+  delegated=expected if expected is not None else selected if"bytes"in selected else None
+  result=self.strict(selected["path"],delegated)
+  need(type(result)is bytes and(identity is None or pin(result)==identity),"whole original delegated read result")
+  return result
+ def query_path(self,value):
+  p=path(value);key=str(p)
+  if key=="/proc/self/cgroup"or inside(p,Path("/sys/fs/cgroup")):return p
+  if key in self.directories:return self.directory(p)
+  return Path(self.location(p)["path"])
+ def scan_directories(self):
+  observations=[]
+  for scope in self.directory_document["closed_scopes"]:
+   root=self.directory(scope["logical"]);observed=[]
+   for p in root.rglob("*"):
+    need(not p.is_symlink(),"no symbolic directory member")
+    mode=p.lstat().st_mode;need(stat.S_ISREG(mode)or stat.S_ISDIR(mode),"ordinary real directory member")
+    if stat.S_ISREG(mode):observed.append(p.relative_to(root).as_posix())
+   observed.sort()
+   need(observed==scope["expected_relative_files"],"actual complete directory membership "+scope["name"])
+   observations.append(dict(name=scope["name"],logical=scope["logical"],actual=scope["actual"],
+    expected_count=scope["expected_count"],actual_relative_files=observed,real_rglob_executed=True))
+  return observations
+ def stage_readback(self):
+  root=ordinary_directory(self.stage_root);names=[]
+  for p in root.rglob("*"):
+   need(not p.is_symlink(),"ordinary new execution-stage member")
+   mode=p.lstat().st_mode;need(stat.S_ISREG(mode)or stat.S_ISDIR(mode),"regular file or directory in actual stage")
+   if stat.S_ISREG(mode):names.append(p.relative_to(root).as_posix())
+  expected=sorted(Path(p).relative_to(root).as_posix()for p in self.stage_files)
+  need(sorted(names)==expected,"entire new stage closure")
+  rows=[]
+  for key in sorted(self.stage_files):
+   r=self.stage_files[key];need(pin(self.strict(r["path"],r))==ident(r),"whole unchanged new execution control");rows.append(r)
+  return rows
+ def final_readback(self):
+  records=[]
+  for key in sorted(self.files):
+   item=self.files[key];raw=self.read(key,item["logical"])
+   records.append(dict(logical=item["logical"],actual=item["actual"],result=pin(raw)))
+  for r in self.fixed_documents.values():need(pin(self.strict(r["path"],r))==ident(r),"unchanged full alias document")
+  stage=self.stage_readback();directories=self.scan_directories()
+  return dict(schema="r47.ai-source-complete-explicit-io-readback.v1",status="PASS_ALL_BOUND_INPUTS_AND_REAL_DIRECTORIES_ONLY",
+   settings=self.settings_row,read_aliases=self.settings["read_aliases"],directory_aliases=self.settings["directory_aliases"],
+   complete_file_count=len(records),complete_input_bytes=sum(x["result"]["bytes"]for x in records),
+   original_expected_path_authority_preserved=True,original_logical_paths_unchanged=True,
+   original_complete_reader_delegated_on_every_content_read=True,no_input_or_result_cache=True,
+   records=records,closed_scopes=directories,stage_files=stage,resource=RESOURCE,full_SOURCE_admission=None)
+ def query_scope(self,module,raw,query_row):return QueryScope(self,module,raw,query_row)
+ def verify_query_record(self,record,model_request_row):
+  need(record["schema"]=="r47.ai-source-explicit-query-ssa-io.v1"and record["status"]=="PASS_COMPLETE_ORIGINAL_QUERY_SSA_IO_BINDING_ONLY",
+   "complete actual Query IO binding report")
+  q=parse(self.read(model_request_row["path"],model_request_row))
+  initial=[q[name]for name in("controller","builder","runtime","before","after","derivation","read_chain")]
+  for fixture in q["fixtures"]:initial.extend((fixture,fixture["census"]))
+  need(len(initial)==11,"all original SSA bound inputs")
+  final=[model_request_row,*initial];expected=[]
+  for item in initial:
+   expected.append(dict(path=item["path"],expected=item,actual=self.location(item["path"]),result=ident(item),
+    original_read_exact_returned=True,strict_reader_returned=True,whole_results_equal=True))
+  for item in final:
+   expected.append(dict(path=item["path"],expected=ident(item),actual=self.location(item["path"]),result=ident(item),
+    original_read_exact_returned=True,strict_reader_returned=True,whole_results_equal=True))
+  need(record["read_exact_calls"]==expected and len(expected)==23,"all11 original initial and all12 final model file reads")
+  need(record["query"]==self.settings["original_query"]and record["ssa"]==self.settings["original_ssa"]
+   and record["request"]==model_request_row and record["actual_original_main_exit_code"]==0
+   and record["source_bytes_unchanged"]is True and record["all_original_global_bindings_restored"]is True
+   and record["global_pathlib_modified"]is False and record["model_algorithm_modified"]is False,
+   "exact explicit nested file locations and original actual main invocation")
+  for item in expected:need(pin(self.read(item["path"],item["expected"]))==item["result"],"every recorded SSA input wholly reread")
+  return dict(all23_original_model_reads_checked=True,all_original_algorithms_and_globals_restored=True,
+   query=self.settings["original_query"],ssa=self.settings["original_ssa"],model_request=model_request_row)
+class QueryScope:
+ def __init__(self,io,module,raw,query_row):
+  self.io=io;self.module=module;self.raw=raw;self.query=row(query_row);self.opened=False;self.closed=False
+  self.model=None;self.calls=[];self.request=None;self.exit_code=None;self.saved_model=None
+  need(pin(raw)==QUERY_PIN==ident(self.query)and self.query==io.settings["original_query"]
+   and module.__file__==self.query["path"]and module.Path is Path,"actual original Query module and Path binding")
+  self.saved_path=module.Path;self.saved_loader=module.module
+ def __enter__(self):
+  need(not self.opened and not self.closed,"one explicit Query path scope");self.opened=True
+  self.installed_path=self.io.query_path;self.module.Path=self.installed_path
+  def loader(name,raw,logical):
+   is_ssa=str(logical)==self.io.settings["original_ssa"]["path"]
+   if is_ssa:
+    need(name=="_page_cursor_same_source_complete_ssa"and pin(raw)==SSA_PIN
+     and self.model is None,"exact one unchanged whole SSA source before definition loading")
+   result=self.saved_loader(name,raw,logical)
+   if is_ssa:
+    need(result.Path is Path,"original whole SSA Path binding")
+    self.model=result;self.saved_model=(result.Path,result.read_exact,result.main)
+    result.Path=self.io.query_path;original_read=result.read_exact;original_main=result.main
+    def exact(value,expected):
+     strict=self.io.read(value,expected);original=original_read(value,expected)
+     need(original==strict,"entire original SSA read equals original strict SOURCE reader")
+     self.calls.append(dict(path=str(path(value)),expected=copy.deepcopy(expected),actual=self.io.location(value),
+      result=pin(original),original_read_exact_returned=True,strict_reader_returned=True,whole_results_equal=True))
+     return original
+    def main():
+     need(len(sys.argv)==5 and sys.argv[0]==self.io.settings["original_ssa"]["path"]
+      and sys.argv[1]=="--request"and sys.argv[3]=="--request-sha256","whole actual original SSA invocation")
+     b=self.io.read(sys.argv[2]);self.request=dict(path=sys.argv[2],**pin(b))
+     need(self.request["sha256"]==sys.argv[4],"complete generated actual SSA request")
+     code=original_main();self.exit_code=code;return code
+    self.installed_model=(result.Path,exact,main);result.read_exact=exact;result.main=main
+   return result
+  self.loader=loader;self.module.module=loader;return self
+ def __exit__(self,kind,error,tb):
+  valid=False
+  try:
+   valid=getattr(self.module,"module",None)is self.loader and getattr(self.module,"Path",None)is self.installed_path
+   if self.model is not None:
+    valid=valid and tuple(getattr(self.model,n,None)for n in("Path","read_exact","main"))==self.installed_model
+  finally:
+   if self.model is not None:self.model.Path,self.model.read_exact,self.model.main=self.saved_model
+   self.module.Path=self.saved_path;self.module.module=self.saved_loader;self.closed=True
+  need(valid,"all explicit Query and SSA IO bindings remained installed until restoration")
+  return False
+ def report(self):
+  need(self.closed and self.model is not None and self.request is not None and self.exit_code==0,
+   "whole original SSA main completed before IO proof")
+  need(self.module.Path is self.saved_path and self.module.module is self.saved_loader
+   and(self.model.Path,self.model.read_exact,self.model.main)==self.saved_model,"all exact original bindings restored")
+  value=dict(schema="r47.ai-source-explicit-query-ssa-io.v1",status="PASS_COMPLETE_ORIGINAL_QUERY_SSA_IO_BINDING_ONLY",
+   query=self.query,ssa=self.io.settings["original_ssa"],request=self.request,read_exact_calls=self.calls,
+   actual_original_main_exit_code=self.exit_code,source_bytes_unchanged=True,all_original_global_bindings_restored=True,
+   global_pathlib_modified=False,model_algorithm_modified=False,full_SOURCE_admission=None)
+  self.io.verify_query_record(value,self.request);return value
+def load(strict,settings_raw,settings_row,stage_manifest,stage_manifest_row):
+ settings=parse(settings_raw)
+ need(settings["input_count"]==857 and settings["input_bytes"]==185126694 and settings["directory_count"]==129
+  and len(settings["closed_scope_counts"])==10,"entire fixed current SOURCE input graph")
+ aliases=strict(settings["read_aliases"]["path"],settings["read_aliases"])
+ directories=strict(settings["directory_aliases"]["path"],settings["directory_aliases"])
+ io=AliasIO(strict,settings,settings_row,aliases,directories,stage_manifest,stage_manifest_row)
+ io.stage_readback();io.scan_directories();return io
