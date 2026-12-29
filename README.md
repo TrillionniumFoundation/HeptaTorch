@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## Current R54 build and SOURCE closure
+
+The [three bounded HIA metadata loops](tools/current_runtime/r54_module80_compact_metadata_v1/README.md) now pass the complete 110-file source construction and a [fresh original65 native build](tools/current_runtime/r54_module80_compact_metadata_v1/original65/README.md). All **64 compiler children and the linker** passed. The resulting **16,773,120-byte** image `7447179d…` fits the original **16 MiB** bound with **4,096 bytes** remaining. All fourteen original limits, 28 client files, 4,470 functions and original build populations are retained. Original374 execution is the next same-image behavioral gate.
+
+The [complete SOURCE inverse comparison repair](tools/current_runtime/page_cursor_source_json_inverse_fix_v1/README.md) passes its actual 249-mutation regression. The [v5 stage](tools/current_runtime/page_cursor_ai_source_v5/README.md) passed its complete original preflight and binder materialization. A subsequent prelaunch cross-check found a stale IO hash in `RUN_SOURCE_INPUTS.json`; the precise two-file metadata correction and a regression exercising the unchanged outer runner guard are in progress. Fresh SOURCE has not been admitted for that stage.
+
+Whole-project accounting remains **HOLD**, with **17 open subsystem contracts**. The separately qualified R53 ScalarType profile retains its **2 / 2,590 native** and **0 / 688 derivative** claims; these R54 build results do not change those counts.
+
 ## Complete original model inputs on AI
 
 The [original300 input closure](tools/current_runtime/page_cursor_original300_ai_inputs_r47_v1/README.md) now passes actual source-side and destination-side checks. All **300 original files / 97,308,752 bytes** and **276 original entity predicates** were verified on the source host. The AI hierarchy now holds **1,046 complete files / 249,582,537 bytes**: all 857 prior aliases remain exactly unchanged, with 189 additional logical inputs supplied by 162 existing whole-byte copies and 27 exact transferred payloads.
