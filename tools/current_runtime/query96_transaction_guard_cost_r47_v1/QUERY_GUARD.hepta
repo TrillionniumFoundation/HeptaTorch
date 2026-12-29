@@ -1,0 +1,136 @@
+fn query96_undo_guard_r47_v1(packet_size_q:readbuf,packet_size_s:mutbuf,packet_size_slots:u64,packet_size_pool:u64) -> (u64) effects(read,write,trap) entry(packet_size)
+block packet_size(packet_size_q:readbuf,packet_size_s:mutbuf,packet_size_slots:u64,packet_size_pool:u64)
+  packet_size_n:usize = buffer.len(packet_size_q)
+  packet_size_required:usize = const() {"value":96}
+  packet_size_exact:bool = compare.eq(packet_size_n,packet_size_required)
+  branch packet_size_exact packet_fields(packet_size_q,packet_size_s,packet_size_slots,packet_size_pool) no()
+block packet_fields(packet_fields_q:readbuf,packet_fields_s:mutbuf,packet_fields_slots:u64,packet_fields_pool:u64)
+  packet_fields_zero:u64 = const() {"value":0}
+  packet_fields_eight:u64 = const() {"value":8}
+  packet_fields_thirtytwo:u64 = const() {"value":32}
+  packet_fields_fortyeight:u64 = const() {"value":48}
+  packet_fields_fiftysix:u64 = const() {"value":56}
+  packet_fields_magic:u64 = call(packet_fields_q,packet_fields_zero) {"function":"getr"}
+  packet_fields_count:u64 = call(packet_fields_q,packet_fields_eight) {"function":"getr"}
+  packet_fields_opcode:u64 = call(packet_fields_q,packet_fields_thirtytwo) {"function":"getr"}
+  packet_fields_mode:u64 = call(packet_fields_q,packet_fields_fortyeight) {"function":"getr"}
+  packet_fields_action:u64 = call(packet_fields_q,packet_fields_fiftysix) {"function":"getr"}
+  packet_fields_wanted_magic:u64 = const() {"value":3544421225466516552}
+  packet_fields_one:u64 = const() {"value":1}
+  packet_fields_code:u64 = const() {"value":96}
+  packet_fields_seven:u64 = const() {"value":7}
+  packet_fields_two:u64 = const() {"value":2}
+  packet_fields_three:u64 = const() {"value":3}
+  packet_fields_magic_ok:bool = compare.eq(packet_fields_magic,packet_fields_wanted_magic)
+  packet_fields_count_ok:bool = compare.eq(packet_fields_count,packet_fields_one)
+  packet_fields_opcode_ok:bool = compare.eq(packet_fields_opcode,packet_fields_code)
+  packet_fields_mode_ok:bool = compare.eq(packet_fields_mode,packet_fields_seven)
+  packet_fields_action_two:bool = compare.eq(packet_fields_action,packet_fields_two)
+  packet_fields_action_three:bool = compare.eq(packet_fields_action,packet_fields_three)
+  packet_fields_action_ok:bool = bool.or(packet_fields_action_two,packet_fields_action_three)
+  packet_fields_both_a:bool = bool.and(packet_fields_magic_ok,packet_fields_count_ok)
+  packet_fields_both_b:bool = bool.and(packet_fields_opcode_ok,packet_fields_mode_ok)
+  packet_fields_both_c:bool = bool.and(packet_fields_both_a,packet_fields_both_b)
+  packet_fields_selected:bool = bool.and(packet_fields_both_c,packet_fields_action_ok)
+  branch packet_fields_selected owner_bounds(packet_fields_s,packet_fields_slots,packet_fields_pool) no()
+block owner_bounds(owner_bounds_s:mutbuf,owner_bounds_slots:u64,owner_bounds_pool:u64)
+  owner_bounds_n:usize = buffer.len(owner_bounds_s)
+  owner_bounds_length:u64 = int.cast(owner_bounds_n) {"mode":"wrap"}
+  owner_bounds_minimum:u64 = const() {"value":139408}
+  owner_bounds_four:u64 = const() {"value":4}
+  owner_bounds_maximum_slots:u64 = const() {"value":65536}
+  owner_bounds_page_bytes:u64 = const() {"value":172032}
+  owner_bounds_maximum_pool:u64 = const() {"value":1073741824}
+  owner_bounds_prefix_ok:bool = compare.ge(owner_bounds_length,owner_bounds_minimum)
+  owner_bounds_slots_low:bool = compare.ge(owner_bounds_slots,owner_bounds_four)
+  owner_bounds_slots_high:bool = compare.le(owner_bounds_slots,owner_bounds_maximum_slots)
+  owner_bounds_slots_ok:bool = bool.and(owner_bounds_slots_low,owner_bounds_slots_high)
+  owner_bounds_pool_ok:bool = compare.ge(owner_bounds_pool,owner_bounds_page_bytes)
+  owner_bounds_pool_high:bool = compare.le(owner_bounds_pool,owner_bounds_maximum_pool)
+  owner_bounds_pool_bounded:bool = bool.and(owner_bounds_pool_ok,owner_bounds_pool_high)
+  owner_bounds_pair:bool = bool.and(owner_bounds_prefix_ok,owner_bounds_slots_ok)
+  owner_bounds_bounded:bool = bool.and(owner_bounds_pair,owner_bounds_pool_bounded)
+  branch owner_bounds_bounded owner_geometry(owner_bounds_s,owner_bounds_slots,owner_bounds_pool,owner_bounds_length) no()
+block owner_geometry(owner_geometry_s:mutbuf,owner_geometry_slots:u64,owner_geometry_pool:u64,owner_geometry_length:u64)
+  owner_geometry_fixed:u64 = const() {"value":139408}
+  owner_geometry_per_slot:u64 = const() {"value":552}
+  owner_geometry_tables:u64 = int.mul.wrap(owner_geometry_slots,owner_geometry_per_slot)
+  owner_geometry_data:u64 = int.add.wrap(owner_geometry_fixed,owner_geometry_tables)
+  owner_geometry_data_ok:bool = compare.le(owner_geometry_data,owner_geometry_length)
+  owner_geometry_remaining:u64 = int.sub.wrap(owner_geometry_length,owner_geometry_data)
+  owner_geometry_pool_ok:bool = compare.eq(owner_geometry_pool,owner_geometry_remaining)
+  owner_geometry_exact:bool = bool.and(owner_geometry_data_ok,owner_geometry_pool_ok)
+  branch owner_geometry_exact owner_header(owner_geometry_s,owner_geometry_pool,owner_geometry_data) no()
+block owner_header(owner_header_s:mutbuf,owner_header_pool:u64,owner_header_data:u64)
+  owner_header_end_at:u64 = const() {"value":8}
+  owner_header_queue_at:u64 = const() {"value":3968}
+  owner_header_end:u64 = call(owner_header_s,owner_header_end_at) {"function":"getw"}
+  owner_header_queue:u64 = call(owner_header_s,owner_header_queue_at) {"function":"getw"}
+  owner_header_zero:u64 = const() {"value":0}
+  owner_header_one:u64 = const() {"value":1}
+  owner_header_maximum:u64 = const() {"value":65536}
+  owner_header_page_bytes:u64 = const() {"value":172032}
+  owner_header_minimum_ok:bool = compare.ge(owner_header_end,owner_header_one)
+  owner_header_maximum_ok:bool = compare.le(owner_header_end,owner_header_maximum)
+  owner_header_queue_empty:bool = compare.eq(owner_header_queue,owner_header_zero)
+  owner_header_end_ok:bool = bool.and(owner_header_minimum_ok,owner_header_maximum_ok)
+  owner_header_ready:bool = bool.and(owner_header_end_ok,owner_header_queue_empty)
+  owner_header_maximum_relative:u64 = int.sub.wrap(owner_header_pool,owner_header_page_bytes)
+  branch owner_header_ready loop(owner_header_s,owner_header_end,owner_header_one,owner_header_data,owner_header_maximum_relative,owner_header_zero) no()
+block loop(loop_s:mutbuf,loop_end:u64,loop_i:u64,loop_data:u64,loop_maximum_relative:u64,loop_page:u64)
+  loop_more:bool = compare.lt(loop_i,loop_end)
+  branch loop_more page_gate(loop_s,loop_end,loop_i,loop_data,loop_maximum_relative,loop_page) yes()
+block page_gate(page_gate_s:mutbuf,page_gate_end:u64,page_gate_i:u64,page_gate_data:u64,page_gate_maximum_relative:u64,page_gate_page:u64)
+  page_gate_mask:u64 = const() {"value":255}
+  page_gate_low:u64 = bit.and(page_gate_i,page_gate_mask)
+  page_gate_one:u64 = const() {"value":1}
+  page_gate_zero:u64 = const() {"value":0}
+  page_gate_first:bool = compare.eq(page_gate_i,page_gate_one)
+  page_gate_boundary:bool = compare.eq(page_gate_low,page_gate_zero)
+  page_gate_refresh:bool = bool.or(page_gate_first,page_gate_boundary)
+  branch page_gate_refresh page_load(page_gate_s,page_gate_end,page_gate_i,page_gate_data,page_gate_maximum_relative) row(page_gate_s,page_gate_end,page_gate_i,page_gate_data,page_gate_maximum_relative,page_gate_page)
+block page_load(page_load_s:mutbuf,page_load_end:u64,page_load_i:u64,page_load_data:u64,page_load_maximum_relative:u64)
+  page_load_eight:u64 = const() {"value":8}
+  page_load_directory:u64 = const() {"value":4096}
+  page_load_high:u64 = int.shr.checked(page_load_i,page_load_eight)
+  page_load_delta:u64 = int.mul.wrap(page_load_high,page_load_eight)
+  page_load_at:u64 = int.add.wrap(page_load_directory,page_load_delta)
+  page_load_raw:u64 = call(page_load_s,page_load_at) {"function":"getw"}
+  page_load_tag:u64 = const() {"value":9223372036854775808}
+  page_load_mask:u64 = const() {"value":9223372036854775807}
+  page_load_relative:u64 = bit.and(page_load_raw,page_load_mask)
+  page_load_tagged:bool = compare.ge(page_load_raw,page_load_tag)
+  page_load_within:bool = compare.le(page_load_relative,page_load_maximum_relative)
+  page_load_valid:bool = bool.and(page_load_tagged,page_load_within)
+  page_load_page:u64 = int.add.wrap(page_load_data,page_load_relative)
+  branch page_load_valid row(page_load_s,page_load_end,page_load_i,page_load_data,page_load_maximum_relative,page_load_page) no()
+block row(row_s:mutbuf,row_end:u64,row_i:u64,row_data:u64,row_maximum_relative:u64,row_page:u64)
+  row_mask:u64 = const() {"value":255}
+  row_low:u64 = bit.and(row_i,row_mask)
+  row_width:u64 = const() {"value":672}
+  row_delta:u64 = int.mul.wrap(row_low,row_width)
+  row_pointer:u64 = int.add.wrap(row_page,row_delta)
+  row_alive_offset:u64 = const() {"value":304}
+  row_alive_at:u64 = int.add.wrap(row_pointer,row_alive_offset)
+  row_alive:u64 = call(row_s,row_alive_at) {"function":"getw"}
+  row_zero:u64 = const() {"value":0}
+  row_live:bool = compare.ne(row_alive,row_zero)
+  branch row_live view(row_s,row_end,row_i,row_data,row_maximum_relative,row_page,row_pointer) next(row_s,row_end,row_i,row_data,row_maximum_relative,row_page)
+block view(view_s:mutbuf,view_end:u64,view_i:u64,view_data:u64,view_maximum_relative:u64,view_page:u64,view_pointer:u64)
+  view_flags_offset:u64 = const() {"value":664}
+  view_flags_at:u64 = int.add.wrap(view_pointer,view_flags_offset)
+  view_flags:u64 = call(view_s,view_flags_at) {"function":"getw"}
+  view_zero:u64 = const() {"value":0}
+  view_no_view:bool = compare.eq(view_flags,view_zero)
+  branch view_no_view next(view_s,view_end,view_i,view_data,view_maximum_relative,view_page) no()
+block next(next_s:mutbuf,next_end:u64,next_i:u64,next_data:u64,next_maximum_relative:u64,next_page:u64)
+  next_one:u64 = const() {"value":1}
+  next_following:u64 = int.add.wrap(next_i,next_one)
+  jump loop(next_s,next_end,next_following,next_data,next_maximum_relative,next_page)
+block yes()
+  yes_accepted:u64 = const() {"value":1}
+  ret(yes_accepted)
+block no()
+  no_rejected:u64 = const() {"value":0}
+  ret(no_rejected)
+end
