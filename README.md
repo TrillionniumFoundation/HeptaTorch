@@ -1,5 +1,12 @@
 # HeptaTorch
 
+## R53 native optimizer interfaces
+
+The [R53 optimizer assembly](tools/current_runtime/canonical_adam_r53_v1/README.md) adds native Adam and AdamW to the canonical client and repairs caller-held/shared gradient lifetime in both interfaces. Both clients retain the R52 SGD closure and reference repair. All 82 HIA source files and 26 other client files remain byte-identical to the pinned R51 package.
+
+On a newly reproduced `05ecd976…` HIA executable, canonical and matching each pass **40 Adam/AdamW lifecycle cases, 26 truthiness/error cases and 26 SGD regression cases**: **184/184** final checks, with **14,162 complete request/response frame pairs**. [Complete integration records](tests/python_canonical_adam_r53_v1/README.md) preserve all final and intermediate executions; the [Adam repair](tests/python_adam_gradient_lifecycle_r53_v1/README.md) retains the original 14/40 result. Use `make r53-optimizer-source` after `make r51-native`, then `make r53-optimizer-test` with the paired image. Complete optimizer and whole-PyTorch qualification remain open.
+
+
 ## R52 typed ownership and floating leaf increment
 
 The [four-function HIA increment](tools/current_runtime/half_parameter_r52_v1/README.md)

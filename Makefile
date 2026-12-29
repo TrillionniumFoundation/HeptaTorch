@@ -1817,3 +1817,21 @@ r47-combined47-source:
 
 r47-combined47-native:
 	"$(HT_R47_COMBINED47_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/combined47_native_r47" --output "$(abspath $(HT_R47_COMBINED47_OUTPUT))"
+
+# Pair both repaired optimizer clients with their exact R51 native executable.
+HT_R53_OPTIM_BASE ?= $(HT_R51_OUTPUT)/candidate
+HT_R53_OPTIM_OUTPUT ?= $(CURDIR)/build/optimizer-r53
+HT_R53_OPTIM_BINARY ?= $(HT_R51_OUTPUT)/native/heptatorch
+HT_R53_OPTIM_TEST_OUTPUT ?= $(CURDIR)/build/optimizer-r53-tests
+HT_R53_OPTIM_PYTHON ?= python3
+
+.PHONY: r53-optimizer-source r53-optimizer-test r53-optimizer-readback
+r53-optimizer-source:
+	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/canonical_adam_r53_v1/apply.py" --base-assembly "$(abspath $(HT_R53_OPTIM_BASE))" --output "$(abspath $(HT_R53_OPTIM_OUTPUT))"
+
+r53-optimizer-test:
+	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tests/python_canonical_adam_r53_v1/run.py" --assembly "$(abspath $(HT_R53_OPTIM_OUTPUT))" --binary "$(abspath $(HT_R53_OPTIM_BINARY))" --output "$(abspath $(HT_R53_OPTIM_TEST_OUTPUT))"
+
+r53-optimizer-readback:
+	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tests/python_adam_gradient_lifecycle_r53_v1/readback.py"
+	"$(HT_R53_OPTIM_PYTHON)" -I -S -B "$(CURDIR)/tests/python_canonical_adam_r53_v1/readback.py"
