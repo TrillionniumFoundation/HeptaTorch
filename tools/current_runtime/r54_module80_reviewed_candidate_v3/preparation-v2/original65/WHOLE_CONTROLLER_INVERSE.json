@@ -1,0 +1,285 @@
+{
+  "actual_cold": null,
+  "actual_native": null,
+  "actual_source_index": {
+    "bytes": 22939,
+    "path": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-module80-candidate-source-v2/SOURCE_INDEX.json",
+    "sha256": "77bd55c779b649054bf271c02166dac50225e5f8556684d6bf9d5a6a0495ec70"
+  },
+  "actual_source_report": {
+    "bytes": 117788,
+    "path": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-module80-candidate-source-v2/REPORT.json",
+    "sha256": "d28f0eeaf45be10407c1745e4d880f775c66a87e3ddb4bbfb32c1d419f2212d5"
+  },
+  "after": {
+    "bytes": 8209,
+    "sha256": "75291bd1f6118cdd7ad8b02aeb9d7a3ce06481e29ef7abcbcc03f49a31a2ab37",
+    "text": "#!/usr/bin/env python3\n\"\"\"Fresh original 64+1 build of the Module80 successor; no qualification inheritance.\"\"\"\nimport hashlib,io,json,os,resource,signal,subprocess,sys,tarfile,time,traceback\nfrom pathlib import Path\nBASE=Path('/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1')\nSOURCE=BASE/'r54-module80-candidate-source-v2'\nEXPECTED_SOURCE_INDEX={\"bytes\":22939,\"sha256\":\"77bd55c779b649054bf271c02166dac50225e5f8556684d6bf9d5a6a0495ec70\"}\nEXPECTED_SOURCE_REPORT={\"bytes\":117788,\"sha256\":\"d28f0eeaf45be10407c1745e4d880f775c66a87e3ddb4bbfb32c1d419f2212d5\"}\nTOOLS=Path('/home/qq/heptatorch-work/9104446caa89/r51-fresh/toolchain')\nOUT=BASE/'r54-module80-cold-v1'\nLIMITS={'source_bytes':1048576,'object_bytes':1048576,'functions':256,'blocks':2560,'blocks_per_function':256,'instructions':8192,'parameters':16,'results':3,'objects':64,'link_bytes':33554432,'image_bytes':16777216,'stack_path_bytes':8384512,'stack_bytes':8388608,'stack_reserve_bytes':4096}\ndef need(ok,msg):\n if not ok:raise AssertionError(msg)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef save(name,v):(OUT/name).write_bytes(v if type(v)is bytes else enc(v))\ndef main():\n need(EXPECTED_SOURCE_INDEX is not None and EXPECTED_SOURCE_REPORT is not None,'actual source receipts must be explicitly bound')\n need(not sys.flags.optimize and not OUT.exists(),'fresh output and original assertion flags')\n OUT.mkdir()\n watched={}\n def read(p,expected=None):\n  p=Path(p);b=p.read_bytes();v=pin(b)\n  if expected is not None:need(v=={k:expected[k]for k in('bytes','sha256')},'complete fixed input '+str(p))\n  need(str(p)not in watched or watched[str(p)]==v,'repeated full input');watched[str(p)]=v;return b\n index_raw=read(SOURCE/'SOURCE_INDEX.json',EXPECTED_SOURCE_INDEX)\n index=json.loads(index_raw);need(index['status']=='PASS_INTEGRATED_SOURCE_ONLY'and len(index['files'])==110 and index['unit_count']==64 and index['limits']==LIMITS,'complete approved source and original14')\n need(index['original_SOURCE_gate_qualified']is False and not index['runtime_qualified'],'preserve separate outstanding qualifications')\n for n,v in index['files'].items():read(SOURCE/'candidate'/n,v)\n read(Path(__file__).resolve())\n source_report=json.loads(read(SOURCE/'REPORT.json',EXPECTED_SOURCE_REPORT))\n need(source_report['status']=='PASS_CURRENT110_ORIGINAL64_SOURCE_CANDIDATE_ONLY' and source_report['source_index']==dict(path=str(SOURCE/'SOURCE_INDEX.json'),**EXPECTED_SOURCE_INDEX),'actual complete source preparation report')\n core=SOURCE/'candidate/source82/tools/current_runtime';builder=core/'build.py'\n read(builder,dict(bytes=18797,sha256='7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46'))\n compiler=TOOLS/'stack-module-compiler';linker=TOOLS/'stack-linker-session'\n read(compiler,dict(bytes=729088,sha256='b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f'))\n read(linker,dict(bytes=450560,sha256='63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68'))\n command=[sys.executable,'-I','-S','-B',str(builder),'--manifest',str(core/'source/manifest.json'),'--source-root',str(core/'source'),'--compiler',str(compiler),'--linker',str(linker),'--output',str(OUT/'native')]\n report=dict(schema='heptatorch.unified-r54.exact-cold.v1',status='RUNNING',source_index=pin(index_raw),argv=command,limits=LIMITS,objects_reused=False,original_builder_unchanged=True,original_tool_wall_seconds=120,controller_wall_seconds=900,outer_memory_max_bytes=4294967296,outer_timeout_seconds=1100,original_SOURCE_gate_qualified=False,runtime_qualified=False,native_executed=False,inputs_before=watched.copy(),meminfo_before=Path('/proc/meminfo').read_text(),started_ns=time.time_ns())\n save('COLD_PROCESS.json',report);start=time.monotonic()\n try:\n  p=subprocess.Popen(command,cwd=OUT,env={'PATH':''},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n  report['pid']=p.pid;report['timed_out']=False\n  try:stdout,stderr=p.communicate(timeout=900)\n  except subprocess.TimeoutExpired:\n   report['timed_out']=True;os.killpg(p.pid,signal.SIGKILL);stdout,stderr=p.communicate(timeout=10)\n  save('stdout.txt',stdout);save('stderr.txt',stderr)\n  report.update(exit_code=p.returncode,stdout_EOF=True,stderr_EOF=True,stdout=pin(stdout),stderr=pin(stderr))\n  raw=(OUT/'native/build.json').read_bytes();build=json.loads(raw);report['build']=pin(raw)\n  need(p.returncode==0 and not stderr and not report['timed_out'],'complete original builder termination')\n  need(build['status']=='PASS_NATIVE_BUILD_ONLY'and build['all_inputs_unchanged']and build['objects_reused']is False,'original cold only gate')\n  need(build['limits']==LIMITS and len(build['units'])==64 and len(build['processes'])==65,'complete64+1 and original14')\n  need(all(p['exit_code']==0 and p['stdout_EOF']and p['stderr_EOF']and p['stderr_bytes']==0 for p in build['processes']),'every original native tool complete clean EOF')\n  need(build['functions']==4470 and build['source_sha256']==index['files']['source82/tools/current_runtime/source/runtime.hepta']['sha256'],'actual complete aggregate identity')\n  native=pin((OUT/'native/heptatorch').read_bytes());need(native==dict(bytes=build['native_bytes'],sha256=build['native_sha256'])and native['bytes']<=LIMITS['image_bytes'],'actual native within original image bound')\n  report.update(status='PASS_MODULE80_R54_ORIGINAL_COLD_ONLY',native=native,image_headroom_bytes=LIMITS['image_bytes']-native['bytes'],all65_complete=True)\n except BaseException as e:report.update(status='FAIL_MODULE80_R54_ORIGINAL_COLD',error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\n after={p:pin(Path(p).read_bytes())for p in watched}\n report.update(inputs_after=after,all_inputs_unchanged=after==watched,elapsed_seconds=time.monotonic()-start,finished_ns=time.time_ns(),child_maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,meminfo_after=Path('/proc/meminfo').read_text())\n if after!=watched:report['status']='FAIL_MODULE80_R54_INPUT_READBACK'\n save('COLD_PROCESS.json',report)\n save('SOURCE_INDEX.json',index_raw);save('COLD_CONTROLLER.py',Path(__file__).read_bytes())\n files={str(p.relative_to(OUT)):pin(p.read_bytes())for p in sorted(OUT.rglob('*'))if p.is_file()}\n save('OUTPUT_CUSTODY.json',dict(files=files,all_inputs_unchanged=after==watched,source_index=pin(index_raw),objects_reused=False,native_executed=False))\n files['OUTPUT_CUSTODY.json']=pin((OUT/'OUTPUT_CUSTODY.json').read_bytes())\n archive=OUT/'COMPLETE_COLD_ORIGINALS.tar.xz'\n with tarfile.open(archive,'w:xz',format=tarfile.USTAR_FORMAT,preset=9)as tar:\n  for name in sorted(files):\n   b=(OUT/name).read_bytes();need(pin(b)==files[name],'stable complete archive input')\n   info=tarfile.TarInfo(name);info.size=len(b);info.mode=0o500 if name=='native/heptatorch'else 0o600;tar.addfile(info,io.BytesIO(b))\n  b=enc(dict(files=files));info=tarfile.TarInfo('ARCHIVE_INDEX.json');info.size=len(b);info.mode=0o600;tar.addfile(info,io.BytesIO(b))\n members={}\n with tarfile.open(archive,'r:xz')as tar:\n  for member in tar:\n   need(member.isfile()and member.name not in members,'unique complete archive member');b=tar.extractfile(member).read();members[member.name]=pin(b)\n   if member.name=='ARCHIVE_INDEX.json':need(json.loads(b)==dict(files=files),'entire archive index')\n   else:need(b==(OUT/member.name).read_bytes(),'entire original output member equality')\n need(set(members)==set(files)|{'ARCHIVE_INDEX.json'},'complete original output population')\n summary={k:report.get(k)for k in('status','source_index','native','image_headroom_bytes','all65_complete','all_inputs_unchanged','exit_code','elapsed_seconds','child_maxrss_kib','error')}\n summary.update(archive=pin(archive.read_bytes()),archive_members=len(members),all_archive_members_read_back=True,original_SOURCE_gate_qualified=False,runtime_qualified=False,native_executed=False)\n save('SUMMARY.json',summary);print(json.dumps(summary,sort_keys=True),flush=True)\n return 0 if report['status']=='PASS_MODULE80_R54_ORIGINAL_COLD_ONLY'else 1\nif __name__=='__main__':raise SystemExit(main())\n"
+  },
+  "before": {
+    "bytes": 7642,
+    "sha256": "bb2cc2cc3976cf1deb45030d8fc27c62d5abe3845effe462bc67ce184ac7688d",
+    "text": "#!/usr/bin/env python3\n\"\"\"Fresh original 64+1 build of the exact integrated 2c09 source; no qualification inheritance.\"\"\"\nimport hashlib,io,json,os,resource,signal,subprocess,sys,tarfile,time,traceback\nfrom pathlib import Path\nBASE=Path('/home/qq/heptatorch-work/9104446caa89/unified-r54-recovery')\nSOURCE=BASE/'source-v1'\nTOOLS=Path('/home/qq/heptatorch-work/9104446caa89/r51-fresh/toolchain')\nOUT=BASE/'cold-v1'\nLIMITS={'source_bytes':1048576,'object_bytes':1048576,'functions':256,'blocks':2560,'blocks_per_function':256,'instructions':8192,'parameters':16,'results':3,'objects':64,'link_bytes':33554432,'image_bytes':16777216,'stack_path_bytes':8384512,'stack_bytes':8388608,'stack_reserve_bytes':4096}\ndef need(ok,msg):\n if not ok:raise AssertionError(msg)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef save(name,v):(OUT/name).write_bytes(v if type(v)is bytes else enc(v))\ndef main():\n need(not sys.flags.optimize and not OUT.exists(),'fresh output and original assertion flags')\n OUT.mkdir()\n watched={}\n def read(p,expected=None):\n  p=Path(p);b=p.read_bytes();v=pin(b)\n  if expected is not None:need(v=={k:expected[k]for k in('bytes','sha256')},'complete fixed input '+str(p))\n  need(str(p)not in watched or watched[str(p)]==v,'repeated full input');watched[str(p)]=v;return b\n index_raw=read(SOURCE/'SOURCE_INDEX.json',dict(bytes=22935,sha256='2c09dfcb6810f219cc2f601c61cc36bfee7dedd26a78875dec8ab3f3a74a118e'))\n index=json.loads(index_raw);need(index['status']=='PASS_INTEGRATED_SOURCE_ONLY'and len(index['files'])==110 and index['unit_count']==64 and index['limits']==LIMITS,'complete approved source and original14')\n need(index['original_SOURCE_gate_qualified']is False and not index['runtime_qualified'],'preserve separate outstanding qualifications')\n for n,v in index['files'].items():read(SOURCE/'candidate'/n,v)\n read(Path(__file__).resolve())\n for name in ('REPORT.json',):\n  if(SOURCE/name).exists():read(SOURCE/name)\n core=SOURCE/'candidate/source82/tools/current_runtime';builder=core/'build.py'\n read(builder,dict(bytes=18797,sha256='7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46'))\n compiler=TOOLS/'stack-module-compiler';linker=TOOLS/'stack-linker-session'\n read(compiler,dict(bytes=729088,sha256='b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f'))\n read(linker,dict(bytes=450560,sha256='63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68'))\n command=[sys.executable,'-I','-S','-B',str(builder),'--manifest',str(core/'source/manifest.json'),'--source-root',str(core/'source'),'--compiler',str(compiler),'--linker',str(linker),'--output',str(OUT/'native')]\n report=dict(schema='heptatorch.unified-r54.exact-cold.v1',status='RUNNING',source_index=pin(index_raw),argv=command,limits=LIMITS,objects_reused=False,original_builder_unchanged=True,original_tool_wall_seconds=120,controller_wall_seconds=900,outer_memory_max_bytes=4294967296,outer_timeout_seconds=1100,original_SOURCE_gate_qualified=False,runtime_qualified=False,native_executed=False,inputs_before=watched.copy(),meminfo_before=Path('/proc/meminfo').read_text(),started_ns=time.time_ns())\n save('COLD_PROCESS.json',report);start=time.monotonic()\n try:\n  p=subprocess.Popen(command,cwd=OUT,env={'PATH':''},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n  report['pid']=p.pid;report['timed_out']=False\n  try:stdout,stderr=p.communicate(timeout=900)\n  except subprocess.TimeoutExpired:\n   report['timed_out']=True;os.killpg(p.pid,signal.SIGKILL);stdout,stderr=p.communicate(timeout=10)\n  save('stdout.txt',stdout);save('stderr.txt',stderr)\n  report.update(exit_code=p.returncode,stdout_EOF=True,stderr_EOF=True,stdout=pin(stdout),stderr=pin(stderr))\n  raw=(OUT/'native/build.json').read_bytes();build=json.loads(raw);report['build']=pin(raw)\n  need(p.returncode==0 and not stderr and not report['timed_out'],'complete original builder termination')\n  need(build['status']=='PASS_NATIVE_BUILD_ONLY'and build['all_inputs_unchanged']and build['objects_reused']is False,'original cold only gate')\n  need(build['limits']==LIMITS and len(build['units'])==64 and len(build['processes'])==65,'complete64+1 and original14')\n  need(all(p['exit_code']==0 and p['stdout_EOF']and p['stderr_EOF']and p['stderr_bytes']==0 for p in build['processes']),'every original native tool complete clean EOF')\n  need(build['functions']==4466 and build['source_sha256']==index['files']['source82/tools/current_runtime/source/runtime.hepta']['sha256'],'actual complete aggregate identity')\n  native=pin((OUT/'native/heptatorch').read_bytes());need(native==dict(bytes=build['native_bytes'],sha256=build['native_sha256'])and native['bytes']<=LIMITS['image_bytes'],'actual native within original image bound')\n  report.update(status='PASS_UNIFIED_R54_ORIGINAL_COLD_ONLY',native=native,image_headroom_bytes=LIMITS['image_bytes']-native['bytes'],all65_complete=True)\n except BaseException as e:report.update(status='FAIL_UNIFIED_R54_ORIGINAL_COLD',error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\n after={p:pin(Path(p).read_bytes())for p in watched}\n report.update(inputs_after=after,all_inputs_unchanged=after==watched,elapsed_seconds=time.monotonic()-start,finished_ns=time.time_ns(),child_maxrss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,meminfo_after=Path('/proc/meminfo').read_text())\n if after!=watched:report['status']='FAIL_UNIFIED_R54_INPUT_READBACK'\n save('COLD_PROCESS.json',report)\n save('SOURCE_INDEX.json',index_raw);save('COLD_CONTROLLER.py',Path(__file__).read_bytes())\n files={str(p.relative_to(OUT)):pin(p.read_bytes())for p in sorted(OUT.rglob('*'))if p.is_file()}\n save('OUTPUT_CUSTODY.json',dict(files=files,all_inputs_unchanged=after==watched,source_index=pin(index_raw),objects_reused=False,native_executed=False))\n files['OUTPUT_CUSTODY.json']=pin((OUT/'OUTPUT_CUSTODY.json').read_bytes())\n archive=OUT/'COMPLETE_COLD_ORIGINALS.tar.xz'\n with tarfile.open(archive,'w:xz',format=tarfile.USTAR_FORMAT,preset=9)as tar:\n  for name in sorted(files):\n   b=(OUT/name).read_bytes();need(pin(b)==files[name],'stable complete archive input')\n   info=tarfile.TarInfo(name);info.size=len(b);info.mode=0o500 if name=='native/heptatorch'else 0o600;tar.addfile(info,io.BytesIO(b))\n  b=enc(dict(files=files));info=tarfile.TarInfo('ARCHIVE_INDEX.json');info.size=len(b);info.mode=0o600;tar.addfile(info,io.BytesIO(b))\n members={}\n with tarfile.open(archive,'r:xz')as tar:\n  for member in tar:\n   need(member.isfile()and member.name not in members,'unique complete archive member');b=tar.extractfile(member).read();members[member.name]=pin(b)\n   if member.name=='ARCHIVE_INDEX.json':need(json.loads(b)==dict(files=files),'entire archive index')\n   else:need(b==(OUT/member.name).read_bytes(),'entire original output member equality')\n need(set(members)==set(files)|{'ARCHIVE_INDEX.json'},'complete original output population')\n summary={k:report.get(k)for k in('status','source_index','native','image_headroom_bytes','all65_complete','all_inputs_unchanged','exit_code','elapsed_seconds','child_maxrss_kib','error')}\n summary.update(archive=pin(archive.read_bytes()),archive_members=len(members),all_archive_members_read_back=True,original_SOURCE_gate_qualified=False,runtime_qualified=False,native_executed=False)\n save('SUMMARY.json',summary);print(json.dumps(summary,sort_keys=True),flush=True)\n return 0 if report['status']=='PASS_UNIFIED_R54_ORIGINAL_COLD_ONLY'else 1\nif __name__=='__main__':raise SystemExit(main())\n"
+  },
+  "controller_seconds": 900,
+  "edits": [
+    {
+      "after": {
+        "bytes": 7632,
+        "sha256": "48bdbefde70f8752083f7e81d3577c1a3b3d7998849019c3f1b5ce7f01b081bd"
+      },
+      "after_fragment": "\"\"\"Fresh original 64+1 build of the Module80 successor; no qualification inheritance.\"\"\"",
+      "after_offsets": [
+        23
+      ],
+      "before": {
+        "bytes": 7642,
+        "sha256": "bb2cc2cc3976cf1deb45030d8fc27c62d5abe3845effe462bc67ce184ac7688d"
+      },
+      "before_fragment": "\"\"\"Fresh original 64+1 build of the exact integrated 2c09 source; no qualification inheritance.\"\"\"",
+      "before_offsets": [
+        23
+      ],
+      "label": "scope label"
+    },
+    {
+      "after": {
+        "bytes": 7727,
+        "sha256": "de4390d728324c9f365a747434dfc431e5283e5c1af7b3975b8d7508129cdb3d"
+      },
+      "after_fragment": "BASE=Path('/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1')\nSOURCE=BASE/'r54-module80-candidate-source-v1'\nEXPECTED_SOURCE_INDEX=None\nEXPECTED_SOURCE_REPORT=None",
+      "after_offsets": [
+        217
+      ],
+      "before": {
+        "bytes": 7632,
+        "sha256": "48bdbefde70f8752083f7e81d3577c1a3b3d7998849019c3f1b5ce7f01b081bd"
+      },
+      "before_fragment": "BASE=Path('/home/qq/heptatorch-work/9104446caa89/unified-r54-recovery')\nSOURCE=BASE/'source-v1'",
+      "before_offsets": [
+        217
+      ],
+      "label": "isolated actual source and unbound complete receipts"
+    },
+    {
+      "after": {
+        "bytes": 7740,
+        "sha256": "90521e8bd5b7aaf340db7112157337b47562b2f542c6cc14bf6e75eb1ea5fd02"
+      },
+      "after_fragment": "OUT=BASE/'r54-module80-cold-v1'",
+      "after_offsets": [
+        480
+      ],
+      "before": {
+        "bytes": 7727,
+        "sha256": "de4390d728324c9f365a747434dfc431e5283e5c1af7b3975b8d7508129cdb3d"
+      },
+      "before_fragment": "OUT=BASE/'cold-v1'",
+      "before_offsets": [
+        480
+      ],
+      "label": "fresh cold output"
+    },
+    {
+      "after": {
+        "bytes": 7870,
+        "sha256": "2e983c4f0ed3da81d3827ce41d5b44bfe533ea48e0685d06d39259926eaf4d0d"
+      },
+      "after_fragment": " need(EXPECTED_SOURCE_INDEX is not None and EXPECTED_SOURCE_REPORT is not None,'actual source receipts must be explicitly bound')\n need(not sys.flags.optimize and not OUT.exists(),'fresh output and original assertion flags')",
+      "after_offsets": [
+        1107
+      ],
+      "before": {
+        "bytes": 7740,
+        "sha256": "90521e8bd5b7aaf340db7112157337b47562b2f542c6cc14bf6e75eb1ea5fd02"
+      },
+      "before_fragment": " need(not sys.flags.optimize and not OUT.exists(),'fresh output and original assertion flags')",
+      "before_offsets": [
+        1107
+      ],
+      "label": "fail closed before actual binding"
+    },
+    {
+      "after": {
+        "bytes": 7800,
+        "sha256": "54870581035964ec0ac8126ac97ba9c4a8407c1d0959ee5a4513e434004eeffa"
+      },
+      "after_fragment": "index_raw=read(SOURCE/'SOURCE_INDEX.json',EXPECTED_SOURCE_INDEX)",
+      "after_offsets": [
+        1632
+      ],
+      "before": {
+        "bytes": 7870,
+        "sha256": "2e983c4f0ed3da81d3827ce41d5b44bfe533ea48e0685d06d39259926eaf4d0d"
+      },
+      "before_fragment": "index_raw=read(SOURCE/'SOURCE_INDEX.json',dict(bytes=22935,sha256='2c09dfcb6810f219cc2f601c61cc36bfee7dedd26a78875dec8ab3f3a74a118e'))",
+      "before_offsets": [
+        1632
+      ],
+      "label": "actual complete new source index binding"
+    },
+    {
+      "after": {
+        "bytes": 8030,
+        "sha256": "531c47d765451b833c8cb238e97064438d4f44819bac7a68735297dae6074577"
+      },
+      "after_fragment": " source_report=json.loads(read(SOURCE/'REPORT.json',EXPECTED_SOURCE_REPORT))\n need(source_report['status']=='PASS_CURRENT110_ORIGINAL64_SOURCE_CANDIDATE_ONLY' and source_report['source_index']==dict(path=str(SOURCE/'SOURCE_INDEX.json'),**EXPECTED_SOURCE_INDEX),'actual complete source preparation report')",
+      "after_offsets": [
+        2138
+      ],
+      "before": {
+        "bytes": 7800,
+        "sha256": "54870581035964ec0ac8126ac97ba9c4a8407c1d0959ee5a4513e434004eeffa"
+      },
+      "before_fragment": " for name in ('REPORT.json',):\n  if(SOURCE/name).exists():read(SOURCE/name)",
+      "before_offsets": [
+        2138
+      ],
+      "label": "mandatory complete source gate receipt"
+    },
+    {
+      "after": {
+        "bytes": 8030,
+        "sha256": "4f4ea2686df34fb11e2a2ce14dcd48994b38442acd654b127be0a03b92c5d639"
+      },
+      "after_fragment": "need(build['functions']==4470 and build['source_sha256']",
+      "after_offsets": [
+        4872
+      ],
+      "before": {
+        "bytes": 8030,
+        "sha256": "531c47d765451b833c8cb238e97064438d4f44819bac7a68735297dae6074577"
+      },
+      "before_fragment": "need(build['functions']==4466 and build['source_sha256']",
+      "before_offsets": [
+        4872
+      ],
+      "label": "actual new aggregate population"
+    },
+    {
+      "after": {
+        "bytes": 8032,
+        "sha256": "2a28523fda2aa36112dfddfc0bcc996e2972844591fb06f94280ef783c98a221"
+      },
+      "after_fragment": "PASS_MODULE80_R54_ORIGINAL_COLD_ONLY",
+      "after_offsets": [
+        5289,
+        7939
+      ],
+      "before": {
+        "bytes": 8030,
+        "sha256": "4f4ea2686df34fb11e2a2ce14dcd48994b38442acd654b127be0a03b92c5d639"
+      },
+      "before_fragment": "PASS_UNIFIED_R54_ORIGINAL_COLD_ONLY",
+      "before_offsets": [
+        5289,
+        7938
+      ],
+      "label": "new endpoint scope PASS_UNIFIED_R54_ORIGINAL_COLD_ONLY"
+    },
+    {
+      "after": {
+        "bytes": 8033,
+        "sha256": "07e8597038e9a3e2e6e304750a11be036e97c709b3f2ea5d1d967dfc4c1e8d12"
+      },
+      "after_fragment": "FAIL_MODULE80_R54_ORIGINAL_COLD",
+      "after_offsets": [
+        5470
+      ],
+      "before": {
+        "bytes": 8032,
+        "sha256": "2a28523fda2aa36112dfddfc0bcc996e2972844591fb06f94280ef783c98a221"
+      },
+      "before_fragment": "FAIL_UNIFIED_R54_ORIGINAL_COLD",
+      "before_offsets": [
+        5470
+      ],
+      "label": "new endpoint scope FAIL_UNIFIED_R54_ORIGINAL_COLD"
+    },
+    {
+      "after": {
+        "bytes": 8034,
+        "sha256": "ec606506a03d9d70f0fd7d0d0cfebd15b283dfd24878aa85fd9426b24a6f5cd2"
+      },
+      "after_fragment": "FAIL_MODULE80_R54_INPUT_READBACK",
+      "after_offsets": [
+        5933
+      ],
+      "before": {
+        "bytes": 8033,
+        "sha256": "07e8597038e9a3e2e6e304750a11be036e97c709b3f2ea5d1d967dfc4c1e8d12"
+      },
+      "before_fragment": "FAIL_UNIFIED_R54_INPUT_READBACK",
+      "before_offsets": [
+        5933
+      ],
+      "label": "new endpoint scope FAIL_UNIFIED_R54_INPUT_READBACK"
+    },
+    {
+      "after": {
+        "bytes": 8034,
+        "sha256": "cf652edba1e7553714868b73b0f1744cc122c6ea5be9e4f5c7c85701f70e669b"
+      },
+      "after_fragment": "SOURCE=BASE/'r54-module80-candidate-source-v2'",
+      "after_offsets": [
+        306
+      ],
+      "before": {
+        "bytes": 8034,
+        "sha256": "ec606506a03d9d70f0fd7d0d0cfebd15b283dfd24878aa85fd9426b24a6f5cd2"
+      },
+      "before_fragment": "SOURCE=BASE/'r54-module80-candidate-source-v1'",
+      "before_offsets": [
+        306
+      ],
+      "label": "actual source receipt binding"
+    },
+    {
+      "after": {
+        "bytes": 8121,
+        "sha256": "26f54f385e984c69d0ec283cec5ea54c12380129ca259ea9f685d2e3ec112b85"
+      },
+      "after_fragment": "EXPECTED_SOURCE_INDEX={\"bytes\":22939,\"sha256\":\"77bd55c779b649054bf271c02166dac50225e5f8556684d6bf9d5a6a0495ec70\"}",
+      "after_offsets": [
+        353
+      ],
+      "before": {
+        "bytes": 8034,
+        "sha256": "cf652edba1e7553714868b73b0f1744cc122c6ea5be9e4f5c7c85701f70e669b"
+      },
+      "before_fragment": "EXPECTED_SOURCE_INDEX=None",
+      "before_offsets": [
+        353
+      ],
+      "label": "actual source receipt binding"
+    },
+    {
+      "after": {
+        "bytes": 8209,
+        "sha256": "75291bd1f6118cdd7ad8b02aeb9d7a3ce06481e29ef7abcbcc03f49a31a2ab37"
+      },
+      "after_fragment": "EXPECTED_SOURCE_REPORT={\"bytes\":117788,\"sha256\":\"d28f0eeaf45be10407c1745e4d880f775c66a87e3ddb4bbfb32c1d419f2212d5\"}",
+      "after_offsets": [
+        467
+      ],
+      "before": {
+        "bytes": 8121,
+        "sha256": "26f54f385e984c69d0ec283cec5ea54c12380129ca259ea9f685d2e3ec112b85"
+      },
+      "before_fragment": "EXPECTED_SOURCE_REPORT=None",
+      "before_offsets": [
+        467
+      ],
+      "label": "actual source receipt binding"
+    }
+  ],
+  "image_bytes": 16777216,
+  "memory_max_bytes": 4294967296,
+  "original_builder_bytes": 18797,
+  "original_tools": 65,
+  "outer_seconds": 1100,
+  "per_tool_seconds": 120,
+  "ready": true,
+  "schema": "r54.module80.actual-source-bound-original65.complete-inverse.v1",
+  "whole_forward_inverse_equal": true
+}
