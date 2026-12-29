@@ -40,6 +40,8 @@ The [original parser memo controls](tools/current_runtime/current_parser_memo_r4
 
 The [lifetime-repaired full desktop SOURCE attempt](tools/current_runtime/page_cursor_source_memory_r47_v1/lifetime_actual_v2/README.md) retained the original **180-second / 2-GiB** limits and timed out after **180.900892292 seconds**. Query, Graph 40+4, Adjoint 1,115, Getter 4,640 and both 160-case client groups completed; Owner was interrupted by parent cancellation and the final 587 input reads did not begin. The original failed output and complete differences are preserved. Full SOURCE and full3043 admission remain open.
 
+The [adjacent immutable Core state change](tools/current_runtime/current_core_adjacent_state_r47_v1/README.md) now passes the complete original **75 inverse / 75 replay** proof and all **20 controls** under the unchanged **15-CPU-second / 30-wall-second / 512-MiB** standalone budget. Actual whole-job CPU was **13.095233151 seconds**. All **444** ordered hash inputs were independently checked; the original **49,396-byte proof** is reproduced byte for byte. This qualifies the preparation function; complete SOURCE admission and same-image full3043 execution remain pending.
+
 ## Build the current combined47 candidate
 
 The [current combined47 source package](runtime/combined47_native_r47/README.md) contains all **110 exact source and client files**, totaling **32,920,153 uncompressed bytes**, bound to source index `2a124c73…` and image `3b17c3b2…`. Its archive passed the unchanged package loader and the original source-only entry, including complete byte equality of every restored member. The original compiler, linker, 64-unit layout and all 14 build limits are preserved.
