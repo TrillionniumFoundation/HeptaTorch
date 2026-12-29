@@ -14,15 +14,7 @@ The admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/native fie
 
 ## Current c8fd full SOURCE integration
 
-The [complete 22-file current SOURCE stage](tools/current_runtime/r54_c8fd_full_source_v1/README.md) has passed actual
-materialization, all 13 Python syntax checks, the complete 744-input loading
-plan and eight exact I/O rejection controls while preserving the original
-1,046 inputs, 169 directories and ten closed scopes. Its first actual complete
-SOURCE attempt reached the all-64 original-14 / SSA / CFG gate, then correctly
-rejected a missing fixed composition-readback input in the Query child.
-The original 180-second / 2-GiB limit was observed. The exact failure and
-442,499-byte dependency are preserved; a separate v2 stage adds that dependency
-and its final readback. Current R54 full SOURCE admission remains pending.
+The [second complete current SOURCE stage](tools/current_runtime/r54_c8fd_full_source_v2/README.md) repairs the missing fixed Query composition input and passes actual preflight with all **745 execution inputs**, **187 current allowlist rows**, **13 syntax checks** and **eight I/O rejection controls**. Its complete SOURCE attempt reaches the all-64 / original-14 SSA and CFG gate; all four original Query groups (**1,302 + 202 + 2,304 + 338** positives with all original negatives) pass. The subsequent Owner relation rejects its outdated 256-entry ABI equality before the current 67-case model begins. The exact original failure, cancelled Core child, complete control inverses and observed **180-second / 2-GiB** resource authority are published. A precise current Owner declaration relation is being implemented; current R54 full SOURCE admission remains pending.
 
 ## Complete original model inputs on AI
 
