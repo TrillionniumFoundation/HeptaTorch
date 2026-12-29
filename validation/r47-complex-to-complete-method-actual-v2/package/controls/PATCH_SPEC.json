@@ -1,0 +1,256 @@
+{
+  "schema": "r47.complex-to-route.complete-method-spec.v1",
+  "parent_source_index": {
+    "bytes": 44162,
+    "sha256": "c6d8e813b0ee7c6834615cb97a0fff83af4cf5e4dcfe7040a13105224ee2918f",
+    "git_blob": "7f037f6204a07c8400e5814ad3e46887899a8f51"
+  },
+  "method": {
+    "name": "Tensor.to",
+    "before": {
+      "bytes": 6264,
+      "sha256": "e7a34e5d818a6b455d606060546f3ef5601d1535cb2b378e098ce62384ad9736"
+    },
+    "after": {
+      "bytes": 6891,
+      "sha256": "3a1f81411112e29ce3b8541c84adb4c935aa3cacbeb66c3719c761400d6c8837"
+    },
+    "whole_before_utf8": "    def to(self, *args, **kwargs):\n        \"\"\"Copy or convert Tensor storage through the native HIA dtype commands.\"\"\"\n        allowed = {\"dtype\", \"device\", \"non_blocking\", \"copy\", \"memory_format\"}\n        unexpected = next((key for key in kwargs if key not in allowed), None)\n        if unexpected is not None:\n            raise TypeError(\"to() got an unexpected keyword argument '\" + unexpected + \"'\")\n        options = dict(kwargs)\n        values = list(args)\n        if values:\n            first = values.pop(0)\n            if isinstance(first, Tensor):\n                if \"dtype\" in options or \"device\" in options:\n                    raise TypeError(\"to() received duplicate tensor conversion arguments\")\n                options[\"dtype\"], options[\"device\"] = first.dtype, first.device\n            elif isinstance(first, DType):\n                if \"dtype\" in options:\n                    raise TypeError(\"to() received duplicate dtype arguments\")\n                options[\"dtype\"] = first\n            elif first is None or isinstance(first, str):\n                if \"device\" in options:\n                    raise TypeError(\"to() received duplicate device arguments\")\n                options[\"device\"] = first\n                if values and (values[0] is None or isinstance(values[0], DType)):\n                    if \"dtype\" in options:\n                        raise TypeError(\"to() received duplicate dtype arguments\")\n                    options[\"dtype\"] = values.pop(0)\n            else:\n                raise TypeError(\"to() expects a dtype, CPU device, or Tensor\")\n            for name in (\"non_blocking\", \"copy\"):\n                if values:\n                    if name in options:\n                        raise TypeError(\"to() received duplicate \" + name + \" arguments\")\n                    options[name] = values.pop(0)\n            if values:\n                raise TypeError(\"to() received too many positional arguments\")\n        _flag(options.get(\"non_blocking\", False), \"non_blocking\")\n        copy = _flag(options.get(\"copy\", False), \"copy\")\n        device = options.get(\"device\")\n        if device not in (None, \"cpu\", \"cpu:0\"):\n            raise ValueError(\"this native session exposes CPU tensors\")\n        format = options.get(\"memory_format\")\n        format_type = globals().get(\"memory_format\")\n        if format is not None and (format_type is None or not isinstance(format, format_type)\n                                   or format not in _MEMORY_FORMAT_NAMES):\n            _to_invalid_memory_format(args, kwargs)\n        format_name = None if format is None else _MEMORY_FORMAT_NAMES[format]\n        mode = 1 if format_name == \"contiguous_format\" else 0\n        with self._session._gate:\n            metadata = self.metadata()\n            target = metadata.dtype if options.get(\"dtype\") is None else _dtype(options[\"dtype\"], [])\n            if target is metadata.dtype and not copy and (\n                    format_name in (None, \"preserve_format\")\n                    or format_name == _to_suggest_memory_format(metadata)):\n                return self\n            _warn_storage_allocation(target)\n            handle = self._session._handle(self)\n            cast_ad = metadata.requires_grad and metadata.dtype in (float32, float64)\n            native_rankn_copy = self._rankn or cast_ad\n            native_half_format = (\n                not native_rankn_copy and metadata.dtype in (float16, bfloat16)\n                and len(metadata.shape) <= 4\n                and target in (float32, float64, float16, bfloat16, complex32, complex64, complex128) + _FLOAT8_DTYPES\n                and format_name in (\"channels_last\", \"channels_last_3d\"))\n            if native_rankn_copy:\n                native_format = {\"channels_last\": 2, \"channels_last_3d\": 3}.get(format_name, mode)\n                try:\n                    row = self._session.native.command(\n                        60018, 1, 1, handle, target.value, native_format)\n                except NativeError as error:\n                    if error.status == 1:\n                        if format is channels_last and len(metadata.shape) != 4:\n                            raise RuntimeError(\n                                \"required rank 4 tensor to use channels_last format\") from None\n                        if format is channels_last_3d and len(metadata.shape) != 5:\n                            raise RuntimeError(\n                                \"required rank 5 tensor to use channels_last_3d format\") from None\n                    raise\n            elif native_half_format:\n                native_format = {\"channels_last\": 2, \"channels_last_3d\": 3}[format_name]\n                try:\n                    row = self._session.native.command(\n                        108, handle, target.value, 1, native_format)\n                except NativeError as error:\n                    if error.status == 1:\n                        if format is channels_last and len(metadata.shape) != 4:\n                            raise RuntimeError(\n                                \"required rank 4 tensor to use channels_last format\") from None\n                        if format is channels_last_3d and len(metadata.shape) != 5:\n                            raise RuntimeError(\n                                \"required rank 5 tensor to use channels_last_3d format\") from None\n                    raise\n            else:\n                row = self._session.native.command(108, handle, target.value, 1, mode)\n            result = self._session._wrap(row, rankn=self._rankn)\n            if metadata.dtype in (complex32, complex64, complex128) and target not in (\n                    complex32, complex64, complex128, bool_dtype):\n                _warn_transpose_once(\"complex-to-real-cast\", \"Casting complex values to real discards the imaginary part (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Copy.cpp:308.)\")\n            if (not native_rankn_copy and not native_half_format\n                    and format_name in (\"channels_last\", \"channels_last_3d\")):\n                try:\n                    converted = result._memory_format_copy(143, format, result.metadata())\n                finally:\n                    result.release()\n                return converted\n            return result\n\n",
+    "whole_after_utf8": "    def to(self, *args, **kwargs):\n        \"\"\"Copy or convert Tensor storage through the native HIA dtype commands.\"\"\"\n        allowed = {\"dtype\", \"device\", \"non_blocking\", \"copy\", \"memory_format\"}\n        unexpected = next((key for key in kwargs if key not in allowed), None)\n        if unexpected is not None:\n            raise TypeError(\"to() got an unexpected keyword argument '\" + unexpected + \"'\")\n        options = dict(kwargs)\n        values = list(args)\n        if values:\n            first = values.pop(0)\n            if isinstance(first, Tensor):\n                if \"dtype\" in options or \"device\" in options:\n                    raise TypeError(\"to() received duplicate tensor conversion arguments\")\n                options[\"dtype\"], options[\"device\"] = first.dtype, first.device\n            elif isinstance(first, DType):\n                if \"dtype\" in options:\n                    raise TypeError(\"to() received duplicate dtype arguments\")\n                options[\"dtype\"] = first\n            elif first is None or isinstance(first, str):\n                if \"device\" in options:\n                    raise TypeError(\"to() received duplicate device arguments\")\n                options[\"device\"] = first\n                if values and (values[0] is None or isinstance(values[0], DType)):\n                    if \"dtype\" in options:\n                        raise TypeError(\"to() received duplicate dtype arguments\")\n                    options[\"dtype\"] = values.pop(0)\n            else:\n                raise TypeError(\"to() expects a dtype, CPU device, or Tensor\")\n            for name in (\"non_blocking\", \"copy\"):\n                if values:\n                    if name in options:\n                        raise TypeError(\"to() received duplicate \" + name + \" arguments\")\n                    options[name] = values.pop(0)\n            if values:\n                raise TypeError(\"to() received too many positional arguments\")\n        _flag(options.get(\"non_blocking\", False), \"non_blocking\")\n        copy = _flag(options.get(\"copy\", False), \"copy\")\n        device = options.get(\"device\")\n        if device not in (None, \"cpu\", \"cpu:0\"):\n            raise ValueError(\"this native session exposes CPU tensors\")\n        format = options.get(\"memory_format\")\n        format_type = globals().get(\"memory_format\")\n        if format is not None and (format_type is None or not isinstance(format, format_type)\n                                   or format not in _MEMORY_FORMAT_NAMES):\n            _to_invalid_memory_format(args, kwargs)\n        format_name = None if format is None else _MEMORY_FORMAT_NAMES[format]\n        mode = 1 if format_name == \"contiguous_format\" else 0\n        with self._session._gate:\n            metadata = self.metadata()\n            target = metadata.dtype if options.get(\"dtype\") is None else _dtype(options[\"dtype\"], [])\n            if target is metadata.dtype and not copy and (\n                    format_name in (None, \"preserve_format\")\n                    or format_name == _to_suggest_memory_format(metadata)):\n                return self\n            _warn_storage_allocation(target)\n            handle = self._session._handle(self)\n            cast_ad = metadata.requires_grad and metadata.dtype in (float32, float64)\n            native_rankn_copy = self._rankn or cast_ad\n            native_half_format = (\n                not native_rankn_copy and metadata.dtype in (float16, bfloat16)\n                and len(metadata.shape) <= 4\n                and target in (float32, float64, float16, bfloat16, complex32, complex64, complex128) + _FLOAT8_DTYPES\n                and format_name in (\"channels_last\", \"channels_last_3d\"))\n            native_complex_format = (\n                not native_rankn_copy and metadata.requires_grad\n                and metadata.dtype in (complex64, complex128)\n                and len(metadata.shape) <= 4\n                and target in (float32, float64, float16, bfloat16, complex64, complex128) + _FLOAT8_DTYPES\n                and format_name in (\"channels_last\", \"channels_last_3d\"))\n            if native_complex_format:\n                from ._grad_mode import is_grad_enabled\n                native_complex_format = is_grad_enabled()\n            native_inline_format = native_half_format or native_complex_format\n            if native_rankn_copy:\n                native_format = {\"channels_last\": 2, \"channels_last_3d\": 3}.get(format_name, mode)\n                try:\n                    row = self._session.native.command(\n                        60018, 1, 1, handle, target.value, native_format)\n                except NativeError as error:\n                    if error.status == 1:\n                        if format is channels_last and len(metadata.shape) != 4:\n                            raise RuntimeError(\n                                \"required rank 4 tensor to use channels_last format\") from None\n                        if format is channels_last_3d and len(metadata.shape) != 5:\n                            raise RuntimeError(\n                                \"required rank 5 tensor to use channels_last_3d format\") from None\n                    raise\n            elif native_inline_format:\n                native_format = {\"channels_last\": 2, \"channels_last_3d\": 3}[format_name]\n                try:\n                    row = self._session.native.command(\n                        108, handle, target.value, 1, native_format)\n                except NativeError as error:\n                    if error.status == 1:\n                        if format is channels_last and len(metadata.shape) != 4:\n                            raise RuntimeError(\n                                \"required rank 4 tensor to use channels_last format\") from None\n                        if format is channels_last_3d and len(metadata.shape) != 5:\n                            raise RuntimeError(\n                                \"required rank 5 tensor to use channels_last_3d format\") from None\n                    raise\n            else:\n                row = self._session.native.command(108, handle, target.value, 1, mode)\n            result = self._session._wrap(row, rankn=self._rankn)\n            if metadata.dtype in (complex32, complex64, complex128) and target not in (\n                    complex32, complex64, complex128, bool_dtype):\n                _warn_transpose_once(\"complex-to-real-cast\", \"Casting complex values to real discards the imaginary part (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Copy.cpp:308.)\")\n            if (not native_rankn_copy and not native_inline_format\n                    and format_name in (\"channels_last\", \"channels_last_3d\")):\n                try:\n                    converted = result._memory_format_copy(143, format, result.metadata())\n                finally:\n                    result.release()\n                return converted\n            return result\n\n"
+  },
+  "clients": {
+    "canonical": {
+      "group": "canonical_client14",
+      "inverse_filename": "canonical.CLIENT_INVERSE.json",
+      "before": {
+        "bytes": 137139,
+        "sha256": "b9cb690c1390da3761611595a9e08aa0ea43eac6176f8b90d1155175521bf2ea"
+      },
+      "after": {
+        "bytes": 137766,
+        "sha256": "b709c9a6938672563651b2594c9b9fc24e3b116eb5f1033ff83c3defb72f91c9"
+      },
+      "full_parent14": {
+        "heptatorch/__init__.py": {
+          "bytes": 2952,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/__init__.py",
+          "sha256": "e824b971ff78f0b01c7e29bacb84bb0ec38a6095ed8860c735c7d62483920c1f"
+        },
+        "heptatorch/_functional.py": {
+          "bytes": 23437,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional.py",
+          "sha256": "331ccf506a09d19de689efecf0ea6e2556d8b6eb99e205050aadf2ec6f5094d0"
+        },
+        "heptatorch/_functional_binary.py": {
+          "bytes": 4969,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional_binary.py",
+          "sha256": "9ebe2511bca9edc22bfbed70279145ca39aa1074e8210a78736d3a33d3678833"
+        },
+        "heptatorch/_functional_complex.py": {
+          "bytes": 268,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional_complex.py",
+          "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+        },
+        "heptatorch/_functional_ops.py": {
+          "bytes": 2387,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional_ops.py",
+          "sha256": "a7f2b80d6fb6c6ac255b4e3d84eb2de563cc0f0a2885ce369840ae387a60610e"
+        },
+        "heptatorch/_functional_partition.py": {
+          "bytes": 6616,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional_partition.py",
+          "sha256": "52b75ba0fb26db5b5ec713302f127e5e2fa83d4fa9f76b236385f3e9b4c3df53"
+        },
+        "heptatorch/_functional_selection.py": {
+          "bytes": 733,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_functional_selection.py",
+          "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+        },
+        "heptatorch/_grad_mode.py": {
+          "bytes": 3980,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_grad_mode.py",
+          "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+        },
+        "heptatorch/_hooks.py": {
+          "bytes": 1834,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_hooks.py",
+          "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+        },
+        "heptatorch/_native.py": {
+          "bytes": 18554,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_native.py",
+          "sha256": "9e66ae789fc3ced02db2df440791722b34cd6b8b1019d48de8e9f10cb866a1fe"
+        },
+        "heptatorch/_rankn.py": {
+          "bytes": 6346,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_rankn.py",
+          "sha256": "97ffc2b58e828c466bcc6ac6875d46db4448c5bb550adbd1cdb3cb282c823751"
+        },
+        "heptatorch/_tensor.py": {
+          "bytes": 137139,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/_tensor.py",
+          "sha256": "b9cb690c1390da3761611595a9e08aa0ea43eac6176f8b90d1155175521bf2ea"
+        },
+        "heptatorch/nn.py": {
+          "bytes": 63457,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/nn.py",
+          "sha256": "b25380495905bf6b75010622b0acd90aa7a32b6110fcd91b80508df9b4130fbd"
+        },
+        "heptatorch/optim.py": {
+          "bytes": 13173,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/canonical-client14/heptatorch/optim.py",
+          "sha256": "0c229b6fe2986c72c0f877ad3cdb7dc0e7d4802200b113ef89a83e96b58c1fe9"
+        }
+      },
+      "native_exact": {
+        "bytes": 18554,
+        "sha256": "9e66ae789fc3ced02db2df440791722b34cd6b8b1019d48de8e9f10cb866a1fe"
+      },
+      "grad_mode_exact": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      }
+    },
+    "matching": {
+      "group": "client14",
+      "inverse_filename": "matching.CLIENT_INVERSE.json",
+      "before": {
+        "bytes": 189254,
+        "sha256": "6dad95d053173d9f8266ecad5053989cc5006d3c503e5141f7965b5295548203"
+      },
+      "after": {
+        "bytes": 189881,
+        "sha256": "8e12b0026aeba5766077d52540401935d222bbd136f046010f4d2b3800517aad"
+      },
+      "full_parent14": {
+        "heptatorch/__init__.py": {
+          "bytes": 3133,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/__init__.py",
+          "sha256": "c6ce783c5682a95c8242123d61b943da3fd5523e564659b5808995088ba1dbb6"
+        },
+        "heptatorch/_functional.py": {
+          "bytes": 57526,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional.py",
+          "sha256": "b83dd0fcb255823fda965a8c9a579928b2b9cb0dfb30e42371944c89fcc8024e"
+        },
+        "heptatorch/_functional_binary.py": {
+          "bytes": 7180,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional_binary.py",
+          "sha256": "4305fa3d933ccbde247557fc9891ecf5effdda21144f94c3b33068d86b8053ed"
+        },
+        "heptatorch/_functional_complex.py": {
+          "bytes": 268,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional_complex.py",
+          "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+        },
+        "heptatorch/_functional_ops.py": {
+          "bytes": 2411,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional_ops.py",
+          "sha256": "4da20906dc5e7319d63844799efb47ac5c00e677bb90b24c4637e61f484787c1"
+        },
+        "heptatorch/_functional_partition.py": {
+          "bytes": 9086,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional_partition.py",
+          "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+        },
+        "heptatorch/_functional_selection.py": {
+          "bytes": 733,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_functional_selection.py",
+          "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+        },
+        "heptatorch/_grad_mode.py": {
+          "bytes": 3980,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_grad_mode.py",
+          "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+        },
+        "heptatorch/_hooks.py": {
+          "bytes": 1834,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_hooks.py",
+          "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+        },
+        "heptatorch/_native.py": {
+          "bytes": 18709,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_native.py",
+          "sha256": "4dec04918159b07a2cb0c4e75932ce176c7db3e023d751be793c7a5d9afbd026"
+        },
+        "heptatorch/_rankn.py": {
+          "bytes": 6563,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_rankn.py",
+          "sha256": "01dc52768998f50ddadb5dc12de18f46183f0787cdbbc345502d1e10909522bf"
+        },
+        "heptatorch/_tensor.py": {
+          "bytes": 189254,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/_tensor.py",
+          "sha256": "6dad95d053173d9f8266ecad5053989cc5006d3c503e5141f7965b5295548203"
+        },
+        "heptatorch/nn.py": {
+          "bytes": 89928,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/nn.py",
+          "sha256": "8bcb88cbd0652b07a36603cc923f6e2a2b18a1666c60b3f50571e5d53fed4561"
+        },
+        "heptatorch/optim.py": {
+          "bytes": 39111,
+          "path": "/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1/query8106-source-proposal-v2/candidate/client14/heptatorch/optim.py",
+          "sha256": "92613d4ebb9dab7d028e9fc4a6d594c20e45bd1f9d556e08dd6d3a4253d2d308"
+        }
+      },
+      "native_exact": {
+        "bytes": 18709,
+        "sha256": "4dec04918159b07a2cb0c4e75932ce176c7db3e023d751be793c7a5d9afbd026"
+      },
+      "grad_mode_exact": {
+        "bytes": 3980,
+        "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+      }
+    }
+  },
+  "population": {
+    "cases": 12608,
+    "bytes": 2646158,
+    "sha256": "96d80cbe22e3e160347b96b30a4f717b8804fca55271819c7facd9d3453ab9b4",
+    "groups": {
+      "matrix": 9520,
+      "identity": 720,
+      "unknown_format": 448,
+      "real_legacy": 1088,
+      "signature": 20,
+      "argument_error": 40,
+      "native_error": 768,
+      "release_error": 4
+    },
+    "roles": 2,
+    "versions": 2,
+    "complete_method_invocations": 50432
+  },
+  "budget": {
+    "cpu_seconds": 60,
+    "as_bytes": 2147483648,
+    "alarm_seconds": 90
+  },
+  "scope": "Complete actual Tensor.to and native request/command/encoding/response decoding, with explicit synthetic metadata/wrap/exchange contracts. No HIA, numerical values, Owner graphs, constructor, native process or SOURCE qualification.",
+  "synthetic_cutpoints": [
+    "FixtureTensor.metadata",
+    "FixtureSession._wrap",
+    "NativeBoundary.exchange",
+    "NativeBoundary._abort"
+  ],
+  "unchanged_executed_methods": [
+    "Tensor.to",
+    "Tensor._memory_format_copy",
+    "Tensor.release",
+    "TensorSession._handle",
+    "NativeSession.request",
+    "NativeSession.command",
+    "_native._commands",
+    "_native._encode",
+    "_native._parse_response"
+  ],
+  "unmodeled": [
+    "Tensor metadata native queries",
+    "OwnedGraphNativeSession graph synchronization",
+    "NativeSession process I/O",
+    "HIA numerical/state behavior"
+  ],
+  "original_160_480_models_modified": false,
+  "production_clients_written": false
+}
