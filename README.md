@@ -1,5 +1,9 @@
 # HeptaTorch
 
+## Page-cursor HIA candidate
+
+The [HIA page-cursor change](tools/current_runtime/query_page_cursor_whole_ssa_r47_v1/README.md) now has a [fresh original65 build](tools/current_runtime/query_page_cursor_fresh65_r47_v1/README.md). All 64 compiler children and the linker passed in **43.029031 seconds** under the original **600-second / 4-GiB** limit. New image `7679d0be…` remains **16,769,024 bytes**, with **8,192 bytes** of headroom. The change adds three blocks while preserving all 211,637 instructions, all 14 limits and every client byte. Complete SOURCE, machine/stack admission and numerical execution of this image continue separately.
+
 ## Build the current combined47 candidate
 
 The [current combined47 source package](runtime/combined47_native_r47/README.md) contains all **110 exact source and client files**, totaling **32,920,153 uncompressed bytes**, bound to source index `2a124c73…` and image `3b17c3b2…`. Its archive passed the unchanged package loader and the original source-only entry, including complete byte equality of every restored member. The original compiler, linker, 64-unit layout and all 14 build limits are preserved.
