@@ -20,4 +20,6 @@ The model input manifest references this original file:
 
 That logical path is absent from the declared 857-file binding set. `AI_SOURCE_IO.location` rejected it at the original modeled physical-index equality read. The [complete inner report](actual_source_v1/proposal/REPORT.json), both primary reports, handoff, service receipt, exact original output streams and root's original process-response texts are preserved. This is an actual entry failure. **Full SOURCE admission remains pending.** The repair must add every required original input explicitly while retaining strict unknown-path rejection and the original 857 identities.
 
+The [complete failure archive](actual_source_v1/COMPLETE_FAILURE_ARCHIVE.json) now preserves **all 15 files / 84,200 bytes** from both output trees, including all eight service receipt files and the exact executed SOURCE copy. Root verified every full file and confirmed that all three separate process-response files match the original MCP text bytes exactly, including large integer tokens.
+
 See [the materialized input hierarchy](../page_cursor_source_ai_inputs_r47_v1/README.md) and [root's complete readback review](ROOT_COMPLETE_INPUT_REVIEW.json). Preflight controls establish the declared binding behavior; the actual failure records the additional dependency closure still required.
