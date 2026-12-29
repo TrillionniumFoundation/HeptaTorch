@@ -1,0 +1,9 @@
+# SOURCE v5: complete JSON inverse repair and actual preflight
+
+This stage carries the exact complete-object comparison repair from `page_cursor_source_json_inverse_fix_v1` into the original SOURCE execution path. All 23 stage files are frozen. The complete source, runner and IO transforms contain 15, 40 and 26 explicit edits; every complete earlier edit prefix is retained. The original supervisor, observer and model populations remain unchanged.
+
+Actual preflight job `1a2c26302af-49c7-17733` exited 0 without timeout, with complete durable logs and both EOFs. The original 5 positive / 24 negative controls, targeted 5 / 28 controls, and original-supervisor 1 / 15 controls passed. The complete proof binds the original 110-member / 12-edit / 3-change / 107-unchanged inverse regression, all 1,205 type paths and 249 rejected mutations. The actual initial and final complete IO inventories match; all 1,046 prior records and all 10 directory arrays are preserved, with only settings and 23 stage identities updated.
+
+Actual binder materialization job `1a2c267c10d-49c7-1780a` exited 0 without timeout. All eight files were created and completely reread. Two Python controls and six complete JSON documents passed. The binder and collector have exactly 10 and 3 complete reversible edits, with the entire original65 machine verifier tail unchanged. Both unbound entry points rejected before any external read.
+
+The original32 executor is prepared against the exact v5 binder. Its original plan, control order and rejection predicates are retained. This publication records preparation and actual preflight/materialization; fresh SOURCE execution, a genuine positive source binding and the original32 execution are distinct subsequent gates. None of these records qualifies the separate R54 compact-loop native candidate or establishes full PyTorch parity.
