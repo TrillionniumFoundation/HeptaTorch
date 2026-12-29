@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,resource,signal,stat,sys,zlib\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(20)\ndef need(x,m):\n if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(row):\n p=Path(row[\"path\"]);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute input\")\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode)and a.st_nlink==1 and a.st_size<=4194304,\"bounded regular single-link input\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:b=f.read()\n  z=os.fstat(fd);c=p.lstat()\n  need(all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable whole input\")\n finally:os.close(fd)\n need(pin(b)=={k:row[k]for k in(\"bytes\",\"sha256\")},\"complete input pin\");return b\nq=json.loads(sys.stdin.buffer.read())\nneed(q[\"schema\"]==\"r47.complete-static-diagnostic-byte-archive-request.v1\"and len(q[\"files\"])==4 and sum(r[\"bytes\"]for r in q[\"files\"])<=4194304,\"complete bounded four-file transport\")\nout=Path(q[\"output\"]);need(out.is_absolute()and not out.exists()and not any(x.is_symlink()for x in out.parents),\"new archive directory\")\nfiles=[]\nfor row in q[\"files\"]:\n b=read(row);text=b.decode(\"utf-8\");need(text.encode()==b,\"whole lossless UTF-8\");files.append(dict(input=row,whole_utf8=text))\nvalue=dict(schema=\"r47.complete-static-diagnostic-byte-archive.v1\",files=files,source_qualification=None)\nraw=(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();compressed=zlib.compress(raw,1)\nneed(zlib.decompress(compressed)==raw,\"complete archive reverse\")\nfor row,record in zip(q[\"files\"],files):need(read(row)==record[\"whole_utf8\"].encode(),\"all complete original bytes remain unchanged\")\nout.mkdir(parents=True,exist_ok=False);dest=out/\"COMPLETE_ORIGINAL_RECORDS.json.zlib\"\nwith dest.open(\"xb\")as f:f.write(compressed);f.flush();os.fsync(f.fileno())\nentry=dict(path=str(dest),**pin(compressed));need(read(entry)==compressed,\"whole stored archive\")\nprint(json.dumps(dict(status=\"PASS_EXACT_FOUR_RECORD_ARCHIVE_ONLY\",compressed=entry,decoded=pin(raw),input_rows=q[\"files\"],full_SOURCE_admission=None),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798537338354,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c12dddf2-49c7-14294",
+    "idempotency_key": "r47-ai-parser-memo-v5-complete-four-record-byte-archive-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c12dddf2-49c7-14294",
+    "request_digest": "e0f0c468bf48e7a72b63404b57b59316554be8df1d6207d685b016e0b7159309",
+    "request_fingerprint": 16208671013071284135,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c12dddf2-49c7-14294"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c12dddf2-49c7-14294"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
