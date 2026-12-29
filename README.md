@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## R53 integrated native candidate
+
+The [complete R53 source package](runtime/integrated_compat_r53/README.md) combines native gradient-state/owner fixes, F32 multi-axis sum, the page-cursor query and both clients' SGD/Adam/AdamW implementations in one 110-file tree. Fresh construction completes all 64 compiler children and one linker under the original fourteen limits. Image `f2b4a1a5...` is **16,769,024 bytes**, with **8,192 bytes** remaining under the original image limit. The original package loader has also restored and reread every source/client member.
+
+The [unchanged complete integration population](tests/integrated_compat_r53_v1/README.md) reports **672/680** on that image: sum **152/152**, gradient state **320/320**, optimizers **184/184**, and page-cursor **16/24**. The eight failures identify complex Node query admission and high-rank complex construction; their aborts and absent replay attempts remain explicit. [Separate gradient supplements](tests/integrated_gradient_clear_r53_v1/README.md) retain four successful cast/clear cases per client, two high-rank complex construction failures per client, and the unchanged shared-gradient passes.
+
+Use `make r53-integrated-native` to reproduce the exact image and `make r53-integrated-test` to run the strict complete population. Its aggregate currently fails while the eight complex cases remain open. The [reversible composer](tools/current_runtime/integrated_compat_r53_v1/README.md) and full original source/cold records bind this candidate independently of the older image-specific qualifications below.
+
 ## R53 native optimizer interfaces
 
 The [R53 optimizer assembly](tools/current_runtime/canonical_adam_r53_v1/README.md) adds native Adam and AdamW to the canonical client and repairs caller-held/shared gradient lifetime in both interfaces. Both clients retain the R52 SGD closure and reference repair. All 82 HIA source files and 26 other client files remain byte-identical to the pinned R51 package.

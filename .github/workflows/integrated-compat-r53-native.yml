@@ -1,0 +1,100 @@
+name: HIA R53 integrated native compatibility
+
+on:
+  push:
+    paths:
+      - 'runtime/integrated_compat_r53/**'
+      - 'tools/current_runtime/r50.py'
+      - 'tools/current_runtime/integrated_compat_r53_v1/**'
+      - 'tools/current_runtime/page_cursor_portable_r53_v1/evidence/**'
+      - 'tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py'
+      - 'artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz'
+      - 'tests/integrated_compat_r53_v1/**'
+      - 'tests/f32_multiaxis_sum_r53_v1/**'
+      - 'tests/python_requires_grad_attribute_r53_v2/**'
+      - 'tests/python_adam_gradient_lifecycle_r53_v1/**'
+      - 'tests/python_sgd_lifecycle_r52_v1/**'
+      - 'tests/page_cursor_native_r53_v1/**'
+      - '.github/workflows/integrated-compat-r53-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heptatorch-integrated-compat-r53-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Select fresh build and qualification directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "R53_NATIVE_OUTPUT=$RUNNER_TEMP/r53-integrated-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "R53_TEST_OUTPUT=$RUNNER_TEMP/r53-integrated-tests-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            >> "$GITHUB_ENV"
+      - name: Check out the complete source package and frozen suites
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /runtime/integrated_compat_r53/
+            /tools/current_runtime/r50.py
+            /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py
+            /tools/current_runtime/page_cursor_portable_r53_v1/evidence/GRAD_CLEAR_FAILURES.json
+            /tools/current_runtime/page_cursor_portable_r53_v1/evidence/OFFLINE_EXECUTION_CHECKPOINT.json
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz
+            /tests/integrated_compat_r53_v1/
+            /tests/f32_multiaxis_sum_r53_v1/
+            /tests/python_requires_grad_attribute_r53_v2/
+            /tests/python_adam_gradient_lifecycle_r53_v1/
+            /tests/python_sgd_lifecycle_r52_v1/
+            /tests/page_cursor_native_r53_v1/
+            /.github/workflows/integrated-compat-r53-native.yml
+      - name: Restore all 110 files and cold-build the combined HIA image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/r50.py \
+            --package runtime/integrated_compat_r53 \
+            --output "$R53_NATIVE_OUTPUT"
+      - name: Execute the unchanged 680-case integration population
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/integrated_compat_r53_v1/run.py \
+            --candidate "$R53_NATIVE_OUTPUT/candidate" \
+            --composition-index runtime/integrated_compat_r53/COMPOSITION_INDEX.json \
+            --source-index-sha256 d8abaf4192fabfabc9da50497ca83111da6ab50c42678039264acc643f303e8b \
+            --binary "$R53_NATIVE_OUTPUT/native/heptatorch" \
+            --expected-sha256 f2b4a1a55586f9ea7cc0a5714e7457cf871da9f6f3139ba05f71b5d7034c6ad7 \
+            --build-report "$R53_NATIVE_OUTPUT/native/build.json" \
+            --output "$R53_TEST_OUTPUT"
+      - name: Preserve complete child records and native frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: integrated-compat-r53-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.R53_NATIVE_OUTPUT }}/REPORT.json
+            ${{ env.R53_NATIVE_OUTPUT }}/SOURCE_INDEX.json
+            ${{ env.R53_NATIVE_OUTPUT }}/*.stdout
+            ${{ env.R53_NATIVE_OUTPUT }}/*.stderr
+            ${{ env.R53_NATIVE_OUTPUT }}/toolchain/toolchain.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/build.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/manifest.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/*.stderr
+            ${{ env.R53_NATIVE_OUTPUT }}/candidate/client14/
+            ${{ env.R53_NATIVE_OUTPUT }}/candidate/canonical-client14/
+            ${{ env.R53_TEST_OUTPUT }}/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false

@@ -1,4 +1,22 @@
 SHELL := /bin/sh
+.DEFAULT_GOAL := all
+# Complete R53 source package and its explicitly paired native qualification.
+HT_R53_INTEGRATED_PYTHON ?= python3
+HT_R53_INTEGRATED_OUTPUT ?= $(CURDIR)/build/integrated-compat-r53
+HT_R53_INTEGRATED_TEST_OUTPUT ?= $(CURDIR)/build/integrated-compat-r53-tests
+HT_R53_INTEGRATED_SHA256 := f2b4a1a55586f9ea7cc0a5714e7457cf871da9f6f3139ba05f71b5d7034c6ad7
+HT_R53_INTEGRATED_INDEX_SHA256 := d8abaf4192fabfabc9da50497ca83111da6ab50c42678039264acc643f303e8b
+
+.PHONY: r53-integrated-source r53-integrated-native r53-integrated-test
+r53-integrated-source:
+	"$(HT_R53_INTEGRATED_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/integrated_compat_r53" --output "$(abspath $(HT_R53_INTEGRATED_OUTPUT))" --source-only
+
+r53-integrated-native:
+	"$(HT_R53_INTEGRATED_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r50.py" --package "$(CURDIR)/runtime/integrated_compat_r53" --output "$(abspath $(HT_R53_INTEGRATED_OUTPUT))"
+
+r53-integrated-test:
+	"$(HT_R53_INTEGRATED_PYTHON)" -I -S -B "$(CURDIR)/tests/integrated_compat_r53_v1/run.py" --candidate "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/candidate" --composition-index "$(CURDIR)/runtime/integrated_compat_r53/COMPOSITION_INDEX.json" --source-index-sha256 "$(HT_R53_INTEGRATED_INDEX_SHA256)" --binary "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/native/heptatorch" --expected-sha256 "$(HT_R53_INTEGRATED_SHA256)" --build-report "$(abspath $(HT_R53_INTEGRATED_OUTPUT))/native/build.json" --output "$(abspath $(HT_R53_INTEGRATED_TEST_OUTPUT))"
+
 HEPTA_COMPILER ?= hia-native-compiler
 HEPTA_MODULE_COMPILER ?= hia-module-compiler
 HEPTA_MODULE_LINKER ?= hia-module-linker
