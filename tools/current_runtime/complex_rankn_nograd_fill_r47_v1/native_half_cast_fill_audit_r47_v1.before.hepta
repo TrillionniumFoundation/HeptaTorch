@@ -1,0 +1,160 @@
+fn native_half_cast_fill_audit_r47_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  valid:u64 = call(s,node) {"function":"rankn_previous_valid"}
+  one:u64 = const() {"value":1}
+  live:bool = compare.eq(valid,one)
+  branch live fields(s,node) zero()
+block fields(fs:mutbuf,fnode:u64)
+  p:u64 = call(fs,fnode) {"function":"dptr"}
+  rank:u64 = call(fs,p) {"function":"getw"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(p,dtype_offset)
+  dtype:u64 = call(fs,dtype_at) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(p,requires_offset)
+  requires:u64 = call(fs,requires_at) {"function":"getw"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(p,kind_offset)
+  kind:u64 = call(fs,kind_at) {"function":"getw"}
+  view_offset:u64 = const() {"value":664}
+  view_at:u64 = int.add.wrap(p,view_offset)
+  view:u64 = call(fs,view_at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  first_cast_type:u64 = const() {"value":5}
+  last_cast_type:u64 = const() {"value":8}
+  thirteen:u64 = const() {"value":13}
+  copy_kind:u64 = const() {"value":64162}
+  one_f:u64 = const() {"value":1}
+  zero_f:u64 = const() {"value":0}
+  inline:bool = compare.le(rank,four)
+  cast_type_low:bool = compare.ge(dtype,first_cast_type)
+  cast_type_high:bool = compare.le(dtype,last_cast_type)
+  cast_type_range:bool = bool.and(cast_type_low,cast_type_high)
+  complex_half:bool = compare.eq(dtype,thirteen)
+  typed:bool = bool.or(cast_type_range,complex_half)
+  tracked:bool = compare.eq(requires,one_f)
+  cast:bool = compare.eq(kind,copy_kind)
+  plain:bool = compare.eq(view,zero_f)
+  a:bool = bool.and(inline,typed)
+  b:bool = bool.and(a,tracked)
+  c:bool = bool.and(b,cast)
+  selected:bool = bool.and(c,plain)
+  branch selected cast_graph(fs,fnode) high_scope(fs,fnode,rank,dtype,requires,kind,view)
+block high_scope(hs:mutbuf,hn:u64,hr:u64,hd:u64,hq:u64,hk:u64,hv:u64)
+  h_four:u64 = const() {"value":4}
+  h_max:u64 = const() {"value":64}
+  h_five:u64 = const() {"value":5}
+  h_eight:u64 = const() {"value":8}
+  h_thirteen:u64 = const() {"value":13}
+  h_seventeen:u64 = const() {"value":17}
+  h_zero:u64 = const() {"value":0}
+  h_one:u64 = const() {"value":1}
+  h_low:bool = compare.gt(hr,h_four)
+  h_high:bool = compare.le(hr,h_max)
+  h_rank:bool = bool.and(h_low,h_high)
+  h_type_low:bool = compare.ge(hd,h_five)
+  h_type_mid:bool = compare.le(hd,h_eight)
+  h_type_a:bool = bool.and(h_type_low,h_type_mid)
+  h_type_blo:bool = compare.ge(hd,h_thirteen)
+  h_type_bhi:bool = compare.le(hd,h_seventeen)
+  h_type_b:bool = bool.and(h_type_blo,h_type_bhi)
+  h_type:bool = bool.or(h_type_a,h_type_b)
+  h_domain:bool = bool.and(h_rank,h_type)
+  branch h_domain high_state(hs,hn,hd,hq,hk,hv) complex_leaf_scope(hs,hn,hr,hd,hq,hk,hv)
+block high_state(hss:mutbuf,hsn:u64,hsd:u64,hsq:u64,hsk:u64,hsv:u64)
+  hs_zero:u64 = const() {"value":0}
+  hs_one:u64 = const() {"value":1}
+  hs_untracked:bool = compare.eq(hsq,hs_zero)
+  hs_plain:bool = compare.eq(hsv,hs_zero)
+  hs_leaf:bool = compare.eq(hsk,hs_zero)
+  hs_plain_leaf:bool = bool.and(hs_plain,hs_leaf)
+  hs_untracked_leaf:bool = bool.and(hs_untracked,hs_plain_leaf)
+  branch hs_untracked_leaf high_descriptor(hss,hsn) high_tracked(hss,hsn,hsd,hsq,hsk,hsv)
+block high_descriptor(hds:mutbuf,hdn:u64)
+  hd_valid:u64 = call(hds,hdn) {"function":"rankn_descriptor_valid"}
+  ret(hd_valid)
+block high_tracked(hts:mutbuf,htn:u64,htd:u64,htq:u64,htk:u64,htv:u64)
+  ht_zero:u64 = const() {"value":0}
+  ht_one:u64 = const() {"value":1}
+  ht_two:u64 = const() {"value":2}
+  ht_five:u64 = const() {"value":5}
+  ht_six:u64 = const() {"value":6}
+  ht_copy:u64 = const() {"value":43}
+  ht_view:u64 = const() {"value":44}
+  ht_half_a:bool = compare.eq(htd,ht_five)
+  ht_half_b:bool = compare.eq(htd,ht_six)
+  ht_half:bool = bool.or(ht_half_a,ht_half_b)
+  ht_leaf:bool = compare.eq(htk,ht_zero)
+  ht_named:bool = compare.eq(htk,ht_view)
+  ht_leaf_view:bool = bool.or(ht_leaf,ht_named)
+  ht_half_node:bool = bool.and(ht_half,ht_leaf_view)
+  ht_cast:bool = compare.eq(htk,ht_copy)
+  ht_plain:bool = compare.eq(htv,ht_zero)
+  ht_named_flag:bool = compare.eq(htv,ht_one)
+  ht_leaf_plain:bool = bool.and(ht_leaf,ht_plain)
+  ht_view_named:bool = bool.and(ht_named,ht_named_flag)
+  ht_geometry:bool = bool.or(ht_leaf_plain,ht_view_named)
+  ht_half_path:bool = bool.and(ht_half_node,ht_geometry)
+  ht_cast_plain:bool = bool.and(ht_cast,ht_plain)
+  ht_kind:bool = bool.or(ht_half_path,ht_cast_plain)
+  ht_tracked:bool = compare.eq(htq,ht_one)
+  ht_selected:bool = bool.and(ht_kind,ht_tracked)
+  ht_expected:u64 = select(ht_cast,ht_two,ht_one)
+  branch ht_selected graph(hts,htn,ht_expected) zero()
+block cast_graph(cgs:mutbuf,cgn:u64)
+  cast_result:u64 = const() {"value":2}
+  jump graph(cgs,cgn,cast_result)
+block complex_leaf_scope(cls:mutbuf,cln:u64,clr:u64,cld:u64,clq:u64,clk:u64,clv:u64)
+  cl_type:u64 = const() {"value":13}
+  cl_max:u64 = const() {"value":4}
+  cl_zero:u64 = const() {"value":0}
+  cl_one:u64 = const() {"value":1}
+  cl_typed:bool = compare.eq(cld,cl_type)
+  cl_inline:bool = compare.le(clr,cl_max)
+  cl_history0:u64 = bit.or(clq,clk)
+  cl_history:u64 = bit.or(cl_history0,clv)
+  cl_plain:bool = compare.eq(cl_history,cl_zero)
+  cl_a:bool = bool.and(cl_typed,cl_inline)
+  cl_selected:bool = bool.and(cl_a,cl_plain)
+  cl_tracked:bool = compare.eq(clq,cl_one)
+  cl_leaf_history:u64 = bit.or(clk,clv)
+  cl_leaf_plain:bool = compare.eq(cl_leaf_history,cl_zero)
+  cl_tracked_type:bool = bool.and(cl_a,cl_tracked)
+  cl_tracked_selected:bool = bool.and(cl_tracked_type,cl_leaf_plain)
+  branch cl_selected graph(cls,cln,cl_one) complex_tracked_leaf_scope(cls,cln,clr,cld,clq,clk,clv,cl_tracked_selected)
+block complex_tracked_leaf_scope(ctls:mutbuf,ctln:u64,ctlr:u64,ctld:u64,ctlq:u64,ctlk:u64,ctlv:u64,ctla:bool)
+  branch ctla complex_tracked_leaf_validate(ctls,ctln,ctlq) fp8_leaf_scope(ctls,ctln,ctlr,ctld,ctlq,ctlk,ctlv)
+block complex_tracked_leaf_validate(ctvs:mutbuf,ctvn:u64,ctvq:u64)
+  ctv_complete:u64 = call(ctvs,ctvn,ctvq) {"function":"normalization_cast_complex32_leaf_r47_v1"}
+  ret(ctv_complete)
+block fp8_leaf_scope(fl_s:mutbuf,fl_n:u64,fl_rank:u64,fl_dtype:u64,fl_req:u64,fl_kind:u64,fl_flags:u64)
+  fl_four:u64 = const() {"value":4}
+  fl_first:u64 = const() {"value":14}
+  fl_last:u64 = const() {"value":17}
+  fl_zero:u64 = const() {"value":0}
+  fl_one:u64 = const() {"value":1}
+  fl_inline:bool = compare.le(fl_rank,fl_four)
+  fl_low:bool = compare.ge(fl_dtype,fl_first)
+  fl_high:bool = compare.le(fl_dtype,fl_last)
+  fl_type:bool = bool.and(fl_low,fl_high)
+  fl_requires:bool = compare.le(fl_req,fl_one)
+  fl_history:u64 = bit.or(fl_kind,fl_flags)
+  fl_plain:bool = compare.eq(fl_history,fl_zero)
+  fl_domain:bool = bool.and(fl_inline,fl_type)
+  fl_state:bool = bool.and(fl_requires,fl_plain)
+  fl_scope:bool = bool.and(fl_domain,fl_state)
+  branch fl_scope fp8_leaf_validate(fl_s,fl_n,fl_req) zero()
+block fp8_leaf_validate(fv_s:mutbuf,fv_n:u64,fv_req:u64)
+  fv_complete:u64 = call(fv_s,fv_n,fv_req) {"function":"normalization_cast_fp8_leaf_r47_v1"}
+  ret(fv_complete)
+block graph(gs:mutbuf,gn:u64,expected:u64)
+  complete:u64 = call(gs,gn) {"function":"normalization_cast_graph_r46_v1"}
+  okay:bool = compare.eq(complete,expected)
+  one_g:u64 = const() {"value":1}
+  zero_g:u64 = const() {"value":0}
+  accepted:u64 = select(okay,one_g,zero_g)
+  ret(accepted)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
