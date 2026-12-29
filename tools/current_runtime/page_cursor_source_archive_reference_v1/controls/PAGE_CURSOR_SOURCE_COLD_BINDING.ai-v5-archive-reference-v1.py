@@ -1,0 +1,498 @@
+"""Bind a genuinely completed current SOURCE to the existing actual original65.
+All source authority is checked by the unchanged original operator. The complete
+current static construction is recomputed through injected reads and a read-only
+put that requires exact existing bytes. The fixed full machine verifier recomputes
+every object, link byte and stack path. No model, compiler or native process runs.
+"""
+import ast,hashlib,json,sys,types,zlib
+from pathlib import Path
+BUILDER=dict(bytes=18797,sha256="7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46")
+OPERATOR=dict(bytes=13211,sha256="ed2cdb34436cff2a98bbe7d042aa80069bf6566c0058a48b5599ced491abbce4")
+RUNNER=dict(bytes=72422,sha256="2d12533ca1bf9778a0e09fb8e4598e70264386f103ad0f51af2cefb20784a740")
+SOURCE=dict(bytes=56686,sha256="070feca4f764d5f42c05d171d1bbc67f46a402b0521804619a6b5cce15140058")
+SUPPORT=dict(bytes=19995,sha256="5cd46c5db0a7bee32ede5c4f74a77c0ece6df082619b80539b0c634207fd6db8")
+SHARED=dict(bytes=33812,sha256="65a6b640d5ef43fc5b4395031ea45a0bd133f85c702d37c6910cfc9962ff806d")
+SUPERVISOR=dict(bytes=18375,sha256="ec53d3ccd206f43dd18ad5963678df580b43479f7147e31a7b203f5ee6acdb31")
+OBSERVER=dict(bytes=4251,sha256="dce282c3d5cf4eb871511ea4c8b8b8b2e2c8278325f8fad0203daeb95e8ee653")
+MACHINE=dict(bytes=9546,sha256="45ffaf2d797df9f2423f09b643ddc2225500cec2a4401a7fbaabe7057ff45bd2")
+ORIGINAL_BINDER=dict(bytes=30393,sha256="1df6b63167e16eb7e7a76cf45bef88af750b944970375f5cbab8745d0f25e1ca")
+STATUS="PASS_CURRENT47_PAGE_CURSOR_FULL_PHYSICAL_SOURCE_AND_ORIGINAL_POPULATIONS"
+OUTER_STATUS="PASS_ACTUAL_CURRENT47_PAGE_CURSOR_COMPLETE_SOURCE_AND_ORIGINAL_POPULATIONS"
+QUAL="PASS_ORIGINAL64_14_CURRENT47_CLIENT_OWNER_ADJOINT_ALL_QUERY"
+UNIT="heptatorch-r47-c188-page-cursor-current47-source-v5-followupv2.service"
+GROUPS=(("source82","source82",82),("client14","client14",14),("canonical_client14","canonical-client14",14))
+COUNTS=dict(functions=4461,blocks=44272,instructions=211637,external_calls=26487,unit_count=64)
+RESOURCE=dict(timeout_seconds=180,memory_max_bytes=2147483648)
+H="/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1"
+AI_STAGE=H+"/ai-source-controls-v5"
+AI_IO=dict(bytes=36501,sha256="e67c6e7ce2ca8c28cfdec3869eb4b742a7d5d5f229fa79a718b275a9d96848aa")
+AI_SETTINGS=dict(bytes=4127,sha256="d66da88e532c4174322f9b0a35b136148a4e7681e21ddb87f6ba02317327d5f6")
+AI_MODEL_CONTROLS={
+ "MODEL_ENTITY_RELOCATION.py": {
+  "bytes": 21986,
+  "sha256": "d258b92a2c3ef927bf8654b1e9716f16529bf475a66ab65cbf6171215875b987"
+ },
+ "CHECK_MODELS_RELOCATED.py": {
+  "bytes": 35199,
+  "sha256": "351c101c9400cf616823ee6b4e3bd57feab84d7a1b0c544a066a4d0086e850c5"
+ },
+ "MODEL_BINDING_CHECK_RELOCATED.py": {
+  "bytes": 11620,
+  "sha256": "b8d3109fe32fd895f6eb5ed4675c51269744dfd3959323e353840083227da45e"
+ },
+ "MODEL_ENTITY_BINDING.json": {
+  "bytes": 1605,
+  "sha256": "bc721710f02edd45c0eb732f214f581e79ab0b7af9ae801e46f7ad2ba90bcde1"
+ },
+ "ORIGINAL_POSTCHECK_WHOLE_INVERSE.json": {
+  "bytes": 76648,
+  "sha256": "8e0fb8fe00e31956f74c0d4aca50c11826652ff5a5bf31815c8b23e22202e787"
+ },
+ "ORIGINAL_BINDING_WHOLE_INVERSE.json": {
+  "bytes": 28424,
+  "sha256": "eca77aaf5e6af367a7781e70aac9f8f1a3666f23428498d6e2fa200d056fa78f"
+ }
+}
+AI_UNIT_CONTROLS={
+ "CURRENT_ASSETS.json": {
+  "bytes": 10735,
+  "sha256": "e667fdcc896029d3ec480048ae2100577c947e40fdb4999e12d73b2dbacf138c"
+ },
+ "FULL_SEMANTIC_CORE_CURRENT.py": {
+  "bytes": 69674,
+  "sha256": "6cec833370bf7c5423809939143198aa89ce44e02e06f72020da09af57fb59c2"
+ },
+ "CORE_GROUP_TASK_CURRENT.py": {
+  "bytes": 38476,
+  "sha256": "023a8c554f4831c91609709de4d8ad2c5d0390c7ef5a3f99560f61f8834526f3"
+ },
+ "CURRENT_SOURCE_SUPPORT.py": {
+  "bytes": 19995,
+  "sha256": "5cd46c5db0a7bee32ede5c4f74a77c0ece6df082619b80539b0c634207fd6db8"
+ },
+ "PAGE_CURSOR_QUERY_INTEGRATION.py": {
+  "bytes": 29628,
+  "sha256": "267e3e1ca4df526e585acc1b1ea1fe4b30fe89c8868b4f1db3736bca4ebfd521"
+ },
+ "PAGE_CURSOR_QUERY_GROUP_TASK.py": {
+  "bytes": 17238,
+  "sha256": "88cef724505c9cb6d5486f960739ba3ddea34d0377ad5c414ee27499bd888d4f"
+ },
+ "PAGE_CURSOR_QUERY_INPUTS.json": {
+  "bytes": 5189,
+  "sha256": "b32587fb5aec86043e4ca1ad6e3f1fb698fc4a448fea5fbf20a1fcf7536190a9"
+ },
+ "QUERY_ASSET_UNIT_BINDING.json": {
+  "bytes": 30356,
+  "sha256": "4c77a03129143c1c10b4d332a4630d90ed25bd035cfb4d43c2ef6fdd0680ce1e"
+ }
+}
+AI_IO_ROW=dict(path=AI_STAGE+"/AI_SOURCE_IO.py",**AI_IO)
+AI_SETTINGS_ROW=dict(path=AI_STAGE+"/IO_BINDINGS.json",**AI_SETTINGS)
+MACHINE_ROW=dict(path=H+"/PAGE_CURSOR_READONLY_MACHINE_BINDING.py",**MACHINE)
+NATIVE=dict(path=H+"/page-cursor-original65-actual-v1/cold/heptatorch",bytes=16769024,sha256="7679d0be7d2a76966a968b04151d0361ef5c1dea7eef607c99f6c8c7b9036505")
+SMALL_ARCHIVE_HANDOFF=dict(path="/home/qian-qi/HeptaTorch-work/r47-complex-real-export-copy-format-source-precision-v1/controls-v5a-prep2/model_records/HANDOFF.json",bytes=1802,sha256="44b1793699486abee5ce3e337a151bb249b050837050004e2bd1a5610632a60a")
+SMALL_ARCHIVE_HANDOFF_UTF8="{\n  \"schema\": \"r47.getw32-fp8.original-models-small-handoff.v1\",\n  \"status\": \"PASS_PHYSICAL_SEVEN_AND_EXACT32_PROJECTED_FP8_MODELS\",\n  \"original_record_files\": 65,\n  \"original_record_bytes\": 1292660,\n  \"host\": \"desktop\",\n  \"original_root\": \"/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1\",\n  \"physical_index\": {\n    \"bytes\": 38349,\n    \"sha256\": \"2a148553d4d925146e56cccc91a7ca5412483406753d17883c23fc85269cbf0f\"\n  },\n  \"physical_runtime\": {\n    \"bytes\": 15645515,\n    \"sha256\": \"aae65cc9dd64336425e2f126032688c4ae12db8072d5afe5b2e1215f92a0cef3\"\n  },\n  \"model_semantic_scope\": \"Exact complete32 projection plus newly replayed physical7 full-body models and fixed25 forwarding proofs; not direct execution of the physical aggregate by the original P8 VM.\",\n  \"source_gate_qualification\": null,\n  \"cold_qualification\": null,\n  \"native_qualification\": null,\n  \"original_models_reexecuted_for_archive\": false,\n  \"all_original_streams_included\": true,\n  \"integer_nanoseconds_preserved_in_original_raw\": true,\n  \"full_proofs_in_this_archive\": false,\n  \"default_reader_executed\": false,\n  \"pending_full_proofs\": [\n    {\n      \"path\": \"model-bindings-v1/MODEL_BINDING.json\",\n      \"bytes\": 1177646,\n      \"sha256\": \"b5cebb28f8c5d60666b80013b5b4cb08f8f48b20fa86ffc2608e697260ebf56f\"\n    },\n    {\n      \"path\": \"model-getter7-v1/COMPLETE_CONTROLS.json\",\n      \"bytes\": 1292625,\n      \"sha256\": \"1c7a9d1c4e6ae4fd3a120113404ff9b39098db972df25bf12bcb729a24b12d74\"\n    },\n    {\n      \"path\": \"model-fp8-v1/COMPLETE_PROOF.json.zlib\",\n      \"bytes\": 1222502,\n      \"sha256\": \"f2c5196e38eeea89410012114bed308f7113de4e7592b0cf4d0433e65ef0c9e4\",\n      \"decoded\": {\n        \"bytes\": 19210710,\n        \"sha256\": \"0366a4dc60774f55d8d64c98af618843386ea78601eef2357aa75dfeaa949346\"\n      }\n    }\n  ]\n}\n"
+def need(v,m):
+ if not v:raise ValueError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def ident(e):return {k:e[k]for k in("bytes","sha256")}
+def unique(pairs):
+ out={}
+ for k,v in pairs:need(k not in out,"duplicate record key "+k);out[k]=v
+ return out
+def parse(b):return json.loads(b,object_pairs_hook=unique)
+def module(read,e,name,expected=None):
+ b=read(e)
+ if expected is not None:need(pin(b)==ident(expected),"complete fixed module "+name)
+ ast.parse(b);m=types.ModuleType(name);m.__file__=e["path"];sys.modules[name]=m
+ exec(compile(b,e["path"],"exec"),m.__dict__);return m
+
+def encode(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def full(row):
+ need(type(row)is dict and type(row.get("path"))is str and Path(row["path"]).is_absolute()
+      and ".."not in Path(row["path"]).parts and type(row.get("bytes"))is int and row["bytes"]>=0
+      and type(row.get("sha256"))is str and len(row["sha256"])==64
+      and all(c in"0123456789abcdef"for c in row["sha256"]),"entire normalized immutable file identity")
+ return dict(path=row["path"],**ident(row))
+class Evidence:
+ def __init__(self,read):
+  need(callable(read),"injected complete pinned reader");self.read=read;self.catalog={};self.observed={};self.calls=0;self.json_seen=set();self.ai_aliases=None
+ def note(self,row):
+  row=full(row);key=(row["bytes"],row["sha256"]);self.catalog.setdefault(row["path"],{})[key]=row;return row
+ def references(self,value):
+  if type(value)is dict:
+   if {"path","bytes","sha256"}<=set(value):self.note(value)
+   for item in value.values():self.references(item)
+  elif type(value)is list:
+   for item in value:self.references(item)
+ def document_references(self,row,raw):
+  logical=SMALL_ARCHIVE_HANDOFF;targets={logical["path"]:logical}
+  if self.ai_aliases is not None and logical["path"]in self.ai_aliases:
+   pair=self.ai_aliases[logical["path"]]
+   need(pair["logical"]==logical and ident(pair["actual"])==ident(logical),"same actual small-archive alias identity")
+   targets[pair["actual"]["path"]]=pair["actual"]
+  value=parse(raw)
+  if row["path"]not in targets:
+   need(not(type(value)is dict and value.get("schema")=="r47.getw32-fp8.original-models-small-handoff.v1"),"one fixed original small-archive metadata location")
+   self.references(value);return dict(kind="ordinary_absolute_references")
+  need(row==targets[row["path"]]and ident(row)==ident(logical)
+       and pin(raw)==ident(logical)and raw==SMALL_ARCHIVE_HANDOFF_UTF8.encode(),
+       "entire fixed original small archive handoff")
+  original=value;projected=parse(raw)
+  need(original["schema"]=="r47.getw32-fp8.original-models-small-handoff.v1"
+       and original["original_root"]=="/home/qian-qi/HeptaTorch-work/r47-getw32-fp8-exact-composition-cast-v1"
+       and original["full_proofs_in_this_archive"]is False
+       and len(original["pending_full_proofs"])==3,"exact original pending-proof metadata domain")
+  root=Path(original["original_root"]);paths=[];relations=[]
+  for index,(before,after)in enumerate(zip(original["pending_full_proofs"],projected["pending_full_proofs"])):
+   relative=Path(before["path"])
+   need(not relative.is_absolute()and relative.parts and ".."not in relative.parts
+        and str(relative)==before["path"]and relative.name not in("","."),
+        "normalized declared pending-proof member")
+   absolute=str(root/relative);need(absolute not in paths,"one declared pending-proof location")
+   paths.append(absolute);after["path"]=absolute;full(after)
+   relations.append(dict(pointer="/pending_full_proofs/"+str(index),declared=before,absolute_metadata=after,
+                         base=str(root),interpretation="declared_pending_metadata_only",actual_file_read=False))
+  restored=parse(encode(projected))
+  for before,after in zip(original["pending_full_proofs"],restored["pending_full_proofs"]):after["path"]=before["path"]
+  need(encode(restored)==encode(original),"all original archive fields and complete three-member inverse")
+  self.references(projected)
+  return dict(kind="fixed_archive_rooted_pending_metadata",original=logical,whole_actual_row=row,
+              original_utf8=raw.decode(),normalized_document=projected,complete_member_relations=relations,
+              complete_document_inverse=True,qualification_transferred=False)
+ def bind_ai_io(self,io):
+  need(self.ai_aliases is None and io.settings_row==AI_SETTINGS_ROW and io.stage_root==Path(AI_STAGE),"one fixed complete explicit AI input binding")
+  aliases={}
+  for key,item in io.files.items():
+   logical=self.note(item["logical"]);actual=self.note(item["actual"])
+   need(key==logical["path"]and key not in aliases and ident(logical)==ident(actual)
+        and actual["path"]==str(io.input_root)+"/logical"+key,"entire explicit logical-to-actual byte identity")
+   aliases[key]=dict(logical=logical,actual=actual)
+  need(len(aliases)==1046 and sum(v["logical"]["bytes"]for v in aliases.values())==249582537,"entire1046 unchanged source input population")
+  self.ai_aliases=aliases
+ def complete(self,row):
+  row=self.note(row);delegated=row
+  if self.ai_aliases is not None and row["path"]in self.ai_aliases:
+   selected=self.ai_aliases[row["path"]]
+   need(row==selected["logical"],"whole logical expected identity precedes actual file selection")
+   delegated=selected["actual"]
+  raw=self.read(delegated)
+  need(type(raw)is bytes and pin(raw)==ident(row),"entire pinned read "+row["path"])
+  previous=self.observed.get(row["path"]);need(previous is None or previous==row,"one actual byte identity per read path")
+  self.observed[row["path"]]=row;self.calls+=1
+  key=(row["path"],row["bytes"],row["sha256"])
+  if row["path"].endswith(".json")and key not in self.json_seen:
+   self.document_references(row,raw);self.json_seen.add(key)
+  return raw
+ def record(self,row):return parse(self.complete(row))
+ def fread(self,path,expected=None):
+  path=str(path)
+  if expected is None:
+   versions=self.catalog.get(path,{})
+   need(len(versions)==1,"every original unpinned-argument read resolves to exactly one complete frozen row "+path)
+   row=next(iter(versions.values()))
+  else:row=dict(path=path,**ident(expected))
+  return self.complete(row)
+ def final(self):
+  rows=[self.observed[p]for p in sorted(self.observed)]
+  for row in rows:self.complete(row)
+  need([self.observed[p]for p in sorted(self.observed)]==rows,"entire final stable read population")
+  return rows
+def closure(E,row,root,required):
+ raw=E.complete(row);manifest=parse(raw);root=Path(root)
+ need(row["path"]==str(root/"CONTROL_MANIFEST.json")and type(manifest.get("files"))is dict,"whole exact source control manifest")
+ files={}
+ for name,p in manifest["files"].items():
+  rel=Path(name);need(not rel.is_absolute()and ".."not in rel.parts and str(rel)==name,"normalized complete control name")
+  path=str(root/rel);files[name]=dict(path=path,**ident(p));E.complete(files[name])
+ for name,p in required.items():need(name in files and ident(files[name])==p,"entire required actually executed control "+name)
+ return manifest,files
+def require_actual_source(SC):
+ need(SC["schema"]=="r47.page-cursor.complete-current-source-original65-contract.v1"and SC["ready"]is True,"actual complete current SOURCE contract required")
+ rows=("operator_records","source_controller","source_outer_runner","source_outer_inputs","source_supervisor","source_control_manifest",
+       "current_input_manifest","source_report","static_handoff","actual_local_source_index","actual_source_report","actual_source_handoff","actual_source_artifacts","machine_binding","ai_io_helper","ai_io_settings")
+ for name in rows:full(SC[name])
+ need(SC["source_counts"]==COUNTS and SC["machine_binding"]==MACHINE_ROW,"exact current counts and fixed actual65 machine control")
+ need(SC["source_controls"]==AI_STAGE and SC["ai_io_helper"]==AI_IO_ROW and SC["ai_io_settings"]==AI_SETTINGS_ROW,"entire explicit actual AI stage and immutable IO controls")
+ need(ident(SC["source_controller"])==SOURCE and ident(SC["source_outer_runner"])==RUNNER
+      and ident(SC["source_supervisor"])==SUPERVISOR and ident(SC["operator_records"])==OPERATOR
+      and ident(SC["source_authority"]["observer"])==OBSERVER,"whole original authority and exact current executed scripts")
+ full(SC["source_authority"]["receipt"])
+ expected=SC["source_expected"]
+ need(expected["task_kind"]=="source"and expected["controller"]==SC["source_controller"]
+      and expected["timeout_seconds"]==180 and expected["memory_max_bytes"]==2147483648
+      and expected["exit_code"]==0 and expected["stdin"]is None and expected["unit"]==UNIT
+      and expected["env"]==dict(PATH="/usr/bin:/bin",LC_ALL="C.UTF-8",PYTHONHASHSEED="0"),"complete original SOURCE resource and process contract")
+ need(SC["source_controls"]==expected["cwd"]and SC["source_controller"]["path"]==str(Path(SC["source_controls"])/"SOURCE_CURRENT.py")
+      and SC["source_outer_runner"]["path"]==str(Path(SC["source_controls"])/"RUN_SOURCE_CURRENT.py")
+      and SC["source_outer_inputs"]["path"]==str(Path(SC["source_controls"])/"RUN_SOURCE_INPUTS.json")
+      and SC["source_supervisor"]["path"]==str(Path(SC["source_controls"])/"ORIGINAL_SOURCE_SUPERVISOR.py")
+      and SC["source_authority"]["observer"]["path"]==str(Path(SC["source_controls"])/"LOCAL_STAGE_ENTRY.py"),"complete exact authority control locators")
+ return rows
+
+def source(read,q):
+ need(q["schema"]=="r47.page-cursor.complete-source-original65-binding.v1"and q["ready"]is True,"only an actually bound current SOURCE request may run")
+ E=Evidence(read);SC=E.record(q["source_contract"]);require_actual_source(SC)
+ runner=module(E.complete,SC["source_outer_runner"],"_current_recorded_source_runner",RUNNER)
+ need(SC["current_endpoint"]==runner.EP and SC["limits"]==runner.LIMITS and SC["native"]==NATIVE,"exact current canonical/origin/native domain")
+ control_root=Path(SC["source_controls"])
+ stage_manifest,stage_files=closure(E,SC["source_control_manifest"],control_root,{
+  "SOURCE_CURRENT.py":SOURCE,"RUN_SOURCE_CURRENT.py":RUNNER,"ORIGINAL_SOURCE_SUPERVISOR.py":SUPERVISOR,
+  "LOCAL_STAGE_ENTRY.py":OBSERVER,"CURRENT_INPUTS.json":ident(SC["current_input_manifest"]),
+  "RUN_SOURCE_INPUTS.json":ident(SC["source_outer_inputs"]),"AI_SOURCE_IO.py":AI_IO,"IO_BINDINGS.json":AI_SETTINGS,**AI_MODEL_CONTROLS,**AI_UNIT_CONTROLS})
+ need(stage_files["SOURCE_CURRENT.py"]==SC["source_controller"]and stage_files["RUN_SOURCE_CURRENT.py"]==SC["source_outer_runner"]
+      and stage_files["ORIGINAL_SOURCE_SUPERVISOR.py"]==SC["source_supervisor"]
+      and stage_files["LOCAL_STAGE_ENTRY.py"]==SC["source_authority"]["observer"]
+      and stage_files["CURRENT_INPUTS.json"]==SC["current_input_manifest"],"exact full stage closure roles")
+ need(set(stage_files)==({"SOURCE_CURRENT.py","RUN_SOURCE_CURRENT.py","ORIGINAL_SOURCE_SUPERVISOR.py","LOCAL_STAGE_ENTRY.py","CURRENT_INPUTS.json","RUN_SOURCE_INPUTS.json","AI_SOURCE_IO.py","IO_BINDINGS.json"}|set(AI_MODEL_CONTROLS)|set(AI_UNIT_CONTROLS))
+      and stage_files["AI_SOURCE_IO.py"]==SC["ai_io_helper"]and stage_files["IO_BINDINGS.json"]==SC["ai_io_settings"],"all twenty-two current execution controls and whole manifest")
+ AIIO=runner.bind_ai_io(E.fread,control_root,SC["ai_io_settings"]["path"])
+ E.bind_ai_io(AIIO)
+ outer_request=E.record(SC["source_outer_inputs"]);stage=outer_request["stage"]
+ need(outer_request["io_bindings"]==SC["ai_io_settings"]and Path(outer_request["proposal_output"])==AIIO.output_roots[0]
+      and Path(outer_request["actual_output"])==AIIO.output_roots[1],"same complete actual IO and owned output request")
+ need(stage["unit"]==UNIT and stage["name"]=="page-cursor-current47-source-v5"and stage["script"]=="SOURCE_CURRENT.py"
+      and stage["command"]==SC["source_expected"]["command"]and stage["timeout_seconds"]==180
+      and stage["memory_max_bytes"]==2147483648,"complete frozen actual outer stage request")
+ need(SC["source_report"]["path"]==str(Path(outer_request["proposal_output"])/"REPORT.json")
+      and SC["static_handoff"]["path"]==str(Path(outer_request["proposal_output"])/"HANDOFF.json")
+      and SC["actual_local_source_index"]["path"]==str(Path(outer_request["proposal_output"])/"ACTUAL_LOCAL_SOURCE_INDEX.json")
+      and SC["actual_source_report"]["path"]==str(Path(outer_request["actual_output"])/"FINAL_REPORT.json")
+      and SC["actual_source_handoff"]["path"]==str(Path(outer_request["actual_output"])/"HANDOFF.json")
+      and SC["actual_source_artifacts"]["path"]==str(Path(outer_request["actual_output"])/"ALL_ARTIFACTS.json"),"all precise actual output roles")
+ OR=module(E.complete,SC["operator_records"],"_unchanged_current_source_operator_records",OPERATOR)
+ authority=OR.verify(E.complete,SC["source_authority"],SC["source_expected"])
+ need(authority["task_kind"]=="source"and authority["original_task_passed"]is True and authority["actual_exit_code"]==0
+      and authority["actual_unit"]==UNIT and authority["complete_raw_records_read"]is True
+      and authority["native_executed_by_verifier"]is False and authority["new_native_qualification"]is None,"genuine complete actual original180s/2GiB SOURCE authority")
+ outer=E.record(SC["actual_source_report"]);outer_h=E.record(SC["actual_source_handoff"]);outer_artifacts=E.record(SC["actual_source_artifacts"])
+ R=E.record(SC["source_report"]);handoff=E.record(SC["static_handoff"]);I=E.record(SC["actual_local_source_index"])
+ need(outer["schema"]=="r47.page-cursor.current47.actual-complete-source.v1"and outer["status"]==OUTER_STATUS
+      and outer["actual_receipt"]==SC["source_authority"]["receipt"]and outer["report"]==SC["source_report"]
+      and outer["candidate_handoff"]==SC["static_handoff"]and outer["actual_local_source_index"]==SC["actual_local_source_index"],"whole actually completed current outer result")
+ need(outer_h["schema"]=="r47.page-cursor.current47.actual-complete-source-handoff.v1"
+      and outer_h["status"]==outer["status"]and outer_h["report"]==SC["actual_source_report"]
+      and outer_h["artifacts"]==SC["actual_source_artifacts"]and outer_h["actual_receipt"]==SC["source_authority"]["receipt"],"entire actual outer handoff chain")
+ need(R["schema"]=="r47.page-cursor.current47.complete-source.v1"and R["status"]==handoff["status"]==I["status"]==STATUS
+      and handoff["schema"]=="r47.page-cursor.current47.complete-source-handoff.v1"
+      and handoff["report"]==SC["source_report"]and R["actual_local_source_index"]==handoff["actual_local_source_index"]==SC["actual_local_source_index"],"entire current parent report/handoff/local-index chain")
+ for obj in(R,handoff,I,outer,outer_h):
+  need({k:obj[k]for k in runner.EP}==runner.EP and obj["full_SOURCE_admission"]==QUAL,"one complete current qualified endpoint")
+ for obj in(R,handoff,I,outer_h):need(obj["actual_cold"]is None and obj["actual_native"]is None,"SOURCE never transfers cold or numerical qualification")
+ need(I["schema"]=="r47.page-cursor.current47.actual-local-source-index.v1"and I["actual_structure"]is True and I["actual_source"]is True
+      and I["counts"]==COUNTS and all(I[k]==v for k,v in COUNTS.items())and I["limits"]==runner.LIMITS,"whole actual current qualified local index")
+ need(R["resource"]==RESOURCE and R["source_gate_executed"]is True and R["source_gate_qualification"]==R["qualification"]==QUAL
+      and R["counts"]==COUNTS and R["scope"]==outer["scope"]==I["scope"]==runner.SCOPE,"actual complete current qualification and exact scope")
+ for obj in(R,outer):
+  need(obj["HIA_interpreter_executed"]is True and obj["model_replayed"]is True and obj["full_original_semantic_core_reexecuted"]is True
+       and obj["pending_historical_semantic_groups"]==[],"all original populations actually completed")
+  for key in("compiler_executed","native_executed","Torch_executed","prior_qualification_transferred"):need(obj[key]is False,"no inherited or later actual qualification")
+ need(R["linker_executed"]is False and R["cold_qualification"]is None and R["native_qualification"]is None,"SOURCE-only actual gate")
+ for key in("full_source_inverse","legacy_e09_reference","current_static_verification","current_static_inputs","current_input_manifest","final_extra_readback",
+            "historical_semantic_core","full_semantic_contract","query_models","query_group_actual","core_group_actual","explicit_ai_io_binding"):
+  need(outer[key]==outer_h[key]==R[key],"entire parent and outer current artifact "+key)
+ for key in("full_source_inverse","legacy_e09_reference","current_static_verification","current_static_inputs","current_input_manifest","final_extra_readback",
+            "historical_semantic_core","full_semantic_contract","explicit_ai_io_binding"):
+  need(handoff[key]==R[key],"entire parent handoff artifact "+key)
+ receipt=E.record(SC["source_authority"]["receipt"])
+ source_stdout=E.complete(receipt["stdout"]);source_lines=[parse(line)for line in source_stdout.splitlines()]
+ need(source_lines and source_lines[-1]==dict(status=STATUS,handoff=SC["static_handoff"]),"actual observed SOURCE stdout binds this exact terminal handoff")
+ need([line["structure_phase"]for line in source_lines[:-1]]==R["phases"],"all actual SOURCE phase records match the complete report")
+ need(R["controller"]["path"]==str(Path(outer_request["proposal_output"])/"SOURCE.py")
+      and ident(R["controller"])==SOURCE and E.complete(R["controller"])==E.complete(SC["source_controller"]),"entire SOURCE-produced controller copy equals the actually executed controller")
+ expected_artifacts=[SC["actual_source_report"],outer["complete_current_boundary_review"],SC["source_authority"]["receipt"]]
+ expected_artifacts.extend(receipt[k]for k in("request","launch","unit_before","unit_after","observed_cgroup","stdout","stderr"))
+ expected_by_name={}
+ for row in expected_artifacts:
+  rel=Path(row["path"]).relative_to(Path(outer_request["actual_output"])).as_posix()
+  need(rel not in expected_by_name,"one complete original/new outer artifact role");expected_by_name[rel]=full(row)
+ need(outer_artifacts["files"]==expected_by_name and outer_artifacts["count"]==len(expected_by_name)==10
+      and outer_artifacts["bytes"]==sum(row["bytes"]for row in expected_by_name.values()),"all eight original operator records plus current boundary and complete report")
+ for row in expected_by_name.values():E.complete(row)
+ CI=E.record(SC["current_input_manifest"]);need(R["current_input_manifest"]==SC["current_input_manifest"]and CI["source"]==SC["source_controller"]
+      and ident(CI["support"])==SUPPORT and ident(CI["modules"]["helper"])==SHARED,"complete actually used current SOURCE input manifest")
+ P=module(E.complete,CI["support"],"_current_source_binding_support",SUPPORT)
+ current=P.load_inputs(CI,SC["current_input_manifest"],Path(SC["source_controller"]["path"]),E.complete(SC["source_controller"]),E.fread)
+ need(set(CI["modules"])==set(runner.CONTROL_PINS)and all(ident(CI["modules"][n])==p for n,p in runner.CONTROL_PINS.items()),"every exact current five-group and Query control")
+ need(current["legacy"]==runner.LEGACY and CI["current_endpoint"]==runner.EP and CI["resource"]==RESOURCE,"entire unchanged legacy/control scope")
+ c=current["static"]["construction"]
+ def group_root(groups):
+  first=next(iter(groups["source82"].items()));suffix="/source82/"+first[0];path=first[1]["path"]
+  need(path.endswith(suffix),"entire original group path");root=path[:-len(suffix)]
+  for g,d,count in GROUPS:
+   need(len(groups[g])==count and all(r["path"]==str(Path(root)/d/n)for n,r in groups[g].items()),"all complete group locators under one actual original root")
+  return root
+ need(group_root(c["base_members"])==c["base_root"],"original donor root")
+ argv=["/usr/bin/python3","-I","-S","-B",CI["source"]["path"],"--package",str(current["legacy"]/"component"),
+       "--base-assembly",c["base_root"],"--base-index",c["base_index"]["path"],
+       "--physical-parent-assembly",group_root(c["physical_parent_members"]),
+       "--physical-parent-index",c["physical_parent_index"]["path"],"--output",outer_request["proposal_output"],
+       "--current-inputs",SC["current_input_manifest"]["path"],"--io-bindings",SC["ai_io_settings"]["path"]]
+ need(stage["command"]==argv,"whole actual command equals the complete frozen construction inputs")
+ current["expected_source_argv"]=argv
+ closure(E,CI["legacy_control_manifest"],current["legacy"],{})
+ original=module(E.complete,current["original_source"],"_original_source_plan_only",
+  dict(bytes=46957,sha256="0c91b110f862e81b87ec960c02059ef1b4fbff6b28c102c0c083c23bd03a40d2"))
+ S=types.SimpleNamespace(read=E.fread)
+ endpoint=runner.current_endpoint(S,R,I)
+ initial=E.record(R["initial_readback"]);final_reads=E.record(R["final_readback"])
+ need(initial["status"]=="PASS_ALL566_ORIGINAL_INITIAL_READS"and initial["logical_reads"]==566
+      and initial["controller"]==SOURCE and initial["original_predicates_retained"]is True and initial["no_input_or_result_cache"]is True
+      and initial["all_workers_joined"]is True
+      and initial["original_reader"]==dict(bytes=620,sha256="744b93c21d68ba8da03cfb66b61ed84c0a51971415923ecba715410a0f369bb1"),"all original566 stable reads")
+ need([b["scope"]for b in initial["batches"]]==list(original.INITIAL_READ_POPULATIONS),"complete original initial read scope order")
+ for batch in initial["batches"]:
+  count=original.INITIAL_READ_POPULATIONS[batch["scope"]]
+  need(batch["logical_reads"]==len(batch["rows"])==count and batch["status"]=="PASS_ALL_ORIGINAL_INITIAL_STABLE_READS"
+       and batch["max_workers"]==batch["maximum_pending"]==4 and [x["index"]for x in batch["rows"]]==list(range(count)),"every original initial role")
+  for key in("all_workers_joined","original_reader_unchanged","no_input_or_result_cache","all_logical_roles_retained"):need(batch[key]is True,"whole initial reader obligation")
+  for row in batch["rows"]:need(row["call"]["arity"]==2 and row["result"]==ident(row["call"]["expected"]),"whole original initial read identity")
+  need(batch["total_read_bytes"]==sum(row["result"]["bytes"]for row in batch["rows"]),"complete initial read byte sum")
+ need(final_reads["status"]=="PASS_ALL587_ORIGINAL_STABLE_READS"and final_reads["logical_reads"]==len(final_reads["rows"])==587
+      and final_reads["max_workers"]==final_reads["maximum_pending"]==4 and [x["index"]for x in final_reads["rows"]]==list(range(587))
+      and final_reads["total_read_bytes"]==sum(x["result"]["bytes"]for x in final_reads["rows"])==111542261,"all original587 complete final roles and current byte sum")
+ for key in("all_workers_joined","original_reader_unchanged","no_input_or_result_cache","all_logical_roles_retained","original_complete_tail_returned","all_original_byte_comparisons_executed"):need(final_reads[key]is True,"entire original final readback obligation")
+ need(final_reads["original_tail"]==dict(bytes=2662,sha256="2dc132dcaa820add2b962097047119646443e5e220797413531fc5c7c6e2f26e")
+      and final_reads["scheduler"]==current["legacy_manifest"]["files"]["FINAL_READBACK_POOL.py"]
+      and R["proofs"]["COMPLETE_FINAL_READBACK.json"]==R["final_readback"],"whole unchanged original final tail")
+ for row in final_reads["rows"]:
+  need(row["call"]["arity"]in(1,2),"entire final role arity")
+  if row["call"]["arity"]==2:need(row["result"]==ident(row["call"]["expected"]),"every entire final read identity")
+ role_review=runner.verify_read_roles(S,R,I,current,original,initial,final_reads)
+ core,core_actual,physical_proof,core_review=runner.verify_core_collection(S,R,I,current)
+ need(core_actual["ppid"]==authority["pid"],"both actual model children belong to the observed SOURCE process")
+ query,query_review=runner.verify_query_collection(S,R,I,current,core_actual)
+ memory_review=runner.verify_lifetime_observations(S,R,core_actual)
+ legacy,old_index=runner.verify_legacy_reference(S,R,current)
+ construction_review=runner.verify_current_construction(S,R,I,current,endpoint,old_index,physical_proof)
+ extra_review=runner.verify_extra_reads(S,R,current,endpoint,final_reads,P)
+ corners_review=runner.verify_current_corners(S,R,I,current,endpoint)
+ ai_io_review=runner.verify_ai_io(S,R,I,current,AIIO)
+ model_binding=E.record(R["original_model_record_binding"])
+ archive=AIIO.verify_original_archive_stdout(model_binding["original_record_archive_verification"])
+ need(archive==ai_io_review["exact_original_model_record_entity_relation"]["original_record_archive_verification"],
+      "same complete original archive stdout independently bound by SOURCE and verifier")
+ for name in("verifier","archive_handoff","stdout"):E.complete(archive[name])
+ need(R["proofs"]["AI_COMPLETE_INPUT_READBACK.json"]==R["explicit_ai_io_binding"]["complete_readback"]
+      and R["proofs"]["AI_QUERY_IO.json"]==R["explicit_ai_io_binding"]["query_binding"],"same complete two added IO proof roles")
+ boundary=E.record(outer["complete_current_boundary_review"])
+ expected_boundary=dict(schema="r47.page-cursor.current47.outer-complete-boundary-review.v1",
+  current_endpoint=runner.EP,actual_local_source_index=SC["actual_local_source_index"],initial_and_final_reads=role_review,
+  Core_collection=core_review,Query_collection=query_review,complete_current_construction=construction_review,
+  additional_current_inputs=extra_review,complete_current_corners=corners_review,
+  side_lifetime_memory_observations=memory_review,explicit_ai_io=ai_io_review,
+  legacy_e09_reference=R["legacy_e09_reference"],legacy_scope_not_current=True,
+  all_original_supervisor_limits_preserved=True,original_supervisor_whole_bytes=SUPERVISOR,
+  outer_verifier_started_no_additional_model_or_native=True)
+ need(boundary==expected_boundary,"entire actual outer read/relationship verification independently reproduced")
+ static_fact=E.record(R["current_static_verification"])
+ expected_outputs=[R["full_source_inverse"]["compressed"],static_fact["complete_current_physical_gate"]["compressed"],
+                   R["current_static_inputs"],R["current_static_verification"]]
+ outputs={row["path"]:full(row)for row in expected_outputs}
+ need(len(outputs)==4,"exact four current shared-static artifacts")
+ puts=[]
+ def readonly_put(path,value):
+  path=str(path);need(path in outputs and path not in puts,"one existing declared static artifact; no new write")
+  raw=value if type(value)is bytes else encode(value);expected=outputs[path]
+  need(pin(raw)==ident(expected)and E.complete(expected)==raw,"entire reconstructed static artifact bytes equal the actual SOURCE artifact")
+  puts.append(path);return dict(expected)
+ CT=current["modules"]["helper"]
+ need(ident(CI["modules"]["helper"])==SHARED and current["static"]["helper"]==CI["modules"]["helper"],"whole actual shared static verifier")
+ static_root=Path(R["current_static_verification"]["path"]).parent
+ need(static_root==Path(outer_request["proposal_output"])/"current-static","actual shared-static output root")
+ rebuilt=CT.verify_static_endpoint(current["static"],E.fread,readonly_put,static_root)
+ need(set(puts)==set(outputs)and len(puts)==4 and rebuilt["fact"]==static_fact
+      and rebuilt["report"]==R["current_static_verification"]
+      and rebuilt["canonical_index"]==endpoint["index"]and rebuilt["original_index"]==endpoint["origin"]
+      and rebuilt["source_index"]==runner.EP["source_index"]and rebuilt["origin_index"]==runner.EP["original_index"],"complete current static gate and all exact original/raw endpoints recomputed without publishing bytes")
+ core_contract=E.record(R["full_semantic_contract"])
+ need(core_contract["outer_resource"]==RESOURCE and [x["id"]for x in core_contract["historical_groups"]]==list(runner.PENDING),"unchanged complete original semantic contract")
+ obligation_raw=E.complete(R["semantic_obligations"]);obligation_relation=E.record(R["semantic_obligation_relations"])
+ need(obligation_raw==E.fread(current["legacy"]/"SEMANTIC_OBLIGATIONS.json",current["legacy_manifest"]["files"]["SEMANTIC_OBLIGATIONS.json"])
+      and obligation_relation["obligations"]==pin(obligation_raw)and obligation_relation["full_original_semantic_core_reexecuted"]is False
+      and obligation_relation["full_SOURCE_admission"]is None and obligation_relation["pending_historical_semantic_groups"]==list(runner.PENDING),"entire original pre-model obligation reference stays distinct from actual completed source")
+ source_inputs=E.record(R["complete_source_inputs"])
+ extra=E.record(R["final_extra_readback"])
+ need(source_inputs["schema"]=="r47.page-cursor.complete-source-input-output-read-inventory.v1"
+      and source_inputs["current_endpoint"]==runner.EP and source_inputs["all_reads_after_models_collection_and_comparison"]is True
+      and source_inputs["inputs"]==extra["all_complete_input_output_rows"]
+      and source_inputs["current_inputs"]==extra["complete_current_inputs"]
+      and source_inputs["original_final_readback"]==R["final_readback"]
+      and source_inputs["additional_final_readback"]==R["final_extra_readback"],"entire actual SOURCE input closure equals the independently checked complete final inventory")
+ for row in source_inputs["inputs"]:E.complete(row)
+ for row in source_inputs["current_inputs"]:E.complete(row)
+ groups={g:{}for g,d,c in GROUPS}
+ for g,d,count in GROUPS:
+  need(len(endpoint["index"][g])==len(I[g])==count,"all current canonical and SOURCE-written members")
+  for name,row in endpoint["index"][g].items():
+   raw=E.complete(row);need(raw==E.complete(I[g][name]),"all110 actual SOURCE bytes equal the exact cold input bytes")
+   groups[g][name]=raw
+ M=module(E.complete,endpoint["index"]["source82"]["tools/current_runtime/build.py"],"_current_complete_original_builder",BUILDER)
+ need(M.LIMITS==I["limits"]==SC["limits"]==runner.LIMITS,"complete original builder and fourteen limits")
+ fact=dict(schema="r47.page-cursor.complete-current-source-readonly-binding-fact.v1",
+  status="PASS_EXACT_COMPLETED_CURRENT_SOURCE_BINDING_ONLY",current_endpoint=runner.EP,
+  source_index=runner.EP["source_index"],original_index=runner.EP["original_index"],member_path_map=runner.EP["member_path_map"],
+  actual_local_source_index=SC["actual_local_source_index"],source_report=SC["source_report"],static_handoff=SC["static_handoff"],
+  actual_source_report=SC["actual_source_report"],actual_source_handoff=SC["actual_source_handoff"],
+  actual_source_artifacts=SC["actual_source_artifacts"],source_execution_authority=authority,
+  counts=COUNTS,limits=runner.LIMITS,all110_complete=True,all_current110_SOURCE_and_cold_input_bytes_equal=True,
+  all_current64_original14_SSA_CFG_recomputed=True,current_unit_function_instances=4489,
+  all_current64_plus1_e09_relations_recomputed=True,whole_current33_projection_and70_plus5_inverse_recomputed=True,
+  current_function_count=4461,owner_function_rows=70,owner_helper_rows=5,ordinary_current_functions=4428,
+  all_original_model_populations_retained=True,all_complete_original_model_results_fully_read=True,
+  original_owner_adjoint_getter_graph_callables_unchanged=True,client_verifier_derived_explicitly=True,
+  all_verifier_callables_original=False,complete_current_Query_two_layers_bound=True,
+  original566_initial_roles_checked=True,original77_Core_roles_preserved_in111=True,original587_final_roles_checked=True,
+  all17_Query_assets_and_all_added_current_inputs_read=True,
+  explicit_ai_io_binding=R["explicit_ai_io_binding"],complete_explicit_ai_io_review=ai_io_review,
+  all1046_logical_source_inputs_explicitly_bound=True,all10_real_input_directory_scopes_reread=True,
+  complete_original300_model_entity_relation=ai_io_review["exact_original_model_record_entity_relation"],
+  complete_original_record_archive_verification=archive,
+  additional_cold_rows_use_original_injected_complete_row_reader=True,
+  complete_static_inputs=R["current_static_inputs"],current_static_verification=R["current_static_verification"],
+  complete_source_inputs=R["complete_source_inputs"],full_current_source_inverse=R["full_source_inverse"],
+  legacy_e09_reference=R["legacy_e09_reference"],legacy_qualification_transferred=False,
+  readonly_put_compared_existing_outputs=expected_outputs,readonly_put_executed_no_writes=True,
+  original_operator_whole_bytes=OPERATOR,original_supervisor_whole_bytes=SUPERVISOR,
+  original_observer_whole_bytes=OBSERVER,actual_runner_whole_bytes=RUNNER,
+  semantic_models_reexecuted_by_binding=False,compiler_executed_by_binding=False,native_executed_by_binding=False,
+  full_SOURCE_admission=QUAL,full3043_qualification=None,numerical_qualification=None,full_PyTorch_qualification=None)
+ return dict(index=endpoint["index"],qualified_local_index=I,groups=groups,builder=M,handoff=handoff,
+  fact=fact,evidence=E,contract=SC)
+def verify(read,q):
+ v=source(read,q);E=v["evidence"];SC=v["contract"]
+ MB=module(E.complete,SC["machine_binding"],"_unchanged_current_machine_readonly",MACHINE)
+ need(SC["machine_request"]==MB.FROZEN and MB.FROZEN["source_index"]==v["fact"]["source_index"]
+      and MB.FROZEN["native"]==SC["native"]==NATIVE,"whole fixed original65 machine domain")
+ machine_index,machine_fact=MB.verify_machine_only(E.complete,SC["machine_request"])
+ need(machine_index==v["index"]and machine_fact["source_index"]==v["fact"]["source_index"]and machine_fact["native"]==NATIVE,"entire canonical SOURCE and original65 index identity")
+ need(machine_fact["status"]=="PASS_CURRENT_READONLY_ORIGINAL65_MACHINE_REBIND_ONLY"
+      and machine_fact["all110_whole_files_checked"]is True and machine_fact["all65_record_bytes_checked"]is True
+      and machine_fact["all64_machine_frames_redecoded"]is True and machine_fact["all_stack_paths_recomputed"]is True,"every original machine and full stack path check actually returned")
+ need(machine_fact["full_SOURCE_admission"]is None and machine_fact["numerical_qualification"]is None
+      and machine_fact["native_executed"]is False and machine_fact["compiler_executed"]is False
+      and machine_fact["linker_executed"]is False and machine_fact["resource_wrapper_reexecuted"]is False,"machine-only evidence retains its exact original diagnostic scope")
+ for g,d,count in GROUPS:
+  need(set(machine_index[g])==set(v["qualified_local_index"][g])and len(machine_index[g])==count,"entire machine/current SOURCE membership")
+  for name,row in machine_index[g].items():
+   need(E.complete(row)==v["groups"][g][name]
+        and ident(row)==ident(v["qualified_local_index"][g][name]),"every complete cold input remains equal after full machine recheck")
+ for row in E.record(v["fact"]["complete_source_inputs"])["inputs"]:E.complete(row)
+ final_inputs=E.final()
+ fact=dict(schema="r47.page-cursor.complete-source-and-original65-readonly-binding-fact.v1",
+  status="PASS_RECORDED_CUMULATIVE_SOURCE_AND_ACTUAL65_ONLY",source=v["fact"],machine=machine_fact,
+  source_index=v["fact"]["source_index"],original_index=v["fact"]["original_index"],member_path_map=v["fact"]["member_path_map"],
+  actual_local_source_index=v["fact"]["actual_local_source_index"],native=NATIVE,
+  cold_authority=machine_fact["complete_original_cold_authority"],
+  actual_operator_source=v["fact"]["source_execution_authority"],
+  actual_operator_cold=machine_fact["complete_original_cold_authority"],
+  all65_record_bytes_checked=True,all_stack_paths_recomputed=True,all110_source_and_cold_member_bytes_equal=True,
+  original14_limits_unchanged=True,whole_current_SOURCE_and_machine_evidence_bound=True,
+  complete_read_input_count=len(final_inputs),complete_read_inputs=final_inputs,read_calls=E.calls,
+  new_local_execution=True,new_CI_execution=False,original_ai395_jobs_recovered=False,
+  local_source_execution_recorded=True,additional_process_started_by_binding=False,
+  compiler_executed_by_binding=False,linker_executed_by_binding=False,native_executed_by_binding=False,
+  semantic_models_reexecuted_by_binding=False,readonly_put_executed_no_writes=True,
+  full_SOURCE_admission=QUAL,numerical_qualification=None,full3043_qualification=None,full_PyTorch_qualification=None)
+ return v["builder"],v["index"],fact
