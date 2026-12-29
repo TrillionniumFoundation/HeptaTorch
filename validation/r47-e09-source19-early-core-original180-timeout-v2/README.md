@@ -1,0 +1,7 @@
+# SOURCE19 V2: complete semantic children, original SOURCE deadline not completed
+
+The sole execution ended with systemd timeout under the unchanged 180-second / 2-GiB total cgroup. Complete SOURCE admission, new cold and native qualification are null. The five original semantic groups and all original query groups completed and were collected before the deadline. Their original results, authority barrier, process reaping and resource records are preserved here without overwriting the failed outer report.
+
+The failed outer wrapper's false model-completion fields are retained as historical bytes; they are not used to deny the completed child execution recorded in the separate raw results. EVIDENCE_SCOPE_REPORT.json names that distinction and the exact projected runtimes. The last parent phase at 153.254559388 seconds confirms complete query collection. Three inverse files and the final projection-negative file exist, while no final SOURCE index or proposal report was produced. The precise instruction at timeout is not observed.
+
+This compact package contains complete small original records and the bounded postrun metadata observation. Larger compressed model, relation and inverse artifacts remain on the connected desktop with their original recorded pins. Full-proof archival is pending; this is not a substitute for their complete byte preservation or for the original final readback gate. No HIA model, SOURCE, compiler or native task was rerun for this package.
