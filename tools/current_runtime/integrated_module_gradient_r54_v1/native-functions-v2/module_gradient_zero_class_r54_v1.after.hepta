@@ -1,0 +1,79 @@
+fn module_gradient_zero_class_r54_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  live:u64 = call(s,node) {"function":"rankn_previous_valid"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(live,one)
+  branch accepted header(s,node) no()
+block header(hs:mutbuf,hn:u64)
+  hp:u64 = call(hs,hn) {"function":"dptr"}
+  rank:u64 = call(hs,hp) {"function":"getw"}
+  kind_offset:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(hp,kind_offset)
+  kind:u64 = call(hs,kind_at) {"function":"getw"}
+  view_offset:u64 = const() {"value":408}
+  view_at:u64 = int.add.wrap(hp,view_offset)
+  view:u64 = call(hs,view_at) {"function":"getw"}
+  requires_offset:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(hp,requires_offset)
+  requires:u64 = call(hs,requires_at) {"function":"getw"}
+  dtype_offset:u64 = const() {"value":576}
+  dtype_at:u64 = int.add.wrap(hp,dtype_offset)
+  dtype:u64 = call(hs,dtype_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  flag_one:u64 = const() {"value":1}
+  maximum_rank:u64 = const() {"value":64}
+  empty_kind:bool = compare.eq(kind,zero)
+  empty_view:bool = compare.eq(view,zero)
+  leaf:bool = bool.and(empty_kind,empty_view)
+  flag_valid:bool = compare.le(requires,flag_one)
+  rank_valid:bool = compare.le(rank,maximum_rank)
+  header_pair:bool = bool.and(leaf,flag_valid)
+  header_valid:bool = bool.and(header_pair,rank_valid)
+  branch header_valid rank_route(hs,hn,rank,dtype) no()
+block rank_route(rs:mutbuf,rn:u64,rr:u64,rd:u64)
+  inline_rank:u64 = const() {"value":4}
+  inline:bool = compare.le(rr,inline_rank)
+  branch inline low_kind(rs,rn,rd) high_kind(rs,rn,rd)
+block low_kind(ls:mutbuf,ln:u64,ld:u64)
+  f64_dtype:u64 = const() {"value":4}
+  is_f64:bool = compare.eq(ld,f64_dtype)
+  branch is_f64 low_f64(ls,ln) low_half_kind(ls,ln,ld)
+block low_half_kind(ks:mutbuf,kn:u64,kd:u64)
+  f16_dtype:u64 = const() {"value":5}
+  bf16_dtype:u64 = const() {"value":6}
+  is_f16:bool = compare.eq(kd,f16_dtype)
+  is_bf16:bool = compare.eq(kd,bf16_dtype)
+  is_half:bool = bool.or(is_f16,is_bf16)
+  branch is_half low_half(ks,kn) no()
+block low_f64(fs:mutbuf,fnode:u64)
+  f64_valid:u64 = call(fs,fnode) {"function":"f64ad_node_valid"}
+  low_one:u64 = const() {"value":1}
+  f64_accepted:bool = compare.eq(f64_valid,low_one)
+  branch f64_accepted low_yes() no()
+block low_half(ts:mutbuf,tn:u64)
+  half_valid:u64 = call(ts,tn) {"function":"halfad2774_leaf_valid"}
+  half_one:u64 = const() {"value":1}
+  half_accepted:bool = compare.eq(half_valid,half_one)
+  branch half_accepted low_yes() no()
+block high_kind(ns:mutbuf,nn:u64,nd:u64)
+  f32_dtype:u64 = const() {"value":0}
+  high_f64_dtype:u64 = const() {"value":4}
+  is_f32:bool = compare.eq(nd,f32_dtype)
+  high_is_f64:bool = compare.eq(nd,high_f64_dtype)
+  real:bool = bool.or(is_f32,high_is_f64)
+  branch real high_state(ns,nn) no()
+block high_state(qs:mutbuf,qn:u64)
+  complete:u64 = call(qs,qn) {"function":"gradient_query_state_r53_v1"}
+  high_one:u64 = const() {"value":1}
+  high_accepted:bool = compare.eq(complete,high_one)
+  branch high_accepted high_yes() no()
+block low_yes()
+  low_class:u64 = const() {"value":1}
+  ret(low_class)
+block high_yes()
+  high_class:u64 = const() {"value":2}
+  ret(high_class)
+block no()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end
