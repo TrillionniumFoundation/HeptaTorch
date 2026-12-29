@@ -1,8 +1,10 @@
 # HeptaTorch
 
-## Current R54 build and completed current47 SOURCE admission
+## Current R54 native integration and completed current47 SOURCE admission
 
-The [three bounded HIA metadata loops](tools/current_runtime/r54_module80_compact_metadata_v1/README.md) pass the complete 110-file source construction and a [fresh original65 native build](tools/current_runtime/r54_module80_compact_metadata_v1/original65/README.md). All **64 compiler children and the linker** passed. The **16,773,120-byte** image `7447179d…` fits the original **16 MiB** limit with **4,096 bytes** remaining. All fourteen original limits and original build populations are retained. Same-image original374 behavioral closure is still in progress.
+The [Half/BFloat16 Parameter publication fix](tools/current_runtime/r54_half_parameter_publication_v1/README.md) passes complete110 construction and a [fresh original65 build](tools/current_runtime/r54_half_parameter_publication_v1/original65/README.md). All 64 compiler children and the linker pass. Image `ef0bac92…` is **16,777,216 bytes**, exactly the original **16 MiB** limit. All fourteen original limits remain unchanged.
+
+The [unchanged original374 execution](tools/current_runtime/r54_half_parameter_publication_v1/original374_v2/README.md) records **342/374 passes**, with **40 gains, zero regressions and 32 failures open**. All 374 native children exit cleanly; 28,864 complete frame pairs are retained. Complete reports, all case comparisons and original failures are published. The remaining failures are the shared Half/BFloat16 gradient audit cases.
 
 The [fresh complete current47 SOURCE run](tools/current_runtime/page_cursor_ai_source_v5_actual/README.md) now **passes** with all original populations, 64 units and fourteen checks. Its inner SOURCE takes **42.021437078 seconds** under the unchanged **180-second / 2-GiB** limit, with the actual cgroup observed. All 15 complete archived records are published. The [two stale IO metadata edges](tools/current_runtime/page_cursor_ai_source_v5b/README.md) were repaired exactly, and the unchanged outer guard passes its added **1 positive / 8 negative** regression.
 
