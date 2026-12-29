@@ -1,0 +1,119 @@
+{
+  "schema": "heptatorch.original65.archive.transport-data-inverse.v2",
+  "before": {
+    "bytes": 7077,
+    "sha256": "c8a36c763eb005e81d83a448fc5f82609b0302c7d1bd42d0f922b156e13951b3",
+    "text": "import base64,hashlib,io,json,lzma,os,resource,signal,stat,sys,tarfile,time\nresource.setrlimit(resource.RLIMIT_CPU,(15,15))\nresource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\nsignal.alarm(30)\nstarted=time.monotonic()\ncpu_started=time.process_time()\nq=json.loads(sys.stdin.buffer.read(65537))\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef sid(st):return {k:str(getattr(st,\"st_\"+k))for k in(\"dev\",\"ino\",\"mode\",\"nlink\",\"uid\",\"gid\",\"size\",\"mtime_ns\",\"ctime_ns\")}\nroot=\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1\"\nsource=root+\"/r54-module80-cold-v3/COMPLETE_COLD_ORIGINALS.tar.xz\"\noutput=root+\"/r54-original65-ef0bac92-archive-transport-v1\"\nneed(set(q)=={\"schema\",\"source\",\"output\",\"custody_whole_utf8\",\"summary_whole_utf8\"}and q[\"schema\"]==\"heptatorch.original65-complete-archive-transport.v1\",\"exact request\")\nneed(q[\"source\"]==dict(path=source,bytes=3378336,sha256=\"d70520a3c0cb2435842e29b2bc05c9860789b74e823f71bdc68b0b2228ddd88e\")and q[\"output\"]==output,\"fixed archive and isolated output\")\nneed(pin(q[\"custody_whole_utf8\"].encode())==dict(bytes=31695,sha256=\"b9b59287c02972417adb79217d5390728e0a4262be33c044f1b465007fd44de0\"),\"whole original custody\")\nneed(pin(q[\"summary_whole_utf8\"].encode())==dict(bytes=788,sha256=\"9a6f50f81299b811a0950bd10fa4f65ee906f1864a99130c461ebc6f6425fec0\"),\"whole original summary\")\ncustody=json.loads(q[\"custody_whole_utf8\"])\nsummary=json.loads(q[\"summary_whole_utf8\"])\nexpected=custody[\"files\"]\nneed(len(expected)==205 and summary[\"archive_members\"]==207 and summary[\"archive\"]==dict(bytes=q[\"source\"][\"bytes\"],sha256=q[\"source\"][\"sha256\"]),\"original inventory\")\nflags=os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW\nparent=os.open(\"/\",flags|os.O_DIRECTORY)\nfd=None\ntry:\n    for part in source.split(\"/\")[1:-1]:\n        child=os.open(part,flags|os.O_DIRECTORY,dir_fd=parent);os.close(parent);parent=child\n    parent_before=sid(os.fstat(parent))\n    fd=os.open(source.split(\"/\")[-1],flags,dir_fd=parent)\n    before=sid(os.fstat(fd))\n    need(stat.S_ISREG(os.fstat(fd).st_mode)and int(before[\"size\"])==3378336,\"regular archive\")\n    need(before==sid(os.stat(source.split(\"/\")[-1],dir_fd=parent,follow_symlinks=False)),\"same directory entry\")\n    with os.fdopen(os.dup(fd),\"rb\")as f:compressed=f.read(3378337)\n    need(pin(compressed)==summary[\"archive\"],\"complete archive SHA\")\n    class Counted:\n        def __init__(self,stream):self.stream=stream;self.bytes=0;self.hash=hashlib.sha256()\n        def read(self,n=-1):\n            need(0<=n<=65536,\"bounded decompressed read\")\n            b=self.stream.read(n);self.bytes+=len(b)\n            need(self.bytes<=134217728,\"bounded full tar bytes\")\n            self.hash.update(b);return b\n    members={}\n    directories=[]\n    with lzma.LZMAFile(io.BytesIO(compressed),\"rb\")as stream:\n        counted=Counted(stream)\n        with tarfile.open(fileobj=counted,mode=\"r|\",bufsize=10240)as archive:\n            for item in archive:\n                name=item.name\n                need(not name.startswith(\"/\")and all(p not in(\"\",\"..\",\".\")for p in name.split(\"/\")),\"normalized member\")\n                if item.isdir():\n                    need(item.size==0,\"empty directory entry\");directories.append(name);continue\n                need(item.isfile()and name not in members and len(members)<207,\"unique regular member\")\n                h=hashlib.sha256();size=0\n                small=bytearray()if name in(\"OUTPUT_CUSTODY.json\",\"ARCHIVE_INDEX.json\")else None\n                with archive.extractfile(item)as f:\n                    while True:\n                        b=f.read(65536)\n                        if not b:break\n                        h.update(b);size+=len(b)\n                        if small is not None:\n                            small.extend(b);need(len(small)<=65536,\"bounded original metadata member\")\n                need(size==item.size,\"whole member EOF\")\n                row=dict(bytes=size,sha256=h.hexdigest())\n                if name in expected:need(row==expected[name],\"original205 member identity \"+name)\n                members[name]=row\n                if name==\"OUTPUT_CUSTODY.json\":need(bytes(small)==q[\"custody_whole_utf8\"].encode(),\"whole original embedded custody\")\n                if name==\"ARCHIVE_INDEX.json\":\n                    all_files=dict(expected);all_files[\"OUTPUT_CUSTODY.json\"]=pin(q[\"custody_whole_utf8\"].encode())\n                    need(json.loads(small)==dict(files=all_files),\"all206 embedded index rows\")\n        tail=0\n        while True:\n            b=counted.read(65536)\n            if not b:break\n            tail+=len(b);need(tail<=10240 and not any(b),\"only terminal tar padding\")\n        decoded_tar=dict(bytes=counted.bytes,sha256=counted.hash.hexdigest())\n    need(len(members)==207 and set(members)==set(expected)|{\"OUTPUT_CUSTODY.json\",\"ARCHIVE_INDEX.json\"}and not directories,\"all207 original regular members and exact206 index population\")\n    after=sid(os.fstat(fd))\n    entry_after=sid(os.stat(source.split(\"/\")[-1],dir_fd=parent,follow_symlinks=False))\n    parent_after=sid(os.fstat(parent))\n    need(before==after==entry_after and parent_before==parent_after,\"stable archive and parent\")\nfinally:\n    if fd is not None:os.close(fd)\n    os.close(parent)\nos.mkdir(output,0o700)\ndef write(name,raw):\n    path=output+\"/\"+name\n    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)\n    with os.fdopen(fd,\"wb\")as f:\n        f.write(raw);f.flush();os.fsync(f.fileno())\n    return dict(path=path,**pin(raw))\npages=[]\nfor index,offset in enumerate(range(0,len(compressed),46080)):\n    part=compressed[offset:offset+46080]\n    encoded=base64.b64encode(part)\n    row=write(\"archive.page%05d.b64\"%index,encoded)\n    pages.append(dict(index=index,offset=offset,raw=pin(part),text=row))\nreport=dict(schema=\"heptatorch.original65-complete-archive-transport-result.v1\",\n status=\"PASS_ALL207_ARCHIVE_MEMBERS_AND_ORIGINAL205_CUSTODY\",input=q[\"source\"],\n source_index=summary[\"source_index\"],native=summary[\"native\"],decoded_tar=decoded_tar,\n complete_members=members,directories=directories,original_custody_members=205,\n additional_members={n:r for n,r in members.items()if n not in expected},\n file_before=before,file_after=after,parent_before=parent_before,parent_after=parent_after,\n page_bytes=46080,pages=pages,page_count=len(pages),\n original_custody=pin(q[\"custody_whole_utf8\"].encode()),\n original_summary=pin(q[\"summary_whole_utf8\"].encode()),\n resource=dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=536870912),\n elapsed_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu_started,\n maximum_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,\n compiler_executed=False,linker_executed=False,native_executed=False,new_qualification=None)\nreport_row=write(\"REPORT.json\",(json.dumps(report,sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode())\nprint(json.dumps(dict(status=report[\"status\"],report=report_row,members=len(members),pages=len(pages))))\n"
+  },
+  "after": {
+    "bytes": 7082,
+    "sha256": "008aea5624a83a541f7dc2ee423568dd3b26342d31de6e1b6efb4b069d9f3343",
+    "text": "import base64,hashlib,io,json,lzma,os,resource,signal,stat,sys,tarfile,time\nresource.setrlimit(resource.RLIMIT_CPU,(15,15))\nresource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))\nsignal.alarm(30)\nstarted=time.monotonic()\ncpu_started=time.process_time()\nq=json.loads(sys.stdin.buffer.read(65537))\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef sid(st):return {k:str(getattr(st,\"st_\"+k))for k in(\"dev\",\"ino\",\"mode\",\"nlink\",\"uid\",\"gid\",\"size\",\"mtime_ns\",\"ctime_ns\")}\nroot=\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1\"\nsource=root+\"/r54-module80-cold-v4/COMPLETE_COLD_ORIGINALS.tar.xz\"\noutput=root+\"/r54-original65-a49e2c93-archive-transport-root-v1\"\nneed(set(q)=={\"schema\",\"source\",\"output\",\"custody_whole_utf8\",\"summary_whole_utf8\"}and q[\"schema\"]==\"heptatorch.original65-complete-archive-transport.v1\",\"exact request\")\nneed(q[\"source\"]==dict(path=source,bytes=3378708,sha256=\"230c47ba38f741fc8073ebb9c0afa42ad644343306b5da7384793af5217f24cd\")and q[\"output\"]==output,\"fixed archive and isolated output\")\nneed(pin(q[\"custody_whole_utf8\"].encode())==dict(bytes=31695,sha256=\"469c09acf564431014eb09b772f3f010431e183fda423e49a66b2f474001d45b\"),\"whole original custody\")\nneed(pin(q[\"summary_whole_utf8\"].encode())==dict(bytes=790,sha256=\"68d46b527e8c80f68cc4f8ee23ee41be7d07a5a709ef08b6c8f22a6f4feeb979\"),\"whole original summary\")\ncustody=json.loads(q[\"custody_whole_utf8\"])\nsummary=json.loads(q[\"summary_whole_utf8\"])\nexpected=custody[\"files\"]\nneed(len(expected)==205 and summary[\"archive_members\"]==207 and summary[\"archive\"]==dict(bytes=q[\"source\"][\"bytes\"],sha256=q[\"source\"][\"sha256\"]),\"original inventory\")\nflags=os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW\nparent=os.open(\"/\",flags|os.O_DIRECTORY)\nfd=None\ntry:\n    for part in source.split(\"/\")[1:-1]:\n        child=os.open(part,flags|os.O_DIRECTORY,dir_fd=parent);os.close(parent);parent=child\n    parent_before=sid(os.fstat(parent))\n    fd=os.open(source.split(\"/\")[-1],flags,dir_fd=parent)\n    before=sid(os.fstat(fd))\n    need(stat.S_ISREG(os.fstat(fd).st_mode)and int(before[\"size\"])==3378708,\"regular archive\")\n    need(before==sid(os.stat(source.split(\"/\")[-1],dir_fd=parent,follow_symlinks=False)),\"same directory entry\")\n    with os.fdopen(os.dup(fd),\"rb\")as f:compressed=f.read(3378337)\n    need(pin(compressed)==summary[\"archive\"],\"complete archive SHA\")\n    class Counted:\n        def __init__(self,stream):self.stream=stream;self.bytes=0;self.hash=hashlib.sha256()\n        def read(self,n=-1):\n            need(0<=n<=65536,\"bounded decompressed read\")\n            b=self.stream.read(n);self.bytes+=len(b)\n            need(self.bytes<=134217728,\"bounded full tar bytes\")\n            self.hash.update(b);return b\n    members={}\n    directories=[]\n    with lzma.LZMAFile(io.BytesIO(compressed),\"rb\")as stream:\n        counted=Counted(stream)\n        with tarfile.open(fileobj=counted,mode=\"r|\",bufsize=10240)as archive:\n            for item in archive:\n                name=item.name\n                need(not name.startswith(\"/\")and all(p not in(\"\",\"..\",\".\")for p in name.split(\"/\")),\"normalized member\")\n                if item.isdir():\n                    need(item.size==0,\"empty directory entry\");directories.append(name);continue\n                need(item.isfile()and name not in members and len(members)<207,\"unique regular member\")\n                h=hashlib.sha256();size=0\n                small=bytearray()if name in(\"OUTPUT_CUSTODY.json\",\"ARCHIVE_INDEX.json\")else None\n                with archive.extractfile(item)as f:\n                    while True:\n                        b=f.read(65536)\n                        if not b:break\n                        h.update(b);size+=len(b)\n                        if small is not None:\n                            small.extend(b);need(len(small)<=65536,\"bounded original metadata member\")\n                need(size==item.size,\"whole member EOF\")\n                row=dict(bytes=size,sha256=h.hexdigest())\n                if name in expected:need(row==expected[name],\"original205 member identity \"+name)\n                members[name]=row\n                if name==\"OUTPUT_CUSTODY.json\":need(bytes(small)==q[\"custody_whole_utf8\"].encode(),\"whole original embedded custody\")\n                if name==\"ARCHIVE_INDEX.json\":\n                    all_files=dict(expected);all_files[\"OUTPUT_CUSTODY.json\"]=pin(q[\"custody_whole_utf8\"].encode())\n                    need(json.loads(small)==dict(files=all_files),\"all206 embedded index rows\")\n        tail=0\n        while True:\n            b=counted.read(65536)\n            if not b:break\n            tail+=len(b);need(tail<=10240 and not any(b),\"only terminal tar padding\")\n        decoded_tar=dict(bytes=counted.bytes,sha256=counted.hash.hexdigest())\n    need(len(members)==207 and set(members)==set(expected)|{\"OUTPUT_CUSTODY.json\",\"ARCHIVE_INDEX.json\"}and not directories,\"all207 original regular members and exact206 index population\")\n    after=sid(os.fstat(fd))\n    entry_after=sid(os.stat(source.split(\"/\")[-1],dir_fd=parent,follow_symlinks=False))\n    parent_after=sid(os.fstat(parent))\n    need(before==after==entry_after and parent_before==parent_after,\"stable archive and parent\")\nfinally:\n    if fd is not None:os.close(fd)\n    os.close(parent)\nos.mkdir(output,0o700)\ndef write(name,raw):\n    path=output+\"/\"+name\n    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)\n    with os.fdopen(fd,\"wb\")as f:\n        f.write(raw);f.flush();os.fsync(f.fileno())\n    return dict(path=path,**pin(raw))\npages=[]\nfor index,offset in enumerate(range(0,len(compressed),46080)):\n    part=compressed[offset:offset+46080]\n    encoded=base64.b64encode(part)\n    row=write(\"archive.page%05d.b64\"%index,encoded)\n    pages.append(dict(index=index,offset=offset,raw=pin(part),text=row))\nreport=dict(schema=\"heptatorch.original65-complete-archive-transport-result.v1\",\n status=\"PASS_ALL207_ARCHIVE_MEMBERS_AND_ORIGINAL205_CUSTODY\",input=q[\"source\"],\n source_index=summary[\"source_index\"],native=summary[\"native\"],decoded_tar=decoded_tar,\n complete_members=members,directories=directories,original_custody_members=205,\n additional_members={n:r for n,r in members.items()if n not in expected},\n file_before=before,file_after=after,parent_before=parent_before,parent_after=parent_after,\n page_bytes=46080,pages=pages,page_count=len(pages),\n original_custody=pin(q[\"custody_whole_utf8\"].encode()),\n original_summary=pin(q[\"summary_whole_utf8\"].encode()),\n resource=dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=536870912),\n elapsed_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu_started,\n maximum_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,\n compiler_executed=False,linker_executed=False,native_executed=False,new_qualification=None)\nreport_row=write(\"REPORT.json\",(json.dumps(report,sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode())\nprint(json.dumps(dict(status=report[\"status\"],report=report_row,members=len(members),pages=len(pages))))\n"
+  },
+  "edits": [
+    {
+      "offset": 645,
+      "before": "/r54-module80-cold-v3/",
+      "after": "/r54-module80-cold-v4/",
+      "input": {
+        "bytes": 7077,
+        "sha256": "c8a36c763eb005e81d83a448fc5f82609b0302c7d1bd42d0f922b156e13951b3"
+      },
+      "output": {
+        "bytes": 7077,
+        "sha256": "32add8cea80f51410525397d0503b24810b4a5af9259da521468aca52fc51472"
+      }
+    },
+    {
+      "offset": 712,
+      "before": "/r54-original65-ef0bac92-archive-transport-v1",
+      "after": "/r54-original65-a49e2c93-archive-transport-root-v1",
+      "input": {
+        "bytes": 7077,
+        "sha256": "32add8cea80f51410525397d0503b24810b4a5af9259da521468aca52fc51472"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "ceed6981310c451fdc6e298d065aaccc789551c71710bc3a744cca5e9dd977bd"
+      }
+    },
+    {
+      "offset": 970,
+      "before": "bytes=3378336",
+      "after": "bytes=3378708",
+      "input": {
+        "bytes": 7082,
+        "sha256": "ceed6981310c451fdc6e298d065aaccc789551c71710bc3a744cca5e9dd977bd"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "09ae91034cdb2ecf932adaf45f448df1ae2d22c797b5dc055f20a44643872b31"
+      }
+    },
+    {
+      "offset": 2149,
+      "before": "==3378336",
+      "after": "==3378708",
+      "input": {
+        "bytes": 7082,
+        "sha256": "09ae91034cdb2ecf932adaf45f448df1ae2d22c797b5dc055f20a44643872b31"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "4f2b3737e43ee9f893cf8c3318d5464583e768e770abd87a87d1324304cf0a7e"
+      }
+    },
+    {
+      "offset": 992,
+      "before": "d70520a3c0cb2435842e29b2bc05c9860789b74e823f71bdc68b0b2228ddd88e",
+      "after": "230c47ba38f741fc8073ebb9c0afa42ad644343306b5da7384793af5217f24cd",
+      "input": {
+        "bytes": 7082,
+        "sha256": "4f2b3737e43ee9f893cf8c3318d5464583e768e770abd87a87d1324304cf0a7e"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "f25f9bf167cb72c54875ce50e9da34079403f8f94254b08ca003e6a0e68bc129"
+      }
+    },
+    {
+      "offset": 1188,
+      "before": "b9b59287c02972417adb79217d5390728e0a4262be33c044f1b465007fd44de0",
+      "after": "469c09acf564431014eb09b772f3f010431e183fda423e49a66b2f474001d45b",
+      "input": {
+        "bytes": 7082,
+        "sha256": "f25f9bf167cb72c54875ce50e9da34079403f8f94254b08ca003e6a0e68bc129"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "d1a9378ce4586e2daf97d7621f7b18bdd6175d31598e293e4bac04794549610c"
+      }
+    },
+    {
+      "offset": 1330,
+      "before": "bytes=788,sha256",
+      "after": "bytes=790,sha256",
+      "input": {
+        "bytes": 7082,
+        "sha256": "d1a9378ce4586e2daf97d7621f7b18bdd6175d31598e293e4bac04794549610c"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "13773085f9d5f8356dd87e1373c6a6d827d41b4c634f98891dc44c085cda0c5f"
+      }
+    },
+    {
+      "offset": 1348,
+      "before": "9a6f50f81299b811a0950bd10fa4f65ee906f1864a99130c461ebc6f6425fec0",
+      "after": "68d46b527e8c80f68cc4f8ee23ee41be7d07a5a709ef08b6c8f22a6f4feeb979",
+      "input": {
+        "bytes": 7082,
+        "sha256": "13773085f9d5f8356dd87e1373c6a6d827d41b4c634f98891dc44c085cda0c5f"
+      },
+      "output": {
+        "bytes": 7082,
+        "sha256": "008aea5624a83a541f7dc2ee423568dd3b26342d31de6e1b6efb4b069d9f3343"
+      }
+    }
+  ]
+}
