@@ -1,0 +1,65 @@
+fn normalization_cast_complex_export_r47_v1(begin_s:mutbuf,begin_o:mutbuf,begin_node:u64,begin_start:u64,begin_count:u64,begin_at:u64,begin_width:u64) -> (u64) effects(read,write,trap) entry(begin)
+block begin(begin_s:mutbuf,begin_o:mutbuf,begin_node:u64,begin_start:u64,begin_count:u64,begin_at:u64,begin_width:u64)
+  begin_graph:u64 = call(begin_s,begin_node) {"function":"normalization_cast_graph_r46_v1"}
+  begin_two:u64 = const() {"value":2}
+  begin_one:u64 = const() {"value":1}
+  begin_has_cast:bool = compare.eq(begin_graph,begin_two)
+  begin_leaf_or_view:bool = compare.eq(begin_graph,begin_one)
+  begin_graph_ok:bool = bool.or(begin_has_cast,begin_leaf_or_view)
+  branch begin_graph_ok bounds(begin_s,begin_o,begin_node,begin_start,begin_count,begin_at,begin_width) bad(begin_s)
+block bounds(bounds_s:mutbuf,bounds_o:mutbuf,bounds_node:u64,bounds_start:u64,bounds_count:u64,bounds_at:u64,bounds_width:u64)
+  bounds_p:u64 = call(bounds_s,bounds_node) {"function":"dptr"}
+  bounds_eight:u64 = const() {"value":8}
+  bounds_count_at:u64 = int.add.wrap(bounds_p,bounds_eight)
+  bounds_total:u64 = call(bounds_s,bounds_count_at) {"function":"getw"}
+  bounds_dtype:u64 = call(bounds_s,bounds_node) {"function":"tensor_dtype"}
+  bounds_complex:bool = call(bounds_dtype) {"function":"normalization_cast_complex_type_r47_v1"}
+  bounds_expected_width:u64 = call(bounds_dtype) {"function":"dtype_width"}
+  bounds_width_ok:bool = compare.eq(bounds_width,bounds_expected_width)
+  bounds_start_ok:bool = compare.le(bounds_start,bounds_total)
+  bounds_pair:bool = bool.and(bounds_complex,bounds_width_ok)
+  bounds_accepted:bool = bool.and(bounds_pair,bounds_start_ok)
+  branch bounds_accepted count_bounds(bounds_s,bounds_o,bounds_node,bounds_start,bounds_count,bounds_at,bounds_width,bounds_total) bad(bounds_s)
+block count_bounds(count_bounds_s:mutbuf,count_bounds_o:mutbuf,count_bounds_node:u64,count_bounds_start:u64,count_bounds_count:u64,count_bounds_at:u64,count_bounds_width:u64,count_bounds_total:u64)
+  count_bounds_remaining:u64 = int.sub.checked(count_bounds_total,count_bounds_start)
+  count_bounds_count_ok:bool = compare.le(count_bounds_count,count_bounds_remaining)
+  count_bounds_length_usize:usize = buffer.len(count_bounds_o)
+  count_bounds_length:u64 = int.cast(count_bounds_length_usize) {"mode":"wrap"}
+  count_bounds_at_ok:bool = compare.le(count_bounds_at,count_bounds_length)
+  count_bounds_accepted:bool = bool.and(count_bounds_count_ok,count_bounds_at_ok)
+  branch count_bounds_accepted output_bounds(count_bounds_s,count_bounds_o,count_bounds_node,count_bounds_start,count_bounds_count,count_bounds_at,count_bounds_width,count_bounds_length) bad(count_bounds_s)
+block output_bounds(output_bounds_s:mutbuf,output_bounds_o:mutbuf,output_bounds_node:u64,output_bounds_start:u64,output_bounds_count:u64,output_bounds_at:u64,output_bounds_width:u64,output_bounds_length:u64)
+  output_bounds_available:u64 = int.sub.checked(output_bounds_length,output_bounds_at)
+  output_bounds_capacity:u64 = int.div.checked(output_bounds_available,output_bounds_width)
+  output_bounds_accepted:bool = compare.le(output_bounds_count,output_bounds_capacity)
+  output_bounds_two:u64 = const() {"value":2}
+  output_bounds_component_width:u64 = int.div.checked(output_bounds_width,output_bounds_two)
+  output_bounds_zero:u64 = const() {"value":0}
+  branch output_bounds_accepted loop(output_bounds_s,output_bounds_o,output_bounds_node,output_bounds_start,output_bounds_count,output_bounds_at,output_bounds_width,output_bounds_component_width,output_bounds_zero) bad(output_bounds_s)
+block loop(loop_s:mutbuf,loop_o:mutbuf,loop_node:u64,loop_start:u64,loop_count:u64,loop_at:u64,loop_width:u64,loop_component_width:u64,loop_index:u64)
+  loop_more:bool = compare.lt(loop_index,loop_count)
+  branch loop_more element(loop_s,loop_o,loop_node,loop_start,loop_count,loop_at,loop_width,loop_component_width,loop_index) good()
+block element(element_s:mutbuf,element_o:mutbuf,element_node:u64,element_start:u64,element_count:u64,element_at:u64,element_width:u64,element_component_width:u64,element_index:u64)
+  element_source_index:u64 = int.add.checked(element_start,element_index)
+  element_source_at:u64 = call(element_s,element_node,element_source_index) {"function":"taddr"}
+  element_real:u64 = call(element_s,element_source_at,element_component_width) {"function":"typed_load"}
+  element_imag_at:u64 = int.add.checked(element_source_at,element_component_width)
+  element_imag:u64 = call(element_s,element_imag_at,element_component_width) {"function":"typed_load"}
+  element_output_delta:u64 = int.mul.checked(element_index,element_width)
+  element_output_at:u64 = int.add.checked(element_at,element_output_delta)
+  element_first:u64 = call(element_o,element_output_at,element_component_width,element_real) {"function":"typed_store"}
+  element_output_imag_at:u64 = int.add.checked(element_output_at,element_component_width)
+  element_second:u64 = call(element_o,element_output_imag_at,element_component_width,element_imag) {"function":"typed_store"}
+  element_both:u64 = bit.and(element_first,element_second)
+  element_one:u64 = const() {"value":1}
+  element_written:bool = compare.eq(element_both,element_one)
+  element_next:u64 = int.add.checked(element_index,element_one)
+  branch element_written loop(element_s,element_o,element_node,element_start,element_count,element_at,element_width,element_component_width,element_next) bad(element_s)
+block good()
+  good_one:u64 = const() {"value":1}
+  ret(good_one)
+block bad(bad_s:mutbuf)
+  bad_invalid:u64 = const() {"value":7}
+  bad_failed:u64 = call(bad_s,bad_invalid) {"function":"terror"}
+  ret(bad_failed)
+end
