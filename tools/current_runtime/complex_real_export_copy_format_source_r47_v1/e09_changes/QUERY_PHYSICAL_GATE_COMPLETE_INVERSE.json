@@ -1,0 +1,127 @@
+{
+  "after": {
+    "bytes": 5484,
+    "sha256": "e692b45da2e4972dd649ea9903bf35050e4d07c5d7659bb2e858f4e1aab91d99",
+    "whole_utf8": "\"\"\"Original complete physical gate with exact query and four root-body consequences.\"\"\"\nimport hashlib\nfrom pathlib import Path\nRP=\"tools/current_runtime/source/runtime.hepta\"\nFINAL_COUNTS=dict(functions=4460,blocks=44257,instructions=211191)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef physical_gate(C,fixed,base):\n M,G=C[\"M\"],C[\"G\"];raw,units,summary=G.original_gate(M,C[\"after\"],Path(base))\n need(raw==C[\"after\"][\"source82\"][RP]and len(units)==64,\"complete physical original64 gate\")\n old_by={e[\"name\"]:(e,b,p)for e,b,p in C[\"getw\"][\"donor_units\"]};by={e[\"name\"]:(e,b,p)for e,b,p in units}\n need(list(old_by)==list(by),\"original ordered64 owners\")\n providers={};sig={}\n for e,b,p in units:\n  for n in p[\"exports\"]:\n   need(n not in providers,\"one complete exported provider\");providers[n]=e[\"name\"];sig[n]=p[\"signatures\"][n]\n need(C[\"root_names\"]=={\"cast_public_to_copy_r48_v1\",\"normalization_cast_complex_export_r47_v1\",\"normalization_cast_backward_r46_v1\",\"to_tensor\"}and C[\"root_spec\"][\"delta\"][\"external_calls\"]==1 and C[\"root_spec\"][\"delta\"][\"call_sites\"]==4,\"exact root component scope and independent call delta\")\n rows=[];external=0;fresh=C[\"S\"][\"new_functions\"][0];changed=C[\"getter_names\"]|set(C[\"fp8_names\"])|C[\"root_names\"]|{\"native_f32_graph_external_owner_r46_v1\"}\n for owner,(e,b,p)in old_by.items():\n  ne,nb,np=by[owner];defs=set(p[\"definitions\"]);exports=list(p[\"exports\"]);imports=dict(p[\"imports\"]);removed=[]\n  if owner==fresh[\"owner\"]:defs.add(fresh[\"name\"]);exports.append(fresh[\"name\"])\n  if owner in C[\"S25\"][\"owners\"]and C[\"S25\"][\"owners\"][owner][\"append_getw_import\"]:\n   need(\"getw\"not in imports,\"new complete getter declaration\");imports[\"getw\"]=sig[\"getw\"]\n  name=\"r43_local_getw_\"+owner\n  if name in C[\"S7\"][\"functions\"]:\n   r=C[\"S7\"][\"functions\"][name]\n   if r[\"removed_import\"]is not None:\n    before=r[\"removed_import\"][\"whole_utf8\"];target=before.split(\"(\",1)[0].split(\" \",1)[1]\n    need(target in imports and \"getw\"not in imports,\"exact unused declaration exchange\")\n    del imports[target];imports[\"getw\"]=sig[\"getw\"];removed.append(target)\n  path=C[\"owner_paths\"][owner]\n  if path in C[\"fp8_proof\"][\"owner_envelope_edits\"]:\n   for r in C[\"fp8_proof\"][\"owner_envelope_edits\"][path][\"added_provider_rows\"]:\n    n=r[\"name\"];need(n not in imports and providers[n]==r[\"owner\"]and C[\"F\"].abi(sig[n])==r[\"abi\"],\"exact FP8 full provider ABI\");imports[n]=sig[n]\n  need(set(np[\"definitions\"])==defs and np[\"exports\"]==exports and np[\"imports\"]==imports,\"exact physical definition/export/import population\")\n  need(set(np[\"signatures\"])==defs|set(imports),\"no hidden signature\")\n  for n,v in p[\"signatures\"].items():\n   if n not in removed:need(np[\"signatures\"][n]==v,\"all retained original full ABI/effects\")\n  for n,body in np[\"definitions\"].items():\n   want=p[\"definitions\"][n]if owner in M.SUPPORT else C[\"physical_parsed\"][\"definitions\"][n]\n   need(body==want,\"all aggregate/owner bodies exact\")\n   if n not in changed and n!=fresh[\"name\"]:need(np[\"calls\"][n]==p[\"calls\"][n],\"unchanged function call order\")\n  if owner not in C[\"getter_owners\"]|C[\"fp8_owners\"]:need(nb==b,\"all other complete owners unchanged\")\n  need(set(summary[\"module_dependencies\"][owner])=={providers[n]for n in imports},\"exact physical dependency DAG\")\n  external+=sum(n.decode()in imports for n in M.CALL.findall(nb))\n  rows.append(dict(owner=owner,before=pin(b),after=pin(nb),signatures_before=len(p[\"signatures\"]),signatures_after=len(np[\"signatures\"]),definitions_before={n:pin(x)for n,x in p[\"definitions\"].items()},definitions_after={n:pin(x)for n,x in np[\"definitions\"].items()},imports_before=C[\"G\"].plain(p[\"imports\"]),imports_after=C[\"G\"].plain(np[\"imports\"]),exports_before=p[\"exports\"],exports_after=np[\"exports\"],blocks=np[\"blocks\"],instructions=np[\"instructions\"]))\n need(external==C[\"fp8_proof\"][\"counts_after\"][\"external_calls\"]+3+C[\"root_spec\"][\"delta\"][\"external_calls\"]==25246,\"independent complete64 imported call census: one new imported dptr and three local getters\")\n need({k:C[\"physical_parsed\"][k]for k in FINAL_COUNTS}==FINAL_COUNTS,\"complete parsed physical e09 aggregate counts\")\n need(summary[\"global_exports\"]==C[\"getw\"][\"donor_summary\"][\"global_exports\"]+1,\"one additional helper export\")\n ssa=C[\"SG\"].verify(M,raw,units,fixed[\"SSA_CHECK.original.py\"],fixed[\"SSA_PROFILE.json\"])\n need(ssa[\"status\"]==\"PASS_ORIGINAL_NATIVE_SSA_CAPACITY\"and ssa[\"maximum_highest_slot\"]<=2047 and ssa[\"aggregate_functions\"]==4460 and ssa[\"unit_function_instances\"]==4488,\"all unchanged original SSA2047 checks\")\n unique=C[\"DU\"].scan(M,raw,units);need(unique[\"status\"]==\"PASS_COMPLETE_DECLARATION_UNIQUENESS\",\"all full declarations unique\")\n cfg=C[\"CFG\"].all_cfg(M,raw,units);need(cfg[\"status\"]==\"PASS_ALL_NATIVE_CFG_REACHABILITY\"and cfg[\"aggregate_functions\"]==4460 and cfg[\"unit_function_instances\"]==4488,\"all physical native CFGs reachable\")\n C.update(units=units,summary=summary,unit_comparisons=rows,ssa=ssa,declarations=unique,cfg=cfg,counts=dict(FINAL_COUNTS,external_calls=external,unit_count=64))\n return dict(schema=\"r47.e09.physical-source-gates.v1\",counts=C[\"counts\"],all64_original14=True,original_limits=M.LIMITS,original_native_ssa_limit=2047,all_declared_names_unique=True,all_CFGs_reachable=True,physical_source_not_projected=True,unit_comparisons=rows,summary=summary,compiler_executed=False,native_executed=False,stack_image_and_machine_frame_qualification=None)\n"
+  },
+  "all_forward_reverse_whole_bytes": true,
+  "before": {
+    "bytes": 5001,
+    "sha256": "74976f18f2d1be123c34453db66ade58b0986d486ff29f793e96743f29f76bc6",
+    "whole_utf8": "\"\"\"Original complete physical gate; only the two declared query consequences change.\"\"\"\nimport hashlib\nfrom pathlib import Path\nRP=\"tools/current_runtime/source/runtime.hepta\"\nFINAL_COUNTS=dict(functions=4460,blocks=44254,instructions=211151)\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef physical_gate(C,fixed,base):\n M,G=C[\"M\"],C[\"G\"];raw,units,summary=G.original_gate(M,C[\"after\"],Path(base))\n need(raw==C[\"after\"][\"source82\"][RP]and len(units)==64,\"complete physical original64 gate\")\n old_by={e[\"name\"]:(e,b,p)for e,b,p in C[\"getw\"][\"donor_units\"]};by={e[\"name\"]:(e,b,p)for e,b,p in units}\n need(list(old_by)==list(by),\"original ordered64 owners\")\n providers={};sig={}\n for e,b,p in units:\n  for n in p[\"exports\"]:\n   need(n not in providers,\"one complete exported provider\");providers[n]=e[\"name\"];sig[n]=p[\"signatures\"][n]\n rows=[];external=0;fresh=C[\"S\"][\"new_functions\"][0];changed=C[\"getter_names\"]|set(C[\"fp8_names\"])|{\"native_f32_graph_external_owner_r46_v1\"}\n for owner,(e,b,p)in old_by.items():\n  ne,nb,np=by[owner];defs=set(p[\"definitions\"]);exports=list(p[\"exports\"]);imports=dict(p[\"imports\"]);removed=[]\n  if owner==fresh[\"owner\"]:defs.add(fresh[\"name\"]);exports.append(fresh[\"name\"])\n  if owner in C[\"S25\"][\"owners\"]and C[\"S25\"][\"owners\"][owner][\"append_getw_import\"]:\n   need(\"getw\"not in imports,\"new complete getter declaration\");imports[\"getw\"]=sig[\"getw\"]\n  name=\"r43_local_getw_\"+owner\n  if name in C[\"S7\"][\"functions\"]:\n   r=C[\"S7\"][\"functions\"][name]\n   if r[\"removed_import\"]is not None:\n    before=r[\"removed_import\"][\"whole_utf8\"];target=before.split(\"(\",1)[0].split(\" \",1)[1]\n    need(target in imports and \"getw\"not in imports,\"exact unused declaration exchange\")\n    del imports[target];imports[\"getw\"]=sig[\"getw\"];removed.append(target)\n  path=C[\"owner_paths\"][owner]\n  if path in C[\"fp8_proof\"][\"owner_envelope_edits\"]:\n   for r in C[\"fp8_proof\"][\"owner_envelope_edits\"][path][\"added_provider_rows\"]:\n    n=r[\"name\"];need(n not in imports and providers[n]==r[\"owner\"]and C[\"F\"].abi(sig[n])==r[\"abi\"],\"exact FP8 full provider ABI\");imports[n]=sig[n]\n  need(set(np[\"definitions\"])==defs and np[\"exports\"]==exports and np[\"imports\"]==imports,\"exact physical definition/export/import population\")\n  need(set(np[\"signatures\"])==defs|set(imports),\"no hidden signature\")\n  for n,v in p[\"signatures\"].items():\n   if n not in removed:need(np[\"signatures\"][n]==v,\"all retained original full ABI/effects\")\n  for n,body in np[\"definitions\"].items():\n   want=p[\"definitions\"][n]if owner in M.SUPPORT else C[\"physical_parsed\"][\"definitions\"][n]\n   need(body==want,\"all aggregate/owner bodies exact\")\n   if n not in changed and n!=fresh[\"name\"]:need(np[\"calls\"][n]==p[\"calls\"][n],\"unchanged function call order\")\n  if owner not in C[\"getter_owners\"]|C[\"fp8_owners\"]:need(nb==b,\"all other complete owners unchanged\")\n  need(set(summary[\"module_dependencies\"][owner])=={providers[n]for n in imports},\"exact physical dependency DAG\")\n  external+=sum(n.decode()in imports for n in M.CALL.findall(nb))\n  rows.append(dict(owner=owner,before=pin(b),after=pin(nb),signatures_before=len(p[\"signatures\"]),signatures_after=len(np[\"signatures\"]),definitions_before={n:pin(x)for n,x in p[\"definitions\"].items()},definitions_after={n:pin(x)for n,x in np[\"definitions\"].items()},imports_before=C[\"G\"].plain(p[\"imports\"]),imports_after=C[\"G\"].plain(np[\"imports\"]),exports_before=p[\"exports\"],exports_after=np[\"exports\"],blocks=np[\"blocks\"],instructions=np[\"instructions\"]))\n need(external==C[\"fp8_proof\"][\"counts_after\"][\"external_calls\"]+3,\"independent exact cross-unit call count after one query dptr site becomes local\")\n need(summary[\"global_exports\"]==C[\"getw\"][\"donor_summary\"][\"global_exports\"]+1,\"one additional helper export\")\n ssa=C[\"SG\"].verify(M,raw,units,fixed[\"SSA_CHECK.original.py\"],fixed[\"SSA_PROFILE.json\"])\n need(ssa[\"status\"]==\"PASS_ORIGINAL_NATIVE_SSA_CAPACITY\"and ssa[\"maximum_highest_slot\"]<=2047 and ssa[\"aggregate_functions\"]==4460 and ssa[\"unit_function_instances\"]==4488,\"all unchanged original SSA2047 checks\")\n unique=C[\"DU\"].scan(M,raw,units);need(unique[\"status\"]==\"PASS_COMPLETE_DECLARATION_UNIQUENESS\",\"all full declarations unique\")\n cfg=C[\"CFG\"].all_cfg(M,raw,units);need(cfg[\"status\"]==\"PASS_ALL_NATIVE_CFG_REACHABILITY\"and cfg[\"aggregate_functions\"]==4460 and cfg[\"unit_function_instances\"]==4488,\"all physical native CFGs reachable\")\n C.update(units=units,summary=summary,unit_comparisons=rows,ssa=ssa,declarations=unique,cfg=cfg,counts=dict(FINAL_COUNTS,external_calls=external,unit_count=64))\n return dict(schema=\"r47.getw32-fp8.physical-source-gates.v1\",counts=C[\"counts\"],all64_original14=True,original_limits=M.LIMITS,original_native_ssa_limit=2047,all_declared_names_unique=True,all_CFGs_reachable=True,physical_source_not_projected=True,unit_comparisons=rows,summary=summary,compiler_executed=False,native_executed=False,stack_image_and_machine_frame_qualification=None)\n"
+  },
+  "components": [
+    {
+      "bytes": 15125,
+      "file": "QUERY_PHYSICAL_GATE_WHOLE_INVERSE.json",
+      "sha256": "2563cb8256162083715e9eca472b886ff51ea56208249a933b41fd7131eaaa2a"
+    },
+    {
+      "bytes": 13254,
+      "file": "QUERY_PHYSICAL_GATE_COUNT_CORRECTION_INVERSE.json",
+      "sha256": "d885d5f6776e90edda3b003cf4e9e660a368c0da2b5e94726bca6682462fc1a6"
+    }
+  ],
+  "edits": [
+    {
+      "after_utf8": "\"\"\"Original complete physical gate with exact query and four root-body consequences.\"\"\"",
+      "before_utf8": "\"\"\"Original complete physical gate; only the two declared query consequences change.\"\"\"",
+      "label": "physical gate explicit root layer",
+      "offset": 0,
+      "whole_after": {
+        "bytes": 5001,
+        "sha256": "c9115ff2c0cad116a80e9866cccd82359b46033611db029897d4cc5675501343"
+      },
+      "whole_before": {
+        "bytes": 5001,
+        "sha256": "74976f18f2d1be123c34453db66ade58b0986d486ff29f793e96743f29f76bc6"
+      }
+    },
+    {
+      "after_utf8": "FINAL_COUNTS=dict(functions=4460,blocks=44257,instructions=211191)",
+      "before_utf8": "FINAL_COUNTS=dict(functions=4460,blocks=44254,instructions=211151)",
+      "label": "exact e09 aggregate counts",
+      "offset": 176,
+      "whole_after": {
+        "bytes": 5001,
+        "sha256": "6a5278c93b90c6a6c3c2e286aa401a89f7bd284ea0642f90f0ef62f293c1ea32"
+      },
+      "whole_before": {
+        "bytes": 5001,
+        "sha256": "c9115ff2c0cad116a80e9866cccd82359b46033611db029897d4cc5675501343"
+      }
+    },
+    {
+      "after_utf8": "need(C[\"root_names\"]=={\"cast_public_to_copy_r48_v1\",\"normalization_cast_complex_export_r47_v1\",\"normalization_cast_backward_r46_v1\",\"to_tensor\"}and C[\"root_spec\"][\"delta\"][\"external_calls\"]==4,\"exact root component scope and independent call delta\")\n rows=[];external=0;fresh=C[\"S\"][\"new_functions\"][0];changed=C[\"getter_names\"]|set(C[\"fp8_names\"])|C[\"root_names\"]|{\"native_f32_graph_external_owner_r46_v1\"}",
+      "before_utf8": "rows=[];external=0;fresh=C[\"S\"][\"new_functions\"][0];changed=C[\"getter_names\"]|set(C[\"fp8_names\"])|{\"native_f32_graph_external_owner_r46_v1\"}",
+      "label": "four exact root bodies join full changed-function set",
+      "offset": 912,
+      "whole_after": {
+        "bytes": 5268,
+        "sha256": "85e6a29564104498a25de75d2e4eb64b22d12ab8c9d21d0165c5751a2bb7d135"
+      },
+      "whole_before": {
+        "bytes": 5001,
+        "sha256": "6a5278c93b90c6a6c3c2e286aa401a89f7bd284ea0642f90f0ef62f293c1ea32"
+      }
+    },
+    {
+      "after_utf8": "need(external==C[\"fp8_proof\"][\"counts_after\"][\"external_calls\"]+3+C[\"root_spec\"][\"delta\"][\"external_calls\"]==25249,\"independent complete cross-unit call census after query and four exact root calls\")\n need({k:C[\"physical_parsed\"][k]for k in FINAL_COUNTS}==FINAL_COUNTS,\"complete parsed physical e09 aggregate counts\")",
+      "before_utf8": "need(external==C[\"fp8_proof\"][\"counts_after\"][\"external_calls\"]+3,\"independent exact cross-unit call count after one query dptr site becomes local\")",
+      "label": "same full call census plus four actually added original imports",
+      "offset": 3827,
+      "whole_after": {
+        "bytes": 5437,
+        "sha256": "dd383dc7e350b08580e91b47b20971ab3b57551d11ffb43eb2b031da06851333"
+      },
+      "whole_before": {
+        "bytes": 5268,
+        "sha256": "85e6a29564104498a25de75d2e4eb64b22d12ab8c9d21d0165c5751a2bb7d135"
+      }
+    },
+    {
+      "after_utf8": "schema=\"r47.e09.physical-source-gates.v1\"",
+      "before_utf8": "schema=\"r47.getw32-fp8.physical-source-gates.v1\"",
+      "label": "new physical-gate record schema",
+      "offset": 5067,
+      "whole_after": {
+        "bytes": 5430,
+        "sha256": "f151d0653830564f721ea178fef3aee03f12acdb46408498d919c51e822e2c17"
+      },
+      "whole_before": {
+        "bytes": 5437,
+        "sha256": "dd383dc7e350b08580e91b47b20971ab3b57551d11ffb43eb2b031da06851333"
+      }
+    },
+    {
+      "after_utf8": "C[\"root_spec\"][\"delta\"][\"external_calls\"]==1 and C[\"root_spec\"][\"delta\"][\"call_sites\"]==4",
+      "before_utf8": "C[\"root_spec\"][\"delta\"][\"external_calls\"]==4",
+      "label": "one imported call at root boundary",
+      "offset": 1060,
+      "whole_after": {
+        "bytes": 5475,
+        "sha256": "4bc64e236b4e9848471baf44475d8004d8cab555874d28c7a93213fce8d03631"
+      },
+      "whole_before": {
+        "bytes": 5430,
+        "sha256": "f151d0653830564f721ea178fef3aee03f12acdb46408498d919c51e822e2c17"
+      }
+    },
+    {
+      "after_utf8": "==25246,\"independent complete64 imported call census: one new imported dptr and three local getters\"",
+      "before_utf8": "==25249,\"independent complete cross-unit call census after query and four exact root calls\"",
+      "label": "complete64 original imported count target",
+      "offset": 3979,
+      "whole_after": {
+        "bytes": 5484,
+        "sha256": "e692b45da2e4972dd649ea9903bf35050e4d07c5d7659bb2e858f4e1aab91d99"
+      },
+      "whole_before": {
+        "bytes": 5475,
+        "sha256": "4bc64e236b4e9848471baf44475d8004d8cab555874d28c7a93213fce8d03631"
+      }
+    }
+  ],
+  "name": "QUERY_PHYSICAL_GATE_COMPLETE_INVERSE.json",
+  "schema": "r47.e09.complete-control-inverse.v1"
+}

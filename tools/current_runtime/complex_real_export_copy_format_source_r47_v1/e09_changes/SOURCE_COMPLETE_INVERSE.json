@@ -1,0 +1,594 @@
+{
+  "after": {
+    "bytes": 33558,
+    "sha256": "5e0c08e32d9bc8b521a2ef6982d36fd95740dad830b7873fc72852e0dd930d99",
+    "whole_utf8": "\"\"\"Exact e09 physical SOURCE: original five semantic groups, query populations, and four fully bound root functions.\"\"\"\nimport argparse,ast,concurrent.futures,hashlib,json,os,resource,stat,sys,time,traceback,types,zlib\nfrom pathlib import Path\nCOMPOSE={\"bytes\":26089,\"sha256\":\"89dc4b6e16c0e7d2357304203265211cddd6ef161782985009e0e7fe26235182\"}\nPARENT={\"bytes\":38888,\"sha256\":\"ef9b0c8cc9a6d20bef33ce8efd7723c95d0ce69bede922f3af3e8562e31b4243\"}\nMODEL_CHECK={\"bytes\":9067,\"sha256\":\"940ab7c98d63b2adf1356c849bdea3a9af4fa372f2d8a1f144f8bc887b328a76\"}\nMODEL_INPUTS={\"bytes\":1977,\"sha256\":\"e570ffac0b852f6577f0aac2378274d4c8c53c508fba82a85bfad19cf8a743d7\"}\nOBLIGATIONS={\"bytes\":8624,\"sha256\":\"9cc5d2c5f84dcbcd1d8216a1ea99e4310babf437c16cb5389a942ca834c9a3e2\"}\nPENDING=(\"owner_complete\",\"adjoint_complete\",\"integer_getter_complete\",\"client_diagnostics_complete\",\"graph_lifecycle_complete\")\nFULL_CORE={\"bytes\":50479,\"sha256\":\"2fb2dc02bf7b4ef796fad2c9e8ce038bd0966963a86eebe4ba0f4c749901d21f\"}\nFULL_INPUTS={\"bytes\":5535,\"sha256\":\"e91f9f045204dafe70792b91396183de8844971ad25f291a38723659c25766f0\"}\nFULL_CONTRACT={\"bytes\":4274,\"sha256\":\"67a5260b02acacbd144a32d767d1011b7f84bcc32167f2d8161b6b854ff9c0d8\"}\n\nQUERY_INTEGRATION={\"bytes\":19167,\"sha256\":\"d86b56eb40830407a451f31c85da2c6b6f936ea24907b29f0ec68efc718f5072\"}\nQUERY_PHYSICAL_GATE={\"bytes\":5484,\"sha256\":\"e692b45da2e4972dd649ea9903bf35050e4d07c5d7659bb2e858f4e1aab91d99\"}\nQUERY_TASK={\"bytes\":12536,\"sha256\":\"ca595665192b9ced007254dbf94bf02b3e42c8c3c2654c3f4c6282965fcdc6d3\"}\nQUERY_FIXED_INPUTS={\"bytes\":25014,\"sha256\":\"354f7bc75043849d5e28565879e8b1ffe6d0807883ec8ce2b1449cdacfaf78f6\"}\nPHYSICAL_PARENT={\"bytes\":43784,\"sha256\":\"ba7628698a3aa3e64363cf824a6213aece5bfb2e3333224507f8a26c6a956ff4\"}\nSOURCE_PARENT={\"bytes\":44162,\"sha256\":\"c6d8e813b0ee7c6834615cb97a0fff83af4cf5e4dcfe7040a13105224ee2918f\"}\nROOT_INTEGRATION={\"bytes\":25905,\"sha256\":\"7cdf94fdf019cb06039f8bec2f7dc089218bb9b6f9786cec85de4f8d66b09748\"}\nROOT_INPUTS={\"bytes\":2808,\"sha256\":\"d96e6e03d7bcaf0d502f9a4c037ccce1371c5eeb86e9d3089ac6625938a3641d\"}\nGROUPS=((\"source82\",\"source82\",82),(\"client14\",\"client14\",14),(\"canonical_client14\",\"canonical-client14\",14))\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):\n need(type(b)is bytes,\"complete bytes\");return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(r):return {k:r[k]for k in(\"bytes\",\"sha256\")}\ndef unique(rows):\n d={}\n for k,v in rows:need(k not in d,\"duplicate JSON key\");d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"absolute ordinary file\")\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"regular single-link input\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:b=f.read()\n  z=os.fstat(fd);c=p.lstat()\n  need(all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable complete input\")\n finally:os.close(fd)\n if expected is not None:need(pin(b)==ident(expected),\"complete byte identity \"+str(p))\n return b\ndef relative(n):\n p=Path(n);need(n and str(p)==n and not p.is_absolute()and all(x not in(\".\",\"..\",\"\")for x in p.parts),\"normalized relative name\");return p\ndef put(p,value):\n b=value if type(value)is bytes else enc(value);p=Path(p)\n need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary independent output\")\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(read(p)==b,\"complete durable output readback\");return dict(path=str(p),**pin(b))\ndef packed(p,value):\n raw=enc(value);data=zlib.compress(raw,1);z=zlib.decompressobj();back=z.decompress(data,len(raw)+1)\n need(z.eof and not z.unused_data and not z.unconsumed_tail and back==raw,\"complete compressed inverse\")\n return dict(compressed=put(p,data),decoded=pin(raw))\ndef scope_relations(document,context):\n need(document[\"schema\"]==\"r47.getw32-fp8.source-obligations.v1\"and document[\"gate_scope\"]==\"PHYSICAL_SOURCE_WITH_BOUND_EXISTING_GETTER7_AND_FP8_MODELS\",\"explicit scoped SOURCE obligations\")\n need(document[\"full_original_semantic_core_reexecuted\"]is False and document[\"full_SOURCE_admission\"]is None and document[\"historical_qualification_transferred\"]is False,\"historical semantic qualifications remain pending\")\n need(tuple(r[\"id\"]for r in document[\"historical_semantic_groups\"])==PENDING,\"all five original semantic obligations retained\")\n need(all(r[\"reexecuted_here\"]is False and r[\"current_joint_semantic_qualification\"]is None and r[\"required_for_full_original_semantic_core_reexecution\"]is True for r in document[\"historical_semantic_groups\"]),\"no historical semantic group discharged by local identity\")\n old=context[\"getw\"][\"donor_parsed\"];new=context[\"physical_parsed\"]\n changed={n for n,b in old[\"definitions\"].items()if new[\"definitions\"][n]!=b}\n need(changed==context[\"getter_names\"]|set(context[\"fp8_names\"])and len(changed)==39,\"all39 complete changed bodies\")\n need(len(old[\"definitions\"])==4459 and len(new[\"definitions\"])==4460 and len(old[\"definitions\"])-len(changed)==4420,\"complete original and new function populations\")\n target=\"gradient_get_public\"\n need(target not in changed and new[\"definitions\"][target]==old[\"definitions\"][target]and new[\"signatures\"][target]==old[\"signatures\"][target],\"unchanged complete integer getter and ABI\")\n def method(raw):\n  tree=ast.parse(raw);classes=[n for n in tree.body if isinstance(n,ast.ClassDef)and n.name==\"_OwnedGraphNativeSession\"]\n  need(len(classes)==1,\"one complete graph session class\")\n  rows=[n for n in classes[0].body if isinstance(n,ast.FunctionDef)and n.name==\"request\"]\n  need(len(rows)==1,\"one complete graph request method\")\n  n=rows[0];return b\"\".join(raw.splitlines(keepends=True)[n.lineno-1:n.end_lineno])\n methods={}\n for group in(\"client14\",\"canonical_client14\"):\n  before=method(context[\"parent\"][group][\"heptatorch/_tensor.py\"]);after=method(context[\"after\"][group][\"heptatorch/_tensor.py\"])\n  need(before==after,\"complete original graph request method unchanged\")\n  methods[group]=dict(before=pin(before),after=pin(after),full_method_identity=True,lifecycle_reexecuted=False)\n return dict(schema=\"r47.getw32-fp8.scoped-source-obligation-relations.v1\",obligations=OBLIGATIONS,\n  scope=document[\"gate_scope\"],changed_functions=sorted(changed),new_helper=context[\"S\"][\"new_functions\"][0][\"name\"],\n  unchanged_old_function_count=4420,ordinary_model_functions_physical=4428,\n  integer_getter=dict(name=target,before=pin(old[\"definitions\"][target]),after=pin(new[\"definitions\"][target]),full_body_identity=True,complete4640_model_reexecuted=False),\n  graph_request_methods=methods,exact32_projection_restores_entire_ef9b_runtime=False,\n  pending_historical_semantic_groups=list(PENDING),full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,\n  local_identity_is_not_complete_call_closure_proof=True,model_replayed=False,HIA_interpreter_executed=False,native_executed=False)\ndef main():\n need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"original isolated strict flags\")\n a=argparse.ArgumentParser();a.add_argument(\"--package\",type=Path,required=True);a.add_argument(\"--base-assembly\",type=Path,required=True);a.add_argument(\"--base-index\",type=Path,required=True);a.add_argument(\"--physical-parent-assembly\",type=Path,required=True);a.add_argument(\"--physical-parent-index\",type=Path,required=True);a.add_argument(\"--output\",type=Path,required=True);q=a.parse_args()\n package=q.package.absolute();base=q.base_assembly.absolute();physical_base=q.physical_parent_assembly.absolute();out=q.output.absolute()\n need(base.is_dir()and physical_base.is_dir()and package.is_dir()and not out.exists()and all(p not in out.parents and out not in p.parents for p in(base,physical_base)),\"fresh isolated structural candidate\")\n out.mkdir(parents=True);started=time.time_ns();clock=time.monotonic();cpu=time.process_time_ns();monotonic_start=time.monotonic_ns();phases=[]\n def mark(name):\n  r=dict(name=name,elapsed_ns=time.monotonic_ns()-monotonic_start,cpu_ns=time.process_time_ns()-cpu);phases.append(r)\n  print(json.dumps(dict(structure_phase=r),sort_keys=True),flush=True)\n R=dict(schema=\"r47.e09.complete-source.v1\",status=\"STARTING\",started_ns=started,resource=dict(timeout_seconds=180,memory_max_bytes=2147483648),source_gate_qualification=None,model_qualification=None,cold_qualification=None,native_qualification=None,source_gate_executed=True,HIA_interpreter_executed=False,model_replayed=False,compiler_executed=False,linker_executed=False,native_executed=False,Torch_executed=False,prior_qualification_transferred=False)\n R.update(scope=\"PHYSICAL_E09_WITH_COMPLETE_FIVE_GROUPS_AND_ORIGINAL_QUERY_MODELS\",full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,pending_historical_semantic_groups=list(PENDING))\n phase=\"fixed inputs\";query_task=None\n try:\n  self_pin=put(out/\"SOURCE.py\",read(Path(__file__).absolute()));put(out/\"INPUTS.json\",dict(package=str(package),base_assembly=str(base),base_index=str(q.base_index.absolute()),output=str(out),controller=self_pin,physical_parent_assembly=str(physical_base),physical_parent_index=str(q.physical_parent_index.absolute())))\n  here=Path(__file__).absolute().parent\n  core_program=read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE);core_input_raw=read(here/\"FULL_SEMANTIC_INPUTS.json\",FULL_INPUTS);core_contract_raw=read(here/\"FULL_SEMANTIC_CONTRACT.json\",FULL_CONTRACT)\n  core_config=parse(core_input_raw);core_contract=parse(core_contract_raw);core_root=here/\"semantic_core\"\n  need(core_config[\"original_outer_resource\"]==R[\"resource\"]==core_contract[\"outer_resource\"],\"all original semantic populations share unchanged180s/2GiB\")\n  need({p.relative_to(core_root).as_posix()for p in core_root.rglob(\"*\")if p.is_file()}==set(core_config[\"files\"])and len(core_config[\"files\"])==35,\"closed complete original semantic input set\")\n  core_fixed={n:read(core_root/relative(n),r)for n,r in core_config[\"files\"].items()}\n  for n,b in core_fixed.items():\n   if n.endswith(\".py\"):ast.parse(b,n);compile(b,n,\"exec\")\n  ast.parse(core_program,\"FULL_SEMANTIC_CORE.py\");compile(core_program,\"FULL_SEMANTIC_CORE.py\",\"exec\")\n  query_program=read(here/\"FP8_QUERY_INTEGRATION.py\",QUERY_INTEGRATION)\n  query_gate_program=read(here/\"QUERY_PHYSICAL_GATE.py\",QUERY_PHYSICAL_GATE)\n  query_task_program=read(here/\"QUERY_GROUP_TASK.py\",QUERY_TASK)\n  query_input_raw=read(here/\"QUERY_FIXED_INPUTS.json\",QUERY_FIXED_INPUTS);query_input=parse(query_input_raw);query_root=here/\"query_core\"\n  need(len(query_input[\"files\"])==163 and {p.relative_to(query_root).as_posix()for p in query_root.rglob(\"*\")if p.is_file()}==set(query_input[\"files\"]),\"complete closed original163 query controls\")\n  query_fixed={n:read(query_root/relative(n),r)for n,r in query_input[\"files\"].items()}\n  def new_module(name,b,path):\n   m=types.ModuleType(name);m.__file__=str(path);exec(compile(b,str(path),\"exec\"),m.__dict__);return m\n  JI=new_module(\"_fp8_query_exact_integration\",query_program,here/\"FP8_QUERY_INTEGRATION.py\")\n  PG=new_module(\"_fp8_query_physical_gate\",query_gate_program,here/\"QUERY_PHYSICAL_GATE.py\")\n  QTASK=new_module(\"_fp8_query_same_cgroup\",query_task_program,here/\"QUERY_GROUP_TASK.py\")\n  root_program=read(here/\"ROOT_INTEGRATION.py\",ROOT_INTEGRATION);root_input_raw=read(here/\"ROOT_INPUTS.json\",ROOT_INPUTS);root_input=parse(root_input_raw);root_dir=here/\"root_component\"\n  need({p.relative_to(root_dir).as_posix()for p in root_dir.rglob(\"*\")if p.is_file()}==set(root_input[\"files\"])and len(root_input[\"files\"])==12,\"all twelve complete root inputs\")\n  root_fixed={n:read(root_dir/relative(n),r)for n,r in root_input[\"files\"].items()}\n  RC=new_module(\"_e09_exact_root_integration\",root_program,here/\"ROOT_INTEGRATION.py\");RC.fixed_inputs(root_fixed)\n  need(root_input[\"parent_index\"]==SOURCE_PARENT and root_input[\"target_counts\"]==RC.COUNTS,\"explicit exact root source and counts; no diagnostic qualification\")\n  obligation_raw=read(here/\"SEMANTIC_OBLIGATIONS.json\",OBLIGATIONS);obligation=parse(obligation_raw)\n  need(obligation[\"fixed_parent_index\"]==PARENT and obligation[\"original_resources\"]==R[\"resource\"],\"unchanged source identity and original budget\")\n  historical={}\n  for name,row in obligation[\"historical_source_evidence\"].items():historical[name]=read(here/relative(row[\"file\"]),row)\n  need(set(historical)=={\"ef9b\",\"getter32\"},\"both complete historical SOURCE programs\")\n  for row in obligation[\"historical_semantic_groups\"]:\n   for anchor in row[\"original_source_anchors\"]:need(historical[\"ef9b\"].count(anchor.encode())==1,\"unique complete original semantic invocation\")\n  model_code=read(here/\"MODEL_BINDING_CHECK.py\",MODEL_CHECK);model_input_raw=read(here/\"MODEL_SOURCE_INPUTS.json\",MODEL_INPUTS);model_inputs=parse(model_input_raw)\n  fixed_model_index=read(here/\"MODELED_PHYSICAL_INDEX.original.json\",model_inputs[\"physical_index\"])\n  need(fixed_model_index==read(model_inputs[\"physical_index\"][\"path\"],model_inputs[\"physical_index\"]),\"frozen original modeled physical index\")\n  lkraw=read(package/\"LOCK.json\");lk=parse(lkraw);mr=read(package/\"MANIFEST.json\",lk[\"manifest\"]);manifest=parse(mr);rows=manifest[\"files\"]\n  need(type(rows)is dict,\"original component manifest maps relative names to complete pins\")\n  expected=set(rows)|{\"LOCK.json\",\"MANIFEST.json\"}\n  need(expected==set(lk[\"members\"])and len(expected)==28,\"closed original component\")\n  observed=set()\n  for p in package.rglob(\"*\"):\n   need(not p.is_symlink()and(stat.S_ISREG(p.lstat().st_mode)or stat.S_ISDIR(p.lstat().st_mode)),\"ordinary component members\")\n   if p.is_file():observed.add(p.relative_to(package).as_posix())\n  need(observed==expected,\"exact component physical membership\")\n  blobs={n:read(package/relative(n),r)for n,r in rows.items()};blobs[\"LOCK.json\"]=lkraw;blobs[\"MANIFEST.json\"]=mr\n  need(pin(blobs[\"COMPOSE.py\"])==COMPOSE,\"frozen original composition entry\")\n  C=types.ModuleType(\"_getw32_fp8_structure_component\");C.__file__=str(package/\"COMPOSE.py\");exec(compile(blobs[\"COMPOSE.py\"],C.__file__,\"exec\"),C.__dict__)\n  fixed={n[len(\"controls/\"):]:b for n,b in blobs.items()if n.startswith(\"controls/\")}\n  ix=read(q.base_index.absolute(),PARENT);need(ix==fixed[\"GETW32_EF9B_INDEX.original.json\"],\"original whole parent index unchanged\");I=parse(ix)\n  groups={};locators={};seen={}\n  for g,directory,count in GROUPS:\n   need(len(I[g])==count,\"complete parent membership\");groups[g]={};locators[g]={}\n   for n,r in I[g].items():\n    p=base/directory/relative(n);b=read(p,r);groups[g][n]=b;seen[str(p)]=pin(b)\n    locators[g][n]=dict(original_path=r[\"path\"],physical_path=str(p),bytes=len(b),sha256=pin(b)[\"sha256\"])\n  put(out/\"PARENT_SOURCE_INDEX.original.json\",ix);put(out/\"INPUT_LOCATOR_PROJECTION.json\",dict(parent_index=PARENT,raw_parent_index_unchanged=True,complete110=locators,only_file_locations_selected=True))\n  physical_parent_raw=read(q.physical_parent_index.absolute(),PHYSICAL_PARENT);physical_parent_index=parse(physical_parent_raw)\n  physical_parent={};physical_parent_rows={};physical_parent_locators={}\n  for g,directory,count in GROUPS:\n   need(len(physical_parent_index[g])==count,\"complete actual FP8 parent membership\");physical_parent[g]={};physical_parent_rows[g]={};physical_parent_locators[g]={}\n   actual_members={p.relative_to(physical_base/directory).as_posix()for p in(physical_base/directory).rglob(\"*\")if p.is_file()}\n   need(actual_members==set(physical_parent_index[g]),\"exact physical parent file membership\")\n   for n,r in physical_parent_index[g].items():\n    p=physical_base/directory/relative(n);b=read(p,r);physical_parent[g][n]=b;seen[str(p)]=pin(b)\n    physical_parent_rows[g][n]=dict(path=str(p),**pin(b))\n    physical_parent_locators[g][n]=dict(original_path=r[\"path\"],physical_path=str(p),**pin(b))\n  put(out/\"ACTUAL_FP8_PARENT_INDEX.original.json\",physical_parent_raw)\n  put(out/\"ACTUAL_FP8_PARENT_LOCATORS.json\",dict(parent=PHYSICAL_PARENT,whole110=physical_parent_locators,only_locator_changes=True))\n  mark(\"all220_and28component_and163query_inputs_complete\")\n  phase=\"both complete110 composition orders\"\n  context=C.assemble(groups,fixed,base)\n  need(context[\"after\"]==physical_parent,\"complete reconstructed original FP8 parent equals all actual110 files\")\n  joint=JI.prepare(C,context,query_fixed,query_input_raw,physical_parent_raw)\n  need(pin(root_fixed[\"C6D8_SOURCE_INDEX.original.json\"])==SOURCE_PARENT,\"complete fixed c6d8 source parent\")\n  root_joint=RC.prepare(C,JI,context,joint,root_fixed,fixed);feature_context=root_joint[\"feature\"]\n  mark(\"all110_original_FP8_query_and_current_root_orders_and_inverses\")\n  phase=\"physical candidate durable writes\"\n  todo=[(g,directory,n,b)for g,directory,_ in GROUPS for n,b in root_joint[\"after\"][g].items()]\n  need(len(todo)==110 and len({str(out/\"candidate\"/d/relative(n))for _,d,n,_ in todo})==110,\"one independent path per output\")\n  def one(row):\n   g,d,n,b=row;p=out/\"candidate\"/d/relative(n);return g,n,put(p,b)\n  with concurrent.futures.ThreadPoolExecutor(max_workers=4)as pool:\n   futures=[pool.submit(one,r)for r in todo]\n   written=[future.result()for future in futures]\n  after_rows={g:{}for g,_,_ in GROUPS};actual_groups={g:{}for g,_,_ in GROUPS}\n  for g,n,row in written:after_rows[g][n]=row;actual_groups[g][n]=read(row[\"path\"],row)\n  need(actual_groups==root_joint[\"after\"],\"complete durable current physical110 bytes\")\n  root_joint[\"after\"]=actual_groups;root_joint[\"query\"][\"after\"]=actual_groups;mark(\"complete110_fsync_readback\")\n  physical_context=dict(feature_context);physical_context.update(after=actual_groups,physical_parsed=root_joint[\"parsed\"])\n  child_context=dict(parent=joint[\"after\"],counts=dict(RC.COUNTS))\n  query_task=QTASK.QueryGroupTask(lambda child_mark:JI.replay_query_groups(C,context,root_joint[\"query\"],query_fixed,query_root,out/\"query-models\",read,put,packed,child_mark),\n    child_context,actual_groups[\"source82\"][C.RP],after_rows,query_fixed,query_root,out,read,put,mark)\n  phase=\"original64_14_SSA_CFG\"\n  shape=PG.physical_gate(physical_context,fixed,out/\"candidate\")\n  need(physical_context[\"counts\"]==RC.COUNTS,\"complete current physical aggregate and external counts\")\n  mark(\"all64_original14_SSA_CFG\")\n  phase=\"exact P8 relation and negative boundaries\"\n  semantic,projection=RC.project(C,JI,root_joint,fixed,actual_groups[\"source82\"][C.RP]);negative=RC.negatives(C,JI,root_joint,fixed)\n  need(negative[\"actual_negative_controls\"]==8 and all(r[\"rejected\"]for r in negative[\"query_negative_controls\"]),\"all four new and four original exact-input rejection controls\")\n  mark(\"exact_query_then32_projection_and_eight_rejections\")\n  scope_proof=scope_relations(obligation,context)\n  obligation_pin=put(out/\"SEMANTIC_OBLIGATIONS.json\",obligation_raw);scope_pin=put(out/\"SEMANTIC_OBLIGATION_RELATIONS.json\",scope_proof)\n  phase=\"complete original model records and identical physical110\"\n  V=types.ModuleType(\"_getw32_fp8_complete_source_model_binding\");V.__file__=str(here/\"MODEL_BINDING_CHECK.py\");exec(compile(model_code,V.__file__,\"exec\"),V.__dict__)\n  model_binding=V.verify(model_inputs,here/\"model_records\",context[\"after\"],context,out,read,put,parse,enc)\n  need(model_binding[\"status\"]==\"PASS_EXISTING_MODELS_BOUND_TO_IDENTICAL_PHYSICAL110\"and model_binding[\"original_models_replayed\"]is False,\"actual original models bound without replay\")\n  model_binding_pin=put(out/\"COMPLETED_ORIGINAL_MODEL_BINDING.json\",model_binding)\n  mark(\"original_model_records_reverified_at_exact_root_then_query_inverse_corner_no_model_replay\")\n  phase=\"all five complete original semantic populations\"\n  R.update(HIA_interpreter_executed=True,model_replayed=True)\n  Core=types.ModuleType(\"_joint_complete_original_semantic_core\");Core.__file__=str(here/\"FULL_SEMANTIC_CORE.py\");exec(compile(core_program,Core.__file__,\"exec\"),Core.__dict__)\n  feature_context[\"counts\"]=dict(physical_context[\"counts\"])\n  core_result=Core.verify(feature_context,semantic,after_rows,core_fixed,core_root,out/\"full-semantic-core\",read,put,packed,mark)\n  need(core_result[\"status\"]==\"PASS_ALL_FIVE_COMPLETE_ORIGINAL_SEMANTIC_GROUPS\"and core_result[\"all_original_populations_retained\"]is True and core_result[\"all_verifier_callables_original\"]is True and core_result[\"all_four_root_HIA_bodies_retained\"]is True and core_result[\"owner_function_rows\"]==19,\"all five complete original populations actually executed on current19\")\n  core_result_pin=put(out/\"COMPLETE_ORIGINAL_SEMANTIC_CORE.json\",core_result);core_input_pin=put(out/\"FULL_SEMANTIC_INPUTS.json\",core_input_raw);core_contract_pin=put(out/\"FULL_SEMANTIC_CONTRACT.json\",core_contract_raw)\n  R.update(full_original_semantic_core_reexecuted=True,pending_historical_semantic_groups=[],historical_semantic_core=core_result_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin)\n  phase=\"all original query populations and same-cgroup child completion\"\n  query_result=query_task.complete()\n  need(query_result[\"status\"]==\"PASS_ALL_ORIGINAL_QUERY_AND_SEVEN_POPULATIONS\",\"all query original models and complete child terminal\")\n  query_result_pin=put(out/\"COMPLETE_ORIGINAL_QUERY_MODELS.json\",query_result)\n  query_actual_pin=put(out/\"QUERY_GROUP_RECEIPT.json\",query_task.receipt)\n  root_relation_pin=packed(out/\"COMPLETE_ROOT110_COMPOSITION.json.zlib\",root_joint[\"composition\"])\n  root_model_relation_pin=packed(out/\"COMPLETE_ROOT_OWNER19_CLIENT_RELATION.json.zlib\",root_joint[\"model_relation\"])\n  root_inputs_pin=put(out/\"ROOT_INPUTS.json\",root_input_raw)\n  projection_scope=put(out/\"COMPLETE_MODEL_CORNERS.json\",dict(\n   physical_runtime=pin(actual_groups[\"source82\"][C.RP]),physical_index_parent=SOURCE_PARENT,\n   exact_query_inverse_runtime=pin(feature_context[\"after\"][\"source82\"][C.RP]),query_inverse_parent110=JI.describe(feature_context[\"after\"]),\n   exact_root_inverse_runtime=pin(joint[\"after\"][\"source82\"][C.RP]),exact_root_inverse110=JI.describe(joint[\"after\"]),\n   frozen_record_binding_runtime=pin(context[\"after\"][\"source82\"][C.RP]),frozen_record_binding110=JI.describe(physical_parent),\n   original32_inverse_semantic_runtime=pin(semantic),five_original_populations_reexecuted_on_complete_declared_projection=True,\n   original_model_binding110_is_exact_root_then_query_inverse_corner=True,original_model_binding=model_binding_pin,\n   query_component_models=query_result_pin,physical_all110_never_projected_for_gate=True,query_group_actual=query_actual_pin,\n   root_component=ROOT_INTEGRATION,root_inputs=root_inputs_pin,root_composition=root_relation_pin,complete_owner19_client_relation=root_model_relation_pin,\n   all_four_root_HIA_bodies_retained_in_five_groups=True,all_current_root_to_spans_retained_in_both_client_and_graph_corners=True,\n   diagnostic_index_is_exact_byte_target_only=True,diagnostic_source_native_qualification_transferred=False,\n   historical_native_qualification_transferred=False))\n  mark(\"all_original_query_models_and_complete_child_collected\")\n  index=dict(schema=\"r47.e09.complete-source-index.v1\",status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_count_correction=dict(path=str(root_dir/\"DIAGNOSTIC_COUNT_CORRECTION.json\"),**root_input[\"diagnostic_index_count_correction\"]),original_diagnostic_external_calls=25249,recomputed_all64_external_calls=25246,diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)\n  index.update(scope=R[\"scope\"],semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin,historical_semantic_core=core_result_pin,full_original_semantic_core_reexecuted=True,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",pending_historical_semantic_groups=[])\n  inverse=C.full_inverse(context,physical_parent_index)\n  query_inverse=JI.inverse(joint,root_joint[\"parent_index\"])\n  root_inverse=RC.inverse(C,root_joint,index)\n  root_inverse_pin=packed(out/\"COMPLETE_ROOT110_INVERSE.json.zlib\",root_inverse)\n  del root_inverse\n  proof_rows={\n   \"COMPLETE_110_COMPOSITION.json\":put(out/\"COMPLETE_110_COMPOSITION.json\",dict(original_FP8=context[\"composition\"],query8106=joint[\"composition\"],root_composition=root_relation_pin,root_model_relation=root_model_relation_pin)),\n   \"COMPLETE_ROOT110_COMPOSITION.json.zlib\":root_relation_pin,\n   \"COMPLETE_ROOT_OWNER19_CLIENT_RELATION.json.zlib\":root_model_relation_pin,\n   \"COMPLETE_ROOT110_INVERSE.json.zlib\":root_inverse_pin,\n   \"ROOT_INPUTS.json\":root_inputs_pin,\n   \"COMPLETE_QUERY110_INVERSE.json.zlib\":packed(out/\"COMPLETE_QUERY110_INVERSE.json.zlib\",query_inverse),\n   \"COMPLETE_ORIGINAL_QUERY_MODELS.json\":query_result_pin,\n   \"QUERY_GROUP_RECEIPT.json\":query_actual_pin,\n   \"COMPLETE_MODEL_CORNERS.json\":projection_scope,\n   \"PHYSICAL_64_ABI_DAG_SSA_CFG.json.zlib\":packed(out/\"PHYSICAL_64_ABI_DAG_SSA_CFG.json.zlib\",dict(physical=shape,original_SSA=physical_context[\"ssa\"],full_declarations=physical_context[\"declarations\"],full_CFG=physical_context[\"cfg\"])),\n   \"COMPLETE_110_INVERSE.json.zlib\":packed(out/\"COMPLETE_110_INVERSE.json.zlib\",inverse),\n   \"EXACT32_P8_MODEL_VIEW.json.zlib\":packed(out/\"EXACT32_P8_MODEL_VIEW.json.zlib\",projection),\n   \"PROJECTION_NEGATIVE_CONTROLS.json\":put(out/\"PROJECTION_NEGATIVE_CONTROLS.json\",negative),\n   \"COMPLETED_ORIGINAL_MODEL_BINDING.json\":model_binding_pin,\n   \"SEMANTIC_OBLIGATIONS.json\":obligation_pin,\n   \"SEMANTIC_OBLIGATION_RELATIONS.json\":scope_pin,\n   \"COMPLETE_ORIGINAL_SEMANTIC_CORE.json\":core_result_pin,\n   \"FULL_SEMANTIC_INPUTS.json\":core_input_pin,\n   \"FULL_SEMANTIC_CONTRACT.json\":core_contract_pin}\n  phase=\"final complete input/output readback\"\n  need(read(here/\"ROOT_INTEGRATION.py\",ROOT_INTEGRATION)==root_program and read(here/\"ROOT_INPUTS.json\",ROOT_INPUTS)==root_input_raw,\"complete current root controls unchanged\")\n  for n,b in root_fixed.items():need(read(root_dir/relative(n),root_input[\"files\"][n])==b,\"every complete root input unchanged\")\n  need(read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE)==core_program and read(here/\"FULL_SEMANTIC_INPUTS.json\",FULL_INPUTS)==core_input_raw and read(here/\"FULL_SEMANTIC_CONTRACT.json\",FULL_CONTRACT)==core_contract_raw,\"complete new semantic controls unchanged\")\n  for n,b in core_fixed.items():need(read(core_root/relative(n),core_config[\"files\"][n])==b,\"all complete original model and population bytes unchanged\")\n  for n,b in query_fixed.items():need(read(query_root/relative(n),query_input[\"files\"][n])==b,\"all163 complete original query inputs unchanged\")\n  need(read(here/\"FP8_QUERY_INTEGRATION.py\",QUERY_INTEGRATION)==query_program and read(here/\"QUERY_PHYSICAL_GATE.py\",QUERY_PHYSICAL_GATE)==query_gate_program and read(here/\"QUERY_GROUP_TASK.py\",QUERY_TASK)==query_task_program and read(here/\"QUERY_FIXED_INPUTS.json\",QUERY_FIXED_INPUTS)==query_input_raw,\"all complete query controls unchanged\")\n  need(read(q.physical_parent_index.absolute(),PHYSICAL_PARENT)==physical_parent_raw,\"complete actual FP8 parent index unchanged\")\n  for path,p in seen.items():read(path,p)\n  need(read(q.base_index.absolute(),PARENT)==ix,\"final original whole parent index\")\n  need(read(here/\"MODEL_BINDING_CHECK.py\",MODEL_CHECK)==model_code and read(here/\"MODEL_SOURCE_INPUTS.json\",MODEL_INPUTS)==model_input_raw,\"new complete binding controls unchanged\")\n  need(read(here/\"MODELED_PHYSICAL_INDEX.original.json\",model_inputs[\"physical_index\"])==fixed_model_index==read(model_inputs[\"physical_index\"][\"path\"],model_inputs[\"physical_index\"]),\"original modeled index remains unchanged\")\n  need(read(here/\"SEMANTIC_OBLIGATIONS.json\",OBLIGATIONS)==obligation_raw,\"whole source obligation declaration unchanged\")\n  for name,row in obligation[\"historical_source_evidence\"].items():need(read(here/relative(row[\"file\"]),row)==historical[name],\"complete original semantic SOURCE evidence unchanged\")\n  for n,b in blobs.items():need(read(package/relative(n))==b,\"all28 original component files unchanged\")\n  for g,_,count in GROUPS:\n   need(len(after_rows[g])==count,\"all110 final membership\")\n   for n,r in after_rows[g].items():need(read(r[\"path\"],r)==root_joint[\"after\"][g][n],\"complete110 final current target readback\")\n  index_pin=put(out/\"STATIC_SOURCE_INDEX.json\",index);mark(\"complete_proofs_and_final110_readback\")\n  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=SOURCE_PARENT,original_FP8_construction_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=43,changed_functions_from_actual_FP8_parent=6,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4416_ef9b_functions_unchanged=True,other4454_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,other26_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,root_component=ROOT_INTEGRATION,root_inputs=root_inputs_pin,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,full_source_inverse=root_inverse_pin,changed_functions_from_c6d8=4,other4456_c6d8_functions_unchanged=True,changed_source_files_from_c6d8=5,changed_client_files_from_c6d8=2,all103_other_c6d8_files_unchanged=True,exact_e09_physical110=True,diagnostic_count_correction=root_input[\"diagnostic_index_count_correction\"],original_diagnostic_external_calls=25249,recomputed_all64_external_calls=25246,diagnostic_qualification_transferred=False,owner_current_function_rows=19,all_four_root_HIA_bodies_retained_in_models=True,root_after_FP8_dependency_retained=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\")\n except BaseException as e:\n  R.update(status=\"FAIL_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",phase=phase,error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\n finally:\n  if query_task is not None:query_task.cleanup()\n  R.update(finished_ns=time.time_ns(),elapsed_seconds=time.monotonic()-clock,cpu_nanoseconds=time.process_time_ns()-cpu,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,phases=phases)\n  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.e09.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),full_source_inverse=R.get(\"full_source_inverse\"),root_component=R.get(\"root_component\"),root_composition=R.get(\"root_composition\"),root_model_relation=R.get(\"root_model_relation\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))\n  print(json.dumps(dict(status=R[\"status\"],handoff=hp),sort_keys=True),flush=True)\n return 0 if R[\"status\"]==\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\"else 1\nif __name__==\"__main__\":raise SystemExit(main())\n"
+  },
+  "all_forward_reverse_whole_bytes": true,
+  "before": {
+    "bytes": 28823,
+    "sha256": "4398598defef0312611b4fd0f5a661c766a6c43913b203765244b9c7f037f276",
+    "whole_utf8": "\"\"\"Physical FP8 plus query8106 SOURCE, five original semantic groups, and every original query population.\"\"\"\nimport argparse,ast,concurrent.futures,hashlib,json,os,resource,stat,sys,time,traceback,types,zlib\nfrom pathlib import Path\nCOMPOSE={\"bytes\":26089,\"sha256\":\"89dc4b6e16c0e7d2357304203265211cddd6ef161782985009e0e7fe26235182\"}\nPARENT={\"bytes\":38888,\"sha256\":\"ef9b0c8cc9a6d20bef33ce8efd7723c95d0ce69bede922f3af3e8562e31b4243\"}\nMODEL_CHECK={\"bytes\":9067,\"sha256\":\"940ab7c98d63b2adf1356c849bdea3a9af4fa372f2d8a1f144f8bc887b328a76\"}\nMODEL_INPUTS={\"bytes\":1977,\"sha256\":\"e570ffac0b852f6577f0aac2378274d4c8c53c508fba82a85bfad19cf8a743d7\"}\nOBLIGATIONS={\"bytes\":8624,\"sha256\":\"9cc5d2c5f84dcbcd1d8216a1ea99e4310babf437c16cb5389a942ca834c9a3e2\"}\nPENDING=(\"owner_complete\",\"adjoint_complete\",\"integer_getter_complete\",\"client_diagnostics_complete\",\"graph_lifecycle_complete\")\nFULL_CORE={\"bytes\":49764,\"sha256\":\"2045ebc8da1acc0ddf53283b676bcbea459b15baa3d3c05bfdb9a2178d64ce89\"}\nFULL_INPUTS={\"bytes\":5535,\"sha256\":\"e91f9f045204dafe70792b91396183de8844971ad25f291a38723659c25766f0\"}\nFULL_CONTRACT={\"bytes\":2986,\"sha256\":\"efe7b2ebc4aeb92e21652018cf2de6ffead64abc64c84b94c45fc558d4552ca0\"}\n\nQUERY_INTEGRATION={\"bytes\":19167,\"sha256\":\"d86b56eb40830407a451f31c85da2c6b6f936ea24907b29f0ec68efc718f5072\"}\nQUERY_PHYSICAL_GATE={\"bytes\":5001,\"sha256\":\"74976f18f2d1be123c34453db66ade58b0986d486ff29f793e96743f29f76bc6\"}\nQUERY_TASK={\"bytes\":12513,\"sha256\":\"b4a5d6c0213536ef075fdcd946df472fc75e00fe96f0e7469ca622970d749ddc\"}\nQUERY_FIXED_INPUTS={\"bytes\":25014,\"sha256\":\"354f7bc75043849d5e28565879e8b1ffe6d0807883ec8ce2b1449cdacfaf78f6\"}\nPHYSICAL_PARENT={\"bytes\":43784,\"sha256\":\"ba7628698a3aa3e64363cf824a6213aece5bfb2e3333224507f8a26c6a956ff4\"}\nGROUPS=((\"source82\",\"source82\",82),(\"client14\",\"client14\",14),(\"canonical_client14\",\"canonical-client14\",14))\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):\n need(type(b)is bytes,\"complete bytes\");return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(r):return {k:r[k]for k in(\"bytes\",\"sha256\")}\ndef unique(rows):\n d={}\n for k,v in rows:need(k not in d,\"duplicate JSON key\");d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,expected=None):\n p=Path(p);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"absolute ordinary file\")\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"regular single-link input\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:b=f.read()\n  z=os.fstat(fd);c=p.lstat()\n  need(all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"stable complete input\")\n finally:os.close(fd)\n if expected is not None:need(pin(b)==ident(expected),\"complete byte identity \"+str(p))\n return b\ndef relative(n):\n p=Path(n);need(n and str(p)==n and not p.is_absolute()and all(x not in(\".\",\"..\",\"\")for x in p.parts),\"normalized relative name\");return p\ndef put(p,value):\n b=value if type(value)is bytes else enc(value);p=Path(p)\n need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary independent output\")\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(read(p)==b,\"complete durable output readback\");return dict(path=str(p),**pin(b))\ndef packed(p,value):\n raw=enc(value);data=zlib.compress(raw,1);z=zlib.decompressobj();back=z.decompress(data,len(raw)+1)\n need(z.eof and not z.unused_data and not z.unconsumed_tail and back==raw,\"complete compressed inverse\")\n return dict(compressed=put(p,data),decoded=pin(raw))\ndef scope_relations(document,context):\n need(document[\"schema\"]==\"r47.getw32-fp8.source-obligations.v1\"and document[\"gate_scope\"]==\"PHYSICAL_SOURCE_WITH_BOUND_EXISTING_GETTER7_AND_FP8_MODELS\",\"explicit scoped SOURCE obligations\")\n need(document[\"full_original_semantic_core_reexecuted\"]is False and document[\"full_SOURCE_admission\"]is None and document[\"historical_qualification_transferred\"]is False,\"historical semantic qualifications remain pending\")\n need(tuple(r[\"id\"]for r in document[\"historical_semantic_groups\"])==PENDING,\"all five original semantic obligations retained\")\n need(all(r[\"reexecuted_here\"]is False and r[\"current_joint_semantic_qualification\"]is None and r[\"required_for_full_original_semantic_core_reexecution\"]is True for r in document[\"historical_semantic_groups\"]),\"no historical semantic group discharged by local identity\")\n old=context[\"getw\"][\"donor_parsed\"];new=context[\"physical_parsed\"]\n changed={n for n,b in old[\"definitions\"].items()if new[\"definitions\"][n]!=b}\n need(changed==context[\"getter_names\"]|set(context[\"fp8_names\"])and len(changed)==39,\"all39 complete changed bodies\")\n need(len(old[\"definitions\"])==4459 and len(new[\"definitions\"])==4460 and len(old[\"definitions\"])-len(changed)==4420,\"complete original and new function populations\")\n target=\"gradient_get_public\"\n need(target not in changed and new[\"definitions\"][target]==old[\"definitions\"][target]and new[\"signatures\"][target]==old[\"signatures\"][target],\"unchanged complete integer getter and ABI\")\n def method(raw):\n  tree=ast.parse(raw);classes=[n for n in tree.body if isinstance(n,ast.ClassDef)and n.name==\"_OwnedGraphNativeSession\"]\n  need(len(classes)==1,\"one complete graph session class\")\n  rows=[n for n in classes[0].body if isinstance(n,ast.FunctionDef)and n.name==\"request\"]\n  need(len(rows)==1,\"one complete graph request method\")\n  n=rows[0];return b\"\".join(raw.splitlines(keepends=True)[n.lineno-1:n.end_lineno])\n methods={}\n for group in(\"client14\",\"canonical_client14\"):\n  before=method(context[\"parent\"][group][\"heptatorch/_tensor.py\"]);after=method(context[\"after\"][group][\"heptatorch/_tensor.py\"])\n  need(before==after,\"complete original graph request method unchanged\")\n  methods[group]=dict(before=pin(before),after=pin(after),full_method_identity=True,lifecycle_reexecuted=False)\n return dict(schema=\"r47.getw32-fp8.scoped-source-obligation-relations.v1\",obligations=OBLIGATIONS,\n  scope=document[\"gate_scope\"],changed_functions=sorted(changed),new_helper=context[\"S\"][\"new_functions\"][0][\"name\"],\n  unchanged_old_function_count=4420,ordinary_model_functions_physical=4428,\n  integer_getter=dict(name=target,before=pin(old[\"definitions\"][target]),after=pin(new[\"definitions\"][target]),full_body_identity=True,complete4640_model_reexecuted=False),\n  graph_request_methods=methods,exact32_projection_restores_entire_ef9b_runtime=False,\n  pending_historical_semantic_groups=list(PENDING),full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,\n  local_identity_is_not_complete_call_closure_proof=True,model_replayed=False,HIA_interpreter_executed=False,native_executed=False)\ndef main():\n need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"original isolated strict flags\")\n a=argparse.ArgumentParser();a.add_argument(\"--package\",type=Path,required=True);a.add_argument(\"--base-assembly\",type=Path,required=True);a.add_argument(\"--base-index\",type=Path,required=True);a.add_argument(\"--physical-parent-assembly\",type=Path,required=True);a.add_argument(\"--physical-parent-index\",type=Path,required=True);a.add_argument(\"--output\",type=Path,required=True);q=a.parse_args()\n package=q.package.absolute();base=q.base_assembly.absolute();physical_base=q.physical_parent_assembly.absolute();out=q.output.absolute()\n need(base.is_dir()and physical_base.is_dir()and package.is_dir()and not out.exists()and all(p not in out.parents and out not in p.parents for p in(base,physical_base)),\"fresh isolated structural candidate\")\n out.mkdir(parents=True);started=time.time_ns();clock=time.monotonic();cpu=time.process_time_ns();monotonic_start=time.monotonic_ns();phases=[]\n def mark(name):\n  r=dict(name=name,elapsed_ns=time.monotonic_ns()-monotonic_start,cpu_ns=time.process_time_ns()-cpu);phases.append(r)\n  print(json.dumps(dict(structure_phase=r),sort_keys=True),flush=True)\n R=dict(schema=\"r47.fp8-query8106.complete-source.v1\",status=\"STARTING\",started_ns=started,resource=dict(timeout_seconds=180,memory_max_bytes=2147483648),source_gate_qualification=None,model_qualification=None,cold_qualification=None,native_qualification=None,source_gate_executed=True,HIA_interpreter_executed=False,model_replayed=False,compiler_executed=False,linker_executed=False,native_executed=False,Torch_executed=False,prior_qualification_transferred=False)\n R.update(scope=\"PHYSICAL_FP8_QUERY8106_WITH_COMPLETE_FIVE_GROUPS_AND_ORIGINAL_QUERY_MODELS\",full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,pending_historical_semantic_groups=list(PENDING))\n phase=\"fixed inputs\";query_task=None\n try:\n  self_pin=put(out/\"SOURCE.py\",read(Path(__file__).absolute()));put(out/\"INPUTS.json\",dict(package=str(package),base_assembly=str(base),base_index=str(q.base_index.absolute()),output=str(out),controller=self_pin,physical_parent_assembly=str(physical_base),physical_parent_index=str(q.physical_parent_index.absolute())))\n  here=Path(__file__).absolute().parent\n  core_program=read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE);core_input_raw=read(here/\"FULL_SEMANTIC_INPUTS.json\",FULL_INPUTS);core_contract_raw=read(here/\"FULL_SEMANTIC_CONTRACT.json\",FULL_CONTRACT)\n  core_config=parse(core_input_raw);core_contract=parse(core_contract_raw);core_root=here/\"semantic_core\"\n  need(core_config[\"original_outer_resource\"]==R[\"resource\"]==core_contract[\"outer_resource\"],\"all original semantic populations share unchanged180s/2GiB\")\n  need({p.relative_to(core_root).as_posix()for p in core_root.rglob(\"*\")if p.is_file()}==set(core_config[\"files\"])and len(core_config[\"files\"])==35,\"closed complete original semantic input set\")\n  core_fixed={n:read(core_root/relative(n),r)for n,r in core_config[\"files\"].items()}\n  for n,b in core_fixed.items():\n   if n.endswith(\".py\"):ast.parse(b,n);compile(b,n,\"exec\")\n  ast.parse(core_program,\"FULL_SEMANTIC_CORE.py\");compile(core_program,\"FULL_SEMANTIC_CORE.py\",\"exec\")\n  query_program=read(here/\"FP8_QUERY_INTEGRATION.py\",QUERY_INTEGRATION)\n  query_gate_program=read(here/\"QUERY_PHYSICAL_GATE.py\",QUERY_PHYSICAL_GATE)\n  query_task_program=read(here/\"QUERY_GROUP_TASK.py\",QUERY_TASK)\n  query_input_raw=read(here/\"QUERY_FIXED_INPUTS.json\",QUERY_FIXED_INPUTS);query_input=parse(query_input_raw);query_root=here/\"query_core\"\n  need(len(query_input[\"files\"])==163 and {p.relative_to(query_root).as_posix()for p in query_root.rglob(\"*\")if p.is_file()}==set(query_input[\"files\"]),\"complete closed original163 query controls\")\n  query_fixed={n:read(query_root/relative(n),r)for n,r in query_input[\"files\"].items()}\n  def new_module(name,b,path):\n   m=types.ModuleType(name);m.__file__=str(path);exec(compile(b,str(path),\"exec\"),m.__dict__);return m\n  JI=new_module(\"_fp8_query_exact_integration\",query_program,here/\"FP8_QUERY_INTEGRATION.py\")\n  PG=new_module(\"_fp8_query_physical_gate\",query_gate_program,here/\"QUERY_PHYSICAL_GATE.py\")\n  QTASK=new_module(\"_fp8_query_same_cgroup\",query_task_program,here/\"QUERY_GROUP_TASK.py\")\n  obligation_raw=read(here/\"SEMANTIC_OBLIGATIONS.json\",OBLIGATIONS);obligation=parse(obligation_raw)\n  need(obligation[\"fixed_parent_index\"]==PARENT and obligation[\"original_resources\"]==R[\"resource\"],\"unchanged source identity and original budget\")\n  historical={}\n  for name,row in obligation[\"historical_source_evidence\"].items():historical[name]=read(here/relative(row[\"file\"]),row)\n  need(set(historical)=={\"ef9b\",\"getter32\"},\"both complete historical SOURCE programs\")\n  for row in obligation[\"historical_semantic_groups\"]:\n   for anchor in row[\"original_source_anchors\"]:need(historical[\"ef9b\"].count(anchor.encode())==1,\"unique complete original semantic invocation\")\n  model_code=read(here/\"MODEL_BINDING_CHECK.py\",MODEL_CHECK);model_input_raw=read(here/\"MODEL_SOURCE_INPUTS.json\",MODEL_INPUTS);model_inputs=parse(model_input_raw)\n  fixed_model_index=read(here/\"MODELED_PHYSICAL_INDEX.original.json\",model_inputs[\"physical_index\"])\n  need(fixed_model_index==read(model_inputs[\"physical_index\"][\"path\"],model_inputs[\"physical_index\"]),\"frozen original modeled physical index\")\n  lkraw=read(package/\"LOCK.json\");lk=parse(lkraw);mr=read(package/\"MANIFEST.json\",lk[\"manifest\"]);manifest=parse(mr);rows=manifest[\"files\"]\n  need(type(rows)is dict,\"original component manifest maps relative names to complete pins\")\n  expected=set(rows)|{\"LOCK.json\",\"MANIFEST.json\"}\n  need(expected==set(lk[\"members\"])and len(expected)==28,\"closed original component\")\n  observed=set()\n  for p in package.rglob(\"*\"):\n   need(not p.is_symlink()and(stat.S_ISREG(p.lstat().st_mode)or stat.S_ISDIR(p.lstat().st_mode)),\"ordinary component members\")\n   if p.is_file():observed.add(p.relative_to(package).as_posix())\n  need(observed==expected,\"exact component physical membership\")\n  blobs={n:read(package/relative(n),r)for n,r in rows.items()};blobs[\"LOCK.json\"]=lkraw;blobs[\"MANIFEST.json\"]=mr\n  need(pin(blobs[\"COMPOSE.py\"])==COMPOSE,\"frozen original composition entry\")\n  C=types.ModuleType(\"_getw32_fp8_structure_component\");C.__file__=str(package/\"COMPOSE.py\");exec(compile(blobs[\"COMPOSE.py\"],C.__file__,\"exec\"),C.__dict__)\n  fixed={n[len(\"controls/\"):]:b for n,b in blobs.items()if n.startswith(\"controls/\")}\n  ix=read(q.base_index.absolute(),PARENT);need(ix==fixed[\"GETW32_EF9B_INDEX.original.json\"],\"original whole parent index unchanged\");I=parse(ix)\n  groups={};locators={};seen={}\n  for g,directory,count in GROUPS:\n   need(len(I[g])==count,\"complete parent membership\");groups[g]={};locators[g]={}\n   for n,r in I[g].items():\n    p=base/directory/relative(n);b=read(p,r);groups[g][n]=b;seen[str(p)]=pin(b)\n    locators[g][n]=dict(original_path=r[\"path\"],physical_path=str(p),bytes=len(b),sha256=pin(b)[\"sha256\"])\n  put(out/\"PARENT_SOURCE_INDEX.original.json\",ix);put(out/\"INPUT_LOCATOR_PROJECTION.json\",dict(parent_index=PARENT,raw_parent_index_unchanged=True,complete110=locators,only_file_locations_selected=True))\n  physical_parent_raw=read(q.physical_parent_index.absolute(),PHYSICAL_PARENT);physical_parent_index=parse(physical_parent_raw)\n  physical_parent={};physical_parent_rows={};physical_parent_locators={}\n  for g,directory,count in GROUPS:\n   need(len(physical_parent_index[g])==count,\"complete actual FP8 parent membership\");physical_parent[g]={};physical_parent_rows[g]={};physical_parent_locators[g]={}\n   actual_members={p.relative_to(physical_base/directory).as_posix()for p in(physical_base/directory).rglob(\"*\")if p.is_file()}\n   need(actual_members==set(physical_parent_index[g]),\"exact physical parent file membership\")\n   for n,r in physical_parent_index[g].items():\n    p=physical_base/directory/relative(n);b=read(p,r);physical_parent[g][n]=b;seen[str(p)]=pin(b)\n    physical_parent_rows[g][n]=dict(path=str(p),**pin(b))\n    physical_parent_locators[g][n]=dict(original_path=r[\"path\"],physical_path=str(p),**pin(b))\n  put(out/\"ACTUAL_FP8_PARENT_INDEX.original.json\",physical_parent_raw)\n  put(out/\"ACTUAL_FP8_PARENT_LOCATORS.json\",dict(parent=PHYSICAL_PARENT,whole110=physical_parent_locators,only_locator_changes=True))\n  mark(\"all220_and28component_and163query_inputs_complete\")\n  phase=\"both complete110 composition orders\"\n  context=C.assemble(groups,fixed,base)\n  need(context[\"after\"]==physical_parent,\"complete reconstructed original FP8 parent equals all actual110 files\")\n  joint=JI.prepare(C,context,query_fixed,query_input_raw,physical_parent_raw)\n  mark(\"all110_FP8_query_orders_and_inverses\")\n  phase=\"physical candidate durable writes\"\n  todo=[(g,directory,n,b)for g,directory,_ in GROUPS for n,b in joint[\"after\"][g].items()]\n  need(len(todo)==110 and len({str(out/\"candidate\"/d/relative(n))for _,d,n,_ in todo})==110,\"one independent path per output\")\n  def one(row):\n   g,d,n,b=row;p=out/\"candidate\"/d/relative(n);return g,n,put(p,b)\n  with concurrent.futures.ThreadPoolExecutor(max_workers=4)as pool:\n   futures=[pool.submit(one,r)for r in todo]\n   written=[future.result()for future in futures]\n  after_rows={g:{}for g,_,_ in GROUPS};actual_groups={g:{}for g,_,_ in GROUPS}\n  for g,n,row in written:after_rows[g][n]=row;actual_groups[g][n]=read(row[\"path\"],row)\n  need(actual_groups==joint[\"after\"],\"complete durable physical110 bytes\")\n  joint[\"after\"]=actual_groups;mark(\"complete110_fsync_readback\")\n  physical_context=dict(context);physical_context.update(after=actual_groups,physical_parsed=joint[\"parsed\"])\n  child_context=dict(parent=physical_parent,counts=dict(JI.COUNTS))\n  query_task=QTASK.QueryGroupTask(lambda child_mark:JI.replay_query_groups(C,context,joint,query_fixed,query_root,out/\"query-models\",read,put,packed,child_mark),\n    child_context,actual_groups[\"source82\"][C.RP],after_rows,query_fixed,query_root,out,read,put,mark)\n  phase=\"original64_14_SSA_CFG\"\n  shape=PG.physical_gate(physical_context,fixed,out/\"candidate\")\n  need(physical_context[\"counts\"]==JI.COUNTS,\"complete current physical aggregate and external counts\")\n  mark(\"all64_original14_SSA_CFG\")\n  phase=\"exact P8 relation and negative boundaries\"\n  semantic,projection=JI.project(C,context,joint,fixed,actual_groups[\"source82\"][C.RP]);negative=JI.negatives(C,context,joint,fixed)\n  need(negative[\"actual_negative_controls\"]==8 and all(r[\"rejected\"]for r in negative[\"query_negative_controls\"]),\"all four new and four original exact-input rejection controls\")\n  mark(\"exact_query_then32_projection_and_eight_rejections\")\n  scope_proof=scope_relations(obligation,context)\n  obligation_pin=put(out/\"SEMANTIC_OBLIGATIONS.json\",obligation_raw);scope_pin=put(out/\"SEMANTIC_OBLIGATION_RELATIONS.json\",scope_proof)\n  phase=\"complete original model records and identical physical110\"\n  V=types.ModuleType(\"_getw32_fp8_complete_source_model_binding\");V.__file__=str(here/\"MODEL_BINDING_CHECK.py\");exec(compile(model_code,V.__file__,\"exec\"),V.__dict__)\n  model_binding=V.verify(model_inputs,here/\"model_records\",context[\"after\"],context,out,read,put,parse,enc)\n  need(model_binding[\"status\"]==\"PASS_EXISTING_MODELS_BOUND_TO_IDENTICAL_PHYSICAL110\"and model_binding[\"original_models_replayed\"]is False,\"actual original models bound without replay\")\n  model_binding_pin=put(out/\"COMPLETED_ORIGINAL_MODEL_BINDING.json\",model_binding)\n  mark(\"original_model_records_reverified_at_exact_query_inverse_corner_no_model_replay\")\n  phase=\"all five complete original semantic populations\"\n  R.update(HIA_interpreter_executed=True,model_replayed=True)\n  Core=types.ModuleType(\"_joint_complete_original_semantic_core\");Core.__file__=str(here/\"FULL_SEMANTIC_CORE.py\");exec(compile(core_program,Core.__file__,\"exec\"),Core.__dict__)\n  core_result=Core.verify(context,semantic,physical_parent_rows,core_fixed,core_root,out/\"full-semantic-core\",read,put,packed,mark)\n  need(core_result[\"status\"]==\"PASS_ALL_FIVE_COMPLETE_ORIGINAL_SEMANTIC_GROUPS\"and core_result[\"all_original_populations_retained\"]is True and core_result[\"all_verifier_callables_original\"]is True,\"all five complete original populations actually executed\")\n  core_result_pin=put(out/\"COMPLETE_ORIGINAL_SEMANTIC_CORE.json\",core_result);core_input_pin=put(out/\"FULL_SEMANTIC_INPUTS.json\",core_input_raw);core_contract_pin=put(out/\"FULL_SEMANTIC_CONTRACT.json\",core_contract_raw)\n  R.update(full_original_semantic_core_reexecuted=True,pending_historical_semantic_groups=[],historical_semantic_core=core_result_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin)\n  phase=\"all original query populations and same-cgroup child completion\"\n  query_result=query_task.complete()\n  need(query_result[\"status\"]==\"PASS_ALL_ORIGINAL_QUERY_AND_SEVEN_POPULATIONS\",\"all query original models and complete child terminal\")\n  query_result_pin=put(out/\"COMPLETE_ORIGINAL_QUERY_MODELS.json\",query_result)\n  query_actual_pin=put(out/\"QUERY_GROUP_RECEIPT.json\",query_task.receipt)\n  projection_scope=put(out/\"COMPLETE_MODEL_CORNERS.json\",dict(\n   physical_runtime=pin(actual_groups[\"source82\"][C.RP]),physical_index_parent=PHYSICAL_PARENT,\n   exact_query_inverse_runtime=pin(context[\"after\"][\"source82\"][C.RP]),query_inverse_parent110=JI.describe(physical_parent),\n   original32_inverse_semantic_runtime=pin(semantic),five_original_populations_reexecuted_on_complete_declared_projection=True,\n   original_model_binding110_is_exact_query_inverse_corner=True,original_model_binding=model_binding_pin,\n   query_component_models=query_result_pin,physical_all110_never_projected_for_gate=True,query_group_actual=query_actual_pin,\n   historical_native_qualification_transferred=False))\n  mark(\"all_original_query_models_and_complete_child_collected\")\n  index=dict(schema=\"r47.fp8-query8106.complete-source-index.v1\",status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)\n  index.update(scope=R[\"scope\"],semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin,historical_semantic_core=core_result_pin,full_original_semantic_core_reexecuted=True,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",pending_historical_semantic_groups=[])\n  inverse=C.full_inverse(context,physical_parent_index)\n  query_inverse=JI.inverse(joint,index)\n  proof_rows={\n   \"COMPLETE_110_COMPOSITION.json\":put(out/\"COMPLETE_110_COMPOSITION.json\",dict(original_FP8=context[\"composition\"],query8106=joint[\"composition\"])),\n   \"COMPLETE_QUERY110_INVERSE.json.zlib\":packed(out/\"COMPLETE_QUERY110_INVERSE.json.zlib\",query_inverse),\n   \"COMPLETE_ORIGINAL_QUERY_MODELS.json\":query_result_pin,\n   \"QUERY_GROUP_RECEIPT.json\":query_actual_pin,\n   \"COMPLETE_MODEL_CORNERS.json\":projection_scope,\n   \"PHYSICAL_64_ABI_DAG_SSA_CFG.json.zlib\":packed(out/\"PHYSICAL_64_ABI_DAG_SSA_CFG.json.zlib\",dict(physical=shape,original_SSA=physical_context[\"ssa\"],full_declarations=physical_context[\"declarations\"],full_CFG=physical_context[\"cfg\"])),\n   \"COMPLETE_110_INVERSE.json.zlib\":packed(out/\"COMPLETE_110_INVERSE.json.zlib\",inverse),\n   \"EXACT32_P8_MODEL_VIEW.json.zlib\":packed(out/\"EXACT32_P8_MODEL_VIEW.json.zlib\",projection),\n   \"PROJECTION_NEGATIVE_CONTROLS.json\":put(out/\"PROJECTION_NEGATIVE_CONTROLS.json\",negative),\n   \"COMPLETED_ORIGINAL_MODEL_BINDING.json\":model_binding_pin,\n   \"SEMANTIC_OBLIGATIONS.json\":obligation_pin,\n   \"SEMANTIC_OBLIGATION_RELATIONS.json\":scope_pin,\n   \"COMPLETE_ORIGINAL_SEMANTIC_CORE.json\":core_result_pin,\n   \"FULL_SEMANTIC_INPUTS.json\":core_input_pin,\n   \"FULL_SEMANTIC_CONTRACT.json\":core_contract_pin}\n  phase=\"final complete input/output readback\"\n  need(read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE)==core_program and read(here/\"FULL_SEMANTIC_INPUTS.json\",FULL_INPUTS)==core_input_raw and read(here/\"FULL_SEMANTIC_CONTRACT.json\",FULL_CONTRACT)==core_contract_raw,\"complete new semantic controls unchanged\")\n  for n,b in core_fixed.items():need(read(core_root/relative(n),core_config[\"files\"][n])==b,\"all complete original model and population bytes unchanged\")\n  for n,b in query_fixed.items():need(read(query_root/relative(n),query_input[\"files\"][n])==b,\"all163 complete original query inputs unchanged\")\n  need(read(here/\"FP8_QUERY_INTEGRATION.py\",QUERY_INTEGRATION)==query_program and read(here/\"QUERY_PHYSICAL_GATE.py\",QUERY_PHYSICAL_GATE)==query_gate_program and read(here/\"QUERY_GROUP_TASK.py\",QUERY_TASK)==query_task_program and read(here/\"QUERY_FIXED_INPUTS.json\",QUERY_FIXED_INPUTS)==query_input_raw,\"all complete query controls unchanged\")\n  need(read(q.physical_parent_index.absolute(),PHYSICAL_PARENT)==physical_parent_raw,\"complete actual FP8 parent index unchanged\")\n  for path,p in seen.items():read(path,p)\n  need(read(q.base_index.absolute(),PARENT)==ix,\"final original whole parent index\")\n  need(read(here/\"MODEL_BINDING_CHECK.py\",MODEL_CHECK)==model_code and read(here/\"MODEL_SOURCE_INPUTS.json\",MODEL_INPUTS)==model_input_raw,\"new complete binding controls unchanged\")\n  need(read(here/\"MODELED_PHYSICAL_INDEX.original.json\",model_inputs[\"physical_index\"])==fixed_model_index==read(model_inputs[\"physical_index\"][\"path\"],model_inputs[\"physical_index\"]),\"original modeled index remains unchanged\")\n  need(read(here/\"SEMANTIC_OBLIGATIONS.json\",OBLIGATIONS)==obligation_raw,\"whole source obligation declaration unchanged\")\n  for name,row in obligation[\"historical_source_evidence\"].items():need(read(here/relative(row[\"file\"]),row)==historical[name],\"complete original semantic SOURCE evidence unchanged\")\n  for n,b in blobs.items():need(read(package/relative(n))==b,\"all28 original component files unchanged\")\n  for g,_,count in GROUPS:\n   need(len(after_rows[g])==count,\"all110 final membership\")\n   for n,r in after_rows[g].items():need(read(r[\"path\"],r)==joint[\"after\"][g][n],\"complete110 final readback\")\n  index_pin=put(out/\"STATIC_SOURCE_INDEX.json\",index);mark(\"complete_proofs_and_final110_readback\")\n  R.update(status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\")\n except BaseException as e:\n  R.update(status=\"FAIL_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",phase=phase,error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\n finally:\n  if query_task is not None:query_task.cleanup()\n  R.update(finished_ns=time.time_ns(),elapsed_seconds=time.monotonic()-clock,cpu_nanoseconds=time.process_time_ns()-cpu,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,phases=phases)\n  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.fp8-query8106.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))\n  print(json.dumps(dict(status=R[\"status\"],handoff=hp),sort_keys=True),flush=True)\n return 0 if R[\"status\"]==\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\"else 1\nif __name__==\"__main__\":raise SystemExit(main())\n"
+  },
+  "components": [
+    {
+      "bytes": 111883,
+      "file": "SOURCE_WHOLE_INVERSE.json",
+      "sha256": "675601bc3c196981ff5e7f423da8be8c88b9ce91d019fea83d9394fc3a13da3a"
+    },
+    {
+      "bytes": 73975,
+      "file": "SOURCE_COUNT_CORRECTION_INVERSE.json",
+      "sha256": "e16efc41b9d836e917fdbe90cf42d676785906732058071ce87afceb1a5bca37"
+    },
+    {
+      "bytes": 70663,
+      "file": "ROOT_INPUTS_SCOPE_SOURCE_INVERSE.json",
+      "sha256": "7317e19443ed74e49de5401dfe5861e8b9bb451c31c4e5e0d14b62afa67b104e"
+    }
+  ],
+  "edits": [
+    {
+      "after_utf8": "\"\"\"Exact e09 physical SOURCE: original five semantic groups, query populations, and four fully bound root functions.\"\"\"",
+      "before_utf8": "\"\"\"Physical FP8 plus query8106 SOURCE, five original semantic groups, and every original query population.\"\"\"",
+      "label": "explicit complete e09 scope",
+      "offset": 0,
+      "whole_after": {
+        "bytes": 28833,
+        "sha256": "fedc586f3d586570af81e011e54005cca45f44e1dce50d0ff6d60d670f73b2c2"
+      },
+      "whole_before": {
+        "bytes": 28823,
+        "sha256": "4398598defef0312611b4fd0f5a661c766a6c43913b203765244b9c7f037f276"
+      }
+    },
+    {
+      "after_utf8": "FULL_CORE={\"bytes\":50479,\"sha256\":\"2fb2dc02bf7b4ef796fad2c9e8ce038bd0966963a86eebe4ba0f4c749901d21f\"}",
+      "before_utf8": "FULL_CORE={\"bytes\":49764,\"sha256\":\"2045ebc8da1acc0ddf53283b676bcbea459b15baa3d3c05bfdb9a2178d64ce89\"}",
+      "label": "full current19 core pin",
+      "offset": 882,
+      "whole_after": {
+        "bytes": 28833,
+        "sha256": "010709321608bb3ed21682307658719e82682b5cb5bde33088d73ed5592cbfba"
+      },
+      "whole_before": {
+        "bytes": 28833,
+        "sha256": "fedc586f3d586570af81e011e54005cca45f44e1dce50d0ff6d60d670f73b2c2"
+      }
+    },
+    {
+      "after_utf8": "FULL_CONTRACT={\"bytes\":4274,\"sha256\":\"67a5260b02acacbd144a32d767d1011b7f84bcc32167f2d8161b6b854ff9c0d8\"}",
+      "before_utf8": "FULL_CONTRACT={\"bytes\":2986,\"sha256\":\"efe7b2ebc4aeb92e21652018cf2de6ffead64abc64c84b94c45fc558d4552ca0\"}",
+      "label": "current full contract pin",
+      "offset": 1087,
+      "whole_after": {
+        "bytes": 28833,
+        "sha256": "adab158fcf21066669c7ffa16bd79df56bd0492ba07b951863d4721653e94969"
+      },
+      "whole_before": {
+        "bytes": 28833,
+        "sha256": "010709321608bb3ed21682307658719e82682b5cb5bde33088d73ed5592cbfba"
+      }
+    },
+    {
+      "after_utf8": "QUERY_PHYSICAL_GATE={\"bytes\":5430,\"sha256\":\"f151d0653830564f721ea178fef3aee03f12acdb46408498d919c51e822e2c17\"}",
+      "before_utf8": "QUERY_PHYSICAL_GATE={\"bytes\":5001,\"sha256\":\"74976f18f2d1be123c34453db66ade58b0986d486ff29f793e96743f29f76bc6\"}",
+      "label": "physical current-root gate pin",
+      "offset": 1303,
+      "whole_after": {
+        "bytes": 28833,
+        "sha256": "23bdcdf03b9de2287c8cbecf2fa2f3c57488a7de23b54129822576efb3733aa4"
+      },
+      "whole_before": {
+        "bytes": 28833,
+        "sha256": "adab158fcf21066669c7ffa16bd79df56bd0492ba07b951863d4721653e94969"
+      }
+    },
+    {
+      "after_utf8": "QUERY_TASK={\"bytes\":12536,\"sha256\":\"ca595665192b9ced007254dbf94bf02b3e42c8c3c2654c3f4c6282965fcdc6d3\"}",
+      "before_utf8": "QUERY_TASK={\"bytes\":12513,\"sha256\":\"b4a5d6c0213536ef075fdcd946df472fc75e00fe96f0e7469ca622970d749ddc\"}",
+      "label": "query child exact current unit pin",
+      "offset": 1414,
+      "whole_after": {
+        "bytes": 28833,
+        "sha256": "1af64727a3b26cacc05620b2a68a54bf1e67d5b0b664ffde8d0e96b301683d92"
+      },
+      "whole_before": {
+        "bytes": 28833,
+        "sha256": "23bdcdf03b9de2287c8cbecf2fa2f3c57488a7de23b54129822576efb3733aa4"
+      }
+    },
+    {
+      "after_utf8": "PHYSICAL_PARENT={\"bytes\":43784,\"sha256\":\"ba7628698a3aa3e64363cf824a6213aece5bfb2e3333224507f8a26c6a956ff4\"}\nSOURCE_PARENT={\"bytes\":44162,\"sha256\":\"c6d8e813b0ee7c6834615cb97a0fff83af4cf5e4dcfe7040a13105224ee2918f\"}\nROOT_INTEGRATION={\"bytes\":23463,\"sha256\":\"2dd84b632fddc60311f0972246a93d43fc671aba7a711bd1d94d9d8228452f85\"}\nROOT_INPUTS={\"bytes\":2229,\"sha256\":\"f2abd26666fe3353acdafa975ad6a5b48ed3884563a7c8b9ce1eb0ae448fcd80\"}\nGROUPS=",
+      "before_utf8": "PHYSICAL_PARENT={\"bytes\":43784,\"sha256\":\"ba7628698a3aa3e64363cf824a6213aece5bfb2e3333224507f8a26c6a956ff4\"}\nGROUPS=",
+      "label": "separate current-parent and root control identities",
+      "offset": 1628,
+      "whole_after": {
+        "bytes": 29151,
+        "sha256": "aed75b57310e8a56a45ad528a0b0a3f29325138260f1db425a933fb3eea48be5"
+      },
+      "whole_before": {
+        "bytes": 28833,
+        "sha256": "1af64727a3b26cacc05620b2a68a54bf1e67d5b0b664ffde8d0e96b301683d92"
+      }
+    },
+    {
+      "after_utf8": "  QTASK=new_module(\"_fp8_query_same_cgroup\",query_task_program,here/\"QUERY_GROUP_TASK.py\")\n  root_program=read(here/\"ROOT_INTEGRATION.py\",ROOT_INTEGRATION);root_input_raw=read(here/\"ROOT_INPUTS.json\",ROOT_INPUTS);root_input=parse(root_input_raw);root_dir=here/\"root_component\"\n  need({p.relative_to(root_dir).as_posix()for p in root_dir.rglob(\"*\")if p.is_file()}==set(root_input[\"files\"])and len(root_input[\"files\"])==11,\"all eleven complete root inputs\")\n  root_fixed={n:read(root_dir/relative(n),r)for n,r in root_input[\"files\"].items()}\n  RC=new_module(\"_e09_exact_root_integration\",root_program,here/\"ROOT_INTEGRATION.py\");RC.fixed_inputs(root_fixed)\n  need(root_input[\"parent_index\"]==SOURCE_PARENT and root_input[\"target_counts\"]==RC.COUNTS,\"explicit exact root source and counts; no diagnostic qualification\")\n  obligation_raw=",
+      "before_utf8": "  QTASK=new_module(\"_fp8_query_same_cgroup\",query_task_program,here/\"QUERY_GROUP_TASK.py\")\n  obligation_raw=",
+      "label": "read closed full root component and both exact endpoints",
+      "offset": 11393,
+      "whole_after": {
+        "bytes": 29877,
+        "sha256": "6dd196231b7cfc0eb835a706f1a88596d46c367a5ff2d681ee110f1810914617"
+      },
+      "whole_before": {
+        "bytes": 29151,
+        "sha256": "aed75b57310e8a56a45ad528a0b0a3f29325138260f1db425a933fb3eea48be5"
+      }
+    },
+    {
+      "after_utf8": "  joint=JI.prepare(C,context,query_fixed,query_input_raw,physical_parent_raw)\n  need(pin(root_fixed[\"C6D8_SOURCE_INDEX.original.json\"])==SOURCE_PARENT,\"complete fixed c6d8 source parent\")\n  root_joint=RC.prepare(C,JI,context,joint,root_fixed,fixed);feature_context=root_joint[\"feature\"]\n  mark(\"all110_original_FP8_query_and_current_root_orders_and_inverses\")",
+      "before_utf8": "  joint=JI.prepare(C,context,query_fixed,query_input_raw,physical_parent_raw)\n  mark(\"all110_FP8_query_orders_and_inverses\")",
+      "label": "original composition retained then explicit root layer",
+      "offset": 16509,
+      "whole_after": {
+        "bytes": 30112,
+        "sha256": "27d65a2287b4828cccb020caeefa1b168436c8442221f8c43fdfa7f05c18b7f1"
+      },
+      "whole_before": {
+        "bytes": 29877,
+        "sha256": "6dd196231b7cfc0eb835a706f1a88596d46c367a5ff2d681ee110f1810914617"
+      }
+    },
+    {
+      "after_utf8": "  todo=[(g,directory,n,b)for g,directory,_ in GROUPS for n,b in root_joint[\"after\"][g].items()]",
+      "before_utf8": "  todo=[(g,directory,n,b)for g,directory,_ in GROUPS for n,b in joint[\"after\"][g].items()]",
+      "label": "all110 durable physical writes use exact e09 target",
+      "offset": 16913,
+      "whole_after": {
+        "bytes": 30117,
+        "sha256": "c173d4a0e045e955492a9c0c5e0c28f84cd901ae22e2a976cafe0fb762e94560"
+      },
+      "whole_before": {
+        "bytes": 30112,
+        "sha256": "27d65a2287b4828cccb020caeefa1b168436c8442221f8c43fdfa7f05c18b7f1"
+      }
+    },
+    {
+      "after_utf8": "  need(actual_groups==root_joint[\"after\"],\"complete durable current physical110 bytes\")\n  root_joint[\"after\"]=actual_groups;root_joint[\"query\"][\"after\"]=actual_groups;mark(\"complete110_fsync_readback\")\n  physical_context=dict(feature_context);physical_context.update(after=actual_groups,physical_parsed=root_joint[\"parsed\"])\n  child_context=dict(parent=joint[\"after\"],counts=dict(RC.COUNTS))\n  query_task=QTASK.QueryGroupTask(lambda child_mark:JI.replay_query_groups(C,context,root_joint[\"query\"],query_fixed,query_root,out/\"query-models\",read,put,packed,child_mark),",
+      "before_utf8": "  need(actual_groups==joint[\"after\"],\"complete durable physical110 bytes\")\n  joint[\"after\"]=actual_groups;mark(\"complete110_fsync_readback\")\n  physical_context=dict(context);physical_context.update(after=actual_groups,physical_parsed=joint[\"parsed\"])\n  child_context=dict(parent=physical_parent,counts=dict(JI.COUNTS))\n  query_task=QTASK.QueryGroupTask(lambda child_mark:JI.replay_query_groups(C,context,joint,query_fixed,query_root,out/\"query-models\",read,put,packed,child_mark),",
+      "label": "full physical model/task context separation",
+      "offset": 17549,
+      "whole_after": {
+        "bytes": 30204,
+        "sha256": "2174805b81e2a8c67257470ea3e2ffbad0acc76b5ead6a19466e0ca58b454506"
+      },
+      "whole_before": {
+        "bytes": 30117,
+        "sha256": "c173d4a0e045e955492a9c0c5e0c28f84cd901ae22e2a976cafe0fb762e94560"
+      }
+    },
+    {
+      "after_utf8": "  need(physical_context[\"counts\"]==RC.COUNTS,\"complete current physical aggregate and external counts\")",
+      "before_utf8": "  need(physical_context[\"counts\"]==JI.COUNTS,\"complete current physical aggregate and external counts\")",
+      "label": "full physical target counts",
+      "offset": 18317,
+      "whole_after": {
+        "bytes": 30204,
+        "sha256": "fb56d5db32998741c44d985b9f54f8f5c52a5c465fc17c5c22c3221cafcddb56"
+      },
+      "whole_before": {
+        "bytes": 30204,
+        "sha256": "2174805b81e2a8c67257470ea3e2ffbad0acc76b5ead6a19466e0ca58b454506"
+      }
+    },
+    {
+      "after_utf8": "  semantic,projection=RC.project(C,JI,root_joint,fixed,actual_groups[\"source82\"][C.RP]);negative=RC.negatives(C,JI,root_joint,fixed)",
+      "before_utf8": "  semantic,projection=JI.project(C,context,joint,fixed,actual_groups[\"source82\"][C.RP]);negative=JI.negatives(C,context,joint,fixed)",
+      "label": "retain root four in current semantic projection and every negative",
+      "offset": 18508,
+      "whole_after": {
+        "bytes": 30204,
+        "sha256": "9b0a272c1dec79cf7b802e5adf86caedd118843569a884361791e6c57381cd04"
+      },
+      "whole_before": {
+        "bytes": 30204,
+        "sha256": "fb56d5db32998741c44d985b9f54f8f5c52a5c465fc17c5c22c3221cafcddb56"
+      }
+    },
+    {
+      "after_utf8": "  feature_context[\"counts\"]=dict(physical_context[\"counts\"])\n  core_result=Core.verify(feature_context,semantic,after_rows,core_fixed,core_root,out/\"full-semantic-core\",read,put,packed,mark)",
+      "before_utf8": "  core_result=Core.verify(context,semantic,physical_parent_rows,core_fixed,core_root,out/\"full-semantic-core\",read,put,packed,mark)",
+      "label": "five original groups receive current19 and final physical support",
+      "offset": 20067,
+      "whole_after": {
+        "bytes": 30263,
+        "sha256": "f9e0e38a695a894a3fbd0aebd5208b778829a3034ada8a8319b666d1e1338864"
+      },
+      "whole_before": {
+        "bytes": 30204,
+        "sha256": "9b0a272c1dec79cf7b802e5adf86caedd118843569a884361791e6c57381cd04"
+      }
+    },
+    {
+      "after_utf8": "  need(core_result[\"status\"]==\"PASS_ALL_FIVE_COMPLETE_ORIGINAL_SEMANTIC_GROUPS\"and core_result[\"all_original_populations_retained\"]is True and core_result[\"all_verifier_callables_original\"]is True and core_result[\"all_four_root_HIA_bodies_retained\"]is True and core_result[\"owner_function_rows\"]==19,\"all five complete original populations actually executed on current19\")",
+      "before_utf8": "  need(core_result[\"status\"]==\"PASS_ALL_FIVE_COMPLETE_ORIGINAL_SEMANTIC_GROUPS\"and core_result[\"all_original_populations_retained\"]is True and core_result[\"all_verifier_callables_original\"]is True,\"all five complete original populations actually executed\")",
+      "label": "same original groups also bind complete current19",
+      "offset": 20258,
+      "whole_after": {
+        "bytes": 30379,
+        "sha256": "92041963699cfea9e0a871dacf8bcbf41c4a611853552e14b7bc043bf69e8de4"
+      },
+      "whole_before": {
+        "bytes": 30263,
+        "sha256": "f9e0e38a695a894a3fbd0aebd5208b778829a3034ada8a8319b666d1e1338864"
+      }
+    },
+    {
+      "after_utf8": "   for n,r in after_rows[g].items():need(read(r[\"path\"],r)==root_joint[\"after\"][g][n],\"complete110 final current target readback\")",
+      "before_utf8": "   for n,r in after_rows[g].items():need(read(r[\"path\"],r)==joint[\"after\"][g][n],\"complete110 final readback\")",
+      "label": "all final output readback binds current target",
+      "offset": 27013,
+      "whole_after": {
+        "bytes": 30399,
+        "sha256": "b603fce531c18c9bee9f370e04e823a0d33cc8cb18c0a29301a798fabbc370f7"
+      },
+      "whole_before": {
+        "bytes": 30379,
+        "sha256": "92041963699cfea9e0a871dacf8bcbf41c4a611853552e14b7bc043bf69e8de4"
+      }
+    },
+    {
+      "after_utf8": "  need(read(here/\"ROOT_INTEGRATION.py\",ROOT_INTEGRATION)==root_program and read(here/\"ROOT_INPUTS.json\",ROOT_INPUTS)==root_input_raw,\"complete current root controls unchanged\")\n  for n,b in root_fixed.items():need(read(root_dir/relative(n),root_input[\"files\"][n])==b,\"every complete root input unchanged\")\n  need(read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE)==core_program and ",
+      "before_utf8": "  need(read(here/\"FULL_SEMANTIC_CORE.py\",FULL_CORE)==core_program and ",
+      "label": "root complete controls and all raw inputs re-read in final gate",
+      "offset": 24944,
+      "whole_after": {
+        "bytes": 30705,
+        "sha256": "406ae004ea887ebe922dc2aa96b458b56055d3be16574f5dcdbeb4ca6dd51f0e"
+      },
+      "whole_before": {
+        "bytes": 30399,
+        "sha256": "b603fce531c18c9bee9f370e04e823a0d33cc8cb18c0a29301a798fabbc370f7"
+      }
+    },
+    {
+      "after_utf8": "  root_relation_pin=packed(out/\"COMPLETE_ROOT110_COMPOSITION.json.zlib\",root_joint[\"composition\"])\n  root_model_relation_pin=packed(out/\"COMPLETE_ROOT_OWNER19_CLIENT_RELATION.json.zlib\",root_joint[\"model_relation\"])\n  root_inputs_pin=put(out/\"ROOT_INPUTS.json\",root_input_raw)\n  projection_scope=put(out/\"COMPLETE_MODEL_CORNERS.json\",dict(\n   physical_runtime=pin(actual_groups[\"source82\"][C.RP]),physical_index_parent=SOURCE_PARENT,\n   exact_query_inverse_runtime=pin(feature_context[\"after\"][\"source82\"][C.RP]),query_inverse_parent110=JI.describe(feature_context[\"after\"]),\n   exact_root_inverse_runtime=pin(joint[\"after\"][\"source82\"][C.RP]),exact_root_inverse110=JI.describe(joint[\"after\"]),\n   frozen_record_binding_runtime=pin(context[\"after\"][\"source82\"][C.RP]),frozen_record_binding110=JI.describe(physical_parent),\n   original32_inverse_semantic_runtime=pin(semantic),five_original_populations_reexecuted_on_complete_declared_projection=True,\n   original_model_binding110_is_exact_root_then_query_inverse_corner=True,original_model_binding=model_binding_pin,\n   query_component_models=query_result_pin,physical_all110_never_projected_for_gate=True,query_group_actual=query_actual_pin,\n   root_component=ROOT_INTEGRATION,root_inputs=root_inputs_pin,root_composition=root_relation_pin,complete_owner19_client_relation=root_model_relation_pin,\n   all_four_root_HIA_bodies_retained_in_five_groups=True,all_current_root_to_spans_retained_in_both_client_and_graph_corners=True,\n   diagnostic_index_is_exact_byte_target_only=True,diagnostic_source_native_qualification_transferred=False,\n   historical_native_qualification_transferred=False))",
+      "before_utf8": "  projection_scope=put(out/\"COMPLETE_MODEL_CORNERS.json\",dict(\n   physical_runtime=pin(actual_groups[\"source82\"][C.RP]),physical_index_parent=PHYSICAL_PARENT,\n   exact_query_inverse_runtime=pin(context[\"after\"][\"source82\"][C.RP]),query_inverse_parent110=JI.describe(physical_parent),\n   original32_inverse_semantic_runtime=pin(semantic),five_original_populations_reexecuted_on_complete_declared_projection=True,\n   original_model_binding110_is_exact_query_inverse_corner=True,original_model_binding=model_binding_pin,\n   query_component_models=query_result_pin,physical_all110_never_projected_for_gate=True,query_group_actual=query_actual_pin,\n   historical_native_qualification_transferred=False))",
+      "label": "name all exact model and physical corners without discarding root bodies",
+      "offset": 21463,
+      "whole_after": {
+        "bytes": 31650,
+        "sha256": "aa9bbc4d27561bc335a3e13ce591a71f29fc18255271971346f6798be28d58c4"
+      },
+      "whole_before": {
+        "bytes": 30705,
+        "sha256": "406ae004ea887ebe922dc2aa96b458b56055d3be16574f5dcdbeb4ca6dd51f0e"
+      }
+    },
+    {
+      "after_utf8": "parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=",
+      "before_utf8": "parent_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),construction_donor_index=",
+      "label": "index current c6d8 parent distinct from original FP8 construction input",
+      "offset": 23492,
+      "whole_after": {
+        "bytes": 32003,
+        "sha256": "2442a153f3201c0462b699383091d3567ad6e9d5ac735f16c051aa2189c9dbe1"
+      },
+      "whole_before": {
+        "bytes": 31650,
+        "sha256": "aa9bbc4d27561bc335a3e13ce591a71f29fc18255271971346f6798be28d58c4"
+      }
+    },
+    {
+      "after_utf8": "  inverse=C.full_inverse(context,physical_parent_index)\n  query_inverse=JI.inverse(joint,root_joint[\"parent_index\"])\n  root_inverse=RC.inverse(C,root_joint,index)\n  root_inverse_pin=packed(out/\"COMPLETE_ROOT110_INVERSE.json.zlib\",root_inverse)\n  del root_inverse",
+      "before_utf8": "  inverse=C.full_inverse(context,physical_parent_index)\n  query_inverse=JI.inverse(joint,index)",
+      "label": "complete three-layer inverses with immutable intermediate indexes",
+      "offset": 24835,
+      "whole_after": {
+        "bytes": 32170,
+        "sha256": "8b286a5f37320a124ea2391347cae670afe5cd57e122e7ce67f2e6ebcb3927ac"
+      },
+      "whole_before": {
+        "bytes": 32003,
+        "sha256": "2442a153f3201c0462b699383091d3567ad6e9d5ac735f16c051aa2189c9dbe1"
+      }
+    },
+    {
+      "after_utf8": "\"COMPLETE_110_COMPOSITION.json\":put(out/\"COMPLETE_110_COMPOSITION.json\",dict(original_FP8=context[\"composition\"],query8106=joint[\"composition\"],root_composition=root_relation_pin,root_model_relation=root_model_relation_pin)),\n   \"COMPLETE_ROOT110_COMPOSITION.json.zlib\":root_relation_pin,\n   \"COMPLETE_ROOT_OWNER19_CLIENT_RELATION.json.zlib\":root_model_relation_pin,\n   \"COMPLETE_ROOT110_INVERSE.json.zlib\":root_inverse_pin,\n   \"ROOT_INPUTS.json\":root_inputs_pin,",
+      "before_utf8": "\"COMPLETE_110_COMPOSITION.json\":put(out/\"COMPLETE_110_COMPOSITION.json\",dict(original_FP8=context[\"composition\"],query8106=joint[\"composition\"])),",
+      "label": "retain old complete110 composition and add exact root composition",
+      "offset": 25116,
+      "whole_after": {
+        "bytes": 32487,
+        "sha256": "d6fe75549c31a7b644e668ced46236ef8718a12a466d350aa6f38fb78bd45812"
+      },
+      "whole_before": {
+        "bytes": 32170,
+        "sha256": "8b286a5f37320a124ea2391347cae670afe5cd57e122e7ce67f2e6ebcb3927ac"
+      }
+    },
+    {
+      "after_utf8": " R=dict(schema=\"r47.e09.complete-source.v1\",status=\"STARTING\",started_ns=started,resource=dict(timeout_seconds=180,memory_max_bytes=2147483648),source_gate_qualification=None,model_qualification=None,cold_qualification=None,native_qualification=None,source_gate_executed=True,HIA_interpreter_executed=False,model_replayed=False,compiler_executed=False,linker_executed=False,native_executed=False,Torch_executed=False,prior_qualification_transferred=False)",
+      "before_utf8": " R=dict(schema=\"r47.fp8-query8106.complete-source.v1\",status=\"STARTING\",started_ns=started,resource=dict(timeout_seconds=180,memory_max_bytes=2147483648),source_gate_qualification=None,model_qualification=None,cold_qualification=None,native_qualification=None,source_gate_executed=True,HIA_interpreter_executed=False,model_replayed=False,compiler_executed=False,linker_executed=False,native_executed=False,Torch_executed=False,prior_qualification_transferred=False)",
+      "label": "current complete-source schema",
+      "offset": 8412,
+      "whole_after": {
+        "bytes": 32477,
+        "sha256": "4bb5047e6ecba396fb8fcc4730f61c5c33e542d46e810ee81c243c014bce8e9c"
+      },
+      "whole_before": {
+        "bytes": 32487,
+        "sha256": "d6fe75549c31a7b644e668ced46236ef8718a12a466d350aa6f38fb78bd45812"
+      }
+    },
+    {
+      "after_utf8": "  index=dict(schema=\"r47.e09.complete-source-index.v1\",status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)",
+      "before_utf8": "  index=dict(schema=\"r47.fp8-query8106.complete-source-index.v1\",status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)",
+      "label": "current complete-source index schema",
+      "offset": 23162,
+      "whole_after": {
+        "bytes": 32467,
+        "sha256": "f6832def4b34b5f3e481a51338c2c030fec5c81d3686bedc9b9668180df7d29f"
+      },
+      "whole_before": {
+        "bytes": 32477,
+        "sha256": "4bb5047e6ecba396fb8fcc4730f61c5c33e542d46e810ee81c243c014bce8e9c"
+      }
+    },
+    {
+      "after_utf8": "  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.e09.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))",
+      "before_utf8": "  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.fp8-query8106.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))",
+      "label": "current complete-source handoff schema",
+      "offset": 31564,
+      "whole_after": {
+        "bytes": 32457,
+        "sha256": "1ffd27f53cedf8b01e79667198d18ad78b8257268be0ae2a2c2aa77e683d3da9"
+      },
+      "whole_before": {
+        "bytes": 32467,
+        "sha256": "f6832def4b34b5f3e481a51338c2c030fec5c81d3686bedc9b9668180df7d29f"
+      }
+    },
+    {
+      "after_utf8": " R.update(scope=\"PHYSICAL_E09_WITH_COMPLETE_FIVE_GROUPS_AND_ORIGINAL_QUERY_MODELS\",full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,pending_historical_semantic_groups=list(PENDING))",
+      "before_utf8": " R.update(scope=\"PHYSICAL_FP8_QUERY8106_WITH_COMPLETE_FIVE_GROUPS_AND_ORIGINAL_QUERY_MODELS\",full_original_semantic_core_reexecuted=False,full_SOURCE_admission=None,pending_historical_semantic_groups=list(PENDING))",
+      "label": "current full physical scope",
+      "offset": 8868,
+      "whole_after": {
+        "bytes": 32447,
+        "sha256": "f5a6528a8879243c6981b37edddf0401625a8d6155204f44d0494149bf42d789"
+      },
+      "whole_before": {
+        "bytes": 32457,
+        "sha256": "1ffd27f53cedf8b01e79667198d18ad78b8257268be0ae2a2c2aa77e683d3da9"
+      }
+    },
+    {
+      "after_utf8": "  index=dict(schema=\"r47.e09.complete-source-index.v1\",status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)",
+      "before_utf8": "  index=dict(schema=\"r47.e09.complete-source-index.v1\",status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",**physical_context[\"counts\"],limits=dict(context[\"M\"].LIMITS),source82=after_rows[\"source82\"],client14=after_rows[\"client14\"],canonical_client14=after_rows[\"canonical_client14\"],parent_index=dict(path=str(root_dir/\"C6D8_SOURCE_INDEX.original.json\"),**SOURCE_PARENT),original_FP8_construction_index=dict(path=str(q.physical_parent_index.absolute()),**pin(physical_parent_raw)),expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,construction_donor_index=dict(path=str(q.base_index.absolute()),**pin(ix)),query_models=query_result_pin,complete_model_corners=projection_scope,modeled_physical_index=model_inputs[\"physical_index\"],model_binding=model_binding_pin,actual_structure=True,actual_source=True,actual_model=dict(scope=model_binding[\"model_semantic_scope\"],binding=model_binding_pin,original_models_replayed=False,historical_semantic_core=core_result_pin,historical_groups_reexecuted=True),actual_cold=None,actual_native=None)",
+      "label": "current successful status",
+      "offset": 23152,
+      "whole_after": {
+        "bytes": 32437,
+        "sha256": "725cbfc6770e1a4652d7e3f0bcb7d3caded525116da04b7c988eb34db16c965d"
+      },
+      "whole_before": {
+        "bytes": 32447,
+        "sha256": "f5a6528a8879243c6981b37edddf0401625a8d6155204f44d0494149bf42d789"
+      }
+    },
+    {
+      "after_utf8": "  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\")",
+      "before_utf8": "  R.update(status=\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\")",
+      "label": "current successful status",
+      "offset": 29292,
+      "whole_after": {
+        "bytes": 32427,
+        "sha256": "206d8a2fbf675c9ebe279f5d3541386fb60f0bbf25e014f77c2cabf85623f0f5"
+      },
+      "whole_before": {
+        "bytes": 32437,
+        "sha256": "725cbfc6770e1a4652d7e3f0bcb7d3caded525116da04b7c988eb34db16c965d"
+      }
+    },
+    {
+      "after_utf8": " return 0 if R[\"status\"]==\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\"else 1",
+      "before_utf8": " return 0 if R[\"status\"]==\"PASS_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\"else 1",
+      "label": "current successful status",
+      "offset": 32276,
+      "whole_after": {
+        "bytes": 32417,
+        "sha256": "308ddd0ea44aca35367aff203f5ba3d20e57ae3ca35696d8396e3663fa5eea3e"
+      },
+      "whole_before": {
+        "bytes": 32427,
+        "sha256": "206d8a2fbf675c9ebe279f5d3541386fb60f0bbf25e014f77c2cabf85623f0f5"
+      }
+    },
+    {
+      "after_utf8": "  R.update(status=\"FAIL_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",phase=phase,error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))",
+      "before_utf8": "  R.update(status=\"FAIL_FP8_QUERY8106_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",phase=phase,error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))",
+      "label": "current failure status",
+      "offset": 31095,
+      "whole_after": {
+        "bytes": 32407,
+        "sha256": "1c11c231ff556d0c45eb251c5187bbd667b72e30d11d6945b83604c1a837a322"
+      },
+      "whole_before": {
+        "bytes": 32417,
+        "sha256": "308ddd0ea44aca35367aff203f5ba3d20e57ae3ca35696d8396e3663fa5eea3e"
+      }
+    },
+    {
+      "after_utf8": "  index.update(scope=R[\"scope\"],semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin,historical_semantic_core=core_result_pin,full_original_semantic_core_reexecuted=True,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",pending_historical_semantic_groups=[])",
+      "before_utf8": "  index.update(scope=R[\"scope\"],semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,full_semantic_contract=core_contract_pin,full_semantic_inputs=core_input_pin,historical_semantic_core=core_result_pin,full_original_semantic_core_reexecuted=True,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",pending_historical_semantic_groups=[])",
+      "label": "same original gates plus exact current physical target admission",
+      "offset": 24400,
+      "whole_after": {
+        "bytes": 32407,
+        "sha256": "e8c411bcc5b4d149c4bdf97dd9b1c8cdcccc74f6e76a8176ac36e1ff91ca2761"
+      },
+      "whole_before": {
+        "bytes": 32407,
+        "sha256": "1c11c231ff556d0c45eb251c5187bbd667b72e30d11d6945b83604c1a837a322"
+      }
+    },
+    {
+      "after_utf8": "  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\")",
+      "before_utf8": "  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_AND_ALL_QUERY_COMPONENT_MODELS\")",
+      "label": "same original gates plus exact current physical target admission",
+      "offset": 29292,
+      "whole_after": {
+        "bytes": 32407,
+        "sha256": "153fc5a905b0d8198f1dc36fdd47522831545380e117c9e7dc69520604b442c2"
+      },
+      "whole_before": {
+        "bytes": 32407,
+        "sha256": "e8c411bcc5b4d149c4bdf97dd9b1c8cdcccc74f6e76a8176ac36e1ff91ca2761"
+      }
+    },
+    {
+      "after_utf8": "  mark(\"original_model_records_reverified_at_exact_root_then_query_inverse_corner_no_model_replay\")",
+      "before_utf8": "  mark(\"original_model_records_reverified_at_exact_query_inverse_corner_no_model_replay\")",
+      "label": "precise historical record binding corner",
+      "offset": 19660,
+      "whole_after": {
+        "bytes": 32417,
+        "sha256": "5de047f62dbdd227c18126339968d848a3e7f08440f4c073f9c6f0170c233873"
+      },
+      "whole_before": {
+        "bytes": 32407,
+        "sha256": "153fc5a905b0d8198f1dc36fdd47522831545380e117c9e7dc69520604b442c2"
+      }
+    },
+    {
+      "after_utf8": "  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=SOURCE_PARENT,original_FP8_construction_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=43,changed_functions_from_actual_FP8_parent=6,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4416_ef9b_functions_unchanged=True,other4454_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,other26_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,root_component=ROOT_INTEGRATION,root_inputs=root_inputs_pin,root_composition=root_relation_pin,root_model_relation=root_model_relation_pin,full_source_inverse=root_inverse_pin,changed_functions_from_c6d8=4,other4456_c6d8_functions_unchanged=True,changed_source_files_from_c6d8=5,changed_client_files_from_c6d8=2,all103_other_c6d8_files_unchanged=True,exact_e09_physical110=True,diagnostic_qualification_transferred=False,owner_current_function_rows=19,all_four_root_HIA_bodies_retained_in_models=True,root_after_FP8_dependency_retained=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\")",
+      "before_utf8": "  R.update(status=\"PASS_E09_COMPLETE_PHYSICAL_SOURCE_AND_ALL_ORIGINAL_MODELS\",controller=self_pin,source_index=index_pin,source_gate_qualification=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\",model_qualification=model_binding_pin,modeled_physical_index=model_inputs[\"physical_index\"],model_scope=model_binding[\"model_semantic_scope\"],model_records_reverified=True,semantic_obligations=obligation_pin,semantic_obligation_relations=scope_pin,parent_index=PHYSICAL_PARENT,construction_donor_index=PARENT,query_models=query_result_pin,query_group_actual=query_actual_pin,complete_model_corners=projection_scope,getter32_source_corner=pin(fixed[\"GETW32_ACTUAL_SOURCE_INDEX.original.json\"]),component=COMPOSE,counts=physical_context[\"counts\"],changed_old_functions_from_ef9b=40,changed_functions_from_actual_FP8_parent=2,new_functions_from_ef9b=1,new_functions_from_actual_FP8_parent=0,other4419_ef9b_functions_unchanged=True,other4458_FP8_parent_functions_unchanged=True,all_original_ABI_preserved=True,changed_source_files=37,changed_client_files_from_ef9b=2,all28_clients_unchanged_from_actual_FP8_parent=True,other26_client_files_unchanged_from_ef9b=True,all110_both_orders_equal=True,all110_both_inverses_equal_parent=True,all64_original14_structural_checks=True,all_SSA2047_and_declarations_unique=True,all_CFGs_reachable=True,exact32_original_P8_table_unchanged=True,all4427_nonquery_nongetter_model_bodies_and_calls_unchanged=True,complete_query_whole_body_projection_explicit=True,all_query_original_populations_reexecuted=True,projection_negative_controls=8,original32_projection_negatives=4,query_projection_negatives=4,all_inputs_unchanged=True,proofs=proof_rows,full_SOURCE_admission=\"PASS_ORIGINAL64_14_FIVE_GROUPS_ALL_QUERY_AND_EXACT_E09_SOURCE\")",
+      "label": "complete current change census and independent qualification boundaries",
+      "offset": 29302,
+      "whole_after": {
+        "bytes": 33006,
+        "sha256": "51ec9d98cc6ef7d30215e9a71c57719c2b84525f232e4dbf0d208b283bdef7ec"
+      },
+      "whole_before": {
+        "bytes": 32417,
+        "sha256": "5de047f62dbdd227c18126339968d848a3e7f08440f4c073f9c6f0170c233873"
+      }
+    },
+    {
+      "after_utf8": "  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.e09.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),full_source_inverse=R.get(\"full_source_inverse\"),root_component=R.get(\"root_component\"),root_composition=R.get(\"root_composition\"),root_model_relation=R.get(\"root_model_relation\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))",
+      "before_utf8": "  rp=put(out/\"REPORT.json\",R);hp=put(out/\"HANDOFF.json\",dict(schema=\"r47.e09.complete-source-handoff.v1\",status=R[\"status\"],report=rp,source_index=R.get(\"source_index\"),proofs=R.get(\"proofs\"),actual_source=R.get(\"source_gate_qualification\"),actual_model=R.get(\"model_qualification\"),scope=R[\"scope\"],full_original_semantic_core_reexecuted=R[\"full_original_semantic_core_reexecuted\"],full_SOURCE_admission=R[\"full_SOURCE_admission\"],pending_historical_semantic_groups=R[\"pending_historical_semantic_groups\"],historical_semantic_core=R.get(\"historical_semantic_core\"),full_semantic_contract=R.get(\"full_semantic_contract\"),actual_cold=None,actual_native=None))",
+      "label": "handoff exposes exact current110 inverse and root relations",
+      "offset": 32123,
+      "whole_after": {
+        "bytes": 33186,
+        "sha256": "9e3663792dcc7793fc99a9489bfbf42281bcc25c2319fe5a4262de931da38333"
+      },
+      "whole_before": {
+        "bytes": 33006,
+        "sha256": "51ec9d98cc6ef7d30215e9a71c57719c2b84525f232e4dbf0d208b283bdef7ec"
+      }
+    },
+    {
+      "after_utf8": "ROOT_INTEGRATION={\"bytes\":25905,\"sha256\":\"7cdf94fdf019cb06039f8bec2f7dc089218bb9b6f9786cec85de4f8d66b09748\"}",
+      "before_utf8": "ROOT_INTEGRATION={\"bytes\":23463,\"sha256\":\"2dd84b632fddc60311f0972246a93d43fc671aba7a711bd1d94d9d8228452f85\"}",
+      "label": "corrected ROOT_INTEGRATION complete control identity",
+      "offset": 1842,
+      "whole_after": {
+        "bytes": 33186,
+        "sha256": "25d6961fb89259b641d291823e4e8df03ecbf2430c32c5381ff0d6cfb227e267"
+      },
+      "whole_before": {
+        "bytes": 33186,
+        "sha256": "9e3663792dcc7793fc99a9489bfbf42281bcc25c2319fe5a4262de931da38333"
+      }
+    },
+    {
+      "after_utf8": "ROOT_INPUTS={\"bytes\":2528,\"sha256\":\"748957a766fbcb45933b71cb7ccdfccdeeb9c1e4e56b750040bc373b773feea3\"}",
+      "before_utf8": "ROOT_INPUTS={\"bytes\":2229,\"sha256\":\"f2abd26666fe3353acdafa975ad6a5b48ed3884563a7c8b9ce1eb0ae448fcd80\"}",
+      "label": "corrected ROOT_INPUTS complete control identity",
+      "offset": 1951,
+      "whole_after": {
+        "bytes": 33186,
+        "sha256": "fa3611a89eb882c98f91a0d510075ad948e3dff9992d23211becc1c2fe617b93"
+      },
+      "whole_before": {
+        "bytes": 33186,
+        "sha256": "25d6961fb89259b641d291823e4e8df03ecbf2430c32c5381ff0d6cfb227e267"
+      }
+    },
+    {
+      "after_utf8": "QUERY_PHYSICAL_GATE={\"bytes\":5484,\"sha256\":\"e692b45da2e4972dd649ea9903bf35050e4d07c5d7659bb2e858f4e1aab91d99\"}",
+      "before_utf8": "QUERY_PHYSICAL_GATE={\"bytes\":5430,\"sha256\":\"f151d0653830564f721ea178fef3aee03f12acdb46408498d919c51e822e2c17\"}",
+      "label": "corrected QUERY_PHYSICAL_GATE complete control identity",
+      "offset": 1303,
+      "whole_after": {
+        "bytes": 33186,
+        "sha256": "b6ed20a6d0027a04a565b6ccf401ea6418f1eb5ff49e8a8e0891028ab4a91d36"
+      },
+      "whole_before": {
+        "bytes": 33186,
+        "sha256": "fa3611a89eb882c98f91a0d510075ad948e3dff9992d23211becc1c2fe617b93"
+      }
+    },
+    {
+      "after_utf8": "len(root_input[\"files\"])==12,\"all twelve complete root inputs\"",
+      "before_utf8": "len(root_input[\"files\"])==11,\"all eleven complete root inputs\"",
+      "label": "all12 complete root inputs including immutable diagnostic correction",
+      "offset": 11765,
+      "whole_after": {
+        "bytes": 33186,
+        "sha256": "d6da065e8e6a02226d84c555a48a395f6d837035684d488f7b061cc20870b2cd"
+      },
+      "whole_before": {
+        "bytes": 33186,
+        "sha256": "b6ed20a6d0027a04a565b6ccf401ea6418f1eb5ff49e8a8e0891028ab4a91d36"
+      }
+    },
+    {
+      "after_utf8": "expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_count_correction=dict(path=str(root_dir/\"DIAGNOSTIC_COUNT_CORRECTION.json\"),**root_input[\"diagnostic_index_count_correction\"]),original_diagnostic_external_calls=25249,recomputed_all64_external_calls=25246,diagnostic_qualification_transferred=False",
+      "before_utf8": "expected_diagnostic_index=dict(path=str(root_dir/\"E09_DIAGNOSTIC_SOURCE_INDEX.original.json\"),**root_input[\"target_index\"]),diagnostic_qualification_transferred=False",
+      "label": "explicit index scalar correction scope",
+      "offset": 23660,
+      "whole_after": {
+        "bytes": 33403,
+        "sha256": "cdab487f341344f21e77206f52e9154d94d7c308b84d14cf342c59635951c1a1"
+      },
+      "whole_before": {
+        "bytes": 33186,
+        "sha256": "d6da065e8e6a02226d84c555a48a395f6d837035684d488f7b061cc20870b2cd"
+      }
+    },
+    {
+      "after_utf8": "exact_e09_physical110=True,diagnostic_count_correction=root_input[\"diagnostic_index_count_correction\"],original_diagnostic_external_calls=25249,recomputed_all64_external_calls=25246,diagnostic_qualification_transferred=False",
+      "before_utf8": "exact_e09_physical110=True,diagnostic_qualification_transferred=False",
+      "label": "report exact metadata correction linked to full composition",
+      "offset": 31588,
+      "whole_after": {
+        "bytes": 33558,
+        "sha256": "7f285fd3c4e4653713e46ead19691356a1e712b44cfdf0e0d24a98dfe50bacbe"
+      },
+      "whole_before": {
+        "bytes": 33403,
+        "sha256": "cdab487f341344f21e77206f52e9154d94d7c308b84d14cf342c59635951c1a1"
+      }
+    },
+    {
+      "after_utf8": "ROOT_INPUTS={\"bytes\":2808,\"sha256\":\"d96e6e03d7bcaf0d502f9a4c037ccce1371c5eeb86e9d3089ac6625938a3641d\"}",
+      "before_utf8": "ROOT_INPUTS={\"bytes\":2528,\"sha256\":\"748957a766fbcb45933b71cb7ccdfccdeeb9c1e4e56b750040bc373b773feea3\"}",
+      "label": "precise original input preservation scope",
+      "offset": 1951,
+      "whole_after": {
+        "bytes": 33558,
+        "sha256": "5e0c08e32d9bc8b521a2ef6982d36fd95740dad830b7873fc72852e0dd930d99"
+      },
+      "whole_before": {
+        "bytes": 33558,
+        "sha256": "7f285fd3c4e4653713e46ead19691356a1e712b44cfdf0e0d24a98dfe50bacbe"
+      }
+    }
+  ],
+  "name": "SOURCE_COMPLETE_INVERSE.json",
+  "schema": "r47.e09.complete-control-inverse.v1"
+}
