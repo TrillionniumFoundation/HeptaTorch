@@ -1,0 +1,102 @@
+{
+  "schema": "r54.c8fd.sgd276.materializer.whole-inverse.v1",
+  "before": {
+    "bytes": 4492,
+    "sha256": "2a1bdfd5b7c6968e0e12b54e7420c9ed51de98494d710220ea2b9330e60a0e7e",
+    "whole_utf8": "\"\"\"Create only byte-exact frozen control inputs; AST/compile only, never exec their code.\"\"\"\nimport hashlib,json,os,resource,signal,stat,sys,time,traceback,zlib\nfrom pathlib import Path\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef ident(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef pairs(rows):\n value={}\n for k,v in rows:need(k not in value,\"duplicate JSON key\");value[k]=v\n return value\ndef parse(raw):return json.loads(raw,object_pairs_hook=pairs)\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef ordinary(path):\n p=Path(path);need(p.is_absolute()and all(x not in(\".\",\"..\")for x in p.parts),\"absolute canonical file\")\n need(not any(x.is_symlink()for x in(p,*p.parents)),\"no symlink in complete path\")\n return p\ndef read(row):\n path=ordinary(row[\"path\"]);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  before=os.fstat(fd);need(stat.S_ISREG(before.st_mode)and before.st_nlink==1,\"ordinary single-link input\")\n  need(before.st_size==row[\"bytes\"],\"entire input size\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:raw=f.read(row[\"bytes\"]+1)\n  after=os.fstat(fd);last=path.lstat()\n  need(all(getattr(before,k)==getattr(after,k)==getattr(last,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"whole stable file\")\n finally:os.close(fd)\n need(pin(raw)==ident(row),\"whole original bytes \"+str(path));return raw\ndef put(path,raw):\n raw=raw if type(raw)is bytes else enc(raw);path=ordinary(path);path.parent.mkdir(parents=True,exist_ok=True)\n fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)\n with os.fdopen(fd,\"wb\")as f:f.write(raw);f.flush();os.fsync(f.fileno())\n row=dict(path=str(path),**pin(raw));need(read(row)==raw,\"complete create-only readback\")\n dfd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(dfd)\n finally:os.close(dfd)\n return row\n\n\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\nqraw=sys.stdin.buffer.read();q=parse(qraw);code=sys.orig_argv[-1].encode()\nneed(pin(code)==q[\"controller\"]and q[\"schema\"]==\"r47.ai-source-control-materialization.v1\",\"whole frozen input-only controller\")\nneed(len(q[\"files\"])==4 and len({r[\"path\"]for r in q[\"files\"]})==4,\"four exact distinct files\")\nout=ordinary(q[\"output\"]);need(not out.exists(),\"new exact control preparation result\");out.mkdir(parents=True)\nimport ast\nrows=[];syntax=[];all_raw=[]\nfor item in q[\"files\"]:\n raw=item[\"whole_utf8\"].encode();need(pin(raw)==ident(item),\"whole frozen text byte identity\")\n target=ordinary(item[\"path\"]);need(target.parent==Path(q[\"root\"]),\"only exact declared root control files\")\n if target.name.endswith(\".py\"):ast.parse(raw,filename=str(target));compile(raw,str(target),\"exec\");syntax.append(dict(path=str(target),**pin(raw)))\n if target.name==\"AI_SOURCE_STAGE23_BUNDLE.v2.json\":\n  bundle=parse(raw);need(len(bundle[\"files\"])==23,\"all23 stage files\")\n  for entry in bundle[\"files\"]:\n   data=entry[\"whole_utf8\"].encode();need(pin(data)==ident(entry),\"whole staged input text\")\n   if entry[\"name\"].endswith(\".py\"):ast.parse(data,filename=entry[\"path\"]);compile(data,entry[\"path\"],\"exec\");syntax.append(dict(path=entry[\"path\"],**pin(data)))\n if target.exists():need(read(item)==raw,\"existing file must have identical complete frozen bytes\")\n all_raw.append((item,raw))\nfor item,raw in all_raw:\n target=Path(item[\"path\"]);created=False\n if target.exists():need(read(item)==raw,\"unchanged identical prior file\")\n else:\n  try:put(target,raw);created=True\n  except FileExistsError:need(read(item)==raw,\"raced create must be the same complete immutable bytes\")\n rows.append(dict(path=str(target),**pin(raw),created_here=created))\nfor item,raw in all_raw:need(read(item)==raw,\"every complete actual file read back and unchanged\")\nreport=put(out/\"REPORT.json\",dict(schema=\"r47.ai-source-four-control-materialization-result.v1\",\n status=\"PASS_FOUR_FROZEN_CONTROL_FILES_AND_AST_ONLY\",files=rows,syntax=syntax,\n all_original_inputs_and_control_code_unchanged=True,original_stdout_preserved=True,\n SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None,\n resource=dict(cpu_seconds=10,alarm_seconds=30,memory_bytes=268435456)))\nput(out/\"CONTROLLER.py\",code);put(out/\"REQUEST.json\",qraw)\nprint(json.dumps(dict(report=report,status=\"PASS_FOUR_FROZEN_CONTROL_FILES_AND_AST_ONLY\"),sort_keys=True),flush=True)\n"
+  },
+  "after": {
+    "bytes": 4577,
+    "sha256": "509f962039d32a87803f49a8f369db7955542cf80d442a02ee5c64e6e8328a75",
+    "whole_utf8": "\"\"\"Create only byte-exact frozen control inputs; AST/compile only, never exec their code.\"\"\"\nimport hashlib,json,os,resource,signal,stat,sys,time,traceback,zlib\nfrom pathlib import Path\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef ident(row):return {k:row[k]for k in(\"bytes\",\"sha256\")}\ndef pairs(rows):\n value={}\n for k,v in rows:need(k not in value,\"duplicate JSON key\");value[k]=v\n return value\ndef parse(raw):return json.loads(raw,object_pairs_hook=pairs)\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef ordinary(path):\n p=Path(path);need(p.is_absolute()and all(x not in(\".\",\"..\")for x in p.parts),\"absolute canonical file\")\n need(not any(x.is_symlink()for x in(p,*p.parents)),\"no symlink in complete path\")\n return p\ndef read(row):\n path=ordinary(row[\"path\"]);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)\n try:\n  before=os.fstat(fd);need(stat.S_ISREG(before.st_mode)and before.st_nlink==1,\"ordinary single-link input\")\n  need(before.st_size==row[\"bytes\"],\"entire input size\")\n  with os.fdopen(fd,\"rb\",closefd=False)as f:raw=f.read(row[\"bytes\"]+1)\n  after=os.fstat(fd);last=path.lstat()\n  need(all(getattr(before,k)==getattr(after,k)==getattr(last,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\")),\"whole stable file\")\n finally:os.close(fd)\n need(pin(raw)==ident(row),\"whole original bytes \"+str(path));return raw\ndef put(path,raw):\n raw=raw if type(raw)is bytes else enc(raw);path=ordinary(path);path.parent.mkdir(parents=True,exist_ok=True)\n fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)\n with os.fdopen(fd,\"wb\")as f:f.write(raw);f.flush();os.fsync(f.fileno())\n row=dict(path=str(path),**pin(raw));need(read(row)==raw,\"complete create-only readback\")\n dfd=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(dfd)\n finally:os.close(dfd)\n return row\n\n\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\nqraw=sys.stdin.buffer.read();q=parse(qraw);code=sys.orig_argv[-1].encode()\nneed(pin(code)==q[\"controller\"]and q[\"schema\"]==\"r54.c8fd.sgd276.static-input-materialization.v1\",\"whole frozen input-only controller\")\nneed(len(q[\"files\"])==23 and len({r[\"path\"]for r in q[\"files\"]})==23,\"twenty-three exact distinct files\")\nout=ordinary(q[\"output\"]);need(not out.exists(),\"new exact control preparation result\");out.mkdir(parents=True)\nimport ast\nrows=[];syntax=[];all_raw=[]\nfor item in q[\"files\"]:\n raw=item[\"whole_utf8\"].encode();need(pin(raw)==ident(item),\"whole frozen text byte identity\")\n target=ordinary(item[\"path\"]);need(target.is_relative_to(Path(q[\"root\"]))and target!=Path(q[\"root\"]),\"only exact declared files beneath the isolated input root\")\n if target.name.endswith(\".py\"):ast.parse(raw,filename=str(target));compile(raw,str(target),\"exec\");syntax.append(dict(path=str(target),**pin(raw)))\n if target.name==\"AI_SOURCE_STAGE23_BUNDLE.v2.json\":\n  bundle=parse(raw);need(len(bundle[\"files\"])==23,\"all23 stage files\")\n  for entry in bundle[\"files\"]:\n   data=entry[\"whole_utf8\"].encode();need(pin(data)==ident(entry),\"whole staged input text\")\n   if entry[\"name\"].endswith(\".py\"):ast.parse(data,filename=entry[\"path\"]);compile(data,entry[\"path\"],\"exec\");syntax.append(dict(path=entry[\"path\"],**pin(data)))\n if target.exists():need(read(item)==raw,\"existing file must have identical complete frozen bytes\")\n all_raw.append((item,raw))\nfor item,raw in all_raw:\n target=Path(item[\"path\"]);created=False\n if target.exists():need(read(item)==raw,\"unchanged identical prior file\")\n else:\n  try:put(target,raw);created=True\n  except FileExistsError:need(read(item)==raw,\"raced create must be the same complete immutable bytes\")\n rows.append(dict(path=str(target),**pin(raw),created_here=created))\nfor item,raw in all_raw:need(read(item)==raw,\"every complete actual file read back and unchanged\")\nreport=put(out/\"REPORT.json\",dict(schema=\"r54.c8fd.sgd276.static-input-materialization-result.v1\",\n status=\"PASS_TWENTY_THREE_FROZEN_INPUT_FILES_AND_AST_ONLY\",files=rows,syntax=syntax,\n all_original_inputs_and_control_code_unchanged=True,original_stdout_preserved=True,\n SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None,\n resource=dict(cpu_seconds=10,alarm_seconds=30,memory_bytes=268435456)))\nput(out/\"CONTROLLER.py\",code);put(out/\"REQUEST.json\",qraw)\nprint(json.dumps(dict(report=report,status=\"PASS_TWENTY_THREE_FROZEN_INPUT_FILES_AND_AST_ONLY\"),sort_keys=True),flush=True)\n"
+  },
+  "edits": [
+    {
+      "name": "schema",
+      "offset_utf8": 2173,
+      "old": "q[\"schema\"]==\"r47.ai-source-control-materialization.v1\"",
+      "new": "q[\"schema\"]==\"r54.c8fd.sgd276.static-input-materialization.v1\"",
+      "before": {
+        "bytes": 4492,
+        "sha256": "2a1bdfd5b7c6968e0e12b54e7420c9ed51de98494d710220ea2b9330e60a0e7e"
+      },
+      "after": {
+        "bytes": 4499,
+        "sha256": "6b47de3e3ec4afd39f6875e03afa55e4fd0f6cdfeeec78209bd6d7ee8c712b57"
+      }
+    },
+    {
+      "name": "twenty_three_complete_files",
+      "offset_utf8": 2279,
+      "old": "len(q[\"files\"])==4 and len({r[\"path\"]for r in q[\"files\"]})==4,\"four exact distinct files\"",
+      "new": "len(q[\"files\"])==23 and len({r[\"path\"]for r in q[\"files\"]})==23,\"twenty-three exact distinct files\"",
+      "before": {
+        "bytes": 4499,
+        "sha256": "6b47de3e3ec4afd39f6875e03afa55e4fd0f6cdfeeec78209bd6d7ee8c712b57"
+      },
+      "after": {
+        "bytes": 4509,
+        "sha256": "6637866f2c7b05ec258288ab597f0b51aea64ad4d7852df5e6bc6228f6ab30c5"
+      }
+    },
+    {
+      "name": "explicit_nested_closed_paths",
+      "offset_utf8": 2682,
+      "old": "need(target.parent==Path(q[\"root\"]),\"only exact declared root control files\")",
+      "new": "need(target.is_relative_to(Path(q[\"root\"]))and target!=Path(q[\"root\"]),\"only exact declared files beneath the isolated input root\")",
+      "before": {
+        "bytes": 4509,
+        "sha256": "6637866f2c7b05ec258288ab597f0b51aea64ad4d7852df5e6bc6228f6ab30c5"
+      },
+      "after": {
+        "bytes": 4563,
+        "sha256": "3f157b80a67e8ffa8ce2a3641bea21dcfb7496615923b8169167160ddc45d8c0"
+      }
+    },
+    {
+      "name": "result_schema",
+      "offset_utf8": 3991,
+      "old": "schema=\"r47.ai-source-four-control-materialization-result.v1\"",
+      "new": "schema=\"r54.c8fd.sgd276.static-input-materialization-result.v1\"",
+      "before": {
+        "bytes": 4563,
+        "sha256": "3f157b80a67e8ffa8ce2a3641bea21dcfb7496615923b8169167160ddc45d8c0"
+      },
+      "after": {
+        "bytes": 4565,
+        "sha256": "ef8b6fa268b5a64ab5dfa6baf7d76dadb9cd59cb6926257ca052d7900d1da82b"
+      }
+    },
+    {
+      "name": "status_scope-0",
+      "offset_utf8": 4064,
+      "old": "\"PASS_FOUR_FROZEN_CONTROL_FILES_AND_AST_ONLY\"",
+      "new": "\"PASS_TWENTY_THREE_FROZEN_INPUT_FILES_AND_AST_ONLY\"",
+      "before": {
+        "bytes": 4565,
+        "sha256": "ef8b6fa268b5a64ab5dfa6baf7d76dadb9cd59cb6926257ca052d7900d1da82b"
+      },
+      "after": {
+        "bytes": 4571,
+        "sha256": "408a701a6471871903a1c75700a210c0f5c118721ed36e9532346d2394b218be"
+      }
+    },
+    {
+      "name": "status_scope-1",
+      "offset_utf8": 4496,
+      "old": "\"PASS_FOUR_FROZEN_CONTROL_FILES_AND_AST_ONLY\"",
+      "new": "\"PASS_TWENTY_THREE_FROZEN_INPUT_FILES_AND_AST_ONLY\"",
+      "before": {
+        "bytes": 4571,
+        "sha256": "408a701a6471871903a1c75700a210c0f5c118721ed36e9532346d2394b218be"
+      },
+      "after": {
+        "bytes": 4577,
+        "sha256": "509f962039d32a87803f49a8f369db7955542cf80d442a02ee5c64e6e8328a75"
+      }
+    }
+  ],
+  "forward_whole_equal": true,
+  "reverse_whole_equal": true,
+  "original_read_put_CPU10_alarm30_AS256MiB_unchanged": true
+}
