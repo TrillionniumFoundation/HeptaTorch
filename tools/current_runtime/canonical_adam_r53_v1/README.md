@@ -37,6 +37,21 @@ Select `canonical-client14` or `client14` below that output as the Python import
 root and pair it with the R51 image. The image SHA-256 is
 `05ecd9764ade57fccade230ff378d6a9b9430b09993a2300c5b5bd57a33b7310`.
 
+## Continuous integration
+
+The [R53 native workflow](../../../.github/workflows/canonical-adam-r53-native.yml)
+restores all 110 pinned files, cold-builds the native image, assembles both clients
+and executes the complete six-run, 184-case optimizer controller. Relevant source
+and test changes trigger it; a manual workflow dispatch is also available. It
+preserves compiler/linker records and every native request/response trace even
+when a step fails.
+
+The same three Python commands were executed in a fresh replacement executor.
+The controller passed all 184 cases and checked all 14,162 frame pairs. Its
+[complete CLI reproduction records](../../../tests/python_canonical_adam_r53_v1/evidence/CLI_REPRODUCTION.json)
+include the new cold build, original runner bytes, both clients and all native
+frames. This local execution is recorded separately from GitHub Actions results.
+
 ## Actual execution
 
 The independent R51 build completed all 64 compiler children and the linker in

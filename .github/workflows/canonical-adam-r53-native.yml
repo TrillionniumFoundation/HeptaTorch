@@ -1,0 +1,101 @@
+name: HIA R53 canonical Adam and native optimizer lifecycle
+
+on:
+  push:
+    paths:
+      - 'runtime/retained_cast_r51/**'
+      - 'tools/current_runtime/r50.py'
+      - 'tools/current_runtime/canonical_adam_r53_v1/**'
+      - 'tools/current_runtime/adam_gradient_lifecycle_r53_v1/**'
+      - 'tools/current_runtime/sgd_lifecycle_r52_v1/**'
+      - 'tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py'
+      - 'artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz'
+      - 'tests/python_canonical_adam_r53_v1/**'
+      - 'tests/python_adam_gradient_lifecycle_r53_v1/**'
+      - 'tests/python_sgd_lifecycle_r52_v1/**'
+      - '.github/workflows/canonical-adam-r53-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heptatorch-canonical-adam-r53-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Select fresh build, assembly and test directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "R53_NATIVE_OUTPUT=$RUNNER_TEMP/r53-native-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "R53_ASSEMBLY_OUTPUT=$RUNNER_TEMP/r53-assembly-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            "R53_TEST_OUTPUT=$RUNNER_TEMP/r53-tests-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            >> "$GITHUB_ENV"
+      - name: Check out the complete pinned source and all optimizer suites
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /runtime/retained_cast_r51/
+            /tools/current_runtime/r50.py
+            /tools/current_runtime/canonical_adam_r53_v1/
+            /tools/current_runtime/adam_gradient_lifecycle_r53_v1/
+            /tools/current_runtime/sgd_lifecycle_r52_v1/
+            /tools/current_runtime/sgd_lowrank_owned_joint_r43_v1/public/restore_tools.py
+            /artifacts/current_runtime/typed_leaf_hole2894_v1/parent2849-and-exact-toolchain.tar.xz
+            /tests/python_canonical_adam_r53_v1/
+            /tests/python_adam_gradient_lifecycle_r53_v1/
+            /tests/python_sgd_lifecycle_r52_v1/
+            /.github/workflows/canonical-adam-r53-native.yml
+      - name: Restore all 110 files and cold-build the exact R51 HIA image
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/r50.py \
+            --package runtime/retained_cast_r51 \
+            --output "$R53_NATIVE_OUTPUT"
+      - name: Assemble canonical and matching optimizer clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tools/current_runtime/canonical_adam_r53_v1/apply.py \
+            --base-assembly "$R53_NATIVE_OUTPUT/candidate" \
+            --output "$R53_ASSEMBLY_OUTPUT"
+      - name: Run all 184 native optimizer and ownership cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B tests/python_canonical_adam_r53_v1/run.py \
+            --assembly "$R53_ASSEMBLY_OUTPUT" \
+            --binary "$R53_NATIVE_OUTPUT/native/heptatorch" \
+            --output "$R53_TEST_OUTPUT"
+      - name: Preserve source identities, child statuses and complete native traces
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-adam-r53-native-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.R53_NATIVE_OUTPUT }}/REPORT.json
+            ${{ env.R53_NATIVE_OUTPUT }}/SOURCE_INDEX.json
+            ${{ env.R53_NATIVE_OUTPUT }}/*.stdout
+            ${{ env.R53_NATIVE_OUTPUT }}/*.stderr
+            ${{ env.R53_NATIVE_OUTPUT }}/toolchain/toolchain.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/build.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/manifest.json
+            ${{ env.R53_NATIVE_OUTPUT }}/native/*.stderr
+            ${{ env.R53_ASSEMBLY_OUTPUT }}/COMPOSITION.json
+            ${{ env.R53_ASSEMBLY_OUTPUT }}/client14/
+            ${{ env.R53_ASSEMBLY_OUTPUT }}/canonical-client14/
+            ${{ env.R53_TEST_OUTPUT }}/
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
+          overwrite: false
