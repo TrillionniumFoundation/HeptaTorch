@@ -1,0 +1,195 @@
+{
+  "functions": [
+    {
+      "bytes": 609,
+      "end_line": 1332,
+      "line": 1317,
+      "sha256": "d0d24db5cfd736eef3baa4068250c6a9e991f631557f8ea2dc8457d7928f2919",
+      "source": "matching_tensor.py",
+      "symbol": "_OwnedGraphNativeSession._observed",
+      "whole_utf8": "    def _observed(self, operation, *args, **kwargs):\n        owner = self._graph_owner()\n        if owner is None:\n            return operation(self, *args, **kwargs)\n        with owner._gate:\n            try:\n                result = operation(self, *args, **kwargs)\n            except BaseException:\n                if self.closed:\n                    owner._clear_native_graph_owners()\n                raise\n            if self.closed:\n                owner._clear_native_graph_owners()\n            elif not owner._closing_graph:\n                owner._sync_native_graph_owners()\n            return result\n"
+    },
+    {
+      "bytes": 181,
+      "end_line": 1351,
+      "line": 1349,
+      "sha256": "9540f1b5bbec057461c35354847c6f0ff8eb1a38db9f74047b32b31ae5bd415f",
+      "source": "matching_tensor.py",
+      "symbol": "_OwnedGraphNativeSession.exchange",
+      "whole_utf8": "    def exchange(self, body, *, expected_opcodes=None):\n        return self._observed(NativeSession.exchange, body,\n                              expected_opcodes=expected_opcodes)\n"
+    },
+    {
+      "bytes": 1223,
+      "end_line": 1377,
+      "line": 1353,
+      "sha256": "dbcab98f8b2c5be149ae29aae00a67c8c8a2a212da13372d8f270683c5ddac07",
+      "source": "matching_tensor.py",
+      "symbol": "_OwnedGraphNativeSession._graph_probe",
+      "whole_utf8": "    def _graph_probe(self, handle, action):\n        # A read-only inspection uses the unchanged original transport directly.\n        # It cannot create a holder and never changes thread/native grad mode.\n        try:\n            rows = NativeSession.exchange(\n                self, encode_packet([(96, handle, 7, action)]),\n                expected_opcodes=(96,))\n        except BaseException:\n            owner = self._graph_owner()\n            if self.closed and owner is not None:\n                owner._clear_native_graph_owners()\n            raise\n        if len(rows) != 1 or rows[0].payload or rows[0].value not in (0, 1):\n            # A valid frame with an invalid ownership result is still a\n            # protocol failure. Use the original abort path before discarding\n            # preserved wrappers; no release command follows the closed pipe.\n            try:\n                with self._lock:\n                    NativeSession._abort(self)\n            finally:\n                owner = self._graph_owner()\n                if owner is not None:\n                    owner._clear_native_graph_owners()\n            raise ProtocolError(\"invalid native graph ownership response\")\n        return bool(rows[0].value)\n"
+    },
+    {
+      "bytes": 1405,
+      "end_line": 1467,
+      "line": 1435,
+      "sha256": "a4f990f8789f39a56ad7361190ad23122d1202559f9ae295f981cb5f215e04f7",
+      "source": "matching_tensor.py",
+      "symbol": "TensorSession._sync_native_graph_owners",
+      "whole_utf8": "    def _sync_native_graph_owners(self):\n        if self._closing_graph or self.closed:\n            self._clear_native_graph_owners()\n            return\n        if self._syncing_graph_owners:\n            self._graph_sync_again = True\n            return\n        self._syncing_graph_owners = True\n        try:\n            while True:\n                self._graph_sync_again = False\n                nodes = list(self._grad_nodes.values())\n                node = None\n                try:\n                    for node in nodes:\n                        if node._lease is None:\n                            continue\n                        if self.native._graph_probe(node._lease, 2):\n                            self._native_graph_owners[node._identity] = node\n                        else:\n                            self._native_graph_owners.pop(node._identity, None)\n                finally:\n                    # Drop temporary strong references inside the reentrancy\n                    # guard. Their finalizers perform real native releases and\n                    # request another pass when parent ownership then changes.\n                    node = None\n                    nodes.clear()\n                if not self._graph_sync_again:\n                    break\n        finally:\n            self._syncing_graph_owners = False\n            if self.closed:\n                self._clear_native_graph_owners()\n"
+    },
+    {
+      "bytes": 770,
+      "end_line": 3804,
+      "line": 3790,
+      "sha256": "34433f7dacd358e2f6bcc0173467f1b4a2a12c3617b3a4142a5a00d163a76f66",
+      "source": "matching_tensor.py",
+      "symbol": "Tensor.release",
+      "whole_utf8": "    def release(self):\n        with self._session._gate:\n            handle = self._session._handle(self)\n            try:\n                row = self._session.native.command(147, 1, 5, handle) if self._rankn else self._session.native.command(41, handle)\n            except NativeError as error:\n                if error.status != 7 or self._rankn:\n                    raise\n                row = self._session.native.command(147, 1, 5, handle)\n            if row.value != 1 or row.payload:\n                raise ProtocolError(\"native Tensor release did not succeed\")\n            self._released = True\n            if self._graph_variable_finalizer is not None:\n                self._graph_variable_finalizer.detach()\n                self._graph_variable_finalizer = None\n"
+    },
+    {
+      "bytes": 167,
+      "end_line": 245,
+      "line": 241,
+      "sha256": "f65112b97d7400934b8eea75d1be5928d9880919903cd16a25e67e57d50b3207",
+      "source": "matching_native.py",
+      "symbol": "NativeSession._record",
+      "whole_utf8": "    def _record(self, name, raw):\n        stream = self._trace_files.get(name)\n        if stream is not None:\n            stream.write(raw)\n            stream.flush()\n"
+    },
+    {
+      "bytes": 1178,
+      "end_line": 275,
+      "line": 251,
+      "sha256": "6862e2b90735c0f53b96a610782581aedd3cf2af2585d522e1b021793199a4bb",
+      "source": "matching_native.py",
+      "symbol": "NativeSession._wait",
+      "whole_utf8": "    def _wait(self, deadline, *, writing):\n        remaining = deadline - time.monotonic()\n        if remaining <= 0:\n            raise NativeTimeout(\"native request deadline expired; no request retry\")\n        with selectors.DefaultSelector() as selector:\n            if writing:\n                selector.register(self._process.stdin, selectors.EVENT_WRITE, \"ready\")\n            else:\n                selector.register(self._process.stdout, selectors.EVENT_READ, \"ready\")\n            if self._stderr_open:\n                selector.register(self._process.stderr, selectors.EVENT_READ, \"stderr\")\n            events = selector.select(remaining)\n        if not events:\n            raise NativeTimeout(\"native request deadline expired; no request retry\")\n        ready = False\n        for key, _ in events:\n            if key.data == \"stderr\":\n                chunk = os.read(self._process.stderr.fileno(), 65536)\n                if chunk:\n                    self._stderr.extend(chunk)\n                    raise ProtocolError(\"native process produced unexpected stderr\")\n                self._stderr_open = False\n            else:\n                ready = True\n        return ready\n"
+    },
+    {
+      "bytes": 545,
+      "end_line": 289,
+      "line": 277,
+      "sha256": "d839c31c3bdce487994c13fb720679d0168a288c55c6bee34cd30f56f6b2dc4d",
+      "source": "matching_native.py",
+      "symbol": "NativeSession._write",
+      "whole_utf8": "    def _write(self, raw, deadline):\n        offset = 0\n        while offset < len(raw):\n            if not self._wait(deadline, writing=True):\n                continue\n            try:\n                count = os.write(self._process.stdin.fileno(), raw[offset:offset + 65536])\n            except BlockingIOError:\n                continue\n            if count <= 0:\n                raise ProtocolError(\"native request write did not advance\")\n            self._record(\"requests.frames.bin\", raw[offset:offset + count])\n            offset += count\n"
+    },
+    {
+      "bytes": 598,
+      "end_line": 304,
+      "line": 291,
+      "sha256": "6a47a8839fd2dc925a3c81581f03088fa9b65b2b00d6e018829688c88d3c780a",
+      "source": "matching_native.py",
+      "symbol": "NativeSession._read",
+      "whole_utf8": "    def _read(self, count, deadline):\n        result = bytearray()\n        while len(result) < count:\n            if not self._wait(deadline, writing=False):\n                continue\n            try:\n                chunk = os.read(self._process.stdout.fileno(), min(65536, count - len(result)))\n            except BlockingIOError:\n                continue\n            if not chunk:\n                raise ProtocolError(f\"native stdout ended after {len(result)} of {count} bytes\")\n            self._record(\"responses.frames.bin\", chunk)\n            result.extend(chunk)\n        return bytes(result)\n"
+    },
+    {
+      "bytes": 2252,
+      "end_line": 351,
+      "line": 306,
+      "sha256": "a65063f1ac1cfa789ed3c87dac71ed5490bd715170c54eaa870f6514a2c75282",
+      "source": "matching_native.py",
+      "symbol": "NativeSession.exchange",
+      "whole_utf8": "    def exchange(self, body, *, expected_opcodes=None):\n        \"\"\"Send one explicit application body; return complete public records.\"\"\"\n        if not isinstance(body, (bytes, bytearray, memoryview)):\n            raise TypeError(\"application body must be bytes-like\")\n        body = bytes(body)\n        if len(body) > MAX_BODY_BYTES:\n            raise ValueError(\"application body exceeds the native frame bound\")\n        expected = None if expected_opcodes is None else tuple(map(_word, expected_opcodes))\n        with self._lock:\n            if self._closed:\n                raise ProtocolError(\"native session is closed\")\n            self._attempted += 1\n            request = b\"HTOWNR01\" + struct.pack(\"<Q\", len(body)) + body\n            event = {\"frame\": self._attempted, \"request\": _pin(request)}\n            try:\n                deadline = time.monotonic() + self._timeout\n                self._write(request, deadline)\n                header = self._read(16, deadline)\n                magic, length = struct.unpack(\"<8sQ\", header)\n                if magic != b\"HTOWNS01\" or not 32 <= length <= MAX_BODY_BYTES:\n                    raise ProtocolError(\"invalid owned-session response envelope\")\n                raw = self._read(length, deadline)\n                event[\"response\"] = _pin(header + raw)\n                responses = _parse_response(raw)\n                if expected is not None and tuple(r.opcode for r in responses) != expected:\n                    raise ProtocolError(\"responses do not match all requested opcodes\")\n                self._completed += 1\n                event[\"status\"] = 0\n                self._event(event)\n                return responses\n            except NativeError as error:\n                self._completed += 1\n                event[\"status\"] = error.status\n                try:\n                    self._event(event)\n                except BaseException:\n                    self._abort()\n                    raise\n                raise\n            except BaseException as error:\n                event[\"transport_error\"] = type(error).__name__ + \": \" + str(error)\n                try:\n                    self._event(event)\n                finally:\n                    self._abort()\n                raise\n"
+    },
+    {
+      "bytes": 186,
+      "end_line": 68,
+      "line": 66,
+      "sha256": "4cce9e0f55e23a28184f3e123a82bb0803a2c1aaf9f6b745d0e37fddc382f25d",
+      "source": "original_owner_observer.py",
+      "symbol": "Memory.live_counts",
+      "whole_utf8": "    def live_counts(self):\n        return [sum(self.q(BASE + 128 + ((kind - 1) * self.slots + slot) * 64 + 8)\n                    for slot in range(self.slots)) for kind in range(1, 9)]\n"
+    },
+    {
+      "bytes": 424,
+      "end_line": 77,
+      "line": 71,
+      "sha256": "85f14b9b4de862c075b97b434673c0993826b96d8dbd91741a3bfee04f5e4140",
+      "source": "original_owner_observer.py",
+      "symbol": "indexed_node",
+      "whole_utf8": "def indexed_node(memory, index):\n    require(0 < index < memory.q(8), 'retained descriptor index inside complete owner')\n    page = memory.q(4096 + (index >> 8) * 8)\n    require(page >> 63 == 1, 'relative descriptor page')\n    at = memory.start + (page & (MASK >> 1)) + (index & 255) * 672\n    require(at + 672 <= len(memory.raw), 'complete retained descriptor extent')\n    return struct.unpack_from('<84Q', memory.raw, at)\n"
+    },
+    {
+      "bytes": 407,
+      "end_line": 89,
+      "line": 80,
+      "sha256": "8a46c5913e4393f949dacbc2b14c4b184919b8910a8b5ea91c8e8852d2f4bd66",
+      "source": "original_owner_observer.py",
+      "symbol": "live_rows",
+      "whole_utf8": "def live_rows(memory, kind):\n    result = {}\n    for slot in range(memory.slots):\n        at = 139264 + 128 + ((kind - 1) * memory.slots + slot) * 64\n        row = struct.unpack_from('<8Q', memory.raw, at)\n        require(row[1] in (0, 1), 'complete owner row state domain')\n        if row[1]:\n            token = (row[0] << 32) | (kind << 24) | (slot + 1)\n            result[token] = row\n    return result\n"
+    },
+    {
+      "bytes": 1953,
+      "end_line": 168,
+      "line": 135,
+      "sha256": "7e8ac5ffc21e1d97539388b33d436c43387911c3ac08b183591213901482d298",
+      "source": "original_owner_observer.py",
+      "symbol": "Collector.capture",
+      "whole_utf8": "    def capture(self,label):\n        observed=self.source.owner()\n        raw=observed[\"bytes\"]\n        memory=Memory(raw)\n        digest=sha(raw)\n        name=digest+\".owner.xz\"\n        path=self.directory/name\n        if not path.exists():\n            packed=lzma.compress(raw,preset=1)\n            with path.open(\"xb\")as stream:stream.write(packed)\n        decoder=lzma.LZMADecompressor()\n        restored=decoder.decompress(path.read_bytes())\n        require(decoder.eof and not decoder.unused_data and restored==raw,\"complete compressed owner readback\")\n        tables={str(kind):{str(token):list(row)for token,row in live_rows(memory,kind).items()}for kind in range(1,9)}\n        nodes={}\n        for index in range(1,memory.q(8)):\n            node=indexed_node(memory,index)\n            require(node[38] in(0,1),\"complete descriptor live flag domain\")\n            if node[38]:nodes[str(index)]=list(node)\n        for token,row in tables[\"1\"].items():\n            node=indexed_node(memory,row[6])\n            require(node[24]==int(token) and node[38]==node[30]==1,\n                    \"all live Tensor rows bind complete owned live descriptors\")\n            require(list(row[2:5])==list(node[27:30]),\"all Tensor rows bind actual Storage/Version/offset\")\n            memory.row(2,node[27]);memory.row(3,node[28])\n        census={\"frame\":self.native._completed,\"label\":label,\"slots\":memory.slots,\"next_node\":memory.q(8),\n                \"live_counts\":memory.live_counts(),\"all_eight_live_tables\":tables,\"all_live_descriptors84\":nodes}\n        cname=\"census-%04d.json\"%len(self.records)\n        cp=put_json(self.directory/cname,census)\n        row={\"frame\":self.native._completed,\"label\":label,\"pointer\":observed[\"pointer\"],\n             \"length\":observed[\"length\"],\"live\":observed[\"live\"],\"sha256\":digest,\"raw\":name,\n             \"census\":{\"path\":cname,**cp}}\n        self.records.append(row)\n        return {\"raw\":raw,\"memory\":memory,\"record\":row}\n"
+    },
+    {
+      "bytes": 2258,
+      "end_line": 272,
+      "line": 235,
+      "sha256": "da51432e5229c28cdc4dad8c45b06bec47420227b7563691a93df7635af52be3",
+      "source": "original_owner_observer.py",
+      "symbol": "replay_type",
+      "whole_utf8": "def replay_type(native_type):\n    class OwnerReplay(native_type):\n        def __init__(self,*args,**kwargs):\n            self._owner_basis=Path(kwargs[\"trace_directory\"]).parent/\"native/owners\"\n            self._owner_rows=json.loads((self._owner_basis/\"index.json\").read_bytes())\n            self._owner_at=0\n            self._owner_results=[]\n            super().__init__(*args,**kwargs)\n            self._owner_source=proxy(self)\n\n        def exchange(self,*args,**kwargs):\n            try:return super().exchange(*args,**kwargs)\n            finally:\n                while self._owner_at<len(self._owner_rows) and self._owner_rows[self._owner_at][\"frame\"]==self._completed:\n                    row=self._owner_rows[self._owner_at]\n                    decoder=lzma.LZMADecompressor()\n                    expected=decoder.decompress((self._owner_basis/row[\"raw\"]).read_bytes())\n                    require(decoder.eof and not decoder.unused_data and sha(expected)==row[\"sha256\"]\n                            and len(expected)==row[\"length\"],\"complete original owner capture\")\n                    actual=self._owner_source.owner()\n                    require(actual[\"bytes\"]==expected and actual[\"length\"]==row[\"length\"]\n                            and actual[\"live\"]==row[\"live\"],\"fresh deterministic replay compares every original owner byte\")\n                    self._owner_results.append({\"frame\":self._completed,\"sha256\":sha(actual[\"bytes\"]),\n                                                \"bytes\":actual[\"length\"],\"equal\":True})\n                    self._owner_at+=1\n\n        def close(self):\n            if getattr(self,\"_owner_close_recorded\",False):return super().close()\n            self._owner_close_recorded=True\n            complete=self._owner_at==len(self._owner_rows)\n            try:super().close()\n            finally:\n                if self._trace is not None:\n                    put_json(Path(self._trace)/\"full-owner-replay.json\",\n                             {\"status\":\"PASS\"if complete else\"FAIL\",\"reads\":self._owner_at,\n                              \"expected_reads\":len(self._owner_rows),\"records\":self._owner_results})\n            require(complete,\"fresh replay consumes every complete owner observation\")\n    return OwnerReplay\n"
+    },
+    {
+      "bytes": 533,
+      "end_line": 135,
+      "line": 126,
+      "sha256": "1e7a8145d0a224a6fdd5e9644df04afcfa8aa1563c99c9e44707864d61582f3d",
+      "source": "original_owner_client.py",
+      "symbol": "OwnerSession.wait_syscall",
+      "whole_utf8": "    def wait_syscall(self,number,fd,timeout=5):\n        until=time.monotonic()+timeout\n        while True:\n            assert self.poll() is None,('exited before syscall',self.exit_code)\n            raw=Path(f'/proc/{self.pid}/syscall').read_text().split()\n            if raw and raw[0] not in ('running','-1'):\n                values=[int(v,0) for v in raw]\n                if values[0]==number and values[1]==fd:return values\n            assert time.monotonic()<until,('syscall timeout',number,fd,raw)\n            time.sleep(.001)\n"
+    },
+    {
+      "bytes": 649,
+      "end_line": 163,
+      "line": 150,
+      "sha256": "9529a6cf3e871c1b820d5037038b52ca36292488611c8357589c2cf8b772ad41",
+      "source": "original_owner_client.py",
+      "symbol": "OwnerSession.owner",
+      "whole_utf8": "    def owner(self,read_bytes=True):\n        base=self.control_base()\n        call=self.wait_syscall(0,0);assert call[2]==base and call[3]==16\n        pointer,length=struct.unpack('<QQ',self.memory(base+32,16))\n        live=struct.unpack('<Q',self.memory(base+192,8))[0]\n        assert live==1\n        assert self.memory(base+128,16)==bytes(16)\n        assert self.memory(base+160,32)==bytes(32)\n        assert (pointer==0)==(length==0)\n        raw=None\n        if read_bytes:\n            assert length<=64*MIB\n            raw=self.memory(pointer,length) if length else b''\n        return {'pointer':pointer,'length':length,'bytes':raw,'live':live}\n"
+    },
+    {
+      "bytes": 798,
+      "end_line": 223,
+      "line": 212,
+      "sha256": "342077e05fa7845136f21cc00969108a3d687564ca7b953ef2f4b9c674026183",
+      "source": "NATIVE_ORIGINAL3043.py",
+      "symbol": "replay",
+      "whole_utf8": "def replay():\n src=batch_root/\"native\";dst=batch_root/\"replay\";wire=(src/\"requests.frames.bin\").read_bytes();at=count=0\n with OWNER.replay_type(L.NativeSession)(q[\"native\"][\"path\"],expected_sha256=q[\"native\"][\"sha256\"],trace_directory=dst,timeout=10)as s:\n  while at<len(wire):\n   magic,n=struct.unpack_from(\"<8sQ\",wire,at);assert magic==b\"HTOWNR01\"and at+16+n<=len(wire)\n   body=wire[at+16:at+16+n];at+=16+n\n   try:s.exchange(body)\n   except L.NativeError:pass\n   count+=1\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(src/name).read_bytes()==(dst/name).read_bytes()\n r=json.loads((dst/\"full-owner-replay.json\").read_bytes());assert r[\"status\"]==\"PASS\"\n return dict(frames=count,owner_reads=r[\"reads\"],all_wire_bytes_equal=True,owner=r,terminal=terminal(dst/\"transport.json\"))\n"
+    },
+    {
+      "bytes": 91,
+      "end_line": 264,
+      "line": 262,
+      "sha256": "b20cfcb043b1a891f7c3e012d52ea7d9f7206bf6ef5b5eb3d47c9917f21a22f6",
+      "source": "NATIVE_ORIGINAL3043.py",
+      "symbol": "release_since",
+      "whole_utf8": "def release_since(mark):\n for t in reversed(held[mark:]):\n  if not t._released:t.release()\n"
+    },
+    {
+      "bytes": 707,
+      "end_line": 275,
+      "line": 265,
+      "sha256": "3a67d7de5500f6ff306ecc371117c8de37bd8301a4a2cc3e655fd3f7c2b7a75a",
+      "source": "NATIVE_ORIGINAL3043.py",
+      "symbol": "open_batch",
+      "whole_utf8": "def open_batch(label):\n global session,collector,held,batch_root\n assert session is None and collector is None\n held=[];batch_root=O/\"batches\"/(\"%04d\"%len(batches))\n session=L.TensorSession(q[\"native\"][\"path\"],expected_sha256=q[\"native\"][\"sha256\"],trace_directory=batch_root/\"native\",timeout=30)\n wrap=session._wrap\n def traced_wrap(response,*,rankn=False):\n  t=wrap(response,rankn=rankn);held.append(t);return t\n session._wrap=traced_wrap\n root=session.tensor(1.0,dtype=L.float32);collector=OWNER.Collector(session.native,batch_root/\"native\"/\"owners\");collector.bind_root(root._handle)\n batches.append(dict(index=len(batches),label=label,root=str(batch_root),first_child=len(children)-1,status=\"RUNNING\"))\n"
+    },
+    {
+      "bytes": 391,
+      "end_line": 281,
+      "line": 276,
+      "sha256": "d0ec7b663ec87c5b8218110cd716dd97987d2d8374c63d5e94c891f5b2e3d3a9",
+      "source": "NATIVE_ORIGINAL3043.py",
+      "symbol": "close_batch",
+      "whole_utf8": "def close_batch():\n global session,collector\n release_since(0);r=batches[-1];r[\"audit_after_release\"]=session.audit();r[\"owner_summary\"]=collector.finish_after_release();session.close()\n r[\"native_terminal\"]=terminal(batch_root/\"native\"/\"transport.json\");r[\"replay\"]=replay()\n assert len(children)==r[\"first_child\"]+2\n r[\"status\"]=\"PASS_NATIVE_OWNER_AND_WHOLE_REPLAY\";session=collector=None\n"
+    }
+  ],
+  "schema": "r54.original3043.performance.complete-relevant-source.v1",
+  "source_executed": false
+}
