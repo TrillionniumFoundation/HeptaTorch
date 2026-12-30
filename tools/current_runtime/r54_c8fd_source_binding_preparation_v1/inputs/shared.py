@@ -1,0 +1,266 @@
+"""Complete current4470 SOURCE construction with fresh original e09 and prior47 relations.
+All model populations remain obligations of the enclosing original180s/2GiB SOURCE.
+"""
+import ast,copy,hashlib,json,sys,types,zlib
+from pathlib import Path
+K=json.loads("{\"source_index\":{\"bytes\":41463,\"path\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-canonical16-source-v2/CANONICAL_SOURCE_INDEX.json\",\"sha256\":\"e04b67b7dacf2ccb79d0c651e6be942b0d3a00c0db2690d82da5201fb602a672\"},\"original_index\":{\"bytes\":41460,\"path\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-canonical16-source-v2/ORIGIN_SOURCE_INDEX.json\",\"sha256\":\"0dd9e43aae796df57d0469b4817ad83385351ab8da82d34f75885e708214273e\"},\"counts\":{\"functions\":4470,\"blocks\":44361,\"instructions\":211340,\"external_calls\":26478,\"unit_count\":64},\"runtime\":\"tools/current_runtime/source/runtime.hepta\",\"builder\":\"tools/current_runtime/build.py\",\"manifest\":\"tools/current_runtime/source/manifest.json\",\"owner\":\"tools/current_runtime/source/units/scan3920v1_27.hepta\",\"query\":\"native_f32_graph_external_owner_r46_v1\",\"prior_helper\":{\"bytes\":33812,\"sha256\":\"65a6b640d5ef43fc5b4395031ea45a0bd133f85c702d37c6910cfc9962ff806d\"},\"prior_request\":{\"bytes\":154443,\"sha256\":\"e4b4a3ba75f7119c67f9202d3186925b61fb43ffe56278f2e413d1dc9d3ac6d4\"},\"factory\":{\"bytes\":26755,\"sha256\":\"8bbb3e0d7d30a474de9c5caa98d294fbaf0ee5f868c34f78e8e80ba85052f6ee\"},\"selected_index\":{\"bytes\":22939,\"sha256\":\"c8fd9ba14e923944698af07fe164892645bd7074c628b1cf19a483e5ead4e98a\"},\"semantic\":{\"bytes\":15728856,\"sha256\":\"901c73a26cd66327b16b2ca4f32d5ae9879d3f28e977ae5eb28c782777e75998\"},\"union\":{\"bytes\":4818497,\"sha256\":\"4e0d8a46df1a40740c6559a3cfd10afd36eaff06434f4aeec4589c3fafd8779a\"},\"client_relation\":{\"bytes\":1208418,\"sha256\":\"252e193ea41e812ee779ebedcdd7d9d3f8729ef4a5ec80cd58e2d7f7887e2a8f\"},\"compose\":{\"bytes\":26089,\"sha256\":\"89dc4b6e16c0e7d2357304203265211cddd6ef161782985009e0e7fe26235182\"},\"query_program\":{\"bytes\":19167,\"sha256\":\"d86b56eb40830407a451f31c85da2c6b6f936ea24907b29f0ec68efc718f5072\"},\"root_program\":{\"bytes\":25905,\"sha256\":\"7cdf94fdf019cb06039f8bec2f7dc089218bb9b6f9786cec85de4f8d66b09748\"}}")
+GROUPS=(("source82","source82",82),("client14","client14",14),("canonical_client14","canonical-client14",14))
+RP,BP,MP,OP,TARGET=(K[n]for n in("runtime","builder","manifest","owner","query"))
+def need(v,m):
+ if not v:raise AssertionError(m)
+
+def pin(b):
+ need(type(b)is bytes,"complete bytes");return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+
+def ident(r):return {k:r[k]for k in("bytes","sha256")}
+
+def enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+
+def unique(rows):
+ d={}
+ for k,v in rows:need(k not in d,"unique JSON key");d[k]=v
+ return d
+
+def parse(b):return json.loads(b,object_pairs_hook=unique)
+
+def module(name,b,p):
+ ast.parse(b);m=types.ModuleType(name);m.__file__=str(p);sys.modules[name]=m;exec(compile(b,str(p),"exec"),m.__dict__);return m
+
+def once(raw,a,b,label):
+ need(a and a!=b and raw.count(a)==1,"one entire substitution: "+label)
+ changed=raw.replace(a,b,1)
+ need(changed.count(b)==1 and changed.replace(b,a,1)==raw,"complete exact inverse: "+label);return changed
+
+def pack(put,path,value):
+ raw=enc(value);data=zlib.compress(raw,1);d=zlib.decompressobj();restored=d.decompress(data,len(raw)+1)
+ need(d.eof and not d.unused_data and not d.unconsumed_tail and restored==raw,"whole compression inverse")
+ decoded=pin(raw);del restored,raw,d
+ return dict(compressed=put(path,data),decoded=decoded)
+
+def read_pin(read,row,expected=None):
+ if expected is not None:need(ident(row)==expected,"fixed complete input identity")
+ b=read(row["path"],row);need(pin(b)==ident(row),"whole input bytes");return b
+
+def function_delta(old,current):
+ names=sorted(set(old["definitions"])|set(current["definitions"]))
+ changed=sorted(n for n in set(old["definitions"])&set(current["definitions"])if old["definitions"][n]!=current["definitions"][n])
+ added=sorted(set(current["definitions"])-set(old["definitions"]));removed=sorted(set(old["definitions"])-set(current["definitions"]))
+ return dict(legacy_functions=len(old["definitions"]),current_functions=len(current["definitions"]),added=added,removed=removed,changed=changed,
+  unchanged=sum(n in old["definitions"]and n in current["definitions"]and old["definitions"][n]==current["definitions"][n]for n in names),
+  rows=[dict(function=n,before=pin(old["definitions"][n])if n in old["definitions"]else None,after=pin(current["definitions"][n])if n in current["definitions"]else None)for n in names])
+
+def index_envelope(row,local_copy,raw):
+ need(pin(raw)==ident(row)==ident(local_copy),"entire canonical index and actual local copy byte identity")
+ text=raw.decode();need(text.encode()==raw,"entire strict UTF8 original index")
+ return dict(row=dict(row),local_copy=dict(local_copy),whole_utf8=text,parsed=parse(raw))
+
+
+def prior_environment(q,read):
+ need(set(q)=={"schema","helper","physical_gate","physical_base","current_endpoint","files","construction","parser_memo","current_relation"}and q["schema"]=="r54.c8fd.current-static-request.v1","complete current static input contract")
+ r=q["current_relation"]
+ need(set(r)=={"original_request","original_helper","selected_index","factory","semantic","union","client_relation"},"all complete current source relation roles")
+ prior_raw=read_pin(read,r["original_request"],K["prior_request"]);prior_q=parse(prior_raw)
+ prior_helper=read_pin(read,r["original_helper"],K["prior_helper"])
+ need(ident(prior_q["helper"])==pin(prior_helper)and read_pin(read,prior_q["helper"])==prior_helper,"whole original shared helper at both explicit locators")
+ for key in("files","construction","parser_memo"):need(q[key]==prior_q[key],"entire original static input role unchanged "+key)
+ Prior=module("_r54_fresh_original_shared_static",prior_helper,r["original_helper"]["path"])
+ need(prior_q["schema"]=="r47.page-cursor.current-static-request.v2","original explicit static schema")
+ read_pin(read,prior_q["physical_gate"],dict(bytes=15880,sha256="a725f2adf49b9b41411e73e417838132996f0fab64219985bd06269bb9bc8a13"))
+ return Prior,prior_q
+def construct_legacy(q,read):
+ Prior,prior_q=prior_environment(q,read)
+ return Prior.construct_legacy(prior_q,read)
+def load_endpoint(q,read):
+ e=q["current_endpoint"];r=q["current_relation"]
+ need(set(e)=={"source_index","original_index","member_path_map"}and e["source_index"]==K["source_index"]and e["original_index"]==K["original_index"],"exact current canonical and original source endpoints")
+ iraw=read_pin(read,e["source_index"]);oraw=read_pin(read,e["original_index"]);mapraw=read_pin(read,e["member_path_map"])
+ selected_raw=read_pin(read,r["selected_index"],K["selected_index"])
+ I,O,mapping,selected=(parse(raw)for raw in(iraw,oraw,mapraw,selected_raw))
+ need(len(I)==len(O)==16 and set(I)==set(O)and len(selected)==18,"all complete canonical16/origin16/selected18 index fields")
+ need(I["original_index"]==e["original_index"]and O["original_index"]==I["parent_index"]==O["parent_index"]==r["selected_index"],"complete canonical to origin to selected source chain")
+ for key in("qualification","full_SOURCE_admission","actual_native"):need(I[key]is None and O[key]is None,"no qualification inherited by source inputs")
+ need(all(I[k]==O[k]==v for k,v in K["counts"].items())and I["limits"]==O["limits"]==selected["limits"]and len(I["limits"])==14,"complete current4470 aggregate and original14 limits")
+ need(mapping["original_source_index"]==e["source_index"]and mapping["original_origin_index"]==e["original_index"]and mapping["original_index_bytes"]==e["source_index"]and mapping["original_origin_index_bytes"]==e["original_index"],"entire source index mapping identities")
+ need(mapping["normalization_preserves_all110_member_bytes"]is True and mapping["full_SOURCE_admission"]is None and mapping["actual_native"]is None and mapping["member_counts"]=={g:n for g,d,n in GROUPS},"complete source-only normalization")
+ members={(x["group"],x["name"]):x for x in mapping["members"]}
+ need(len(members)==len(mapping["members"])==110 and set(members)=={(g,n)for g,d,c in GROUPS for n in I[g]},"all110 current mapping members unique and exact")
+ current={g:{}for g,d,c in GROUPS};local={g:{}for g,d,c in GROUPS}
+ for g,d,count in GROUPS:
+  need(len(I[g])==count and I[g]==O[g],"both complete current indices bind identical source members")
+  for n,row in I[g].items():
+   mr=members[(g,n)]
+   need(mr["original"]==mr["desktop"]==row and mr["whole_utf8_roundtrip"]is True and mr["original_put_fsync_and_full_readback"]is True,"complete actual path and custody for every normalized member")
+   b=read_pin(read,row);need(b.decode().encode()==b and pin(b)==selected["files"][d+"/"+n],"entire selected source bytes retained")
+   current[g][n]=b;local[g][n]=row
+ need(set(selected["files"])=={d+"/"+n for g,d,c in GROUPS for n in current[g]},"all110 selected membership unchanged")
+ return dict(endpoint=e,index=I,origin=O,index_raw=iraw,origin_raw=oraw,map=mapping,map_raw=mapraw,after=current,actual_local_members=local,selected_index=selected,selected_index_raw=selected_raw,selected_index_row=r["selected_index"])
+
+def prepare_physical_binding(q,read,legacy=None):
+ Prior,prior_q=prior_environment(q,read)
+ previous=Prior.prepare_physical_binding(prior_q,read,legacy)
+ endpoint=load_endpoint(q,read);current=endpoint["after"];L=previous["legacy"];M=L["context"]["M"]
+ need(current["source82"][BP]==previous["endpoint"]["after"]["source82"][BP]and M.LIMITS==endpoint["index"]["limits"],"whole original parser and fourteen limits unchanged")
+ cp=M.parse_source(current["source82"][RP]);pp=previous["parsed"];ap=previous["legacy_parsed"]
+ need({k:cp[k]for k in("functions","blocks","instructions")}=={k:K["counts"][k]for k in("functions","blocks","instructions")},"complete actual current4470 counts")
+ old_names=set(pp["definitions"]);need(old_names<=set(cp["definitions"])and all(pp["signatures"][n]==cp["signatures"][n]for n in old_names),"all prior4461 function ABIs retained")
+ prior_delta=function_delta(pp,cp)
+ need(len(prior_delta["changed"])==65 and len(prior_delta["added"])==9 and not prior_delta["removed"]and prior_delta["unchanged"]==4396,"complete prior47 to current4470 whole-function relation")
+ e09_delta=function_delta(ap,cp)
+ need(set(ap["definitions"])<=set(cp["definitions"])and all(ap["signatures"][n]==cp["signatures"][n]for n in ap["definitions"]),"all fresh original e09 names and complete ABI retained")
+ need(cp["definitions"][TARGET]==pp["definitions"][TARGET]==previous["fixed"]["query_after"],"original current page-cursor endpoint remains byte identical")
+ r=q["current_relation"];factory_raw=read_pin(read,r["factory"],K["factory"]);Factory=module("_r54_complete_semantic_union_factory",factory_raw,r["factory"]["path"])
+ semantic=read_pin(read,r["semantic"],K["semantic"]);union_raw=read_pin(read,r["union"],K["union"])
+ client_z=read_pin(read,r["client_relation"]["compressed"]);z=zlib.decompressobj();client_raw=z.decompress(client_z,K["client_relation"]["bytes"]+1)
+ need(z.eof and not z.unused_data and not z.unconsumed_tail and pin(client_raw)==K["client_relation"]==ident(r["client_relation"]["decoded"]),"complete bounded current client relation input")
+ old=L["root_joint"]["after"]
+ binding=dict(schema="r54.c8fd.current-physical-binding.v1",current_endpoint=endpoint["endpoint"],source_index_raw=endpoint["index_raw"],origin_index_raw=endpoint["origin_raw"],member_path_map_raw=endpoint["map_raw"],
+  actual_local_members=endpoint["actual_local_members"],legacy_member_pins={g:{n:pin(b)for n,b in old[g].items()}for g,d,c in GROUPS},
+  counts=dict(K["counts"]),complete_e09_to_current_function_delta=e09_delta,complete_prior47_to_current_function_delta=prior_delta)
+ C=dict(L["root_joint"]["feature"]);C.update(after=current,physical_parsed=cp,legacy_after=old,legacy_physical_parsed=ap,
+  prior47_after=previous["endpoint"]["after"],prior47_physical_parsed=pp,prior47_physical_binding=previous["physical_binding"],current_physical_binding=binding)
+ endpoint["original_static_plan"]=Prior.static_input_plan(prior_q,previous["endpoint"])
+ endpoint["prior_endpoint"]={k:previous["endpoint"][k]for k in("endpoint","index","origin","index_raw","origin_raw","map","map_raw","actual_local_members")}
+ fixed=dict(previous["fixed"]);fixed["semantic_reference"]=semantic;fixed["union_spec"]=union_raw
+ return dict(q=q,legacy=L,endpoint=endpoint,fixed=fixed,parsed=cp,legacy_parsed=ap,physical_context=C,physical_binding=binding,
+  prior47=previous,Prior=Prior,Factory=Factory,factory_raw=factory_raw,current_function_delta=e09_delta,prior47_function_delta=prior_delta,
+  expected_semantic=semantic,expected_union_raw=union_raw,expected_client_relation_raw=client_raw)
+def complete_client_relation(prepared):
+ old=prepared["prior47"]["endpoint"]["after"];current=prepared["endpoint"]["after"];changed=[];unchanged=[];syntax=[]
+ for g in("client14","canonical_client14"):
+  for n,b in current[g].items():
+   a=old[g][n]
+   if n.endswith(".py"):
+    ast.parse(a,filename="prior/"+g+"/"+n);ast.parse(b,filename="current/"+g+"/"+n)
+    syntax.append(dict(group=g,name=n,before=pin(a),after=pin(b),both_complete_AST_parsed=True))
+   if a==b:unchanged.append(dict(group=g,name=n,identity=pin(b)))
+   else:changed.append(dict(group=g,name=n,before=dict(pin(a),text=a.decode()),after=dict(pin(b),text=b.decode()),whole_forward_inverse=True))
+ need(len(changed)==8 and len(unchanged)==20 and len(syntax)==28 and {(r["group"],r["name"])for r in changed}=={(g,n)for g in("client14","canonical_client14")for n in("heptatorch/_rankn.py","heptatorch/_tensor.py","heptatorch/nn.py","heptatorch/optim.py")},"all current8 changed and20 identical support members")
+ result=dict(schema="r54.c8fd.complete-current28-client-source-byte-relation.v1",changed=changed,unchanged=unchanged,syntax=syntax,
+  original_current_index=pin(prepared["prior47"]["endpoint"]["index_raw"]),selected_current_index=pin(prepared["endpoint"]["index_raw"]),
+  all28_complete_forward_inverse=True,semantic_equivalence=None,semantic_model_executed=False)
+ need(enc(result)==prepared["expected_client_relation_raw"],"entire current28 source relation independently reconstructed")
+ return result
+
+def verify_semantic_construction(prepared,put,out):
+ Prior=prepared["Prior"];previous=prepared["prior47"];L=prepared["legacy"];M=L["context"]["M"];F=previous["fixed"];Factory=prepared["Factory"]
+ prior_result=Prior.verify_semantic_construction(previous,put,Path(out)/"prior47-reference")
+ prior_proof=prior_result["proof"]
+ need(prior_result["semantic"]==F["semantic_reference"],"fresh complete original prior47 construction")
+ del prior_result
+ product=Factory.derive(M,F["owner_baseline"],previous["endpoint"]["after"]["source82"][RP],F["semantic_reference"],
+  prepared["endpoint"]["after"]["source82"][RP],F["union_spec"],F["old_owner_spec"],F["projection"],F["query_after"])
+ need(product["semantic"]==prepared["expected_semantic"]and enc(product["union"])==prepared["expected_union_raw"],"whole actual current semantic and130plus14 union independently regenerated")
+ need(len(product["union"]["functions"])==130 and len(product["union"]["new_helpers"])==14 and product["parsed"]["functions"]==4470,"complete current4470 semantic population")
+ clients=complete_client_relation(prepared);endpoint=prepared["endpoint"]
+ proof_value=product["proof"]
+ need(proof_value["physical_delta_counts"]==dict(changed=65,added=9,removed=0,unchanged=4396),"all current whole-body relation counts")
+ expected_delta={r["function"]:r for r in prepared["prior47_function_delta"]["rows"]}
+ need(set(expected_delta)=={r["function"]for r in proof_value["complete_prior_to_current_physical_rows"]},"all4470 physical delta rows")
+ for row in proof_value["complete_prior_to_current_physical_rows"]:
+  need(row["before"]==expected_delta[row["function"]]["before"]and row["after"]==expected_delta[row["function"]]["after"],"complete body relation agrees across independent construction phases")
+ value=dict(schema="r54.c8fd.complete-current-static-semantic-construction.v1",status="PASS_COMPLETE_CURRENT_SOURCE_CONSTRUCTION_ONLY",
+  current_endpoint=endpoint["endpoint"],physical_runtime=pin(endpoint["after"]["source82"][RP]),semantic_runtime=pin(product["semantic"]),owner_baseline=pin(F["owner_baseline"]),
+  full_raw_indexes=dict(
+   legacy_e09_index=index_envelope(prepared["q"]["files"]["e09_index"],prepared["q"]["files"]["e09_index"],F["e09_index"]),
+   canonical_source_index=index_envelope(endpoint["endpoint"]["source_index"],endpoint["map"]["original_index_bytes"],endpoint["index_raw"]),
+   original_source_index=index_envelope(endpoint["endpoint"]["original_index"],endpoint["map"]["original_origin_index_bytes"],endpoint["origin_raw"])),
+  complete_ancestry_raw_indexes=dict(
+   selected_original18=index_envelope(endpoint["selected_index_row"],endpoint["selected_index_row"],endpoint["selected_index_raw"]),
+   prior47_canonical=index_envelope(previous["endpoint"]["endpoint"]["source_index"],previous["endpoint"]["map"]["original_index_bytes"],previous["endpoint"]["index_raw"]),
+   prior47_origin=index_envelope(previous["endpoint"]["endpoint"]["original_index"],previous["endpoint"]["map"]["original_origin_index_bytes"],previous["endpoint"]["origin_raw"])),
+  current_function_count=4470,original_baseline_count=4456,owner_function_rows=130,owner_helper_rows=14,
+  complete_e09_to_current_function_delta=prepared["current_function_delta"],complete_prior47_to_current_function_delta=prepared["prior47_function_delta"],
+  complete_prior47_static_construction=prior_proof,complete_current_source_relation=proof_value,complete_current130_plus14_union=product["union"],
+  complete_current28_client_source_relation=clients,all_original70_and19_edit_prefixes_retained=True,
+  all4437_ordinary_current_bodies_and_calls_equal_physical=True,all_current_ABI_preserved=True,whole_physical_semantic_inverse=True,
+  whole_owner_baseline_semantic_inverse=True,original_source_indices_unmodified=True,
+  model_executed=False,compiler_executed=False,native_executed=False,full_SOURCE_admission=None)
+ proof=pack(put,Path(out)/"COMPLETE_CURRENT_STATIC_CONSTRUCTION.json.zlib",value)
+ return dict(semantic=product["semantic"],parsed=product["parsed"],baseline=F["owner_baseline"],baseline_parsed=product["baseline_parsed"],
+  union=product["union"],proof=proof,record=value)
+def run_physical_gate(prepared,read,base):
+ q=prepared["q"];row=q["physical_gate"];raw=read_pin(read,row)
+ PG=module("_r54_complete_current4470_physical_gate",raw,row["path"]);C=prepared["physical_context"]
+ memo_row=q["parser_memo"];memo_raw=read_pin(read,memo_row);Memo=module("_r54_current_physical_pure_parser_reuse",memo_raw,memo_row["path"])
+ M=prepared["legacy"]["context"]["M"]
+ with Memo.scope(M,prepared["endpoint"]["after"]["source82"][BP])as memo:shape=PG.physical_gate(C,prepared["legacy"]["fixed"],Path(base))
+ C["pure_parser_reuse"]=memo.report()
+ need(shape["counts"]==K["counts"]and shape["all64_original14"]is True and shape["original_limits"]==prepared["endpoint"]["index"]["limits"],"all current original64/14 gates")
+ need(C["ssa"]["aggregate_functions"]==4470 and C["ssa"]["unit_function_instances"]==4498 and C["declarations"]["unit_function_instances"]==4498 and C["cfg"]["unit_function_instances"]==4498,"complete actual current4470 aggregate and4498 unit instances")
+ return shape
+
+def static_input_plan(q,endpoint):
+ need(q["schema"]=="r54.c8fd.current-static-request.v1"and endpoint["endpoint"]==q["current_endpoint"],"same explicit complete current static endpoint")
+ rows={}
+ def add(row):
+  need(type(row)is dict and type(row.get("path"))is str and Path(row["path"]).is_absolute()and type(row.get("bytes"))is int and row["bytes"]>=0 and type(row.get("sha256"))is str and len(row["sha256"])==64,"full explicit immutable static input")
+  r=dict(path=row["path"],**ident(row));need(r["path"]not in rows or rows[r["path"]]==r,"one complete identity per physical input path");rows[r["path"]]=r
+ for row in endpoint["original_static_plan"]:add(row)
+ for key in("helper","physical_gate","parser_memo"):add(q[key])
+ for key in("source_index","original_index","member_path_map"):add(q["current_endpoint"][key])
+ r=q["current_relation"]
+ for key in("original_request","original_helper","selected_index","factory","semantic","union"):add(r[key])
+ add(r["client_relation"]["compressed"])
+ need(set(endpoint["actual_local_members"])=={g for g,d,n in GROUPS},"all current110 source input groups")
+ for g,d,count in GROUPS:
+  need(len(endpoint["actual_local_members"][g])==count,"all current exact role members")
+  for row in endpoint["actual_local_members"][g].values():add(row)
+ return [rows[path]for path in sorted(rows)]
+def physical_proof_value(shape,context):
+ need(shape["counts"]==context["counts"]==K["counts"]and shape["all64_original14"]is True,"same actual complete physical gate")
+ return dict(schema="r54.c8fd.complete-current-physical-gate-proof.v1",
+  physical=shape,ssa=context["ssa"],declarations=context["declarations"],cfg=context["cfg"],
+  pure_parser_reuse=context["pure_parser_reuse"])
+
+def finalize_static_endpoint(q,endpoint,physical_value,construction_proof,final_input_rows,put,out):
+ expected=static_input_plan(q,endpoint)
+ need(type(final_input_rows)is list and final_input_rows==expected,"every complete static input has a fresh successful final read")
+ need(physical_value["physical"]["counts"]==K["counts"]and physical_value["physical"]["all64_original14"]is True
+      and physical_value["physical"]["original_limits"]==endpoint["index"]["limits"],"actual current physical result and original limits")
+ need(physical_value["ssa"]["aggregate_functions"]==4470 and physical_value["ssa"]["unit_function_instances"]==4498
+      and physical_value["declarations"]["unit_function_instances"]==4498 and physical_value["cfg"]["unit_function_instances"]==4498,"entire original physical populations")
+ need(set(construction_proof)=={"compressed","decoded"}and set(construction_proof["decoded"])=={"bytes","sha256"},"complete actual construction proof envelope")
+ physical_proof=pack(put,Path(out)/"COMPLETE_CURRENT_PHYSICAL_GATE.json.zlib",physical_value)
+ inventory=put(Path(out)/"COMPLETE_STATIC_INPUTS.json",enc(dict(schema="r54.c8fd.complete-static-input-inventory.v1",
+  inputs=expected,count=len(expected),complete_bytes=sum(r["bytes"]for r in expected),all_final_inputs_reread=True)))
+ fact=dict(schema="r54.c8fd.shared-complete-static-verification.v1",
+  status="PASS_COMPLETE_CURRENT_CONSTRUCTION_AND_PHYSICAL64_ONLY",
+  source_index=endpoint["endpoint"]["source_index"],original_index=endpoint["endpoint"]["original_index"],
+  member_path_map=endpoint["endpoint"]["member_path_map"],actual_local_members=endpoint["actual_local_members"],
+  canonical_source_index_bytes=pin(endpoint["index_raw"]),original_index_bytes=pin(endpoint["origin_raw"]),
+  helper=dict(q["helper"]),physical_gate_controller=dict(q["physical_gate"]),pure_parser_reuse_controller=dict(q["parser_memo"]),complete_static_inputs=inventory,
+  complete_current_physical_gate=physical_proof,complete_current_construction=construction_proof,
+  counts=dict(K["counts"]),all14_limits=dict(endpoint["index"]["limits"]),unit_function_instances=4498,
+  original_e09_construction_reexecuted=True,all110_current_members_complete=True,
+  whole_current_semantic_inverse=True,owner_baseline_functions=4456,owner_function_rows=130,owner_helper_rows=14,
+  ordinary_current_functions=4437,all_content_reads_injected=True,all_content_writes_injected=True,
+  model_executed=False,compiler_executed=False,native_executed=False,full_SOURCE_admission=None,
+  canonical_index_unmodified=True)
+ report=put(Path(out)/"CURRENT_STATIC_VERIFICATION.json",enc(fact))
+ return dict(canonical_index=endpoint["index"],original_index=endpoint["origin"],source_index=endpoint["endpoint"]["source_index"],
+  origin_index=endpoint["endpoint"]["original_index"],fact=fact,report=report)
+
+def verify_static_endpoint(q,read,put,out):
+ need(q["schema"]=="r54.c8fd.current-static-request.v1","explicit complete static request")
+ observed={}
+ def checked(path,row=None):
+  need(row is not None and str(path)==row["path"],"every injected read has a full explicit row")
+  b=read(path,row);need(pin(b)==ident(row),"complete injected input identity")
+  if row["path"]in observed:need(observed[row["path"]]==dict(path=row["path"],**pin(b)),"one complete input identity per path")
+  observed[row["path"]]=dict(path=row["path"],**pin(b))
+  return b
+ helper_raw=read_pin(checked,q["helper"]);ast.parse(helper_raw)
+ prepared=prepare_physical_binding(q,checked)
+ shape=run_physical_gate(prepared,checked,q["physical_base"])
+ semantic=verify_semantic_construction(prepared,put,Path(out)/"construction")
+ physical_value=physical_proof_value(shape,prepared["physical_context"]);construction_proof=semantic["proof"]
+ endpoint={k:prepared["endpoint"][k]for k in("endpoint","index","origin","index_raw","origin_raw","map","map_raw","actual_local_members","original_static_plan")}
+ expected=static_input_plan(q,endpoint)
+ need([observed[p]for p in sorted(observed)]==expected,"all static logical inputs actually read by their original phase")
+ del semantic,prepared,shape
+ final_rows=[]
+ for row in expected:
+  b=checked(row["path"],row);need(pin(b)==ident(row),"complete final independent static input reread")
+  final_rows.append(dict(path=row["path"],**pin(b)))
+ return finalize_static_endpoint(q,endpoint,physical_value,construction_proof,final_rows,put,out)
+
