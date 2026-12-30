@@ -1,0 +1,13 @@
+# Canonical retry prefix report and five actual metadata files
+
+This archive completes the exact report at `prefix-proof/canonical-retry-v1/REPORT.json`: 2,960,594 bytes, SHA256 `ea601ec748302ad4ae0a34a5f255c68e04f0585e3dd540954af40f446e78af9e`. Its actual status remains `PASS_COMPLETE_ORIGINAL3043_PREFIX_ONLY`, client kind canonical. It records all 3,043 ordered IDs, 2,456 complete input rows, 13 original functions, and elapsed 73.41290628298884 seconds. Native, Torch, compiler, and numerical-tail execution flags remain false; full3043 qualification is not granted by this prefix report.
+
+The parent had already read and frozen the first 12 original 65,536-byte pages. Those were recovered exclusively from immutable Git blobs under the retained partial ledger; they were not reread from H. This agent read the remaining 34 pages starting at byte 786,432. Every page was checked for exact offset, length, version, chunk SHA256 and EOF. The complete 46-page reassembly matches the original whole-file pin, and the file identity at resume and after completion matches the original version.
+
+The five additional files were each read from their actual H paths: COMPLETE_PREFIX_PROJECTION_INVERSE.json, COMPLETE_PREFIX_REQUEST_INVERSE.json, COMPLETE_PREFIX_REQUEST_PROJECTION.json, PREFIX_CONTROLLER.py and PREFIX_REQUEST.json. Their actual whole bytes and Git SHA1 match the prior expected metadata. The expectation file is retained as a PREDICTED_ONLY input; the original H read receipts provide the actual evidence.
+
+The local archive verifier reproduced the complete request and projection forward/inverse transformations, checked each actual metadata file, and checked the ordered 46-page report layout. All originals remain raw UTF-8 byte artifacts. No original report or MCP result was substituted with JSON reserialization. Raw retained MCP text/byte payloads preserve integer lexemes.
+
+The first local archive-verifier draft retained a matching-only HANDOFF variable absent from the canonical archive input schema and raised ReferenceError. The draft, its actual local error, and the exact single-edit whole correction are retained. The corrected verifier checks the actual report status and the five actual metadata files and completed successfully. This was an archive verification issue, not a change or rerun of the original prefix execution.
+
+This delivery contains no newly launched H process and no Git ref changes. The parent retains the canonical retry process authority and later operator execution; this package supplies the complete report, five actual metadata files and their transport custody.

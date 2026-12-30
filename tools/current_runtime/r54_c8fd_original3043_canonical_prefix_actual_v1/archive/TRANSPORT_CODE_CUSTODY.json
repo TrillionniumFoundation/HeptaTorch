@@ -1,0 +1,28 @@
+{
+  "functions": {
+    "decodeStrictUTF8": {
+      "bytes": 735,
+      "sha256": "76db88d003b08b57253c97c01b399fac6c12e257a2421bd37836bb31d3263c21",
+      "whole_utf8": "function decodeStrictUTF8(a){if(!(a instanceof Uint8Array))throw Error(\"bytes required\");const parts=[];let out=\"\";for(let i=0;i<a.length;){const b=a[i++];let cp,n,min;if(b<128){cp=b;n=0;min=0;}else if(b>=194&&b<=223){cp=b&31;n=1;min=128;}else if(b>=224&&b<=239){cp=b&15;n=2;min=2048;}else if(b>=240&&b<=244){cp=b&7;n=3;min=65536;}else throw Error(\"invalid UTF8 lead at \"+(i-1));if(i+n>a.length)throw Error(\"truncated UTF8\");for(let j=0;j<n;j++){const c=a[i++];if((c&192)!==128)throw Error(\"invalid UTF8 continuation\");cp=(cp<<6)|(c&63);}if(cp<min||cp>1114111||(cp>=55296&&cp<=57343))throw Error(\"invalid UTF8 scalar\");out+=String.fromCodePoint(cp);if(out.length>=16384){parts.push(out);out=\"\";}}parts.push(out);return parts.join(\"\");}"
+    },
+    "readCanonicalMetadataWhole": {
+      "bytes": 2156,
+      "sha256": "de2112c49eb2b27209b8e9b5936b05f2ccf864658727a22137e8ee48935847b1",
+      "whole_utf8": "async function readCanonicalMetadataWhole(i){const B=eval(\"(\"+load(\"byteTools\")+\")\")(),N=eval(\"(\"+load(\"hnorm\")+\")\"),D=eval(\"(\"+load(\"decodeBase64\")+\")\"),U=eval(\"(\"+load(\"decodeStrictUTF8\")+\")\"),E=eval(\"(\"+load(\"pythonStyleJSON\")+\")\"),up=eval(\"(\"+load(\"gitUploadVerified\")+\")\"),f=load(\"canonical_meta_info_\"+i),chunks=[],whole=new Uint8Array(f.size);for(let offset=0;offset<f.size;offset+=65536){const args={host:\"ai395\",path:f.path,offset,limit:65536,expected_version:f.version};const raw=await tools.mcp__codex_apps__h_binary_read(args);store(\"canonical_meta_response_\"+i+\"_\"+offset,raw);const q=N(raw),a=D(q.data_base64);if(q.version!==f.version||q.path!==f.path||q.size!==f.size||q.offset!==offset||a.length!==Math.min(65536,f.size-offset)||q.next_offset!==offset+a.length||q.eof!==(q.next_offset===f.size)||B.sha256(a)!==q.chunk_sha256)throw Error(\"proof chunk\");whole.set(a,offset);const receipt=await up(E({tool:\"h.binary_read\",arguments:args,original_response:raw}),\"canonical_meta_mcp_\"+i+\"_\"+offset);chunks.push({offset,bytes:a.length,sha256:q.chunk_sha256,eof:q.eof,original_mcp:receipt});store(\"canonical_meta_progress_\"+i,chunks);notify({proof:i,offset:q.next_offset,total:f.size});}if(B.sha256(whole)!==f.sha256)throw Error(\"proof whole\");const rawText=U(whole);store(\"canonical_meta_text_\"+i,rawText);if(B.gitsha(rawText)!==load(\"canonical_metadata_expected\")[i].git_blob_sha1)throw Error(\"actual/predicted bytes differ\");const row=await up(rawText,\"canonical_meta_whole_\"+i);const args={host:\"ai395\",path:f.path},response=await tools.mcp__codex_apps__h_file_info(args);store(\"canonical_meta_after_\"+i,{tool:\"h.file_info\",arguments:args,original_response:response});const after=N(response);if(after.version!==f.version||after.size!==f.size||after.sha256!==f.sha256)throw Error(\"proof changed\");const afterRow=await up(E(load(\"canonical_meta_after_\"+i)),\"canonical_meta_after_raw_\"+i);const result={path:f.path,bytes:f.size,sha256:f.sha256,version:f.version,git:row.sha,before_mcp:load(\"canonical_meta_before_row_\"+i),chunks,after_mcp:afterRow};store(\"canonical_meta_result_\"+i,result);return {index:i,content:row,chunk_count:chunks.length};}"
+    },
+    "readCanonicalReportChunk": {
+      "bytes": 1201,
+      "sha256": "62d0a60c3ce8e960fae1f172cf50a44681f14698925f581a165ac7f9cf531e9f",
+      "whole_utf8": "async function readCanonicalReportChunk(i){const B=eval(\"(\"+load(\"byteTools\")+\")\")(),N=eval(\"(\"+load(\"hnorm\")+\")\"),D=eval(\"(\"+load(\"decodeBase64\")+\")\"),E=eval(\"(\"+load(\"pythonStyleJSON\")+\")\"),up=eval(\"(\"+load(\"gitUploadVerified\")+\")\"),f=load(\"canonical_report_fileinfo\");const args={host:\"ai395\",path:f.path,offset:i*65536,limit:65536,expected_version:f.version};let raw=load(\"canonical_response_\"+i);if(!raw){raw=await tools.mcp__codex_apps__h_binary_read(args);store(\"canonical_response_\"+i,raw);}const q=N(raw),a=D(q.data_base64),expectedLength=Math.min(65536,f.size-args.offset);if(q.path!==f.path||q.size!==f.size||q.version!==f.version||q.offset!==args.offset||a.length!==expectedLength||q.next_offset!==args.offset+a.length||q.eof!==(q.next_offset===f.size)||B.sha256(a)!==q.chunk_sha256)throw Error(\"chunk identity \"+i);store(\"canonical_chunk_\"+i,q);const row=await up(E({schema:\"r54.c8fd.canonical-prefix.original-binary-read.v1\",tool:\"h.binary_read\",arguments:args,original_response:raw}),\"canonical_mcp_\"+i);const result={index:i,offset:q.offset,bytes:a.length,sha256:q.chunk_sha256,next_offset:q.next_offset,eof:q.eof,original_mcp:row};store(\"canonical_chunkrow_\"+i,result);return result;}"
+    }
+  },
+  "helpers": {
+    "bytes": 7340,
+    "sha": "9d797d56b1d688b348337b0cab279ca95943c7b0",
+    "sha256": "5c606408b24ce352d7fe051317d7fedab6a0ffe4979f9c7dd502cf4eaa4fa580"
+  },
+  "maximum_inflight_H_reads": 2,
+  "original_raw_payloads_preserved": true,
+  "original_result_file_bytes_never_reserialized": true,
+  "schema": "r54.c8fd.canonical-prefix.transport-code-custody.v1"
+}
