@@ -1,0 +1,14 @@
+function runFinalTransportBoundaryControls(input){
+ const E=eval("("+load("pythonStyleJSON")+")"),B=eval("("+load("byteTools")+")")(),old=eval("("+load("r54Original32V2FinalTransportVerifierCode")+")"),current=eval("("+load("r54Original32V2FinalTransportVerifierV2Code")+")"),need=(v,m)=>{if(!v)throw Error(m);};
+ need(B.gitsha(load("r54Original32V2FinalTransportVerifierCode"))==="c09e140decb940790f82d1bc284d63dbb51a96f2"&&B.gitsha(load("r54Original32V2FinalTransportVerifierV2Code"))==="b832d300cd2e864ad61679565d3f29edfdd19188","two fixed full verifier sources");
+ const copy=x=>JSON.parse(E(x)),call=(f,x)=>f(x.q,x.parts,x.batches,x.streams,x.state,x.archive),cases=[];
+ const original=call(old,input),positive=call(current,input);
+ function refusal(id,mutate,expected,oldAccepts){const x=copy(input);mutate(x);let oldResult=null,oldError=null;try{oldResult=call(old,x);}catch(e){oldError=String(e.message);}let actual=null;try{call(current,x);}catch(e){actual=String(e.message);}need(actual===expected,"exact boundary refusal "+id);if(oldAccepts)need(oldResult!==null&&oldError===null,"old verified counterexample "+id);cases.push({id,old_accepts:oldResult!==null,old_error:oldError,current_exact_refusal:actual,complete_mutated_metadata_input:B.pin(E(x)),actual_original_transport_not_changed:true});}
+ for(const count of [13,14,15])refusal("part0-declared-"+count,x=>{x.q.parts[0].page_count=count;x.parts[0].page_count=count;},"exact fixed part boundaries",true);
+ refusal("last-part-declared-one-page",x=>{x.q.parts[43].page_count=1;x.parts[43].page_count=1;},"exact fixed part boundaries",true);
+ refusal("page0-raw-length-minus-one",x=>{x.q.pages[0].raw.bytes--;x.parts[0].original_MCP_batches[0].pages[0].raw.bytes--;x.batches[0].pages[0].raw.bytes--;},"exact raw page and unwrapped base64 lengths",true);
+ refusal("page0-base64-length-plus-one",x=>{x.q.pages[0].file.bytes++;x.parts[0].original_MCP_batches[0].pages[0].bytes++;x.batches[0].pages[0].bytes++;},"exact raw page and unwrapped base64 lengths",true);
+ refusal("last-page-raw-length-minus-one",x=>{x.q.pages[689].raw.bytes--;x.parts[43].original_MCP_batches[0].pages[1].raw.bytes--;x.batches[172].pages[1].raw.bytes--;},"exact raw page and unwrapped base64 lengths",true);
+ need(cases.length===7&&new Set(cases.map(x=>x.id)).size===7,"all exact boundary controls");
+ return {schema:"r54.c8fd.original32-v2-final-transport-boundary-controls.v1",status:"PASS_COMPLETE_REAL_METADATA_AND_SEVEN_EXACT_BOUNDARY_REFUSALS",old_verifier:B.pin(load("r54Original32V2FinalTransportVerifierCode")),current_verifier:B.pin(load("r54Original32V2FinalTransportVerifierV2Code")),actual_input:B.pin(E(input)),old_positive:original,current_positive:positive,controls:cases,original32_or_SOURCE_or_model_rerun:false,raw_page_bytes_not_modified:true,whole_result_JSON_tree_constructed:false};
+}
