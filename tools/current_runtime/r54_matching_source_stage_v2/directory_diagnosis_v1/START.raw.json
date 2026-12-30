@@ -1,0 +1,38 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,resource,signal,stat,sys\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(15,15))\nresource.setrlimit(resource.RLIMIT_AS,(268435456,268435456))\nsignal.alarm(30)\nq=json.loads(sys.stdin.buffer.read(1048577));out=[]\nfor root,expected in sorted(q['closed_directories'].items()):\n p=Path(root);assert p.is_absolute() and not any(x.is_symlink() for x in (p,*p.parents))\n found=[];versions={}\n for f in p.rglob('*'):\n  s=f.lstat();assert not stat.S_ISLNK(s.st_mode)\n  assert stat.S_ISREG(s.st_mode) or stat.S_ISDIR(s.st_mode)\n  if stat.S_ISREG(s.st_mode):\n   assert s.st_nlink==1;name=f.relative_to(p).as_posix();found.append(name)\n   versions[name]={k:getattr(s,k) for k in ('st_dev','st_ino','st_size','st_mtime_ns','st_ctime_ns')}\n  assert len(found)<=4096\n found.sort();extra=sorted(set(found)-set(expected));missing=sorted(set(expected)-set(found));added=[]\n for n in extra:\n  f=p/n;fd=os.open(f,os.O_RDONLY|os.O_NOFOLLOW);h=hashlib.sha256();count=0\n  try:\n   a=os.fstat(fd)\n   with os.fdopen(fd,'rb',closefd=False) as r:\n    while True:\n     b=r.read(65536)\n     if not b:break\n     count+=len(b);h.update(b)\n   z=os.fstat(fd);v=f.lstat()\n   keys=('st_dev','st_ino','st_size','st_mtime_ns','st_ctime_ns')\n   assert all(getattr(a,k)==getattr(z,k)==getattr(v,k)==versions[n][k] for k in keys)\n  finally:os.close(fd)\n  added.append(dict(name=n,bytes=count,sha256=h.hexdigest(),version=versions[n]))\n out.append(dict(root=root,expected_count=len(expected),actual_count=len(found),members=found,extra=added,missing=missing))\nsignal.alarm(0)\nprint(json.dumps(dict(schema='r54.source27.exact-six-directory-readonly-inventory.v1',status='PASS_COMPLETE_READONLY_DIRECTORY_DIAGNOSIS',directories=out,outputs_absent={k:not os.path.lexists(q[k]) for k in ('stage','staging','audit','actual_output','proposal_output')},files_modified=False),sort_keys=True,separators=(',',':')),flush=True)\n"
+    ],
+    "created_unix_ms": 1798623698561,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [
+      "PYTHONHASHSEED"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c6539e81-49c7-2029d",
+    "idempotency_key": "r54-source27-exact-six-directory-readonly-diagnosis-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c6539e81-49c7-2029d",
+    "request_digest": "d8dc1063df7760da8daf0dcfa77373a64b28e97d93c9c634b85b3ee054efd4a4",
+    "request_fingerprint": 15626382828205727962,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c6539e81-49c7-2029d"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c6539e81-49c7-2029d"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

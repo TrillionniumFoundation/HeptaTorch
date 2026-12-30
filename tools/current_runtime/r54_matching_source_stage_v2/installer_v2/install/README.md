@@ -1,0 +1,17 @@
+# SOURCE27 original-budget retry installer
+
+Prepared only: no H process, SOURCE model, compiler, native or main-ref operation was performed by this package. Root owns execution.
+
+The exact 63,214-byte controller derives from the actual Path-corrected 56,079-byte installer through 21 complete edits, with all 25 cumulative edits back to the original 39,823-byte source110 materializer preserved. All original source110 functions and classes, and all 16 named safety/actual-predecessor helpers, are byte-identical. Both closed_tree(Path(root), names) boundary fixes remain.
+
+The request binds actual SOURCE110, Client and Query v2 materialization reports and the genuine failed SOURCE v1 report, handoff, full original START/STATUS/STREAMS text and all 26 failed-stage controls. The original raw START integer is parsed losslessly in Python and its original text is never reconstructed. Failure remains failure; no previous SOURCE, model, native or cold qualification is inherited.
+
+Root already created the fixed 11 preload files under r54-matching-inspection-source-retry-inputs-v2. Eight parts concatenate to exactly 944,764 base64 bytes and decode to the complete 27-control/18-inverse bundle. Three files are exact copies of the original raw MCP failure receipts. The packet is only 241,014 bytes and preserves the original one-MiB stdin ceiling. Every input is whole-read with original before/after file identity checking.
+
+There are 352 fixed inputs (77,278,922 bytes), eight predecode whole reads, 360 derivation reads and 712 actual Reader calls after its final full reread. Six complete input directories are checked before any output creation and again before atomic publication. The same 15 CPU seconds, 30-second alarm, 35-second outer bound and 256 MiB address-space/memory envelope remain. Original SOURCE stays at 180 seconds / 2 GiB; its outer execution stays at 420 seconds / 2 GiB / nice 19.
+
+Local full derivation passed with all 27 exact payloads, 21 whole inverse checks, 16 complete Python AST/compile checks and 29 refusal cases. Four actual install_main filesystem fixtures retain all 352 inputs and execute the original resource calls: atomic publication of 27 controls plus four audit files; existing-target refusal before output creation; prepublication failure preserving the complete staging directory; and postpublication failure preserving the complete atomic target without a success report. Only the Path constructor maps remote paths into private local fixture directories. Two fault injections test existing failure handling; production controller code remains unchanged.
+
+Two local preparation defects were caught before any H run: the producer initially treated the old handoff row list as a filename map; the first controller precheck incorrectly required an optional execution_mode key absent from the original H projection. Both full original sources, exact corrections and observed failures are retained. The latter now checks the actual START operator mode together with the original projection's explicit-or-omitted operator mode. All successful tests use the final 63,214-byte controller.
+
+The exact SOURCE_EXECUTION_ARGS.json only changes the original args path, cwd and idempotency key for the new v2 stage. Root must first execute and fully verify SOURCE_INSTALL_EXECUTION_ARGS.json, then the original complete SOURCE outer command. Whole historical physical parsing/SSA/CFG/64 checks and all original semantic models still require that real SOURCE execution; local materialization is not SOURCE qualification.
