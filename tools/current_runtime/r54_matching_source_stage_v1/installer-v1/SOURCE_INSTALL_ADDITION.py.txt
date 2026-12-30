@@ -1,0 +1,137 @@
+def install_expand(packet):
+ import base64,zlib
+ need(type(packet)is dict and set(packet)=={'request','bundle_zlib_base64'},'complete installation packet')
+ q=packet['request'];need(pin(encoded(q))==INSTALL_SPEC_PIN,'entire frozen installation authority')
+ need(q['ready']is True and q['schema']=='r54.matching-inspection.source-stage-install-request.v1','actual predecessor gates bound')
+ need(q['resource']==dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=268435456),'unchanged installation envelope')
+ need(q['SOURCE_resource']==dict(timeout_seconds=180,memory_max_bytes=2147483648)and q['outer_resource']==dict(timeout_seconds=420,memory_max_bytes=2147483648,nice=19),'unchanged complete SOURCE envelopes')
+ packed=base64.b64decode(packet['bundle_zlib_base64'],validate=True);need(pin(packed)==q['bundle_compressed'],'entire compressed control bundle')
+ d=zlib.decompressobj();raw=d.decompress(packed,q['bundle_decoded']['bytes']+1)
+ need(d.eof and not d.unused_data and not d.unconsumed_tail and pin(raw)==q['bundle_decoded'],'one complete bounded control bundle')
+ bundle=parse(raw);need(set(bundle)=={'stage','proofs','query_contract'},'complete control and inverse bundle roles')
+ files={relative(n):s.encode('utf-8')for n,s in bundle['stage'].items()}
+ need(len(files)==26 and set(files)==set(q['output_pins'])and all(pin(b)==q['output_pins'][n]for n,b in files.items()),'all26 complete frozen SOURCE controls')
+ need(pin(bundle['query_contract'].encode())==q['query_contract'],'whole independently prepared Query contract')
+ need(set(bundle['proofs'])==set(q['proof_pins'])and all(pin(s.encode())==q['proof_pins'][n]for n,s in bundle['proofs'].items()),'all17 whole inverse artifacts')
+ return q,files,bundle
+
+def install_inverse(v,before,after):
+ need(v['before']['whole_utf8'].encode()==before and v['after']['whole_utf8'].encode()==after,'entire inverse authority endpoints')
+ need(pin(before)==ident(v['before'])and pin(after)==ident(v['after']),'entire inverse endpoint hashes')
+ steps=v.get('edits',[]);value=before;states=[before]
+ for e in steps:
+  x=e.get('before_utf8',e.get('before')).encode();y=e.get('after_utf8',e.get('after')).encode()
+  pi=e.get('input',e.get('whole_before'));po=e.get('output',e.get('whole_after'))
+  need(pin(value)==pi,'whole forward input')
+  if 'offset'in e:at=e['offset'];need(type(at)is int and at>=0 and value[at:at+len(x)]==x,'exact forward span')
+  else:need(value.count(x)==1,'unique full original replacement');at=value.index(x)
+  value=value[:at]+y+value[at+len(x):];need(pin(value)==po,'whole forward result');states.append(value)
+ if steps:need(value==after,'entire forward reconstructed output')
+ else:
+  a,b=parse(before),parse(after);need(type(a)is dict and type(b)is dict,'both whole metadata objects retained')
+  if 'changed_top_level_fields'in v:need(sorted(k for k in set(a)|set(b)if a.get(k)!=b.get(k))==v['changed_top_level_fields'],'exact metadata field difference')
+  value=after
+ for e in reversed(steps):
+  x=e.get('before_utf8',e.get('before')).encode();y=e.get('after_utf8',e.get('after')).encode()
+  pi=e.get('input',e.get('whole_before'));po=e.get('output',e.get('whole_after'))
+  need(pin(value)==po,'whole reverse input')
+  if 'offset'in e:at=e['offset'];need(value[at:at+len(y)]==y,'exact reverse span')
+  else:need(value.count(y)==1,'unique complete reverse replacement');at=value.index(y)
+  value=value[:at]+x+value[at+len(y):];need(pin(value)==pi,'whole reverse result')
+ if steps:need(value==before,'entire original bytes restored')
+ return dict(before=pin(before),after=pin(after),steps=len(steps),whole_forward_inverse=True),states
+
+def install_validate_actual(q,files,cached):
+ def doc(role):return parse(cached[q['actual_reports'][role]['path']])
+ cr=doc('client_report');ch=doc('client_handoff');sr=doc('source110_report');sh=doc('source110_handoff');qr=doc('query_report')
+ need(cr['status']=='PASS_COMPLETE_CLIENT_INPUT_DERIVATION_ONLY'and cr['all_complete_inverse_checks_before_creation']is True and cr['all_outputs_whole_readback']is True,'actual complete Client materialization')
+ need(cr['output_rows']==q['client_outputs']and len(cr['whole_input_rows'])==248 and len(cr['ordered_whole_reads'])==cr['whole_reads']==610 and len(cr['runtime_input_readback'])==860,'actual original full Client input/read/output population')
+ need(ch['report']==q['actual_reports']['client_report']and ch['status']==cr['status']and ch['prepared_handoff']==q['client_outputs']['CLIENT_INPUT_HANDOFF.prepared.json'],'entire actual Client handoff')
+ for name in ('SOURCE_executed','model_executed','native_executed','ready_for_SOURCE_execution'):need(cr[name]is False,'Client preparation-only boundary')
+ for name in ('full_SOURCE_admission','cold_qualification','original32_qualification','full3043_qualification'):need(cr[name]is None and ch[name]is None,'no inherited Client qualification')
+ need(sr['status']=='PASS_COMPLETE110_PREPARED_INPUT_BYTES_ONLY'and sr['source_members']==110 and sr['unchanged_members']==109 and sr['all_outputs_whole_readback']is True,'actual complete110 materialization')
+ need(sr['output_rows']==q['source110_outputs']and len(sr['output_rows'])==120 and sr['source_index']==q['current_endpoint']['source_index'],'whole actual source110 output authority')
+ need(sh['report']==q['actual_reports']['source110_report']and sh['source_index']==sr['source_index']and sh['status']==sr['status'],'actual source110 handoff')
+ need(sr['models_executed']is False and sr['source_compiler_linker_native_executed']is False and sr['full_SOURCE_admission']is None,'source110 input bytes only')
+ need(qr['status']=='PASS_COMPLETE_CURRENT_QUERY_SOURCE_CONTROL_MATERIALIZATION_ONLY'and qr['written_files']==q['query_written']and len(qr['written_files'])==27,'actual complete Query27 materialization')
+ need(qr['asset_binding']==q['query_binding']and len(qr['all27_complete_readbacks'])==27 and all(x['entire_bytes_read']is True and q['query_written'][x['name']]==x['row']for x in qr['all27_complete_readbacks']),'actual entire Query readbacks and binding')
+ need(all(qr[k]is False for k in ('SOURCE_executed','model_executed','native_executed'))and qr['full_SOURCE_admission']is None,'Query materialization-only scope')
+ need(qr['resource']==dict(cpu_seconds=15,timeout_seconds=30,memory_max_bytes=536870912),'original Query installation resource')
+ need(cr['materialization_resource']==sr['materialization_resource']==q['resource'],'original Client and source110 installation budgets')
+ return dict(source110_report=q['actual_reports']['source110_report'],client_report=q['actual_reports']['client_report'],query_report=q['actual_reports']['query_report'],all_raw_whole_reports_rechecked=True,qualification_transferred=False)
+
+def derive_install(read_row,packet):
+ q,files,bundle=install_expand(packet)
+ fixed=q['fixed_inputs'];need(len({e['path']for e in fixed})==len(fixed)==q['fixed_input_count']and sum(e['bytes']for e in fixed)==q['fixed_input_bytes'],'finite complete installation read closure')
+ keep=set(q['cache_paths']);need(keep.issubset({e['path']for e in fixed}),'cache is a subset of fixed full reads');cached={};reads=[]
+ for e in fixed:
+  row(e);b=read_row(e);need(type(b)is bytes and pin(b)==ident(e),'every complete fixed installation input')
+  if e['path']in keep:cached[e['path']]=b
+  reads.append(e)
+ actual=install_validate_actual(q,files,cached)
+ original={n:cached[e['path']]for n,e in q['original_stage'].items()};old_manifest=parse(original['CONTROL_MANIFEST.json']);manifest=parse(files['CONTROL_MANIFEST.json'])
+ need(set(original)==set(old_manifest['files'])|{'CONTROL_MANIFEST.json'}and len(old_manifest['files'])==23,'complete original23 plus manifest')
+ need(set(files)==set(original)|{'CURRENT_TARGET_INTEGRATION.py','CURRENT_STATIC_REQUEST.json'}and len(manifest['files'])==25,'original23 execution roles plus two explicit shared controls')
+ need(all(pin(original[n])==p for n,p in old_manifest['files'].items())and all(pin(files[n])==p for n,p in manifest['files'].items()),'every old and new manifest payload')
+ proofs={n:parse(s.encode())for n,s in bundle['proofs'].items()};checks=[];query_contract=parse(bundle['query_contract'].encode());need(query_contract['current_endpoint']==q['current_endpoint'],'exact Query endpoint')
+ query_states={}
+ for filename,model_path in [('WHOLE_INTEGRATION_INVERSE.json','query-page-cursor-v1/PAGE_CURSOR_QUERY_INTEGRATION.py'),('WHOLE_TASK_INVERSE.json','query-page-cursor-v1/PAGE_CURSOR_QUERY_GROUP_TASK.py'),('WHOLE_MODEL_INVERSE.json','query-page-cursor-v1/inputs/PAGE_CURSOR_WHOLE_SSA_CONTROL.py')]:
+  v=parse(cached[q['query_root']+'/'+filename]);after=cached[q['query_root']+'/'+model_path];before=v['before']['whole_utf8'].encode();checked,states=install_inverse(v,before,after);checks.append(dict(name='Query/'+filename,**checked));query_states[model_path]=states
+ for name,v in sorted(proofs.items()):
+  if name.startswith('stage/'):
+   n=name[len('stage/'):].removesuffix('.inverse.json');before=original[n];after=files[n]
+   if v['schema']=='r54.matching-inspection.independently-frozen-query-stage-copy.v1':
+    rel=v['source_relative_path'];need(pin(before)==v['before']and pin(after)==v['after']and v['producer_contract']==q['query_contract']and cached[q['query_root']+'/'+rel]==after,'exact independently derived Query copy')
+    if rel in query_states:need(before in query_states[rel],'complete prior Query stage is an actual cumulative inverse state')
+    checks.append(dict(name=n,before=pin(before),after=pin(after),independent_Query_copy=True));continue
+  else:
+   n={'shared/SHARED_HELPER_WHOLE_SOURCE_INVERSE.json':'CURRENT_TARGET_INTEGRATION.py','shared/STATIC_REQUEST_WHOLE_METADATA_INVERSE.json':'CURRENT_STATIC_REQUEST.json'}[name]
+   before=cached[q['original_shared'][n]['path']];after=files[n]
+  checked,states=install_inverse(v,before,after);checks.append(dict(name=n,**checked))
+ changed={name[len('stage/'):].removesuffix('.inverse.json')for name in proofs if name.startswith('stage/')}
+ need(all(files[n]==original[n]for n in original if n not in changed),'all otherwise unchanged original stage bytes')
+ syntax=[]
+ for n,b in sorted(files.items()):
+  if n.endswith('.py'):ast.parse(b);compile(b,n,'exec');syntax.append(n)
+ ci=parse(files['CURRENT_INPUTS.json']);io=parse(files['IO_BINDINGS.json']);run=parse(files['RUN_SOURCE_INPUTS.json']);assets=parse(files['CURRENT_ASSETS.json'])
+ need(ci['resource']==io['resource']==assets['resource']==manifest['resource']==q['SOURCE_resource']and {k:run['stage'][k]for k in q['SOURCE_resource']}==q['SOURCE_resource'],'all original SOURCE180s/2GiB envelopes')
+ need(ci['current_endpoint']==io['current_endpoint']==q['current_endpoint']and run['stage']['unit']==q['unit']and run['stage']['name']==q['stage_name'],'exact new source endpoint and service identity')
+ need(io['current_input_count']==347 and io['current_input_bytes']==157854904 and len(io['current_inputs'])==347,'full SOURCE347 current fixed input declarations retained')
+ for k,n in [('source','SOURCE_CURRENT.py'),('support','CURRENT_SOURCE_SUPPORT.py'),('core_assets','CURRENT_ASSETS.json'),('static_request','CURRENT_STATIC_REQUEST.json')]:need(ci[k]==dict(path=q['stage']+'/'+n,**pin(files[n])),'entire installed SOURCE interface')
+ need(run['io_bindings']==manifest['explicit_io_settings']==dict(path=q['stage']+'/IO_BINDINGS.json',**pin(files['IO_BINDINGS.json'])),'whole exact installed IO authority')
+ need(run['actual_output']==q['actual_output']and run['proposal_output']==q['proposal_output'],'two fresh full SOURCE output directories')
+ proof=dict(schema='r54.matching-inspection.source-stage-install-proof.v1',status='PASS_COMPLETE_SOURCE_CONTROLS_MATERIALIZED_ONLY',complete_files=26,original_execution_roles=23,additional_shared_roles=2,whole_inverse_checks=checks,AST=syntax,predecessor_actuals=actual,whole_input_rows=reads,whole_reads=len(reads),SOURCE_resource=q['SOURCE_resource'],outer_resource=q['outer_resource'],materialization_resource=q['resource'],current_endpoint=q['current_endpoint'],current_SOURCE_input_count=347,current_SOURCE_input_bytes=157854904,full_SOURCE_admission=None,cold_qualification=None,original32_qualification=None,full3043_qualification=None,SOURCE_executed=False,model_executed=False,native_executed=False)
+ return files,proof
+
+def install_main():
+ resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)
+ need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,'isolated unoptimized complete SOURCE control installation')
+ raw=sys.stdin.buffer.read(1048577);need(pin(raw)==INSTALL_PACKET_PIN,'entire exact installation packet below one MiB')
+ packet=parse(raw);R=Reader();files,proof=derive_install(R.read,packet);q=packet['request']
+ parent=ordinary(q['parent']);target=ordinary(q['stage']);staging=ordinary(q['staging']);audit=ordinary(q['audit'])
+ need(parent.is_dir()and target.parent==staging.parent==audit.parent==parent and len({target,staging,audit})==3,'three explicit sibling output names')
+ need(not any(os.path.lexists(p)for p in (target,staging,audit,ordinary(q['actual_output']),ordinary(q['proposal_output']))),'all new installation and execution outputs absent')
+ inventories={root:closed_tree(root,names)for root,names in q['closed_directories'].items()}
+ published=False;audit.mkdir(mode=0o700);fsync_dir(parent)
+ try:
+  write(audit,'REQUEST.original.json',raw);need(pin(encoded(q['outer_args']))==ident(q['outer_launch']),'exact frozen outer launch');write(audit,'SOURCE_EXECUTION_ARGS.json',encoded(q['outer_args']));staging.mkdir(mode=0o700);fsync_dir(parent)
+  for n,b in sorted(files.items()):write(staging,n,b)
+  need(closed_tree(staging,files)==sorted(files),'closed exact26 staging before reread')
+  for n,b in sorted(files.items()):need((staging/n).read_bytes()==b,'whole installed control readback')
+  R.finish()
+  need(all(closed_tree(root,names)==inventories[root]for root,names in q['closed_directories'].items()),'all original input directories unchanged')
+  fsync_dir(staging);fsync_dir(audit);publish(staging,target);published=True
+  need(closed_tree(target,files)==sorted(files)and all((target/n).read_bytes()==b for n,b in sorted(files.items())),'complete whole26 post-publication readback')
+  report=dict(proof,runtime_input_readback=R.records,all_outputs_whole_readback=True,all_inverse_checks_before_creation=True,output_rows={n:dict(path=str(target/n),**pin(b))for n,b in sorted(files.items())},stage_atomic_publish_completed=True,audit_output=str(audit))
+  rr=encoded(report);write(audit,'REPORT.json',rr)
+  handoff=encoded(dict(schema='r54.matching-inspection.source-stage-install-handoff.v1',status=proof['status'],report=dict(path=str(audit/'REPORT.json'),**pin(rr)),stage=str(target),manifest=dict(path=str(target/'CONTROL_MANIFEST.json'),**pin(files['CONTROL_MANIFEST.json'])),outer_launch=q['outer_launch'],current_endpoint=q['current_endpoint'],full_SOURCE_admission=None,cold_qualification=None,original32_qualification=None,full3043_qualification=None))
+  write(audit,'HANDOFF.json',handoff);closed_tree(audit,{'REQUEST.original.json','SOURCE_EXECUTION_ARGS.json','REPORT.json','HANDOFF.json'})
+  fsync_dir(audit);signal.alarm(0)
+  print(json.dumps(dict(status=proof['status'],stage=str(target),report=dict(path=str(audit/'REPORT.json'),**pin(rr)),handoff=dict(path=str(audit/'HANDOFF.json'),**pin(handoff)),complete_files=26,full_SOURCE_admission=None),sort_keys=True),flush=True)
+ except BaseException as error:
+  signal.alarm(0)
+  if audit.is_dir()and not os.path.lexists(audit/'FAILURE.json'):
+   try:write(audit,'FAILURE.json',encoded(dict(status='FAIL_WITH_DURABLE_STATE_RETAINED',error_type=type(error).__name__,error=str(error),stage_publish_completed=published,stage_exists=os.path.lexists(target),staging_exists=os.path.lexists(staging),all_original_inputs_untouched=True,no_overwrite_or_delete=True)));fsync_dir(audit)
+   except BaseException:pass
+  raise
+

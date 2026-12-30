@@ -1,0 +1,26 @@
+ def matching_source_lineage(self):
+  controller=self.settings["original_query"];raw=self.read(controller["path"],controller)
+  need(pin(raw)==QUERY_PIN,"whole new Query endpoint controller")
+  Q=types.ModuleType("_matching_exact_query_endpoint_io");Q.__file__=controller["path"]
+  exec(compile(raw,Q.__file__,"exec"),Q.__dict__)
+  endpoint=self.settings["current_endpoint"]
+  source_row=endpoint["source_index"];source=parse(self.read(source_row["path"],source_row))
+  groups={g:{}for g,count in Q.GROUPS}
+  for g,count in Q.GROUPS:
+   need(len(source[g])==count,"all complete current source roles in Query IO")
+   for name,r in source[g].items():groups[g][name]=self.read(r["path"],r)
+  index,origin,mapping,members=Q.endpoint(endpoint,groups,self.read)
+  prior_endpoint={key:Q.PRIOR_ENDPOINT_K[key]for key in("source_index","original_index","member_path_map")}
+  prior=parse(self.read(prior_endpoint["source_index"]["path"],prior_endpoint["source_index"]))
+  runtime="tools/current_runtime/source/runtime.hepta"
+  before=prior["source82"][runtime];after=index["source82"][runtime]
+  old=self.read(before["path"],before);now=self.read(after["path"],after)
+  need(old==now==groups["source82"][runtime]and ident(before)==ident(after)==Q.K["runtime_after"],
+   "entire original/current model HIA runtime bytes equal")
+  need(index==source and len(members)==110 and mapping["unchanged_members"]==109 and mapping["changed_members"]==1,
+   "complete matching Query lineage independently rechecked before original model derivation")
+  return dict(schema="r54.matching-inspection.query-io-source-lineage.v1",
+   original_endpoint=prior_endpoint,current_endpoint=endpoint,original_runtime=before,current_runtime=after,
+   whole_runtime=pin(now),whole_query_controller=controller,complete_original_and_current110_read=True,
+   unchanged_members=109,changed_members=1,whole_four_step_client_inverse=Q.K["matching_patch_inverse"],
+   original_HIA82_byte_equal=True,source_only=True,full_SOURCE_admission=None,model_executed=False,native_executed=False)

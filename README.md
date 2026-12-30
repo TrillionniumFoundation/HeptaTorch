@@ -485,3 +485,7 @@ make full-acceptance
 | [License](LICENSE), [notice](NOTICE), and [licenses](licenses/) | Project and retained upstream licensing information |
 
 Earlier implementation details and image-specific results remain in the linked packages and Git history. The previous long-form README is available at [its complete immutable revision](https://github.com/TrillionniumFoundation/HeptaTorch/blob/af3665dfca703d3a543d5cf8a4470e0bdbfa9b36/README.md).
+
+## R54 matching SOURCE: complete installer published; physical endpoint repair in progress
+
+The actual v2 installer completed all 312 fixed inputs / 624 whole readbacks and atomically published all 26 controls. The two Path boundary corrections preserve the original installer algorithms and resource limits. The next actual SOURCE run completed the current 110-file structural union, then failed on the original physical gate's outdated three-row endpoint identity. Its original 180-second / 2 GiB bound, failure artifacts and complete transport are retained. SOURCE, cold, models, original-32 and full-3043 qualification remain unset pending a freshly bound physical gate and successful rerun. See `tools/current_runtime/r54_matching_source_stage_v1/README.md`.
