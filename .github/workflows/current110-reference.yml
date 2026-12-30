@@ -1,0 +1,79 @@
+{
+  "name": "Independent current110 reference environment",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "tools/current_runtime/logical_not_ci_reference_v1/**",
+        "tools/current_runtime/r54_logical_not_comparison_route_v1/**",
+        "tools/current_runtime/r54_smallint_reference_environment_v1/prepared/**",
+        "tools/current_runtime/r54_smallint_reference_environment_v3/prepared/**",
+        "compatibility/pytorch-official-wheel-members.json",
+        ".github/workflows/current110-reference.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "heptatorch-current110-reference-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "reference-environment": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 35,
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Set fresh source build installation and evidence locations",
+          "run": "set -euo pipefail\nprintf 'HT_REFERENCE_ROOT=%s/heptatorch-reference-environment-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\nprintf 'HT_REFERENCE_STREAMS=%s/heptatorch-reference-streams-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\nprintf 'HT_REFERENCE_EVIDENCE=%s/heptatorch-reference-evidence-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Check out complete fixed reference controls and original source inputs",
+          "id": "checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/tools/current_runtime/logical_not_ci_reference_v1/\n/tools/current_runtime/r54_logical_not_comparison_route_v1/installer-v1/FIXED.json\n/tools/current_runtime/r54_logical_not_comparison_route_v1/route-v2/\n/compatibility/pytorch-official-wheel-members.json\n/tools/current_runtime/r54_smallint_reference_environment_v3/prepared/FRESH_REFERENCE_ENVIRONMENT.py\n/tools/current_runtime/r54_smallint_reference_environment_v3/prepared/REQUEST.json\n/tools/current_runtime/r54_smallint_reference_environment_v3/prepared/STDLIB_ONLY_SMOKE.py\n/tools/current_runtime/r54_smallint_reference_environment_v1/prepared/ORIGINAL_DOWNLOADS.json\n/tools/current_runtime/r54_smallint_reference_environment_v1/prepared/ORIGINAL_ENVIRONMENT_REQUEST.json\n/tools/current_runtime/r54_smallint_reference_environment_v1/prepared/ACTUAL_COMPARISON_INSTALLATION.json\n/.github/workflows/current110-reference.yml"
+          }
+        },
+        {
+          "name": "Parse all new Python controls and complete workflow shell commands",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast, json, subprocess\nfrom pathlib import Path\ncontrols = Path(\"tools/current_runtime/logical_not_ci_reference_v1\")\nfiles = sorted(controls.rglob(\"*.py\"))\nfor path in files:\n    raw = path.read_bytes()\n    ast.parse(raw, filename=str(path))\n    compile(raw, str(path), \"exec\", dont_inherit=True)\nworkflow = json.loads(Path(\".github/workflows/current110-reference.yml\").read_bytes())\ncommands = [step[\"run\"] for step in workflow[\"jobs\"][\"reference-environment\"][\"steps\"] if \"run\" in step]\nfor command in commands:\n    subprocess.run([\"/bin/bash\", \"-n\"], input=command.encode(), check=True)\nprint(json.dumps({\"status\": \"PASS_COMPLETE_REFERENCE_CONTROL_SYNTAX_ONLY\", \"python_files\": len(files), \"shell_commands\": len(commands), \"reference_or_native_executed\": False}, sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Build an independent Python prefix and install the fixed complete reference environment",
+          "id": "pipeline",
+          "run": "set -euo pipefail\nmkdir \"$HT_REFERENCE_STREAMS\"\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/RUN_REFERENCE_ENVIRONMENT_PIPELINE.py\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --controls \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1\" \\\n  --checkpoint \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/checkpoint\" \\\n  --output \"$HT_REFERENCE_ROOT\" --run-id \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\" \\\n  > \"$HT_REFERENCE_STREAMS/stdout\" 2> \"$HT_REFERENCE_STREAMS/stderr\"\n"
+        },
+        {
+          "name": "Read back complete original reference reports streams and proofs",
+          "if": "${{ always() && steps.checkout.outcome == 'success' }}",
+          "run": "set -euo pipefail\npython3 -I -S -B \"tools/current_runtime/logical_not_ci_reference_v1/READ_REFERENCE_REPORTS.py\" \\\n  --root \"$HT_REFERENCE_ROOT\" --streams \"$HT_REFERENCE_STREAMS\" --evidence \"$HT_REFERENCE_EVIDENCE\"\n"
+        },
+        {
+          "name": "Preserve original reports and source archive",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "current110-reference-environment-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HT_REFERENCE_EVIDENCE }}",
+            "if-no-files-found": "warn",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

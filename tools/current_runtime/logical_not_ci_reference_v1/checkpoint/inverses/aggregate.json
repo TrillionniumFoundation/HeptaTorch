@@ -1,0 +1,491 @@
+{
+  "after": {
+    "bytes": 17640,
+    "sha256": "df74340680692ba3257a5242404f0aa484f2a0d844472a62984eb12b6c6a6db6",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Execute the untouched 731-case gate and the additive four-integer gate.\n\nEvery output is compared with a separately executed fixed Torch capture.\nThe baseline/main/source qualifications remain distinct from this numerical\ngate.  This file cannot become ready from expected or synthetic observations.\n\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport sys\nimport time\nimport traceback\nfrom types import FunctionType\n\nHERE = Path(__file__).resolve().parent\nROOT = Path(json.loads((HERE / \"PRODUCER_BINDING.json\").read_bytes())[\"repository\"])\n\n\ndef module(path, name):\n    spec = importlib.util.spec_from_file_location(name, path)\n    value = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(value)\n    return value\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef functions(raw):\n    lines = raw.splitlines(keepends=True)\n    return {n.name: \"\".join(lines[n.lineno - 1:n.end_lineno])\n            for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)}\n\n\ndef derived_controls(original, scopes, cases, strict):\n    relation_raw = strict.read(HERE / \"COMPLETE_ROUTE_RELATIONS.json\")\n    relations = json.loads(relation_raw)\n    original_functions = functions(original.source)\n    answer, proof = {}, {}\n    for name, function_name, filename in (\n        (\"additive_allocation_failures\", \"resources\", \"additional_resources_body.py\"),\n        (\"additive_integer_protocol\", \"controls\", \"additional_protocol_body.py\"),\n    ):\n        row = relations[name]\n        before = original_functions[function_name]\n        strict.need(before == row[\"before_utf8\"], \"whole current original control before: \" + name)\n        value = before.encode()\n        for edit in row[\"edits\"]:\n            strict.need(strict.pin(value) == edit[\"whole_before\"], \"whole control intermediate before\")\n            at, old, new = edit[\"offset\"], edit[\"before_utf8\"].encode(), edit[\"after_utf8\"].encode()\n            strict.need(value[at:at + len(old)] == old, \"exact control edit offset\")\n            value = value[:at] + new + value[at + len(old):]\n            strict.need(strict.pin(value) == edit[\"whole_after\"], \"whole control intermediate after\")\n        strict.need(value.decode() == row[\"after_utf8\"]\n                    and strict.read(HERE / filename) == value + b\"\\n\", \"whole derived control body\")\n        back = value\n        for edit in reversed(row[\"edits\"]):\n            at, old, new = edit[\"offset\"], edit[\"before_utf8\"].encode(), edit[\"after_utf8\"].encode()\n            strict.need(back[at:at + len(new)] == new, \"complete reverse control slice\")\n            back = back[:at] + old + back[at + len(new):]\n        strict.need(back == before.encode(), \"whole original control restored\")\n        scope = dict(getattr(original, function_name).__globals__)\n        scope.update(s=scopes.support, cases=cases, n=scopes.native, operation=scopes.native.operation)\n        exec(compile(value, str(HERE / filename), \"exec\"), scope)\n        answer[function_name] = scope[function_name]\n        proof[name] = {\"whole_before\": strict.pin(back), \"whole_after\": strict.pin(value),\n                       \"edits\": len(row[\"edits\"]), \"complete_inverse\": True}\n    return answer, proof\n\n\ndef input_rows(strict, q):\n    strict.need(set(q) == {\"schema\", \"ready\", \"source_manifest\", \"cold\", \"legacy_reference\",\n                           \"added_reference\", \"output\"}\n                and q[\"schema\"] == \"heptatorch.r54.logical-not.native-request.v1\"\n                and q[\"ready\"] is True, \"actual reference and cold request is ready\")\n    for key in (\"legacy_reference\", \"added_reference\"):\n        row = q[key]\n        strict.need(isinstance(row, dict) and set(row) == {\"directory\", \"report\"}, \"complete reference endpoint\")\n        p = Path(row[\"directory\"])\n        strict.need(p.is_absolute() and p.resolve(strict=True) == p and p.is_dir(), \"physical reference directory\")\n        strict.need(row[\"report\"][\"path\"] == str(p / \"report.json\"), \"exact reference report locator\")\n        strict.read(row[\"report\"][\"path\"], row[\"report\"])\n    manifest_row = q[\"source_manifest\"]\n    strict.need(manifest_row[\"path\"] == str(HERE / \"COMPLETE_SOURCE_INPUTS.json\"),\n                \"fixed complete comparison-source manifest\")\n    manifest = json.loads(strict.read(manifest_row[\"path\"], manifest_row))\n    strict.need(manifest[\"schema\"] == \"heptatorch.r54.logical-not.comparison-source-inputs.v1\"\n                and manifest[\"qualification\"] is None, \"prepared source identities do not grant qualification\")\n    return manifest[\"files\"], strict.source_inputs(HERE, manifest[\"files\"])\n\n\ndef run_original(scopes, binder, q):\n    original = scopes.original_run\n    namespace = dict(original.main.__globals__)\n    namespace[\"binder\"] = binder\n    entry = FunctionType(original.main.__code__, namespace, original.main.__name__,\n                         original.main.__defaults__, original.main.__closure__)\n    scopes.support.need(entry.__code__ is original.main.__code__\n                        and all(namespace[k] is v for k, v in original.main.__globals__.items() if k != \"binder\"),\n                        \"whole original 731 main body and all non-binding globals retained\")\n    arguments = [str(HERE / \"native_compare.py\"), \"--binary\", q[\"cold\"][\"native\"][\"path\"],\n        \"--build-report\", q[\"cold\"][\"build_report\"][\"path\"], \"--parent-source\",\n        str(Path(q[\"cold\"][\"candidate\"]) / \"source82/tools/current_runtime/source/runtime.hepta\"),\n        \"--expected-source-sha256\", binder.SOURCE_SHA256,\n        \"--reference\", q[\"legacy_reference\"][\"directory\"], \"--output\", str(Path(q[\"output\"]) / \"original731\")]\n    previous = sys.argv\n    try:\n        sys.argv = arguments\n        entry()\n    finally:\n        sys.argv = previous\n    return {\"main_code_object_identical\": True, \"all_other_globals_identical\": True,\n            \"actual_argv\": arguments,\n            \"report_path\": str(Path(q[\"output\"]) / \"original731/report.json\")}\n\n\ndef execute_added(scopes, cases, read_reference, controls, binder, q, output):\n    s, native, observer = scopes.support, scopes.native, scopes.observer\n    samples, refs, reference_report = read_reference(Path(q[\"added_reference\"][\"directory\"]))\n    s.need(samples == cases.added and len(samples) == 244\n           and reference_report[\"calls\"] == 244, \"entire fixed additive reference population\")\n    resource_snapshot = scopes.original_run.resource_snapshot\n    complete_output = Path(q[\"output\"])\n    initial_resources = resource_snapshot(complete_output, initial=True)\n    output.mkdir(parents=True, exist_ok=False)\n    wire = s.load(\"tests/differentiable_view_native_review/protocol.py\", \"smallint_full_native_wire\")\n    storage = s.load(\"tests/rankn_views/owner_cas.py\", \"smallint_full_native_cas\")\n    cas = storage.Writer(output / \"owner-cas\")\n    binary = Path(q[\"cold\"][\"native\"][\"path\"]).resolve(strict=True)\n    active, sessions, records, protocol_rows, recoveries = None, [], [], [], []\n    started = time.monotonic()\n    try:\n        for index, sample in enumerate(samples):\n            if active is None:\n                active = s.Run(binary, output / f\"batch-{len(sessions):04d}\", cas, wire, observer)\n                active.call([], label=\"initialize\")\n            row = native.execute(active, sample, refs[sample[\"id\"]], index)\n            row[\"session\"] = active.path.name\n            records.append(row)\n            if len(records) % 16 == 0:\n                sessions.append(dict(active.finish(), name=active.path.name)); active = None\n                print(json.dumps({\"stage\": \"smallint-native\", \"cases\": len(records),\n                                  \"resources\": resource_snapshot(complete_output)}, sort_keys=True), flush=True)\n        if active is not None:\n            sessions.append(dict(active.finish(), name=active.path.name)); active = None\n        (output / \"cases.jsonl\").write_text(\"\".join(json.dumps(row, sort_keys=True) + \"\\n\" for row in records))\n        controlled, control_refs = {}, {}\n        for dtype in (9, 10, 11, 12):\n            sample = next(row for row in samples if row[\"id\"] == f\"smallint-d{dtype}-scalar-0\")\n            reference = refs[sample[\"id\"]]\n            controlled[dtype], control_refs[dtype] = sample, reference\n            active = s.Run(binary, output / f\"protocol-d{dtype}\", cas, wire, observer)\n            active.call([], label=\"initialize\")\n            result = controls[\"controls\"](active, sample, reference)\n            s.need(result[\"protocol_refusals\"] == 30 and result[\"request_local_successes\"] == 1\n                   and result[\"inherited_gradient_domain_refusals\"] == 0\n                   and result[\"inherited_60018_and_60022_executed\"] is False,\n                   \"complete additive integer protocol, inherited F32 controls remain separate\")\n            protocol_rows.append({\"dtype\": dtype, **result})\n            recoveries.append(native.execute(active, sample, reference, -1))\n            sessions.append(dict(active.finish(), name=active.path.name)); active = None\n        resource_session, allocation = controls[\"resources\"](\n            binary, output / \"resources\", cas, wire, observer, controlled, control_refs)\n        sessions.append(resource_session)\n        s.need(len(records) == 244 and sum(row[\"calls\"] for row in records) == 244\n               and sum(row[\"success_calls\"] for row in records) == 244\n               and sum(row[\"error_calls\"] for row in records) == 0,\n               \"every additive case and its complete actual logical_not call\")\n        s.need(len(allocation[\"failures\"]) == 4 and len(allocation[\"recoveries\"]) == 4\n               and allocation[\"smaller_recovery_calls\"] == 4\n               and [row[\"id\"] for row in allocation[\"recoveries\"]] == [controlled[d][\"id\"] for d in (9, 10, 11, 12)],\n               \"all four integer allocation refusals and same-dtype smaller recoveries\")\n        final_resources = resource_snapshot(complete_output)\n        report = {\"schema\": \"heptatorch.r54.logical-not.additive-native.v1\",\n            \"status\": \"PASS_COMPLETE_ADDITIVE_NATIVE_ACTUAL_TORCH_COMPARISON\",\n            \"cases\": len(records), \"calls\": sum(row[\"calls\"] for row in records),\n            \"success_calls\": sum(row[\"success_calls\"] for row in records), \"error_calls\": 0,\n            \"cases_sha256\": cases.plan[\"added_sha256\"], \"protocol\": protocol_rows,\n            \"protocol_refusals\": sum(row[\"protocol_refusals\"] for row in protocol_rows),\n            \"protocol_recoveries\": recoveries, \"allocation\": allocation,\n            \"frames\": sum(row[\"frames\"] for row in sessions),\n            \"owner_observations\": sum(row[\"owner_observations\"] for row in sessions),\n            \"sessions\": sessions, \"owner_cas\": cas.report(),\n            \"initial_resources\": initial_resources, \"final_resources\": final_resources,\n            \"elapsed_seconds\": time.monotonic() - started,\n            \"reference_report_sha256\": q[\"added_reference\"][\"report\"][\"sha256\"],\n            \"native_executed\": True, \"actual_torch_comparison\": True,\n            \"full_pytorch_rewrite_complete\": False}\n        s.save(output / \"report.json\", report)\n        return report\n    except BaseException:\n        if active is not None:\n            active.failure()\n        s.save(output / \"failure.json\", {\"cases_completed\": len(records),\n            \"traceback\": traceback.format_exc(), \"owner_cas\": cas.report()})\n        raise\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--request\", type=Path, required=True)\n    args = parser.parse_args()\n    qraw = args.request.read_bytes()\n    q = json.loads(qraw)\n    if q.get(\"ready\") is not True or any(q.get(k) is None for k in (\"cold\", \"legacy_reference\", \"added_reference\")):\n        raise ValueError(\"genuine current cold/machine and both actual references remain unbound\")\n    runtime = module(HERE / \"runtime_support.py\", \"smallint_complete_runtime_support\")\n    repository, strict, cases, scopes, original_manifest = runtime.load()\n    qraw = strict.read(args.request)\n    q = json.loads(qraw)\n    manifest, initial_sources = input_rows(strict, q)\n    strict.need(enc(cases.plan) == strict.read(HERE / \"FIXED_PLAN.json\"), \"entire original and additive plan bytes\")\n    original_inputs = strict.source_inputs(repository, original_manifest)\n    original_producers = runtime.producer_inputs(strict)\n    cold_module = module(HERE / \"current_build.py\", \"smallint_complete_current_cold\")\n    binder = cold_module.prepare(repository, HERE, q[\"cold\"], strict)\n    cold_arguments = (Path(q[\"cold\"][\"build_report\"][\"path\"]), Path(q[\"cold\"][\"native\"][\"path\"]),\n                      binder.SOURCE_SHA256, Path(q[\"cold\"][\"candidate\"]) / \"source82/tools/current_runtime/source/runtime.hepta\")\n    initial_cold = binder.bind(*cold_arguments)\n    added_reader = module(repository / \"tests/r54_logical_not_smallint_v1/reference_readback.py\", \"smallint_complete_additive_readback\")\n    # Complete real reference validation precedes output creation/native start.\n    legacy_samples, legacy_refs, legacy_reference = scopes.original_run.read_reference(Path(q[\"legacy_reference\"][\"directory\"]))\n    added_samples, added_refs, added_reference = added_reader.read_reference(Path(q[\"added_reference\"][\"directory\"]))\n    strict.need(legacy_samples == cases.legacy and added_samples == cases.added,\n                \"both full actual references equal their independent fixed populations\")\n    controls, control_proof = derived_controls(scopes.original_controls, scopes, cases, strict)\n    output = Path(q[\"output\"])\n    strict.need(output.is_absolute() and output.parent.resolve(strict=True) == output.parent and not output.exists(),\n                \"fresh physical complete comparison output\")\n    scopes.original_run.resource_snapshot(output, initial=True)\n    output.mkdir(exist_ok=False)\n    (output / \"REQUEST.original.json\").write_bytes(qraw)\n    try:\n        legacy_invocation = run_original(scopes, binder, q)\n        legacy_raw = strict.read(legacy_invocation[\"report_path\"])\n        legacy = json.loads(legacy_raw)\n        strict.need(legacy[\"status\"] == \"PASS_NATIVE_ACTUAL_TORCH_LOGICAL_NOT\"\n                    and legacy[\"cases\"] == 731 and legacy[\"calls\"] == legacy[\"success_calls\"] == 731\n                    and legacy[\"error_calls\"] == 0 and legacy[\"gradient_input_cases\"] == 93\n                    and legacy[\"inline_gradient_leaves\"] == 36 and legacy[\"output_first_unary_calls\"] == 3\n                    and legacy[\"protocol_refusals\"] == 30\n                    and legacy[\"inherited_gradient_domain_refusals\"] == 30\n                    and legacy[\"allocation_refusals\"] == 7,\n                    \"complete original numerical, graph, protocol and allocation populations\")\n        added = execute_added(scopes, cases, added_reader.read_reference, controls, binder, q, output / \"additional244\")\n        strict.need(scopes.original_run.read_reference(Path(q[\"legacy_reference\"][\"directory\"]))\n                    == (legacy_samples, legacy_refs, legacy_reference), \"whole original actual reference unchanged\")\n        strict.need(added_reader.read_reference(Path(q[\"added_reference\"][\"directory\"]))\n                    == (added_samples, added_refs, added_reference), \"whole additive actual reference unchanged\")\n        strict.need(binder.bind(*cold_arguments) == initial_cold, \"complete actual cold/source/binary unchanged\")\n        strict.need(strict.source_inputs(HERE, manifest) == initial_sources\n                    and strict.read(args.request) == qraw, \"all complete comparison producers and request unchanged\")\n        strict.read(q[\"source_manifest\"][\"path\"], q[\"source_manifest\"])\n        runtime.final_read(repository, strict, original_manifest, original_inputs)\n        strict.need(runtime.producer_inputs(strict) == original_producers, \"all original92 installed producer inputs unchanged\")\n        report = {\"schema\": \"heptatorch.r54.logical-not.complete-native.v1\",\n            \"status\": \"PASS_ORIGINAL731_AND_ADDITIONAL244_LOGICAL_NOT_NATIVE_ACTUAL_TORCH\",\n            \"cases\": legacy[\"cases\"] + added[\"cases\"], \"calls\": legacy[\"calls\"] + added[\"calls\"],\n            \"legacy\": {\"path\": legacy_invocation[\"report_path\"], **strict.pin(legacy_raw)},\n            \"additional\": {\"path\": str(output / \"additional244/report.json\"),\n                           **strict.pin(strict.read(output / \"additional244/report.json\"))},\n            \"plan\": cases.plan, \"original_invocation\": legacy_invocation,\n            \"complete_additive_control_relations\": control_proof,\n            \"original_source_inputs\": original_inputs, \"complete_source_inputs\": initial_sources,\n            \"complete_original_producer_inputs\": original_producers,\n            \"cold\": initial_cold, \"reference_endpoints\": {k: q[k] for k in (\"legacy_reference\", \"added_reference\")},\n            \"actual_torch_comparison\": True, \"native_executed\": True,\n            \"source_changed_during_run\": False, \"full_pytorch_rewrite_complete\": False}\n        strict.need(report[\"cases\"] == 975 and report[\"calls\"] == 975, \"complete combined population\")\n        (output / \"REPORT.json\").write_bytes(enc(report))\n        print(json.dumps({k: report[k] for k in (\"status\", \"cases\", \"calls\")}, sort_keys=True), flush=True)\n    except BaseException:\n        (output / \"FAILURE.json\").write_bytes(enc({\"status\": \"FAIL_ACTUAL_LOGICAL_NOT_ORIGINAL731_ADDITIONAL244\",\n            \"traceback\": traceback.format_exc(), \"native_and_reference_qualification\": None}))\n        raise\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "before": {
+    "bytes": 17035,
+    "sha256": "560b8ad40b58bcf23184efa68561996cff3afd7df5413b8957e209d3a2bd53ea",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Execute the untouched 731-case gate and the additive four-integer gate.\n\nEvery output is compared with a separately executed fixed Torch capture.\nThe baseline/main/source qualifications remain distinct from this numerical\ngate.  This file cannot become ready from expected or synthetic observations.\n\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport sys\nimport time\nimport traceback\nfrom types import FunctionType\n\nHERE = Path(__file__).resolve().parent\nROOT = HERE.parents[1]\n\n\ndef module(path, name):\n    spec = importlib.util.spec_from_file_location(name, path)\n    value = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(value)\n    return value\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef functions(raw):\n    lines = raw.splitlines(keepends=True)\n    return {n.name: \"\".join(lines[n.lineno - 1:n.end_lineno])\n            for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)}\n\n\ndef derived_controls(original, scopes, cases, strict):\n    relation_raw = strict.read(HERE / \"COMPLETE_ROUTE_RELATIONS.json\")\n    relations = json.loads(relation_raw)\n    original_functions = functions(original.scope[\"source\"])\n    answer, proof = {}, {}\n    for name, function_name, filename in (\n        (\"additive_allocation_failures\", \"resources\", \"additional_resources_body.py\"),\n        (\"additive_integer_protocol\", \"controls\", \"additional_protocol_body.py\"),\n    ):\n        row = relations[name]\n        before = original_functions[function_name]\n        strict.need(before == row[\"before_utf8\"], \"whole current original control before: \" + name)\n        value = before.encode()\n        for edit in row[\"edits\"]:\n            strict.need(strict.pin(value) == edit[\"whole_before\"], \"whole control intermediate before\")\n            at, old, new = edit[\"offset\"], edit[\"before_utf8\"].encode(), edit[\"after_utf8\"].encode()\n            strict.need(value[at:at + len(old)] == old, \"exact control edit offset\")\n            value = value[:at] + new + value[at + len(old):]\n            strict.need(strict.pin(value) == edit[\"whole_after\"], \"whole control intermediate after\")\n        strict.need(value.decode() == row[\"after_utf8\"]\n                    and strict.read(HERE / filename) == value + b\"\\n\", \"whole derived control body\")\n        back = value\n        for edit in reversed(row[\"edits\"]):\n            at, old, new = edit[\"offset\"], edit[\"before_utf8\"].encode(), edit[\"after_utf8\"].encode()\n            strict.need(back[at:at + len(new)] == new, \"complete reverse control slice\")\n            back = back[:at] + old + back[at + len(new):]\n        strict.need(back == before.encode(), \"whole original control restored\")\n        scope = dict(getattr(original, function_name).__globals__)\n        scope.update(s=scopes.support, cases=cases, n=scopes.native, operation=scopes.native.operation)\n        exec(compile(value, str(HERE / filename), \"exec\"), scope)\n        answer[function_name] = scope[function_name]\n        proof[name] = {\"whole_before\": strict.pin(back), \"whole_after\": strict.pin(value),\n                       \"edits\": len(row[\"edits\"]), \"complete_inverse\": True}\n    return answer, proof\n\n\ndef input_rows(strict, q):\n    strict.need(set(q) == {\"schema\", \"ready\", \"source_manifest\", \"cold\", \"legacy_reference\",\n                           \"added_reference\", \"output\"}\n                and q[\"schema\"] == \"heptatorch.r54.smallint-classify.native-request.v1\"\n                and q[\"ready\"] is True, \"actual reference and cold request is ready\")\n    for key in (\"legacy_reference\", \"added_reference\"):\n        row = q[key]\n        strict.need(isinstance(row, dict) and set(row) == {\"directory\", \"report\"}, \"complete reference endpoint\")\n        p = Path(row[\"directory\"])\n        strict.need(p.is_absolute() and p.resolve(strict=True) == p and p.is_dir(), \"physical reference directory\")\n        strict.need(row[\"report\"][\"path\"] == str(p / \"report.json\"), \"exact reference report locator\")\n        strict.read(row[\"report\"][\"path\"], row[\"report\"])\n    manifest_row = q[\"source_manifest\"]\n    strict.need(manifest_row[\"path\"] == str(HERE / \"COMPLETE_SOURCE_INPUTS.json\"),\n                \"fixed complete comparison-source manifest\")\n    manifest = json.loads(strict.read(manifest_row[\"path\"], manifest_row))\n    strict.need(manifest[\"schema\"] == \"heptatorch.r54.smallint-classify.comparison-source-inputs.v1\"\n                and manifest[\"qualification\"] is None, \"prepared source identities do not grant qualification\")\n    return manifest[\"files\"], strict.source_inputs(ROOT, manifest[\"files\"])\n\n\ndef run_original(scopes, binder, q):\n    original = scopes.original_run\n    namespace = dict(original.main.__globals__)\n    namespace[\"binder\"] = binder\n    entry = FunctionType(original.main.__code__, namespace, original.main.__name__,\n                         original.main.__defaults__, original.main.__closure__)\n    scopes.support.need(entry.__code__ is original.main.__code__\n                        and all(namespace[k] is v for k, v in original.main.__globals__.items() if k != \"binder\"),\n                        \"whole original 731 main body and all non-binding globals retained\")\n    arguments = [str(HERE / \"native_compare.py\"), \"--binary\", q[\"cold\"][\"native\"][\"path\"],\n        \"--build-report\", q[\"cold\"][\"build_report\"][\"path\"], \"--parent-source\",\n        str(Path(q[\"cold\"][\"candidate\"]) / \"source82/tools/current_runtime/source/runtime.hepta\"),\n        \"--expected-source-sha256\", binder.SOURCE_SHA256,\n        \"--reference\", q[\"legacy_reference\"][\"directory\"], \"--output\", str(Path(q[\"output\"]) / \"original731\")]\n    previous = sys.argv\n    try:\n        sys.argv = arguments\n        entry()\n    finally:\n        sys.argv = previous\n    return {\"main_code_object_identical\": True, \"all_other_globals_identical\": True,\n            \"actual_argv\": arguments,\n            \"report_path\": str(Path(q[\"output\"]) / \"original731/report.json\")}\n\n\ndef execute_added(scopes, cases, read_reference, controls, binder, q, output):\n    s, native, observer = scopes.support, scopes.native, scopes.observer\n    samples, refs, reference_report = read_reference(Path(q[\"added_reference\"][\"directory\"]))\n    s.need(samples == cases.added and len(samples) == 1068\n           and reference_report[\"calls\"] == 3204, \"entire fixed additive reference population\")\n    resource_snapshot = scopes.original_run.resource_snapshot\n    complete_output = Path(q[\"output\"])\n    initial_resources = resource_snapshot(complete_output, initial=True)\n    output.mkdir(parents=True, exist_ok=False)\n    wire = s.load(\"tests/differentiable_view_native_review/protocol.py\", \"smallint_full_native_wire\")\n    storage = s.load(\"tests/rankn_views/owner_cas.py\", \"smallint_full_native_cas\")\n    cas = storage.Writer(output / \"owner-cas\")\n    binary = Path(q[\"cold\"][\"native\"][\"path\"]).resolve(strict=True)\n    active, sessions, records, protocol_rows, recoveries = None, [], [], [], []\n    started = time.monotonic()\n    try:\n        for index, sample in enumerate(samples):\n            if active is None:\n                active = s.Run(binary, output / f\"batch-{len(sessions):04d}\", cas, wire, observer)\n                active.call([], label=\"initialize\")\n            row = native.execute(active, sample, refs[sample[\"id\"]], index)\n            row[\"session\"] = active.path.name\n            records.append(row)\n            if len(records) % 16 == 0:\n                sessions.append(dict(active.finish(), name=active.path.name)); active = None\n                print(json.dumps({\"stage\": \"smallint-native\", \"cases\": len(records),\n                                  \"resources\": resource_snapshot(complete_output)}, sort_keys=True), flush=True)\n        if active is not None:\n            sessions.append(dict(active.finish(), name=active.path.name)); active = None\n        (output / \"cases.jsonl\").write_text(\"\".join(json.dumps(row, sort_keys=True) + \"\\n\" for row in records))\n        controlled, control_refs = {}, {}\n        for dtype in (9, 10, 11, 12):\n            sample = next(row for row in samples if row[\"id\"] == f\"small-d{dtype}-scalar0-word0\")\n            reference = refs[sample[\"id\"]]\n            controlled[dtype], control_refs[dtype] = sample, reference\n            active = s.Run(binary, output / f\"protocol-d{dtype}\", cas, wire, observer)\n            active.call([], label=\"initialize\")\n            result = controls[\"controls\"](active, sample, reference)\n            s.need(result[\"protocol_refusals\"] == 36 and result[\"request_local_successes\"] == 1\n                   and result[\"inherited_gradient_domain_refusals\"] == 0\n                   and result[\"inherited_60018_and_60022_executed\"] is False,\n                   \"complete additive integer protocol, inherited F32 controls remain separate\")\n            protocol_rows.append({\"dtype\": dtype, **result})\n            recoveries.append(native.execute(active, sample, reference, -1))\n            sessions.append(dict(active.finish(), name=active.path.name)); active = None\n        resource_session, allocation = controls[\"resources\"](\n            binary, output / \"resources\", cas, wire, observer, controlled, control_refs)\n        sessions.append(resource_session)\n        s.need(len(records) == 1068 and sum(row[\"calls\"] for row in records) == 3204\n               and sum(row[\"success_calls\"] for row in records) == 3204\n               and sum(row[\"error_calls\"] for row in records) == 0,\n               \"every additive case and all three actual classifier calls\")\n        s.need(len(allocation[\"failures\"]) == 12 and len(allocation[\"recoveries\"]) == 4\n               and allocation[\"smaller_recovery_calls\"] == 12\n               and [row[\"id\"] for row in allocation[\"recoveries\"]] == [controlled[d][\"id\"] for d in (9, 10, 11, 12)],\n               \"all four integer allocation refusals and same-dtype smaller recoveries\")\n        final_resources = resource_snapshot(complete_output)\n        report = {\"schema\": \"heptatorch.r54.smallint-classify.additive-native.v1\",\n            \"status\": \"PASS_COMPLETE_ADDITIVE_NATIVE_ACTUAL_TORCH_COMPARISON\",\n            \"cases\": len(records), \"calls\": sum(row[\"calls\"] for row in records),\n            \"success_calls\": sum(row[\"success_calls\"] for row in records), \"error_calls\": 0,\n            \"cases_sha256\": cases.plan[\"added_sha256\"], \"protocol\": protocol_rows,\n            \"protocol_refusals\": sum(row[\"protocol_refusals\"] for row in protocol_rows),\n            \"protocol_recoveries\": recoveries, \"allocation\": allocation,\n            \"frames\": sum(row[\"frames\"] for row in sessions),\n            \"owner_observations\": sum(row[\"owner_observations\"] for row in sessions),\n            \"sessions\": sessions, \"owner_cas\": cas.report(),\n            \"initial_resources\": initial_resources, \"final_resources\": final_resources,\n            \"elapsed_seconds\": time.monotonic() - started,\n            \"reference_report_sha256\": q[\"added_reference\"][\"report\"][\"sha256\"],\n            \"native_executed\": True, \"actual_torch_comparison\": True,\n            \"full_pytorch_rewrite_complete\": False}\n        s.save(output / \"report.json\", report)\n        return report\n    except BaseException:\n        if active is not None:\n            active.failure()\n        s.save(output / \"failure.json\", {\"cases_completed\": len(records),\n            \"traceback\": traceback.format_exc(), \"owner_cas\": cas.report()})\n        raise\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--request\", type=Path, required=True)\n    args = parser.parse_args()\n    runtime = module(HERE / \"runtime_support.py\", \"smallint_complete_runtime_support\")\n    repository, strict, cases, scopes, original_manifest = runtime.load()\n    qraw = strict.read(args.request)\n    q = json.loads(qraw)\n    manifest, initial_sources = input_rows(strict, q)\n    strict.need(enc(cases.plan) == strict.read(HERE / \"FIXED_PLAN.json\"), \"entire original and additive plan bytes\")\n    original_inputs = strict.source_inputs(repository, original_manifest)\n    cold_module = module(HERE / \"current_build.py\", \"smallint_complete_current_cold\")\n    binder = cold_module.prepare(repository, HERE, q[\"cold\"], strict)\n    cold_arguments = (Path(q[\"cold\"][\"build_report\"][\"path\"]), Path(q[\"cold\"][\"native\"][\"path\"]),\n                      binder.SOURCE_SHA256, Path(q[\"cold\"][\"candidate\"]) / \"source82/tools/current_runtime/source/runtime.hepta\")\n    initial_cold = binder.bind(*cold_arguments)\n    added_reader = module(HERE / \"reference_readback.py\", \"smallint_complete_additive_readback\")\n    # Complete real reference validation precedes output creation/native start.\n    legacy_samples, legacy_refs, legacy_reference = scopes.original_run.read_reference(Path(q[\"legacy_reference\"][\"directory\"]))\n    added_samples, added_refs, added_reference = added_reader.read_reference(Path(q[\"added_reference\"][\"directory\"]))\n    strict.need(legacy_samples == cases.legacy and added_samples == cases.added,\n                \"both full actual references equal their independent fixed populations\")\n    controls, control_proof = derived_controls(scopes.original_controls, scopes, cases, strict)\n    output = Path(q[\"output\"])\n    strict.need(output.is_absolute() and output.parent.resolve(strict=True) == output.parent and not output.exists(),\n                \"fresh physical complete comparison output\")\n    scopes.original_run.resource_snapshot(output, initial=True)\n    output.mkdir(exist_ok=False)\n    (output / \"REQUEST.original.json\").write_bytes(qraw)\n    try:\n        legacy_invocation = run_original(scopes, binder, q)\n        legacy_raw = strict.read(legacy_invocation[\"report_path\"])\n        legacy = json.loads(legacy_raw)\n        strict.need(legacy[\"status\"] == \"PASS_NATIVE_ACTUAL_TORCH_TYPED_CLASSIFY\"\n                    and legacy[\"cases\"] == 731 and legacy[\"calls\"] == legacy[\"success_calls\"] == 2193\n                    and legacy[\"error_calls\"] == 0 and legacy[\"gradient_input_cases\"] == 93\n                    and legacy[\"inline_gradient_leaves\"] == 36 and legacy[\"output_first_unary_calls\"] == 9\n                    and legacy[\"protocol_refusals\"] == 36\n                    and legacy[\"inherited_gradient_domain_refusals\"] == 30\n                    and legacy[\"allocation_refusals\"] == 21,\n                    \"complete original numerical, graph, protocol and allocation populations\")\n        added = execute_added(scopes, cases, added_reader.read_reference, controls, binder, q, output / \"additional1068\")\n        strict.need(scopes.original_run.read_reference(Path(q[\"legacy_reference\"][\"directory\"]))\n                    == (legacy_samples, legacy_refs, legacy_reference), \"whole original actual reference unchanged\")\n        strict.need(added_reader.read_reference(Path(q[\"added_reference\"][\"directory\"]))\n                    == (added_samples, added_refs, added_reference), \"whole additive actual reference unchanged\")\n        strict.need(binder.bind(*cold_arguments) == initial_cold, \"complete actual cold/source/binary unchanged\")\n        strict.need(strict.source_inputs(repository, manifest) == initial_sources\n                    and strict.read(args.request) == qraw, \"all complete comparison producers and request unchanged\")\n        strict.read(q[\"source_manifest\"][\"path\"], q[\"source_manifest\"])\n        runtime.final_read(repository, strict, original_manifest, original_inputs)\n        report = {\"schema\": \"heptatorch.r54.smallint-classify.complete-native.v1\",\n            \"status\": \"PASS_ORIGINAL731_AND_ADDITIONAL1068_NATIVE_ACTUAL_TORCH\",\n            \"cases\": legacy[\"cases\"] + added[\"cases\"], \"calls\": legacy[\"calls\"] + added[\"calls\"],\n            \"legacy\": {\"path\": legacy_invocation[\"report_path\"], **strict.pin(legacy_raw)},\n            \"additional\": {\"path\": str(output / \"additional1068/report.json\"),\n                           **strict.pin(strict.read(output / \"additional1068/report.json\"))},\n            \"plan\": cases.plan, \"original_invocation\": legacy_invocation,\n            \"complete_additive_control_relations\": control_proof,\n            \"original_source_inputs\": original_inputs, \"complete_source_inputs\": initial_sources,\n            \"cold\": initial_cold, \"reference_endpoints\": {k: q[k] for k in (\"legacy_reference\", \"added_reference\")},\n            \"actual_torch_comparison\": True, \"native_executed\": True,\n            \"source_changed_during_run\": False, \"full_pytorch_rewrite_complete\": False}\n        strict.need(report[\"cases\"] == 1799 and report[\"calls\"] == 5397, \"complete combined population\")\n        (output / \"REPORT.json\").write_bytes(enc(report))\n        print(json.dumps({k: report[k] for k in (\"status\", \"cases\", \"calls\")}, sort_keys=True), flush=True)\n    except BaseException:\n        (output / \"FAILURE.json\").write_bytes(enc({\"status\": \"FAIL_ACTUAL_SMALLINT_CLASSIFICATION\",\n            \"traceback\": traceback.format_exc(), \"native_and_reference_qualification\": None}))\n        raise\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "schema": "r54.logical-not.complete-native-aggregate-inverse.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 17097,
+        "sha256": "1daa7505ec06b1789fe520836778ea50195923e4c833bee1500c5658b41d4ab4"
+      },
+      "before": {
+        "bytes": 17035,
+        "sha256": "560b8ad40b58bcf23184efa68561996cff3afd7df5413b8957e209d3a2bd53ea"
+      },
+      "inserted": "ROOT = Path(json.loads((HERE / \"PRODUCER_BINDING.json\").read_bytes())[\"repository\"])",
+      "label": "explicit installed reference producer root:0",
+      "offset": 554,
+      "removed": "ROOT = HERE.parents[1]"
+    },
+    {
+      "after": {
+        "bytes": 17088,
+        "sha256": "a4038b4686aca9d0c16b5115b1e2bec3867d283526ad72f0cd4c151f302a0b88"
+      },
+      "before": {
+        "bytes": 17097,
+        "sha256": "1daa7505ec06b1789fe520836778ea50195923e4c833bee1500c5658b41d4ab4"
+      },
+      "inserted": "functions(original.source)",
+      "label": "single-layer original logical_not control source:0",
+      "offset": 1333,
+      "removed": "functions(original.scope[\"source\"])"
+    },
+    {
+      "after": {
+        "bytes": 17082,
+        "sha256": "4f4f6048e0023619e9f9f1e09bd8899956bd707e499c45cb32f4bb611ed87319"
+      },
+      "before": {
+        "bytes": 17088,
+        "sha256": "a4038b4686aca9d0c16b5115b1e2bec3867d283526ad72f0cd4c151f302a0b88"
+      },
+      "inserted": "heptatorch.r54.logical-not.native-request.v1",
+      "label": "fixed current request schema:0",
+      "offset": 3553,
+      "removed": "heptatorch.r54.smallint-classify.native-request.v1"
+    },
+    {
+      "after": {
+        "bytes": 17076,
+        "sha256": "f71c3f199e153f1e3bc097b9e31b5767f268a929c3af0d4c8c7c51b63a4ecbbc"
+      },
+      "before": {
+        "bytes": 17082,
+        "sha256": "4f4f6048e0023619e9f9f1e09bd8899956bd707e499c45cb32f4bb611ed87319"
+      },
+      "inserted": "heptatorch.r54.logical-not.comparison-source-inputs.v1",
+      "label": "fixed current source manifest schema:0",
+      "offset": 4486,
+      "removed": "heptatorch.r54.smallint-classify.comparison-source-inputs.v1"
+    },
+    {
+      "after": {
+        "bytes": 17076,
+        "sha256": "f0772f2616a053867e238a3c4a7f42477dbb603d7e317e9e930f1b6d7aa8a547"
+      },
+      "before": {
+        "bytes": 17076,
+        "sha256": "f71c3f199e153f1e3bc097b9e31b5767f268a929c3af0d4c8c7c51b63a4ecbbc"
+      },
+      "inserted": "return manifest[\"files\"], strict.source_inputs(HERE, manifest[\"files\"])",
+      "label": "complete native controls are independent of original producer paths:0",
+      "offset": 4658,
+      "removed": "return manifest[\"files\"], strict.source_inputs(ROOT, manifest[\"files\"])"
+    },
+    {
+      "after": {
+        "bytes": 17075,
+        "sha256": "6bb6546fa10f7f79781e31526c37a3e9c9970622e0b46a5482eff02bd2fafdd0"
+      },
+      "before": {
+        "bytes": 17076,
+        "sha256": "f0772f2616a053867e238a3c4a7f42477dbb603d7e317e9e930f1b6d7aa8a547"
+      },
+      "inserted": "len(samples) == 244",
+      "label": "all frozen244 reference objects:0",
+      "offset": 6368,
+      "removed": "len(samples) == 1068"
+    },
+    {
+      "after": {
+        "bytes": 17074,
+        "sha256": "3885b22c8f2c28dbe7bcfb4d10175adde93448c0c8adb4cac664f26c43740765"
+      },
+      "before": {
+        "bytes": 17075,
+        "sha256": "6bb6546fa10f7f79781e31526c37a3e9c9970622e0b46a5482eff02bd2fafdd0"
+      },
+      "inserted": "reference_report[\"calls\"] == 244",
+      "label": "all frozen244 reference calls:0",
+      "offset": 6403,
+      "removed": "reference_report[\"calls\"] == 3204"
+    },
+    {
+      "after": {
+        "bytes": 17072,
+        "sha256": "d736a7615dcf2aae17111521e0141153ae10bd5d93f1aa1a6da339096ac9b080"
+      },
+      "before": {
+        "bytes": 17074,
+        "sha256": "3885b22c8f2c28dbe7bcfb4d10175adde93448c0c8adb4cac664f26c43740765"
+      },
+      "inserted": "f\"smallint-d{dtype}-scalar-0\"",
+      "label": "fixed same-dtype scalar control case:0",
+      "offset": 8217,
+      "removed": "f\"small-d{dtype}-scalar0-word0\""
+    },
+    {
+      "after": {
+        "bytes": 17072,
+        "sha256": "9e9ad261177d69022177aae4ba2c78754ba58246e4d9e131a821aae762c20bdd"
+      },
+      "before": {
+        "bytes": 17072,
+        "sha256": "d736a7615dcf2aae17111521e0141153ae10bd5d93f1aa1a6da339096ac9b080"
+      },
+      "inserted": "result[\"protocol_refusals\"] == 30",
+      "label": "one unary protocol population:0",
+      "offset": 8585,
+      "removed": "result[\"protocol_refusals\"] == 36"
+    },
+    {
+      "after": {
+        "bytes": 17071,
+        "sha256": "b2dd9ae1a406f99d51c8c4a6d6119baaa5c8c1fef4647ba47a16d86bbd69303b"
+      },
+      "before": {
+        "bytes": 17072,
+        "sha256": "9e9ad261177d69022177aae4ba2c78754ba58246e4d9e131a821aae762c20bdd"
+      },
+      "inserted": "len(records) == 244",
+      "label": "all frozen244 native records:0",
+      "offset": 9345,
+      "removed": "len(records) == 1068"
+    },
+    {
+      "after": {
+        "bytes": 17070,
+        "sha256": "c87f902252b42c5aaf89af941a59529c91ac118f0a0c08194f80b628900066a4"
+      },
+      "before": {
+        "bytes": 17071,
+        "sha256": "b2dd9ae1a406f99d51c8c4a6d6119baaa5c8c1fef4647ba47a16d86bbd69303b"
+      },
+      "inserted": "sum(row[\"calls\"] for row in records) == 244",
+      "label": "all frozen244 native calls:0",
+      "offset": 9369,
+      "removed": "sum(row[\"calls\"] for row in records) == 3204"
+    },
+    {
+      "after": {
+        "bytes": 17069,
+        "sha256": "ab816d1823e4625895ce2ac3bbb915d51c541f036f3ecf94dad05bb7134afeb5"
+      },
+      "before": {
+        "bytes": 17070,
+        "sha256": "c87f902252b42c5aaf89af941a59529c91ac118f0a0c08194f80b628900066a4"
+      },
+      "inserted": "sum(row[\"success_calls\"] for row in records) == 244",
+      "label": "all frozen244 native successes:0",
+      "offset": 9432,
+      "removed": "sum(row[\"success_calls\"] for row in records) == 3204"
+    },
+    {
+      "after": {
+        "bytes": 17068,
+        "sha256": "00ee4c6ba466eda3ea929590937592ad838901341aa320ec2504c77efcce6d1f"
+      },
+      "before": {
+        "bytes": 17069,
+        "sha256": "ab816d1823e4625895ce2ac3bbb915d51c541f036f3ecf94dad05bb7134afeb5"
+      },
+      "inserted": "len(allocation[\"failures\"]) == 4",
+      "label": "one allocation failure per current dtype:0",
+      "offset": 9643,
+      "removed": "len(allocation[\"failures\"]) == 12"
+    },
+    {
+      "after": {
+        "bytes": 17067,
+        "sha256": "95ad3d00540df29da3aff9f413bb1a14c6d8d41a6c759eda4f09d97ff8057f9d"
+      },
+      "before": {
+        "bytes": 17068,
+        "sha256": "00ee4c6ba466eda3ea929590937592ad838901341aa320ec2504c77efcce6d1f"
+      },
+      "inserted": "allocation[\"smaller_recovery_calls\"] == 4",
+      "label": "one smaller recovery per current dtype:0",
+      "offset": 9734,
+      "removed": "allocation[\"smaller_recovery_calls\"] == 12"
+    },
+    {
+      "after": {
+        "bytes": 17070,
+        "sha256": "8db0d3928b13fc68fd57d7f2bec6ad5f66d9a4fae3c782cac3d10d28f90c284b"
+      },
+      "before": {
+        "bytes": 17067,
+        "sha256": "95ad3d00540df29da3aff9f413bb1a14c6d8d41a6c759eda4f09d97ff8057f9d"
+      },
+      "inserted": "every additive case and its complete actual logical_not call",
+      "label": "one actual unary call description:0",
+      "offset": 9568,
+      "removed": "every additive case and all three actual classifier calls"
+    },
+    {
+      "after": {
+        "bytes": 17064,
+        "sha256": "1ec23c5056166183d155ac7a3a4fca6fb85c2fd13231395fa333c3685fa5e2fe"
+      },
+      "before": {
+        "bytes": 17070,
+        "sha256": "8db0d3928b13fc68fd57d7f2bec6ad5f66d9a4fae3c782cac3d10d28f90c284b"
+      },
+      "inserted": "heptatorch.r54.logical-not.additive-native.v1",
+      "label": "current additive result schema:0",
+      "offset": 10076,
+      "removed": "heptatorch.r54.smallint-classify.additive-native.v1"
+    },
+    {
+      "after": {
+        "bytes": 17342,
+        "sha256": "fcb0b90bb81eee9061bc4443bbc3f707aee8af0e38161c24dc3295135420417b"
+      },
+      "before": {
+        "bytes": 17064,
+        "sha256": "1ec23c5056166183d155ac7a3a4fca6fb85c2fd13231395fa333c3685fa5e2fe"
+      },
+      "inserted": "    qraw = args.request.read_bytes()\n    q = json.loads(qraw)\n    if q.get(\"ready\") is not True or any(q.get(k) is None for k in (\"cold\", \"legacy_reference\", \"added_reference\")):\n        raise ValueError(\"genuine current cold/machine and both actual references remain unbound\")\n    runtime = module(HERE / \"runtime_support.py\", \"smallint_complete_runtime_support\")\n",
+      "label": "reject unbound before producer or physical endpoint reads:0",
+      "offset": 11668,
+      "removed": "    runtime = module(HERE / \"runtime_support.py\", \"smallint_complete_runtime_support\")\n"
+    },
+    {
+      "after": {
+        "bytes": 17399,
+        "sha256": "23902cb650990e91458060aa37a0967cdbdaa3cf1697ebc71fa05e8f6ec69de4"
+      },
+      "before": {
+        "bytes": 17342,
+        "sha256": "fcb0b90bb81eee9061bc4443bbc3f707aee8af0e38161c24dc3295135420417b"
+      },
+      "inserted": "    original_inputs = strict.source_inputs(repository, original_manifest)\n    original_producers = runtime.producer_inputs(strict)\n",
+      "label": "complete original installed92 inputs before execution:0",
+      "offset": 12340,
+      "removed": "    original_inputs = strict.source_inputs(repository, original_manifest)\n"
+    },
+    {
+      "after": {
+        "bytes": 17439,
+        "sha256": "acf29b0f38b37f7c89c7a309209d24c7e21da5e01b88a2e6b5cc0cb2b8bccdda"
+      },
+      "before": {
+        "bytes": 17399,
+        "sha256": "23902cb650990e91458060aa37a0967cdbdaa3cf1697ebc71fa05e8f6ec69de4"
+      },
+      "inserted": "added_reader = module(repository / \"tests/r54_logical_not_smallint_v1/reference_readback.py\", \"smallint_complete_additive_readback\")",
+      "label": "retain actual additive reference reader physical source path:0",
+      "offset": 12907,
+      "removed": "added_reader = module(HERE / \"reference_readback.py\", \"smallint_complete_additive_readback\")"
+    },
+    {
+      "after": {
+        "bytes": 17436,
+        "sha256": "678c33a565a6d873b65fa65dfadb0e0de35760584d45ef0b0b26847725ebbb13"
+      },
+      "before": {
+        "bytes": 17439,
+        "sha256": "acf29b0f38b37f7c89c7a309209d24c7e21da5e01b88a2e6b5cc0cb2b8bccdda"
+      },
+      "inserted": "PASS_NATIVE_ACTUAL_TORCH_LOGICAL_NOT",
+      "label": "original logical_not gate success:0",
+      "offset": 14214,
+      "removed": "PASS_NATIVE_ACTUAL_TORCH_TYPED_CLASSIFY"
+    },
+    {
+      "after": {
+        "bytes": 17435,
+        "sha256": "13514cdd252a7b90b0b518196207b850adf5f55cee34857ed5bd519501b17da8"
+      },
+      "before": {
+        "bytes": 17436,
+        "sha256": "678c33a565a6d873b65fa65dfadb0e0de35760584d45ef0b0b26847725ebbb13"
+      },
+      "inserted": "legacy[\"calls\"] == legacy[\"success_calls\"] == 731",
+      "label": "original731 unary success population:0",
+      "offset": 14303,
+      "removed": "legacy[\"calls\"] == legacy[\"success_calls\"] == 2193"
+    },
+    {
+      "after": {
+        "bytes": 17435,
+        "sha256": "4e1dbb8f8bd2f11db9bd5ef3c549fbe055e3c95ef31b8ccad1aca2540539da2e"
+      },
+      "before": {
+        "bytes": 17435,
+        "sha256": "13514cdd252a7b90b0b518196207b850adf5f55cee34857ed5bd519501b17da8"
+      },
+      "inserted": "legacy[\"output_first_unary_calls\"] == 3",
+      "label": "original three output-first calls:0",
+      "offset": 14512,
+      "removed": "legacy[\"output_first_unary_calls\"] == 9"
+    },
+    {
+      "after": {
+        "bytes": 17435,
+        "sha256": "9aee7209ca2a5032d738f2a8acb341afcc2f97056fd13d98427fa150f653b414"
+      },
+      "before": {
+        "bytes": 17435,
+        "sha256": "4e1dbb8f8bd2f11db9bd5ef3c549fbe055e3c95ef31b8ccad1aca2540539da2e"
+      },
+      "inserted": "legacy[\"protocol_refusals\"] == 30",
+      "label": "original logical_not protocol count:0",
+      "offset": 14576,
+      "removed": "legacy[\"protocol_refusals\"] == 36"
+    },
+    {
+      "after": {
+        "bytes": 17434,
+        "sha256": "9f0752ec1bbebc20b1ac6e18ec3353184600d303e062d9d85326d1a4fe6b2276"
+      },
+      "before": {
+        "bytes": 17435,
+        "sha256": "9aee7209ca2a5032d738f2a8acb341afcc2f97056fd13d98427fa150f653b414"
+      },
+      "inserted": "legacy[\"allocation_refusals\"] == 7",
+      "label": "original seven allocation refusals:0",
+      "offset": 14709,
+      "removed": "legacy[\"allocation_refusals\"] == 21"
+    },
+    {
+      "after": {
+        "bytes": 17433,
+        "sha256": "6359683461deeed58610f7516750177bdfb8404df3c8a9b6fc130a97fc105fce"
+      },
+      "before": {
+        "bytes": 17434,
+        "sha256": "9f0752ec1bbebc20b1ac6e18ec3353184600d303e062d9d85326d1a4fe6b2276"
+      },
+      "inserted": "additional244",
+      "label": "current additive result directory:0",
+      "offset": 16343,
+      "removed": "additional1068"
+    },
+    {
+      "after": {
+        "bytes": 17432,
+        "sha256": "c15246cd5d56058f4751deeb6a449b029a65cd0aae09b3157900bbc91ed8f6d3"
+      },
+      "before": {
+        "bytes": 17433,
+        "sha256": "6359683461deeed58610f7516750177bdfb8404df3c8a9b6fc130a97fc105fce"
+      },
+      "inserted": "additional244",
+      "label": "current additive result directory:1",
+      "offset": 16251,
+      "removed": "additional1068"
+    },
+    {
+      "after": {
+        "bytes": 17431,
+        "sha256": "38108141536917386e13e2dba4b91df37c401777aae53a7a1dbc08dbceac6d36"
+      },
+      "before": {
+        "bytes": 17432,
+        "sha256": "c15246cd5d56058f4751deeb6a449b029a65cd0aae09b3157900bbc91ed8f6d3"
+      },
+      "inserted": "additional244",
+      "label": "current additive result directory:2",
+      "offset": 14945,
+      "removed": "additional1068"
+    },
+    {
+      "after": {
+        "bytes": 17425,
+        "sha256": "8b68f35e3b4a39d5011692205a6e16c1440994165db70639684c0858ae503b60"
+      },
+      "before": {
+        "bytes": 17431,
+        "sha256": "38108141536917386e13e2dba4b91df37c401777aae53a7a1dbc08dbceac6d36"
+      },
+      "inserted": "strict.source_inputs(HERE, manifest) == initial_sources",
+      "label": "whole current native-control final read:0",
+      "offset": 15512,
+      "removed": "strict.source_inputs(repository, manifest) == initial_sources"
+    },
+    {
+      "after": {
+        "bytes": 17554,
+        "sha256": "79f02655465ed1846af7f4ff2332b79b9ba2387b2898a185048e9840b1919b06"
+      },
+      "before": {
+        "bytes": 17425,
+        "sha256": "8b68f35e3b4a39d5011692205a6e16c1440994165db70639684c0858ae503b60"
+      },
+      "inserted": "        runtime.final_read(repository, strict, original_manifest, original_inputs)\n        strict.need(runtime.producer_inputs(strict) == original_producers, \"all original92 installed producer inputs unchanged\")\n",
+      "label": "complete original producer final read:0",
+      "offset": 15758,
+      "removed": "        runtime.final_read(repository, strict, original_manifest, original_inputs)\n"
+    },
+    {
+      "after": {
+        "bytes": 17548,
+        "sha256": "77880403f7b5c4f90a6a1ecb60f301601aefec2b33ba9f14de32117235d29831"
+      },
+      "before": {
+        "bytes": 17554,
+        "sha256": "79f02655465ed1846af7f4ff2332b79b9ba2387b2898a185048e9840b1919b06"
+      },
+      "inserted": "heptatorch.r54.logical-not.complete-native.v1",
+      "label": "current aggregate schema:0",
+      "offset": 15999,
+      "removed": "heptatorch.r54.smallint-classify.complete-native.v1"
+    },
+    {
+      "after": {
+        "bytes": 17559,
+        "sha256": "bd94b1784f0c5723668a83b01233fed7a3343ce27a4782c3f46d121725020dfb"
+      },
+      "before": {
+        "bytes": 17548,
+        "sha256": "77880403f7b5c4f90a6a1ecb60f301601aefec2b33ba9f14de32117235d29831"
+      },
+      "inserted": "PASS_ORIGINAL731_AND_ADDITIONAL244_LOGICAL_NOT_NATIVE_ACTUAL_TORCH",
+      "label": "exact unary success scope:0",
+      "offset": 16070,
+      "removed": "PASS_ORIGINAL731_AND_ADDITIONAL1068_NATIVE_ACTUAL_TORCH"
+    },
+    {
+      "after": {
+        "bytes": 17557,
+        "sha256": "91a655d2552229964b2a7babfceb28744b0a5ad041d69b610bfa5f40e4cd8e93"
+      },
+      "before": {
+        "bytes": 17559,
+        "sha256": "bd94b1784f0c5723668a83b01233fed7a3343ce27a4782c3f46d121725020dfb"
+      },
+      "inserted": "report[\"cases\"] == 975 and report[\"calls\"] == 975",
+      "label": "all975 actual unary cases:0",
+      "offset": 17033,
+      "removed": "report[\"cases\"] == 1799 and report[\"calls\"] == 5397"
+    },
+    {
+      "after": {
+        "bytes": 17571,
+        "sha256": "989e37a6980e4d0fecc535fb9a48c3bb1e5dc81e8a09fd856090cdbbe7cedc93"
+      },
+      "before": {
+        "bytes": 17557,
+        "sha256": "91a655d2552229964b2a7babfceb28744b0a5ad041d69b610bfa5f40e4cd8e93"
+      },
+      "inserted": "FAIL_ACTUAL_LOGICAL_NOT_ORIGINAL731_ADDITIONAL244",
+      "label": "explicit failure scope:0",
+      "offset": 17370,
+      "removed": "FAIL_ACTUAL_SMALLINT_CLASSIFICATION"
+    },
+    {
+      "after": {
+        "bytes": 17640,
+        "sha256": "df74340680692ba3257a5242404f0aa484f2a0d844472a62984eb12b6c6a6db6"
+      },
+      "before": {
+        "bytes": 17571,
+        "sha256": "989e37a6980e4d0fecc535fb9a48c3bb1e5dc81e8a09fd856090cdbbe7cedc93"
+      },
+      "inserted": "\"original_source_inputs\": original_inputs, \"complete_source_inputs\": initial_sources,\n            \"complete_original_producer_inputs\": original_producers,",
+      "label": "complete original producer observations in report:0",
+      "offset": 16652,
+      "removed": "\"original_source_inputs\": original_inputs, \"complete_source_inputs\": initial_sources,"
+    }
+  ]
+}
