@@ -14,6 +14,8 @@ The earlier admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/na
 
 ## Current c8fd full SOURCE integration
 
+The [current SOURCE and machine binding collector](tools/current_runtime/r54_c8fd_genuine_source_collector_actual_v1/README.md) now **passes** in **7.211526944 seconds**. All **24 controls** are installed, and the complete **249-input / 791-read** collection, original return and compressed proof are archived and checked. This supplies the genuine binding inputs; current original32 must pass before original3043 admission.
+
 The [complete current64 machine and stack readback](tools/current_runtime/r54_c8fd_current64_machine_actual_v1/README.md) now **passes** in **11.133756464 seconds**. All **64 objects**, **65 process records**, **14 limits** and **978 unchanged inputs** are checked. The full **3,904,912-byte decoded machine proof** and its original compressed bytes are archived; all **8,360 stack-path rows** give a **464,224-byte** maximum and **468,320 bytes** including reserve. This closes current machine reconstruction; fresh original32 and original3043 remain open.
 
 The [complete SGD baseline archive custody](tools/current_runtime/r54_sgd276_baseline_custody_recapture_v1/README.md) now checks all **7,316,948 bytes** at source and target, with **112 chunks per endpoint**, **232 fresh read attempts**, and all **138 custody files** retained. Both SSH read failures and their exact-request recovery are preserved. The earlier reset-related receipt gap is recorded explicitly; it is not replaced by these new reads.
