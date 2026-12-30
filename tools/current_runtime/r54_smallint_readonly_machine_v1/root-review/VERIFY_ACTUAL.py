@@ -1,0 +1,31 @@
+"""Decode and bind the entire actual readonly replay fact."""
+import base64,hashlib,json,zlib
+from pathlib import Path
+P=Path(__file__).parent
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def need(v,m):
+    if not v:raise AssertionError(m)
+raw=(P/'READONLY_ACTUAL_REPORT.json').read_bytes()
+need(pin(raw)==dict(bytes=253316,sha256='27842a3038c455450bad3b55c0bad1026b43168226c75a5cc8e7e16322c9b900'),'entire report')
+r=json.loads(raw);e=json.loads((P/'READONLY_FACT.exact-envelope.json').read_bytes())
+packed=base64.b64decode(e['base64'],validate=True)
+need(base64.b64encode(packed).decode()==e['base64'] and pin(packed)==e['compressed'],'whole compressed fact')
+d=zlib.decompressobj();whole=d.decompress(packed,e['decoded']['bytes']+1)
+need(d.eof and not d.unused_data and not d.unconsumed_tail,'one bounded complete stream')
+whole+=d.flush();need(pin(whole)==e['decoded']==dict(bytes=248940,sha256='28b9caeaaa67a5598fdd0aea888b19087f6f8bd596ff583c6186a53a3f1c397c'),'entire decoded fact')
+f=json.loads(whole)
+need(r['status']=='PASS_COMPLETE_ORIGINAL64_READONLY_MACHINE_REPLAY_ONLY' and r['readonly_physical_replay_completed'] is True,'actual replay')
+need(f['status']=='PASS_CURRENT_READONLY_ORIGINAL65_MACHINE_REBIND_ONLY','fact status')
+for key in ('source_index','native','stack','source_summary','exact_recomputed_proof'):need(f[key]==r[key],'report/fact '+key)
+need(f['exact_recomputed_proof']==dict(bytes=3910057,sha256='01c6a74652b0abd0531516b0952c4aac93978eb9b9495d85d262faa6866f89dc'),'entire original recomputed proof')
+for key in ('all110_whole_files_checked','all65_record_bytes_checked','all64_machine_frames_redecoded','all_stack_paths_recomputed'):need(r[key] is True and f[key] is True,'all '+key)
+need(r['all_inputs_unchanged'] is True and r['units_decoded']==64 and len(r['watched_inputs'])==480,'complete runtime inputs/units')
+need(f['input_count']==len(f['watched_inputs']),'all fact inputs')
+for path,row in f['watched_inputs'].items():need(row==r['watched_inputs'][path],'same whole input '+path)
+need(f['original_actual_proof']==r['complete_machine_proof'] and f['original_definition_prefix']==r['original_definition_prefix'] and f['verbatim_computational_spans']==r['original_verbatim_spans'],'same complete original proof/computation')
+need([x['bytes'] for x in f['verbatim_computational_spans']]==[2331,596,7488],'all3 full spans')
+need(r['observed_execution']['address_space_limit_bytes']==[4294967296]*2 and r['observed_execution']['cpu_limit_seconds']==[600]*2,'actual original resources')
+for o in (r,f):need(o['full_SOURCE_admission'] is None and o['numerical_qualification'] is None and o['native_executed'] is False,'scope')
+out=dict(schema='r54.smallint-classify.root-actual-readonly-review.v1',status='PASS_ENTIRE_ACTUAL_READONLY_FACT_AND_FRESH_RECOMPUTATION',actual_report=pin(raw),compressed=pin(packed),decoded=pin(whole),complete_original_machine_proof=f['exact_recomputed_proof'],runtime_inputs=480,fact_inputs=f['input_count'],complete_source_files=110,complete_build_records=65,complete_machine_units=64,complete_original_spans=3,stack=f['stack'],elapsed_seconds=r['elapsed_seconds'],cpu_seconds=r['cpu_seconds'],full_SOURCE_admission=None,numerical_qualification=None,native_executed=False)
+dest=P/'ROOT_READONLY_ACTUAL_REVIEW.json';dest.write_text(json.dumps(out,sort_keys=True,indent=2)+'\n')
+print(json.dumps(dict(status=out['status'],report=dict(path=str(dest),**pin(dest.read_bytes()))),sort_keys=True))

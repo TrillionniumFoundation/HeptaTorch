@@ -489,3 +489,7 @@ Earlier implementation details and image-specific results remain in the linked p
 ## R54 matching SOURCE: complete installer published; physical endpoint repair in progress
 
 The actual v2 installer completed all 312 fixed inputs / 624 whole readbacks and atomically published all 26 controls. The two Path boundary corrections preserve the original installer algorithms and resource limits. The next actual SOURCE run completed the current 110-file structural union, then failed on the original physical gate's outdated three-row endpoint identity. Its original 180-second / 2 GiB bound, failure artifacts and complete transport are retained. SOURCE, cold, models, original-32 and full-3043 qualification remain unset pending a freshly bound physical gate and successful rerun. See `tools/current_runtime/r54_matching_source_stage_v1/README.md`.
+
+## R54 smallint: complete readonly machine replay passed
+
+The actual readonly replay re-read all110 sources and all65 build records, redecoded all64 machine units and recomputed every stack path. Its full3,910,057-byte proof exactly equals the actual original machine proof; all480 watched inputs remained unchanged. The genuine job completed in3.638637234seconds under the original600CPU/600outer/4GiB profile. Required stack remains468320bytes and native image exactly16MiB. Source/model/numerical gates remain pending. Complete source, actual receipts and independent whole-fact verification are in `tools/current_runtime/r54_smallint_readonly_machine_v1`.
