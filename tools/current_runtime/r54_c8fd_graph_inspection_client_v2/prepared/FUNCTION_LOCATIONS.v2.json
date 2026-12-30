@@ -1,0 +1,49 @@
+{
+  "candidate": {
+    "bytes": 199341,
+    "sha256": "71dff499c6218fca7ae4c9e7afa3d1e4481c8249e270894fef8ab9791d30686d"
+  },
+  "functions": [
+    {
+      "byte_after_last": 52810,
+      "byte_first": 52132,
+      "bytes": 678,
+      "line_first": 1310,
+      "line_last_inclusive": 1322,
+      "name": "_graph_inspection_preserves_owners",
+      "sha256": "28f6a2f981075090087696d2b51052fb2b5ab399512ca721523435451a5167e3",
+      "whole_utf8": "def _graph_inspection_preserves_owners(body):\n    \"\"\"Recognize the complete physical/version inspection wire contract.\n\n    These queries do not publish or release a graph edge. Unknown profiles,\n    malformed fields and view-refreshing metadata retain full synchronization.\n    The caller freezes mutable input under the existing session gate first.\n    \"\"\"\n    if type(body) is not bytes or len(body) != 96 or body[:8] != b\"HTINSP01\":\n        return False\n    if struct.unpack_from(\"<3Q\", body, 8) != (1, 96, 1):\n        return False\n    opcode, _handle, mode, *reserved = struct.unpack_from(\"<8Q\", body, 32)\n    return opcode == 96 and mode in (4, 6) and reserved == [0] * 5\n"
+    },
+    {
+      "byte_after_last": 55235,
+      "byte_first": 53082,
+      "bytes": 2153,
+      "line_first": 1332,
+      "line_last_inclusive": 1371,
+      "name": "_observed",
+      "sha256": "d764055f0d6e017fac859b90dd11ccfcd7ffc5cda837f949e1a59faac1d22842",
+      "whole_utf8": "    def _observed(self, operation, *args, **kwargs):\n        owner = self._graph_owner()\n        if owner is None:\n            return operation(self, *args, **kwargs)\n        with owner._gate:\n            clean = getattr(self, \"_graph_inspection_boundary_clean\", False)\n            token = getattr(self, \"_graph_inspection_epoch\", 0) + 1\n            self._graph_inspection_epoch = token\n            self._graph_inspection_boundary_clean = False\n            try:\n                inspection = False\n                if operation is NativeSession.exchange and args:\n                    body = args[0]\n                    if isinstance(body, (bytes, bytearray, memoryview)):\n                        body = bytes(body)\n                        args = (body,) + args[1:]\n                        inspection = _graph_inspection_preserves_owners(body)\n                result = operation(self, *args, **kwargs)\n            except BaseException:\n                self._graph_inspection_boundary_clean = False\n                self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                if self.closed:\n                    owner._clear_native_graph_owners()\n                raise\n            if self.closed:\n                owner._clear_native_graph_owners()\n            elif not owner._closing_graph:\n                failures = getattr(self, \"_graph_inspection_failures\", 0)\n                if not (inspection and clean and self._graph_inspection_epoch == token\n                        and not owner._syncing_graph_owners):\n                    try:\n                        owner._sync_native_graph_owners()\n                    except BaseException:\n                        self._graph_inspection_boundary_clean = False\n                        self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                        raise\n                self._graph_inspection_boundary_clean = (\n                    not self.closed and not owner._closing_graph and not owner._syncing_graph_owners\n                    and getattr(self, \"_graph_inspection_failures\", 0) == failures)\n            return result\n"
+    },
+    {
+      "byte_after_last": 56132,
+      "byte_first": 55236,
+      "bytes": 896,
+      "line_first": 1373,
+      "line_last_inclusive": 1389,
+      "name": "request",
+      "sha256": "ec8f549ebc71c869bf319b7780d23cff32071f7e94ff4e42d22fad5339e8492a",
+      "whole_utf8": "    def request(self, commands):\n        # NativeSession.request routes every actual frame through self.exchange.\n        # That boundary already synchronizes graph ownership. Keep its single\n        # synchronization and preserve the Session-before-transport lock order.\n        owner = self._graph_owner()\n        if owner is None:\n            return NativeSession.request(self, commands)\n        with owner._gate:\n            try:\n                return NativeSession.request(self, commands)\n            except BaseException:\n                self._graph_inspection_boundary_clean = False\n                self._graph_inspection_epoch = getattr(self, \"_graph_inspection_epoch\", 0) + 1\n                self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                if self.closed:\n                    owner._clear_native_graph_owners()\n                raise\n"
+    },
+    {
+      "byte_after_last": 58051,
+      "byte_first": 56315,
+      "bytes": 1736,
+      "line_first": 1395,
+      "line_last_inclusive": 1426,
+      "name": "_graph_probe",
+      "sha256": "a3c55b81591a09030c4e1727e82fcebb5cc7dc37ba59e010225c2758a83d5307",
+      "whole_utf8": "    def _graph_probe(self, handle, action):\n        # A read-only inspection uses the unchanged original transport directly.\n        # It cannot create a holder and never changes thread/native grad mode.\n        self._graph_inspection_epoch = getattr(self, \"_graph_inspection_epoch\", 0) + 1\n        self._graph_inspection_boundary_clean = False\n        try:\n            rows = NativeSession.exchange(\n                self, encode_packet([(96, handle, 7, action)]),\n                expected_opcodes=(96,))\n        except BaseException:\n            self._graph_inspection_boundary_clean = False\n            self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n            owner = self._graph_owner()\n            if self.closed and owner is not None:\n                owner._clear_native_graph_owners()\n            raise\n        if len(rows) != 1 or rows[0].payload or rows[0].value not in (0, 1):\n            # A valid frame with an invalid ownership result is still a\n            # protocol failure. Use the original abort path before discarding\n            # preserved wrappers; no release command follows the closed pipe.\n            try:\n                with self._lock:\n                    NativeSession._abort(self)\n            finally:\n                self._graph_inspection_boundary_clean = False\n                self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                owner = self._graph_owner()\n                if owner is not None:\n                    owner._clear_native_graph_owners()\n            raise ProtocolError(\"invalid native graph ownership response\")\n        self._graph_inspection_boundary_clean = False\n        return bool(rows[0].value)\n"
+    }
+  ],
+  "schema": "r54.inspection.v2-full-function-locations.v1"
+}
