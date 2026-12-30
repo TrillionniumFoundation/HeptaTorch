@@ -1,0 +1,13 @@
+# Original 731 and added 1068 numerical rerun on the copy/phase64 source
+
+This package prepares an independent comparison directory from all 92 actually installed original comparison inputs. It changes exactly EXPECTED_SOURCE.json and COMPLETE_SOURCE_INPUTS.json. The other 90 files, all 73 Python programs, 66 original source inputs, both actual reference endpoints, all original numerical comparison and rejection populations, and the 120-second per-frame deadline remain byte-for-byte unchanged.
+
+INSTALL_LAUNCH.json is the first executable step. Its controller fully reads the actual original 92-file installation, all current 110 source files, source preparation, supervised 65 report/build/native, current complete machine proof, old actual native binding, and both genuine reference reports before any output creation. It creates only the fixed fresh comparison-controls-v1 root. CPU 15 seconds, alarm 30 seconds, H outer 35 seconds, memory 256 MiB, Nice 19; no Torch, native, child process, or network execution.
+
+After that materialization actually succeeds and its output is fully checked, NATIVE_LAUNCH.ready.json executes the original native_compare.py under the preserved outer 1200 seconds, 4 GiB, Nice 19. Both original populations run in full: 731 cases/2193 calls and 1068 cases/3204 calls. No original failed output is reused. New native identity is a124e74ce721726eecc800a92857529f5876d44f2dccd92e1b7634392947734b, 16,773,120 bytes. Original 14 limits and 16 MiB cap remain unchanged.
+
+LOCAL_CHECK.json records a local replay of the exact production metadata/source/proof AST, 214 complete inputs/428 reads, all 92 files, current 110 members, all 73 AST/compile checks, five complete forward/reverse transformations, and 16 rejecting controls. The local host lacks the actual new native image: the one native-image read is explicitly excluded from this LOCAL fixture. The actual H controller retains that complete read and its final read. This is not a full local physical or native pass. An initial local fixture mapping pointed to the earlier composition; its exact-pin check rejected it before output. The mapping was corrected to the independently pinned actual composition; no production gate changed.
+
+COMPLETE92_CURRENT_PAYLOAD.zlib.json contains every complete current file as exact UTF-8 in a checked zlib envelope. The four full data inverses retain the two old metadata files, the complete old actual ready request, and the exact prior aggregate launch. MATERIALIZER_WHOLE_INVERSE.json restores the entire prior 5514-byte runner; its six complete byte-preserved helpers and two preserved audit helpers have independent local checks.
+
+This package grants no numerical or SOURCE qualification. Root exclusively schedules H execution.
