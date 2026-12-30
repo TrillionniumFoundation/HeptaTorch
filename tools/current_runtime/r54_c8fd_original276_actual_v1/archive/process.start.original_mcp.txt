@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Archive complete original276 output without rerunning qualification.\"\"\"\nimport gzip,hashlib,io,json,os,resource,signal,stat,sys,tarfile\nfrom pathlib import Path\nF=json.loads(\"{\\\"source\\\":\\\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-sgd276-dual-custody-actual-v1\\\",\\\"output\\\":\\\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-sgd276-complete-capture-archive-v1\\\",\\\"reports\\\":{\\\"HANDOFF.json\\\":{\\\"bytes\\\":1900,\\\"sha256\\\":\\\"b9441da4a79ab058a32088849e16436a56c38a41e474a842a75e89af88aab6d7\\\"},\\\"REPORT.json\\\":{\\\"bytes\\\":4533,\\\"sha256\\\":\\\"8110c75eaabd530bec7d90dfb8592991f5a886264f35a3ae73e9e2d4644079b9\\\"},\\\"qualification/REPORT.json\\\":{\\\"bytes\\\":656654,\\\"sha256\\\":\\\"a5729460279cd4f0b258a05c560b751faf30f7eb6eca3b16722582e981155e4f\\\"}}}\")\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef snapshot(s):return tuple(getattr(s,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\ndef read(p):\n need(p.is_absolute()and not any(q.is_symlink()for q in(p,*p.parents)),\"ordinary input\")\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode)and a.st_nlink==1,\"regular single link\");b=f.read();z=os.fstat(f.fileno())\n need(snapshot(a)==snapshot(z)==snapshot(p.lstat()),\"stable whole read\");return b,snapshot(a)\ndef names(root):\n rows=[]\n for base,dirs,files in os.walk(root,followlinks=False):\n  for n in dirs:need(not Path(base,n).is_symlink(),\"no directory links\")\n  for n in files:rows.append(Path(base,n).relative_to(root).as_posix())\n return sorted(rows)\ndef put(p,b):\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n need(p.read_bytes()==b,\"new whole output\");return dict(path=str(p),**pin(b))\nresource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\nneed(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"isolated unoptimized archive\")\nroot=Path(F[\"source\"]);out=Path(F[\"output\"]);need(not os.path.lexists(out)and not any(x.is_symlink()for x in(out,*out.parents)),\"fresh ordinary output\")\nbefore=names(root);data={};rows={}\nfor n in before:\n b,snap=read(root/n);data[n]=b;rows[n]=dict(**pin(b),snapshot=list(snap))\nfor n,p in F[\"reports\"].items():need(pin(data[n])==p,\"whole fixed report\")\nq=json.loads(data[\"qualification/REPORT.json\"]);r=json.loads(data[\"REPORT.json\"])\nneed(q[\"status\"]==\"PASS_FINITE_COMPARISON\"and r[\"status\"]==\"PASS_FINITE_SGD_COMPARISON\"and q[\"native_processes\"]==276 and q[\"native_frame_pairs\"]==12892 and len(q[\"groups\"])==6 and all(g[\"complete_capture\"]is True for g in q[\"groups\"]),\"original complete endpoint\")\nout.mkdir(mode=0o700);archive=out/\"COMPLETE_ORIGINAL276_OUTPUTS.tar.gz\"\nwith archive.open(\"xb\")as f:\n with gzip.GzipFile(filename=\"\",mode=\"wb\",fileobj=f,mtime=0,compresslevel=6)as gz:\n  with tarfile.open(fileobj=gz,mode=\"w|\",format=tarfile.PAX_FORMAT)as tar:\n   for n,b in data.items():\n    t=tarfile.TarInfo(n);t.size=len(b);t.mode=0o400;t.uid=0;t.gid=0;t.mtime=0;tar.addfile(t,io.BytesIO(b))\n f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\nseen=set()\nwith tarfile.open(archive,\"r:gz\")as tar:\n for t in tar:\n  need(t.isfile()and t.name in data and t.name not in seen,\"exact archive member\");need(tar.extractfile(t).read()==data[t.name],\"full archived bytes\");seen.add(t.name)\nneed(seen==set(before),\"all source members\")\nfor n,b in data.items():\n current,snap=read(root/n);need(current==b and list(snap)==rows[n][\"snapshot\"],\"every source unchanged\")\nneed(names(root)==before,\"closed unchanged tree\")\ncatalog=put(out/\"COMPLETE_MEMBER_CATALOG.json\",enc(dict(schema=\"r54.sgd276.full-output-catalog.v1\",source=str(root),files=len(rows),total_bytes=sum(v[\"bytes\"]for v in rows.values()),members=rows)))\nap=dict(path=str(archive),**pin(archive.read_bytes()))\nreport=dict(schema=\"r54.sgd276.full-output-archive.v1\",status=\"PASS_COMPLETE_ORIGINAL_OUTPUT_ARCHIVE_ONLY\",archive=ap,catalog=catalog,files=len(rows),total_bytes=sum(v[\"bytes\"]for v in rows.values()),original_reports=F[\"reports\"],original_native_processes=276,original_frame_pairs=12892,all_members_whole_verified=True,source_unchanged=True,qualification_rerun=False,native_executed=False,full_optimizer_contract_qualified=False,resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=268435456))\nrp=put(out/\"REPORT.json\",enc(report));fd=os.open(str(out),os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd);signal.alarm(0)\nprint(json.dumps(dict(status=report[\"status\"],report=rp,archive=ap,catalog=catalog),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798592672335,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c47a324f-49c7-1ba60",
+    "idempotency_key": "r54-c8fd-sgd276-complete-capture-archive-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c47a324f-49c7-1ba60",
+    "request_digest": "4fb1651c8dfb5ff6faf04e739f536a498997dab025946c7907b9a9609ac21581",
+    "request_fingerprint": 5742482173189644278,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c47a324f-49c7-1ba60"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c47a324f-49c7-1ba60"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
