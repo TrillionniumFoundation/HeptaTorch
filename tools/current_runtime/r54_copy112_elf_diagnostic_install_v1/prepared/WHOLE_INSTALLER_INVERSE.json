@@ -1,0 +1,159 @@
+{
+  "after": {
+    "bytes": 5888,
+    "git_blob_sha1": "06354cd0da1e312557cefef0169dc292bae92880",
+    "sha256": "d01c2f5226044aa1bbb3e90e1273be02187e4196b633ecb9970df32b2a364792",
+    "whole_utf8": "\"\"\"Create two exact readonly ELF diagnostic controls; execute no diagnostic.\"\"\"\nimport ast,hashlib,json,os,resource,signal,stat,sys\nfrom pathlib import Path,PurePosixPath\nFIXED=json.loads('{\"bundle\":{\"bytes\":165772,\"sha256\":\"0f77ef6ff45bfcbb684dffcf812ad5bab7bb1db5b36a20f9077393c0ee7bd687\"},\"execution_launch\":{\"bytes\":68684,\"sha256\":\"f46ce41490830f34c0457e42be50ed4883310fd19f430631752010edaf286e9f\"},\"execution_output\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-copy112-autograd-complete128-link-diagnostic-v1\",\"files\":{\"DIAGNOSE_COMPLETE128.py\":{\"bytes\":20749,\"git_blob\":\"dbeabcac6e83a9af5fab30104321a469df12955c\",\"sha256\":\"9e64e7537446e63ed42bf1647a4642f159859df6defea40f79c6b62c3ed4828e\"},\"REQUEST.json\":{\"bytes\":64137,\"git_blob\":\"08bfb599e20a8aad2c6a7b1e7ee028c3bca8cc8d\",\"sha256\":\"1e38603ecad7d3e66551ab67b5466965307e65605185d97e79df990f8b6459e9\"}},\"root\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-copy112-autograd-complete128-link-diagnostic-controls-v1\"}')\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef unique(rows):\n d={}\n for k,v in rows:\n  need(k not in d,\"unique JSON key\");d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\ndef ordinary(p):\n p=Path(p);need(p.is_absolute() and \"..\"not in p.parts and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute path\");return p\ndef fsync_dir(p):\n fd=os.open(str(p),os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(fd)\n finally:os.close(fd)\ndef put(root,name,b):\n need(str(PurePosixPath(name))==name and \"/\"not in name and name not in(\".\",\"..\"),\"fixed filename\")\n p=ordinary(root/name)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n need(p.read_bytes()==b and p.lstat().st_nlink==1,\"whole new control\")\n return dict(path=str(p),**pin(b))\nresource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));signal.alarm(30)\nneed(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"unoptimized isolated installer\")\nraw=sys.stdin.buffer.read(1048577);need(pin(raw)==FIXED[\"bundle\"],\"entire frozen bundle\")\nq=parse(raw);need(set(q)=={\"schema\",\"file_count\",\"total_bytes\",\"files\",\"execution_launch_whole_utf8\",\"compiler_executed\",\"linker_executed\",\"native_executed\",\"diagnostic_executed\"} and q[\"schema\"]==\"r54.copy112.autograd.complete128.installation-bundle.v1\" and len(q[\"files\"])==q[\"file_count\"]==2 and q[\"total_bytes\"]==84886 and all(q[k]is False for k in(\"compiler_executed\",\"linker_executed\",\"native_executed\",\"diagnostic_executed\")),\"exact two-file unexecuted bundle\")\nfiles={};syntax=[]\nfor row in q[\"files\"]:\n name=row[\"name\"];need(name in FIXED[\"files\"]and name not in files,\"exact unique file\")\n b=row[\"whole_utf8\"].encode(\"utf-8\");f=FIXED[\"files\"][name]\n need(pin(b)=={k:f[k]for k in(\"bytes\",\"sha256\")}=={k:row[k]for k in(\"bytes\",\"sha256\")},\"whole file pin\")\n need(hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==f[\"git_blob\"]==row[\"git_blob\"],\"exact Git blob identity\")\n need(row[\"path\"]==FIXED[\"root\"]+\"/\"+name,\"fixed complete path\");files[name]=b\n if name.endswith(\".py\"):ast.parse(b,filename=name);compile(b,name,\"exec\");syntax.append(name)\n else:parse(b)\nneed(set(files)==set(FIXED[\"files\"]) and sum(map(len,files.values()))==84886 and syntax==[\"DIAGNOSE_COMPLETE128.py\"],\"closed two controls and one complete Python syntax\")\nreq=parse(files[\"REQUEST.json\"]);launch_raw=q[\"execution_launch_whole_utf8\"].encode(\"utf-8\");need(pin(launch_raw)==FIXED[\"execution_launch\"],\"entire unchanged execution launch\")\nlaunch=parse(launch_raw)\nneed(req[\"schema\"]==\"r54.copy112.autograd.complete128-readonly-link-diagnosis.request.v1\" and req[\"resource\"]==dict(cpu_seconds=15,alarm_seconds=30,outer_seconds=35,memory_bytes=536870912),\"unchanged readonly diagnosis schema and resource\")\nneed(req[\"output\"]==FIXED[\"execution_output\"] and len(req[\"limits\"])==14 and req[\"limits\"][\"image_bytes\"]==16777216 and req[\"limits\"][\"objects\"]==64,\"same explicit output and all14 original limits\")\nneed(launch[\"stdin\"].encode(\"utf-8\")==files[\"REQUEST.json\"] and launch[\"args\"]==[\"-I\",\"-S\",\"-B\",FIXED[\"root\"]+\"/DIAGNOSE_COMPLETE128.py\"],\"exact unchanged diagnosis request and executable path\")\nneed(launch[\"executable\"]==\"/usr/bin/python3\" and launch[\"host\"]==\"ai395\" and launch[\"cwd\"]==str(Path(FIXED[\"root\"]).parent) and launch[\"env\"]=={} and launch[\"timeout_seconds\"]==35 and launch[\"memory_max_bytes\"]==536870912 and launch[\"nice\"]==19 and \"cpu_quota_percent\"not in launch,\"unchanged readonly diagnosis outer budget and environment\")\nroot=ordinary(FIXED[\"root\"]);need(not os.path.lexists(root),\"fresh create-only root\");root.mkdir(mode=0o700)\nwritten={n:put(root,n,files[n])for n in sorted(files)};bundle=put(root,\"ORIGINAL_BUNDLE.json\",raw)\nreport=dict(schema=\"r54.copy112.autograd.complete128.control-materialization.v1\",status=\"PASS_EXACT_TWO_CONTROLS_AND_ONE_SYNTAX_ONLY\",files=written,original_bundle=bundle,python_AST_and_compile=syntax,unchanged_execution_launch=FIXED[\"execution_launch\"],diagnostic_resource=req[\"resource\"],materialization_resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=536870912),compiler_executed=False,linker_executed=False,native_executed=False,source_binding_executed=False,diagnostic_executed=False)\nreport_raw=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();rr=put(root,\"MATERIALIZATION_REPORT.json\",report_raw)\nneed({x.name for x in root.iterdir()}==set(files)|{\"ORIGINAL_BUNDLE.json\",\"MATERIALIZATION_REPORT.json\"},\"closed two controls plus original bundle and report\");fsync_dir(root);fsync_dir(root.parent);signal.alarm(0)\nprint(json.dumps(dict(status=report[\"status\"],report=rr),sort_keys=True),flush=True)\n"
+  },
+  "before": {
+    "bytes": 4630,
+    "git_blob_sha1": "b8d35c858fd23d86bff5bd86b0eacb78dd532569",
+    "sha256": "8061f22f8104f56d8018fa37b4e606f7f1823f76885932f6835f0b58a934c9bd",
+    "whole_utf8": "\"\"\"Install exactly six frozen original65 controls and parse complete syntax.\"\"\"\nimport ast,hashlib,json,os,resource,signal,stat,sys\nfrom pathlib import Path,PurePosixPath\nFIXED=json.loads(\"{\\\"root\\\":\\\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-proof-compact-controls-v1\\\",\\\"bundle\\\":{\\\"bytes\\\":16415,\\\"sha256\\\":\\\"ad5338d38eaafabeae0f6c0baee32d9cc8129695e5c13f9354edff6176cdc05b\\\"},\\\"files\\\":{\\\"CONVERT.py\\\":{\\\"bytes\\\":9597,\\\"sha256\\\":\\\"d9420d1fa71184a750af925a8250d896a9d73fd66c20ae8dc01c45231172dec1\\\",\\\"git_blob\\\":\\\"4183ecddbf6c4f53253c7f99b2ee87d444a9695a\\\"},\\\"REQUEST.ready.json\\\":{\\\"bytes\\\":1436,\\\"sha256\\\":\\\"0110d6e216928f99bb0b031e3721051dd915f9764fd27d6c628c555826a6e0cf\\\",\\\"git_blob\\\":\\\"4fa87f58000d9e886d2ce0bb79039d3c4aa3c4eb\\\"},\\\"LAUNCH.ready.json\\\":{\\\"bytes\\\":2034,\\\"sha256\\\":\\\"6f36c3126000060096dfcb0d1c80229b7f0164572f49d187accda58d7d745bb7\\\",\\\"git_blob\\\":\\\"73ff474953f3523de3d8da0729da0e9470a5629f\\\"}}}\")\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef unique(rows):\n d={}\n for k,v in rows:\n  need(k not in d,\"unique JSON key\");d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\ndef ordinary(p):\n p=Path(p);need(p.is_absolute() and \"..\"not in p.parts and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute path\");return p\ndef fsync_dir(p):\n fd=os.open(str(p),os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(fd)\n finally:os.close(fd)\ndef put(root,name,b):\n need(str(PurePosixPath(name))==name and \"/\"not in name and name not in(\".\",\"..\"),\"fixed filename\")\n p=ordinary(root/name)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n need(p.read_bytes()==b and p.lstat().st_nlink==1,\"whole new control\")\n return dict(path=str(p),**pin(b))\nresource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\nneed(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"unoptimized isolated installer\")\nraw=sys.stdin.buffer.read(1048577);need(pin(raw)==FIXED[\"bundle\"],\"entire frozen bundle\")\nq=parse(raw);need(len(q[\"files\"])==3,\"all six\")\nfiles={};syntax=[]\nfor row in q[\"files\"]:\n name=row[\"name\"];need(name in FIXED[\"files\"]and name not in files,\"exact unique file\")\n b=row[\"whole_utf8\"].encode(\"utf-8\");f=FIXED[\"files\"][name]\n need(pin(b)=={k:f[k]for k in(\"bytes\",\"sha256\")}=={k:row[k]for k in(\"bytes\",\"sha256\")},\"whole file pin\")\n need(hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==f[\"git_blob\"]==row[\"git_blob\"],\"exact Git blob identity\")\n need(row[\"path\"]==FIXED[\"root\"]+\"/\"+name,\"fixed complete path\");files[name]=b\n if name.endswith(\".py\"):ast.parse(b,filename=name);compile(b,name,\"exec\");syntax.append(name)\n else:parse(b)\nneed(set(files)==set(FIXED[\"files\"]),\"closed six files\")\nreq=parse(files[\"REQUEST.ready.json\"]);launch=parse(files[\"LAUNCH.ready.json\"])\nneed(launch[\"stdin\"].encode()==files[\"REQUEST.ready.json\"]and launch[\"args\"]==[\"-I\",\"-S\",\"-B\",req[\"controller\"][\"path\"]],\"exact launch\")\nneed(req[\"resource\"]==dict(cpu_seconds=15,wall_alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=536870912) and launch[\"timeout_seconds\"]==35 and launch[\"memory_max_bytes\"]==536870912 and launch[\"nice\"]==19 and \"cpu_quota_percent\"not in launch,\"frozen separate conversion resources\")\nneed(req[\"original_consumer_MAX_DECODED\"]==134217728 and req[\"original_artifacts_modified\"]is False,\"preserved original artifacts and consumer decoder\")\nroot=ordinary(FIXED[\"root\"]);need(not os.path.lexists(root),\"fresh create-only root\");root.mkdir(mode=0o700)\nwritten={n:put(root,n,files[n])for n in sorted(files)};bundle=put(root,\"ORIGINAL_BUNDLE.json\",raw)\nreport=dict(schema=\"r54.c8fd.compact.control-materialization.v1\",status=\"PASS_EXACT_THREE_CONTROLS_SYNTAX_ONLY\",files=written,original_bundle=bundle,python_AST_and_compile=syntax,conversion_resource=req[\"resource\"],materialization_resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=268435456),compiler_executed=False,linker_executed=False,native_executed=False,source_binding_executed=False)\nreport_raw=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();rr=put(root,\"MATERIALIZATION_REPORT.json\",report_raw)\nneed({x.name for x in root.iterdir()}==set(files)|{\"ORIGINAL_BUNDLE.json\",\"MATERIALIZATION_REPORT.json\"},\"closed eight-file root\");fsync_dir(root);fsync_dir(root.parent);signal.alarm(0)\nprint(json.dumps(dict(status=report[\"status\"],report=rr),sort_keys=True),flush=True)\n"
+  },
+  "edits": [
+    {
+      "after_utf8": "\"\"\"Create two exact readonly ELF diagnostic controls; execute no diagnostic.\"\"\"\n",
+      "before_utf8": "\"\"\"Install exactly six frozen original65 controls and parse complete syntax.\"\"\"\n",
+      "input": {
+        "bytes": 4630,
+        "sha256": "8061f22f8104f56d8018fa37b4e606f7f1823f76885932f6835f0b58a934c9bd"
+      },
+      "label": "scope description",
+      "offset": 0,
+      "output": {
+        "bytes": 4630,
+        "sha256": "d834cb5ed406321b69b198d90212781aafcbfa5b337f36db0f0244b137d635c4"
+      }
+    },
+    {
+      "after_utf8": "FIXED=json.loads('{\"bundle\":{\"bytes\":165772,\"sha256\":\"0f77ef6ff45bfcbb684dffcf812ad5bab7bb1db5b36a20f9077393c0ee7bd687\"},\"execution_launch\":{\"bytes\":68684,\"sha256\":\"f46ce41490830f34c0457e42be50ed4883310fd19f430631752010edaf286e9f\"},\"execution_output\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-copy112-autograd-complete128-link-diagnostic-v1\",\"files\":{\"DIAGNOSE_COMPLETE128.py\":{\"bytes\":20749,\"git_blob\":\"dbeabcac6e83a9af5fab30104321a469df12955c\",\"sha256\":\"9e64e7537446e63ed42bf1647a4642f159859df6defea40f79c6b62c3ed4828e\"},\"REQUEST.json\":{\"bytes\":64137,\"git_blob\":\"08bfb599e20a8aad2c6a7b1e7ee028c3bca8cc8d\",\"sha256\":\"1e38603ecad7d3e66551ab67b5466965307e65605185d97e79df990f8b6459e9\"}},\"root\":\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-copy112-autograd-complete128-link-diagnostic-controls-v1\"}')\n",
+      "before_utf8": "FIXED=json.loads(\"{\\\"root\\\":\\\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-proof-compact-controls-v1\\\",\\\"bundle\\\":{\\\"bytes\\\":16415,\\\"sha256\\\":\\\"ad5338d38eaafabeae0f6c0baee32d9cc8129695e5c13f9354edff6176cdc05b\\\"},\\\"files\\\":{\\\"CONVERT.py\\\":{\\\"bytes\\\":9597,\\\"sha256\\\":\\\"d9420d1fa71184a750af925a8250d896a9d73fd66c20ae8dc01c45231172dec1\\\",\\\"git_blob\\\":\\\"4183ecddbf6c4f53253c7f99b2ee87d444a9695a\\\"},\\\"REQUEST.ready.json\\\":{\\\"bytes\\\":1436,\\\"sha256\\\":\\\"0110d6e216928f99bb0b031e3721051dd915f9764fd27d6c628c555826a6e0cf\\\",\\\"git_blob\\\":\\\"4fa87f58000d9e886d2ce0bb79039d3c4aa3c4eb\\\"},\\\"LAUNCH.ready.json\\\":{\\\"bytes\\\":2034,\\\"sha256\\\":\\\"6f36c3126000060096dfcb0d1c80229b7f0164572f49d187accda58d7d745bb7\\\",\\\"git_blob\\\":\\\"73ff474953f3523de3d8da0729da0e9470a5629f\\\"}}}\")\n",
+      "input": {
+        "bytes": 4630,
+        "sha256": "d834cb5ed406321b69b198d90212781aafcbfa5b337f36db0f0244b137d635c4"
+      },
+      "label": "exact two-file fixed bundle and paths",
+      "offset": 171,
+      "output": {
+        "bytes": 4704,
+        "sha256": "7eb80b97751b6fd07e4ee643c26366e2eff94ab804451690c2d7c8c02bf40c02"
+      }
+    },
+    {
+      "after_utf8": "resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912))",
+      "before_utf8": "resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456))",
+      "input": {
+        "bytes": 4704,
+        "sha256": "7eb80b97751b6fd07e4ee643c26366e2eff94ab804451690c2d7c8c02bf40c02"
+      },
+      "label": "explicit requested installer memory512MiB",
+      "offset": 1972,
+      "output": {
+        "bytes": 4704,
+        "sha256": "67f1a94fdb16f04797d36078b679e39ad80c390fb7539d1aedd684248491b647"
+      }
+    },
+    {
+      "after_utf8": "q=parse(raw);need(set(q)=={\"schema\",\"file_count\",\"total_bytes\",\"files\",\"execution_launch_whole_utf8\",\"compiler_executed\",\"linker_executed\",\"native_executed\",\"diagnostic_executed\"} and q[\"schema\"]==\"r54.copy112.autograd.complete128.installation-bundle.v1\" and len(q[\"files\"])==q[\"file_count\"]==2 and q[\"total_bytes\"]==84886 and all(q[k]is False for k in(\"compiler_executed\",\"linker_executed\",\"native_executed\",\"diagnostic_executed\")),\"exact two-file unexecuted bundle\")",
+      "before_utf8": "q=parse(raw);need(len(q[\"files\"])==3,\"all six\")",
+      "input": {
+        "bytes": 4704,
+        "sha256": "67f1a94fdb16f04797d36078b679e39ad80c390fb7539d1aedd684248491b647"
+      },
+      "label": "closed two-file bundle schema",
+      "offset": 2275,
+      "output": {
+        "bytes": 5125,
+        "sha256": "b7d39793fd05669af86b047d2854dbd440a9d6fb4f2af805603c0f3be5d63551"
+      }
+    },
+    {
+      "after_utf8": "need(set(files)==set(FIXED[\"files\"]) and sum(map(len,files.values()))==84886 and syntax==[\"DIAGNOSE_COMPLETE128.py\"],\"closed two controls and one complete Python syntax\")",
+      "before_utf8": "need(set(files)==set(FIXED[\"files\"]),\"closed six files\")",
+      "input": {
+        "bytes": 5125,
+        "sha256": "b7d39793fd05669af86b047d2854dbd440a9d6fb4f2af805603c0f3be5d63551"
+      },
+      "label": "complete two payloads and one AST",
+      "offset": 3357,
+      "output": {
+        "bytes": 5239,
+        "sha256": "ac7257c2a8cf019c34f8ca562a2f169ffff59f25c6e61827528c411f41efc97c"
+      }
+    },
+    {
+      "after_utf8": "req=parse(files[\"REQUEST.json\"]);launch_raw=q[\"execution_launch_whole_utf8\"].encode(\"utf-8\");need(pin(launch_raw)==FIXED[\"execution_launch\"],\"entire unchanged execution launch\")\nlaunch=parse(launch_raw)\nneed(req[\"schema\"]==\"r54.copy112.autograd.complete128-readonly-link-diagnosis.request.v1\" and req[\"resource\"]==dict(cpu_seconds=15,alarm_seconds=30,outer_seconds=35,memory_bytes=536870912),\"unchanged readonly diagnosis schema and resource\")\nneed(req[\"output\"]==FIXED[\"execution_output\"] and len(req[\"limits\"])==14 and req[\"limits\"][\"image_bytes\"]==16777216 and req[\"limits\"][\"objects\"]==64,\"same explicit output and all14 original limits\")\nneed(launch[\"stdin\"].encode(\"utf-8\")==files[\"REQUEST.json\"] and launch[\"args\"]==[\"-I\",\"-S\",\"-B\",FIXED[\"root\"]+\"/DIAGNOSE_COMPLETE128.py\"],\"exact unchanged diagnosis request and executable path\")\nneed(launch[\"executable\"]==\"/usr/bin/python3\" and launch[\"host\"]==\"ai395\" and launch[\"cwd\"]==str(Path(FIXED[\"root\"]).parent) and launch[\"env\"]=={} and launch[\"timeout_seconds\"]==35 and launch[\"memory_max_bytes\"]==536870912 and launch[\"nice\"]==19 and \"cpu_quota_percent\"not in launch,\"unchanged readonly diagnosis outer budget and environment\")\n",
+      "before_utf8": "req=parse(files[\"REQUEST.ready.json\"]);launch=parse(files[\"LAUNCH.ready.json\"])\nneed(launch[\"stdin\"].encode()==files[\"REQUEST.ready.json\"]and launch[\"args\"]==[\"-I\",\"-S\",\"-B\",req[\"controller\"][\"path\"]],\"exact launch\")\nneed(req[\"resource\"]==dict(cpu_seconds=15,wall_alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=536870912) and launch[\"timeout_seconds\"]==35 and launch[\"memory_max_bytes\"]==536870912 and launch[\"nice\"]==19 and \"cpu_quota_percent\"not in launch,\"frozen separate conversion resources\")\nneed(req[\"original_consumer_MAX_DECODED\"]==134217728 and req[\"original_artifacts_modified\"]is False,\"preserved original artifacts and consumer decoder\")\n",
+      "input": {
+        "bytes": 5239,
+        "sha256": "ac7257c2a8cf019c34f8ca562a2f169ffff59f25c6e61827528c411f41efc97c"
+      },
+      "label": "replace conversion-only interface with exact unchanged readonly diagnostic interface",
+      "offset": 3528,
+      "output": {
+        "bytes": 5758,
+        "sha256": "be1785ed2c29a3940ea3747372a67f6e6ce4c18fbef427f7953d4eeaa2d84d5e"
+      }
+    },
+    {
+      "after_utf8": "report=dict(schema=\"r54.copy112.autograd.complete128.control-materialization.v1\",status=\"PASS_EXACT_TWO_CONTROLS_AND_ONE_SYNTAX_ONLY\",files=written,original_bundle=bundle,python_AST_and_compile=syntax,unchanged_execution_launch=FIXED[\"execution_launch\"],diagnostic_resource=req[\"resource\"],materialization_resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=536870912),compiler_executed=False,linker_executed=False,native_executed=False,source_binding_executed=False,diagnostic_executed=False)",
+      "before_utf8": "report=dict(schema=\"r54.c8fd.compact.control-materialization.v1\",status=\"PASS_EXACT_THREE_CONTROLS_SYNTAX_ONLY\",files=written,original_bundle=bundle,python_AST_and_compile=syntax,conversion_resource=req[\"resource\"],materialization_resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=268435456),compiler_executed=False,linker_executed=False,native_executed=False,source_binding_executed=False)",
+      "input": {
+        "bytes": 5758,
+        "sha256": "be1785ed2c29a3940ea3747372a67f6e6ce4c18fbef427f7953d4eeaa2d84d5e"
+      },
+      "label": "installer-only truthful result and explicit512MiB resource",
+      "offset": 4918,
+      "output": {
+        "bytes": 5859,
+        "sha256": "cb23e8fa2f0ecc46aa292d02159fc99fd40266d5a05fed6ef187f2f5e1bb7171"
+      }
+    },
+    {
+      "after_utf8": "\"closed two controls plus original bundle and report\"",
+      "before_utf8": "\"closed eight-file root\"",
+      "input": {
+        "bytes": 5859,
+        "sha256": "cb23e8fa2f0ecc46aa292d02159fc99fd40266d5a05fed6ef187f2f5e1bb7171"
+      },
+      "label": "exact final directory population message",
+      "offset": 5693,
+      "output": {
+        "bytes": 5888,
+        "sha256": "d01c2f5226044aa1bbb3e90e1273be02187e4196b633ecb9970df32b2a364792"
+      }
+    }
+  ],
+  "preserved_complete_helpers": {
+    "fsync_dir": {
+      "bytes": 105,
+      "sha256": "24cf56ef3c0fc2e8182267f3e38cfd645e0a990df6188d38b2f5897136f065f3"
+    },
+    "need": {
+      "bytes": 45,
+      "sha256": "afb164a9e72d52a7b23daa3a1b2d823efaf0c949a71b81325f224abd00537e6b"
+    },
+    "ordinary": {
+      "bytes": 157,
+      "sha256": "e14fb29ab3ec674e3bbe6c17c8f1e310ee9ad8b194fbd72e373bcfdd2ef92183"
+    },
+    "parse": {
+      "bytes": 59,
+      "sha256": "2d5d16f6532d17263096319b9e9e452557cff1e5118b8abca1e24c4b25117dbc"
+    },
+    "pin": {
+      "bytes": 74,
+      "sha256": "041a12f3419422fd1637c98f43d45bd65c9cd9e3814c00727bc4556072e5f290"
+    },
+    "put": {
+      "bytes": 344,
+      "sha256": "987cf50ac3cb039683ad3955f5274fd03de5bd16666bbfd5faab6d0ee7617ecb"
+    },
+    "unique": {
+      "bytes": 96,
+      "sha256": "bf293fc47b92a4a62fbe8a6093d17e71520da606d1b392f0c6fd6f6a1252de4e"
+    }
+  },
+  "schema": "complete-positioned-source-inverse.v1"
+}
