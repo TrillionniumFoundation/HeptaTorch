@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Read three exact original files and atomically publish a lossless transport copy.\"\"\"\nimport hashlib\nimport json\nimport os\nimport resource\nimport signal\nimport sys\nimport zlib\n\nPACKET_PIN = {\"bytes\":90448,\"sha256\":\"062ae103160899ac9cf7b4e5f74691bc360b51a9bb1cec21bf58035b82bde43f\"}\nRECOVERY_PIN = {\"bytes\":83530,\"sha256\":\"ca5ed6af7ca7f3e26ab80020a7fb715f3928f5426a876e60dbf7ead2b158a598\"}\n\ndef need(value,message):\n if not value:raise ValueError(message)\n\ndef pin(raw):\n need(type(raw)is bytes,\"whole original bytes\")\n return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\n\ndef unique(pairs):\n out={}\n for key,value in pairs:\n  need(key not in out,\"duplicate JSON key\");out[key]=value\n return out\n\ndef parse(raw):return json.loads(raw,object_pairs_hook=unique)\ndef encoded(value):return(json.dumps(value,sort_keys=True,indent=2,ensure_ascii=False)+\"\\n\").encode()\ndef ident(row):return dict(bytes=row[\"bytes\"],sha256=row[\"sha256\"])\n\ndef complete_compression(raw):\n packed=zlib.compress(raw,9);d=zlib.decompressobj();restored=d.decompress(packed,len(raw)+1)\n need(d.eof and not d.unused_data and not d.unconsumed_tail and restored==raw,\"complete bounded one-stream byte-for-byte inverse\")\n return packed\n\ndef main():\n resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\n need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"original bounded isolated transport interpreter\")\n raw=sys.stdin.buffer.read(1048577);need(pin(raw)==PACKET_PIN,\"whole frozen transfer request\")\n q=parse(raw);need(q[\"schema\"]==\"r54.unified.recovery-three-originals-lossless-transport.v1\"and q[\"ready\"]is True,\"exact transport only\")\n need(q[\"resource\"]==dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=268435456,nice=19),\"original unchanged archival budget\")\n need(q[\"SOURCE_executed\"]is False and q[\"native_executed\"]is False and q[\"full_SOURCE_admission\"]is None,\"no SOURCE or native qualification\")\n recovery=q[\"original_recovery_utf8\"].encode();need(pin(recovery)==RECOVERY_PIN,\"whole original recovery source\")\n ns={\"__name__\":\"original_recovery_definitions_for_transport_only\"}\n exec(compile(recovery,\"<whole-original-exact-recovery>\",\"exec\"),ns)\n helpers=ns[\"bootstrap_original\"]();need(helpers==q[\"original_helpers\"],\"all fourteen original whole helper definitions\")\n R=ns[\"Reader\"]();inputs=q[\"originals\"]\n need([x[\"role\"]for x in inputs]==[\"REPORT\",\"HANDOFF\",\"JOURNAL\"]and len({x[\"input\"][\"path\"]for x in inputs})==3,\"only three exact actual originals\")\n sources={};versions={}\n for item in inputs:\n  b=R.read(item[\"input\"]);v=ns[\"token_version\"](item[\"version\"])\n  need(R.records[-1][\"version\"]==v,\"exact original immutable-read version\")\n  sources[item[\"role\"]]=b;versions[item[\"input\"][\"path\"]]=v\n report_packed=complete_compression(sources[\"REPORT\"])\n payloads={\"REPORT.original.json.zlib\":report_packed,\"HANDOFF.original.json\":sources[\"HANDOFF\"],\"RECOVERY_JOURNAL.original.jsonl\":sources[\"JOURNAL\"],\"REQUEST.original.json\":raw}\n output=ns[\"ordinary\"](q[\"output\"]);staging=ns[\"ordinary\"](q[\"staging\"])\n need(output.parent==staging.parent and str(staging)==str(output)+\".staging\"and output.parent.is_dir()and not os.path.lexists(output)and not os.path.lexists(staging),\"fresh separate create-only transfer directory\")\n need(all(not x[\"input\"][\"path\"].startswith(str(output)+\"/\")and not x[\"input\"][\"path\"].startswith(str(staging)+\"/\")for x in inputs),\"all originals outside the transfer namespace\")\n staging.mkdir(mode=0o700);ns[\"fsync_dir\"](staging.parent)\n expected={}\n for name,b in payloads.items():\n  ns[\"write\"](staging,name,b);expected[name]=pin(b)\n S=ns[\"Reader\"]()\n for name in sorted(payloads):need(S.read(dict(path=str(staging/name),**expected[name]))==payloads[name],\"complete staged transport bytes\")\n R.finish();ns[\"all_read_versions\"](R.records)\n need(len(R.records)==6 and all(rec[\"version\"]==versions[rec[\"input\"][\"path\"]]for rec in R.records),\"all three originals fully re-read with unchanged five integer versions\")\n report=dict(schema=\"r54.unified.recovery-three-originals-lossless-transport.actual.v1\",status=\"PASS_THREE_COMPLETE_ORIGINAL_FILES_LOSSLESS_TRANSPORT_ONLY\",request=pin(raw),original_recovery_job=q[\"original_recovery_job\"],original_helpers=helpers,original_source_reads=R.records,staging_readback=S.records,outputs={name:dict(path=str(output/name),**p)for name,p in expected.items()},report_compression=dict(codec=\"zlib\",original=inputs[0][\"input\"],original_version=inputs[0][\"version\"],compressed=dict(path=str(output/\"REPORT.original.json.zlib\"),**pin(report_packed)),complete_byte_for_byte_inverse_checked=True),all_original_bytes_and_versions_unchanged=True,all_outputs_create_only=True,resource=q[\"resource\"],SOURCE_executed=False,native_executed=False,full_SOURCE_admission=None)\n rb=encoded(report);ns[\"write\"](staging,\"TRANSPORT_REPORT.json\",rb);expected[\"TRANSPORT_REPORT.json\"]=pin(rb)\n handoff=encoded(dict(status=report[\"status\"],transport_report=dict(path=str(output/\"TRANSPORT_REPORT.json\"),**pin(rb)),compressed_report=report[\"report_compression\"][\"compressed\"],original_report=inputs[0][\"input\"],original_handoff=inputs[1][\"input\"],original_journal=inputs[2][\"input\"],resource=q[\"resource\"],full_SOURCE_admission=None))\n ns[\"write\"](staging,\"HANDOFF.json\",handoff);expected[\"HANDOFF.json\"]=pin(handoff)\n need(ns[\"closed_tree\"](staging,list(expected))==sorted(expected),\"all six complete private transport outputs\")\n ns[\"fsync_dir\"](staging);ns[\"publish\"](staging,output);ns[\"fsync_dir\"](output.parent)\n F=ns[\"Reader\"]()\n for name in sorted(expected):F.read(dict(path=str(output/name),**expected[name]))\n need(len(F.records)==6,\"all six complete final files read after atomic publication\")\n signal.alarm(0);print(handoff.decode(),end=\"\",flush=True)\n\nif __name__==\"__main__\":main()\n"
+    ],
+    "created_unix_ms": 1798659529146,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [
+      "LC_ALL",
+      "PATH"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c87659ba-49c7-26c75",
+    "idempotency_key": "r54-unified-source1833-three-originals-lossless-transport-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c87659ba-49c7-26c75",
+    "request_digest": "704cf414f4434c9f65501ec76202cc8d8f3dd05bab8a665864ede0c23bab6361",
+    "request_fingerprint": 8092111001312513183,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c87659ba-49c7-26c75"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c87659ba-49c7-26c75"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
