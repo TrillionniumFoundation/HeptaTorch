@@ -1,0 +1,51 @@
+def install_validate_exact_revision_bindings(q,files,cached):
+ prior=q['revision_attempt'];old={n:cached[e['path']]for n,e in prior['controls'].items()}
+ original=parse(old['CURRENT_STATIC_REQUEST.json']);current=parse(files['CURRENT_STATIC_REQUEST.json'])
+ def constants(raw):
+  tree=ast.parse(raw);node=next(n for n in tree.body if isinstance(n,ast.Assign)and isinstance(n.targets[0],ast.Name)and n.targets[0].id=='K')
+  need(isinstance(node.value,ast.Call)and isinstance(node.value.func,ast.Attribute)and node.value.func.attr=='loads','whole original K JSON constructor')
+  return parse(ast.literal_eval(node.value.args[0]).encode())
+ before=old['CURRENT_TARGET_INTEGRATION.py'];after=files['CURRENT_TARGET_INTEGRATION.py'];oldK=constants(before);newK=constants(after)
+ need(pin(encoded(original['matching_revision']))==dict(bytes=238388,sha256='e9539344f1ec370cc38072b0c2dc7d4a049517d36ea473838c85939199d8244f')and oldK['matching_revision']==dict(bytes=238388,sha256='1545997ffaf9e23593b2c8d8e3c08a8f56be9319803e9353da513099be01591a'),'whole actual v4 contract and exact stale K mismatch retained')
+ revision=pin(encoded(current['matching_revision']));need(revision['bytes']==238388 and revision==newK['matching_revision'],'exact whole current revision matches every shared consumer')
+ expectedK=dict(oldK);expectedK['matching_revision']=revision;need(newK==expectedK,'every other frozen shared constant unchanged')
+ oldsha=oldK['matching_revision']['sha256'].encode();newsha=revision['sha256'].encode();need(before.count(oldsha)==1 and after.count(newsha)==1 and before.replace(oldsha,newsha,1)==after,'only one exact64-character helper digest replacement')
+ def definitions(raw):return {n.name:ast.get_source_segment(raw.decode(),n)for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}
+ need(definitions(before)==definitions(after),'all entire shared computational predicates unchanged')
+ consumers={}
+ for node in ast.parse(after).body:
+  if isinstance(node,ast.FunctionDef):
+   count=sum(isinstance(v,ast.Subscript)and isinstance(v.value,ast.Name)and v.value.id=='K'and isinstance(v.slice,ast.Constant)and v.slice.value=='matching_revision'for v in ast.walk(node))
+   if count:consumers[node.name]=count
+ need(consumers==dict(prior_environment=1,load_endpoint=1,static_input_plan=1),'all three original revision digest consumers retained')
+ expected_revision=parse(encoded(original['matching_revision']));expected_revision['physical_gate_rebind']['after']['path']=q['stage']+'/CURRENT_PHYSICAL_GATE.py';expected_revision['query_integration']=dict(path=q['query_root']+'/query-page-cursor-v1/PAGE_CURSOR_QUERY_INTEGRATION.py',**pin(files['PAGE_CURSOR_QUERY_INTEGRATION.py']))
+ need(current['matching_revision']==expected_revision,'entire matching revision only changes physical locator and exact current Query identity')
+ need(set(original)==set(current)and all(original[k]==current[k]for k in original if k not in('helper','physical_gate','matching_revision')),'every other whole original static contract role unchanged')
+ need(current['helper']==dict(path=q['stage']+'/CURRENT_TARGET_INTEGRATION.py',**pin(after))and current['physical_gate']==dict(path=q['stage']+'/CURRENT_PHYSICAL_GATE.py',**pin(files['CURRENT_PHYSICAL_GATE.py'])),'exact helper and physical controller locators')
+ need(files['CURRENT_PHYSICAL_GATE.py']==old['CURRENT_PHYSICAL_GATE.py'],'whole original physical computation unchanged')
+ known={q['stage']+'/'+n:b for n,b in files.items()}
+ for entry in list(q['query_written'].values())+[q['query_binding']]:
+  raw=cached[entry['path']];need(pin(raw)==ident(entry),'whole actual Query input for current binding');known[entry['path']]=raw
+ checked=[]
+ def visit(value,where):
+  if isinstance(value,dict):
+   if {'path','bytes','sha256'}<=set(value)and(value['path'].startswith(q['stage']+'/')or value['path'].startswith(q['query_root']+'/')):
+    need(value['path']in known and ident(value)==pin(known[value['path']]),'every exact current control row '+where);checked.append(dict(location=where,path=value['path'],**ident(value)))
+   for key,item in value.items():visit(item,where+'/'+key)
+  elif isinstance(value,list):
+   for index,item in enumerate(value):visit(item,where+'/'+str(index))
+ for name,raw in files.items():
+  if name.endswith('.json'):visit(parse(raw),name)
+ need(len(checked)==116,'entire116 current control-row population')
+ def value_of(name,variable):
+  tree=ast.parse(files[name]);node=next(n for n in tree.body if isinstance(n,ast.Assign)and isinstance(n.targets[0],ast.Name)and n.targets[0].id==variable)
+  return ast.literal_eval(node.value)
+ expected_pins=dict(core=pin(files['FULL_SEMANTIC_CORE_CURRENT.py']),core_task=pin(files['CORE_GROUP_TASK_CURRENT.py']),helper=pin(after),query=pin(files['PAGE_CURSOR_QUERY_INTEGRATION.py']),query_task=pin(files['PAGE_CURSOR_QUERY_GROUP_TASK.py']))
+ need(value_of('RUN_SOURCE_CURRENT.py','CONTROL_PINS')==expected_pins,'all five exact runner control pins')
+ need(value_of('RUN_SOURCE_CURRENT.py','SOURCE_CURRENT')==pin(files['SOURCE_CURRENT.py'])and value_of('RUN_SOURCE_CURRENT.py','SUPPORT')==pin(files['CURRENT_SOURCE_SUPPORT.py']),'whole runner Source and Support pins')
+ need(value_of('AI_SOURCE_IO.py','QUERY_PIN')==pin(files['PAGE_CURSOR_QUERY_INTEGRATION.py']),'whole finite IO Query pin')
+ for name in('FULL_SEMANTIC_CORE_CURRENT.py','CORE_GROUP_TASK_CURRENT.py'):
+  need(value_of(name,'CURRENT_MANIFEST')==pin(files['CURRENT_ASSETS.json']),'whole Core manifest binding '+name)
+ need(value_of('CURRENT_SOURCE_SUPPORT.py','CORE_MANIFEST')==pin(files['CURRENT_ASSETS.json'])and value_of('CURRENT_SOURCE_SUPPORT.py','QUERY_ASSET_REPORT')==pin(files['QUERY_ASSET_UNIT_BINDING.json']),'whole Support Core and Query authorities')
+ need(parse(files['CONTROL_MANIFEST.json'])['files']=={n:pin(b)for n,b in files.items()if n!='CONTROL_MANIFEST.json'},'every complete26 manifest binding')
+ return dict(actual_old_revision=pin(encoded(original['matching_revision'])),actual_old_stale_K=oldK['matching_revision'],current_revision=revision,helper_before=pin(before),helper_after=pin(after),only_exact_digest_changed=True,all_original_shared_functions_unchanged=True,all_three_original_consumers=consumers,all116_complete_current_rows=checked,all_current_runner_IO_Core_Support_manifest_bindings=True,full_SOURCE_admission=None)
