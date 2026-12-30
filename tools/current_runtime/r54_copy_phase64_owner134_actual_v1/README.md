@@ -1,0 +1,9 @@
+# Actual original Owner134: complete returned-record custody
+
+The original Owner model completed under the original 115 CPU seconds, 120-second alarm and 2 GiB limit, with the explicitly declared 125-second outer bound. This package preserves the exact actual result, all four differences, the complete 134-to-132 source relation, and all 378 stable inputs with 756 full reads. The checker reconstructs the complete previous 3,032,945-byte Owner132 result and the complete current 3,033,625-byte Owner134 result exactly. All 328 executed helper bodies, all original 132 inverse records, and all 14 helpers are checked; only the two explicitly added source inverse rows and the two spec identity leaves differ.
+
+Every compressed result is retained in an exact base64 envelope. Original version-pinned H MCP texts are preserved without parsing/re-encoding their inner integer lexemes. The current-result path has an independent complete file_info receipt and explicitly reuses the byte-identical returned-result carrier. The REPORT was fetched in full from root's already verified immutable Git blob 79ac339ee2b33db829c789baff054fec92b6b768; it was not read from H a second time. The root retains the original process START/STATUS/STREAMS records.
+
+The independent local checker is a 17-edit whole forward/inverse derivation of the already published Owner132 checker. All 11 non-main helper functions remain byte-identical. Its original 15 CPU seconds, 30-second alarm and 512 MiB local verification limits remain unchanged. It did not execute a model or an H process.
+
+The separate 3,820,814-byte compressed union/source transport has only an actual initial file_info receipt in this delivery. Its 49,728,384-byte decoded source proof is not claimed transported or reverified here; it remains an independent pending archive. Full SOURCE and native qualification remain unassigned by this custody package.

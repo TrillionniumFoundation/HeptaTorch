@@ -1,0 +1,237 @@
+{
+  "after": {
+    "bytes": 12056,
+    "sha256": "123a641bc24d7c2fcf2597e6096ab1b02a29e6be05fef88d800d8e6ef007d1c3",
+    "text": "\"\"\"Strict bounded audit of existing Owner134 records; never executes a model.\"\"\"\nimport base64,copy,hashlib,json,resource,signal,stat,sys,zlib\nfrom pathlib import Path\nREPORT_PIN={'bytes': 21322, 'sha256': '04fed84fee7bf011d4028859d4e665e79e700620cd5e12d39b462c80d556bb4b'}\nEXPECTED={'RETURNED': ('returned_owner', 'COMPLETE_OWNER_RETURNED_RESULT.json.zlib', 454728, 'dfb1b3076d7c36d1837895ceff551e72fdb9ad676732323067f9a50f4c707f33', 3033625, 'c1fd7a73457beba787b04168f19328284cf111f95b7e8c127076d1d1536899d4'), 'DIFFERENCE': ('complete_difference', 'COMPLETE_OWNER_DIFFERENCE.json.zlib', 971, 'e373bce953341d341149d1a5d6d800ccf4b42e9214103a43375af23fb2d09650', 2307, 'ed1b84f3a783383011f21c75fd52184cf2fb0a5182950b651a8b3dc9a1ce8bc6'), 'RELATION': ('current134_to_prior132_relation', 'COMPLETE_CURRENT134_TO_PRIOR132_OWNER_RELATION.json.zlib', 36143, '7a85ddbcdbf5619bda8ca454b9eae942d2d9e468bb68bcff140ae8e50659470c', 132689, '58552697cb447695f07f3b00ff00a24d045cb608072efea4b7265f9988165188')}\nREADBACK_PIN={'bytes': 473554, 'sha256': '3596987a40ae360737a11c3c8a006286bb83bf26674d58570c73d55306c77c6a'}\nPRIOR_PIN={'bytes': 3032945, 'sha256': '88fc0d30cf4f8139a9b7534c7e5f39d9485000445fd64bed7a4d0df25df1ef32'}\nCHANGED=['hardswish_inplace_phase64_r46_v1', 'rankn_to_copy_command']\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(v):return {k:v[k] for k in ('bytes','sha256')}\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef pairs(rows):\n d={}\n for k,v in rows:\n  need(k not in d,'no duplicate JSON key');d[k]=v\n return d\ndef parse(b):return json.loads(b.decode('utf-8','strict'),object_pairs_hook=pairs,parse_constant=lambda x:need(False,'finite JSON'))\ndef put(d,name,b):\n p=d/name\n if p.exists():need(p.read_bytes()==b,'existing immutable output '+name)\n else:\n  with p.open('xb') as f:f.write(b)\n need(p.read_bytes()==b,'whole output readback '+name)\n return dict(name=name,**pin(b))\ndef inner(d,name):\n v=parse((d/name).read_bytes());need(v.get('isError') is not True,'successful original MCP')\n rows=[r['text'] for r in v['content'] if r['type']=='text'];need(len(rows)==1,'one complete original MCP text')\n return parse(rows[0].encode())\ndef assemble(d,label,row):\n after=inner(d,label+'_FILE_INFO_AFTER.raw.json');need(after['path']==row['path'] and dict(bytes=after['size'],sha256=after['sha256'])==ident(row),'exact final whole file identity')\n before=d/(label+'_FILE_INFO_BEFORE.raw.json')\n if before.exists():need(inner(d,before.name)==after,'complete before and after file info unchanged')\n paths=sorted(d.glob(label+'_BINARY_READ_*.raw.json'));need(len(paths)==(row['bytes']+65535)//65536,'all bounded pages')\n chunks=[];offset=0;receipts=[]\n for p in paths:\n  v=inner(d,p.name);b=base64.b64decode(v['data_base64'],validate=True)\n  need(v['path']==row['path'] and v['version']==after['version'] and v['size']==row['bytes'],'fixed original version for every page')\n  need(v['offset']==offset and len(b)==min(65536,row['bytes']-offset) and v['next_offset']==offset+len(b),'contiguous complete page lengths')\n  need(hashlib.sha256(b).hexdigest()==v['chunk_sha256'],'whole raw chunk SHA256')\n  offset+=len(b);need(v['eof'] is (offset==row['bytes']),'EOF exactly at complete length');chunks.append(b)\n  receipts.append(dict(name=p.name,**pin(p.read_bytes()),offset=v['offset'],next_offset=offset,version=v['version']))\n raw=b''.join(chunks);need(pin(raw)==ident(row),'all compressed or input bytes match actual report')\n return raw,dict(path=row['path'],whole=pin(raw),version=after['version'],pages=receipts)\ndef strict(raw,wanted):\n z=zlib.decompressobj();b=z.decompress(raw,wanted['bytes']+1)\n need(z.eof and not z.unused_data and not z.unconsumed_tail and z.flush()==b'','complete zlib with no extra stream or tail')\n need(pin(b)==wanted,'exact full decoded length and SHA256')\n need(zlib.adler32(b)&0xffffffff==int.from_bytes(raw[-4:],'big'),'full Adler32 trailer')\n v=parse(b);need(enc(v)==b,'exact original canonical UTF8 JSON encoding')\n return b,v\ndef compare(a,b,path=''):\n rows=[]\n if type(a)is dict and type(b)is dict:\n  for k in sorted(set(a)|set(b)):\n   if k not in a:rows.append(dict(path=path+'/'+k,kind='added',after=b[k]))\n   elif k not in b:rows.append(dict(path=path+'/'+k,kind='removed',before=a[k]))\n   else:rows.extend(compare(a[k],b[k],path+'/'+k))\n elif type(a)is list and type(b)is list and len(a)==len(b):\n  for i,(x,y)in enumerate(zip(a,b)):rows.extend(compare(x,y,path+'/'+str(i)))\n elif type(a)is not type(b)or a!=b:rows.append(dict(path=path,kind='changed',before=a,after=b))\n return rows\ndef main(directory):\n resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));signal.alarm(30)\n d=Path(directory);report_raw=(d/'REPORT.json').read_bytes();need(pin(report_raw)==REPORT_PIN,'actual entire report')\n report=parse(report_raw);need(report['status']=='PASS_ORIGINAL_COMPLETE_OWNER_COPY_PHASE64_UNION_DIAGNOSTIC_ONLY','actual original model completion')\n records={};transports={};outputs=[]\n for label,(key,name,n,h,nd,hd)in EXPECTED.items():\n  row=report[key];need(ident(row['compressed'])==dict(bytes=n,sha256=h) and row['decoded']==dict(bytes=nd,sha256=hd),'every fixed complete actual output')\n  raw,custody=assemble(d,label,row['compressed']);decoded,value=strict(raw,row['decoded']);records[label]=(decoded,value);transports[label]=custody\n  outputs.append(put(d,name,raw));outputs.append(put(d,name.removesuffix('.zlib'),decoded))\n  envelope=dict(schema='r54.copy-phase64.owner134.exact-zlib-envelope.v1',compressed=row['compressed'],decoded=row['decoded'],whole_compressed_base64=base64.b64encode(raw).decode(),complete_original_bytes=True)\n  outputs.append(put(d,name.removesuffix('.json.zlib')+'.envelope.json',enc(envelope)))\n current_raw,current=records['RETURNED'];difference=records['DIFFERENCE'][1];relation=records['RELATION'][1]\n need(current['status']=='PASS_TRACKED_COMPLEX_OWNER_MODEL_DRAFT','entire original model return status')\n need(relation['schema']=='r54.copy-phase64.complete-original-owner134-to132-source-metadata-relation.v1','exact current-to-prior source relation')\n need(relation['previous_result']==PRIOR_PIN and relation['current_result']==pin(current_raw),'exact prior and current result pins')\n need(relation['whole_forward_inverse'] is True and relation['exact_fields_changed']==['spec','full_function_inverses'],'only original two metadata fields')\n old_inverse=relation['original132_inverse_rows'];new_inverse=relation['current134_inverse_rows']\n need(len(old_inverse)==132 and len(new_inverse)==134 and sorted(set(new_inverse)-set(old_inverse))==CHANGED,'all original132 and exactly two new rows')\n need(all(new_inverse[n]==r for n,r in old_inverse.items()),'all original132 whole inverse rows unchanged')\n need(current['full_function_inverses']==new_inverse and current['spec']==relation['current_spec'],'entire current source identity tables')\n need(len(current['new_helpers'])==14 and len(current['complete_real_helpers'])==report['actual_executed_helper_count']==328,'all14 new helpers and328 executed helper bodies')\n for n,r in current['complete_real_helpers'].items():need(pin(r['whole_utf8'].encode())==ident(r),'every entire executed helper body identity')\n for n,r in relation['exact_two_additional_source_rows'].items():\n  need(n in CHANGED and pin(r['before']['text'].encode())==ident(r['before']) and pin(r['after']['text'].encode())==ident(r['after']),'entire new source row before and after')\n  value=r['before']['text'].encode()\n  for e in r['exact_edits']:\n   a=e['before'].encode();b=e['after'].encode();need(value.count(a)==1,'unique exact forward preimage');value=value.replace(a,b,1)\n  need(value==r['after']['text'].encode(),'entire new source row forward')\n  for e in reversed(r['exact_edits']):\n   a=e['before'].encode();b=e['after'].encode();need(value.count(b)==1,'unique exact reverse preimage');value=value.replace(b,a,1)\n  need(value==r['before']['text'].encode(),'entire new source row inverse')\n previous=copy.deepcopy(current);previous['spec']=relation['previous_spec'];previous['full_function_inverses']=old_inverse;previous_raw=enc(previous)\n need(pin(previous_raw)==PRIOR_PIN,'entire prior3032945 result reconstructed exactly')\n forward=copy.deepcopy(previous);forward['spec']=relation['current_spec'];forward['full_function_inverses']=new_inverse;need(enc(forward)==current_raw,'entire current3033625 result forward equality')\n differences=compare(previous,current);need(differences==difference['differences'],'complete recursively recomputed four differences')\n need([x['path']for x in differences]==report['difference_paths'] and len(differences)==report['difference_count']==4,'exact four actual metadata paths')\n need(difference['old']==report['inputs']['old_owner'] and difference['new']==report['current_owner'],'difference binds both actual result endpoints')\n need(report['returned_owner']==report['current_owner'] or (report['returned_owner']['decoded']==report['current_owner']['decoded'] and ident(report['returned_owner']['compressed'])==ident(report['current_owner']['compressed'])),'returned and current exact bytes share identity')\n ci=inner(d,'CURRENT_FILE_INFO.raw.json');need(ci['path']==report['current_owner']['compressed']['path'] and dict(bytes=ci['size'],sha256=ci['sha256'])==ident(report['current_owner']['compressed']),'independent actual current path has the exact reused payload identity')\n rb,rc=assemble(d,'READBACK',report['current_source_input_readback']);need(pin(rb)==READBACK_PIN,'entire actual input readback')\n readback=parse(rb);need(set(readback)=={'all_complete_final_reads','inputs','reads'} and readback['all_complete_final_reads']is True,'complete input reader schema')\n rows={}\n for e in readback['inputs']:\n  need(set(e)=={'row','stat'} and set(e['row'])=={'path','bytes','sha256'},'entire actual input row')\n  r=e['row'];s=e['stat'];need(r['path'] not in rows and len(s)==9 and all(type(x)is int for x in s),'unique nine-field integer identity')\n  need(stat.S_ISREG(s[2]) and s[3]==1 and s[6]==r['bytes'],'regular single-link exact size');rows[r['path']]=e\n wanted=list(rows);seen={False:[],True:[]}\n for e in readback['reads']:\n  need(set(e)=={'final','identity','path'} and type(e['final'])is bool and e['path']in rows,'each complete actual read')\n  need(e['identity']==ident(rows[e['path']]['row']),'every actual read identity');seen[e['final']].append(e['path'])\n need(seen[False]==wanted and seen[True]==wanted and [e['final']for e in readback['reads']]==[False]*len(rows)+[True]*len(rows),'all initial reads then all final reads, exact order')\n need(all(r['path']in rows and rows[r['path']]['row']=={k:r[k]for k in('path','bytes','sha256')}for r in report['inputs'].values()),'all27 original fixed inputs included in complete actual readback')\n outputs.append(put(d,'COMPLETE_CURRENT_SOURCE_INPUT_READBACK.json',rb))\n results=dict(schema='r54.copy-phase64.owner134.complete-actual-custody-review.v1',status='PASS_COMPLETE_ORIGINAL_OWNER_RESULT_AND134_TO132_RELATION',checker=pin(Path(__file__).read_bytes()),actual_report=REPORT_PIN,transports=transports,input_transport=rc,outputs=outputs,previous_reconstructed=PRIOR_PIN,current_reconstructed=pin(current_raw),difference_paths=[x['path']for x in differences],original_inverse_rows=132,current_inverse_rows=134,new_helpers=14,executed_complete_helper_bodies=328,stable_inputs=len(rows),full_reads=len(readback['reads']),all_nine_field_integer_lexemes_preserved=True,current_path_reuses_exact_returned_payload_with_separate_actual_file_info=True,original_mcp_bytes_preserved=True,model_reexecuted_by_this_checker=False,H_process_executed=False,full_SOURCE_admission=None,native_qualification=None)\n out=put(d,'COMPLETE_ACTUAL_CUSTODY_REVIEW.json',enc(results));signal.alarm(0);print(json.dumps(dict(status=results['status'],report=out,stable_inputs=len(rows),full_reads=len(readback['reads'])),sort_keys=True))\nif __name__=='__main__':main(sys.argv[1])\n"
+  },
+  "before": {
+    "bytes": 12024,
+    "sha256": "9180fc48a83af578ea4edd0bf04fa41328a6805b8fa05f036eaed76611ef93d6",
+    "text": "\"\"\"Strict bounded audit of existing Owner132 records; never executes a model.\"\"\"\nimport base64,copy,hashlib,json,resource,signal,stat,sys,zlib\nfrom pathlib import Path\nREPORT_PIN={'bytes':19427,'sha256':'3c97fe4056830d35937701b9cb27d07d20aa5d17d0596cfdd0e9807758abc81a'}\nEXPECTED={\n 'RETURNED':('returned_owner','COMPLETE_OWNER_RETURNED_RESULT.json.zlib',454491,'e6a30f1dfa8b90cda4bef8451d9db88ec2f0708e5f407af4fa79549d62b76b14',3032945,'88fc0d30cf4f8139a9b7534c7e5f39d9485000445fd64bed7a4d0df25df1ef32'),\n 'DIFFERENCE':('complete_difference','COMPLETE_OWNER_DIFFERENCE.json.zlib',959,'e2a26b5529d7f71bbf364eb0b30b749567e9baa842caab901a979503fbcbd1d4',2299,'8b445dec6432d1af4e0390308c48fbb1407ef885e65f52e0870fdf9e7dd4e474'),\n 'RELATION':('current132_to_prior130_relation','COMPLETE_CURRENT132_TO_PRIOR130_OWNER_RELATION.json.zlib',34538,'9f54e9cfa7782065358daf11f678186ebadbcfd25e383eff68525099e5c864c1',126155,'ba1c7cae4a8b2cdc433a12247f85380533cbe9b094d1522b4ca771b977c87b91')}\nREADBACK_PIN={'bytes':323285,'sha256':'3c67a5f5d6559e4b3c7b5291323b3cdafcd39a3c2915b1f1291665ac0245806d'}\nPRIOR_PIN={'bytes':3032256,'sha256':'f28786004fa05e5f090e797b230b039dc3c4ba5a5ed0db3cd519d6f6c1c0e63c'}\nCHANGED=['rankn_typed_classify_common_tensor','rankn_typed_classify_layout']\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef ident(v):return {k:v[k] for k in ('bytes','sha256')}\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef pairs(rows):\n d={}\n for k,v in rows:\n  need(k not in d,'no duplicate JSON key');d[k]=v\n return d\ndef parse(b):return json.loads(b.decode('utf-8','strict'),object_pairs_hook=pairs,parse_constant=lambda x:need(False,'finite JSON'))\ndef put(d,name,b):\n p=d/name\n if p.exists():need(p.read_bytes()==b,'existing immutable output '+name)\n else:\n  with p.open('xb') as f:f.write(b)\n need(p.read_bytes()==b,'whole output readback '+name)\n return dict(name=name,**pin(b))\ndef inner(d,name):\n v=parse((d/name).read_bytes());need(v.get('isError') is not True,'successful original MCP')\n rows=[r['text'] for r in v['content'] if r['type']=='text'];need(len(rows)==1,'one complete original MCP text')\n return parse(rows[0].encode())\ndef assemble(d,label,row):\n after=inner(d,label+'_FILE_INFO_AFTER.raw.json');need(after['path']==row['path'] and dict(bytes=after['size'],sha256=after['sha256'])==ident(row),'exact final whole file identity')\n before=d/(label+'_FILE_INFO_BEFORE.raw.json')\n if before.exists():need(inner(d,before.name)==after,'complete before and after file info unchanged')\n paths=sorted(d.glob(label+'_BINARY_READ_*.raw.json'));need(len(paths)==(row['bytes']+65535)//65536,'all bounded pages')\n chunks=[];offset=0;receipts=[]\n for p in paths:\n  v=inner(d,p.name);b=base64.b64decode(v['data_base64'],validate=True)\n  need(v['path']==row['path'] and v['version']==after['version'] and v['size']==row['bytes'],'fixed original version for every page')\n  need(v['offset']==offset and len(b)==min(65536,row['bytes']-offset) and v['next_offset']==offset+len(b),'contiguous complete page lengths')\n  need(hashlib.sha256(b).hexdigest()==v['chunk_sha256'],'whole raw chunk SHA256')\n  offset+=len(b);need(v['eof'] is (offset==row['bytes']),'EOF exactly at complete length');chunks.append(b)\n  receipts.append(dict(name=p.name,**pin(p.read_bytes()),offset=v['offset'],next_offset=offset,version=v['version']))\n raw=b''.join(chunks);need(pin(raw)==ident(row),'all compressed or input bytes match actual report')\n return raw,dict(path=row['path'],whole=pin(raw),version=after['version'],pages=receipts)\ndef strict(raw,wanted):\n z=zlib.decompressobj();b=z.decompress(raw,wanted['bytes']+1)\n need(z.eof and not z.unused_data and not z.unconsumed_tail and z.flush()==b'','complete zlib with no extra stream or tail')\n need(pin(b)==wanted,'exact full decoded length and SHA256')\n need(zlib.adler32(b)&0xffffffff==int.from_bytes(raw[-4:],'big'),'full Adler32 trailer')\n v=parse(b);need(enc(v)==b,'exact original canonical UTF8 JSON encoding')\n return b,v\ndef compare(a,b,path=''):\n rows=[]\n if type(a)is dict and type(b)is dict:\n  for k in sorted(set(a)|set(b)):\n   if k not in a:rows.append(dict(path=path+'/'+k,kind='added',after=b[k]))\n   elif k not in b:rows.append(dict(path=path+'/'+k,kind='removed',before=a[k]))\n   else:rows.extend(compare(a[k],b[k],path+'/'+k))\n elif type(a)is list and type(b)is list and len(a)==len(b):\n  for i,(x,y)in enumerate(zip(a,b)):rows.extend(compare(x,y,path+'/'+str(i)))\n elif type(a)is not type(b)or a!=b:rows.append(dict(path=path,kind='changed',before=a,after=b))\n return rows\ndef main(directory):\n resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));signal.alarm(30)\n d=Path(directory);report_raw=(d/'REPORT.json').read_bytes();need(pin(report_raw)==REPORT_PIN,'actual entire report')\n report=parse(report_raw);need(report['status']=='PASS_ORIGINAL_COMPLETE_OWNER_SMALLINT_UNION_DIAGNOSTIC_ONLY','actual original model completion')\n records={};transports={};outputs=[]\n for label,(key,name,n,h,nd,hd)in EXPECTED.items():\n  row=report[key];need(ident(row['compressed'])==dict(bytes=n,sha256=h) and row['decoded']==dict(bytes=nd,sha256=hd),'every fixed complete actual output')\n  raw,custody=assemble(d,label,row['compressed']);decoded,value=strict(raw,row['decoded']);records[label]=(decoded,value);transports[label]=custody\n  outputs.append(put(d,name,raw));outputs.append(put(d,name.removesuffix('.zlib'),decoded))\n  envelope=dict(schema='r54.smallint.owner132.exact-zlib-envelope.v1',compressed=row['compressed'],decoded=row['decoded'],whole_compressed_base64=base64.b64encode(raw).decode(),complete_original_bytes=True)\n  outputs.append(put(d,name.removesuffix('.json.zlib')+'.envelope.json',enc(envelope)))\n current_raw,current=records['RETURNED'];difference=records['DIFFERENCE'][1];relation=records['RELATION'][1]\n need(current['status']=='PASS_TRACKED_COMPLEX_OWNER_MODEL_DRAFT','entire original model return status')\n need(relation['schema']=='r54.smallint.complete-original-owner132-to130-source-metadata-relation.v1','exact current-to-prior source relation')\n need(relation['previous_result']==PRIOR_PIN and relation['current_result']==pin(current_raw),'exact prior and current result pins')\n need(relation['whole_forward_inverse'] is True and relation['exact_fields_changed']==['spec','full_function_inverses'],'only original two metadata fields')\n old_inverse=relation['original130_inverse_rows'];new_inverse=relation['current132_inverse_rows']\n need(len(old_inverse)==130 and len(new_inverse)==132 and sorted(set(new_inverse)-set(old_inverse))==CHANGED,'all original130 and exactly two new rows')\n need(all(new_inverse[n]==r for n,r in old_inverse.items()),'all original130 whole inverse rows unchanged')\n need(current['full_function_inverses']==new_inverse and current['spec']==relation['current_spec'],'entire current source identity tables')\n need(len(current['new_helpers'])==14 and len(current['complete_real_helpers'])==report['actual_executed_helper_count']==328,'all14 new helpers and328 executed helper bodies')\n for n,r in current['complete_real_helpers'].items():need(pin(r['whole_utf8'].encode())==ident(r),'every entire executed helper body identity')\n for n,r in relation['exact_two_additional_source_rows'].items():\n  need(n in CHANGED and pin(r['before']['text'].encode())==ident(r['before']) and pin(r['after']['text'].encode())==ident(r['after']),'entire new source row before and after')\n  value=r['before']['text'].encode()\n  for e in r['exact_edits']:\n   a=e['before'].encode();b=e['after'].encode();need(value.count(a)==1,'unique exact forward preimage');value=value.replace(a,b,1)\n  need(value==r['after']['text'].encode(),'entire new source row forward')\n  for e in reversed(r['exact_edits']):\n   a=e['before'].encode();b=e['after'].encode();need(value.count(b)==1,'unique exact reverse preimage');value=value.replace(b,a,1)\n  need(value==r['before']['text'].encode(),'entire new source row inverse')\n previous=copy.deepcopy(current);previous['spec']=relation['previous_spec'];previous['full_function_inverses']=old_inverse;previous_raw=enc(previous)\n need(pin(previous_raw)==PRIOR_PIN,'entire prior3032256 result reconstructed exactly')\n forward=copy.deepcopy(previous);forward['spec']=relation['current_spec'];forward['full_function_inverses']=new_inverse;need(enc(forward)==current_raw,'entire current3032945 result forward equality')\n differences=compare(previous,current);need(differences==difference['differences'],'complete recursively recomputed four differences')\n need([x['path']for x in differences]==report['difference_paths'] and len(differences)==report['difference_count']==4,'exact four actual metadata paths')\n need(difference['old']==report['inputs']['old_owner'] and difference['new']==report['current_owner'],'difference binds both actual result endpoints')\n need(report['returned_owner']==report['current_owner'] or (report['returned_owner']['decoded']==report['current_owner']['decoded'] and ident(report['returned_owner']['compressed'])==ident(report['current_owner']['compressed'])),'returned and current exact bytes share identity')\n ci=inner(d,'CURRENT_FILE_INFO.raw.json');need(ci['path']==report['current_owner']['compressed']['path'] and dict(bytes=ci['size'],sha256=ci['sha256'])==ident(report['current_owner']['compressed']),'independent actual current path has the exact reused payload identity')\n rb,rc=assemble(d,'READBACK',report['current_source_input_readback']);need(pin(rb)==READBACK_PIN,'entire actual input readback')\n readback=parse(rb);need(set(readback)=={'all_complete_final_reads','inputs','reads'} and readback['all_complete_final_reads']is True,'complete input reader schema')\n rows={}\n for e in readback['inputs']:\n  need(set(e)=={'row','stat'} and set(e['row'])=={'path','bytes','sha256'},'entire actual input row')\n  r=e['row'];s=e['stat'];need(r['path'] not in rows and len(s)==9 and all(type(x)is int for x in s),'unique nine-field integer identity')\n  need(stat.S_ISREG(s[2]) and s[3]==1 and s[6]==r['bytes'],'regular single-link exact size');rows[r['path']]=e\n wanted=list(rows);seen={False:[],True:[]}\n for e in readback['reads']:\n  need(set(e)=={'final','identity','path'} and type(e['final'])is bool and e['path']in rows,'each complete actual read')\n  need(e['identity']==ident(rows[e['path']]['row']),'every actual read identity');seen[e['final']].append(e['path'])\n need(seen[False]==wanted and seen[True]==wanted and [e['final']for e in readback['reads']]==[False]*len(rows)+[True]*len(rows),'all initial reads then all final reads, exact order')\n need(all(r['path']in rows and rows[r['path']]['row']=={k:r[k]for k in('path','bytes','sha256')}for r in report['inputs'].values()),'all25 original fixed inputs included in complete actual readback')\n outputs.append(put(d,'COMPLETE_CURRENT_SOURCE_INPUT_READBACK.json',rb))\n results=dict(schema='r54.smallint.owner132.complete-actual-custody-review.v1',status='PASS_COMPLETE_ORIGINAL_OWNER_RESULT_AND132_TO130_RELATION',checker=pin(Path(__file__).read_bytes()),actual_report=REPORT_PIN,transports=transports,input_transport=rc,outputs=outputs,previous_reconstructed=PRIOR_PIN,current_reconstructed=pin(current_raw),difference_paths=[x['path']for x in differences],original_inverse_rows=130,current_inverse_rows=132,new_helpers=14,executed_complete_helper_bodies=328,stable_inputs=len(rows),full_reads=len(readback['reads']),all_nine_field_integer_lexemes_preserved=True,current_path_reuses_exact_returned_payload_with_separate_actual_file_info=True,original_mcp_bytes_preserved=True,model_reexecuted_by_this_checker=False,H_process_executed=False,full_SOURCE_admission=None,native_qualification=None)\n out=put(d,'COMPLETE_ACTUAL_CUSTODY_REVIEW.json',enc(results));signal.alarm(0);print(json.dumps(dict(status=results['status'],report=out,stable_inputs=len(rows),full_reads=len(readback['reads'])),sort_keys=True))\nif __name__=='__main__':main(sys.argv[1])\n"
+  },
+  "edits": [
+    {
+      "after": "Strict bounded audit of existing Owner134 records; never executes a model.",
+      "before": "Strict bounded audit of existing Owner132 records; never executes a model.",
+      "input": {
+        "bytes": 12024,
+        "sha256": "9180fc48a83af578ea4edd0bf04fa41328a6805b8fa05f036eaed76611ef93d6"
+      },
+      "offset": 3,
+      "output": {
+        "bytes": 12024,
+        "sha256": "9a57ef996b3fff15925b04f3193aa219971d68636a397dfe604409d22ea333ee"
+      }
+    },
+    {
+      "after": "REPORT_PIN={'bytes': 21322, 'sha256': '04fed84fee7bf011d4028859d4e665e79e700620cd5e12d39b462c80d556bb4b'}\n",
+      "before": "REPORT_PIN={'bytes':19427,'sha256':'3c97fe4056830d35937701b9cb27d07d20aa5d17d0596cfdd0e9807758abc81a'}\n",
+      "input": {
+        "bytes": 12024,
+        "sha256": "9a57ef996b3fff15925b04f3193aa219971d68636a397dfe604409d22ea333ee"
+      },
+      "offset": 168,
+      "output": {
+        "bytes": 12027,
+        "sha256": "dea5b1ce13e1f0d8465b6e1fc69748037b3dd2439243841bc4b001f6813a481f"
+      }
+    },
+    {
+      "after": "EXPECTED={'RETURNED': ('returned_owner', 'COMPLETE_OWNER_RETURNED_RESULT.json.zlib', 454728, 'dfb1b3076d7c36d1837895ceff551e72fdb9ad676732323067f9a50f4c707f33', 3033625, 'c1fd7a73457beba787b04168f19328284cf111f95b7e8c127076d1d1536899d4'), 'DIFFERENCE': ('complete_difference', 'COMPLETE_OWNER_DIFFERENCE.json.zlib', 971, 'e373bce953341d341149d1a5d6d800ccf4b42e9214103a43375af23fb2d09650', 2307, 'ed1b84f3a783383011f21c75fd52184cf2fb0a5182950b651a8b3dc9a1ce8bc6'), 'RELATION': ('current134_to_prior132_relation', 'COMPLETE_CURRENT134_TO_PRIOR132_OWNER_RELATION.json.zlib', 36143, '7a85ddbcdbf5619bda8ca454b9eae942d2d9e468bb68bcff140ae8e50659470c', 132689, '58552697cb447695f07f3b00ff00a24d045cb608072efea4b7265f9988165188')}\n",
+      "before": "EXPECTED={\n 'RETURNED':('returned_owner','COMPLETE_OWNER_RETURNED_RESULT.json.zlib',454491,'e6a30f1dfa8b90cda4bef8451d9db88ec2f0708e5f407af4fa79549d62b76b14',3032945,'88fc0d30cf4f8139a9b7534c7e5f39d9485000445fd64bed7a4d0df25df1ef32'),\n 'DIFFERENCE':('complete_difference','COMPLETE_OWNER_DIFFERENCE.json.zlib',959,'e2a26b5529d7f71bbf364eb0b30b749567e9baa842caab901a979503fbcbd1d4',2299,'8b445dec6432d1af4e0390308c48fbb1407ef885e65f52e0870fdf9e7dd4e474'),\n 'RELATION':('current132_to_prior130_relation','COMPLETE_CURRENT132_TO_PRIOR130_OWNER_RELATION.json.zlib',34538,'9f54e9cfa7782065358daf11f678186ebadbcfd25e383eff68525099e5c864c1',126155,'ba1c7cae4a8b2cdc433a12247f85380533cbe9b094d1522b4ca771b977c87b91')}\n",
+      "input": {
+        "bytes": 12027,
+        "sha256": "dea5b1ce13e1f0d8465b6e1fc69748037b3dd2439243841bc4b001f6813a481f"
+      },
+      "offset": 274,
+      "output": {
+        "bytes": 12041,
+        "sha256": "f7427e1750ecfcd1dc9081cd4a35737ace3bef28b944a5fadb120908a539fc78"
+      }
+    },
+    {
+      "after": "READBACK_PIN={'bytes': 473554, 'sha256': '3596987a40ae360737a11c3c8a006286bb83bf26674d58570c73d55306c77c6a'}\n",
+      "before": "READBACK_PIN={'bytes':323285,'sha256':'3c67a5f5d6559e4b3c7b5291323b3cdafcd39a3c2915b1f1291665ac0245806d'}\n",
+      "input": {
+        "bytes": 12041,
+        "sha256": "f7427e1750ecfcd1dc9081cd4a35737ace3bef28b944a5fadb120908a539fc78"
+      },
+      "offset": 998,
+      "output": {
+        "bytes": 12044,
+        "sha256": "632707b8bebce0264139cde5127b72bbe55316a57c2f5bb9d693cebfb447ad52"
+      }
+    },
+    {
+      "after": "PRIOR_PIN={'bytes': 3032945, 'sha256': '88fc0d30cf4f8139a9b7534c7e5f39d9485000445fd64bed7a4d0df25df1ef32'}\n",
+      "before": "PRIOR_PIN={'bytes':3032256,'sha256':'f28786004fa05e5f090e797b230b039dc3c4ba5a5ed0db3cd519d6f6c1c0e63c'}\n",
+      "input": {
+        "bytes": 12044,
+        "sha256": "632707b8bebce0264139cde5127b72bbe55316a57c2f5bb9d693cebfb447ad52"
+      },
+      "offset": 1107,
+      "output": {
+        "bytes": 12047,
+        "sha256": "4881cf2fc2d1880e193bf6a36bbbbd9eb4cfee5704d1245731cb957e67a17499"
+      }
+    },
+    {
+      "after": "CHANGED=['hardswish_inplace_phase64_r46_v1', 'rankn_to_copy_command']\n",
+      "before": "CHANGED=['rankn_typed_classify_common_tensor','rankn_typed_classify_layout']\n",
+      "input": {
+        "bytes": 12047,
+        "sha256": "4881cf2fc2d1880e193bf6a36bbbbd9eb4cfee5704d1245731cb957e67a17499"
+      },
+      "offset": 1214,
+      "output": {
+        "bytes": 12040,
+        "sha256": "bf56db7cd23930d1d77a255ee0c618ea03a19550f32551999637665dc4c4258f"
+      }
+    },
+    {
+      "after": "PASS_ORIGINAL_COMPLETE_OWNER_COPY_PHASE64_UNION_DIAGNOSTIC_ONLY",
+      "before": "PASS_ORIGINAL_COMPLETE_OWNER_SMALLINT_UNION_DIAGNOSTIC_ONLY",
+      "input": {
+        "bytes": 12040,
+        "sha256": "bf56db7cd23930d1d77a255ee0c618ea03a19550f32551999637665dc4c4258f"
+      },
+      "offset": 4976,
+      "output": {
+        "bytes": 12044,
+        "sha256": "4c0c489d0eff5f75af68911133f472df629da100cbffcdd6dccb9e103c62dc67"
+      }
+    },
+    {
+      "after": "r54.copy-phase64.owner134.exact-zlib-envelope.v1",
+      "before": "r54.smallint.owner132.exact-zlib-envelope.v1",
+      "input": {
+        "bytes": 12044,
+        "sha256": "4c0c489d0eff5f75af68911133f472df629da100cbffcdd6dccb9e103c62dc67"
+      },
+      "offset": 5585,
+      "output": {
+        "bytes": 12048,
+        "sha256": "2e703cdfcf23c0fea13d9b6bd0ce0fdf47484204fca8ff1b3489d727460476b9"
+      }
+    },
+    {
+      "after": "r54.copy-phase64.complete-original-owner134-to132-source-metadata-relation.v1",
+      "before": "r54.smallint.complete-original-owner132-to130-source-metadata-relation.v1",
+      "input": {
+        "bytes": 12048,
+        "sha256": "2e703cdfcf23c0fea13d9b6bd0ce0fdf47484204fca8ff1b3489d727460476b9"
+      },
+      "offset": 6101,
+      "output": {
+        "bytes": 12052,
+        "sha256": "69c73302e92468ee4cb3263ae257dafc0130bee1e33581c51a72609f3dd80822"
+      }
+    },
+    {
+      "after": "old_inverse=relation['original132_inverse_rows'];new_inverse=relation['current134_inverse_rows']",
+      "before": "old_inverse=relation['original130_inverse_rows'];new_inverse=relation['current132_inverse_rows']",
+      "input": {
+        "bytes": 12052,
+        "sha256": "69c73302e92468ee4cb3263ae257dafc0130bee1e33581c51a72609f3dd80822"
+      },
+      "offset": 6513,
+      "output": {
+        "bytes": 12052,
+        "sha256": "6824fbfa42fdc98ff49485b3fc1d4945e9cadc6655d52c85dd1c6104caef77c2"
+      }
+    },
+    {
+      "after": "len(old_inverse)==132 and len(new_inverse)==134 and sorted(set(new_inverse)-set(old_inverse))==CHANGED,'all original132 and exactly two new rows'",
+      "before": "len(old_inverse)==130 and len(new_inverse)==132 and sorted(set(new_inverse)-set(old_inverse))==CHANGED,'all original130 and exactly two new rows'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "6824fbfa42fdc98ff49485b3fc1d4945e9cadc6655d52c85dd1c6104caef77c2"
+      },
+      "offset": 6616,
+      "output": {
+        "bytes": 12052,
+        "sha256": "8da38f1e9bbd3e2b8db0fb9610ab2ea68c52aa170510bba8354915b696f0c1ca"
+      }
+    },
+    {
+      "after": "'all original132 whole inverse rows unchanged'",
+      "before": "'all original130 whole inverse rows unchanged'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "8da38f1e9bbd3e2b8db0fb9610ab2ea68c52aa170510bba8354915b696f0c1ca"
+      },
+      "offset": 6823,
+      "output": {
+        "bytes": 12052,
+        "sha256": "46fd1fa2bada053828a6b69b02f56a1acc70c4c0ff180bfb296c90c796e0a1f1"
+      }
+    },
+    {
+      "after": "'entire prior3032945 result reconstructed exactly'",
+      "before": "'entire prior3032256 result reconstructed exactly'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "46fd1fa2bada053828a6b69b02f56a1acc70c4c0ff180bfb296c90c796e0a1f1"
+      },
+      "offset": 8276,
+      "output": {
+        "bytes": 12052,
+        "sha256": "57abbbf177752a23b588a03343a8209db6a1569cfb3a3f5272d4d15eebf30c55"
+      }
+    },
+    {
+      "after": "'entire current3033625 result forward equality'",
+      "before": "'entire current3032945 result forward equality'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "57abbbf177752a23b588a03343a8209db6a1569cfb3a3f5272d4d15eebf30c55"
+      },
+      "offset": 8479,
+      "output": {
+        "bytes": 12052,
+        "sha256": "9916fcbc3c53f5d826a1b0cdacb44a5c4ebdd3ddbbf6d2b231a41a907a2ae2a9"
+      }
+    },
+    {
+      "after": "'all27 original fixed inputs included in complete actual readback'",
+      "before": "'all25 original fixed inputs included in complete actual readback'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "9916fcbc3c53f5d826a1b0cdacb44a5c4ebdd3ddbbf6d2b231a41a907a2ae2a9"
+      },
+      "offset": 10829,
+      "output": {
+        "bytes": 12052,
+        "sha256": "fd3f114cb7620876d9120eaaacd4320a41b5f689b1f6e3572cd3d8d70d8e861b"
+      }
+    },
+    {
+      "after": "schema='r54.copy-phase64.owner134.complete-actual-custody-review.v1',status='PASS_COMPLETE_ORIGINAL_OWNER_RESULT_AND134_TO132_RELATION'",
+      "before": "schema='r54.smallint.owner132.complete-actual-custody-review.v1',status='PASS_COMPLETE_ORIGINAL_OWNER_RESULT_AND132_TO130_RELATION'",
+      "input": {
+        "bytes": 12052,
+        "sha256": "fd3f114cb7620876d9120eaaacd4320a41b5f689b1f6e3572cd3d8d70d8e861b"
+      },
+      "offset": 10984,
+      "output": {
+        "bytes": 12056,
+        "sha256": "7ccb1cc9a892f9ff251a2999ddb8fcab70eb1d6e14d56694efd128fe3ff1a7f2"
+      }
+    },
+    {
+      "after": "original_inverse_rows=132,current_inverse_rows=134",
+      "before": "original_inverse_rows=130,current_inverse_rows=132",
+      "input": {
+        "bytes": 12056,
+        "sha256": "7ccb1cc9a892f9ff251a2999ddb8fcab70eb1d6e14d56694efd128fe3ff1a7f2"
+      },
+      "offset": 11364,
+      "output": {
+        "bytes": 12056,
+        "sha256": "123a641bc24d7c2fcf2597e6096ab1b02a29e6be05fef88d800d8e6ef007d1c3"
+      }
+    }
+  ],
+  "schema": "r54.copy-phase64.owner134.actual-custody-whole-inverse.v1",
+  "whole_forward_inverse": true
+}
