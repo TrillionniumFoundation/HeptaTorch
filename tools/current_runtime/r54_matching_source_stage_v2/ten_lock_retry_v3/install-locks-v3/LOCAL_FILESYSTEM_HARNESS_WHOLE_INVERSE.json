@@ -1,0 +1,183 @@
+{
+  "after": {
+    "bytes": 10504,
+    "sha256": "8b9e5a19a03b218f5801f7c69bffca622f4221a5d2a8864337ad9e972b552731",
+    "whole_utf8": "\"\"\"Execute exact install_main on real files with all352 immutable inputs.\nOnly the module Path constructor maps /home/qq into a private local directory.\nOriginal resource calls, Reader, writes, fsync and renameat2 remain actual.\n\"\"\"\nimport argparse,hashlib,io,json,os,resource,signal,sys,time,types\nfrom pathlib import Path\nHERE=Path(__file__).parent;OUT=HERE/'install-locks-v3'\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef mod(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef main():\n a=argparse.ArgumentParser();a.add_argument('--scenario',required=True,choices=['positive','existing_target','prepublish_failure','postpublish_failure','original_closed_failure','unlisted_extra_lock']);scenario=a.parse_args().scenario\n started=time.monotonic();packet_raw=(OUT/'SOURCE_INSTALL_PACKET.json').read_bytes();packet=json.loads(packet_raw);q=packet['request'];code=(OUT/'MATERIALIZE_SOURCE27_RETRY.v3.py').read_bytes();M=mod('_SOURCE27_real_filesystem_'+scenario,code)\n if scenario=='original_closed_failure':\n  packet_raw=(HERE/'install/SOURCE_INSTALL_PACKET.json').read_bytes();code=(HERE/'install/MATERIALIZE_SOURCE27_RETRY.v2.py').read_bytes();M=mod('_SOURCE27_original_real_closure_failure',code)\n need(pin(packet_raw)==M.INSTALL_PACKET_PIN,'exact frozen packet')\n F=mod('_SOURCE27_whole_fixture',(HERE/'SOURCE27_LOCKS_LOCAL_INPUT_FIXTURE.py').read_bytes());F.HERE=HERE;table=F.build(q)\n root=OUT/'fs-fixtures'/scenario;root.parent.mkdir(exist_ok=True);root.mkdir(exist_ok=False)\n def mapped(value):\n  p=Path(value)\n  if str(p).startswith('/home/qq/'):return root/str(p).removeprefix('/')\n  return p\n initial={}\n for e in q['fixed_inputs']:\n  b=table[e['path']];need(pin(b)=={k:e[k]for k in('bytes','sha256')},'complete original fixture input');p=mapped(e['path']);p.parent.mkdir(parents=True,exist_ok=True)\n  with p.open('xb')as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n  need(p.read_bytes()==b and p.stat().st_nlink==1,'actual regular single-link fixture input');initial[e['path']]=pin(b)\n need(len(initial)==362 and sum(x['bytes']for x in initial.values())==77278922,'all362 exact filesystem inputs')\n if scenario=='unlisted_extra_lock':\n  extra=mapped(q['bundle_parts'][0]['path']).parent/'.hepta-lock-unlisted-regression-fixture'\n  with extra.open('xb')as f:f.write(b'');f.flush();os.fsync(f.fileno())\n M.Path=mapped;stage=mapped(q['stage']);audit=mapped(q['audit']);staging=mapped(q['staging'])\n if scenario=='existing_target':stage.mkdir();(stage/'SENTINEL.txt').write_bytes(b'unchanged existing target\\n')\n real_publish=M.publish;publish_calls=[];real_closed_tree=M.closed_tree\n def counted_publish(s,t):\n  publish_calls.append(dict(staging=str(s),target=str(t),stage_present_before=t.exists()))\n  if scenario=='prepublish_failure':raise RuntimeError('injected failure immediately before original atomic publish')\n  return real_publish(s,t)\n def observed_closed_tree(p,names):\n  if scenario=='postpublish_failure'and p==stage and stage.is_dir():raise OSError('injected postpublication inventory failure')\n  return real_closed_tree(p,names)\n M.publish=counted_publish;M.closed_tree=observed_closed_tree\n original_stdin,original_stdout=sys.stdin,sys.stdout;captured=io.StringIO();error=None\n try:\n  sys.stdin=types.SimpleNamespace(buffer=io.BytesIO(packet_raw));sys.stdout=captured;M.install_main()\n except BaseException as e:error=dict(type=type(e).__name__,message=str(e))\n finally:signal.alarm(0);sys.stdin=original_stdin;sys.stdout=original_stdout\n need(all(pin(mapped(e['path']).read_bytes())==initial[e['path']]for e in q['fixed_inputs']),'all complete original inputs unchanged after real main')\n bundle=json.loads((HERE/'SOURCE_INSTALL_BUNDLE.decoded.json').read_bytes());files={n:s.encode()for n,s in bundle['stage'].items()}\n result=dict(schema='r54.matching-inspection.source27-install-main-real-filesystem-fixture.v2',scenario=scenario,candidate=pin(code),packet=pin(packet_raw),complete_input_count=362,complete_input_bytes=77278922,complete_original_inputs_unchanged=True,filesystem_mapping_only=True,fixture_root=str(root),actual_install_main_called=True,all_original_resource_calls_executed=True,original_install_limits=q['resource'],publish_calls=publish_calls,error=error,H_executed=False,SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None)\n if scenario=='positive':\n  need(error is None and len(publish_calls)==1 and publish_calls[0]['stage_present_before']is False and not staging.exists(),'actual atomic27 publication '+repr(error))\n  need(sorted(p.relative_to(stage).as_posix()for p in stage.rglob('*')if p.is_file())==sorted(files)and all((stage/n).read_bytes()==b for n,b in files.items()),'all27 exact production controls physically published')\n  need(sorted(p.name for p in audit.iterdir())==['HANDOFF.json','REPORT.json','REQUEST.original.json','SOURCE_EXECUTION_ARGS.json'],'all four complete audit outputs')\n  rr=(audit/'REPORT.json').read_bytes();r=json.loads(rr);h=json.loads((audit/'HANDOFF.json').read_bytes())\n  need(r['status']=='PASS_COMPLETE_SOURCE_CONTROLS_MATERIALIZED_ONLY'and r['stage_atomic_publish_completed']is True and r['all_outputs_whole_readback']is True,'actual materialization-only PASS')\n  need(len(r['runtime_input_readback'])==732 and all(x['result']=={k:x['input'][k]for k in('bytes','sha256')}for x in r['runtime_input_readback']),'eight predecode reads plus362 before and362 final full rereads')\n  need([x['input']for x in r['runtime_input_readback']]==q['bundle_parts']+q['fixed_inputs']+q['fixed_inputs'],'exact complete original Reader call order')\n  need(r['prior_failure']['previous_failure_preserved']is True and len(r['whole_inverse_checks'])==21 and len(r['AST'])==16,'all original failure gates and complete source inverses actually executed')\n  need((audit/'REQUEST.original.json').read_bytes()==packet_raw and (audit/'SOURCE_EXECUTION_ARGS.json').read_bytes()==(OUT/'SOURCE_EXECUTION_ARGS.json').read_bytes(),'exact request and original-resource outer launch physically retained')\n  need(h['report']==dict(path=str(audit/'REPORT.json'),**pin(rr))and h['stage']==str(stage),'actual whole filesystem handoff/report')\n  result.update(status='PASS_ACTUAL_INSTALL_MAIN_ATOMIC27_AND_FOUR_AUDIT_FILES',complete_output_files=27,runtime_whole_reads=732,actual_report=dict(path=str(audit/'REPORT.json'),**pin(rr)),actual_handoff=dict(path=str(audit/'HANDOFF.json'),**pin((audit/'HANDOFF.json').read_bytes())),original_renameat2_RENAME_NOREPLACE_executed=True)\n elif scenario in('original_closed_failure','unlisted_extra_lock'):\n  need(error==dict(type='ValueError',message='closed entire110 source membership'),'actual complete directory closure refusal '+repr(error))\n  need(not stage.exists()and not staging.exists()and not audit.exists()and not publish_calls,'no output creation after exact closed inventory refusal')\n  if scenario=='original_closed_failure':\n   result.update(status='PASS_ORIGINAL_ACTUAL_TEN_LOCK_FAILURE_REPRODUCED_BEFORE_CREATION',actual_ten_empty_lock_files_present=True,old_declared11_actual21=True)\n  else:\n   need(extra.exists()and extra.read_bytes()==b'','unlisted empty lock retained without ignored pattern')\n   result.update(status='PASS_UNLISTED_ELEVENTH_LOCK_REFUSAL_WITHOUT_CREATION',undeclared_file_not_ignored=True)\n elif scenario=='existing_target':\n  need(error==dict(type='ValueError',message='all new installation and execution outputs absent'),'actual existing-target refusal')\n  need(not audit.exists()and not staging.exists()and not publish_calls and (stage/'SENTINEL.txt').read_bytes()==b'unchanged existing target\\n','existing target retained without audit/staging creation')\n  result.update(status='PASS_ACTUAL_EXISTING_TARGET_REFUSAL_WITHOUT_OUTPUT_CREATION',existing_target_unchanged=True)\n elif scenario=='prepublish_failure':\n  need(error==dict(type='RuntimeError',message='injected failure immediately before original atomic publish')and not stage.exists()and staging.is_dir()and audit.is_dir()and len(publish_calls)==1,'actual prepublication failure boundary')\n  need(sorted(p.name for p in staging.iterdir())==sorted(files)and all((staging/n).read_bytes()==b for n,b in files.items())and not(audit/'REPORT.json').exists()and not(audit/'HANDOFF.json').exists(),'full27 staging retained without any success report')\n  failure=json.loads((audit/'FAILURE.json').read_bytes());need(failure['stage_publish_completed']is False and failure['stage_exists']is False and failure['staging_exists']is True,'durable original prepublication failure state')\n  result.update(status='PASS_ACTUAL_PREPUBLICATION_FAILURE_PRESERVES_STAGING_AND_INPUTS',complete_staging_files=27,failure_report=dict(path=str(audit/'FAILURE.json'),**pin((audit/'FAILURE.json').read_bytes())))\n else:\n  need(error==dict(type='OSError',message='injected postpublication inventory failure')and stage.is_dir()and not staging.exists()and audit.is_dir()and len(publish_calls)==1,'actual postpublication failure boundary')\n  need(sorted(p.name for p in stage.iterdir())==sorted(files)and all((stage/n).read_bytes()==b for n,b in files.items())and not(audit/'REPORT.json').exists()and not(audit/'HANDOFF.json').exists(),'entire atomic27 target retained without success reports')\n  failure=json.loads((audit/'FAILURE.json').read_bytes());need(failure['stage_publish_completed']is True and failure['stage_exists']is True and failure['staging_exists']is False,'durable original postpublication failure state')\n  result.update(status='PASS_ACTUAL_POSTPUBLICATION_FAILURE_PRESERVES_COMPLETE_TARGET_AND_INPUTS',complete_target_files=27,failure_report=dict(path=str(audit/'FAILURE.json'),**pin((audit/'FAILURE.json').read_bytes())),original_renameat2_RENAME_NOREPLACE_executed=True)\n result['captured_stdout']=pin(captured.getvalue().encode());result['elapsed_seconds']=time.monotonic()-started;result['maxrss_kib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n raw=enc(result);p=OUT/('FILESYSTEM_'+scenario+'.json')\n with p.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==raw,'whole real filesystem result');print(json.dumps(dict(status=result['status'],report=dict(path=str(p),**pin(raw)),error=error,elapsed_seconds=result['elapsed_seconds']),sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "before": {
+    "bytes": 9213,
+    "sha256": "98b94b633e9fb3b445b44937b2d50d90e22f4674a4579fdd919b9efadab86f8c",
+    "whole_utf8": "\"\"\"Execute exact install_main on real files with all352 immutable inputs.\nOnly the module Path constructor maps /home/qq into a private local directory.\nOriginal resource calls, Reader, writes, fsync and renameat2 remain actual.\n\"\"\"\nimport argparse,hashlib,io,json,os,resource,signal,sys,time,types\nfrom pathlib import Path\nHERE=Path(__file__).parent;OUT=HERE/'install'\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef mod(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef main():\n a=argparse.ArgumentParser();a.add_argument('--scenario',required=True,choices=['positive','existing_target','prepublish_failure','postpublish_failure']);scenario=a.parse_args().scenario\n started=time.monotonic();packet_raw=(OUT/'SOURCE_INSTALL_PACKET.json').read_bytes();packet=json.loads(packet_raw);q=packet['request'];code=(OUT/'MATERIALIZE_SOURCE27_RETRY.v2.py').read_bytes();M=mod('_SOURCE27_real_filesystem_'+scenario,code)\n need(pin(packet_raw)==M.INSTALL_PACKET_PIN,'exact frozen packet')\n F=mod('_SOURCE27_whole_fixture',(HERE/'SOURCE27_LOCAL_INPUT_FIXTURE.py').read_bytes());F.HERE=HERE;table=F.build(q)\n root=OUT/'fs-fixtures'/scenario;root.parent.mkdir(exist_ok=True);root.mkdir(exist_ok=False)\n def mapped(value):\n  p=Path(value)\n  if str(p).startswith('/home/qq/'):return root/str(p).removeprefix('/')\n  return p\n initial={}\n for e in q['fixed_inputs']:\n  b=table[e['path']];need(pin(b)=={k:e[k]for k in('bytes','sha256')},'complete original fixture input');p=mapped(e['path']);p.parent.mkdir(parents=True,exist_ok=True)\n  with p.open('xb')as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n  need(p.read_bytes()==b and p.stat().st_nlink==1,'actual regular single-link fixture input');initial[e['path']]=pin(b)\n need(len(initial)==352 and sum(x['bytes']for x in initial.values())==77278922,'all352 exact filesystem inputs')\n M.Path=mapped;stage=mapped(q['stage']);audit=mapped(q['audit']);staging=mapped(q['staging'])\n if scenario=='existing_target':stage.mkdir();(stage/'SENTINEL.txt').write_bytes(b'unchanged existing target\\n')\n real_publish=M.publish;publish_calls=[];real_closed_tree=M.closed_tree\n def counted_publish(s,t):\n  publish_calls.append(dict(staging=str(s),target=str(t),stage_present_before=t.exists()))\n  if scenario=='prepublish_failure':raise RuntimeError('injected failure immediately before original atomic publish')\n  return real_publish(s,t)\n def observed_closed_tree(p,names):\n  if scenario=='postpublish_failure'and p==stage and stage.is_dir():raise OSError('injected postpublication inventory failure')\n  return real_closed_tree(p,names)\n M.publish=counted_publish;M.closed_tree=observed_closed_tree\n original_stdin,original_stdout=sys.stdin,sys.stdout;captured=io.StringIO();error=None\n try:\n  sys.stdin=types.SimpleNamespace(buffer=io.BytesIO(packet_raw));sys.stdout=captured;M.install_main()\n except BaseException as e:error=dict(type=type(e).__name__,message=str(e))\n finally:signal.alarm(0);sys.stdin=original_stdin;sys.stdout=original_stdout\n need(all(pin(mapped(e['path']).read_bytes())==initial[e['path']]for e in q['fixed_inputs']),'all complete original inputs unchanged after real main')\n bundle=json.loads((HERE/'SOURCE_INSTALL_BUNDLE.decoded.json').read_bytes());files={n:s.encode()for n,s in bundle['stage'].items()}\n result=dict(schema='r54.matching-inspection.source27-install-main-real-filesystem-fixture.v2',scenario=scenario,candidate=pin(code),packet=pin(packet_raw),complete_input_count=352,complete_input_bytes=77278922,complete_original_inputs_unchanged=True,filesystem_mapping_only=True,fixture_root=str(root),actual_install_main_called=True,all_original_resource_calls_executed=True,original_install_limits=q['resource'],publish_calls=publish_calls,error=error,H_executed=False,SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None)\n if scenario=='positive':\n  need(error is None and len(publish_calls)==1 and publish_calls[0]['stage_present_before']is False and not staging.exists(),'actual atomic27 publication '+repr(error))\n  need(sorted(p.relative_to(stage).as_posix()for p in stage.rglob('*')if p.is_file())==sorted(files)and all((stage/n).read_bytes()==b for n,b in files.items()),'all27 exact production controls physically published')\n  need(sorted(p.name for p in audit.iterdir())==['HANDOFF.json','REPORT.json','REQUEST.original.json','SOURCE_EXECUTION_ARGS.json'],'all four complete audit outputs')\n  rr=(audit/'REPORT.json').read_bytes();r=json.loads(rr);h=json.loads((audit/'HANDOFF.json').read_bytes())\n  need(r['status']=='PASS_COMPLETE_SOURCE_CONTROLS_MATERIALIZED_ONLY'and r['stage_atomic_publish_completed']is True and r['all_outputs_whole_readback']is True,'actual materialization-only PASS')\n  need(len(r['runtime_input_readback'])==712 and all(x['result']=={k:x['input'][k]for k in('bytes','sha256')}for x in r['runtime_input_readback']),'eight predecode reads plus352 before and352 final full rereads')\n  need([x['input']for x in r['runtime_input_readback']]==q['bundle_parts']+q['fixed_inputs']+q['fixed_inputs'],'exact complete original Reader call order')\n  need(r['prior_failure']['previous_failure_preserved']is True and len(r['whole_inverse_checks'])==21 and len(r['AST'])==16,'all original failure gates and complete source inverses actually executed')\n  need((audit/'REQUEST.original.json').read_bytes()==packet_raw and (audit/'SOURCE_EXECUTION_ARGS.json').read_bytes()==(OUT/'SOURCE_EXECUTION_ARGS.json').read_bytes(),'exact request and original-resource outer launch physically retained')\n  need(h['report']==dict(path=str(audit/'REPORT.json'),**pin(rr))and h['stage']==str(stage),'actual whole filesystem handoff/report')\n  result.update(status='PASS_ACTUAL_INSTALL_MAIN_ATOMIC27_AND_FOUR_AUDIT_FILES',complete_output_files=27,runtime_whole_reads=712,actual_report=dict(path=str(audit/'REPORT.json'),**pin(rr)),actual_handoff=dict(path=str(audit/'HANDOFF.json'),**pin((audit/'HANDOFF.json').read_bytes())),original_renameat2_RENAME_NOREPLACE_executed=True)\n elif scenario=='existing_target':\n  need(error==dict(type='ValueError',message='all new installation and execution outputs absent'),'actual existing-target refusal')\n  need(not audit.exists()and not staging.exists()and not publish_calls and (stage/'SENTINEL.txt').read_bytes()==b'unchanged existing target\\n','existing target retained without audit/staging creation')\n  result.update(status='PASS_ACTUAL_EXISTING_TARGET_REFUSAL_WITHOUT_OUTPUT_CREATION',existing_target_unchanged=True)\n elif scenario=='prepublish_failure':\n  need(error==dict(type='RuntimeError',message='injected failure immediately before original atomic publish')and not stage.exists()and staging.is_dir()and audit.is_dir()and len(publish_calls)==1,'actual prepublication failure boundary')\n  need(sorted(p.name for p in staging.iterdir())==sorted(files)and all((staging/n).read_bytes()==b for n,b in files.items())and not(audit/'REPORT.json').exists()and not(audit/'HANDOFF.json').exists(),'full27 staging retained without any success report')\n  failure=json.loads((audit/'FAILURE.json').read_bytes());need(failure['stage_publish_completed']is False and failure['stage_exists']is False and failure['staging_exists']is True,'durable original prepublication failure state')\n  result.update(status='PASS_ACTUAL_PREPUBLICATION_FAILURE_PRESERVES_STAGING_AND_INPUTS',complete_staging_files=27,failure_report=dict(path=str(audit/'FAILURE.json'),**pin((audit/'FAILURE.json').read_bytes())))\n else:\n  need(error==dict(type='OSError',message='injected postpublication inventory failure')and stage.is_dir()and not staging.exists()and audit.is_dir()and len(publish_calls)==1,'actual postpublication failure boundary')\n  need(sorted(p.name for p in stage.iterdir())==sorted(files)and all((stage/n).read_bytes()==b for n,b in files.items())and not(audit/'REPORT.json').exists()and not(audit/'HANDOFF.json').exists(),'entire atomic27 target retained without success reports')\n  failure=json.loads((audit/'FAILURE.json').read_bytes());need(failure['stage_publish_completed']is True and failure['stage_exists']is True and failure['staging_exists']is False,'durable original postpublication failure state')\n  result.update(status='PASS_ACTUAL_POSTPUBLICATION_FAILURE_PRESERVES_COMPLETE_TARGET_AND_INPUTS',complete_target_files=27,failure_report=dict(path=str(audit/'FAILURE.json'),**pin((audit/'FAILURE.json').read_bytes())),original_renameat2_RENAME_NOREPLACE_executed=True)\n result['captured_stdout']=pin(captured.getvalue().encode());result['elapsed_seconds']=time.monotonic()-started;result['maxrss_kib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n raw=enc(result);p=OUT/('FILESYSTEM_'+scenario+'.json')\n with p.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==raw,'whole real filesystem result');print(json.dumps(dict(status=result['status'],report=dict(path=str(p),**pin(raw)),error=error,elapsed_seconds=result['elapsed_seconds']),sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "edits": [
+    {
+      "after_utf8": "OUT=HERE/'install-locks-v3'",
+      "before_utf8": "OUT=HERE/'install'",
+      "input": {
+        "bytes": 9213,
+        "sha256": "98b94b633e9fb3b445b44937b2d50d90e22f4674a4579fdd919b9efadab86f8c"
+      },
+      "offset": 351,
+      "output": {
+        "bytes": 9222,
+        "sha256": "51dd991a758b21fa96e6a95622b1055ba748d273199cdb5922994da8efca6b64"
+      }
+    },
+    {
+      "after_utf8": "choices=['positive','existing_target','prepublish_failure','postpublish_failure','original_closed_failure','unlisted_extra_lock']",
+      "before_utf8": "choices=['positive','existing_target','prepublish_failure','postpublish_failure']",
+      "input": {
+        "bytes": 9222,
+        "sha256": "51dd991a758b21fa96e6a95622b1055ba748d273199cdb5922994da8efca6b64"
+      },
+      "offset": 794,
+      "output": {
+        "bytes": 9270,
+        "sha256": "3cd22fb0adf60f18f8015424b0f2201e9a5dcd436c41af51321e36ebc8184b70"
+      }
+    },
+    {
+      "after_utf8": "MATERIALIZE_SOURCE27_RETRY.v3.py",
+      "before_utf8": "MATERIALIZE_SOURCE27_RETRY.v2.py",
+      "input": {
+        "bytes": 9270,
+        "sha256": "3cd22fb0adf60f18f8015424b0f2201e9a5dcd436c41af51321e36ebc8184b70"
+      },
+      "offset": 1104,
+      "output": {
+        "bytes": 9270,
+        "sha256": "b83682fb9edeeeace5b279a90a5ad4fdacadd1e14f0ccd9ca4adc17d7b022ff1"
+      }
+    },
+    {
+      "after_utf8": " if scenario=='original_closed_failure':\n  packet_raw=(HERE/'install/SOURCE_INSTALL_PACKET.json').read_bytes();code=(HERE/'install/MATERIALIZE_SOURCE27_RETRY.v2.py').read_bytes();M=mod('_SOURCE27_original_real_closure_failure',code)\n need(pin(packet_raw)==M.INSTALL_PACKET_PIN,'exact frozen packet')",
+      "before_utf8": " need(pin(packet_raw)==M.INSTALL_PACKET_PIN,'exact frozen packet')",
+      "input": {
+        "bytes": 9270,
+        "sha256": "b83682fb9edeeeace5b279a90a5ad4fdacadd1e14f0ccd9ca4adc17d7b022ff1"
+      },
+      "offset": 1202,
+      "output": {
+        "bytes": 9503,
+        "sha256": "e0cf0a45605abd493aeca6b643fa567a560bdeede5555e258d5e0968c749cac1"
+      }
+    },
+    {
+      "after_utf8": "SOURCE27_LOCKS_LOCAL_INPUT_FIXTURE.py",
+      "before_utf8": "SOURCE27_LOCAL_INPUT_FIXTURE.py",
+      "input": {
+        "bytes": 9503,
+        "sha256": "e0cf0a45605abd493aeca6b643fa567a560bdeede5555e258d5e0968c749cac1"
+      },
+      "offset": 1542,
+      "output": {
+        "bytes": 9509,
+        "sha256": "9e23fd4d36e693c05c07fc1f9c8085ff5cb6eee6149a7949a07c0b9eae139ac7"
+      }
+    },
+    {
+      "after_utf8": "len(initial)==362",
+      "before_utf8": "len(initial)==352",
+      "input": {
+        "bytes": 9509,
+        "sha256": "9e23fd4d36e693c05c07fc1f9c8085ff5cb6eee6149a7949a07c0b9eae139ac7"
+      },
+      "offset": 2266,
+      "output": {
+        "bytes": 9509,
+        "sha256": "ca99e17a7dcf61b99a8d54f190ced75378efdc4ebb9b482532371966c30f937a"
+      }
+    },
+    {
+      "after_utf8": "all362 exact filesystem inputs",
+      "before_utf8": "all352 exact filesystem inputs",
+      "input": {
+        "bytes": 9509,
+        "sha256": "ca99e17a7dcf61b99a8d54f190ced75378efdc4ebb9b482532371966c30f937a"
+      },
+      "offset": 2340,
+      "output": {
+        "bytes": 9509,
+        "sha256": "7545556f8bf2ccea0d10e8d9ddc1bf54b89e408152cf2f0df7d99968cfc22901"
+      }
+    },
+    {
+      "after_utf8": " if scenario=='unlisted_extra_lock':\n  extra=mapped(q['bundle_parts'][0]['path']).parent/'.hepta-lock-unlisted-regression-fixture'\n  with extra.open('xb')as f:f.write(b'');f.flush();os.fsync(f.fileno())\n M.Path=mapped;stage=",
+      "before_utf8": " M.Path=mapped;stage=",
+      "input": {
+        "bytes": 9509,
+        "sha256": "7545556f8bf2ccea0d10e8d9ddc1bf54b89e408152cf2f0df7d99968cfc22901"
+      },
+      "offset": 2373,
+      "output": {
+        "bytes": 9712,
+        "sha256": "88decc0d6d11904f6057710a59aca53deab11e6a674e6c93bc8505c52610a21a"
+      }
+    },
+    {
+      "after_utf8": "complete_input_count=362",
+      "before_utf8": "complete_input_count=352",
+      "input": {
+        "bytes": 9712,
+        "sha256": "88decc0d6d11904f6057710a59aca53deab11e6a674e6c93bc8505c52610a21a"
+      },
+      "offset": 4166,
+      "output": {
+        "bytes": 9712,
+        "sha256": "db8cdf8e32fd0754b7904bf7032de18b36b6ea95afb94f2d67f476c75dc6e53b"
+      }
+    },
+    {
+      "after_utf8": "len(r['runtime_input_readback'])==732",
+      "before_utf8": "len(r['runtime_input_readback'])==712",
+      "input": {
+        "bytes": 9712,
+        "sha256": "db8cdf8e32fd0754b7904bf7032de18b36b6ea95afb94f2d67f476c75dc6e53b"
+      },
+      "offset": 5462,
+      "output": {
+        "bytes": 9712,
+        "sha256": "70787e7c4412f5f1747a55bee8924d8bd653da392a198e189d6ea6f4b85bcaf1"
+      }
+    },
+    {
+      "after_utf8": "plus362 before and362 final",
+      "before_utf8": "plus352 before and352 final",
+      "input": {
+        "bytes": 9712,
+        "sha256": "70787e7c4412f5f1747a55bee8924d8bd653da392a198e189d6ea6f4b85bcaf1"
+      },
+      "offset": 5625,
+      "output": {
+        "bytes": 9712,
+        "sha256": "640ba909632e0763fbc5e822a4862d45661c4c367d466ee8581b7bf914395603"
+      }
+    },
+    {
+      "after_utf8": "runtime_whole_reads=732",
+      "before_utf8": "runtime_whole_reads=712",
+      "input": {
+        "bytes": 9712,
+        "sha256": "640ba909632e0763fbc5e822a4862d45661c4c367d466ee8581b7bf914395603"
+      },
+      "offset": 6503,
+      "output": {
+        "bytes": 9712,
+        "sha256": "182b54e64e70dacd9c3ec04274cafaab282b3f1bde84450b9b771b3ac7480c5a"
+      }
+    },
+    {
+      "after_utf8": " elif scenario in('original_closed_failure','unlisted_extra_lock'):\n  need(error==dict(type='ValueError',message='closed entire110 source membership'),'actual complete directory closure refusal '+repr(error))\n  need(not stage.exists()and not staging.exists()and not audit.exists()and not publish_calls,'no output creation after exact closed inventory refusal')\n  if scenario=='original_closed_failure':\n   result.update(status='PASS_ORIGINAL_ACTUAL_TEN_LOCK_FAILURE_REPRODUCED_BEFORE_CREATION',actual_ten_empty_lock_files_present=True,old_declared11_actual21=True)\n  else:\n   need(extra.exists()and extra.read_bytes()==b'','unlisted empty lock retained without ignored pattern')\n   result.update(status='PASS_UNLISTED_ELEVENTH_LOCK_REFUSAL_WITHOUT_CREATION',undeclared_file_not_ignored=True)\n elif scenario=='existing_target':",
+      "before_utf8": " elif scenario=='existing_target':",
+      "input": {
+        "bytes": 9712,
+        "sha256": "182b54e64e70dacd9c3ec04274cafaab282b3f1bde84450b9b771b3ac7480c5a"
+      },
+      "offset": 6733,
+      "output": {
+        "bytes": 10504,
+        "sha256": "8b9e5a19a03b218f5801f7c69bffca622f4221a5d2a8864337ad9e972b552731"
+      }
+    }
+  ]
+}

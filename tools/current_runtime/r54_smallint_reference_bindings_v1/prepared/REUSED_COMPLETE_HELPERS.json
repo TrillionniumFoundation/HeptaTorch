@@ -1,0 +1,44 @@
+{
+  "functions": [
+    {
+      "bytes": 87,
+      "name": "enc",
+      "sha256": "513408ba1d6cb609435d96f4b1dfbb557e14285116fd6f6a70a74b8ca1270017",
+      "whole_utf8": "def enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\n"
+    },
+    {
+      "bytes": 74,
+      "name": "pin",
+      "sha256": "041a12f3419422fd1637c98f43d45bd65c9cd9e3814c00727bc4556072e5f290",
+      "whole_utf8": "def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\n"
+    },
+    {
+      "bytes": 67,
+      "name": "need",
+      "sha256": "848301c7a8978dd26cc19277d1296a828f21774a079e9cf4149946add081002a",
+      "whole_utf8": "def need(value, message):\n if not value: raise ValueError(message)\n"
+    },
+    {
+      "bytes": 73,
+      "name": "normalize_name",
+      "sha256": "2c84469aa094ee738141b05fe7cdccd4b21d3f63e9e5f64433d645b2d9208f39",
+      "whole_utf8": "def normalize_name(value):\n return re.sub(r\"[-_.]+\", \"-\", value).lower()\n"
+    },
+    {
+      "bytes": 989,
+      "name": "verify_fresh_pip_report",
+      "sha256": "871837b706e9f79f4e3e4bd2452ac223e3b856e26929fb577761e335c35ddb7d",
+      "whole_utf8": "def verify_fresh_pip_report(raw, wheels):\n report=json.loads(raw);need(isinstance(report,dict) and isinstance(report.get(\"install\"),list),\"complete actual pip report\")\n expected={normalize_name(r[\"name\"]):r for r in wheels};items={}\n for item in report[\"install\"]:\n  name=normalize_name(item[\"metadata\"][\"name\"]);need(name not in items and name in expected,\"closed eleven pip installations\")\n  row=expected[name];download=item[\"download_info\"]\n  need(item[\"metadata\"][\"version\"]==row[\"version\"] and item[\"requested\"] is True\n       and item.get(\"is_direct\") is True and download[\"url\"]==row[\"url\"]\n       and download[\"archive_info\"][\"hashes\"][\"sha256\"]==row[\"sha256\"],\n       \"actual requested original HTTPS URL/version/archive SHA\")\n  items[name]=item\n need(len(report[\"install\"])==len(items)==len(expected)==11 and items.keys()==expected.keys(),\"all eleven actual fixed dependencies\")\n need(report.get(\"pip_version\")==FIXED[\"pip_version\"],\"copied original pip version\")\n return report\n"
+    },
+    {
+      "bytes": 1534,
+      "name": "verify_declared_wheels",
+      "sha256": "db4acf028a350b625e01ac754232b6de14adb364335306455d4d411b5fda9875",
+      "whole_utf8": "def verify_declared_wheels(wheels, old_downloads, old_request):\n need(len(old_downloads)==len(old_request[\"distributions\"])==len(wheels)==11,\"complete historical dependency set\")\n need(len({r[\"name\"] for r in wheels})==len({r[\"name\"] for r in old_downloads})==len({r[\"name\"] for r in old_request[\"distributions\"]})==11,\n      \"unique full original dependency names\")\n for row in wheels:\n  d=next(x for x in old_downloads if x[\"name\"]==row[\"name\"]);r=next(x for x in old_request[\"distributions\"] if x[\"name\"]==row[\"name\"])\n  need(set(row)=={\"name\",\"version\",\"url\",\"bytes\",\"sha256\",\"filename\"},\"closed fixed wheel row\")\n  need((row[\"name\"],row[\"version\"],row[\"url\"],row[\"bytes\"],row[\"sha256\"])==(d[\"name\"],d[\"version\"],d[\"url\"],d[\"archive\"][\"bytes\"],d[\"archive\"][\"sha256\"])\n       and row[\"version\"]==r[\"version\"] and row[\"url\"]==r[\"url\"]\n       and (r[\"expected_sha256\"] is None or row[\"sha256\"]==r[\"expected_sha256\"]),\"entire explicitly fixed original dependency row\")\n  u=urllib.parse.urlsplit(row[\"url\"])\n  need(u.scheme==\"https\" and u.netloc in(\"download-r2.pytorch.org\",\"download.pytorch.org\",\"files.pythonhosted.org\")\n       and not u.query and not u.fragment and urllib.parse.unquote(u.path.rsplit(\"/\",1)[1])==row[\"filename\"]\n       and \"/\" not in row[\"filename\"] and row[\"filename\"].endswith(\".whl\"),\"exact original official HTTPS wheel URL\")\n need(len({r[\"filename\"] for r in wheels})==11,\"unique complete archive filenames\")\n return dict(wheels=len(wheels),bytes=sum(r[\"bytes\"] for r in wheels),all_fixed_original_rows=True)\n"
+    }
+  ],
+  "source_controller": {
+    "bytes": 39519,
+    "sha256": "3b7e2def4dc4e97ab9f227a7edccbed84d542abd5928a380c055f8556aa96a05"
+  }
+}

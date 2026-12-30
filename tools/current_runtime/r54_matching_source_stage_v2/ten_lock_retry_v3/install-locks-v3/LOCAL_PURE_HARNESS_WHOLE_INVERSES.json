@@ -1,0 +1,199 @@
+{
+  "CHECK_SOURCE27_LOCKS_PURE.py": {
+    "after": {
+      "bytes": 11366,
+      "sha256": "d06c3bdf74fcb6ad8ebe25a7245840fc34db10c447c1dab8a79806442209600b",
+      "whole_utf8": "\"\"\"Exercise the full SOURCE27 derivation, exact whole inverses and refusal gates.\"\"\"\nimport ast,base64,copy,hashlib,json,os,resource,time,types,zlib\nfrom pathlib import Path\nHERE=Path(__file__).parent;OUT=HERE/'install-locks-v3';TOTAL=HERE.parent/'source-total'\nINTEGRATION=Path('/workspace/scratch/d5c0a953b5f8/sgd-original3043-performance-audit-v1/integration')\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef mod(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef top(b):return{n.name:b''.join(b.splitlines(keepends=True)[n.lineno-1:n.end_lineno])for n in ast.parse(b).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\ndef replay(v):\n before=v['before']['whole_utf8'].encode();after=v['after']['whole_utf8'].encode();value=before\n need(pin(before)=={k:v['before'][k]for k in('bytes','sha256')}and pin(after)=={k:v['after'][k]for k in('bytes','sha256')},'whole inverse endpoint identities')\n for e in v['edits']:\n  at=e['offset'];x=e['before_utf8'].encode();y=e['after_utf8'].encode();need(pin(value)==e['input']and value[at:at+len(x)]==x,'entire forward input and span');value=value[:at]+y+value[at+len(x):];need(pin(value)==e['output'],'entire forward output')\n need(value==after,'complete candidate reconstructed')\n for e in reversed(v['edits']):\n  at=e['offset'];x=e['before_utf8'].encode();y=e['after_utf8'].encode();need(pin(value)==e['output']and value[at:at+len(y)]==y,'entire reverse input and span');value=value[:at]+x+value[at+len(y):];need(pin(value)==e['input'],'entire reverse output')\n need(value==before,'complete predecessor restored');return dict(before=pin(before),after=pin(after),steps=len(v['edits']))\ndef main():\n started=time.monotonic();code=(OUT/'MATERIALIZE_SOURCE27_RETRY.v3.py').read_bytes();M=mod('_SOURCE27_installer',code);raw=(OUT/'SOURCE_INSTALL_PACKET.json').read_bytes();packet=json.loads(raw);q=packet['request']\n need(pin(raw)==M.INSTALL_PACKET_PIN and pin(enc(q))==M.INSTALL_SPEC_PIN,'entire frozen packet and request')\n F=mod('_SOURCE27_fixture', (HERE/'SOURCE27_LOCKS_LOCAL_INPUT_FIXTURE.py').read_bytes());F.HERE=HERE;table=F.build(q)\n guard_raw=(INTEGRATION.parent/'ORIGINAL_NO_EFFECTS.py').read_bytes();need(pin(guard_raw)==dict(bytes=2346,sha256='54d6a17ddb6eb8eecb42214a22210879580892cd471206210059ac0ecd998ca9'),'whole original NoEffects')\n G=mod('_original_noeffects',guard_raw);calls=[]\n def read(r):calls.append(r);return table[r['path']]\n with G.NoEffects()as guard:files,proof=M.derive_install(read,packet)\n need(not guard.events and guard.stdout.getvalue()==guard.stderr.getvalue()=='','pure complete derive without effects')\n need(calls==q['bundle_parts']+q['fixed_inputs']and len(calls)==370 and sum(r['bytes']for r in calls)==78223686,'complete eight predecode reads plus362 fixed whole reads')\n need(proof['whole_input_rows']==q['fixed_inputs']and proof['ordered_whole_input_reads']==calls and proof['whole_reads']==370,'accurate complete input read accounting')\n need(len(files)==27 and all(files[n]==(HERE/'stage'/n).read_bytes()for n in files),'all27 exact controls')\n need(len(proof['whole_inverse_checks'])==21 and len(proof['AST'])==16 and proof['prior_failure']['previous_failure_preserved']is True,'all21 inverses16 AST and genuine prior failure')\n positive=dict(ordered_reads=len(calls),fixed_input_count=len(q['fixed_inputs']),fixed_input_bytes=q['fixed_input_bytes'],ordered_input_bytes=sum(r['bytes']for r in calls),complete_files=len(files),whole_inverse_checks=len(proof['whole_inverse_checks']),AST_count=len(proof['AST']),proof=pin(enc(proof)))\n negative=[]\n def refuse(name,call):\n  calls.clear()\n  with G.NoEffects()as guard:\n   try:call()\n   except (ValueError,AssertionError,KeyError,TypeError)as error:message=str(error)\n   else:raise AssertionError('accepted '+name)\n  need(not guard.events and guard.stdout.getvalue()==guard.stderr.getvalue()=='','rejected without filesystem/process effects')\n  negative.append(dict(name=name,rejected=True,error=message,whole_reads=len(calls),effects=0))\n for name,change in [('unbound',lambda x:x['request'].__setitem__('ready',False)),('increased_CPU',lambda x:x['request']['resource'].__setitem__('cpu_seconds',16)),('increased_SOURCE_budget',lambda x:x['request']['SOURCE_resource'].__setitem__('timeout_seconds',181)),('increased_outer_budget',lambda x:x['request']['outer_resource'].__setitem__('timeout_seconds',421)),('removed_fixed_input',lambda x:x['request']['fixed_inputs'].pop())]:\n  wrong=copy.deepcopy(packet);change(wrong);refuse('frozen_'+name,lambda wrong=wrong:M.derive_install(read,wrong))\n  if name!='removed_fixed_input':\n   saved=M.INSTALL_SPEC_PIN;M.INSTALL_SPEC_PIN=pin(enc(wrong['request']))\n   try:refuse('semantic_'+name,lambda wrong=wrong:M.derive_install(read,wrong))\n   finally:M.INSTALL_SPEC_PIN=saved\n for name,path in [('truncated_first_part',q['bundle_parts'][0]['path']),('changed_original_physical',q['original_physical_gate']['path']),('changed_original_SOURCE',q['original_stage']['SOURCE_CURRENT.py']['path']),('changed_current_tensor',q['current_endpoint']['source_index']['path'].rsplit('/',1)[0]+'/candidate/client14/heptatorch/_tensor.py'),('changed_actual_Client',q['actual_reports']['client_report']['path']),('changed_actual_Query',q['actual_reports']['query_report']['path']),('changed_failed_START',q['prior_attempt']['files']['start_raw']['path'])]:\n  saved=table[path];table[path]=saved[:-1]if name=='truncated_first_part'else saved+b'\\n'\n  try:refuse(name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n for e in json.loads((OUT/'EXACT_TEN_LOCK_ROWS.json').read_bytes()):\n  path=e['path'];saved=table[path];need(saved==b'','actual complete zero-byte lock fixture')\n  table[path]=b'x'\n  try:refuse('nonempty_exact_lock_'+Path(path).name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n  del table[path]\n  try:refuse('missing_exact_lock_'+Path(path).name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n cached={p:table[p]for p in q['cache_paths']}\n for name,role,field,value in [('Client_not_PASS','client_report','status','FAIL'),('Client_false_SOURCE_qualification','client_report','full_SOURCE_admission','PASS'),('Query_not_PASS','query_report','status','FAIL'),('Query_model_execution_relabel','query_report','model_executed',True),('source110_false_native_claim','source110_report','source_compiler_linker_native_executed',True)]:\n  wrong=dict(cached);p=q['actual_reports'][role]['path'];doc=json.loads(wrong[p]);doc[field]=value;wrong[p]=enc(doc);refuse(name,lambda wrong=wrong:M.install_validate_actual(q,files,wrong))\n mutations=[('prior_false_PASS','report',lambda d:d.__setitem__('status','PASS')),('prior_different_error','report',lambda d:d['error'].__setitem__('message','other')),('prior_inherited_qualification','report',lambda d:d.__setitem__('full_SOURCE_admission','PASS')),('prior_rounded_integer','start_raw',lambda d:d['job'].__setitem__('request_fingerprint',13567916257789810000)),('prior_timeout','status_raw',lambda d:d.__setitem__('timed_out',True)),('prior_partial_stream','streams_raw',lambda d:d['stdout'].__setitem__('eof',False))]\n for name,role,change in mutations:\n  wrong=dict(cached);p=q['prior_attempt']['files'][role]['path'];doc=json.loads(wrong[p]);change(doc);wrong[p]=enc(doc);refuse(name,lambda wrong=wrong:M.install_validate_prior_failure(q,wrong))\n bundle=json.loads((HERE/'SOURCE_INSTALL_BUNDLE.decoded.json').read_bytes())\n for name in ['stage/RUN_SOURCE_CURRENT.py.inverse.json','physical/PHYSICAL_GATE_WHOLE_INVERSE.json']:\n  v=json.loads(bundle['proofs'][name]);bad=copy.deepcopy(v)\n  if 'offset'in bad['edits'][0]:bad['edits'][0]['offset']+=1\n  else:bad['edits'][0]['after_utf8']+='\\n'\n  refuse('altered_whole_inverse_'+name,lambda bad=bad,v=v:M.install_inverse(bad,v['before']['whole_utf8'].encode(),v['after']['whole_utf8'].encode()))\n whole=json.loads((OUT/'CUMULATIVE_ORIGINAL_WHOLE_SOURCE_INVERSE.json').read_bytes());direct=json.loads((OUT/'SOURCE_INSTALL_WHOLE_SOURCE_INVERSE.json').read_bytes());cumulative_result=replay(whole);direct_result=replay(direct)\n before=whole['before']['whole_utf8'].encode();need(before==(INTEGRATION/'MATERIALIZE_SOURCE110.v2.py').read_bytes()and whole['after']['whole_utf8'].encode()==code,'entire original39823 and current controller')\n original_top=top(before);new_top=top(code);need(all(new_top[n]==b for n,b in original_top.items()),'every original helper/function/class unchanged')\n prior_top=top(direct['before']['whole_utf8'].encode());need(new_top==prior_top,'every complete predecessor function and class byte-identical')\n need(code.count(b'closed_tree(Path(root),names)')==2,'both actual Path boundary repairs remain')\n args=json.loads((OUT/'SOURCE_INSTALL_EXECUTION_ARGS.json').read_bytes());need(args['args'][-1].encode()==code and args['stdin'].encode()==raw,'exact full H tool projection')\n outer_raw=(OUT/'SOURCE_EXECUTION_ARGS.json').read_bytes();need(json.loads(outer_raw)==q['outer_args']and pin(outer_raw)=={k:q['outer_launch'][k]for k in('bytes','sha256')},'whole outer execution projection')\n li=json.loads((OUT/'SOURCE_INSTALL_LAUNCH_WHOLE_INVERSE.zlib_base64.json').read_bytes());packed=base64.b64decode(li['data_base64'],validate=True);decoded=zlib.decompress(packed);need(pin(packed)==li['compressed']and pin(decoded)==li['decoded'],'complete compressed launch inverse');launch_inverse=json.loads(decoded)\n a,b=(json.loads(launch_inverse[k]['whole_utf8'])for k in('before','after'));need(b==args and {k:v for k,v in a.items()if k not in launch_inverse['changed_fields']}=={k:v for k,v in b.items()if k not in launch_inverse['changed_fields']},'all nonidentity launch fields and original resources unchanged')\n for n in ['SOURCE_EXECUTION_ARGS_WHOLE_INVERSE.json','SOURCE_EXECUTION_ARGS_V1_V2_WHOLE_INVERSE.json','SOURCE_INSTALL_REQUEST_WHOLE_METADATA_INVERSE.json']:\n  v=json.loads((OUT/n).read_bytes());a,b=(json.loads(v[k]['whole_utf8'])for k in('before','after'));fields=v.get('changed_fields',v.get('changed_top_level_fields'));need(sorted(k for k in set(a)|set(b)if a.get(k)!=b.get(k))==sorted(fields),'complete metadata difference '+n)\n report=dict(schema='r54.matching-inspection.source27-install-complete-local-check.v2',status='PASS_COMPLETE362_REAL_INPUTS_AND_EXACT_TEN_LOCK_REFUSALS',candidate=pin(code),packet=pin(raw),positive=positive,negative_controls=negative,negative_count=len(negative),whole_direct_inverse=direct_result,whole_cumulative_inverse=cumulative_result,all_original_functions_preserved=sorted(original_top),original_resource=q['resource'],original_SOURCE_resource=q['SOURCE_resource'],original_outer_resource=q['outer_resource'],elapsed_seconds=time.monotonic()-started,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,H_executed=False,SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None)\n result=enc(report);p=OUT/'SOURCE_INSTALL_LOCAL_CHECK.json'\n with p.open('xb')as f:f.write(result);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==result,'whole local result');print(json.dumps(dict(path=str(p),**pin(result),positive=positive,refusals=len(negative)),sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "before": {
+      "bytes": 10953,
+      "sha256": "d08f057d5914b695b53442a0bc4f7668f3a387b6ed58c6cb99a2069cb541dc47",
+      "whole_utf8": "\"\"\"Exercise the full SOURCE27 derivation, exact whole inverses and refusal gates.\"\"\"\nimport ast,base64,copy,hashlib,json,os,resource,time,types,zlib\nfrom pathlib import Path\nHERE=Path(__file__).parent;OUT=HERE/'install';TOTAL=HERE.parent/'source-total'\nINTEGRATION=Path('/workspace/scratch/d5c0a953b5f8/sgd-original3043-performance-audit-v1/integration')\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef mod(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef top(b):return{n.name:b''.join(b.splitlines(keepends=True)[n.lineno-1:n.end_lineno])for n in ast.parse(b).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\ndef replay(v):\n before=v['before']['whole_utf8'].encode();after=v['after']['whole_utf8'].encode();value=before\n need(pin(before)=={k:v['before'][k]for k in('bytes','sha256')}and pin(after)=={k:v['after'][k]for k in('bytes','sha256')},'whole inverse endpoint identities')\n for e in v['edits']:\n  at=e['offset'];x=e['before_utf8'].encode();y=e['after_utf8'].encode();need(pin(value)==e['input']and value[at:at+len(x)]==x,'entire forward input and span');value=value[:at]+y+value[at+len(x):];need(pin(value)==e['output'],'entire forward output')\n need(value==after,'complete candidate reconstructed')\n for e in reversed(v['edits']):\n  at=e['offset'];x=e['before_utf8'].encode();y=e['after_utf8'].encode();need(pin(value)==e['output']and value[at:at+len(y)]==y,'entire reverse input and span');value=value[:at]+x+value[at+len(y):];need(pin(value)==e['input'],'entire reverse output')\n need(value==before,'complete predecessor restored');return dict(before=pin(before),after=pin(after),steps=len(v['edits']))\ndef main():\n started=time.monotonic();code=(OUT/'MATERIALIZE_SOURCE27_RETRY.v2.py').read_bytes();M=mod('_SOURCE27_installer',code);raw=(OUT/'SOURCE_INSTALL_PACKET.json').read_bytes();packet=json.loads(raw);q=packet['request']\n need(pin(raw)==M.INSTALL_PACKET_PIN and pin(enc(q))==M.INSTALL_SPEC_PIN,'entire frozen packet and request')\n F=mod('_SOURCE27_fixture', (HERE/'SOURCE27_LOCAL_INPUT_FIXTURE.py').read_bytes());F.HERE=HERE;table=F.build(q)\n guard_raw=(INTEGRATION.parent/'ORIGINAL_NO_EFFECTS.py').read_bytes();need(pin(guard_raw)==dict(bytes=2346,sha256='54d6a17ddb6eb8eecb42214a22210879580892cd471206210059ac0ecd998ca9'),'whole original NoEffects')\n G=mod('_original_noeffects',guard_raw);calls=[]\n def read(r):calls.append(r);return table[r['path']]\n with G.NoEffects()as guard:files,proof=M.derive_install(read,packet)\n need(not guard.events and guard.stdout.getvalue()==guard.stderr.getvalue()=='','pure complete derive without effects')\n need(calls==q['bundle_parts']+q['fixed_inputs']and len(calls)==360 and sum(r['bytes']for r in calls)==78223686,'complete eight predecode reads plus352 fixed whole reads')\n need(proof['whole_input_rows']==q['fixed_inputs']and proof['ordered_whole_input_reads']==calls and proof['whole_reads']==360,'accurate complete input read accounting')\n need(len(files)==27 and all(files[n]==(HERE/'stage'/n).read_bytes()for n in files),'all27 exact controls')\n need(len(proof['whole_inverse_checks'])==21 and len(proof['AST'])==16 and proof['prior_failure']['previous_failure_preserved']is True,'all21 inverses16 AST and genuine prior failure')\n positive=dict(ordered_reads=len(calls),fixed_input_count=len(q['fixed_inputs']),fixed_input_bytes=q['fixed_input_bytes'],ordered_input_bytes=sum(r['bytes']for r in calls),complete_files=len(files),whole_inverse_checks=len(proof['whole_inverse_checks']),AST_count=len(proof['AST']),proof=pin(enc(proof)))\n negative=[]\n def refuse(name,call):\n  calls.clear()\n  with G.NoEffects()as guard:\n   try:call()\n   except (ValueError,AssertionError,KeyError,TypeError)as error:message=str(error)\n   else:raise AssertionError('accepted '+name)\n  need(not guard.events and guard.stdout.getvalue()==guard.stderr.getvalue()=='','rejected without filesystem/process effects')\n  negative.append(dict(name=name,rejected=True,error=message,whole_reads=len(calls),effects=0))\n for name,change in [('unbound',lambda x:x['request'].__setitem__('ready',False)),('increased_CPU',lambda x:x['request']['resource'].__setitem__('cpu_seconds',16)),('increased_SOURCE_budget',lambda x:x['request']['SOURCE_resource'].__setitem__('timeout_seconds',181)),('increased_outer_budget',lambda x:x['request']['outer_resource'].__setitem__('timeout_seconds',421)),('removed_fixed_input',lambda x:x['request']['fixed_inputs'].pop())]:\n  wrong=copy.deepcopy(packet);change(wrong);refuse('frozen_'+name,lambda wrong=wrong:M.derive_install(read,wrong))\n  if name!='removed_fixed_input':\n   saved=M.INSTALL_SPEC_PIN;M.INSTALL_SPEC_PIN=pin(enc(wrong['request']))\n   try:refuse('semantic_'+name,lambda wrong=wrong:M.derive_install(read,wrong))\n   finally:M.INSTALL_SPEC_PIN=saved\n for name,path in [('truncated_first_part',q['bundle_parts'][0]['path']),('changed_original_physical',q['original_physical_gate']['path']),('changed_original_SOURCE',q['original_stage']['SOURCE_CURRENT.py']['path']),('changed_current_tensor',q['current_endpoint']['source_index']['path'].rsplit('/',1)[0]+'/candidate/client14/heptatorch/_tensor.py'),('changed_actual_Client',q['actual_reports']['client_report']['path']),('changed_actual_Query',q['actual_reports']['query_report']['path']),('changed_failed_START',q['prior_attempt']['files']['start_raw']['path'])]:\n  saved=table[path];table[path]=saved[:-1]if name=='truncated_first_part'else saved+b'\\n'\n  try:refuse(name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n cached={p:table[p]for p in q['cache_paths']}\n for name,role,field,value in [('Client_not_PASS','client_report','status','FAIL'),('Client_false_SOURCE_qualification','client_report','full_SOURCE_admission','PASS'),('Query_not_PASS','query_report','status','FAIL'),('Query_model_execution_relabel','query_report','model_executed',True),('source110_false_native_claim','source110_report','source_compiler_linker_native_executed',True)]:\n  wrong=dict(cached);p=q['actual_reports'][role]['path'];doc=json.loads(wrong[p]);doc[field]=value;wrong[p]=enc(doc);refuse(name,lambda wrong=wrong:M.install_validate_actual(q,files,wrong))\n mutations=[('prior_false_PASS','report',lambda d:d.__setitem__('status','PASS')),('prior_different_error','report',lambda d:d['error'].__setitem__('message','other')),('prior_inherited_qualification','report',lambda d:d.__setitem__('full_SOURCE_admission','PASS')),('prior_rounded_integer','start_raw',lambda d:d['job'].__setitem__('request_fingerprint',13567916257789810000)),('prior_timeout','status_raw',lambda d:d.__setitem__('timed_out',True)),('prior_partial_stream','streams_raw',lambda d:d['stdout'].__setitem__('eof',False))]\n for name,role,change in mutations:\n  wrong=dict(cached);p=q['prior_attempt']['files'][role]['path'];doc=json.loads(wrong[p]);change(doc);wrong[p]=enc(doc);refuse(name,lambda wrong=wrong:M.install_validate_prior_failure(q,wrong))\n bundle=json.loads((HERE/'SOURCE_INSTALL_BUNDLE.decoded.json').read_bytes())\n for name in ['stage/RUN_SOURCE_CURRENT.py.inverse.json','physical/PHYSICAL_GATE_WHOLE_INVERSE.json']:\n  v=json.loads(bundle['proofs'][name]);bad=copy.deepcopy(v)\n  if 'offset'in bad['edits'][0]:bad['edits'][0]['offset']+=1\n  else:bad['edits'][0]['after_utf8']+='\\n'\n  refuse('altered_whole_inverse_'+name,lambda bad=bad,v=v:M.install_inverse(bad,v['before']['whole_utf8'].encode(),v['after']['whole_utf8'].encode()))\n whole=json.loads((OUT/'CUMULATIVE_ORIGINAL_WHOLE_SOURCE_INVERSE.json').read_bytes());direct=json.loads((OUT/'SOURCE_INSTALL_WHOLE_SOURCE_INVERSE.json').read_bytes());cumulative_result=replay(whole);direct_result=replay(direct)\n before=whole['before']['whole_utf8'].encode();need(before==(INTEGRATION/'MATERIALIZE_SOURCE110.v2.py').read_bytes()and whole['after']['whole_utf8'].encode()==code,'entire original39823 and current controller')\n original_top=top(before);new_top=top(code);need(all(new_top[n]==b for n,b in original_top.items()),'every original helper/function/class unchanged')\n prior_top=top(direct['before']['whole_utf8'].encode());need(all(new_top[n]==prior_top[n]for n in direct['original_helpers_retained']),'all16 complete predecessor safety helpers unchanged')\n need(code.count(b'closed_tree(Path(root),names)')==2,'both actual Path boundary repairs remain')\n args=json.loads((OUT/'SOURCE_INSTALL_EXECUTION_ARGS.json').read_bytes());need(args['args'][-1].encode()==code and args['stdin'].encode()==raw,'exact full H tool projection')\n outer_raw=(OUT/'SOURCE_EXECUTION_ARGS.json').read_bytes();need(json.loads(outer_raw)==q['outer_args']and pin(outer_raw)=={k:q['outer_launch'][k]for k in('bytes','sha256')},'whole outer execution projection')\n li=json.loads((OUT/'SOURCE_INSTALL_LAUNCH_WHOLE_INVERSE.json.zlib_base64.json').read_bytes());packed=base64.b64decode(li['data_base64'],validate=True);decoded=zlib.decompress(packed);need(pin(packed)==li['compressed']and pin(decoded)==li['decoded'],'complete compressed launch inverse');launch_inverse=json.loads(decoded)\n a,b=(json.loads(launch_inverse[k]['whole_utf8'])for k in('before','after'));need(b==args and {k:v for k,v in a.items()if k not in launch_inverse['changed_fields']}=={k:v for k,v in b.items()if k not in launch_inverse['changed_fields']},'all nonidentity launch fields and original resources unchanged')\n for n in ['SOURCE_EXECUTION_ARGS_WHOLE_INVERSE.json','SOURCE_EXECUTION_ARGS_V1_V2_WHOLE_INVERSE.json','SOURCE_INSTALL_REQUEST_WHOLE_METADATA_INVERSE.json']:\n  v=json.loads((OUT/n).read_bytes());a,b=(json.loads(v[k]['whole_utf8'])for k in('before','after'));fields=v.get('changed_fields',v.get('changed_top_level_fields'));need(sorted(k for k in set(a)|set(b)if a.get(k)!=b.get(k))==sorted(fields),'complete metadata difference '+n)\n report=dict(schema='r54.matching-inspection.source27-install-complete-local-check.v2',status='PASS_COMPLETE352_REAL_INPUTS_AND_REFUSALS',candidate=pin(code),packet=pin(raw),positive=positive,negative_controls=negative,negative_count=len(negative),whole_direct_inverse=direct_result,whole_cumulative_inverse=cumulative_result,all_original_functions_preserved=sorted(original_top),original_resource=q['resource'],original_SOURCE_resource=q['SOURCE_resource'],original_outer_resource=q['outer_resource'],elapsed_seconds=time.monotonic()-started,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,H_executed=False,SOURCE_executed=False,model_executed=False,native_executed=False,full_SOURCE_admission=None)\n result=enc(report);p=OUT/'SOURCE_INSTALL_LOCAL_CHECK.json'\n with p.open('xb')as f:f.write(result);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==result,'whole local result');print(json.dumps(dict(path=str(p),**pin(result),positive=positive,refusals=len(negative)),sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "edits": [
+      {
+        "after_utf8": "OUT=HERE/'install-locks-v3'",
+        "before_utf8": "OUT=HERE/'install'",
+        "input": {
+          "bytes": 10953,
+          "sha256": "d08f057d5914b695b53442a0bc4f7668f3a387b6ed58c6cb99a2069cb541dc47"
+        },
+        "offset": 201,
+        "output": {
+          "bytes": 10962,
+          "sha256": "cf2a577b82892512c71029d536c6944d4a64371e9058d35501fdac83a9297d12"
+        }
+      },
+      {
+        "after_utf8": "MATERIALIZE_SOURCE27_RETRY.v3.py",
+        "before_utf8": "MATERIALIZE_SOURCE27_RETRY.v2.py",
+        "input": {
+          "bytes": 10962,
+          "sha256": "cf2a577b82892512c71029d536c6944d4a64371e9058d35501fdac83a9297d12"
+        },
+        "offset": 1912,
+        "output": {
+          "bytes": 10962,
+          "sha256": "5a86e7b8309150ee8e33244265f5bf33e54391393dcc8d2c2a21d1e1f34817ec"
+        }
+      },
+      {
+        "after_utf8": "SOURCE27_LOCKS_LOCAL_INPUT_FIXTURE.py",
+        "before_utf8": "SOURCE27_LOCAL_INPUT_FIXTURE.py",
+        "input": {
+          "bytes": 10962,
+          "sha256": "5a86e7b8309150ee8e33244265f5bf33e54391393dcc8d2c2a21d1e1f34817ec"
+        },
+        "offset": 2233,
+        "output": {
+          "bytes": 10968,
+          "sha256": "70e2629235f4fe87d46d96c5892cd4ecdff36f03c6f2f5fba948c9f2ddbb3777"
+        }
+      },
+      {
+        "after_utf8": "len(calls)==370",
+        "before_utf8": "len(calls)==360",
+        "input": {
+          "bytes": 10968,
+          "sha256": "70e2629235f4fe87d46d96c5892cd4ecdff36f03c6f2f5fba948c9f2ddbb3777"
+        },
+        "offset": 2870,
+        "output": {
+          "bytes": 10968,
+          "sha256": "7e87a07799d21e2ef2c3a383a55f91221766ec7a5190b343c4deab38b5078686"
+        }
+      },
+      {
+        "after_utf8": "proof['whole_reads']==370",
+        "before_utf8": "proof['whole_reads']==360",
+        "input": {
+          "bytes": 10968,
+          "sha256": "7e87a07799d21e2ef2c3a383a55f91221766ec7a5190b343c4deab38b5078686"
+        },
+        "offset": 3090,
+        "output": {
+          "bytes": 10968,
+          "sha256": "cac92e996ea1c87f083b99e18b56e0beb977c5d25fd7ae95c8a6451d4aed5549"
+        }
+      },
+      {
+        "after_utf8": "plus362 fixed whole reads",
+        "before_utf8": "plus352 fixed whole reads",
+        "input": {
+          "bytes": 10968,
+          "sha256": "cac92e996ea1c87f083b99e18b56e0beb977c5d25fd7ae95c8a6451d4aed5549"
+        },
+        "offset": 2962,
+        "output": {
+          "bytes": 10968,
+          "sha256": "a3ae15bedd2d6925e0deb225b43fd6c3156b9e97419553594a26e314c9a0ea67"
+        }
+      },
+      {
+        "after_utf8": " for e in json.loads((OUT/'EXACT_TEN_LOCK_ROWS.json').read_bytes()):\n  path=e['path'];saved=table[path];need(saved==b'','actual complete zero-byte lock fixture')\n  table[path]=b'x'\n  try:refuse('nonempty_exact_lock_'+Path(path).name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n  del table[path]\n  try:refuse('missing_exact_lock_'+Path(path).name,lambda:M.derive_install(read,packet))\n  finally:table[path]=saved\n cached={p:table[p]for p in q['cache_paths']}",
+        "before_utf8": " cached={p:table[p]for p in q['cache_paths']}",
+        "input": {
+          "bytes": 10968,
+          "sha256": "a3ae15bedd2d6925e0deb225b43fd6c3156b9e97419553594a26e314c9a0ea67"
+        },
+        "offset": 5728,
+        "output": {
+          "bytes": 11402,
+          "sha256": "8404671be7e682bb2285c87168b0ec151f5cb7da90ada74c0c050e0315acc887"
+        }
+      },
+      {
+        "after_utf8": "need(new_top==prior_top,'every complete predecessor function and class byte-identical')",
+        "before_utf8": "need(all(new_top[n]==prior_top[n]for n in direct['original_helpers_retained']),'all16 complete predecessor safety helpers unchanged')",
+        "input": {
+          "bytes": 11402,
+          "sha256": "8404671be7e682bb2285c87168b0ec151f5cb7da90ada74c0c050e0315acc887"
+        },
+        "offset": 8693,
+        "output": {
+          "bytes": 11356,
+          "sha256": "8a804636a803ebe62176b55fa2ac82e9bcb7ffb1e463335f5e1626badef3554f"
+        }
+      },
+      {
+        "after_utf8": "SOURCE_INSTALL_LAUNCH_WHOLE_INVERSE.zlib_base64.json",
+        "before_utf8": "SOURCE_INSTALL_LAUNCH_WHOLE_INVERSE.json.zlib_base64.json",
+        "input": {
+          "bytes": 11356,
+          "sha256": "8a804636a803ebe62176b55fa2ac82e9bcb7ffb1e463335f5e1626badef3554f"
+        },
+        "offset": 9284,
+        "output": {
+          "bytes": 11351,
+          "sha256": "6b678f925980fe1ccda21752ca25f7fb4f3377fc0667801af0364fd9642e3bbe"
+        }
+      },
+      {
+        "after_utf8": "PASS_COMPLETE362_REAL_INPUTS_AND_EXACT_TEN_LOCK_REFUSALS",
+        "before_utf8": "PASS_COMPLETE352_REAL_INPUTS_AND_REFUSALS",
+        "input": {
+          "bytes": 11351,
+          "sha256": "6b678f925980fe1ccda21752ca25f7fb4f3377fc0667801af0364fd9642e3bbe"
+        },
+        "offset": 10412,
+        "output": {
+          "bytes": 11366,
+          "sha256": "d06c3bdf74fcb6ad8ebe25a7245840fc34db10c447c1dab8a79806442209600b"
+        }
+      }
+    ]
+  },
+  "SOURCE27_LOCKS_LOCAL_INPUT_FIXTURE.py": {
+    "after": {
+      "bytes": 1801,
+      "sha256": "8ed26a9284829d151293b1326eb47678aabeaa533afbb4efa67ca07416abe6ba",
+      "whole_utf8": "\"\"\"Read only the existing complete endpoint fixture and exact installed inputs.\"\"\"\nimport ast,hashlib,json,types\nfrom pathlib import Path\nHERE=Path(__file__).parent\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef module(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef build(q):\n raw=(HERE/'CHECK_SHARED_REBIND.v2.py').read_bytes();fixture=module('_whole_shared_retry_fixture',raw);fixture.HERE=HERE\n main=next(n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)and n.name=='main');prefix=[]\n for stmt in main.body:\n  if isinstance(stmt,ast.Assign)and any(isinstance(n,ast.Name)and n.id=='gr'for n in stmt.targets):break\n  prefix.append(stmt)\n else:raise AssertionError('exact preexisting full fixture boundary')\n fn=ast.FunctionDef(name='whole_fixture',args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),body=prefix+[ast.Return(value=ast.Call(func=ast.Name(id='locals',ctx=ast.Load()),args=[],keywords=[]))],decorator_list=[])\n tree=ast.fix_missing_locations(ast.Module(body=[fn],type_ignores=[]));exec(compile(tree,'<exact-236-fixture-prefix>','exec'),fixture.__dict__)\n world=fixture.whole_fixture();table=world['table']\n for path,filename in json.loads((HERE/'install-locks-v3/SOURCE_INSTALL_LOCAL_INPUT_MAP.json').read_bytes()).items():table[path]=Path(filename).read_bytes()\n need(all(r['path']in table and pin(table[r['path']])=={k:r[k]for k in('bytes','sha256')}for r in q['fixed_inputs']),'every complete real fixed input')\n table={r['path']:table[r['path']]for r in q['fixed_inputs']}\n need(len(table)==362 and sum(len(b)for b in table.values())==77278922,'all362 exact input bytes')\n return table\n"
+    },
+    "before": {
+      "bytes": 1792,
+      "sha256": "32f36eb3df15d805781bb3fcb76472b44d75919ed87078e51e5ee62d75aa289e",
+      "whole_utf8": "\"\"\"Read only the existing complete endpoint fixture and exact installed inputs.\"\"\"\nimport ast,hashlib,json,types\nfrom pathlib import Path\nHERE=Path(__file__).parent\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef module(name,b):\n m=types.ModuleType(name);m.__file__='<'+name+'>';exec(compile(b,m.__file__,'exec'),m.__dict__);return m\ndef build(q):\n raw=(HERE/'CHECK_SHARED_REBIND.v2.py').read_bytes();fixture=module('_whole_shared_retry_fixture',raw);fixture.HERE=HERE\n main=next(n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)and n.name=='main');prefix=[]\n for stmt in main.body:\n  if isinstance(stmt,ast.Assign)and any(isinstance(n,ast.Name)and n.id=='gr'for n in stmt.targets):break\n  prefix.append(stmt)\n else:raise AssertionError('exact preexisting full fixture boundary')\n fn=ast.FunctionDef(name='whole_fixture',args=ast.arguments(posonlyargs=[],args=[],kwonlyargs=[],kw_defaults=[],defaults=[]),body=prefix+[ast.Return(value=ast.Call(func=ast.Name(id='locals',ctx=ast.Load()),args=[],keywords=[]))],decorator_list=[])\n tree=ast.fix_missing_locations(ast.Module(body=[fn],type_ignores=[]));exec(compile(tree,'<exact-236-fixture-prefix>','exec'),fixture.__dict__)\n world=fixture.whole_fixture();table=world['table']\n for path,filename in json.loads((HERE/'install/SOURCE_INSTALL_LOCAL_INPUT_MAP.json').read_bytes()).items():table[path]=Path(filename).read_bytes()\n need(all(r['path']in table and pin(table[r['path']])=={k:r[k]for k in('bytes','sha256')}for r in q['fixed_inputs']),'every complete real fixed input')\n table={r['path']:table[r['path']]for r in q['fixed_inputs']}\n need(len(table)==352 and sum(len(b)for b in table.values())==77278922,'all352 exact input bytes')\n return table\n"
+    },
+    "edits": [
+      {
+        "after_utf8": "HERE/'install-locks-v3/SOURCE_INSTALL_LOCAL_INPUT_MAP.json'",
+        "before_utf8": "HERE/'install/SOURCE_INSTALL_LOCAL_INPUT_MAP.json'",
+        "input": {
+          "bytes": 1792,
+          "sha256": "32f36eb3df15d805781bb3fcb76472b44d75919ed87078e51e5ee62d75aa289e"
+        },
+        "offset": 1351,
+        "output": {
+          "bytes": 1801,
+          "sha256": "5a1b91ba7fe721d995436797e32fa9a94a150ae2931bee5d98a60cedc024db23"
+        }
+      },
+      {
+        "after_utf8": "len(table)==362",
+        "before_utf8": "len(table)==352",
+        "input": {
+          "bytes": 1801,
+          "sha256": "5a1b91ba7fe721d995436797e32fa9a94a150ae2931bee5d98a60cedc024db23"
+        },
+        "offset": 1694,
+        "output": {
+          "bytes": 1801,
+          "sha256": "00c213d3db0070c45e35ac17e31cd030c0487cde266e9538e13d2f03344d6826"
+        }
+      },
+      {
+        "after_utf8": "all362 exact input bytes",
+        "before_utf8": "all352 exact input bytes",
+        "input": {
+          "bytes": 1801,
+          "sha256": "00c213d3db0070c45e35ac17e31cd030c0487cde266e9538e13d2f03344d6826"
+        },
+        "offset": 1760,
+        "output": {
+          "bytes": 1801,
+          "sha256": "8ed26a9284829d151293b1326eb47678aabeaa533afbb4efa67ca07416abe6ba"
+        }
+      }
+    ]
+  }
+}
