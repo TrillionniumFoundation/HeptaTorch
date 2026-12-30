@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Install exactly six frozen original65 controls and parse complete syntax.\"\"\"\nimport ast,hashlib,json,os,resource,signal,stat,sys\nfrom pathlib import Path,PurePosixPath\nFIXED=json.loads(\"{\\\"root\\\":\\\"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-c8fd-source-proof-compact-controls-v1\\\",\\\"bundle\\\":{\\\"bytes\\\":16415,\\\"sha256\\\":\\\"ad5338d38eaafabeae0f6c0baee32d9cc8129695e5c13f9354edff6176cdc05b\\\"},\\\"files\\\":{\\\"CONVERT.py\\\":{\\\"bytes\\\":9597,\\\"sha256\\\":\\\"d9420d1fa71184a750af925a8250d896a9d73fd66c20ae8dc01c45231172dec1\\\",\\\"git_blob\\\":\\\"4183ecddbf6c4f53253c7f99b2ee87d444a9695a\\\"},\\\"REQUEST.ready.json\\\":{\\\"bytes\\\":1436,\\\"sha256\\\":\\\"0110d6e216928f99bb0b031e3721051dd915f9764fd27d6c628c555826a6e0cf\\\",\\\"git_blob\\\":\\\"4fa87f58000d9e886d2ce0bb79039d3c4aa3c4eb\\\"},\\\"LAUNCH.ready.json\\\":{\\\"bytes\\\":2034,\\\"sha256\\\":\\\"6f36c3126000060096dfcb0d1c80229b7f0164572f49d187accda58d7d745bb7\\\",\\\"git_blob\\\":\\\"73ff474953f3523de3d8da0729da0e9470a5629f\\\"}}}\")\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef unique(rows):\n d={}\n for k,v in rows:\n  need(k not in d,\"unique JSON key\");d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\ndef ordinary(p):\n p=Path(p);need(p.is_absolute() and \"..\"not in p.parts and not any(x.is_symlink()for x in(p,*p.parents)),\"ordinary absolute path\");return p\ndef fsync_dir(p):\n fd=os.open(str(p),os.O_RDONLY|os.O_DIRECTORY)\n try:os.fsync(fd)\n finally:os.close(fd)\ndef put(root,name,b):\n need(str(PurePosixPath(name))==name and \"/\"not in name and name not in(\".\",\"..\"),\"fixed filename\")\n p=ordinary(root/name)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fchmod(f.fileno(),0o400);os.fsync(f.fileno())\n need(p.read_bytes()==b and p.lstat().st_nlink==1,\"whole new control\")\n return dict(path=str(p),**pin(b))\nresource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\nneed(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\"unoptimized isolated installer\")\nraw=sys.stdin.buffer.read(1048577);need(pin(raw)==FIXED[\"bundle\"],\"entire frozen bundle\")\nq=parse(raw);need(len(q[\"files\"])==3,\"all six\")\nfiles={};syntax=[]\nfor row in q[\"files\"]:\n name=row[\"name\"];need(name in FIXED[\"files\"]and name not in files,\"exact unique file\")\n b=row[\"whole_utf8\"].encode(\"utf-8\");f=FIXED[\"files\"][name]\n need(pin(b)=={k:f[k]for k in(\"bytes\",\"sha256\")}=={k:row[k]for k in(\"bytes\",\"sha256\")},\"whole file pin\")\n need(hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()==f[\"git_blob\"]==row[\"git_blob\"],\"exact Git blob identity\")\n need(row[\"path\"]==FIXED[\"root\"]+\"/\"+name,\"fixed complete path\");files[name]=b\n if name.endswith(\".py\"):ast.parse(b,filename=name);compile(b,name,\"exec\");syntax.append(name)\n else:parse(b)\nneed(set(files)==set(FIXED[\"files\"]),\"closed six files\")\nreq=parse(files[\"REQUEST.ready.json\"]);launch=parse(files[\"LAUNCH.ready.json\"])\nneed(launch[\"stdin\"].encode()==files[\"REQUEST.ready.json\"]and launch[\"args\"]==[\"-I\",\"-S\",\"-B\",req[\"controller\"][\"path\"]],\"exact launch\")\nneed(req[\"resource\"]==dict(cpu_seconds=15,wall_alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=536870912) and launch[\"timeout_seconds\"]==35 and launch[\"memory_max_bytes\"]==536870912 and launch[\"nice\"]==19 and \"cpu_quota_percent\"not in launch,\"frozen separate conversion resources\")\nneed(req[\"original_consumer_MAX_DECODED\"]==134217728 and req[\"original_artifacts_modified\"]is False,\"preserved original artifacts and consumer decoder\")\nroot=ordinary(FIXED[\"root\"]);need(not os.path.lexists(root),\"fresh create-only root\");root.mkdir(mode=0o700)\nwritten={n:put(root,n,files[n])for n in sorted(files)};bundle=put(root,\"ORIGINAL_BUNDLE.json\",raw)\nreport=dict(schema=\"r54.c8fd.compact.control-materialization.v1\",status=\"PASS_EXACT_THREE_CONTROLS_SYNTAX_ONLY\",files=written,original_bundle=bundle,python_AST_and_compile=syntax,conversion_resource=req[\"resource\"],materialization_resource=dict(cpu_seconds=15,alarm_seconds=30,outer_timeout_seconds=35,memory_max_bytes=268435456),compiler_executed=False,linker_executed=False,native_executed=False,source_binding_executed=False)\nreport_raw=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();rr=put(root,\"MATERIALIZATION_REPORT.json\",report_raw)\nneed({x.name for x in root.iterdir()}==set(files)|{\"ORIGINAL_BUNDLE.json\",\"MATERIALIZATION_REPORT.json\"},\"closed eight-file root\");fsync_dir(root);fsync_dir(root.parent);signal.alarm(0)\nprint(json.dumps(dict(status=report[\"status\"],report=rr),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798591356618,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c4661eca-49c7-1b803",
+    "idempotency_key": "r54-c8fd-source-proof-compact-controls-install-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c4661eca-49c7-1b803",
+    "request_digest": "6e82d4d147c0f1c768af3255bfdcbc673f7503882956303e0d5bad340b0bce62",
+    "request_fingerprint": 7963161086461538759,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c4661eca-49c7-1b803"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c4661eca-49c7-1b803"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

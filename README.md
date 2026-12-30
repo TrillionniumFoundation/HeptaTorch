@@ -14,6 +14,8 @@ The earlier admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/na
 
 ## Current c8fd full SOURCE integration
 
+The [complete original source-proof whitespace conversion](tools/current_runtime/r54_c8fd_source_proof_compaction_v1/README.md) now passes: all **176,246,585 original decoded bytes** are checked, with **47,386,763 bytes** in the new same-value representation. The original proof remains intact, and both **128-MiB** consumer limits stay unchanged. All **20 chunk-width cases and twelve rejection controls** pass. Full current-machine reconstruction and the downstream original32/original3043 executions remain pending.
+
 The [fifth complete current SOURCE execution](tools/current_runtime/r54_c8fd_full_source_v5/README.md) now **passes**. All five original Core groups and the complete Query populations reexecute successfully; the independent outer verifier also exits 0 without timeout. The inner SOURCE takes **57.084117593 seconds** within the original **180-second / 2-GiB** limit, with actual Nice=0, unlimited CPU quota and the explicit CPUWeight=100 setting retained. All **64 units and fourteen limits** remain unchanged.
 
 The current getter relation closes the fourth-stage body-equality failure while retaining the original **4,640 states / three mutants** and adding the full current population, **659 helper states**, **eleven failure prefixes** and **twelve rejection controls**. Query retains all **4,146 original cases / 25 mutants**, the **67-case / 65,535-descriptor / 256-page-tail** whole-SSA layer, and its **twelve factory-binding / six current-binding** rejections. Core collects **123 reads**, preserving the entire original 77-role order.
