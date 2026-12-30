@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Transfer completed original reports without executing or changing their tests.\"\"\"\nimport base64, hashlib, json, os, resource, signal, stat, sys, time, zlib\nfrom pathlib import Path\nBASE=Path('/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1')\nOUT=BASE/'r54-unified-build-report-transfer-v1'\ndef need(ok,msg):\n if not ok:raise ValueError(msg)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,ensure_ascii=True)+'\\n').encode('ascii')\ndef version(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(e):\n p=Path(e['path']);need(p.is_absolute()and p.is_relative_to(BASE)and '..'not in p.parts,'fixed input tree')\n for parent in p.parents:need(stat.S_ISDIR(os.lstat(parent).st_mode),'ordinary directory parents')\n need(type(e['bytes'])is int and 0<=e['bytes']<=8<<20,'bounded complete input')\n fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n try:\n  a=os.fstat(fd);need(stat.S_ISREG(a.st_mode)and a.st_nlink==1 and a.st_size==e['bytes'],'regular single-link exact input')\n  chunks=[];total=0\n  while total<=e['bytes']:\n   b=os.read(fd,min(1<<20,e['bytes']+1-total))\n   if not b:break\n   chunks.append(b);total+=len(b)\n  b=b''.join(chunks);z=os.fstat(fd)\n  need(version(a)==version(z)and pin(b)=={k:e[k]for k in('bytes','sha256')},'whole fixed version checksum and EOF')\n  b.decode('ascii');return b,version(a)\n finally:os.close(fd)\ndef put(name,b):\n p=OUT/name;fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n with os.fdopen(fd,'wb')as f:f.write(b);f.flush();os.fsync(f.fileno())\n need(p.read_bytes()==b,'whole created output');return dict(path=str(p),**pin(b))\ndef main():\n need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,'isolated original assertions')\n resource.setrlimit(resource.RLIMIT_CPU,(15,16));resource.setrlimit(resource.RLIMIT_AS,(256<<20,256<<20));signal.alarm(30)\n start=time.monotonic_ns();cpu=time.process_time_ns();raw=sys.stdin.buffer.read(262145);need(len(raw)<=262144,'bounded request')\n q=json.loads(raw);need(set(q)=={'schema','files'}and q['schema']=='r54.completed-probe-reports.transfer.request.v1','exact request')\n rows=q['files'];need(0<len(rows)<=64 and len({e['path']for e in rows})==len(rows),'distinct complete file paths')\n need(len({(e['role'],e['name'])for e in rows})==len(rows)and sum(e['bytes']for e in rows)<=64<<20,'bounded distinct artifacts')\n files=[]\n for e in rows:\n  need(set(e)=={'role','name','path','bytes','sha256'},'exact artifact declaration')\n  b,v=read(e);z=zlib.compress(b,9);need(zlib.decompress(z)==b,'entire lossless roundtrip')\n  files.append(dict(source=e,version_before=v,version_after=v,compression='zlib-single-stream',compressed=pin(z),data_base64=base64.b64encode(z).decode('ascii')))\n for f in files:\n  b,v=read(f['source']);need(v==f['version_before']and zlib.decompress(base64.b64decode(f['data_base64'],validate=True))==b,'whole second immutable read')\n need(not OUT.exists(),'create-only output');OUT.mkdir(mode=0o700)\n request=put('REQUEST.json',raw);archive=put('ARCHIVE.json',enc(dict(schema='r54.completed-probe-reports.transfer.archive.v1',request=pin(raw),files=files)))\n report=dict(schema='r54.completed-probe-reports.transfer.actual.v1',status='PASS_LOSSLESS_REPORT_TRANSFER_ONLY',request=request,archive=archive,file_count=len(files),raw_bytes=sum(e['bytes']for e in rows),full_reads=2*len(files),all_versions_unchanged=True,all_packed_roundtrips_exact=True,native_executed=False,test_limits_changed=False,qualification=None,cpu_ns=time.process_time_ns()-cpu,elapsed_ns=time.monotonic_ns()-start,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,resource=dict(cpu_seconds=15,alarm_seconds=30,memory_bytes=256<<20))\n rp=put('REPORT.json',enc(report));signal.alarm(0);print(json.dumps(dict(status=report['status'],archive=archive,report=rp,files=len(files),raw_bytes=report['raw_bytes']),sort_keys=True),flush=True)\nif __name__=='__main__':main()\n"
+    ],
+    "created_unix_ms": 1798651596320,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2c7fd4e20-49c7-25487",
+    "idempotency_key": "r54-unified-build-report-transfer-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2c7fd4e20-49c7-25487",
+    "request_digest": "5ed6f313995377b5e7c82024f1f85496c9a786469d39b3235058f2d56ceddbac",
+    "request_fingerprint": 6833916750083618741,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2c7fd4e20-49c7-25487"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2c7fd4e20-49c7-25487"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
