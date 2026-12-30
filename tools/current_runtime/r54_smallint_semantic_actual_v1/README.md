@@ -1,0 +1,9 @@
+# Genuine smallint semantic construction: complete actual custody
+
+This package preserves the complete actual construction report, all 240 original input records and 480 whole reads, both original eight-control groups, and every one of the seventeen original H file-info/binary-read responses. Original MCP text, integer lexemes, file versions, chunk SHA256 values and final EOF flags are retained.
+
+The negative proof envelope contains every original compressed byte. The fixed checker was created as immutable Git object 2c8e6f0cf72b0d5374d50f9547601b9c692641c6 before execution. It validated exact zlib length, stream completion, no concatenated/trailing data, Adler32, full decoded SHA256, strict UTF-8 and JSON uniqueness. The second actual check independently verified all 240 nine-field stable input identities, both complete read passes, all sixteen labels in original order and each exact original refusal predicate. It did not rerun the source mutations or any semantic model; the actual construction controller had executed those sixteen mutations.
+
+The actual constructed semantic view contains 4470 functions, 44456 blocks and 211686 instructions. Its actual Owner union has132 function rows and14 helpers. These are construction results only; full SOURCE, native qualification and the Owner model are not granted here. The separately prepared complete Owner diagnostic will be run by root.
+
+Root retains and publishes the genuine process START/STATUS/STREAMS and HANDOFF separately. This package does not recreate those receipts. An earlier local REPORT write ran out of workspace; the incomplete local file is preserved as REPORT.partial-no-space.bin, while every original remote page remained intact. The complete recovered REPORT is byte-identical to the fixed remote hash. No remote process was restarted.
