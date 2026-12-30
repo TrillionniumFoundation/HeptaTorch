@@ -49,3 +49,28 @@ The original-loader packaging run restored every member and verified all 113 sou
 The current source already has two independent original cold builds with identical native and object identities, all original 374 native cases passing, and complete current Owner and Query-67 diagnostics. The evidence and exact production-entry tests are in [the packaging verification directory](../../tools/current_runtime/r54_c8fd_portable_package_v1/README.md).
 
 Current full SOURCE admission, the original 3,043-case integration population and full PyTorch acceptance remain separate work. The original-loader native command is exposed here; this package's two new verification jobs exercised source restoration and entry rejection behavior. Native/cgroup qualification is retained only by its separately recorded original runs.
+
+## Prepare inspection-client v2 source
+
+On Linux, the new source-only entry applies the exact failure-safe inspection client to an already restored R54 candidate:
+
+```sh
+make r54-source HT_R54_OUTPUT=/tmp/heptatorch-r54-source
+make r54-inspection-v2-source \\
+  HT_R54_INSPECTION_BASE=/tmp/heptatorch-r54-source/candidate \\
+  HT_R54_INSPECTION_OUTPUT=/tmp/heptatorch-r54-inspection-v2
+```
+
+The equivalent second command is:
+
+```sh
+python3 -I -S -B tools/current_runtime/r54_inspection_v2.py \\
+  --base /tmp/heptatorch-r54-source/candidate \\
+  --output /tmp/heptatorch-r54-inspection-v2
+```
+
+The output contains `candidate/`, `PREPARED_SOURCE_INDEX.json`, `SOURCE_RELATION.json` and `REPORT.json`. The entry verifies the complete original 110-member tree, replays all four exact client edits and their full inverse, and checks all 110 output files before atomic no-replace publication. The 109 other members retain their exact bytes. The output and its `.staging` sibling must both be fresh; the parent directory must already exist.
+
+Actual CLI verification reproduced all 110 members of the independently materialized H source tree, then verified that an existing 113-file output remains unchanged and a corrupted original client is rejected before directory creation. The [complete entry checks](../../tools/current_runtime/r54_inspection_v2_entry_checks_v1/README.md) retain the real commands and results.
+
+This is a prepared source profile. It does not run a native image or inherit SOURCE, cold-build, original32 or original3043 qualification. The existing `r54-source` and `r54-native` commands continue to select their explicitly pinned baseline.

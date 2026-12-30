@@ -1884,3 +1884,10 @@ r54-source:
 
 r54-native:
 	"$(HT_R54_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r54.py" --output "$(abspath $(HT_R54_OUTPUT))"
+
+# Prepare the exact inspection client candidate without inheriting native qualification.
+HT_R54_INSPECTION_BASE ?= $(HT_R54_OUTPUT)/candidate
+HT_R54_INSPECTION_OUTPUT ?= $(CURDIR)/build/current110-inspection-v2-r54
+.PHONY: r54-inspection-v2-source
+r54-inspection-v2-source:
+	"$(HT_R54_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r54_inspection_v2.py" --base "$(abspath $(HT_R54_INSPECTION_BASE))" --output "$(abspath $(HT_R54_INSPECTION_OUTPUT))"
