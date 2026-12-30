@@ -1,14 +1,14 @@
-# Current R54 endpoint and remaining acceptance gates
+# Current R54 endpoints and remaining acceptance gates
 
-The active candidate is `c8fd9ba… / e04b67b7… / a49e2c93…`. The older R47 records below retain their original source/image identities and historical failures.
+The qualified R54 base, the matching inspection-client successor and the small-integer HIA successor have separate evidence. The [current execution matrix](continuation-plan.md#current-execution-state) records their exact populations and next execution order.
 
-Current completed gates are [full SOURCE](../tools/current_runtime/r54_c8fd_full_source_v5/README.md), [supervised original65 construction](../tools/current_runtime/r54_c8fd_supervised_original65_v2/README.md), and [complete64 machine/stack reconstruction](../tools/current_runtime/r54_c8fd_current64_machine_actual_v1/README.md). Current SOURCE passes in 57.084117593 seconds; machine readback passes in 11.133756464 seconds. All original 64 units, 14 limits and the 16-MiB image cap remain unchanged. The image is 16,773,120 bytes, leaving 4,096 bytes.
+The base `c8fd9ba… / e04b67b7… / a49e2c93…` passes full SOURCE, supervised original65, all64 machine/stack, original32 **32/32**, original374 **374/374**, and the finite SGD **112/112** plus lifecycle **52/52** populations. The matching original3043 attempt is a known timeout: **384 matched cases**, zero recorded mismatches in three completed batches, and an incomplete fourth replay. Full3043 remains open.
 
-The original374 population passes 374/374. The [original276 SGD comparison and complete captures](../tools/current_runtime/r54_c8fd_original276_actual_v1/README.md) retain current 112/112, lifecycle 52/52, historical baseline 8/112 and all its original failures. All 276 process records and 12,892 frame pairs are preserved.
+The matching client changes only `_tensor.py` within the complete110 source/client package. Genuine Client and Query v2 preparations have run. Its [full SOURCE v2 controls and actual installation diagnosis](../tools/current_runtime/r54_matching_source_stage_v2/README.md) retain the original models and resource limits. Its own SOURCE, fresh original65/machine binding, original32 and full3043 results are still required.
 
-The immediate remaining gates are the complete current read-only SOURCE/machine binding and fresh original32 controls, followed by both original3043 client populations, full raw capture/Owner/wire custody, and strict comparison. Historical results do not grant current acceptance.
+The small-integer candidate changes two HIA classification functions and has a fresh original65 image `91e7b334…`, complete64 machine/stack and independent readonly replay. Its image is **16,777,216 bytes**, exactly the original cap. The genuine fixed Torch environment is prepared; the original731 and added1068 numerical populations and full SOURCE remain execution gates. The separate base image's qualification is not transferred.
 
-Full default accounting remains **0/2590 native, 0/688 derivatives and 0/17 subsystems**, with **HOLD** status. The R53 two-ScalarType profile remains separately qualified. The [continuation plan](continuation-plan.md) records the active integration order.
+Full default accounting remains **0/2590 native, 0/688 derivatives and 0/17 subsystems**, with **HOLD** status. The exact R53 two-ScalarType profile remains separately registered. All upstream subsystem requirements, including devices, distributed execution, serialization, compiler/export and platforms, remain open.
 
 ---
 
