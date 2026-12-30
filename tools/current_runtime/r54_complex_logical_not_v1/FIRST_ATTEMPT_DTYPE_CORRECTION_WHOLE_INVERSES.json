@@ -1,0 +1,440 @@
+{
+  "H_processes": 0,
+  "files": [
+    {
+      "after": {
+        "bytes": 14526,
+        "sha256": "c03c3ff999e023ed6c07e23393c94910511974e643dc565e0c88882c2a0c001f"
+      },
+      "after_utf8": "\"\"\"Isolated complex logical_not HIA candidate; no native/SOURCE qualification.\n\nThe baseline is the complete, actually materialized f7ec logical_not source.\nOnly three function bodies and their runtime/unit/manifest containers change.\n\"\"\"\nfrom pathlib import Path\nimport ast\nimport hashlib\nimport importlib.util\nimport json\nimport re\n\nHERE = Path(__file__).resolve().parent\nWORK = HERE.parent.parent\nBASE = WORK / 'precision-logical-not-v1/candidate'\nINDEX = HERE.parent / 'logical-not-machine-next-v2/original/SOURCE_INDEX.actual.json'\nBUILDER = WORK / 'r54-smallint-classify-v1/ORIGINAL_BUILD.py'\nRUNTIME = 'source82/tools/current_runtime/source/runtime.hepta'\nUNIT = 'source82/tools/current_runtime/source/units/scan3920v1_08.hepta'\nMANIFEST = 'source82/tools/current_runtime/source/manifest.json'\nCOMMON = 'rankn_logical_not_common_tensor'\nFILL = 'rankn_logical_not_fill'\nVALUE = 'rankn_logical_not_value'\nFIXED_RUNTIME = {'bytes':15712899, 'sha256':'a03de6d65f226e790a4113b30f35af6ecbdc0085291753e63b80b2b7ef43e2c1'}\nFIXED_INDEX = {'bytes':41254, 'sha256':'f7ecf1f932293354c7e696b9d2376f19e3755b8dac9ef84bd9dd467f8c79540e'}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes':len(raw), 'sha256':hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False)+'\\n').encode()\n\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    if path.exists():\n        need(path.read_bytes()==raw, 'existing output differs: '+str(path))\n    else:\n        with path.open('xb') as f:\n            f.write(raw)\n\n\ndef functions(raw):\n    return {m[1].decode():m.group() for m in re.finditer(\n        rb'^fn ([A-Za-z0-9_]+)\\([^\\n]*\\n.*?^end\\n', raw, re.M|re.S)}\n\n\ndef replace(raw, before, after, rows):\n    before, after = before.encode(), after.encode()\n    need(before!=after and raw.count(before)==1, 'unique complete replacement')\n    offset = raw.index(before)\n    out = raw[:offset]+after+raw[offset+len(before):]\n    rows.append({'offset':offset, 'before_utf8':before.decode(),\n                 'after_utf8':after.decode(), 'whole_before':pin(raw), 'whole_after':pin(out)})\n    return out\n\n\ndef replay(raw, rows, reverse=False):\n    for row in reversed(rows) if reverse else rows:\n        before, after = ('after','before') if reverse else ('before','after')\n        need(pin(raw)==row['whole_'+before], 'complete replay input pin')\n        old, new = row[before+'_utf8'].encode(), row[after+'_utf8'].encode()\n        offset = row['offset']\n        need(raw[offset:offset+len(old)]==old, 'complete replay exact span')\n        raw = raw[:offset]+new+raw[offset+len(old):]\n        need(pin(raw)==row['whole_'+after], 'complete replay output pin')\n    return raw\n\n\ndef derive_functions(original):\n    patch = {}\n    common = original[COMMON]\n    edits = []\n    for prefix, target, fallback in (\n        ('ln', 'admit_right', 'start'),\n        ('lr', 'geometry', 'legacy_admit_right'),\n    ):\n        args = ','.join(prefix+'_'+x for x in ('s','left','right','action'))\n        before = '  branch '+prefix+'_small '+target+'('+args+') '+fallback+'('+args+')\\n'\n        after = '''  P_c64:u64 = const() {\"value\":7}\n  P_c128:u64 = const() {\"value\":8}\n  P_is_c64:bool = compare.eq(P_dtype,P_c64)\n  P_is_c128:bool = compare.eq(P_dtype,P_c128)\n  P_complex:bool = bool.or(P_is_c64,P_is_c128)\n  P_unary_admitted:bool = bool.or(P_small,P_complex)\n'''.replace('P_',prefix+'_')\n        after += '  branch '+prefix+'_unary_admitted '+target+'('+args+') '+fallback+'('+args+')\\n'\n        common = replace(common, before, after, edits)\n    need(common.split(b'block geometry',1)[1]==original[COMMON].split(b'block geometry',1)[1],\n         'complete geometry/allocation/Bool/Owner/failure suffix unchanged')\n    patch[COMMON] = {'before':pin(original[COMMON]), 'after':pin(common),\n                     'before_utf8':original[COMMON].decode(), 'after_utf8':common.decode(), 'edits':edits}\n\n    fill = original[FILL]\n    edits = []\n    before = '''  v76:u64 = call(v43,v63,v50) {\"function\":\"typed_load\"}\n  v77:u64 = call(v43,v69,v50) {\"function\":\"typed_load\"}\n'''\n    after = '''  cx_dtype:u64 = const() {\"value\":8}\n  cx_wide:bool = compare.eq(v49,cx_dtype)\n  cx_lane:u64 = const() {\"value\":8}\n  cx_width:u64 = select(cx_wide,cx_lane,v50)\n  cx_imag:u64 = int.add.wrap(v63,cx_lane)\n  cx_second:u64 = select(cx_wide,cx_imag,v69)\n  v76:u64 = call(v43,v63,cx_width) {\"function\":\"typed_load\"}\n  v77:u64 = call(v43,cx_second,cx_width) {\"function\":\"typed_load\"}\n'''\n    fill = replace(fill, before, after, edits)\n    need(fill.split(b'  v79:u64',1)[1]==original[FILL].split(b'  v79:u64',1)[1],\n         'complete Bool store/error/loop suffix unchanged')\n    patch[FILL] = {'before':pin(original[FILL]), 'after':pin(fill),\n                   'before_utf8':original[FILL].decode(), 'after_utf8':fill.decode(), 'edits':edits}\n\n    value = original[VALUE]\n    edits = []\n    before = '  branch lv_small integer_zero(lv_raw) start(lv_raw,lv_other,lv_dtype,lv_action,lv_reserved,lv_index)\\n'\n    after = '  branch lv_small integer_zero(lv_raw) complex_check(lv_raw,lv_other,lv_dtype,lv_action,lv_reserved,lv_index)\\n'\n    value = replace(value, before, after, edits)\n    before = 'block start(v0:u64,v1:u64,v2:u64,v3:u64,v4:u64,v5:u64)\\n'\n    after = '''block complex_check(cc_raw:u64,cc_other:u64,cc_dtype:u64,cc_action:u64,cc_reserved:u64,cc_index:u64)\n  cc_c64:u64 = const() {\"value\":7}\n  cc_c128:u64 = const() {\"value\":8}\n  cc_is_c64:bool = compare.eq(cc_dtype,cc_c64)\n  cc_is_c128:bool = compare.eq(cc_dtype,cc_c128)\n  cc_complex:bool = bool.or(cc_is_c64,cc_is_c128)\n  branch cc_complex complex_zero(cc_raw,cc_other,cc_is_c128) start(cc_raw,cc_other,cc_dtype,cc_action,cc_reserved,cc_index)\nblock complex_zero(cz_real:u64,cz_imag:u64,cz_wide:bool)\n  cz_pair_mask:u64 = const() {\"value\":9223372034707292159}\n  cz_lane_mask:u64 = const() {\"value\":9223372036854775807}\n  cz_both:u64 = bit.or(cz_real,cz_imag)\n  cz_word:u64 = select(cz_wide,cz_both,cz_real)\n  cz_mask:u64 = select(cz_wide,cz_lane_mask,cz_pair_mask)\n  cz_magnitude:u64 = bit.and(cz_word,cz_mask)\n  jump integer_zero(cz_magnitude)\n'''+before\n    value = replace(value, before, after, edits)\n    need(value.split(b'block integer_zero',1)[1].split(b'block complex_check',1)[0]\n         == original[VALUE].split(b'block integer_zero',1)[1].split(b'block start',1)[0],\n         'complete original integer result body unchanged')\n    need(value.split(b'block start',1)[1]==original[VALUE].split(b'block start',1)[1],\n         'complete original mixed-compare fallback unchanged')\n    patch[VALUE] = {'before':pin(original[VALUE]), 'after':pin(value),\n                    'before_utf8':original[VALUE].decode(), 'after_utf8':value.decode(), 'edits':edits}\n    for name,row in patch.items():\n        need(replay(original[name],row['edits'])==row['after_utf8'].encode(), 'whole function forward')\n        need(replay(row['after_utf8'].encode(),row['edits'],True)==original[name], 'whole function inverse')\n    return patch\n\n\ndef derive():\n    current = (BASE/RUNTIME).read_bytes()\n    need(pin(current)==FIXED_RUNTIME, 'exact actual f7ec runtime')\n    index_raw = INDEX.read_bytes()\n    need(pin(index_raw)==FIXED_INDEX, 'exact actual SOURCE_INDEX')\n    client_raw = (BASE/'client14/heptatorch/_tensor.py').read_bytes()\n    tree = ast.parse(client_raw)\n    enum = [node for node in tree.body if isinstance(node,ast.ClassDef) and node.name=='DType']\n    need(len(enum)==1, 'actual complete client DType declaration')\n    values = {node.targets[0].id:ast.literal_eval(node.value) for node in enum[0].body\n              if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)}\n    need(values['complex64']==7 and values['complex128']==8, 'actual client complex dtype identities')\n    put(HERE/'prepared/ACTUAL_DTYPE_IDENTITY.json',enc({'client':pin(client_raw),\n        'complex64':values['complex64'],'complex128':values['complex128'],\n        'complete_enum':values,'actual_source_index':FIXED_INDEX}))\n    original = functions(current)\n    need(len(original)==4470, 'full original function population')\n    patch = derive_functions(original)\n    source_files = sorted(x for x in BASE.rglob('*') if x.is_file())\n    need(len(source_files)==110, 'exact complete110 baseline')\n    candidate = Path('/tmp/heptatorch-logical-not-complex-v2/candidate')\n    for path in source_files:\n        rel = path.relative_to(BASE).as_posix()\n        if rel not in (RUNTIME,UNIT,MANIFEST):\n            put(candidate/rel,path.read_bytes())\n    file_rows = {}\n    for rel in (RUNTIME,UNIT):\n        old = (BASE/rel).read_bytes()\n        new = old\n        edits = []\n        for row in patch.values():\n            new = replace(new,row['before_utf8'],row['after_utf8'],edits)\n        need(replay(old,edits)==new and replay(new,edits,True)==old, 'entire container positive/inverse')\n        put(candidate/rel,new)\n        file_rows[rel] = {'before':pin(old),'after':pin(new),'edits':edits}\n    spec = importlib.util.spec_from_file_location('original64_complex_logical_not',BUILDER)\n    B = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(B)\n    old_m = (BASE/MANIFEST).read_bytes()\n    m = json.loads(old_m)\n    need(enc(m)==old_m, 'exact canonical original manifest')\n    parsed = B.parse_source((candidate/RUNTIME).read_bytes())\n    m['runtime']['sha256'] = file_rows[RUNTIME]['after']['sha256']\n    for key in ('functions','blocks','instructions'):\n        m['runtime'][key] = parsed[key]\n    owners = [x for x in m['units'] if x['name']=='scan3920v1_08']\n    need(len(owners)==1, 'unique unchanged owner unit')\n    owners[0]['sha256'] = file_rows[UNIT]['after']['sha256']\n    new_m = enc(m)\n    put(candidate/MANIFEST,new_m)\n    file_rows[MANIFEST] = {'before':pin(old_m),'after':pin(new_m),\n                           'before_utf8':old_m.decode(),'after_utf8':new_m.decode()}\n    reads = []\n    def read(path,sha):\n        raw = path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest()==sha, 'original builder full input SHA')\n        reads.append({'path':str(path),**pin(raw)})\n        return raw\n    _,units,summary = B.check_sources(m,candidate/'source82/tools/current_runtime/source',read)\n    _,old_units,old_summary = B.check_sources(json.loads(old_m),BASE/'source82/tools/current_runtime/source',read)\n    need(summary['functions']==4470 and summary['units_planned']==64, 'original full population')\n    need(summary['module_dependencies']==old_summary['module_dependencies'], 'complete dependency DAG unchanged')\n    for (_,_,old),(_,_,new) in zip(old_units,units):\n        need(old['signatures']==new['signatures'], 'all64 complete ABI/effects')\n        need(old['imports']==new['imports'] and old['exports']==new['exports'], 'all64 original ordered declarations')\n    final = functions((candidate/RUNTIME).read_bytes())\n    changed = [name for name in original if original[name]!=final[name]]\n    need(set(changed)=={COMMON,FILL,VALUE}, 'only three complete function changes')\n    members = []\n    for path in source_files:\n        rel = path.relative_to(BASE).as_posix()\n        old,new = path.read_bytes(),(candidate/rel).read_bytes()\n        members.append({'member':rel,'before':pin(old),'after':pin(new),'changed':old!=new})\n    need(sum(x['changed'] for x in members)==3, 'exactly three changed files')\n    expected = {}\n    def visit(value):\n        if isinstance(value,dict):\n            if all(k in value for k in ('path','bytes','sha256')) and '/candidate/' in value['path']:\n                rel=value['path'].split('/candidate/',1)[1]\n                if rel in {x['member'] for x in members}:\n                    need(rel not in expected or expected[rel]=={'bytes':value['bytes'],'sha256':value['sha256']},'consistent original index member')\n                    expected[rel]={'bytes':value['bytes'],'sha256':value['sha256']}\n            for child in value.values():visit(child)\n        elif isinstance(value,list):\n            for child in value:visit(child)\n    visit(json.loads(index_raw))\n    need(len(expected)==110, 'all110 actual index rows resolved')\n    need(all(expected[x['member']]==x['before'] for x in members), 'full110 equals actual original SOURCE_INDEX')\n    put(HERE/'prepared/PATCH_WITH_WHOLE_INVERSES.json',enc({\n        'schema':'r54.logical-not-complex.three-whole-functions.v1','runtime':FIXED_RUNTIME,\n        'actual_source_index':FIXED_INDEX,'functions':patch,'files':file_rows}))\n    put(HERE/'prepared/COMPLETE110_RELATION.json',enc({\n        'schema':'r54.logical-not-complex.complete110.v1','members':members,\n        'unchanged_members':107,'changed_members':3,'unchanged_functions':4467,\n        'changed_functions':changed,'baseline':old_summary,'candidate':summary,\n        'original14limits':B.LIMITS,'original_builder':pin(BUILDER.read_bytes()),\n        'complete64_reads':reads,'SOURCE_qualified':False,'native_qualified':False}))\n    cuts = {'alloc','rankn_make_descriptor','rankn_descriptor_valid','terror','so_storage_live',\n            'private_hold','hold_release','rankn_lookup','rankn_created_result','rankn_logical_not_emit_response'}\n    roots = [COMMON,FILL,VALUE,'rankn_minmax_layout','rankn_logical_not_command']\n    seen,outside,todo = set(),set(),roots[:]\n    while todo:\n        name=todo.pop()\n        if name in seen:continue\n        if name in cuts or name not in original:outside.add(name);continue\n        seen.add(name)\n        todo.extend(re.findall(r'\"function\":\"([^\"]+)\"',original[name].decode()))\n    support={n:{'pin':pin(original[n]),'text':original[n].decode()} for n in sorted(seen|outside) if n in original}\n    put(HERE/'prepared/SUPPORT_FUNCTIONS.json',enc({'runtime':FIXED_RUNTIME,'roots':roots,\n        'interpreted':sorted(seen),'external_boundaries':sorted(outside),'functions':support}))\n    result={'status':'PASS_COMPLETE110_ORIGINAL64_SOURCE_CHECKS_ONLY','source_index':FIXED_INDEX,\n            'changed_functions':changed,'unchanged_functions':4467,'changed_files':3,'unchanged_files':107,\n            'counts':{k:summary[k] for k in ('functions','blocks','instructions','units_planned')},\n            'source_sha256':summary['source_sha256'],'interpreted_functions':len(seen),\n            'external_boundaries':sorted(outside),'native_execution':False,'SOURCE_execution':False}\n    put(HERE/'prepared/BUILD_ACTUAL.json',enc(result))\n    print(json.dumps(result,sort_keys=True))\n\n\nif __name__=='__main__':\n    derive()\n",
+      "before": {
+        "bytes": 13682,
+        "sha256": "1847c474af50d2148b6d1792184af8e69a8516433a12bffbec5a56f28321efc9"
+      },
+      "before_utf8": "\"\"\"Isolated complex logical_not HIA candidate; no native/SOURCE qualification.\n\nThe baseline is the complete, actually materialized f7ec logical_not source.\nOnly three function bodies and their runtime/unit/manifest containers change.\n\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.util\nimport json\nimport re\n\nHERE = Path(__file__).resolve().parent\nWORK = HERE.parent.parent\nBASE = WORK / 'precision-logical-not-v1/candidate'\nINDEX = HERE.parent / 'logical-not-machine-next-v2/original/SOURCE_INDEX.actual.json'\nBUILDER = WORK / 'r54-smallint-classify-v1/ORIGINAL_BUILD.py'\nRUNTIME = 'source82/tools/current_runtime/source/runtime.hepta'\nUNIT = 'source82/tools/current_runtime/source/units/scan3920v1_08.hepta'\nMANIFEST = 'source82/tools/current_runtime/source/manifest.json'\nCOMMON = 'rankn_logical_not_common_tensor'\nFILL = 'rankn_logical_not_fill'\nVALUE = 'rankn_logical_not_value'\nFIXED_RUNTIME = {'bytes':15712899, 'sha256':'a03de6d65f226e790a4113b30f35af6ecbdc0085291753e63b80b2b7ef43e2c1'}\nFIXED_INDEX = {'bytes':41254, 'sha256':'f7ecf1f932293354c7e696b9d2376f19e3755b8dac9ef84bd9dd467f8c79540e'}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes':len(raw), 'sha256':hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False)+'\\n').encode()\n\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    if path.exists():\n        need(path.read_bytes()==raw, 'existing output differs: '+str(path))\n    else:\n        with path.open('xb') as f:\n            f.write(raw)\n\n\ndef functions(raw):\n    return {m[1].decode():m.group() for m in re.finditer(\n        rb'^fn ([A-Za-z0-9_]+)\\([^\\n]*\\n.*?^end\\n', raw, re.M|re.S)}\n\n\ndef replace(raw, before, after, rows):\n    before, after = before.encode(), after.encode()\n    need(before!=after and raw.count(before)==1, 'unique complete replacement')\n    offset = raw.index(before)\n    out = raw[:offset]+after+raw[offset+len(before):]\n    rows.append({'offset':offset, 'before_utf8':before.decode(),\n                 'after_utf8':after.decode(), 'whole_before':pin(raw), 'whole_after':pin(out)})\n    return out\n\n\ndef replay(raw, rows, reverse=False):\n    for row in reversed(rows) if reverse else rows:\n        before, after = ('after','before') if reverse else ('before','after')\n        need(pin(raw)==row['whole_'+before], 'complete replay input pin')\n        old, new = row[before+'_utf8'].encode(), row[after+'_utf8'].encode()\n        offset = row['offset']\n        need(raw[offset:offset+len(old)]==old, 'complete replay exact span')\n        raw = raw[:offset]+new+raw[offset+len(old):]\n        need(pin(raw)==row['whole_'+after], 'complete replay output pin')\n    return raw\n\n\ndef derive_functions(original):\n    patch = {}\n    common = original[COMMON]\n    edits = []\n    for prefix, target, fallback in (\n        ('ln', 'admit_right', 'start'),\n        ('lr', 'geometry', 'legacy_admit_right'),\n    ):\n        args = ','.join(prefix+'_'+x for x in ('s','left','right','action'))\n        before = '  branch '+prefix+'_small '+target+'('+args+') '+fallback+'('+args+')\\n'\n        after = '''  P_c64:u64 = const() {\"value\":3}\n  P_c128:u64 = const() {\"value\":7}\n  P_is_c64:bool = compare.eq(P_dtype,P_c64)\n  P_is_c128:bool = compare.eq(P_dtype,P_c128)\n  P_complex:bool = bool.or(P_is_c64,P_is_c128)\n  P_unary_admitted:bool = bool.or(P_small,P_complex)\n'''.replace('P_',prefix+'_')\n        after += '  branch '+prefix+'_unary_admitted '+target+'('+args+') '+fallback+'('+args+')\\n'\n        common = replace(common, before, after, edits)\n    need(common.split(b'block geometry',1)[1]==original[COMMON].split(b'block geometry',1)[1],\n         'complete geometry/allocation/Bool/Owner/failure suffix unchanged')\n    patch[COMMON] = {'before':pin(original[COMMON]), 'after':pin(common),\n                     'before_utf8':original[COMMON].decode(), 'after_utf8':common.decode(), 'edits':edits}\n\n    fill = original[FILL]\n    edits = []\n    before = '''  v76:u64 = call(v43,v63,v50) {\"function\":\"typed_load\"}\n  v77:u64 = call(v43,v69,v50) {\"function\":\"typed_load\"}\n'''\n    after = '''  cx_dtype:u64 = const() {\"value\":7}\n  cx_wide:bool = compare.eq(v49,cx_dtype)\n  cx_lane:u64 = const() {\"value\":8}\n  cx_width:u64 = select(cx_wide,cx_lane,v50)\n  cx_imag:u64 = int.add.wrap(v63,cx_lane)\n  cx_second:u64 = select(cx_wide,cx_imag,v69)\n  v76:u64 = call(v43,v63,cx_width) {\"function\":\"typed_load\"}\n  v77:u64 = call(v43,cx_second,cx_width) {\"function\":\"typed_load\"}\n'''\n    fill = replace(fill, before, after, edits)\n    need(fill.split(b'  v79:u64',1)[1]==original[FILL].split(b'  v79:u64',1)[1],\n         'complete Bool store/error/loop suffix unchanged')\n    patch[FILL] = {'before':pin(original[FILL]), 'after':pin(fill),\n                   'before_utf8':original[FILL].decode(), 'after_utf8':fill.decode(), 'edits':edits}\n\n    value = original[VALUE]\n    edits = []\n    before = '  branch lv_small integer_zero(lv_raw) start(lv_raw,lv_other,lv_dtype,lv_action,lv_reserved,lv_index)\\n'\n    after = '  branch lv_small integer_zero(lv_raw) complex_check(lv_raw,lv_other,lv_dtype,lv_action,lv_reserved,lv_index)\\n'\n    value = replace(value, before, after, edits)\n    before = 'block start(v0:u64,v1:u64,v2:u64,v3:u64,v4:u64,v5:u64)\\n'\n    after = '''block complex_check(cc_raw:u64,cc_other:u64,cc_dtype:u64,cc_action:u64,cc_reserved:u64,cc_index:u64)\n  cc_c64:u64 = const() {\"value\":3}\n  cc_c128:u64 = const() {\"value\":7}\n  cc_is_c64:bool = compare.eq(cc_dtype,cc_c64)\n  cc_is_c128:bool = compare.eq(cc_dtype,cc_c128)\n  cc_complex:bool = bool.or(cc_is_c64,cc_is_c128)\n  branch cc_complex complex_zero(cc_raw,cc_other,cc_is_c128) start(cc_raw,cc_other,cc_dtype,cc_action,cc_reserved,cc_index)\nblock complex_zero(cz_real:u64,cz_imag:u64,cz_wide:bool)\n  cz_pair_mask:u64 = const() {\"value\":9223372034707292159}\n  cz_lane_mask:u64 = const() {\"value\":9223372036854775807}\n  cz_both:u64 = bit.or(cz_real,cz_imag)\n  cz_word:u64 = select(cz_wide,cz_both,cz_real)\n  cz_mask:u64 = select(cz_wide,cz_lane_mask,cz_pair_mask)\n  cz_magnitude:u64 = bit.and(cz_word,cz_mask)\n  jump integer_zero(cz_magnitude)\n'''+before\n    value = replace(value, before, after, edits)\n    need(value.split(b'block integer_zero',1)[1].split(b'block complex_check',1)[0]\n         == original[VALUE].split(b'block integer_zero',1)[1].split(b'block start',1)[0],\n         'complete original integer result body unchanged')\n    need(value.split(b'block start',1)[1]==original[VALUE].split(b'block start',1)[1],\n         'complete original mixed-compare fallback unchanged')\n    patch[VALUE] = {'before':pin(original[VALUE]), 'after':pin(value),\n                    'before_utf8':original[VALUE].decode(), 'after_utf8':value.decode(), 'edits':edits}\n    for name,row in patch.items():\n        need(replay(original[name],row['edits'])==row['after_utf8'].encode(), 'whole function forward')\n        need(replay(row['after_utf8'].encode(),row['edits'],True)==original[name], 'whole function inverse')\n    return patch\n\n\ndef derive():\n    current = (BASE/RUNTIME).read_bytes()\n    need(pin(current)==FIXED_RUNTIME, 'exact actual f7ec runtime')\n    index_raw = INDEX.read_bytes()\n    need(pin(index_raw)==FIXED_INDEX, 'exact actual SOURCE_INDEX')\n    original = functions(current)\n    need(len(original)==4470, 'full original function population')\n    patch = derive_functions(original)\n    source_files = sorted(x for x in BASE.rglob('*') if x.is_file())\n    need(len(source_files)==110, 'exact complete110 baseline')\n    candidate = HERE/'candidate'\n    for path in source_files:\n        rel = path.relative_to(BASE).as_posix()\n        if rel not in (RUNTIME,UNIT,MANIFEST):\n            put(candidate/rel,path.read_bytes())\n    file_rows = {}\n    for rel in (RUNTIME,UNIT):\n        old = (BASE/rel).read_bytes()\n        new = old\n        edits = []\n        for row in patch.values():\n            new = replace(new,row['before_utf8'],row['after_utf8'],edits)\n        need(replay(old,edits)==new and replay(new,edits,True)==old, 'entire container positive/inverse')\n        put(candidate/rel,new)\n        file_rows[rel] = {'before':pin(old),'after':pin(new),'edits':edits}\n    spec = importlib.util.spec_from_file_location('original64_complex_logical_not',BUILDER)\n    B = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(B)\n    old_m = (BASE/MANIFEST).read_bytes()\n    m = json.loads(old_m)\n    need(enc(m)==old_m, 'exact canonical original manifest')\n    parsed = B.parse_source((candidate/RUNTIME).read_bytes())\n    m['runtime']['sha256'] = file_rows[RUNTIME]['after']['sha256']\n    for key in ('functions','blocks','instructions'):\n        m['runtime'][key] = parsed[key]\n    owners = [x for x in m['units'] if x['name']=='scan3920v1_08']\n    need(len(owners)==1, 'unique unchanged owner unit')\n    owners[0]['sha256'] = file_rows[UNIT]['after']['sha256']\n    new_m = enc(m)\n    put(candidate/MANIFEST,new_m)\n    file_rows[MANIFEST] = {'before':pin(old_m),'after':pin(new_m),\n                           'before_utf8':old_m.decode(),'after_utf8':new_m.decode()}\n    reads = []\n    def read(path,sha):\n        raw = path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest()==sha, 'original builder full input SHA')\n        reads.append({'path':str(path),**pin(raw)})\n        return raw\n    _,units,summary = B.check_sources(m,candidate/'source82/tools/current_runtime/source',read)\n    _,old_units,old_summary = B.check_sources(json.loads(old_m),BASE/'source82/tools/current_runtime/source',read)\n    need(summary['functions']==4470 and summary['units_planned']==64, 'original full population')\n    need(summary['module_dependencies']==old_summary['module_dependencies'], 'complete dependency DAG unchanged')\n    for (_,_,old),(_,_,new) in zip(old_units,units):\n        need(old['signatures']==new['signatures'], 'all64 complete ABI/effects')\n        need(old['imports']==new['imports'] and old['exports']==new['exports'], 'all64 original ordered declarations')\n    final = functions((candidate/RUNTIME).read_bytes())\n    changed = [name for name in original if original[name]!=final[name]]\n    need(set(changed)=={COMMON,FILL,VALUE}, 'only three complete function changes')\n    members = []\n    for path in source_files:\n        rel = path.relative_to(BASE).as_posix()\n        old,new = path.read_bytes(),(candidate/rel).read_bytes()\n        members.append({'member':rel,'before':pin(old),'after':pin(new),'changed':old!=new})\n    need(sum(x['changed'] for x in members)==3, 'exactly three changed files')\n    expected = {}\n    def visit(value):\n        if isinstance(value,dict):\n            if all(k in value for k in ('path','bytes','sha256')) and '/candidate/' in value['path']:\n                rel=value['path'].split('/candidate/',1)[1]\n                if rel in {x['member'] for x in members}:\n                    need(rel not in expected or expected[rel]=={'bytes':value['bytes'],'sha256':value['sha256']},'consistent original index member')\n                    expected[rel]={'bytes':value['bytes'],'sha256':value['sha256']}\n            for child in value.values():visit(child)\n        elif isinstance(value,list):\n            for child in value:visit(child)\n    visit(json.loads(index_raw))\n    need(len(expected)==110, 'all110 actual index rows resolved')\n    need(all(expected[x['member']]==x['before'] for x in members), 'full110 equals actual original SOURCE_INDEX')\n    put(HERE/'prepared/PATCH_WITH_WHOLE_INVERSES.json',enc({\n        'schema':'r54.logical-not-complex.three-whole-functions.v1','runtime':FIXED_RUNTIME,\n        'actual_source_index':FIXED_INDEX,'functions':patch,'files':file_rows}))\n    put(HERE/'prepared/COMPLETE110_RELATION.json',enc({\n        'schema':'r54.logical-not-complex.complete110.v1','members':members,\n        'unchanged_members':107,'changed_members':3,'unchanged_functions':4467,\n        'changed_functions':changed,'baseline':old_summary,'candidate':summary,\n        'original14limits':B.LIMITS,'original_builder':pin(BUILDER.read_bytes()),\n        'complete64_reads':reads,'SOURCE_qualified':False,'native_qualified':False}))\n    cuts = {'alloc','rankn_make_descriptor','rankn_descriptor_valid','terror','so_storage_live',\n            'private_hold','hold_release','rankn_lookup','rankn_created_result','rankn_logical_not_emit_response'}\n    roots = [COMMON,FILL,VALUE,'rankn_minmax_layout','rankn_logical_not_command']\n    seen,outside,todo = set(),set(),roots[:]\n    while todo:\n        name=todo.pop()\n        if name in seen:continue\n        if name in cuts or name not in original:outside.add(name);continue\n        seen.add(name)\n        todo.extend(re.findall(r'\"function\":\"([^\"]+)\"',original[name].decode()))\n    support={n:{'pin':pin(original[n]),'text':original[n].decode()} for n in sorted(seen|outside) if n in original}\n    put(HERE/'prepared/SUPPORT_FUNCTIONS.json',enc({'runtime':FIXED_RUNTIME,'roots':roots,\n        'interpreted':sorted(seen),'external_boundaries':sorted(outside),'functions':support}))\n    result={'status':'PASS_COMPLETE110_ORIGINAL64_SOURCE_CHECKS_ONLY','source_index':FIXED_INDEX,\n            'changed_functions':changed,'unchanged_functions':4467,'changed_files':3,'unchanged_files':107,\n            'counts':{k:summary[k] for k in ('functions','blocks','instructions','units_planned')},\n            'source_sha256':summary['source_sha256'],'interpreted_functions':len(seen),\n            'external_boundaries':sorted(outside),'native_execution':False,'SOURCE_execution':False}\n    put(HERE/'prepared/BUILD_ACTUAL.json',enc(result))\n    print(json.dumps(result,sort_keys=True))\n\n\nif __name__=='__main__':\n    derive()\n",
+      "edits": [
+        {
+          "after_utf8": "P_c64:u64 = const() {\"value\":7}",
+          "before_utf8": "P_c64:u64 = const() {\"value\":3}",
+          "offset": 3199,
+          "whole_after": {
+            "bytes": 13682,
+            "sha256": "7ee7d04defb522a05c8ccba4c8775a080b2699b250cc528efd920a36b7053423"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "1847c474af50d2148b6d1792184af8e69a8516433a12bffbec5a56f28321efc9"
+          }
+        },
+        {
+          "after_utf8": "P_c128:u64 = const() {\"value\":8}",
+          "before_utf8": "P_c128:u64 = const() {\"value\":7}",
+          "offset": 3233,
+          "whole_after": {
+            "bytes": 13682,
+            "sha256": "ebd3f0ba7b76369b56ec7d8ff19dd8df7fdfea42c03d7a59d1818e2d4798b1d6"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "7ee7d04defb522a05c8ccba4c8775a080b2699b250cc528efd920a36b7053423"
+          }
+        },
+        {
+          "after_utf8": "cx_dtype:u64 = const() {\"value\":8}",
+          "before_utf8": "cx_dtype:u64 = const() {\"value\":7}",
+          "offset": 4184,
+          "whole_after": {
+            "bytes": 13682,
+            "sha256": "05e2c7fdeea2482021aa59125d3127140094b86aa5690e1466947a76adf5c657"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "ebd3f0ba7b76369b56ec7d8ff19dd8df7fdfea42c03d7a59d1818e2d4798b1d6"
+          }
+        },
+        {
+          "after_utf8": "cc_c64:u64 = const() {\"value\":7}",
+          "before_utf8": "cc_c64:u64 = const() {\"value\":3}",
+          "offset": 5447,
+          "whole_after": {
+            "bytes": 13682,
+            "sha256": "d89f53e6f47e38a36737454cdbbec846481daf3a7fdb5757fce076ed3f314255"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "05e2c7fdeea2482021aa59125d3127140094b86aa5690e1466947a76adf5c657"
+          }
+        },
+        {
+          "after_utf8": "cc_c128:u64 = const() {\"value\":8}",
+          "before_utf8": "cc_c128:u64 = const() {\"value\":7}",
+          "offset": 5482,
+          "whole_after": {
+            "bytes": 13682,
+            "sha256": "7e8597b910fbf170e644c432a23f002f9b264f83cbc68050cb6bf2c32567e1b3"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "d89f53e6f47e38a36737454cdbbec846481daf3a7fdb5757fce076ed3f314255"
+          }
+        },
+        {
+          "after_utf8": "    candidate = Path('/tmp/heptatorch-logical-not-complex-v2/candidate')",
+          "before_utf8": "    candidate = HERE/'candidate'",
+          "offset": 7570,
+          "whole_after": {
+            "bytes": 13722,
+            "sha256": "9d955ebca9994a331d0961948716ccd778c2082750783217f8c1eb8866be3b03"
+          },
+          "whole_before": {
+            "bytes": 13682,
+            "sha256": "7e8597b910fbf170e644c432a23f002f9b264f83cbc68050cb6bf2c32567e1b3"
+          }
+        },
+        {
+          "after_utf8": "import ast\nimport hashlib\n",
+          "before_utf8": "import hashlib\n",
+          "offset": 264,
+          "whole_after": {
+            "bytes": 13733,
+            "sha256": "e2ce4c3f758fbc7cceb6410d17e65f97599415d3c4ea3cb99de2553b84cd6608"
+          },
+          "whole_before": {
+            "bytes": 13722,
+            "sha256": "9d955ebca9994a331d0961948716ccd778c2082750783217f8c1eb8866be3b03"
+          }
+        },
+        {
+          "after_utf8": "    client_raw = (BASE/'client14/heptatorch/_tensor.py').read_bytes()\n    tree = ast.parse(client_raw)\n    enum = [node for node in tree.body if isinstance(node,ast.ClassDef) and node.name=='DType']\n    need(len(enum)==1, 'actual complete client DType declaration')\n    values = {node.targets[0].id:ast.literal_eval(node.value) for node in enum[0].body\n              if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name)}\n    need(values['complex64']==7 and values['complex128']==8, 'actual client complex dtype identities')\n    put(HERE/'prepared/ACTUAL_DTYPE_IDENTITY.json',enc({'client':pin(client_raw),\n        'complex64':values['complex64'],'complex128':values['complex128'],\n        'complete_enum':values,'actual_source_index':FIXED_INDEX}))\n    original = functions(current)\n",
+          "before_utf8": "    original = functions(current)\n",
+          "offset": 7309,
+          "whole_after": {
+            "bytes": 14526,
+            "sha256": "c03c3ff999e023ed6c07e23393c94910511974e643dc565e0c88882c2a0c001f"
+          },
+          "whole_before": {
+            "bytes": 13733,
+            "sha256": "e2ce4c3f758fbc7cceb6410d17e65f97599415d3c4ea3cb99de2553b84cd6608"
+          }
+        }
+      ],
+      "name": "BUILD_COMPLEX_LOGICAL_NOT.py"
+    },
+    {
+      "after": {
+        "bytes": 19742,
+        "sha256": "2e1df3c9095ecd283f8363957fd67e0b4a8ae50a4c3c28127c2005814aa25800"
+      },
+      "after_utf8": "\"\"\"Execute complete modified HIA bodies with explicitly named runtime cuts.\n\nIEEE lanes are independently unpacked to Python floats only in this checker.\nNo Python numerical path is added to the production HIA or native client.\n\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.util\nimport itertools\nimport json\nimport random\nimport struct\nimport sys\nimport time\n\nHERE = Path(__file__).resolve().parent\nWORK = HERE.parent.parent\nORIGINAL_CHECK = WORK/'precision-logical-not-v1/CHECK_LOGICAL_NOT.py'\nsys.path.insert(0,str(ORIGINAL_CHECK.parent))\nimport HIA_VM as H\nspec=importlib.util.spec_from_file_location('original_logical_not_complete_checks',ORIGINAL_CHECK)\nQ=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(Q)\nQ.WIDTH.update({7:8,8:16})\nCOMMON,FILL,VALUE=Q.COMMON,Q.FILL,Q.VALUE\n\n\ndef need(ok,message):\n    if not ok:raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n\n\ndef put(name,raw):\n    p=HERE/'checks'/name\n    p.parent.mkdir(parents=True,exist_ok=True)\n    if p.exists():need(p.read_bytes()==raw,'immutable result differs: '+name)\n    else:\n        with p.open('xb') as f:f.write(raw)\n\n\ndef sources():\n    support=json.loads((HERE/'prepared/SUPPORT_FUNCTIONS.json').read_bytes())\n    patch=json.loads((HERE/'prepared/PATCH_WITH_WHOLE_INVERSES.json').read_bytes())\n    before={n:r['text'] for n,r in support['functions'].items()}\n    after=before.copy()\n    for n,r in patch['functions'].items():\n        need(before[n]==r['before_utf8'],'whole current parent body')\n        after[n]=r['after_utf8']\n    need({n for n in before if before[n]!=after[n]}=={COMMON,FILL,VALUE},'three complete changed bodies')\n    return before,after,support,patch\n\n\ndef admission(before,after,details=True):\n    rows=[]\n    domain=list(range(19))+[255,1<<32,H.MASK]\n    old={0,1,2,4,5,6,9,10,11,12}\n    new=old|{7,8}\n    for left,right,sticky in itertools.product(domain,domain,(0,3)):\n        b=Q.admission(before,left,right,sticky)\n        a=Q.admission(after,left,right,sticky)\n        wb=left in old and right in old\n        wa=left in new and right in new\n        need(b['geometry']==wb and a['geometry']==wa,'exact old/current admission domains')\n        need(a['error']==(sticky or (0 if wa else 7)),'exact current format/sticky error')\n        need(b['error']==(sticky or (0 if wb else 7)),'exact original format/sticky error')\n        if left not in {7,8} and right not in {7,8}:\n            need({k:a[k] for k in a if k!='steps'}=={k:b[k] for k in b if k!='steps'},\n                 'complete pre-existing admission observations unchanged')\n        rows.append({'left':left,'right':right,'sticky':sticky,'before':b,'after':a})\n    return {'cases':len(rows),'old_allowed':sorted(old),'current_allowed':sorted(new),\n            'public_unary_scope':'The unchanged command forwards one looked-up node twice; this is not a mixed binary contract.',\n            **({'rows':rows} if details else {})}\n\n\ndef lane_patterns(bits):\n    if bits==32:\n        return [0,0x80000000,1,0x80000001,0x007fffff,0x807fffff,\n                0x00800000,0x80800000,0x3f000000,0xbf000000,\n                0x3f800000,0xbf800000,0x7f7fffff,0xff7fffff,\n                0x7f800000,0xff800000,0x7fc00000,0xffc00000,\n                0x7f800001,0xff800001,0x7fffffff,0xffffffff]\n    return [0,0x8000000000000000,1,0x8000000000000001,\n            0x000fffffffffffff,0x800fffffffffffff,\n            0x0010000000000000,0x8010000000000000,\n            0x3fe0000000000000,0xbfe0000000000000,\n            0x3ff0000000000000,0xbff0000000000000,\n            0x7fefffffffffffff,0xffefffffffffffff,\n            0x7ff0000000000000,0xfff0000000000000,\n            0x7ff8000000000000,0xfff8000000000000,\n            0x7ff0000000000001,0xfff0000000000001,\n            0x7fffffffffffffff,0xffffffffffffffff]\n\n\ndef truth(dtype,raw):\n    width=Q.WIDTH[dtype]\n    lanes=struct.unpack('<ff' if dtype==7 else '<dd',int(raw).to_bytes(width,'little'))\n    return int(not complex(lanes[0],lanes[1]))\n\n\ndef logical_value(vm,dtype,raw,other=None):\n    Q.reset(vm)\n    if dtype==8:\n        low=raw&H.MASK;high=raw>>64\n    else:\n        low=raw;high=other if other is not None else (raw^0xA5A55A5AA5A55A5A)&H.MASK\n    return vm.run(VALUE,[low,high,dtype,1,13,27])\n\n\ndef complex_values(after,random_count=4096,details=True):\n    vm=H.VM(after)\n    rng=random.Random(0x600260307)\n    rows=[];counts={};dig=hashlib.sha256()\n    for dtype,bits in ((7,32),(8,64)):\n        pairs=list(itertools.product(lane_patterns(bits),repeat=2))\n        pairs.extend((rng.getrandbits(bits),rng.getrandbits(bits)) for _ in range(random_count))\n        for real,imag in pairs:\n            raw=real|(imag<<bits)\n            want=truth(dtype,raw)\n            got=logical_value(vm,dtype,raw)\n            need(got==want and got in (0,1),'both IEEE components exact truth including signed zeros/NaNs')\n            if dtype==7:\n                need(logical_value(vm,dtype,raw,other=0)==got and logical_value(vm,dtype,raw,other=H.MASK)==got,\n                     'complex64 packed word is independent of unused second argument')\n            dig.update(struct.pack('<IQQB',dtype,real,imag,got))\n            if details and (real,imag) in itertools.product(lane_patterns(bits)[:4],repeat=2):\n                rows.append({'dtype':dtype,'real_bits':real,'imag_bits':imag,'result':got})\n        counts[str(dtype)]=len(pairs)\n    return {'cases':sum(counts.values()),'counts':counts,'exact_digest':dig.hexdigest(),\n            'signed_zero_and_subnormal_rows':rows,\n            'oracle':'struct.unpack two exact IEEE lanes then Python complex logical truth; no Torch/native execution'}\n\n\ndef preexisting_values(before,after,full=True):\n    old,new=H.VM(before),H.VM(after)\n    c=Q.load_module(Q.ORIGINAL_CASES,'original_complete_logical_not_words')\n    digest=hashlib.sha256();counts={};rng=random.Random(0x60026)\n    for dtype in (0,1,2,4,5,6,9,10,11,12):\n        if dtype in (9,10,11):\n            values=range(1<<(8*Q.WIDTH[dtype])) if full else [0,1,(1<<(8*Q.WIDTH[dtype]-1)),(1<<(8*Q.WIDTH[dtype]))-1]\n        elif dtype==12:\n            values=sorted({0,1,0x7fffffff,0x80000000,0xffffffff}|({rng.getrandbits(32) for _ in range(4096)} if full else set()))\n        else:\n            values=c.WORDS[dtype]\n        count=0\n        for raw in values:\n            a=Q.scalar(new,dtype,raw,other=H.MASK,action=1,reserved=13,index=27)\n            b=Q.scalar(old,dtype,raw,other=H.MASK,action=1,reserved=13,index=27)\n            need(a==b and a in (0,1),'every previous dtype exact scalar result')\n            if dtype in Q.INTEGER_FORMAT:need(a==Q.integer_oracle(dtype,raw),'independent integer signed unpack')\n            digest.update(struct.pack('<IQQ',dtype,raw,a));count+=1\n        counts[str(dtype)]=count\n    for dtype,raw in itertools.product((3,13,18,255,H.MASK),(0,1,0x8000,0x80000000,H.MASK)):\n        need(Q.scalar(new,dtype,raw)==Q.scalar(old,dtype,raw),'all other helper fallback cases unchanged')\n    return {'counts':counts,'cases':sum(counts.values()),'exact_digest':digest.hexdigest(),'invalid_fallback_cases':25}\n\n\ndef make_complex(dtype,shape,strides,offset=0):\n    bits=32 if dtype==7 else 64\n    pattern=lane_patterns(bits)\n    pairs=[(0,0),(0,pattern[1]),(pattern[1],0),(pattern[1],pattern[1]),\n           (0,1),(1,0),(pattern[14],0),(0,pattern[16]),(pattern[10],pattern[11])]\n    words=[a|(b<<bits) for a,b in pairs]\n    recipe=Q.make_small(dtype,shape,strides,offset,words)\n    recipe['layout']='complex-fixed-unary'\n    return recipe\n\n\ndef memory(texts,recipe,name):\n    fixture=Q.MemoryFixture(recipe)\n    vm=H.VM(texts,fixture.externals(),maximum_steps=12000000)\n    value=vm.run(COMMON,[fixture.s,1,1,1])\n    need(value==2 and Q.get(fixture.s,0)==0,'complete common/fill success')\n    out=fixture.output\n    need(out['shape']==recipe['shape'] and out['dtype']==1 and out['requires_grad']==0,\n         'original independent detached Bool descriptor/shape')\n    words=Q.oracle_words(recipe)\n    if recipe['dtype'] in (7,8):expected=[truth(recipe['dtype'],x) for x in words]\n    elif recipe['dtype'] in Q.INTEGER_FORMAT:expected=[Q.integer_oracle(recipe['dtype'],x) for x in words]\n    else:\n        scalar_vm=H.VM(texts)\n        expected=[Q.scalar(scalar_vm,recipe['dtype'],x) for x in words]\n    actual=[]\n    for coordinate in Q.coordinates(out['shape']):\n        at=out['base']+sum(x*s for x,s in zip(coordinate,out['strides']))\n        actual.append(fixture.s[at])\n    need(actual==expected and all(x in (0,1) for x in actual),'physical Bool output versus independent coordinates/two-lane truth')\n    need(bytes(fixture.s[8192+672:8192+1344])==fixture.input_before[0],'source descriptor/Owner fields untouched')\n    base,raw=fixture.input_storage\n    need(bytes(fixture.s[base:base+len(raw)])==raw,'source physical storage untouched')\n    loads=[x for x in vm.calls if x['function']=='typed_load']\n    if not words:\n        need(not loads and not any(x['function']==FILL for x in vm.calls),'empty case performs no element or fill reads')\n    elif recipe['dtype']==8:\n        need(len(loads)==len(words)*2,'two scalar lanes per complex128 element')\n        for a,b in zip(loads[0::2],loads[1::2]):\n            need(a['args'][2]==b['args'][2]==8 and b['args'][1]==a['args'][1]+8,\n                 'real/imag complete adjacent8-byte lanes, never a16-byte typed load')\n    elif recipe['dtype']==7:\n        need(len(loads)==len(words)*2 and all(x['args'][2]==8 for x in loads),'complex64 original two packed8-byte reads')\n    result={'name':name,'dtype':recipe['dtype'],'shape':recipe['shape'],'strides':recipe['strides'],\n            'offset':recipe['offset'],'count':len(actual),'output_strides':out['strides'],\n            'result_bytes':pin(bytes(actual)),'steps':vm.steps,'calls':len(vm.calls),\n            'byte_loads':len(vm.loads),'byte_stores':len(vm.stores),'source_unchanged':True,\n            'allocation_events':[x for x in fixture.events if x[0]!='so_storage_live'],\n            'external_boundaries':sorted(fixture.externals())}\n    return result,vm\n\n\ndef layouts(before,after,quick=False):\n    c=Q.load_module(Q.ORIGINAL_CASES,'original_complete_logical_not_geometry')\n    shapes=[('scalar',[],[],0)]+list(c.GEOMETRIES)\n    shapes += [('vector%d-step%d'%(n,s),[n],[s],2) for n in (1,17,33,257) for s in (1,2)]\n    if quick:shapes=[shapes[0],shapes[1],shapes[-1]]\n    rows=[]\n    for dtype in (7,8):\n        for name,shape,strides,offset in shapes:\n            row,_=memory(after,make_complex(dtype,shape,strides,offset),name)\n            rows.append(row)\n    preserved=[]\n    for dtype in (0,1,2,4,5,6,9,10,11,12):\n        for name,shape,strides,offset in ([shapes[0]] if quick else [shapes[0],c.GEOMETRIES[0],c.GEOMETRIES[6],c.GEOMETRIES[9]]):\n            recipe=Q.make_small(dtype,shape,strides,offset) if dtype in Q.INTEGER_FORMAT else c.make(dtype,shape,strides,offset)\n            a,avm=memory(after,recipe,'legacy-'+name)\n            b,bvm=memory(before,recipe,'legacy-'+name)\n            for key in a:\n                if key!='steps':need(a[key]==b[key],'whole legacy allocation/layout/result counts preserved')\n            need(avm.calls==bvm.calls and avm.loads==bvm.loads and avm.stores==bvm.stores,\n                 'all legacy call arguments and byte access order unchanged')\n            preserved.append(a)\n    return {'complex_cases':len(rows),'complex_rows':rows,'legacy_cases':len(preserved),'legacy_rows':preserved,\n            'scope':'All49 interpreted HIA functions execute. Allocator, storage/private lookup, descriptor validation and Owner publication remain explicitly listed cuts, not native qualification.'}\n\n\ndef errors_and_traps(before,after):\n    rows=Q.check_common_failures(before,after)['rows']\n    for dtype,phase in itertools.product((7,8),('alloc','descriptor','validate')):\n        f=Q.MemoryFixture(make_complex(dtype,[3],[1],2),phase)\n        vm=H.VM(after,f.externals())\n        value=vm.run(COMMON,[f.s,1,1,1])\n        want=3 if phase in ('alloc','descriptor') else 9\n        need(value==0 and Q.get(f.s,0)==want,'complex exact allocation/descriptor/validation error')\n        base,raw=f.input_storage\n        need(bytes(f.s[base:base+len(raw)])==raw,'complex failure source storage untouched')\n        rows.append({'dtype':dtype,'failure_at':phase,'value':value,'error':want})\n    for dtype in (7,8):\n        f=Q.MemoryFixture(make_complex(dtype,[3],[1],2))\n        Q.word(f.s,139264+200000+64+24,1)\n        vm=H.VM(after,f.externals())\n        value=vm.run(COMMON,[f.s,1,1,1])\n        need(value==0 and Q.get(f.s,0)==9 and not any(x['function']=='typed_store' for x in vm.calls),\n             'complex truncated logical storage rejects before any Bool store')\n        rows.append({'dtype':dtype,'failure_at':'storage_length_before_offset','value':value,'error':9})\n    f=Q.MemoryFixture(make_complex(8,[],[],0))\n    # Install the output descriptor before truncating the physical state buffer.\n    f.define(2,1,[],[],1048576,0,1)\n    f.s=f.s[:262144+12]\n    vm=H.VM(after,f.externals())\n    try:vm.run(FILL,[f.s,1,1,2,1])\n    except H.Trap as e:\n        need('bounds' in str(e),'actual second-lane byte bounds trap')\n        need(not vm.stores,'trap occurs before Bool write')\n        tail=[x for x in vm.calls if x['function']=='typed_load']\n        need(len(tail)==2 and tail[0]['args'][1:]==[262144,8] and tail[1]['args'][1:]==[262152,8],\n             'complete first-lane then partial second-lane load prefix')\n        trap={'reason':str(e),'typed_load_prefix':tail,'byte_stores':len(vm.stores)}\n    else:raise ValueError('missing physical second-lane trap')\n    return {'cases':len(rows),'rows':rows,'second_lane_physical_trap':trap}\n\n\ndef scalar_edges(after):\n    vm=H.VM(after)\n    rows=[]\n    for dtype,width in [(7,8),(8,16)]:\n        Q.reset(vm);actual=vm.run('dtype_width',[dtype]);need(actual==width,'unchanged dtype width')\n        rows.append({'dtype':dtype,'width':actual})\n    f=Q.MemoryFixture(make_complex(8,[],[],0))\n    vm=H.VM(after,f.externals())\n    out=vm.run('typed_load',[f.s,262144,16])\n    need(out==0 and Q.get(f.s,0)==7 and not vm.loads,'shared typed_load16 exact refusal remains')\n    return {'dtype_widths':rows,'shared_typed_load16_still_rejects_status7':True}\n\n\ndef negatives(before,after):\n    changes=[\n        ('left_complex128_wrong_dtype',COMMON,'ln_c128:u64 = const() {\"value\":8}','ln_c128:u64 = const() {\"value\":13}','admit'),\n        ('right_complex128_wrong_dtype',COMMON,'lr_c128:u64 = const() {\"value\":8}','lr_c128:u64 = const() {\"value\":13}','admit'),\n        ('left_intersection',COMMON,'bool.or(ln_is_c64,ln_is_c128)','bool.and(ln_is_c64,ln_is_c128)','admit'),\n        ('right_intersection',COMMON,'bool.or(lr_is_c64,lr_is_c128)','bool.and(lr_is_c64,lr_is_c128)','admit'),\n        ('complex64_real_negative_zero',VALUE,'9223372034707292159','9223372036854775807','value'),\n        ('complex64_imag_negative_zero',VALUE,'9223372034707292159','18446744071562067967','value'),\n        ('complex128_keep_sign',VALUE,'9223372036854775807','18446744073709551615','value'),\n        ('complex128_omit_imag',VALUE,'bit.or(cz_real,cz_imag)','bit.or(cz_real,cz_real)','value'),\n        ('complex128_omit_real',VALUE,'bit.or(cz_real,cz_imag)','bit.or(cz_imag,cz_imag)','value'),\n        ('wrong_packed_operand',VALUE,'select(cz_wide,cz_both,cz_real)','select(cz_wide,cz_both,cz_imag)','value'),\n        ('wrong_mask_selection',VALUE,'select(cz_wide,cz_lane_mask,cz_pair_mask)','select(cz_wide,cz_pair_mask,cz_lane_mask)','value'),\n        ('wide_dtype7',FILL,'cx_dtype:u64 = const() {\"value\":8}','cx_dtype:u64 = const() {\"value\":7}','memory'),\n        ('wide_width16',FILL,'cx_lane:u64 = const() {\"value\":8}','cx_lane:u64 = const() {\"value\":16}','memory'),\n        ('imag_at_real',FILL,'int.add.wrap(v63,cx_lane)','int.add.wrap(v63,v51)','memory'),\n        ('ignore_second_address',FILL,'select(cx_wide,cx_imag,v69)','select(cx_wide,v69,v69)','memory'),\n        ('all_scalar_reads8',FILL,'select(cx_wide,cx_lane,v50)','select(cx_wide,cx_lane,cx_lane)','legacy'),\n        ('output_non_bool_dtype',COMMON,'dtype:u64 = const() {\"value\":1}','dtype:u64 = const() {\"value\":2}','memory'),\n        ('non_bool_result',VALUE,'lz_one:u64 = const() {\"value\":1}','lz_one:u64 = const() {\"value\":2}','value'),\n        ('reverse_zero',VALUE,'compare.eq(lz_raw,lz_zero)','compare.ne(lz_raw,lz_zero)','value'),\n    ]\n    results=[]\n    sigs={n:H.signature(t) for n,t in after.items()}\n    for name,fn,old,new,kind in changes:\n        need(after[fn].count(old)==1,'unique full mutant site')\n        mutant=after.copy();mutant[fn]=mutant[fn].replace(old,new)\n        H.validate(H.parse(mutant[fn]),sigs)\n        try:\n            if kind=='admit':admission(before,mutant,False)\n            elif kind=='value':complex_values(mutant,0,False)\n            elif kind=='memory':\n                for dtype in (7,8):memory(mutant,make_complex(dtype,[9],[1],2),'mutant-complex')\n            else:layouts(before,mutant,True)\n        except (ValueError,H.Trap) as e:reason=type(e).__name__+': '+str(e)\n        else:raise ValueError('semantic mutant survived: '+name)\n        results.append({'name':name,'function':fn,'before_span':old,'after_span':new,\n                        'complete_mutant_utf8':mutant[fn],'complete_mutant':pin(mutant[fn].encode()),'rejection':reason})\n    return results\n\n\ndef main():\n    start=time.perf_counter()\n    before,after,support,patch=sources()\n    sigs={n:H.signature(t) for n,t in after.items()}\n    typed={n:H.validate(H.parse(after[n]),sigs) for n in support['interpreted']}\n    checks={\n        'vm_selfchecks':Q.check_vm(),\n        'admission':admission(before,after),\n        'complex_values':complex_values(after),\n        'all_previous_dtype_values':preexisting_values(before,after),\n        'layouts':layouts(before,after),\n        'errors_and_traps':errors_and_traps(before,after),\n        'unchanged_scalar_boundaries':scalar_edges(after),\n        'complete_original_public_command':Q.check_command(after),\n        'semantic_negatives':negatives(before,after),\n    }\n    report={'schema':'r54.logical-not-complex.complete-source-cut-checks.v1',\n            'status':'PASS_COMPLETE_HIA_SOURCE_CUT_CHECKS_ONLY',\n            'baseline_runtime':support['runtime'],'actual_source_index':patch['actual_source_index'],\n            'interpreted_functions':support['interpreted'],'external_boundaries':support['external_boundaries'],\n            'typed_cfg':typed,'checks':checks,'elapsed_seconds':time.perf_counter()-start,\n            'original_checker':pin(ORIGINAL_CHECK.read_bytes()),'original_vm':pin(Path(H.__file__).read_bytes()),\n            'qualification':{'Torch_reference':False,'native':False,'full_SOURCE':False,'full_Owner':False},\n            'limits':'Complete HIA bodies execute under named allocator/Owner/storage cuts. No H process, compiler, native image, Torch run or public API run.'}\n    put('COMPLETE_RESULT.json',enc(report))\n    print(json.dumps({'status':report['status'],'interpreted':len(typed),\n        'admission_cases':checks['admission']['cases'],'complex_scalar_cases':checks['complex_values']['cases'],\n        'legacy_scalar_cases':checks['all_previous_dtype_values']['cases'],\n        'complex_layout_cases':checks['layouts']['complex_cases'],'legacy_layout_cases':checks['layouts']['legacy_cases'],\n        'error_cases':checks['errors_and_traps']['cases'],'protocol_cases':checks['complete_original_public_command']['cases'],\n        'negative_controls':len(checks['semantic_negatives']),'elapsed':report['elapsed_seconds']},sort_keys=True))\n\n\nif __name__=='__main__':\n    main()\n",
+      "before": {
+        "bytes": 19740,
+        "sha256": "8ef70653f032e7a5f04ec979f043bc133bf6a308ef7bbb1edfc16790c2811e35"
+      },
+      "before_utf8": "\"\"\"Execute complete modified HIA bodies with explicitly named runtime cuts.\n\nIEEE lanes are independently unpacked to Python floats only in this checker.\nNo Python numerical path is added to the production HIA or native client.\n\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.util\nimport itertools\nimport json\nimport random\nimport struct\nimport sys\nimport time\n\nHERE = Path(__file__).resolve().parent\nWORK = HERE.parent.parent\nORIGINAL_CHECK = WORK/'precision-logical-not-v1/CHECK_LOGICAL_NOT.py'\nsys.path.insert(0,str(ORIGINAL_CHECK.parent))\nimport HIA_VM as H\nspec=importlib.util.spec_from_file_location('original_logical_not_complete_checks',ORIGINAL_CHECK)\nQ=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(Q)\nQ.WIDTH.update({3:8,7:16})\nCOMMON,FILL,VALUE=Q.COMMON,Q.FILL,Q.VALUE\n\n\ndef need(ok,message):\n    if not ok:raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\n\n\ndef put(name,raw):\n    p=HERE/'checks'/name\n    p.parent.mkdir(parents=True,exist_ok=True)\n    if p.exists():need(p.read_bytes()==raw,'immutable result differs: '+name)\n    else:\n        with p.open('xb') as f:f.write(raw)\n\n\ndef sources():\n    support=json.loads((HERE/'prepared/SUPPORT_FUNCTIONS.json').read_bytes())\n    patch=json.loads((HERE/'prepared/PATCH_WITH_WHOLE_INVERSES.json').read_bytes())\n    before={n:r['text'] for n,r in support['functions'].items()}\n    after=before.copy()\n    for n,r in patch['functions'].items():\n        need(before[n]==r['before_utf8'],'whole current parent body')\n        after[n]=r['after_utf8']\n    need({n for n in before if before[n]!=after[n]}=={COMMON,FILL,VALUE},'three complete changed bodies')\n    return before,after,support,patch\n\n\ndef admission(before,after,details=True):\n    rows=[]\n    domain=list(range(19))+[255,1<<32,H.MASK]\n    old={0,1,2,4,5,6,9,10,11,12}\n    new=old|{3,7}\n    for left,right,sticky in itertools.product(domain,domain,(0,3)):\n        b=Q.admission(before,left,right,sticky)\n        a=Q.admission(after,left,right,sticky)\n        wb=left in old and right in old\n        wa=left in new and right in new\n        need(b['geometry']==wb and a['geometry']==wa,'exact old/current admission domains')\n        need(a['error']==(sticky or (0 if wa else 7)),'exact current format/sticky error')\n        need(b['error']==(sticky or (0 if wb else 7)),'exact original format/sticky error')\n        if left not in {3,7} and right not in {3,7}:\n            need({k:a[k] for k in a if k!='steps'}=={k:b[k] for k in b if k!='steps'},\n                 'complete pre-existing admission observations unchanged')\n        rows.append({'left':left,'right':right,'sticky':sticky,'before':b,'after':a})\n    return {'cases':len(rows),'old_allowed':sorted(old),'current_allowed':sorted(new),\n            'public_unary_scope':'The unchanged command forwards one looked-up node twice; this is not a mixed binary contract.',\n            **({'rows':rows} if details else {})}\n\n\ndef lane_patterns(bits):\n    if bits==32:\n        return [0,0x80000000,1,0x80000001,0x007fffff,0x807fffff,\n                0x00800000,0x80800000,0x3f000000,0xbf000000,\n                0x3f800000,0xbf800000,0x7f7fffff,0xff7fffff,\n                0x7f800000,0xff800000,0x7fc00000,0xffc00000,\n                0x7f800001,0xff800001,0x7fffffff,0xffffffff]\n    return [0,0x8000000000000000,1,0x8000000000000001,\n            0x000fffffffffffff,0x800fffffffffffff,\n            0x0010000000000000,0x8010000000000000,\n            0x3fe0000000000000,0xbfe0000000000000,\n            0x3ff0000000000000,0xbff0000000000000,\n            0x7fefffffffffffff,0xffefffffffffffff,\n            0x7ff0000000000000,0xfff0000000000000,\n            0x7ff8000000000000,0xfff8000000000000,\n            0x7ff0000000000001,0xfff0000000000001,\n            0x7fffffffffffffff,0xffffffffffffffff]\n\n\ndef truth(dtype,raw):\n    width=Q.WIDTH[dtype]\n    lanes=struct.unpack('<ff' if dtype==3 else '<dd',int(raw).to_bytes(width,'little'))\n    return int(not complex(lanes[0],lanes[1]))\n\n\ndef logical_value(vm,dtype,raw,other=None):\n    Q.reset(vm)\n    if dtype==7:\n        low=raw&H.MASK;high=raw>>64\n    else:\n        low=raw;high=other if other is not None else (raw^0xA5A55A5AA5A55A5A)&H.MASK\n    return vm.run(VALUE,[low,high,dtype,1,13,27])\n\n\ndef complex_values(after,random_count=4096,details=True):\n    vm=H.VM(after)\n    rng=random.Random(0x600260307)\n    rows=[];counts={};dig=hashlib.sha256()\n    for dtype,bits in ((3,32),(7,64)):\n        pairs=list(itertools.product(lane_patterns(bits),repeat=2))\n        pairs.extend((rng.getrandbits(bits),rng.getrandbits(bits)) for _ in range(random_count))\n        for real,imag in pairs:\n            raw=real|(imag<<bits)\n            want=truth(dtype,raw)\n            got=logical_value(vm,dtype,raw)\n            need(got==want and got in (0,1),'both IEEE components exact truth including signed zeros/NaNs')\n            if dtype==3:\n                need(logical_value(vm,dtype,raw,other=0)==got and logical_value(vm,dtype,raw,other=H.MASK)==got,\n                     'complex64 packed word is independent of unused second argument')\n            dig.update(struct.pack('<IQQB',dtype,real,imag,got))\n            if details and (real,imag) in itertools.product(lane_patterns(bits)[:4],repeat=2):\n                rows.append({'dtype':dtype,'real_bits':real,'imag_bits':imag,'result':got})\n        counts[str(dtype)]=len(pairs)\n    return {'cases':sum(counts.values()),'counts':counts,'exact_digest':dig.hexdigest(),\n            'signed_zero_and_subnormal_rows':rows,\n            'oracle':'struct.unpack two exact IEEE lanes then Python complex logical truth; no Torch/native execution'}\n\n\ndef preexisting_values(before,after,full=True):\n    old,new=H.VM(before),H.VM(after)\n    c=Q.load_module(Q.ORIGINAL_CASES,'original_complete_logical_not_words')\n    digest=hashlib.sha256();counts={};rng=random.Random(0x60026)\n    for dtype in (0,1,2,4,5,6,9,10,11,12):\n        if dtype in (9,10,11):\n            values=range(1<<(8*Q.WIDTH[dtype])) if full else [0,1,(1<<(8*Q.WIDTH[dtype]-1)),(1<<(8*Q.WIDTH[dtype]))-1]\n        elif dtype==12:\n            values=sorted({0,1,0x7fffffff,0x80000000,0xffffffff}|({rng.getrandbits(32) for _ in range(4096)} if full else set()))\n        else:\n            values=c.WORDS[dtype]\n        count=0\n        for raw in values:\n            a=Q.scalar(new,dtype,raw,other=H.MASK,action=1,reserved=13,index=27)\n            b=Q.scalar(old,dtype,raw,other=H.MASK,action=1,reserved=13,index=27)\n            need(a==b and a in (0,1),'every previous dtype exact scalar result')\n            if dtype in Q.INTEGER_FORMAT:need(a==Q.integer_oracle(dtype,raw),'independent integer signed unpack')\n            digest.update(struct.pack('<IQQ',dtype,raw,a));count+=1\n        counts[str(dtype)]=count\n    for dtype,raw in itertools.product((8,13,18,255,H.MASK),(0,1,0x8000,0x80000000,H.MASK)):\n        need(Q.scalar(new,dtype,raw)==Q.scalar(old,dtype,raw),'all other helper fallback cases unchanged')\n    return {'counts':counts,'cases':sum(counts.values()),'exact_digest':digest.hexdigest(),'invalid_fallback_cases':25}\n\n\ndef make_complex(dtype,shape,strides,offset=0):\n    bits=32 if dtype==3 else 64\n    pattern=lane_patterns(bits)\n    pairs=[(0,0),(0,pattern[1]),(pattern[1],0),(pattern[1],pattern[1]),\n           (0,1),(1,0),(pattern[14],0),(0,pattern[16]),(pattern[10],pattern[11])]\n    words=[a|(b<<bits) for a,b in pairs]\n    recipe=Q.make_small(dtype,shape,strides,offset,words)\n    recipe['layout']='complex-fixed-unary'\n    return recipe\n\n\ndef memory(texts,recipe,name):\n    fixture=Q.MemoryFixture(recipe)\n    vm=H.VM(texts,fixture.externals(),maximum_steps=12000000)\n    value=vm.run(COMMON,[fixture.s,1,1,1])\n    need(value==2 and Q.get(fixture.s,0)==0,'complete common/fill success')\n    out=fixture.output\n    need(out['shape']==recipe['shape'] and out['dtype']==1 and out['requires_grad']==0,\n         'original independent detached Bool descriptor/shape')\n    words=Q.oracle_words(recipe)\n    if recipe['dtype'] in (3,7):expected=[truth(recipe['dtype'],x) for x in words]\n    elif recipe['dtype'] in Q.INTEGER_FORMAT:expected=[Q.integer_oracle(recipe['dtype'],x) for x in words]\n    else:\n        scalar_vm=H.VM(texts)\n        expected=[Q.scalar(scalar_vm,recipe['dtype'],x) for x in words]\n    actual=[]\n    for coordinate in Q.coordinates(out['shape']):\n        at=out['base']+sum(x*s for x,s in zip(coordinate,out['strides']))\n        actual.append(fixture.s[at])\n    need(actual==expected and all(x in (0,1) for x in actual),'physical Bool output versus independent coordinates/two-lane truth')\n    need(bytes(fixture.s[8192+672:8192+1344])==fixture.input_before[0],'source descriptor/Owner fields untouched')\n    base,raw=fixture.input_storage\n    need(bytes(fixture.s[base:base+len(raw)])==raw,'source physical storage untouched')\n    loads=[x for x in vm.calls if x['function']=='typed_load']\n    if not words:\n        need(not loads and not any(x['function']==FILL for x in vm.calls),'empty case performs no element or fill reads')\n    elif recipe['dtype']==7:\n        need(len(loads)==len(words)*2,'two scalar lanes per complex128 element')\n        for a,b in zip(loads[0::2],loads[1::2]):\n            need(a['args'][2]==b['args'][2]==8 and b['args'][1]==a['args'][1]+8,\n                 'real/imag complete adjacent8-byte lanes, never a16-byte typed load')\n    elif recipe['dtype']==3:\n        need(len(loads)==len(words)*2 and all(x['args'][2]==8 for x in loads),'complex64 original two packed8-byte reads')\n    result={'name':name,'dtype':recipe['dtype'],'shape':recipe['shape'],'strides':recipe['strides'],\n            'offset':recipe['offset'],'count':len(actual),'output_strides':out['strides'],\n            'result_bytes':pin(bytes(actual)),'steps':vm.steps,'calls':len(vm.calls),\n            'byte_loads':len(vm.loads),'byte_stores':len(vm.stores),'source_unchanged':True,\n            'allocation_events':[x for x in fixture.events if x[0]!='so_storage_live'],\n            'external_boundaries':sorted(fixture.externals())}\n    return result,vm\n\n\ndef layouts(before,after,quick=False):\n    c=Q.load_module(Q.ORIGINAL_CASES,'original_complete_logical_not_geometry')\n    shapes=[('scalar',[],[],0)]+list(c.GEOMETRIES)\n    shapes += [('vector%d-step%d'%(n,s),[n],[s],2) for n in (1,17,33,257) for s in (1,2)]\n    if quick:shapes=[shapes[0],shapes[1],shapes[-1]]\n    rows=[]\n    for dtype in (3,7):\n        for name,shape,strides,offset in shapes:\n            row,_=memory(after,make_complex(dtype,shape,strides,offset),name)\n            rows.append(row)\n    preserved=[]\n    for dtype in (0,1,2,4,5,6,9,10,11,12):\n        for name,shape,strides,offset in ([shapes[0]] if quick else [shapes[0],c.GEOMETRIES[0],c.GEOMETRIES[6],c.GEOMETRIES[9]]):\n            recipe=Q.make_small(dtype,shape,strides,offset) if dtype in Q.INTEGER_FORMAT else c.make(dtype,shape,strides,offset)\n            a,avm=memory(after,recipe,'legacy-'+name)\n            b,bvm=memory(before,recipe,'legacy-'+name)\n            for key in a:\n                if key!='steps':need(a[key]==b[key],'whole legacy allocation/layout/result counts preserved')\n            need(avm.calls==bvm.calls and avm.loads==bvm.loads and avm.stores==bvm.stores,\n                 'all legacy call arguments and byte access order unchanged')\n            preserved.append(a)\n    return {'complex_cases':len(rows),'complex_rows':rows,'legacy_cases':len(preserved),'legacy_rows':preserved,\n            'scope':'All49 interpreted HIA functions execute. Allocator, storage/private lookup, descriptor validation and Owner publication remain explicitly listed cuts, not native qualification.'}\n\n\ndef errors_and_traps(before,after):\n    rows=Q.check_common_failures(before,after)['rows']\n    for dtype,phase in itertools.product((3,7),('alloc','descriptor','validate')):\n        f=Q.MemoryFixture(make_complex(dtype,[3],[1],2),phase)\n        vm=H.VM(after,f.externals())\n        value=vm.run(COMMON,[f.s,1,1,1])\n        want=3 if phase in ('alloc','descriptor') else 9\n        need(value==0 and Q.get(f.s,0)==want,'complex exact allocation/descriptor/validation error')\n        base,raw=f.input_storage\n        need(bytes(f.s[base:base+len(raw)])==raw,'complex failure source storage untouched')\n        rows.append({'dtype':dtype,'failure_at':phase,'value':value,'error':want})\n    for dtype in (3,7):\n        f=Q.MemoryFixture(make_complex(dtype,[3],[1],2))\n        Q.word(f.s,139264+200000+64+24,1)\n        vm=H.VM(after,f.externals())\n        value=vm.run(COMMON,[f.s,1,1,1])\n        need(value==0 and Q.get(f.s,0)==9 and not any(x['function']=='typed_store' for x in vm.calls),\n             'complex truncated logical storage rejects before any Bool store')\n        rows.append({'dtype':dtype,'failure_at':'storage_length_before_offset','value':value,'error':9})\n    f=Q.MemoryFixture(make_complex(7,[],[],0))\n    # Install the output descriptor before truncating the physical state buffer.\n    f.define(2,1,[],[],1048576,0,1)\n    f.s=f.s[:262144+12]\n    vm=H.VM(after,f.externals())\n    try:vm.run(FILL,[f.s,1,1,2,1])\n    except H.Trap as e:\n        need('bounds' in str(e),'actual second-lane byte bounds trap')\n        need(not vm.stores,'trap occurs before Bool write')\n        tail=[x for x in vm.calls if x['function']=='typed_load']\n        need(len(tail)==2 and tail[0]['args'][1:]==[262144,8] and tail[1]['args'][1:]==[262152,8],\n             'complete first-lane then partial second-lane load prefix')\n        trap={'reason':str(e),'typed_load_prefix':tail,'byte_stores':len(vm.stores)}\n    else:raise ValueError('missing physical second-lane trap')\n    return {'cases':len(rows),'rows':rows,'second_lane_physical_trap':trap}\n\n\ndef scalar_edges(after):\n    vm=H.VM(after)\n    rows=[]\n    for dtype,width in [(3,8),(7,16)]:\n        Q.reset(vm);actual=vm.run('dtype_width',[dtype]);need(actual==width,'unchanged dtype width')\n        rows.append({'dtype':dtype,'width':actual})\n    f=Q.MemoryFixture(make_complex(7,[],[],0))\n    vm=H.VM(after,f.externals())\n    out=vm.run('typed_load',[f.s,262144,16])\n    need(out==0 and Q.get(f.s,0)==7 and not vm.loads,'shared typed_load16 exact refusal remains')\n    return {'dtype_widths':rows,'shared_typed_load16_still_rejects_status7':True}\n\n\ndef negatives(before,after):\n    changes=[\n        ('left_complex128_wrong_dtype',COMMON,'ln_c128:u64 = const() {\"value\":7}','ln_c128:u64 = const() {\"value\":8}','admit'),\n        ('right_complex128_wrong_dtype',COMMON,'lr_c128:u64 = const() {\"value\":7}','lr_c128:u64 = const() {\"value\":8}','admit'),\n        ('left_intersection',COMMON,'bool.or(ln_is_c64,ln_is_c128)','bool.and(ln_is_c64,ln_is_c128)','admit'),\n        ('right_intersection',COMMON,'bool.or(lr_is_c64,lr_is_c128)','bool.and(lr_is_c64,lr_is_c128)','admit'),\n        ('complex64_real_negative_zero',VALUE,'9223372034707292159','9223372036854775807','value'),\n        ('complex64_imag_negative_zero',VALUE,'9223372034707292159','18446744071562067967','value'),\n        ('complex128_keep_sign',VALUE,'9223372036854775807','18446744073709551615','value'),\n        ('complex128_omit_imag',VALUE,'bit.or(cz_real,cz_imag)','bit.or(cz_real,cz_real)','value'),\n        ('complex128_omit_real',VALUE,'bit.or(cz_real,cz_imag)','bit.or(cz_imag,cz_imag)','value'),\n        ('wrong_packed_operand',VALUE,'select(cz_wide,cz_both,cz_real)','select(cz_wide,cz_both,cz_imag)','value'),\n        ('wrong_mask_selection',VALUE,'select(cz_wide,cz_lane_mask,cz_pair_mask)','select(cz_wide,cz_pair_mask,cz_lane_mask)','value'),\n        ('wide_dtype3',FILL,'cx_dtype:u64 = const() {\"value\":7}','cx_dtype:u64 = const() {\"value\":3}','memory'),\n        ('wide_width16',FILL,'cx_lane:u64 = const() {\"value\":8}','cx_lane:u64 = const() {\"value\":16}','memory'),\n        ('imag_at_real',FILL,'int.add.wrap(v63,cx_lane)','int.add.wrap(v63,v51)','memory'),\n        ('ignore_second_address',FILL,'select(cx_wide,cx_imag,v69)','select(cx_wide,v69,v69)','memory'),\n        ('all_scalar_reads8',FILL,'select(cx_wide,cx_lane,v50)','select(cx_wide,cx_lane,cx_lane)','legacy'),\n        ('output_non_bool_dtype',COMMON,'dtype:u64 = const() {\"value\":1}','dtype:u64 = const() {\"value\":2}','memory'),\n        ('non_bool_result',VALUE,'lz_one:u64 = const() {\"value\":1}','lz_one:u64 = const() {\"value\":2}','value'),\n        ('reverse_zero',VALUE,'compare.eq(lz_raw,lz_zero)','compare.ne(lz_raw,lz_zero)','value'),\n    ]\n    results=[]\n    sigs={n:H.signature(t) for n,t in after.items()}\n    for name,fn,old,new,kind in changes:\n        need(after[fn].count(old)==1,'unique full mutant site')\n        mutant=after.copy();mutant[fn]=mutant[fn].replace(old,new)\n        H.validate(H.parse(mutant[fn]),sigs)\n        try:\n            if kind=='admit':admission(before,mutant,False)\n            elif kind=='value':complex_values(mutant,0,False)\n            elif kind=='memory':\n                for dtype in (3,7):memory(mutant,make_complex(dtype,[9],[1],2),'mutant-complex')\n            else:layouts(before,mutant,True)\n        except (ValueError,H.Trap) as e:reason=type(e).__name__+': '+str(e)\n        else:raise ValueError('semantic mutant survived: '+name)\n        results.append({'name':name,'function':fn,'before_span':old,'after_span':new,\n                        'complete_mutant_utf8':mutant[fn],'complete_mutant':pin(mutant[fn].encode()),'rejection':reason})\n    return results\n\n\ndef main():\n    start=time.perf_counter()\n    before,after,support,patch=sources()\n    sigs={n:H.signature(t) for n,t in after.items()}\n    typed={n:H.validate(H.parse(after[n]),sigs) for n in support['interpreted']}\n    checks={\n        'vm_selfchecks':Q.check_vm(),\n        'admission':admission(before,after),\n        'complex_values':complex_values(after),\n        'all_previous_dtype_values':preexisting_values(before,after),\n        'layouts':layouts(before,after),\n        'errors_and_traps':errors_and_traps(before,after),\n        'unchanged_scalar_boundaries':scalar_edges(after),\n        'complete_original_public_command':Q.check_command(after),\n        'semantic_negatives':negatives(before,after),\n    }\n    report={'schema':'r54.logical-not-complex.complete-source-cut-checks.v1',\n            'status':'PASS_COMPLETE_HIA_SOURCE_CUT_CHECKS_ONLY',\n            'baseline_runtime':support['runtime'],'actual_source_index':patch['actual_source_index'],\n            'interpreted_functions':support['interpreted'],'external_boundaries':support['external_boundaries'],\n            'typed_cfg':typed,'checks':checks,'elapsed_seconds':time.perf_counter()-start,\n            'original_checker':pin(ORIGINAL_CHECK.read_bytes()),'original_vm':pin(Path(H.__file__).read_bytes()),\n            'qualification':{'Torch_reference':False,'native':False,'full_SOURCE':False,'full_Owner':False},\n            'limits':'Complete HIA bodies execute under named allocator/Owner/storage cuts. No H process, compiler, native image, Torch run or public API run.'}\n    put('COMPLETE_RESULT.json',enc(report))\n    print(json.dumps({'status':report['status'],'interpreted':len(typed),\n        'admission_cases':checks['admission']['cases'],'complex_scalar_cases':checks['complex_values']['cases'],\n        'legacy_scalar_cases':checks['all_previous_dtype_values']['cases'],\n        'complex_layout_cases':checks['layouts']['complex_cases'],'legacy_layout_cases':checks['layouts']['legacy_cases'],\n        'error_cases':checks['errors_and_traps']['cases'],'protocol_cases':checks['complete_original_public_command']['cases'],\n        'negative_controls':len(checks['semantic_negatives']),'elapsed':report['elapsed_seconds']},sort_keys=True))\n\n\nif __name__=='__main__':\n    main()\n",
+      "edits": [
+        {
+          "after_utf8": "Q.WIDTH.update({7:8,8:16})",
+          "before_utf8": "Q.WIDTH.update({3:8,7:16})",
+          "offset": 741,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "a0697341dcfe8fd2421b04ba58284199a38bc460fef48a0a3e0bb0d21fb11127"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "8ef70653f032e7a5f04ec979f043bc133bf6a308ef7bbb1edfc16790c2811e35"
+          }
+        },
+        {
+          "after_utf8": "old|{7,8}",
+          "before_utf8": "old|{3,7}",
+          "offset": 1990,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "1981a94ed06d1ba9c05e5269584396700f2cb088f529dc6ce411f7b780550035"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "a0697341dcfe8fd2421b04ba58284199a38bc460fef48a0a3e0bb0d21fb11127"
+          }
+        },
+        {
+          "after_utf8": "not in {7,8}",
+          "before_utf8": "not in {3,7}",
+          "offset": 2535,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "a28db6beb2ea477ef5889aa1f48f3ccbdbc45e18f69c7c5bea2da06e79870584"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "1981a94ed06d1ba9c05e5269584396700f2cb088f529dc6ce411f7b780550035"
+          }
+        },
+        {
+          "after_utf8": "not in {7,8}",
+          "before_utf8": "not in {3,7}",
+          "offset": 2558,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "188e9fc6db1332e322c62b705473e872c71017a4cbde4248fcab8202823c62dc"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "a28db6beb2ea477ef5889aa1f48f3ccbdbc45e18f69c7c5bea2da06e79870584"
+          }
+        },
+        {
+          "after_utf8": "'<ff' if dtype==7 else '<dd'",
+          "before_utf8": "'<ff' if dtype==3 else '<dd'",
+          "offset": 4027,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "384ed1804bc557b0c4f4e11a4515db0a95ecda77b9460bc328929b098a753859"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "188e9fc6db1332e322c62b705473e872c71017a4cbde4248fcab8202823c62dc"
+          }
+        },
+        {
+          "after_utf8": "    if dtype==8:\n        low=raw&H.MASK",
+          "before_utf8": "    if dtype==7:\n        low=raw&H.MASK",
+          "offset": 4200,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "db7e0c55290c5f473801b7dc8b14bbcdbbb0cf5999d110d346d2897249f8be62"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "384ed1804bc557b0c4f4e11a4515db0a95ecda77b9460bc328929b098a753859"
+          }
+        },
+        {
+          "after_utf8": "((7,32),(8,64))",
+          "before_utf8": "((3,32),(7,64))",
+          "offset": 4577,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "f720c857b76eb98ef20d729719128308226684bbe1b8ef01e123e9ddf5f9ce4e"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "db7e0c55290c5f473801b7dc8b14bbcdbbb0cf5999d110d346d2897249f8be62"
+          }
+        },
+        {
+          "after_utf8": "            if dtype==7:",
+          "before_utf8": "            if dtype==3:",
+          "offset": 5011,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "3ed70055af85bd25d0f58675d6ee8b73e8cda28b5caa30814014610ab5fc3e63"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "f720c857b76eb98ef20d729719128308226684bbe1b8ef01e123e9ddf5f9ce4e"
+          }
+        },
+        {
+          "after_utf8": "((3,13,18,255,H.MASK)",
+          "before_utf8": "((8,13,18,255,H.MASK)",
+          "offset": 6948,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "6076f8d7411a704790ae50fa4bd3bfd87dbb1bbc664ff0586f8780bbcba70c54"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "3ed70055af85bd25d0f58675d6ee8b73e8cda28b5caa30814014610ab5fc3e63"
+          }
+        },
+        {
+          "after_utf8": "32 if dtype==7 else 64",
+          "before_utf8": "32 if dtype==3 else 64",
+          "offset": 7289,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "4c6012173c0957fe6f618b8dcf80244ad3d32606aac2650b008b78d41f5d0a91"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "6076f8d7411a704790ae50fa4bd3bfd87dbb1bbc664ff0586f8780bbcba70c54"
+          }
+        },
+        {
+          "after_utf8": "recipe['dtype'] in (7,8)",
+          "before_utf8": "recipe['dtype'] in (3,7)",
+          "offset": 8123,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "0f1cc04ec97d3509956f5ec205c569495491d388ce4bd43d328940a5eda67412"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "4c6012173c0957fe6f618b8dcf80244ad3d32606aac2650b008b78d41f5d0a91"
+          }
+        },
+        {
+          "after_utf8": "recipe['dtype']==8",
+          "before_utf8": "recipe['dtype']==7",
+          "offset": 9176,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "1db399797a16473c0c2eac6c5ac4644be92bce8cf510d22e8d766f67d8c8f8b0"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "0f1cc04ec97d3509956f5ec205c569495491d388ce4bd43d328940a5eda67412"
+          }
+        },
+        {
+          "after_utf8": "recipe['dtype']==7",
+          "before_utf8": "recipe['dtype']==3",
+          "offset": 9503,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "7b77d055c58d5f9dcd3def9a9acb14867bd1c4aaa7ae55b134469eb55afa78c9"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "1db399797a16473c0c2eac6c5ac4644be92bce8cf510d22e8d766f67d8c8f8b0"
+          }
+        },
+        {
+          "after_utf8": "for dtype in (7,8):",
+          "before_utf8": "for dtype in (3,7):",
+          "offset": 10519,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "d8755e2284195bb350b3581f87d3eee1406bc1bbb6e71723b3c2afe12a0886fc"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "7b77d055c58d5f9dcd3def9a9acb14867bd1c4aaa7ae55b134469eb55afa78c9"
+          }
+        },
+        {
+          "after_utf8": "for dtype in (7,8):",
+          "before_utf8": "for dtype in (3,7):",
+          "offset": 12461,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "e30f50c9c86db849c989ae3ff62c55035e46d22e6b30e7ddead25ea401c26c99"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "d8755e2284195bb350b3581f87d3eee1406bc1bbb6e71723b3c2afe12a0886fc"
+          }
+        },
+        {
+          "after_utf8": "for dtype in (7,8):",
+          "before_utf8": "for dtype in (3,7):",
+          "offset": 16982,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "8c3c9e56ba9d802bbc0e6e0fbc285401b72e5eeef2c700f15a15da1c14de88e2"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "e30f50c9c86db849c989ae3ff62c55035e46d22e6b30e7ddead25ea401c26c99"
+          }
+        },
+        {
+          "after_utf8": "itertools.product((7,8),",
+          "before_utf8": "itertools.product((3,7),",
+          "offset": 11889,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "7ff8a5c7cf78d4aaaf491250c810475d94b09aaa5385d88934c83a4993da3833"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "8c3c9e56ba9d802bbc0e6e0fbc285401b72e5eeef2c700f15a15da1c14de88e2"
+          }
+        },
+        {
+          "after_utf8": "make_complex(8,[],[],0)",
+          "before_utf8": "make_complex(7,[],[],0)",
+          "offset": 12968,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "04f65bc134df7c1e67966de61b43cb9e3fe3df0478fb17a68549a9faf56d1a0f"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "7ff8a5c7cf78d4aaaf491250c810475d94b09aaa5385d88934c83a4993da3833"
+          }
+        },
+        {
+          "after_utf8": "make_complex(8,[],[],0)",
+          "before_utf8": "make_complex(7,[],[],0)",
+          "offset": 14091,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "7ce7aebacf1f8300d2298171a550a224d4cd563b5f2bfc8baa71939a09257cd4"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "04f65bc134df7c1e67966de61b43cb9e3fe3df0478fb17a68549a9faf56d1a0f"
+          }
+        },
+        {
+          "after_utf8": "[(7,8),(8,16)]",
+          "before_utf8": "[(3,8),(7,16)]",
+          "offset": 13900,
+          "whole_after": {
+            "bytes": 19740,
+            "sha256": "ab3bc6f530d23bb40daaba29cb9377fc6837ff2e00bbeeb24588450d396ea9b9"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "7ce7aebacf1f8300d2298171a550a224d4cd563b5f2bfc8baa71939a09257cd4"
+          }
+        },
+        {
+          "after_utf8": "'ln_c128:u64 = const() {\"value\":8}','ln_c128:u64 = const() {\"value\":13}'",
+          "before_utf8": "'ln_c128:u64 = const() {\"value\":7}','ln_c128:u64 = const() {\"value\":8}'",
+          "offset": 14465,
+          "whole_after": {
+            "bytes": 19741,
+            "sha256": "51e4e3f6aca635a8a22e55385081a5beb02269f5dcfc728bda16c95f24f41be0"
+          },
+          "whole_before": {
+            "bytes": 19740,
+            "sha256": "ab3bc6f530d23bb40daaba29cb9377fc6837ff2e00bbeeb24588450d396ea9b9"
+          }
+        },
+        {
+          "after_utf8": "'lr_c128:u64 = const() {\"value\":8}','lr_c128:u64 = const() {\"value\":13}'",
+          "before_utf8": "'lr_c128:u64 = const() {\"value\":7}','lr_c128:u64 = const() {\"value\":8}'",
+          "offset": 14595,
+          "whole_after": {
+            "bytes": 19742,
+            "sha256": "25b9ce12c39accde2216f53ddb2fbdcd432b239faca659900096389c20264f76"
+          },
+          "whole_before": {
+            "bytes": 19741,
+            "sha256": "51e4e3f6aca635a8a22e55385081a5beb02269f5dcfc728bda16c95f24f41be0"
+          }
+        },
+        {
+          "after_utf8": "('wide_dtype7',FILL,'cx_dtype:u64 = const() {\"value\":8}','cx_dtype:u64 = const() {\"value\":7}'",
+          "before_utf8": "('wide_dtype3',FILL,'cx_dtype:u64 = const() {\"value\":7}','cx_dtype:u64 = const() {\"value\":3}'",
+          "offset": 15655,
+          "whole_after": {
+            "bytes": 19742,
+            "sha256": "2e1df3c9095ecd283f8363957fd67e0b4a8ae50a4c3c28127c2005814aa25800"
+          },
+          "whole_before": {
+            "bytes": 19742,
+            "sha256": "25b9ce12c39accde2216f53ddb2fbdcd432b239faca659900096389c20264f76"
+          }
+        }
+      ],
+      "name": "CHECK_COMPLEX_LOGICAL_NOT.py"
+    }
+  ],
+  "first_attempt_qualification": false,
+  "schema": "r54.logical-not-complex.exact-client-dtype-correction.v1"
+}
