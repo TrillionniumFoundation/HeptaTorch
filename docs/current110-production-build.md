@@ -48,6 +48,10 @@ The complete original reports are in [the run's evidence directory](../tools/cur
 
 ## Acceptance state
 
-This commit adds the separate machine64 stage and the two source-recovery regressions; their first CI execution follows publication. Public API112, native numerical975, ownership and the remaining project acceptance gates still require their actual runs on the new image.
+[CI run 52858865631](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52858865631) completed successfully for commit `4c80ea44251c9aeb7320466c4851035196f6b099`. The original 15 entry tests and both source-recovery regressions passed. The machine preflight passed 7 positive controls and 83 refusals. The actual machine stage decoded all 64 objects and all 8,371 function paths, and independently recomputed the complete startup model. The complete machine proof is 4,035,414 bytes; its original 405,935-byte zlib stream and every original report are preserved in [the complete run evidence](../tools/current_runtime/current110_ci_evidence/run52858865631/).
+
+Both independent fresh cold builds produced the exact 16,756,736-byte image and SHA-256 above without object reuse. The longest call path and required stack agree across the builder, machine inspector and outer driver.
+
+Public API112, native numerical975, copy112, fixed208, ownership and the remaining project acceptance gates still require their actual runs on the new image.
 
 The portable input profile retains `expected_native_sha256: null`. The actual supervised build and subsequent gates carry the observed executable identity above; the input profile does not grant application qualification. Runtime qualification and whole-PyTorch completion remain false. The disconnected historical H request remains a separate unknown execution.
