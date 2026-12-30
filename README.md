@@ -14,6 +14,8 @@ The earlier admitted SOURCE endpoint is `38d66e18… / 5a34f7f0…`; its cold/na
 
 ## Current c8fd full SOURCE integration
 
+The [genuine v2 ready records](tools/current_runtime/r54_c8fd_original32_ready_v2/README.md) now pass all **nine file checks** and all **fourteen before/after input checks**. The corrected original32 full run has started under the unchanged **900/1,200/1,210-second, 2-GiB** budget; final execution qualification remains pending.
+
 The [control14 isolated-copy correction](tools/current_runtime/r54_c8fd_original32_copy_controls_v2/README.md) now passes create-only v2 installation, both complete cumulative code inverses and the two unbound-entry controls. Exactly two executor edits change copy construction; the original SOURCE binder, all 32 refusal controls, generic rename behavior and original budgets remain unchanged. The complete original32 rerun is the next acceptance step.
 
 The [first current original32 attempt and complete failure archive](tools/current_runtime/r54_c8fd_original32_failed_v1/README.md) record **14 executed / 13 passed**, with control 14 stopping during preparation on `ambiguous dependent identity`. The SOURCE endpoint rejection has not run for that control. The complete **5,447,230-byte decoded result**, original plan, all fourteen records and full transport are retained. A copy-construction correction is in progress; the unchanged full32 must pass before original3043 admission.
