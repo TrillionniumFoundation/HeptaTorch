@@ -1,0 +1,100 @@
+{
+  "after": {
+    "bytes": 5503,
+    "sha256": "4ebaa997b473583be6967809e64a8e9d3307d5eff46d886f152ffb2d229ef0d0",
+    "whole_utf8": "\"\"\"Bind the frozen readonly template to complete actual logical-not machine evidence.\"\"\"\nimport base64, hashlib, json, runpy, zlib\nfrom pathlib import Path\nROOT=Path('/tmp/heptatorch-root-logical-not-readonly-v2')\ndef need(ok,msg):\n if not ok:raise ValueError(msg)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef put(name,b):\n p=ROOT/name;p.parent.mkdir(parents=True,exist_ok=True)\n if p.exists():need(p.read_bytes()==b,'existing exact local preparation input')\n else:\n  with p.open('xb')as f:f.write(b)\n need(p.read_bytes()==b,'whole local output')\nbundle=(ROOT/'INPUT_BUNDLE.json').read_bytes()\nneed(pin(bundle)=={'bytes': 2734364, 'sha256': 'c146df1eb43dfc513f6e1c6612762512f476de5d77444859b5a933084cca0d45'},'complete frozen input bundle')\nfor name,row in json.loads(bundle)['files'].items():\n b=row['whole_utf8'].encode();need(pin(b)=={k:row[k]for k in('bytes','sha256')},'whole frozen file');put(name,b)\nreport=json.loads((ROOT/'actual-machine/REPORT.json').read_bytes());handoff=json.loads((ROOT/'actual-machine/HANDOFF.json').read_bytes())\nneed(report['complete_machine_proof']==handoff['complete_machine_proof'],'actual complete proof binding')\nproofrow=report['complete_machine_proof'];packed=b'';pages=[];version=None\nfor i in range(7):\n raw=(ROOT/('actual-machine/proof-pages/'+str(i)+'.json')).read_bytes();r=json.loads(raw)\n chunk=base64.b64decode(r['data_base64'],validate=True)\n if version is None:version=r['version']\n need(r['version']==version and r['path']==proofrow['compressed']['path'] and r['size']==proofrow['compressed']['bytes'],'one original version and file')\n need(r['offset']==len(packed)and r['next_offset']==len(packed)+len(chunk)and hashlib.sha256(chunk).hexdigest()==r['chunk_sha256'],'whole exact original page')\n need(r['eof']is(r['next_offset']==r['size']),'actual complete EOF')\n packed+=chunk;pages.append(raw.decode())\nneed(pin(packed)=={k:proofrow['compressed'][k]for k in('bytes','sha256')},'complete compressed original proof')\nd=zlib.decompressobj();decoded=d.decompress(packed,proofrow['decoded']['bytes']+1)\nneed(d.eof and not d.unused_data and not d.unconsumed_tail and pin(decoded)==proofrow['decoded'],'strict whole decoded proof')\nenvelope=dict(schema='r54.logical-not.complete-actual-machine-proof-envelope.v1',compressed=proofrow['compressed'],decoded=proofrow['decoded'],native=report['native'],source_index=report['source_index'],data_base64=base64.b64encode(packed).decode(),all_original_pages=pages)\nput('actual-machine/COMPLETE64_MACHINE_STACK_PROOF.envelope.json',enc(envelope))\nactual={}\nfor name in('REPORT.json','HANDOFF.json','COMPLETE64_MACHINE_STACK_PROOF.envelope.json','H_START.raw','H_STATUS.raw','H_STREAMS.raw'):\n b=(ROOT/'actual-machine'/name).read_bytes();actual[name]=(hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),len(b),hashlib.sha256(b).hexdigest())\noriginal=(ROOT/'original/BIND_ACTUAL_UNIFIED_READONLY.py').read_bytes();value=original;steps=[]\ndef replace(old,new):\n global value\n a,b=old.encode(),new.encode();need(value.count(a)==1,'unique complete binder edit');at=value.index(a)\n after=value[:at]+b+value[at+len(a):]\n steps.append(dict(offset=at,before=old,after=new,input=pin(value),output=pin(after)));value=after\nstart=value.index(b'ACTUAL = {\\n');end=value.index(b'\\nactual = {}\\n',start)\nreplace(value[start:end].decode(),'ACTUAL = '+repr(actual))\nreplace('M = ROOT.parent / \"unified-machine-next-v1\"','M = ROOT / \"machine\"')\nreplace('N = H + \"/r54-unified-page-stack-readonly-machine-controls-v1\"','N = H + \"/r54-logical-not-readonly-machine-controls-v2\"')\nreplace('A = H + \"/r54-unified-page-stack-readonly-machine-actual-v1\"','A = H + \"/r54-logical-not-readonly-machine-actual-v2\"')\nreplace('MA = H + \"/r54-unified-page-stack-machine-readback-actual-v1\"','MA = H + \"/r54-logical-not-machine-readback-actual-v1\"')\nreplace('JOB = \"1a2c7f6322b-49c7-25351\"','JOB = \"1a2c85d6857-49c7-268a2\"')\nneed(len(report['watched_inputs'])==792,'complete actual watched population')\nreplace('len(report[\"watched_inputs\"]) == 865','len(report[\"watched_inputs\"]) == 792')\nreplace('b\"WATCHED_INPUT_COUNT = 865\\\\n\"','b\"WATCHED_INPUT_COUNT = 792\\\\n\"')\nreplace('current_watched_population=865','current_watched_population=792')\nreplace('ROOT.parents[1] / \"precision-logical-not-v1/inputs/current110/source82/tools/stack_budget/inspect_stack.py\"','Path(\"/workspace/scratch/d5c0a953b5f8/precision-logical-not-v1/inputs/current110/source82/tools/stack_budget/inspect_stack.py\")')\nreplace('idempotency_key=\"r54-unified-page-stack-original64-readonly-replay-v1\"','idempotency_key=\"r54-logical-not-original64-readonly-replay-v2\"')\nreplace('U.whole_inverse(factory_original, factory, factory_whole, 26)', 'U.whole_inverse(factory_original, factory, factory_whole, 30)')\nreplace('factory_whole_edits=26', 'factory_whole_edits=30')\nrestored=value\nfor step in reversed(steps):\n a,b,at=step['before'].encode(),step['after'].encode(),step['offset']\n need(restored[at:at+len(b)]==b,'entire binder inverse');restored=restored[:at]+a+restored[at+len(b):]\nneed(restored==original,'whole original binder restored')\nput('BIND_ACTUAL_LOGICAL_NOT_READONLY.py',value)\nput('ROOT_BINDER_WHOLE_INVERSE.json',enc(dict(before=dict(**pin(original),whole_utf8=original.decode()),after=dict(**pin(value),whole_utf8=value.decode()),steps=steps)))\nrunpy.run_path(str(ROOT/'BIND_ACTUAL_LOGICAL_NOT_READONLY.py'),run_name='__main__')\n"
+  },
+  "before": {
+    "bytes": 5302,
+    "sha256": "52b0aa30d61361675fd5db03569382fd6605c4da7e8773f50954dd4fa2924a1c",
+    "whole_utf8": "\"\"\"Bind the frozen readonly template to complete actual logical-not machine evidence.\"\"\"\nimport base64, hashlib, json, runpy, zlib\nfrom pathlib import Path\nROOT=Path('/tmp/heptatorch-root-logical-not-readonly-v1')\ndef need(ok,msg):\n if not ok:raise ValueError(msg)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef put(name,b):\n p=ROOT/name;p.parent.mkdir(parents=True,exist_ok=True)\n if p.exists():need(p.read_bytes()==b,'existing exact local preparation input')\n else:\n  with p.open('xb')as f:f.write(b)\n need(p.read_bytes()==b,'whole local output')\nbundle=(ROOT/'INPUT_BUNDLE.json').read_bytes()\nneed(pin(bundle)==dict(bytes=2724761,sha256='70996fc858c542b5d51762d6f19b955f2d62c450742121f13a44231529904b26'),'complete frozen input bundle')\nfor name,row in json.loads(bundle)['files'].items():\n b=row['whole_utf8'].encode();need(pin(b)=={k:row[k]for k in('bytes','sha256')},'whole frozen file');put(name,b)\nreport=json.loads((ROOT/'actual-machine/REPORT.json').read_bytes());handoff=json.loads((ROOT/'actual-machine/HANDOFF.json').read_bytes())\nneed(report['complete_machine_proof']==handoff['complete_machine_proof'],'actual complete proof binding')\nproofrow=report['complete_machine_proof'];packed=b'';pages=[];version=None\nfor i in range(7):\n raw=(ROOT/('actual-machine/proof-pages/'+str(i)+'.json')).read_bytes();r=json.loads(raw)\n chunk=base64.b64decode(r['data_base64'],validate=True)\n if version is None:version=r['version']\n need(r['version']==version and r['path']==proofrow['compressed']['path'] and r['size']==proofrow['compressed']['bytes'],'one original version and file')\n need(r['offset']==len(packed)and r['next_offset']==len(packed)+len(chunk)and hashlib.sha256(chunk).hexdigest()==r['chunk_sha256'],'whole exact original page')\n need(r['eof']is(r['next_offset']==r['size']),'actual complete EOF')\n packed+=chunk;pages.append(raw.decode())\nneed(pin(packed)=={k:proofrow['compressed'][k]for k in('bytes','sha256')},'complete compressed original proof')\nd=zlib.decompressobj();decoded=d.decompress(packed,proofrow['decoded']['bytes']+1)\nneed(d.eof and not d.unused_data and not d.unconsumed_tail and pin(decoded)==proofrow['decoded'],'strict whole decoded proof')\nenvelope=dict(schema='r54.logical-not.complete-actual-machine-proof-envelope.v1',compressed=proofrow['compressed'],decoded=proofrow['decoded'],native=report['native'],source_index=report['source_index'],data_base64=base64.b64encode(packed).decode(),all_original_pages=pages)\nput('actual-machine/COMPLETE64_MACHINE_STACK_PROOF.envelope.json',enc(envelope))\nactual={}\nfor name in('REPORT.json','HANDOFF.json','COMPLETE64_MACHINE_STACK_PROOF.envelope.json','H_START.raw','H_STATUS.raw','H_STREAMS.raw'):\n b=(ROOT/'actual-machine'/name).read_bytes();actual[name]=(hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest(),len(b),hashlib.sha256(b).hexdigest())\noriginal=(ROOT/'original/BIND_ACTUAL_UNIFIED_READONLY.py').read_bytes();value=original;steps=[]\ndef replace(old,new):\n global value\n a,b=old.encode(),new.encode();need(value.count(a)==1,'unique complete binder edit');at=value.index(a)\n after=value[:at]+b+value[at+len(a):]\n steps.append(dict(offset=at,before=old,after=new,input=pin(value),output=pin(after)));value=after\nstart=value.index(b'ACTUAL = {\\n');end=value.index(b'\\nactual = {}\\n',start)\nreplace(value[start:end].decode(),'ACTUAL = '+repr(actual))\nreplace('M = ROOT.parent / \"unified-machine-next-v1\"','M = ROOT / \"machine\"')\nreplace('N = H + \"/r54-unified-page-stack-readonly-machine-controls-v1\"','N = H + \"/r54-logical-not-readonly-machine-controls-v1\"')\nreplace('A = H + \"/r54-unified-page-stack-readonly-machine-actual-v1\"','A = H + \"/r54-logical-not-readonly-machine-actual-v1\"')\nreplace('MA = H + \"/r54-unified-page-stack-machine-readback-actual-v1\"','MA = H + \"/r54-logical-not-machine-readback-actual-v1\"')\nreplace('JOB = \"1a2c7f6322b-49c7-25351\"','JOB = \"1a2c85d6857-49c7-268a2\"')\nneed(len(report['watched_inputs'])==792,'complete actual watched population')\nreplace('len(report[\"watched_inputs\"]) == 865','len(report[\"watched_inputs\"]) == 792')\nreplace('b\"WATCHED_INPUT_COUNT = 865\\\\n\"','b\"WATCHED_INPUT_COUNT = 792\\\\n\"')\nreplace('current_watched_population=865','current_watched_population=792')\nreplace('ROOT.parents[1] / \"precision-logical-not-v1/inputs/current110/source82/tools/stack_budget/inspect_stack.py\"','Path(\"/workspace/scratch/d5c0a953b5f8/precision-logical-not-v1/inputs/current110/source82/tools/stack_budget/inspect_stack.py\")')\nreplace('idempotency_key=\"r54-unified-page-stack-original64-readonly-replay-v1\"','idempotency_key=\"r54-logical-not-original64-readonly-replay-v1\"')\nrestored=value\nfor step in reversed(steps):\n a,b,at=step['before'].encode(),step['after'].encode(),step['offset']\n need(restored[at:at+len(b)]==b,'entire binder inverse');restored=restored[:at]+a+restored[at+len(b):]\nneed(restored==original,'whole original binder restored')\nput('BIND_ACTUAL_LOGICAL_NOT_READONLY.py',value)\nput('ROOT_BINDER_WHOLE_INVERSE.json',enc(dict(before=dict(**pin(original),whole_utf8=original.decode()),after=dict(**pin(value),whole_utf8=value.decode()),steps=steps)))\nrunpy.run_path(str(ROOT/'BIND_ACTUAL_LOGICAL_NOT_READONLY.py'),run_name='__main__')\n"
+  },
+  "edits": [
+    {
+      "after_utf8": "ROOT=Path('/tmp/heptatorch-root-logical-not-readonly-v2')",
+      "before_utf8": "ROOT=Path('/tmp/heptatorch-root-logical-not-readonly-v1')",
+      "input": {
+        "bytes": 5302,
+        "sha256": "52b0aa30d61361675fd5db03569382fd6605c4da7e8773f50954dd4fa2924a1c"
+      },
+      "label": "new local root",
+      "offset": 156,
+      "output": {
+        "bytes": 5302,
+        "sha256": "4d76d9c567535518c5719925296fa816dcaf3c6dba255abe5a385c422c5b2f37"
+      }
+    },
+    {
+      "after_utf8": "{'bytes': 2734364, 'sha256': 'c146df1eb43dfc513f6e1c6612762512f476de5d77444859b5a933084cca0d45'}",
+      "before_utf8": "dict(bytes=2724761,sha256='70996fc858c542b5d51762d6f19b955f2d62c450742121f13a44231529904b26')",
+      "input": {
+        "bytes": 5302,
+        "sha256": "4d76d9c567535518c5719925296fa816dcaf3c6dba255abe5a385c422c5b2f37"
+      },
+      "label": "exact complete repaired bundle",
+      "offset": 732,
+      "output": {
+        "bytes": 5305,
+        "sha256": "c2dbec984d5a654f9670444f9a5ce937f197bc1896fc8f3f1e18b456a2e9e23f"
+      }
+    },
+    {
+      "after_utf8": "r54-logical-not-readonly-machine-controls-v2",
+      "before_utf8": "r54-logical-not-readonly-machine-controls-v1",
+      "input": {
+        "bytes": 5305,
+        "sha256": "c2dbec984d5a654f9670444f9a5ce937f197bc1896fc8f3f1e18b456a2e9e23f"
+      },
+      "label": "new controls",
+      "offset": 3632,
+      "output": {
+        "bytes": 5305,
+        "sha256": "cbef3bde617e660db804bfa08be6d232bf382b15cec611975810352a1b260c89"
+      }
+    },
+    {
+      "after_utf8": "r54-logical-not-readonly-machine-actual-v2",
+      "before_utf8": "r54-logical-not-readonly-machine-actual-v1",
+      "input": {
+        "bytes": 5305,
+        "sha256": "cbef3bde617e660db804bfa08be6d232bf382b15cec611975810352a1b260c89"
+      },
+      "label": "new actual replay output",
+      "offset": 3762,
+      "output": {
+        "bytes": 5305,
+        "sha256": "cad0397ddb2eb415cd8509d85f3bfc0c2fc8d1c6e44dca3cbf2e23345720914b"
+      }
+    },
+    {
+      "after_utf8": "r54-logical-not-original64-readonly-replay-v2",
+      "before_utf8": "r54-logical-not-original64-readonly-replay-v1",
+      "input": {
+        "bytes": 5305,
+        "sha256": "cad0397ddb2eb415cd8509d85f3bfc0c2fc8d1c6e44dca3cbf2e23345720914b"
+      },
+      "label": "unique actual launch",
+      "offset": 4678,
+      "output": {
+        "bytes": 5305,
+        "sha256": "23ac7f37ff8cb5e942223f458d79b181a3b653dfb5660bea1784182ff5e35992"
+      }
+    },
+    {
+      "after_utf8": "replace('U.whole_inverse(factory_original, factory, factory_whole, 26)', 'U.whole_inverse(factory_original, factory, factory_whole, 30)')\nreplace('factory_whole_edits=26', 'factory_whole_edits=30')\nrestored=value\n",
+      "before_utf8": "restored=value\n",
+      "input": {
+        "bytes": 5305,
+        "sha256": "23ac7f37ff8cb5e942223f458d79b181a3b653dfb5660bea1784182ff5e35992"
+      },
+      "label": "exact complete30 factory derivation including original24, four repairs and two actual bindings",
+      "offset": 4727,
+      "output": {
+        "bytes": 5503,
+        "sha256": "4ebaa997b473583be6967809e64a8e9d3307d5eff46d886f152ffb2d229ef0d0"
+      }
+    }
+  ],
+  "schema": "r54.logical-not.readonly-v2.root-preparer.whole-inverse.v1",
+  "whole_forward_and_reverse": true
+}

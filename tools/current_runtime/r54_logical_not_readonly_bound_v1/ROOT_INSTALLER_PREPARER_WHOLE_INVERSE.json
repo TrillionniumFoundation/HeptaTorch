@@ -1,0 +1,170 @@
+{
+  "after": {
+    "bytes": 12220,
+    "sha256": "227a247e2b9c1a21bb66f1510a2e6f4a330076956dea484af3f097ccea4d82da",
+    "whole_utf8": "\"\"\"Exact create-only installer and original-resource launch for the unified replay.\"\"\"\nimport ast\nimport base64\nimport hashlib\nimport json\nfrom pathlib import Path\nimport types\nimport zlib\n\nROOT = Path(__file__).resolve().parent\nP = ROOT / \"prepared-actual\"\nOUT = ROOT / \"installer-actual\"\nH = \"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1\"\nN = H + \"/r54-logical-not-readonly-machine-controls-v1\"\n\n\ndef need(x, text):\n    if not x:\n        raise AssertionError(text)\n\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef git(raw):\n    return hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n\n\nF = types.ModuleType(\"_readonly_installer_inverse_helpers\")\nexec(compile((P / \"MACHINE_BINDING_FACTORY.py\").read_bytes(), \"whole_inverse_helpers\", \"exec\"), F.__dict__)\nfiles = {p.name: p.read_bytes() for p in P.iterdir() if p.is_file()}\nneed(len(files) == 35, \"exact complete readonly control population\")\nfactory_request = json.loads(files[\"FACTORY_REQUEST.ready.json\"])\nreplay_request = json.loads(files[\"REPLAY_REQUEST.ready.json\"])\nfact = json.loads(files[\"BINDING_FACT.json\"])\nbundle = dict(schema=\"r54.logical-not.readonly-machine.installation-bundle.v1\",\n              file_count=len(files), total_bytes=sum(map(len, files.values())),\n              files=[dict(name=name, path=N + \"/\" + name, **pin(raw), git_blob=git(raw), whole_utf8=raw.decode())\n                     for name, raw in sorted(files.items())],\n              original_machine_job=\"1a2c85d6857-49c7-268a2\", readonly_replay_executed=False)\nbundle_raw = enc(bundle)\npacked = zlib.compress(bundle_raw, 9)\ntransport_raw = enc(dict(schema=\"r54.logical-not.readonly-installation.exact-zlib-transport.v1\",\n                         compressed=pin(packed), decoded=pin(bundle_raw),\n                         base64=base64.b64encode(packed).decode()))\nneed(len(transport_raw) <= 1048576, \"unchanged1MiB stdin limit\")\nchains = {}\nfor name, raw in sorted(files.items()):\n    if not name.endswith(\".json\"):\n        continue\n    value = json.loads(raw)\n    if set(value) >= {\"before\", \"after\", \"edits\", \"whole_forward_and_reverse\"}:\n        before, after = value[\"before\"][\"whole_utf8\"].encode(), value[\"after\"][\"whole_utf8\"].encode()\n        need(F.source_inverse(before, after, value[\"edits\"], value[\"schema\"]) ==\n             {key: value[key] for key in (\"schema\", \"before\", \"after\", \"edits\", \"whole_forward_and_reverse\")},\n             \"complete source inverse before installation\")\n        if \"semantic_edits\" in value:\n            need(F.metadata_inverse(before, after, value[\"schema\"]) == value,\n                 \"complete metadata leaf and raw inverse\")\n        chains[name] = dict(before=pin(before), after=pin(after), edits=len(value[\"edits\"]),\n                            semantic_edits=len(value.get(\"semantic_edits\", [])))\nneed(len(chains) == 14, \"all14 whole inverse documents\")\noriginal = (ROOT / \"original/INSTALL.py\").read_bytes()\nneed(len(original) == 12703 and git(original) == \"a5baaf7917da3b73dc13aaa087099c1497bda98b\",\n     \"entire original installed controller\")\nold_line = next(line for line in original.splitlines(keepends=True) if line.startswith(b\"FIXED=\"))\nold_fixed = ast.literal_eval(ast.parse(old_line).body[0].value.args[0])\nfixed = json.loads(old_fixed)\nfixed.update(root=N, bundle=pin(bundle_raw),\n             files={name: dict(**pin(raw), git_blob=git(raw)) for name, raw in sorted(files.items())},\n             native=replay_request[\"native\"], source_index=replay_request[\"source_index\"],\n             limits=fact[\"original14_limits\"], replay_request=pin(files[\"REPLAY_REQUEST.ready.json\"]),\n             replay_launch=pin(files[\"REPLAY_LAUNCH.json\"]),\n             actual_report=factory_request[\"inputs\"][\"actual_report\"],\n             actual_proof=factory_request[\"complete_machine_proof\"], python_count=9,\n             transport=pin(transport_raw), compressed=pin(packed), inverse_chains=chains)\ncandidate = original\nedits = []\n\n\ndef change(old, new, label):\n    global candidate\n    candidate, edit = F.replacement(candidate, old, new, label)\n    edits.append(edit)\n\n\nchange(old_line, (\"FIXED=json.loads(\" + repr(json.dumps(fixed, sort_keys=True, separators=(\",\", \":\"))) + \")\\n\").encode(),\n       \"all35 exact current controls and actual machine bindings\")\nchange(b'\"\"\"Install15 complete genuine-bound readonly controls; execute no verifier.\"\"\"',\n       b'\"\"\"Install35 complete genuine-bound readonly controls; execute no verifier.\"\"\"',\n       \"precise current inventory documentation\")\nfor before, after in (\n    (b\"r54.smallint-classify.readonly-installation.exact-zlib-transport.v1\", b\"r54.logical-not.readonly-installation.exact-zlib-transport.v1\"),\n    (b\"r54.smallint-classify.readonly-machine.installation-bundle.v1\", b\"r54.logical-not.readonly-machine.installation-bundle.v1\"),\n    (b'len(q[\"files\"])==q[\"file_count\"]==15', b'len(q[\"files\"])==q[\"file_count\"]==35'),\n    (b'\"all15 exact unexecuted readonly controls\"', b'\"all35 exact unexecuted readonly controls\"'),\n    (b'len(syntax)==FIXED[\"python_count\"]==3', b'len(syntax)==FIXED[\"python_count\"]==9'),\n    (b'\"closed15 complete controls and3 syntax checks\"', b'\"closed35 complete controls and9 syntax checks\"'),\n    (b'req[\"native\"][\"bytes\"]==FIXED[\"limits\"][\"image_bytes\"]==16777216',\n     b'req[\"native\"][\"bytes\"]==16773120 and FIXED[\"limits\"][\"image_bytes\"]==16777216 and FIXED[\"limits\"][\"image_bytes\"]-req[\"native\"][\"bytes\"]==4096'),\n    (b'\"exact16MiB image and original reader execution profile\"',\n     b'\"exact current image under original16MiB bound and reader execution profile\"'),\n    (b'\"1a2c61087e0-49c7-1f5aa\"', b'\"1a2c85d6857-49c7-268a2\"'),\n    (b'r54.smallint-classify.readonly-control-materialization.v1', b'r54.logical-not.readonly-control-materialization.v1'),\n    (b'PASS_EXACT15_READONLY_CONTROLS_AND3_SYNTAX_ONLY', b'PASS_EXACT35_READONLY_CONTROLS_AND9_SYNTAX_ONLY'),\n    (b'\"closed15 readonly controls plus exact transport, original bundle and report\"',\n     b'\"closed35 readonly controls plus exact transport, original bundle and report\"'),\n):\n    change(before, after, \"explicit current data or scope identity\")\n\ninverse_helper = b'''def verify_whole_chain(raw, expected):\n d=parse(raw);a=d[\"before\"][\"whole_utf8\"].encode();b=d[\"after\"][\"whole_utf8\"].encode()\n need(pin(a)==expected[\"before\"]=={k:d[\"before\"][k]for k in(\"bytes\",\"sha256\")}and pin(b)==expected[\"after\"]=={k:d[\"after\"][k]for k in(\"bytes\",\"sha256\")},\"entire inverse endpoints\")\n need(d[\"whole_forward_and_reverse\"]is True and len(d[\"edits\"])==expected[\"edits\"],\"entire inverse edit count\")\n value=a\n for e in d[\"edits\"]:\n  old,new,at=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode(),e[\"offset\"]\n  need(type(at)is int and at>=0 and pin(value)==e[\"input\"]and value[at:at+len(old)]==old,\"whole inverse forward input\")\n  value=value[:at]+new+value[at+len(old):];need(pin(value)==e[\"output\"],\"whole inverse forward output\")\n need(value==b,\"entire inverse forward endpoint\")\n for e in reversed(d[\"edits\"]):\n  old,new,at=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode(),e[\"offset\"]\n  need(pin(value)==e[\"output\"]and value[at:at+len(new)]==new,\"whole inverse reverse input\")\n  value=value[:at]+old+value[at+len(new):];need(pin(value)==e[\"input\"],\"whole inverse reverse output\")\n need(value==a,\"entire original inverse bytes\")\n if \"semantic_edits\"in d:\n  old,new=parse(a),parse(b);changes=[]\n  def walk(x,y,path):\n   if type(x)is dict and type(y)is dict:\n    for k in sorted(set(x)|set(y)):\n     if k not in x:changes.append(dict(path=path+[k],operation=\"add\",after=y[k]))\n     elif k not in y:changes.append(dict(path=path+[k],operation=\"remove\",before=x[k]))\n     else:walk(x[k],y[k],path+[k])\n   elif x!=y or type(x)is not type(y):changes.append(dict(path=path,operation=\"replace\",before=x,after=y))\n  walk(old,new,[])\n  need(changes==d[\"semantic_edits\"]and len(changes)==expected[\"semantic_edits\"]and d[\"complete_leaf_forward_and_reverse\"]is True,\"every exact semantic inverse leaf\")\n else:need(expected[\"semantic_edits\"]==0,\"source inverse has no metadata leaves\")\n return dict(before=pin(a),after=pin(b),edits=len(d[\"edits\"]),semantic_edits=expected[\"semantic_edits\"])\n'''\nmarker = b\"resource.setrlimit(resource.RLIMIT_CPU,(15,15));\"\nchange(marker, inverse_helper + marker, \"prewrite complete14 inverse recheck\")\nprewrite = b'''inverse_checked={name:verify_whole_chain(files[name],expected)for name,expected in FIXED[\"inverse_chains\"].items()}\nneed(len(inverse_checked)==14,\"all14 complete source and metadata inverse documents\")\nfor name,row in factory[\"inputs\"].items():\n if row[\"path\"].startswith(FIXED[\"root\"]+\"/\"):\n  filename=row[\"path\"][len(FIXED[\"root\"])+1:]\n  need(filename in files and row==dict(path=FIXED[\"root\"]+\"/\"+filename,**pin(files[filename])),\"all installed fixed factory dependencies present\")\nneed(fact[\"actual_watched_input_rows_checked\"]==792 and fact[\"all8361_archived_stack_paths_recomputed\"]is True,\"genuine current full archive population\")\n'''\nmarker = b'root=ordinary(FIXED[\"root\"]);need(not os.path.lexists(root),\"fresh create-only root\");root.mkdir(mode=0o700)\\n'\nchange(marker, prewrite + marker, \"all inverse and dependency checks precede the first filesystem mutation\")\nchange(b\"python_AST_and_compile=syntax,machine_resource=\", b\"python_AST_and_compile=syntax,complete_whole_inverse_checks=inverse_checked,machine_resource=\",\n       \"record actual complete inverse preflight\")\nast.parse(candidate);compile(candidate, \"INSTALL.py\", \"exec\")\ninverse = F.source_inverse(original, candidate, edits,\n    \"r54.logical-not.readonly-installer.complete-whole-adaptation.v1\")\nold_tree, new_tree = ast.parse(original), ast.parse(candidate)\ndef bodies(raw, tree):\n    lines=raw.splitlines(keepends=True)\n    return {n.name:b\"\".join(lines[n.lineno-1:n.end_lineno])for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\nold_functions,new_functions=bodies(original,old_tree),bodies(candidate,new_tree)\nneed(set(old_functions)=={\"need\",\"pin\",\"unique\",\"parse\",\"ordinary\",\"fsync_dir\",\"put\"}\n     and all(new_functions[name]==body for name,body in old_functions.items()), \"seven complete original installer helpers unchanged\")\nlaunch = dict(host=\"ai395\", executable=\"/usr/bin/python3\", args=[\"-I\",\"-S\",\"-B\",\"-c\",candidate.decode()],\n              cwd=H,env={},stdin=transport_raw.decode(),timeout_seconds=35,memory_max_bytes=268435456,\n              nice=19,idempotency_key=\"r54-logical-not-readonly-exact35-controls-install-v1\")\nsummary=dict(schema=\"r54.logical-not.readonly-installer-preparation.v1\",\n             controller=pin(candidate),original_controller=pin(original),whole_inverse_edits=len(edits),\n             original_seven_helpers={name:pin(body)for name,body in old_functions.items()},\n             exact_files=len(files),total_bytes=sum(map(len,files.values())),python_count=9,\n             entire_inverse_documents=chains,bundle=pin(bundle_raw),compressed=pin(packed),transport=pin(transport_raw),\n             installed_root=N,source_index=replay_request[\"source_index\"],native=replay_request[\"native\"],\n             original_machine_job=factory_request[\"job_id\"],native_executed=False,H_process_started=False,\n             readonly_physical_replay_executed=False,full_SOURCE_admission=None,\n             original_installer_resources=dict(cpu_seconds=15,alarm_seconds=30,outer_seconds=35,memory_max_bytes=268435456,nice=19),\n             original_replay_resources=dict(cpu_seconds=600,outer_seconds=600,memory_max_bytes=4294967296,nice=19))\nneed(not OUT.exists(),\"fresh local installer preparation\")\nOUT.mkdir()\nfor name,raw in {\"INSTALL.py\":candidate,\"INSTALLER_WHOLE_INVERSE.json\":enc(inverse),\n                 \"BUNDLE.json\":bundle_raw,\"TRANSPORT.json\":transport_raw,\"INSTALL_LAUNCH.json\":enc(launch),\n                 \"PREPARATION.json\":enc(summary)}.items():\n    (OUT/name).write_bytes(raw)\nprint(json.dumps(dict(files=len(files),syntax=9,whole_inverse_edits=len(edits),inverse_documents=14,\n      controller=pin(candidate),bundle=pin(bundle_raw),transport=pin(transport_raw),launch=pin(enc(launch))),sort_keys=True))\n"
+  },
+  "before": {
+    "bytes": 12283,
+    "sha256": "411a902580256473ae3fffb70f7d336565873905e1bf0f07202cd69861b0cfc0",
+    "whole_utf8": "\"\"\"Exact create-only installer and original-resource launch for the unified replay.\"\"\"\nimport ast\nimport base64\nimport hashlib\nimport json\nfrom pathlib import Path\nimport types\nimport zlib\n\nROOT = Path(__file__).resolve().parent\nP = ROOT / \"prepared-actual\"\nOUT = ROOT / \"installer-actual\"\nH = \"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1\"\nN = H + \"/r54-unified-page-stack-readonly-machine-controls-v1\"\n\n\ndef need(x, text):\n    if not x:\n        raise AssertionError(text)\n\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef git(raw):\n    return hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n\n\nF = types.ModuleType(\"_readonly_installer_inverse_helpers\")\nexec(compile((P / \"MACHINE_BINDING_FACTORY.py\").read_bytes(), \"whole_inverse_helpers\", \"exec\"), F.__dict__)\nfiles = {p.name: p.read_bytes() for p in P.iterdir() if p.is_file()}\nneed(len(files) == 35, \"exact complete readonly control population\")\nfactory_request = json.loads(files[\"FACTORY_REQUEST.ready.json\"])\nreplay_request = json.loads(files[\"REPLAY_REQUEST.ready.json\"])\nfact = json.loads(files[\"BINDING_FACT.json\"])\nbundle = dict(schema=\"r54.unified-page-stack.readonly-machine.installation-bundle.v1\",\n              file_count=len(files), total_bytes=sum(map(len, files.values())),\n              files=[dict(name=name, path=N + \"/\" + name, **pin(raw), git_blob=git(raw), whole_utf8=raw.decode())\n                     for name, raw in sorted(files.items())],\n              original_machine_job=\"1a2c7f6322b-49c7-25351\", readonly_replay_executed=False)\nbundle_raw = enc(bundle)\npacked = zlib.compress(bundle_raw, 9)\ntransport_raw = enc(dict(schema=\"r54.unified-page-stack.readonly-installation.exact-zlib-transport.v1\",\n                         compressed=pin(packed), decoded=pin(bundle_raw),\n                         base64=base64.b64encode(packed).decode()))\nneed(len(transport_raw) <= 1048576, \"unchanged1MiB stdin limit\")\nchains = {}\nfor name, raw in sorted(files.items()):\n    if not name.endswith(\".json\"):\n        continue\n    value = json.loads(raw)\n    if set(value) >= {\"before\", \"after\", \"edits\", \"whole_forward_and_reverse\"}:\n        before, after = value[\"before\"][\"whole_utf8\"].encode(), value[\"after\"][\"whole_utf8\"].encode()\n        need(F.source_inverse(before, after, value[\"edits\"], value[\"schema\"]) ==\n             {key: value[key] for key in (\"schema\", \"before\", \"after\", \"edits\", \"whole_forward_and_reverse\")},\n             \"complete source inverse before installation\")\n        if \"semantic_edits\" in value:\n            need(F.metadata_inverse(before, after, value[\"schema\"]) == value,\n                 \"complete metadata leaf and raw inverse\")\n        chains[name] = dict(before=pin(before), after=pin(after), edits=len(value[\"edits\"]),\n                            semantic_edits=len(value.get(\"semantic_edits\", [])))\nneed(len(chains) == 14, \"all14 whole inverse documents\")\noriginal = (ROOT / \"original/INSTALL.py\").read_bytes()\nneed(len(original) == 12703 and git(original) == \"a5baaf7917da3b73dc13aaa087099c1497bda98b\",\n     \"entire original installed controller\")\nold_line = next(line for line in original.splitlines(keepends=True) if line.startswith(b\"FIXED=\"))\nold_fixed = ast.literal_eval(ast.parse(old_line).body[0].value.args[0])\nfixed = json.loads(old_fixed)\nfixed.update(root=N, bundle=pin(bundle_raw),\n             files={name: dict(**pin(raw), git_blob=git(raw)) for name, raw in sorted(files.items())},\n             native=replay_request[\"native\"], source_index=replay_request[\"source_index\"],\n             limits=fact[\"original14_limits\"], replay_request=pin(files[\"REPLAY_REQUEST.ready.json\"]),\n             replay_launch=pin(files[\"REPLAY_LAUNCH.json\"]),\n             actual_report=factory_request[\"inputs\"][\"actual_report\"],\n             actual_proof=factory_request[\"complete_machine_proof\"], python_count=9,\n             transport=pin(transport_raw), compressed=pin(packed), inverse_chains=chains)\ncandidate = original\nedits = []\n\n\ndef change(old, new, label):\n    global candidate\n    candidate, edit = F.replacement(candidate, old, new, label)\n    edits.append(edit)\n\n\nchange(old_line, (\"FIXED=json.loads(\" + repr(json.dumps(fixed, sort_keys=True, separators=(\",\", \":\"))) + \")\\n\").encode(),\n       \"all35 exact current controls and actual machine bindings\")\nchange(b'\"\"\"Install15 complete genuine-bound readonly controls; execute no verifier.\"\"\"',\n       b'\"\"\"Install35 complete genuine-bound readonly controls; execute no verifier.\"\"\"',\n       \"precise current inventory documentation\")\nfor before, after in (\n    (b\"r54.smallint-classify.readonly-installation.exact-zlib-transport.v1\", b\"r54.unified-page-stack.readonly-installation.exact-zlib-transport.v1\"),\n    (b\"r54.smallint-classify.readonly-machine.installation-bundle.v1\", b\"r54.unified-page-stack.readonly-machine.installation-bundle.v1\"),\n    (b'len(q[\"files\"])==q[\"file_count\"]==15', b'len(q[\"files\"])==q[\"file_count\"]==35'),\n    (b'\"all15 exact unexecuted readonly controls\"', b'\"all35 exact unexecuted readonly controls\"'),\n    (b'len(syntax)==FIXED[\"python_count\"]==3', b'len(syntax)==FIXED[\"python_count\"]==9'),\n    (b'\"closed15 complete controls and3 syntax checks\"', b'\"closed35 complete controls and9 syntax checks\"'),\n    (b'req[\"native\"][\"bytes\"]==FIXED[\"limits\"][\"image_bytes\"]==16777216',\n     b'req[\"native\"][\"bytes\"]==16773120 and FIXED[\"limits\"][\"image_bytes\"]==16777216 and FIXED[\"limits\"][\"image_bytes\"]-req[\"native\"][\"bytes\"]==4096'),\n    (b'\"exact16MiB image and original reader execution profile\"',\n     b'\"exact current image under original16MiB bound and reader execution profile\"'),\n    (b'\"1a2c61087e0-49c7-1f5aa\"', b'\"1a2c7f6322b-49c7-25351\"'),\n    (b'r54.smallint-classify.readonly-control-materialization.v1', b'r54.unified-page-stack.readonly-control-materialization.v1'),\n    (b'PASS_EXACT15_READONLY_CONTROLS_AND3_SYNTAX_ONLY', b'PASS_EXACT35_READONLY_CONTROLS_AND9_SYNTAX_ONLY'),\n    (b'\"closed15 readonly controls plus exact transport, original bundle and report\"',\n     b'\"closed35 readonly controls plus exact transport, original bundle and report\"'),\n):\n    change(before, after, \"explicit current data or scope identity\")\n\ninverse_helper = b'''def verify_whole_chain(raw, expected):\n d=parse(raw);a=d[\"before\"][\"whole_utf8\"].encode();b=d[\"after\"][\"whole_utf8\"].encode()\n need(pin(a)==expected[\"before\"]=={k:d[\"before\"][k]for k in(\"bytes\",\"sha256\")}and pin(b)==expected[\"after\"]=={k:d[\"after\"][k]for k in(\"bytes\",\"sha256\")},\"entire inverse endpoints\")\n need(d[\"whole_forward_and_reverse\"]is True and len(d[\"edits\"])==expected[\"edits\"],\"entire inverse edit count\")\n value=a\n for e in d[\"edits\"]:\n  old,new,at=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode(),e[\"offset\"]\n  need(type(at)is int and at>=0 and pin(value)==e[\"input\"]and value[at:at+len(old)]==old,\"whole inverse forward input\")\n  value=value[:at]+new+value[at+len(old):];need(pin(value)==e[\"output\"],\"whole inverse forward output\")\n need(value==b,\"entire inverse forward endpoint\")\n for e in reversed(d[\"edits\"]):\n  old,new,at=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode(),e[\"offset\"]\n  need(pin(value)==e[\"output\"]and value[at:at+len(new)]==new,\"whole inverse reverse input\")\n  value=value[:at]+old+value[at+len(new):];need(pin(value)==e[\"input\"],\"whole inverse reverse output\")\n need(value==a,\"entire original inverse bytes\")\n if \"semantic_edits\"in d:\n  old,new=parse(a),parse(b);changes=[]\n  def walk(x,y,path):\n   if type(x)is dict and type(y)is dict:\n    for k in sorted(set(x)|set(y)):\n     if k not in x:changes.append(dict(path=path+[k],operation=\"add\",after=y[k]))\n     elif k not in y:changes.append(dict(path=path+[k],operation=\"remove\",before=x[k]))\n     else:walk(x[k],y[k],path+[k])\n   elif x!=y or type(x)is not type(y):changes.append(dict(path=path,operation=\"replace\",before=x,after=y))\n  walk(old,new,[])\n  need(changes==d[\"semantic_edits\"]and len(changes)==expected[\"semantic_edits\"]and d[\"complete_leaf_forward_and_reverse\"]is True,\"every exact semantic inverse leaf\")\n else:need(expected[\"semantic_edits\"]==0,\"source inverse has no metadata leaves\")\n return dict(before=pin(a),after=pin(b),edits=len(d[\"edits\"]),semantic_edits=expected[\"semantic_edits\"])\n'''\nmarker = b\"resource.setrlimit(resource.RLIMIT_CPU,(15,15));\"\nchange(marker, inverse_helper + marker, \"prewrite complete14 inverse recheck\")\nprewrite = b'''inverse_checked={name:verify_whole_chain(files[name],expected)for name,expected in FIXED[\"inverse_chains\"].items()}\nneed(len(inverse_checked)==14,\"all14 complete source and metadata inverse documents\")\nfor name,row in factory[\"inputs\"].items():\n if row[\"path\"].startswith(FIXED[\"root\"]+\"/\"):\n  filename=row[\"path\"][len(FIXED[\"root\"])+1:]\n  need(filename in files and row==dict(path=FIXED[\"root\"]+\"/\"+filename,**pin(files[filename])),\"all installed fixed factory dependencies present\")\nneed(fact[\"actual_watched_input_rows_checked\"]==865 and fact[\"all8361_archived_stack_paths_recomputed\"]is True,\"genuine current full archive population\")\n'''\nmarker = b'root=ordinary(FIXED[\"root\"]);need(not os.path.lexists(root),\"fresh create-only root\");root.mkdir(mode=0o700)\\n'\nchange(marker, prewrite + marker, \"all inverse and dependency checks precede the first filesystem mutation\")\nchange(b\"python_AST_and_compile=syntax,machine_resource=\", b\"python_AST_and_compile=syntax,complete_whole_inverse_checks=inverse_checked,machine_resource=\",\n       \"record actual complete inverse preflight\")\nast.parse(candidate);compile(candidate, \"INSTALL.py\", \"exec\")\ninverse = F.source_inverse(original, candidate, edits,\n    \"r54.unified-page-stack.readonly-installer.complete-whole-adaptation.v1\")\nold_tree, new_tree = ast.parse(original), ast.parse(candidate)\ndef bodies(raw, tree):\n    lines=raw.splitlines(keepends=True)\n    return {n.name:b\"\".join(lines[n.lineno-1:n.end_lineno])for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\nold_functions,new_functions=bodies(original,old_tree),bodies(candidate,new_tree)\nneed(set(old_functions)=={\"need\",\"pin\",\"unique\",\"parse\",\"ordinary\",\"fsync_dir\",\"put\"}\n     and all(new_functions[name]==body for name,body in old_functions.items()), \"seven complete original installer helpers unchanged\")\nlaunch = dict(host=\"ai395\", executable=\"/usr/bin/python3\", args=[\"-I\",\"-S\",\"-B\",\"-c\",candidate.decode()],\n              cwd=H,env={},stdin=transport_raw.decode(),timeout_seconds=35,memory_max_bytes=268435456,\n              nice=19,idempotency_key=\"r54-unified-page-stack-readonly-exact35-controls-install-v1\")\nsummary=dict(schema=\"r54.unified-page-stack.readonly-installer-preparation.v1\",\n             controller=pin(candidate),original_controller=pin(original),whole_inverse_edits=len(edits),\n             original_seven_helpers={name:pin(body)for name,body in old_functions.items()},\n             exact_files=len(files),total_bytes=sum(map(len,files.values())),python_count=9,\n             entire_inverse_documents=chains,bundle=pin(bundle_raw),compressed=pin(packed),transport=pin(transport_raw),\n             installed_root=N,source_index=replay_request[\"source_index\"],native=replay_request[\"native\"],\n             original_machine_job=factory_request[\"job_id\"],native_executed=False,H_process_started=False,\n             readonly_physical_replay_executed=False,full_SOURCE_admission=None,\n             original_installer_resources=dict(cpu_seconds=15,alarm_seconds=30,outer_seconds=35,memory_max_bytes=268435456,nice=19),\n             original_replay_resources=dict(cpu_seconds=600,outer_seconds=600,memory_max_bytes=4294967296,nice=19))\nneed(not OUT.exists(),\"fresh local installer preparation\")\nOUT.mkdir()\nfor name,raw in {\"INSTALL.py\":candidate,\"INSTALLER_WHOLE_INVERSE.json\":enc(inverse),\n                 \"BUNDLE.json\":bundle_raw,\"TRANSPORT.json\":transport_raw,\"INSTALL_LAUNCH.json\":enc(launch),\n                 \"PREPARATION.json\":enc(summary)}.items():\n    (OUT/name).write_bytes(raw)\nprint(json.dumps(dict(files=len(files),syntax=9,whole_inverse_edits=len(edits),inverse_documents=14,\n      controller=pin(candidate),bundle=pin(bundle_raw),transport=pin(transport_raw),launch=pin(enc(launch))),sort_keys=True))\n"
+  },
+  "steps": [
+    {
+      "after": "N = H + \"/r54-logical-not-readonly-machine-controls-v1\"\n",
+      "before": "N = H + \"/r54-unified-page-stack-readonly-machine-controls-v1\"\n",
+      "input": {
+        "bytes": 12283,
+        "sha256": "411a902580256473ae3fffb70f7d336565873905e1bf0f07202cd69861b0cfc0"
+      },
+      "offset": 372,
+      "output": {
+        "bytes": 12276,
+        "sha256": "0501d164c3cf99e1b82c9c7794444b30f7382496c3d04c3d0f08262a98230d0f"
+      }
+    },
+    {
+      "after": "              nice=19,idempotency_key=\"r54-logical-not-readonly-exact35-controls-install-v1\")\n",
+      "before": "              nice=19,idempotency_key=\"r54-unified-page-stack-readonly-exact35-controls-install-v1\")\n",
+      "input": {
+        "bytes": 12276,
+        "sha256": "0501d164c3cf99e1b82c9c7794444b30f7382496c3d04c3d0f08262a98230d0f"
+      },
+      "offset": 10558,
+      "output": {
+        "bytes": 12269,
+        "sha256": "b08d5d5b32a0c3ba59d66f6e00dd49bd1bc22d1e41e8ec3acdffad50046de680"
+      }
+    },
+    {
+      "after": "bundle = dict(schema=\"r54.logical-not.readonly-machine.installation-bundle.v1\",\n",
+      "before": "bundle = dict(schema=\"r54.unified-page-stack.readonly-machine.installation-bundle.v1\",\n",
+      "input": {
+        "bytes": 12269,
+        "sha256": "b08d5d5b32a0c3ba59d66f6e00dd49bd1bc22d1e41e8ec3acdffad50046de680"
+      },
+      "offset": 1279,
+      "output": {
+        "bytes": 12262,
+        "sha256": "8266f5e30ce0fe44a4ef7f834abceee1517483b03354ccb265e54d79904e0785"
+      }
+    },
+    {
+      "after": "transport_raw = enc(dict(schema=\"r54.logical-not.readonly-installation.exact-zlib-transport.v1\",\n",
+      "before": "transport_raw = enc(dict(schema=\"r54.unified-page-stack.readonly-installation.exact-zlib-transport.v1\",\n",
+      "input": {
+        "bytes": 12262,
+        "sha256": "8266f5e30ce0fe44a4ef7f834abceee1517483b03354ccb265e54d79904e0785"
+      },
+      "offset": 1771,
+      "output": {
+        "bytes": 12255,
+        "sha256": "e0d395b9675496a2b57e26f0256e36940fece98152fc51b874976cc6406386c0"
+      }
+    },
+    {
+      "after": "    (b\"r54.smallint-classify.readonly-installation.exact-zlib-transport.v1\", b\"r54.logical-not.readonly-installation.exact-zlib-transport.v1\"),\n",
+      "before": "    (b\"r54.smallint-classify.readonly-installation.exact-zlib-transport.v1\", b\"r54.unified-page-stack.readonly-installation.exact-zlib-transport.v1\"),\n",
+      "input": {
+        "bytes": 12255,
+        "sha256": "e0d395b9675496a2b57e26f0256e36940fece98152fc51b874976cc6406386c0"
+      },
+      "offset": 4705,
+      "output": {
+        "bytes": 12248,
+        "sha256": "3f1d1ba9b40f8c77452cb5c5b06156526423b9aff79e4728faca11844f6986e4"
+      }
+    },
+    {
+      "after": "    (b\"r54.smallint-classify.readonly-machine.installation-bundle.v1\", b\"r54.logical-not.readonly-machine.installation-bundle.v1\"),\n",
+      "before": "    (b\"r54.smallint-classify.readonly-machine.installation-bundle.v1\", b\"r54.unified-page-stack.readonly-machine.installation-bundle.v1\"),\n",
+      "input": {
+        "bytes": 12248,
+        "sha256": "3f1d1ba9b40f8c77452cb5c5b06156526423b9aff79e4728faca11844f6986e4"
+      },
+      "offset": 4849,
+      "output": {
+        "bytes": 12241,
+        "sha256": "a7ee4445a9ad6b3e85e08b7ba1508c0e92396e8e3e774b6602f1baeab451be4f"
+      }
+    },
+    {
+      "after": "    (b'r54.smallint-classify.readonly-control-materialization.v1', b'r54.logical-not.readonly-control-materialization.v1'),\n",
+      "before": "    (b'r54.smallint-classify.readonly-control-materialization.v1', b'r54.unified-page-stack.readonly-control-materialization.v1'),\n",
+      "input": {
+        "bytes": 12241,
+        "sha256": "a7ee4445a9ad6b3e85e08b7ba1508c0e92396e8e3e774b6602f1baeab451be4f"
+      },
+      "offset": 5812,
+      "output": {
+        "bytes": 12234,
+        "sha256": "14558f4b78a027d2b05e2f297f9a3da8a208c55b31007ae356045beef0d994b3"
+      }
+    },
+    {
+      "after": "    \"r54.logical-not.readonly-installer.complete-whole-adaptation.v1\")\n",
+      "before": "    \"r54.unified-page-stack.readonly-installer.complete-whole-adaptation.v1\")\n",
+      "input": {
+        "bytes": 12234,
+        "sha256": "14558f4b78a027d2b05e2f297f9a3da8a208c55b31007ae356045beef0d994b3"
+      },
+      "offset": 9673,
+      "output": {
+        "bytes": 12227,
+        "sha256": "891cb9f433e6644d84f00a55416c1a4805663388378dd8de26551595849bec29"
+      }
+    },
+    {
+      "after": "summary=dict(schema=\"r54.logical-not.readonly-installer-preparation.v1\",\n",
+      "before": "summary=dict(schema=\"r54.unified-page-stack.readonly-installer-preparation.v1\",\n",
+      "input": {
+        "bytes": 12227,
+        "sha256": "891cb9f433e6644d84f00a55416c1a4805663388378dd8de26551595849bec29"
+      },
+      "offset": 10610,
+      "output": {
+        "bytes": 12220,
+        "sha256": "b20c45fd38597c0bf2b77f1c5e81c7910c1272ff71b159eff4baaa52e3e13c22"
+      }
+    },
+    {
+      "after": "              original_machine_job=\"1a2c85d6857-49c7-268a2\", readonly_replay_executed=False)\n",
+      "before": "              original_machine_job=\"1a2c7f6322b-49c7-25351\", readonly_replay_executed=False)\n",
+      "input": {
+        "bytes": 12220,
+        "sha256": "b20c45fd38597c0bf2b77f1c5e81c7910c1272ff71b159eff4baaa52e3e13c22"
+      },
+      "offset": 1615,
+      "output": {
+        "bytes": 12220,
+        "sha256": "03cc70018d8bd4779d71aa11786423181f6f92d7c508c6fe7bdfc66c4168e738"
+      }
+    },
+    {
+      "after": "    (b'\"1a2c61087e0-49c7-1f5aa\"', b'\"1a2c85d6857-49c7-268a2\"'),\n",
+      "before": "    (b'\"1a2c61087e0-49c7-1f5aa\"', b'\"1a2c7f6322b-49c7-25351\"'),\n",
+      "input": {
+        "bytes": 12220,
+        "sha256": "03cc70018d8bd4779d71aa11786423181f6f92d7c508c6fe7bdfc66c4168e738"
+      },
+      "offset": 5748,
+      "output": {
+        "bytes": 12220,
+        "sha256": "63bfd2050f659dad64f692ed96828d690a5a47c356fa3c3161aa3eaeb750868a"
+      }
+    },
+    {
+      "after": "fact[\"actual_watched_input_rows_checked\"]==792",
+      "before": "fact[\"actual_watched_input_rows_checked\"]==865",
+      "input": {
+        "bytes": 12220,
+        "sha256": "63bfd2050f659dad64f692ed96828d690a5a47c356fa3c3161aa3eaeb750868a"
+      },
+      "offset": 8963,
+      "output": {
+        "bytes": 12220,
+        "sha256": "227a247e2b9c1a21bb66f1510a2e6f4a330076956dea484af3f097ccea4d82da"
+      }
+    }
+  ]
+}
