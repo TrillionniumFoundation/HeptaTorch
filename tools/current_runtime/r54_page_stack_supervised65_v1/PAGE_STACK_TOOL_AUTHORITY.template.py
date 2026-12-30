@@ -1,0 +1,150 @@
+"""Read the entire actual four-process linker build without executing a child."""
+import ast,hashlib,json,os,stat,struct,types
+from pathlib import Path,PurePosixPath
+H='/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1'
+CONTROL=H+'/r54-page-stack-linker-controls-v1'
+ACTUAL=H+'/r54-page-stack-linker-build-actual-v1'
+EXPECTED_FILES=None
+COMPILER=dict(bytes=729088,sha256='b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f')
+BRIDGE=dict(bytes=421888,sha256='caf46f20eff1ae036a9a459151954bc1948da1f71e392d6649e00d8d751e7286')
+PARENT=dict(bytes=450560,sha256='63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68')
+CANDIDATE=dict(bytes=450560,sha256='9bfa0583f822697d54669542fbf3dd0f31893bee145384947a538114b4534322')
+F=('st_dev','st_ino','st_mode','st_nlink','st_size','st_mtime_ns','st_ctime_ns')
+def need(ok,message):
+ if not ok:raise AssertionError(message)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def ident(r):return {k:r[k]for k in('bytes','sha256')}
+def unique(items):
+ result={}
+ for k,v in items:need(k not in result,'unique original evidence key');result[k]=v
+ return result
+def parse(b):return json.loads(b,object_pairs_hook=unique)
+def enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+def module(name,raw,path):
+ ast.parse(raw,filename=path);m=types.ModuleType(name);m.__file__=path
+ exec(compile(raw,path,'exec',dont_inherit=True,optimize=0),m.__dict__);return m
+def tool_json(raw):
+ v=parse(raw)
+ if 'content'in v:
+  need(not v.get('isError',False),'successful original MCP evidence')
+  texts=[x['text']for x in v['content']if x['type']=='text'];need(len(texts)==1,'one original structured MCP result');return parse(texts[0])
+ return v
+def stream_bytes(r):
+ b=bytes.fromhex(r['bytes_hex']);need(r['offset']==0 and r['eof']is True and r['next_offset']==r['size']==len(b)and r['text'].encode()==b,'complete original stream and EOF');return b
+def request(obj):return b'HIASTKL1'+struct.pack('<3Q',1,2,0)+b'f0'+struct.pack('<Q',len(obj))+obj
+def verify(read,q):
+ need(q['ready']is True and set(q)=={'ready','report','custody','launch','h_start','h_status','h_streams'},'bound actual four-process authority request')
+ need(q['report']['path']==ACTUAL+'/build.json'and q['custody']['path']==ACTUAL+'/custody.json','one actual new linker build output')
+ watched={}
+ def take(row):
+  raw=read(row);need(pin(raw)==ident(row),'whole four-tool input')
+  need(row['path']not in watched or ident(watched[row['path']])==ident(row),'one complete input identity');watched[row['path']]=dict(row);return raw
+ controls={name:take(dict(path=CONTROL+'/'+name,**ident(row)))for name,row in EXPECTED_FILES.items()}
+ launch=parse(take(q['launch']));need(take(q['launch'])==controls['BUILD_LAUNCH.ready.json'],'actual launch equals installed whole launch')
+ need(launch==dict(host='ai395',executable='/usr/bin/python3',args=['-I','-S','-B',CONTROL+'/BUILD.py','--repo',CONTROL,'--bootstrap-capsule',CONTROL+'/bootstrap.tar.xz','--output',ACTUAL],cwd=H,env={},stdin='',timeout_seconds=600,memory_max_bytes=4<<30,nice=19,idempotency_key='r54-page-stack-linker-original-and-candidate-build-v1'),'exact declared outer and original four-tool invocation')
+ report=parse(take(q['report']));custody=parse(take(q['custody']))
+ need(report['schema']=='r54.image16.proved-page-stack.actual-retained-bootstrap-build.v1'and report['status']=='PASS_NEW_NATIVE_PAGE_STACK_BUILD'and 'error'not in report and 'input_stability_error'not in report,'successful whole actual tool build')
+ for name in('new_independent_build','explicit_retained_bootstrap','parent_native_reproduced_exactly','complete_source_inverse','all_complete_inputs_unchanged'):need(report[name]is True,'original positive tool-build fact '+name)
+ for name in('compiler_rebuilt','bridge_rebuilt','application_executed','full_pytorch_rewrite_complete','candidate_identity_locked','benchmark_executed','performance_measured'):need(report[name]is False,'explicit tool-build qualification boundary '+name)
+ need(report['original_per_tool_deadline_seconds']==120 and report['actual_native_processes']==len(report['processes'])==4,'all four original native processes and deadlines')
+ need(custody['schema']=='heptatorch.linker-lookup-hoist.complete-original-custody.v1'and custody['file_count']==len(custody['files'])==53 and custody['every_original_read_twice']is True and custody['self_exclusions']==['custody.json'],'all53 original outputs and exact custody scope')
+ physical={}
+ for name,row in sorted(custody['files'].items()):
+  path=PurePosixPath(name);need(str(path)==name and not path.is_absolute()and '..'not in path.parts and '\\'not in name,'canonical complete tool output')
+  p=Path(ACTUAL)/name;s=p.lstat()
+  need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and all(type(row['physical'][k])is int and row['physical'][k]==getattr(s,k)for k in F)and stat.S_IMODE(s.st_mode)==row['mode'],'whole original output physical custody')
+  b=take(dict(path=str(p),**ident(row)));t=p.lstat();need(all(getattr(s,k)==getattr(t,k)for k in F),'unchanged physical output while read');physical[name]=b
+ need(custody['complete_bytes']==sum(map(len,physical.values())),'entire53 output byte count')
+ need(physical['build.json']==take(q['report']),'actual build report is its complete custody member')
+ bs=module('_complete_original_bootstrap',controls['bootstrap.py'],CONTROL+'/bootstrap.py');bootstrap,manifest=bs.admit(controls['bootstrap.tar.xz'])
+ need(physical['inputs/original-bootstrap-capsule.tar.xz']==controls['bootstrap.tar.xz'],'whole retained bootstrap capsule')
+ for name,b in bootstrap.items():need(physical['inputs/bootstrap-originals/'+name]==b,'all original capsule members retain every byte')
+ need(physical['inputs/stack-module-compiler']==bootstrap['compiler']and physical['inputs/bootstrap-bridge']==bootstrap['bridge'],'actual compiler and bridge complete bytes')
+ image=module('_complete_original_image16',controls['image16_source.py'],CONTROL+'/image16_source.py');parent,parent_relation=image.transform(controls['entropy.hepta'])
+ page=module('_complete_current_page_stack',controls['page_stack_source.py'],CONTROL+'/page_stack_source.py');candidate,relation=page.derive(parent)
+ need(parent==controls['PARENT_SOURCE.hepta']==physical['sources/parent-linker.hepta']and candidate==controls['CANDIDATE_SOURCE.hepta']==physical['sources/candidate-linker.hepta'],'entire original and changed HIA sources independently rederived')
+ need(enc(parent_relation)==physical['image16-source-admission.json']and enc(relation)==physical['page-stack-source-admission.json']==controls['PAGE_STACK_WHOLE_INVERSE.json'],'complete source relations match actual outputs')
+ for name in('entropy.hepta','image16_source.py','page_stack_source.py'):need(physical['sources/'+name]==controls[name],'exact actual copied source '+name)
+ need(report['parent_source']==pin(parent)and report['candidate_source']==pin(candidate),'complete actual source pins')
+ expected_names={'build.json','image16-source-admission.json','page-stack-source-admission.json','parent-linker','candidate-linker','inputs/original-bootstrap-capsule.tar.xz','inputs/stack-module-compiler','inputs/bootstrap-bridge','sources/parent-linker.hepta','sources/candidate-linker.hepta'}
+ expected_names|={'inputs/bootstrap-originals/'+name for name in bootstrap}
+ expected_names|={'sources/'+name for name in('entropy.hepta','image16_source.py','page_stack_source.py')}
+ process_evidence=[];births=set();parents=set()
+ for index,label in enumerate(('compile-parent','link-parent','compile-candidate','link-candidate')):
+  r=report['processes'][index];prefix='processes/'+label+'/'
+  names=('request.json','input.bin','birth.proc-stat.bin','actual-exe.bin','stdout.bin','stderr.bin','terminal.json');expected_names|={prefix+n for n in names}
+  tool_path=ACTUAL+'/inputs/'+('stack-module-compiler'if index%2==0 else'bootstrap-bridge');tool=bootstrap['compiler'if index%2==0 else'bridge'];tp=COMPILER if index%2==0 else BRIDGE
+  source=parent if index<2 else candidate;payload=source if index%2==0 else request(physical['processes/'+('compile-parent'if index==1 else'compile-candidate')+'/stdout.bin'])
+  initial=dict(label=label,argv=[tool_path],environment={'PATH':''},shell=False,cwd=ACTUAL,tool=tp,input=pin(payload),deadline_seconds=120,started=False,exit_code=None,stdout_EOF=False,stderr_EOF=False,timed_out=False,actual_executable_observed=False)
+  need(physical[prefix+'request.json']==enc(initial),'whole actual original child request')
+  need(physical[prefix+'input.bin']==payload and r['input']==pin(payload),'whole actual compilation/linking input')
+  need(physical[prefix+'actual-exe.bin']==tool and r['actual_proc_exe']==pin(tool)==tp and r['tool']==tp,'whole actual kernel-selected executable')
+  need(all(r[k]==initial[k]for k in('label','argv','environment','shell','cwd','tool','input','deadline_seconds')),'complete unchanged actual child invocation')
+  need(r['started']is True and r['actual_executable_observed']is True and type(r['exit_code'])is int and r['exit_code']==0 and r['timed_out']is False and r['stdout_EOF']is True and r['stderr_EOF']is True and 'error'not in r and not r.get('forced_cleanup',False),'actual child successful termination')
+  need(physical[prefix+'terminal.json']==enc(r),'whole terminal record equals actual build process')
+  stdout=physical[prefix+'stdout.bin'];stderr=physical[prefix+'stderr.bin']
+  need(r['stdout']==pin(stdout)and r['stderr']==pin(stderr)and not stderr and stdout[:6]==b'\x7fELF\x02\x01'and struct.unpack_from('<H',stdout,18)[0]==62,'whole native stdout, stderr and ELF target')
+  birth=physical[prefix+'birth.proc-stat.bin'];fields=birth[birth.rfind(b')')+2:].split()
+  need(r['birth']==pin(birth)and int(birth.split(b' ',1)[0])==r['pid']and int(fields[1])==r['parent_pid']and int(fields[19])==r['start_ticks'],'entire kernel child birth and parent')
+  identity=(r['pid'],r['start_ticks']);need(identity not in births,'four distinct actual child births');births.add(identity);parents.add(r['parent_pid'])
+  need(type(r['elapsed_seconds'])in(int,float)and 0<=r['elapsed_seconds']<=600,'bounded actual child elapsed observation')
+  if index%2:
+   role='parent'if index==1 else'candidate';expected=PARENT if index==1 else CANDIDATE
+   need(stdout==physical[role+'-linker']and pin(stdout)==expected and report['products'][role]==dict(path=ACTUAL+'/'+role+'-linker',**expected),'whole reproduced parent and actual new candidate bytes')
+  process_evidence.append(dict(label=label,input=pin(payload),stdout=pin(stdout),stderr=pin(stderr),tool=tp,pid=r['pid'],start_ticks=r['start_ticks'],parent_pid=r['parent_pid']))
+ need(len(parents)==1 and set(physical)==expected_names and len(expected_names)==53,'one actual build parent and closed entire53-file namespace')
+ expected_inputs={CONTROL+'/'+n for n in('BUILD.py','audit.py','bootstrap.py','entropy.hepta','image16_source.py','page_stack_source.py','bootstrap.tar.xz')}
+ expected_inputs|={ACTUAL+'/inputs/stack-module-compiler',ACTUAL+'/inputs/bootstrap-bridge',ACTUAL+'/parent-linker',ACTUAL+'/candidate-linker'}
+ expected_inputs|={ACTUAL+'/processes/'+x+'/input.bin'for x in('compile-parent','link-parent','compile-candidate','link-candidate')}
+ need(set(report['inputs'])==expected_inputs and len(expected_inputs)==15,'all15 actual build inputs retained')
+ for path,r in report['inputs'].items():
+  s=Path(path).lstat();need(all(getattr(s,k)==r['physical'][k]for k in F)and stat.S_IMODE(s.st_mode)==r['mode'],'all actual original input physical identities');take(dict(path=path,**ident(r)))
+ start=tool_json(take(q['h_start']));status=tool_json(take(q['h_status']));streams=tool_json(take(q['h_streams']));job=start['job'];job_id=job['id']
+ need(start['reused']is False and start['audit_recorded']is True and start['launch']['ok']is True and job['launch_state']=='launched'and job['launch_error']is None and job['host']=='ai395'and job['execution_mode']=='operator'and job['executable']==launch['executable']and job['args']==launch['args']and job['cwd']==launch['cwd']and job['env_keys']==[] and job['idempotency_key']==launch['idempotency_key'],'whole actual non-replayed H invocation')
+ need(status['job_id']==streams['job_id']==job_id and status['state']=='succeeded'and type(status['exit_code'])is int and status['exit_code']==0 and status['timed_out']is False and status['cancelled']is False and status['automatic_retry']is False and status['output_complete']is True and status['output_durable']is True and status['terminal_publication_confirmed']is True,'authoritative H terminal, no timeout or retry')
+ stdout=stream_bytes(streams['stdout']);stderr=stream_bytes(streams['stderr']);need(not stderr and stdout.endswith(b'\n')and len(stdout.splitlines())==1,'complete one-line stdout and zero stderr')
+ expected_stdout=dict(status=report['status'],actual_native_processes=4,products=report['products'],preserved_files=53,full_pytorch_rewrite_complete=False)
+ need(stdout==(json.dumps(expected_stdout,sort_keys=True)+'\n').encode(),'entire actual stdout matches whole report')
+ for stream,raw in(('stdout',stdout),('stderr',stderr)):
+  need(status['log_bytes'][stream]==dict(seen=len(raw),stored=len(raw))and status['log_synced'][stream]is True and status['log_truncated'][stream]is False and status['log_errors'][stream]is None,'all actual stream extent and durable EOF')
+ for row in list(watched.values()):take(row)
+ return dict(schema='r54.page-stack.complete-actual-four-tool-authority.v1',status='PASS_ACTUAL_NEW_LINKER_RECHECK',build=q['report'],custody=q['custody'],launch=q['launch'],job_id=job_id,h_receipts={k:q[k]for k in('h_start','h_status','h_streams')},complete_outputs=53,complete_original_inputs=15,bootstrap_members=12,parent=dict(path=ACTUAL+'/parent-linker',**PARENT),candidate=dict(path=ACTUAL+'/candidate-linker',**CANDIDATE),full_processes=process_evidence,complete_source_relation=pin(enc(relation)),all_physical_inputs=watched,compiler_rebuilt=False,bridge_rebuilt=False,application_executed=False,numerical_qualification=None,SOURCE_qualification=None)
+
+def image_transition(before,after,maximum_path,required):
+ need(type(maximum_path)is int and type(required)is int and 0<=maximum_path<=8384512 and required==maximum_path+4096 and required<=8388608,'unchanged exact stack proof and upper bounds')
+ rounded=(required+4095)&~4095;need(required<=rounded<=8388608 and rounded%4096==0,'overflow-safe original-cap page rounding')
+ need(len(before)==len(after)and 4096<=len(after)<=16777216,'unchanged bounded whole image size')
+ need(before[:6]==after[:6]==b'\x7fELF\x02\x01'and struct.unpack_from('<HH',before,16)==(2,62)and struct.unpack_from('<Q',before,372)[0]==required,'original ELF and actual embedded proved stack')
+ old={248:8396800,305:8396800,317:8388608,353:8392704};new={248:rounded+8192,305:rounded+8192,317:rounded,353:rounded+4096}
+ expected=bytearray(before);changes=[]
+ for offset,value in new.items():
+  need(struct.unpack_from('<I',before,offset)[0]==old[offset],'exact original four stack immediates');struct.pack_into('<I',expected,offset,value)
+  changes.append(dict(offset=offset,before_bytes=before[offset:offset+4].hex(),after_bytes=bytes(expected[offset:offset+4]).hex(),before_u32=old[offset],after_u32=value))
+ need(bytes(expected)==after,'every rebuilt image byte equals original except exact four stack immediates')
+ for offset,value in old.items():struct.pack_into('<I',expected,offset,value)
+ need(bytes(expected)==before,'entire original image restored by four exact inverse edits')
+ return dict(schema='r54.page-stack.complete-image-four-immediate-relation.v1',before=pin(before),after=pin(after),changes=changes,maximum_path_bytes=maximum_path,required_stack_bytes=required,reserved_usable_bytes=rounded,guard_bytes_each=4096,stack_mapping_bytes=rounded+8192,stack_top_offset=rounded+4096,maximum_stack_bytes=8388608,whole_forward_equal=True,whole_inverse_equal=True,all_other_image_bytes_identical=True,application_executed=False,resource_test_qualification=None)
+
+def builder_relation(read,q,original,original_inspector):
+ need(pin(original)==dict(bytes=18797,sha256='7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46'),'whole original source-index runtime builder')
+ a=('LINKER = "'+PARENT['sha256']+'"').encode();b=('LINKER = "'+CANDIDATE['sha256']+'"').encode()
+ need(original.count(a)==1,'one exact original linker identity declaration')
+ derived=original.replace(a,b,1);installed=read(q['derived_builder']);inv=parse(read(q['builder_inverse']))
+ need(installed==derived and pin(installed)==ident(q['derived_builder']),'actual executed builder differs only in the fixed linker identity')
+ need(inv['schema']=='r54.page-stack.builder-one-constant-whole-inverse.v1'
+      and inv['before']==dict(**pin(original),whole_utf8=original.decode())
+      and inv['after']==dict(**pin(derived),whole_utf8=derived.decode())
+      and inv['edits']==[dict(offset=original.index(a),removed=a.decode(),inserted=b.decode(),before=pin(original),after=pin(derived))],
+      'complete single-constant source inverse')
+ at=inv['edits'][0]['offset'];need(derived[:at]+a+derived[at+len(b):]==original,'every original builder byte restored')
+ root=H+'/r54-page-stack-supervised65-controls-v1'
+ need(q['derived_builder']['path']==root+'/tools/current_runtime/build.py'
+      and q['derived_inspector']['path']==root+'/tools/stack_budget/inspect_stack.py',
+      'real separate tool-control package preserves original ROOT and __file__')
+ inspector=read(q['derived_inspector'])
+ need(inspector==original_inspector and pin(inspector)==dict(bytes=4962,sha256='71b72260014417db72ffcebd80c86543e257c80d76cdd6c878b41feaa117cf92'),
+      'whole original inspector copied into actual builder ROOT')
+ return derived,dict(schema='r54.page-stack.executed-builder-relation.v1',original=pin(original),executed=q['derived_builder'],
+      inverse=q['builder_inverse'],exact_edits=1,all_other_builder_bytes_identical=True,
+      actual_file_identity_preserved=True,original_ROOT_expression_unchanged=True,
+      stack_inspector=q['derived_inspector'],all14_limits_unchanged=True)
