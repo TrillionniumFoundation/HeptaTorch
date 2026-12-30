@@ -1,0 +1,221 @@
+{
+  "schema": "r54.c8fd.sgd276.dual-custody.whole-source-inverse.v1",
+  "scope": "Explicit source/native/build data binding; original case algorithms and acceptance predicates retained.",
+  "original": {
+    "path": "tests/integrated_sgd_names_r54_v1/qualify.py",
+    "git_blob": "6f9dd44ca2606c9f774ea6b81f91a6332fe1bb65",
+    "bytes": 8126,
+    "sha256": "14d60e57bda8935fe03dc33132847bfd0e4fc14e9900c51b28c4bbc319a7d97f",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Capture both named-SGD populations and the unchanged SGD regressions.\"\"\"\nimport argparse\nfrom pathlib import Path\nimport sys\nimport time\nimport traceback\n\nHERE = Path(__file__).resolve().parent\nREPO = HERE.parents[1]\nBASE_SHA = '6ca4eb49ca8245fd5a1c7c22095b808cc4e7f361f65095f22b6f5eae890515f5'\nCANDIDATE_SHA = '5fd93123a50f0efb2c9aa6201c0fb1195960661552059e9f82d8bdfee79c6dee'\nIMAGE_SHA = 'b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6'\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)\n    for name in ('base', 'candidate', 'native-build', 'output'):\n        parser.add_argument('--' + name, type=Path, required=True)\n    args = parser.parse_args()\n    sys.path.insert(0, str(REPO / 'tests/integrated_compat_r53_v1'))\n    import common as C\n    import verify as V\n    C.need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\n           'use unoptimized Python -I -S -B')\n    output = args.output.resolve()\n    C.need(not output.exists(), 'fresh complete comparison output')\n    frozen, plans = C.frozen_inputs()\n    page = C.page_module(frozen)\n    binary = args.native_build.resolve() / 'heptatorch'\n    build = binary.parent / 'build.json'\n    names = ('qualify.py', 'run.py', 'cases.py', 'oracle.py', 'EXPECTED.json', 'FROZEN_INPUTS.json')\n    bound = {str(HERE / name): C.file_pin(HERE / name) for name in names}\n    selected = {}\n    for label, root, sha in (('baseline', args.base.resolve(), BASE_SHA),\n                             ('candidate', args.candidate.resolve(), CANDIDATE_SHA)):\n        custody = V.build(root / 'candidate', root / 'SOURCE_INDEX.json', sha, binary, IMAGE_SHA, build, frozen)\n        selected[label] = (root, sha, custody)\n        bound.update(custody['bound_inputs'])\n        bound.update(custody['build_artifacts'])\n    output.mkdir(parents=True)\n    for name in names:\n        (output / ('CONTROLLER-' + name)).write_bytes((HERE / name).read_bytes())\n    rows = []\n    report = {'schema': 'heptatorch.sgd-named-parameters.comparison.r54.v1', 'status': 'RUNNING',\n              'source_indices': {label: item[2]['source_index'] for label, item in selected.items()},\n              'native': selected['candidate'][2]['native'], 'groups': rows,\n              'named_cases_per_client': 56, 'original_sgd_cases_per_client': 26,\n              'planned_native_processes': 276, 'full_SOURCE_admission_performed': False,\n              'full_pytorch_rewrite_complete': False, 'started_ns': time.time_ns()}\n    C.write(output / 'REPORT.json', report)\n    for label, (root, sha, custody) in selected.items():\n        for role in frozen['roles']:\n            name = label + '-' + role\n            row = {'label': label, 'role': role, 'total': 56, 'status': 'FAIL'}\n            try:\n                command = [sys.executable, '-I', '-S', '-B', str(HERE / 'run.py'), '--mode', 'native',\n                           '--candidate', str(root / 'candidate'), '--source-index', str(root / 'SOURCE_INDEX.json'),\n                           '--source-index-sha256', sha, '--binary', str(binary), '--expected-sha256', IMAGE_SHA,\n                           '--build-report', str(build), '--role', role, '--output', str(output / name)]\n                process = C.child(command, output, name, 600)\n                raw = (output / name / 'REPORT.json').read_bytes()\n                result = C.read(output / name / 'REPORT.json')\n                C.need(result['total'] == len(result['cases']) == 56 and result['role'] == role\n                       and result['native'] == custody['native'] and result['source_index'] == custody['source_index']\n                       and result['all_inputs_unchanged'], 'complete fixed exact-image named-SGD group')\n                traces = []\n                for case in result['cases']:\n                    path = output / name / (case['case']['name'] + '.json')\n                    C.need(C.read(path) == case, 'complete individual named-SGD case')\n                    trace = C.trace_record(page, output / name / case['case']['name'], custody['native'])\n                    C.need(trace == case['transport'], 'entire raw native transport readback')\n                    traces.append(trace)\n                C.need(process['started'] and process['stdout_EOF'] and process['stderr_EOF']\n                       and process['stderr']['bytes'] == 0 and not process['timed_out']\n                       and process['exit_code'] == (0 if result['status'] == 'PASS' else 1),\n                       'actual complete child termination, including retained baseline failures')\n                row.update(status=result['status'], passed=result['passed'], process=process,\n                           report=C.pin(raw), complete_capture=True, transports=traces,\n                           native_frame_pairs=sum(t['completed_frames'] for t in traces))\n            except BaseException:\n                row['error'] = traceback.format_exc()\n            rows.append(row)\n            C.write(output / 'REPORT.json', report)\n            print(C.json_bytes({k: row.get(k) for k in ('label', 'role', 'status', 'passed', 'total')}).decode(), flush=True)\n    spec = next(item for item in frozen['suites'] if item['name'] == 'sgd26')\n    root, sha, custody = selected['candidate']\n    for role in frozen['roles']:\n        name = 'regression-' + role\n        row = {'label': 'regression', 'role': role, 'total': 26, 'status': 'FAIL'}\n        try:\n            command = [sys.executable, '-I', '-S', '-B', str(REPO / spec['runner']),\n                       '--client', str(root / 'candidate' / role), '--binary', str(binary),\n                       '--expected-sha256', IMAGE_SHA, '--output', str(output / name), '--label', 'named-sgd-r54']\n            process = C.child(command, output, name, 600)\n            client = {path.removeprefix(role + '/'): identity for path, identity in custody['files'].items()\n                      if path.startswith(role + '/')}\n            result = V.suite(output / name, spec, plans['sgd26'], client, custody['native'], frozen, page)\n            row.update(result)\n            row.update(process=process, complete_capture=len(result['native_processes']) == 26,\n                       native_frame_pairs=result['capture_frames'])\n            if process['status'] != 'PASS':\n                row['status'] = 'FAIL'\n        except BaseException:\n            row['error'] = traceback.format_exc()\n        rows.append(row)\n        C.write(output / 'REPORT.json', report)\n        print(C.json_bytes({k: row.get(k) for k in ('label', 'role', 'status', 'passed', 'total')}).decode(), flush=True)\n    changed = C.unchanged(bound)\n    success = not changed and len(rows) == 6 and all(row.get('complete_capture') for row in rows)\n    success = success and all(row['status'] == 'PASS' for row in rows if row['label'] != 'baseline')\n    report.update(status='PASS_FINITE_COMPARISON' if success else 'FAIL', finished_ns=time.time_ns(),\n                  all_inputs_unchanged=not changed, changed_inputs=changed,\n                  baseline_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'baseline'),\n                  candidate_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'candidate'),\n                  regression_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'regression'),\n                  native_processes=sum(len(row.get('transports', row.get('native_processes', []))) for row in rows),\n                  native_frame_pairs=sum(row.get('native_frame_pairs', 0) for row in rows),\n                  inputs=bound, original_sgd_runner_and_plan_unchanged=True,\n                  fresh_cold_build_performed=False, full_optimizer_contract_qualified=False)\n    C.write(output / 'REPORT.json', report)\n    print(C.json_bytes({k: report[k] for k in ('status', 'baseline_passed', 'candidate_passed',\n                      'regression_passed', 'native_processes', 'native_frame_pairs')}).decode(), flush=True)\n    return 0 if success else 1\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n"
+  },
+  "derived": {
+    "path": "tests/integrated_sgd_names_r54_v1/qualify_current_c8fd.py",
+    "git_blob": "b7ff63ec695d90cb03476e58661a2b91633716fd",
+    "bytes": 9669,
+    "sha256": "88e70ff46067aa064a7a18ed347d79a15df5bcc6f17dfc8a0a379f67891850fe",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Capture the original 276 SGD cases with separate baseline/current cold-build custody.\"\"\"\nimport argparse\nfrom pathlib import Path\nimport sys\nimport time\nimport traceback\n\nHERE = Path(__file__).resolve().parent\nREPO = HERE.parents[1]\nBASE_SHA = '6ca4eb49ca8245fd5a1c7c22095b808cc4e7f361f65095f22b6f5eae890515f5'\nCANDIDATE_SHA = 'c8fd9ba14e923944698af07fe164892645bd7074c628b1cf19a483e5ead4e98a'\nBASE_IMAGE_SHA = 'b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6'\nCANDIDATE_IMAGE_SHA = 'a49e2c93863ab5064ffb00fb79996594ba371b588fdf745559507254f618c0ef'\nORIGINAL_QUALIFIER = {'bytes': 8126, 'sha256': '14d60e57bda8935fe03dc33132847bfd0e4fc14e9900c51b28c4bbc319a7d97f'}\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)\n    for name in ('base', 'candidate', 'base-native-build', 'native-build', 'output'):\n        parser.add_argument('--' + name, type=Path, required=True)\n    args = parser.parse_args()\n    sys.path.insert(0, str(REPO / 'tests/integrated_compat_r53_v1'))\n    import common as C\n    import verify as V\n    C.need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and not sys.flags.optimize,\n           'use unoptimized Python -I -S -B')\n    output = args.output.resolve()\n    C.need(not output.exists(), 'fresh complete comparison output')\n    frozen, plans = C.frozen_inputs()\n    page = C.page_module(frozen)\n    native_builds = {'baseline': args.base_native_build.resolve(), 'candidate': args.native_build.resolve()}\n    names = ('qualify.py', 'run.py', 'cases.py', 'oracle.py', 'EXPECTED.json', 'FROZEN_INPUTS.json')\n    bound = {str(HERE / name): C.file_pin(HERE / name) for name in names}\n    C.need(bound[str(HERE / 'qualify.py')] == ORIGINAL_QUALIFIER, 'complete original qualifier remains unchanged')\n    bound[str(Path(__file__).resolve())] = C.file_pin(Path(__file__).resolve())\n    selected = {}\n    for label, root, sha, image_sha in (('baseline', args.base.resolve(), BASE_SHA, BASE_IMAGE_SHA),\n                                        ('candidate', args.candidate.resolve(), CANDIDATE_SHA, CANDIDATE_IMAGE_SHA)):\n        binary = native_builds[label] / 'heptatorch'\n        build = native_builds[label] / 'build.json'\n        custody = V.build(root / 'candidate', root / 'SOURCE_INDEX.json', sha, binary, image_sha, build, frozen)\n        selected[label] = (root, sha, binary, build, image_sha, custody)\n        for collection in (custody['bound_inputs'], custody['build_artifacts']):\n            for path, identity in collection.items():\n                C.need(path not in bound or bound[path] == identity, 'conflicting baseline/current input identity: ' + path)\n                bound[path] = identity\n    output.mkdir(parents=True)\n    for name in names:\n        (output / ('CONTROLLER-' + name)).write_bytes((HERE / name).read_bytes())\n    (output / 'CONTROLLER-DUAL_CUSTODY.py').write_bytes(Path(__file__).read_bytes())\n    for label, item in selected.items():\n        C.write(output / ('CUSTODY-' + label + '.json'), item[-1])\n    rows = []\n    report = {'schema': 'heptatorch.sgd-named-parameters.dual-custody-comparison.r54.c8fd.v1', 'status': 'RUNNING',\n              'source_indices': {label: item[-1]['source_index'] for label, item in selected.items()},\n              'native': selected['candidate'][-1]['native'],\n              'native_images': {label: item[-1]['native'] for label, item in selected.items()},\n              'build_reports': {label: item[-1]['build_report'] for label, item in selected.items()},\n              'complete_custody_files': {label: C.file_pin(output / ('CUSTODY-' + label + '.json')) for label in selected},\n              'same_native_image_comparison': False, 'original_qualifier': ORIGINAL_QUALIFIER,\n              'groups': rows,\n              'named_cases_per_client': 56, 'original_sgd_cases_per_client': 26,\n              'planned_native_processes': 276, 'full_SOURCE_admission_performed': False,\n              'full_pytorch_rewrite_complete': False, 'started_ns': time.time_ns()}\n    C.write(output / 'REPORT.json', report)\n    for label, (root, sha, binary, build, image_sha, custody) in selected.items():\n        for role in frozen['roles']:\n            name = label + '-' + role\n            row = {'label': label, 'role': role, 'total': 56, 'status': 'FAIL'}\n            try:\n                command = [sys.executable, '-I', '-S', '-B', str(HERE / 'run.py'), '--mode', 'native',\n                           '--candidate', str(root / 'candidate'), '--source-index', str(root / 'SOURCE_INDEX.json'),\n                           '--source-index-sha256', sha, '--binary', str(binary), '--expected-sha256', image_sha,\n                           '--build-report', str(build), '--role', role, '--output', str(output / name)]\n                process = C.child(command, output, name, 600)\n                raw = (output / name / 'REPORT.json').read_bytes()\n                result = C.read(output / name / 'REPORT.json')\n                C.need(result['total'] == len(result['cases']) == 56 and result['role'] == role\n                       and result['native'] == custody['native'] and result['source_index'] == custody['source_index']\n                       and result['all_inputs_unchanged'], 'complete fixed exact-image named-SGD group')\n                traces = []\n                for case in result['cases']:\n                    path = output / name / (case['case']['name'] + '.json')\n                    C.need(C.read(path) == case, 'complete individual named-SGD case')\n                    trace = C.trace_record(page, output / name / case['case']['name'], custody['native'])\n                    C.need(trace == case['transport'], 'entire raw native transport readback')\n                    traces.append(trace)\n                C.need(process['started'] and process['stdout_EOF'] and process['stderr_EOF']\n                       and process['stderr']['bytes'] == 0 and not process['timed_out']\n                       and process['exit_code'] == (0 if result['status'] == 'PASS' else 1),\n                       'actual complete child termination, including retained baseline failures')\n                row.update(status=result['status'], passed=result['passed'], process=process,\n                           report=C.pin(raw), complete_capture=True, transports=traces,\n                           native_frame_pairs=sum(t['completed_frames'] for t in traces))\n            except BaseException:\n                row['error'] = traceback.format_exc()\n            rows.append(row)\n            C.write(output / 'REPORT.json', report)\n            print(C.json_bytes({k: row.get(k) for k in ('label', 'role', 'status', 'passed', 'total')}).decode(), flush=True)\n    spec = next(item for item in frozen['suites'] if item['name'] == 'sgd26')\n    root, sha, binary, build, image_sha, custody = selected['candidate']\n    for role in frozen['roles']:\n        name = 'regression-' + role\n        row = {'label': 'regression', 'role': role, 'total': 26, 'status': 'FAIL'}\n        try:\n            command = [sys.executable, '-I', '-S', '-B', str(REPO / spec['runner']),\n                       '--client', str(root / 'candidate' / role), '--binary', str(binary),\n                       '--expected-sha256', image_sha, '--output', str(output / name), '--label', 'named-sgd-r54']\n            process = C.child(command, output, name, 600)\n            client = {path.removeprefix(role + '/'): identity for path, identity in custody['files'].items()\n                      if path.startswith(role + '/')}\n            result = V.suite(output / name, spec, plans['sgd26'], client, custody['native'], frozen, page)\n            row.update(result)\n            row.update(process=process, complete_capture=len(result['native_processes']) == 26,\n                       native_frame_pairs=result['capture_frames'])\n            if process['status'] != 'PASS':\n                row['status'] = 'FAIL'\n        except BaseException:\n            row['error'] = traceback.format_exc()\n        rows.append(row)\n        C.write(output / 'REPORT.json', report)\n        print(C.json_bytes({k: row.get(k) for k in ('label', 'role', 'status', 'passed', 'total')}).decode(), flush=True)\n    changed = C.unchanged(bound)\n    success = not changed and len(rows) == 6 and all(row.get('complete_capture') for row in rows)\n    success = success and all(row['status'] == 'PASS' for row in rows if row['label'] != 'baseline')\n    report.update(status='PASS_FINITE_COMPARISON' if success else 'FAIL', finished_ns=time.time_ns(),\n                  all_inputs_unchanged=not changed, changed_inputs=changed,\n                  baseline_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'baseline'),\n                  candidate_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'candidate'),\n                  regression_passed=sum(row.get('passed', 0) for row in rows if row['label'] == 'regression'),\n                  native_processes=sum(len(row.get('transports', row.get('native_processes', []))) for row in rows),\n                  native_frame_pairs=sum(row.get('native_frame_pairs', 0) for row in rows),\n                  inputs=bound, original_sgd_runner_and_plan_unchanged=True,\n                  fresh_cold_build_performed=False, full_optimizer_contract_qualified=False)\n    C.write(output / 'REPORT.json', report)\n    print(C.json_bytes({k: report[k] for k in ('status', 'baseline_passed', 'candidate_passed',\n                      'regression_passed', 'native_processes', 'native_frame_pairs')}).decode(), flush=True)\n    return 0 if success else 1\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n"
+  },
+  "edits": [
+    {
+      "name": "explicit_dual_custody_scope",
+      "offset_utf8": 23,
+      "old": "\"\"\"Capture both named-SGD populations and the unchanged SGD regressions.\"\"\"",
+      "new": "\"\"\"Capture the original 276 SGD cases with separate baseline/current cold-build custody.\"\"\"",
+      "before": {
+        "bytes": 8126,
+        "sha256": "14d60e57bda8935fe03dc33132847bfd0e4fc14e9900c51b28c4bbc319a7d97f"
+      },
+      "after": {
+        "bytes": 8142,
+        "sha256": "c888e76165af3e8d30b76922951555eca270040685961471835163c6fa20bc37"
+      }
+    },
+    {
+      "name": "current_source_identity",
+      "offset_utf8": 337,
+      "old": "CANDIDATE_SHA = '5fd93123a50f0efb2c9aa6201c0fb1195960661552059e9f82d8bdfee79c6dee'",
+      "new": "CANDIDATE_SHA = 'c8fd9ba14e923944698af07fe164892645bd7074c628b1cf19a483e5ead4e98a'",
+      "before": {
+        "bytes": 8142,
+        "sha256": "c888e76165af3e8d30b76922951555eca270040685961471835163c6fa20bc37"
+      },
+      "after": {
+        "bytes": 8142,
+        "sha256": "57fa56c8437ca80cf1ba73b3fcecaa7562c9b6655df4c50861bf380144fd0928"
+      }
+    },
+    {
+      "name": "separate_native_identities",
+      "offset_utf8": 420,
+      "old": "IMAGE_SHA = 'b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6'",
+      "new": "BASE_IMAGE_SHA = 'b7c2cf460eacb4fdfdcc75809bb54c5baf2a268bb0eba57a14f989700c9818b6'\nCANDIDATE_IMAGE_SHA = 'a49e2c93863ab5064ffb00fb79996594ba371b588fdf745559507254f618c0ef'\nORIGINAL_QUALIFIER = {'bytes': 8126, 'sha256': '14d60e57bda8935fe03dc33132847bfd0e4fc14e9900c51b28c4bbc319a7d97f'}",
+      "before": {
+        "bytes": 8142,
+        "sha256": "57fa56c8437ca80cf1ba73b3fcecaa7562c9b6655df4c50861bf380144fd0928"
+      },
+      "after": {
+        "bytes": 8351,
+        "sha256": "2b4e5fa542ba74df485add3ac30c5bb86aa8ea6139ba9b50c1495cf8a1c9334b"
+      }
+    },
+    {
+      "name": "explicit_baseline_build_argument",
+      "offset_utf8": 804,
+      "old": "for name in ('base', 'candidate', 'native-build', 'output'):",
+      "new": "for name in ('base', 'candidate', 'base-native-build', 'native-build', 'output'):",
+      "before": {
+        "bytes": 8351,
+        "sha256": "2b4e5fa542ba74df485add3ac30c5bb86aa8ea6139ba9b50c1495cf8a1c9334b"
+      },
+      "after": {
+        "bytes": 8372,
+        "sha256": "47034ae97f15351abf0762a2c1e7020eeb96b3302e6075b7a5d99e19daf58d03"
+      }
+    },
+    {
+      "name": "independent_build_directories",
+      "offset_utf8": 1427,
+      "old": "    binary = args.native_build.resolve() / 'heptatorch'\n    build = binary.parent / 'build.json'\n",
+      "new": "    native_builds = {'baseline': args.base_native_build.resolve(), 'candidate': args.native_build.resolve()}\n",
+      "before": {
+        "bytes": 8372,
+        "sha256": "47034ae97f15351abf0762a2c1e7020eeb96b3302e6075b7a5d99e19daf58d03"
+      },
+      "after": {
+        "bytes": 8384,
+        "sha256": "6e2273ffb5af2392f2df2689c5771b27918a7e8a8ea5efdcdc19b3b89977dc64"
+      }
+    },
+    {
+      "name": "retain_original_and_bind_derived_controller",
+      "offset_utf8": 1637,
+      "old": "    bound = {str(HERE / name): C.file_pin(HERE / name) for name in names}\n",
+      "new": "    bound = {str(HERE / name): C.file_pin(HERE / name) for name in names}\n    C.need(bound[str(HERE / 'qualify.py')] == ORIGINAL_QUALIFIER, 'complete original qualifier remains unchanged')\n    bound[str(Path(__file__).resolve())] = C.file_pin(Path(__file__).resolve())\n",
+      "before": {
+        "bytes": 8384,
+        "sha256": "6e2273ffb5af2392f2df2689c5771b27918a7e8a8ea5efdcdc19b3b89977dc64"
+      },
+      "after": {
+        "bytes": 8579,
+        "sha256": "cb1eaff9e595f55db8e1bf2f3a7bda9e097ebc0f4420a8ee5912a6d541744c42"
+      }
+    },
+    {
+      "name": "explicit_source_native_selection",
+      "offset_utf8": 1924,
+      "old": "    for label, root, sha in (('baseline', args.base.resolve(), BASE_SHA),\n                             ('candidate', args.candidate.resolve(), CANDIDATE_SHA)):\n        custody = V.build(root / 'candidate', root / 'SOURCE_INDEX.json', sha, binary, IMAGE_SHA, build, frozen)\n        selected[label] = (root, sha, custody)\n",
+      "new": "    for label, root, sha, image_sha in (('baseline', args.base.resolve(), BASE_SHA, BASE_IMAGE_SHA),\n                                        ('candidate', args.candidate.resolve(), CANDIDATE_SHA, CANDIDATE_IMAGE_SHA)):\n        binary = native_builds[label] / 'heptatorch'\n        build = native_builds[label] / 'build.json'\n        custody = V.build(root / 'candidate', root / 'SOURCE_INDEX.json', sha, binary, image_sha, build, frozen)\n        selected[label] = (root, sha, binary, build, image_sha, custody)\n",
+      "before": {
+        "bytes": 8579,
+        "sha256": "cb1eaff9e595f55db8e1bf2f3a7bda9e097ebc0f4420a8ee5912a6d541744c42"
+      },
+      "after": {
+        "bytes": 8769,
+        "sha256": "75d0fd31fb14e0e6f66aa99c3ca5754560ae031b17f49ddff886e5ba1288d1eb"
+      }
+    },
+    {
+      "name": "collision_safe_complete_custody_union",
+      "offset_utf8": 2434,
+      "old": "        bound.update(custody['bound_inputs'])\n        bound.update(custody['build_artifacts'])\n",
+      "new": "        for collection in (custody['bound_inputs'], custody['build_artifacts']):\n            for path, identity in collection.items():\n                C.need(path not in bound or bound[path] == identity, 'conflicting baseline/current input identity: ' + path)\n                bound[path] = identity\n",
+      "before": {
+        "bytes": 8769,
+        "sha256": "75d0fd31fb14e0e6f66aa99c3ca5754560ae031b17f49ddff886e5ba1288d1eb"
+      },
+      "after": {
+        "bytes": 8973,
+        "sha256": "04578bc248884c56e5ef75c1978b43f6378e4429082afaac3af9097017188840"
+      }
+    },
+    {
+      "name": "preserve_both_complete_custodies_and_adapter",
+      "offset_utf8": 2787,
+      "old": "        (output / ('CONTROLLER-' + name)).write_bytes((HERE / name).read_bytes())\n    rows = []\n",
+      "new": "        (output / ('CONTROLLER-' + name)).write_bytes((HERE / name).read_bytes())\n    (output / 'CONTROLLER-DUAL_CUSTODY.py').write_bytes(Path(__file__).read_bytes())\n    for label, item in selected.items():\n        C.write(output / ('CUSTODY-' + label + '.json'), item[-1])\n    rows = []\n",
+      "before": {
+        "bytes": 8973,
+        "sha256": "04578bc248884c56e5ef75c1978b43f6378e4429082afaac3af9097017188840"
+      },
+      "after": {
+        "bytes": 9166,
+        "sha256": "6cfb24ad0d14ee67e683e0ad0520aa8eed17f71bfefe2e6626908f283b2f0196"
+      }
+    },
+    {
+      "name": "explicit_dual_identity_report",
+      "offset_utf8": 3076,
+      "old": "    report = {'schema': 'heptatorch.sgd-named-parameters.comparison.r54.v1', 'status': 'RUNNING',\n              'source_indices': {label: item[2]['source_index'] for label, item in selected.items()},\n              'native': selected['candidate'][2]['native'], 'groups': rows,\n",
+      "new": "    report = {'schema': 'heptatorch.sgd-named-parameters.dual-custody-comparison.r54.c8fd.v1', 'status': 'RUNNING',\n              'source_indices': {label: item[-1]['source_index'] for label, item in selected.items()},\n              'native': selected['candidate'][-1]['native'],\n              'native_images': {label: item[-1]['native'] for label, item in selected.items()},\n              'build_reports': {label: item[-1]['build_report'] for label, item in selected.items()},\n              'complete_custody_files': {label: C.file_pin(output / ('CUSTODY-' + label + '.json')) for label in selected},\n              'same_native_image_comparison': False, 'original_qualifier': ORIGINAL_QUALIFIER,\n              'groups': rows,\n",
+      "before": {
+        "bytes": 9166,
+        "sha256": "6cfb24ad0d14ee67e683e0ad0520aa8eed17f71bfefe2e6626908f283b2f0196"
+      },
+      "after": {
+        "bytes": 9617,
+        "sha256": "df8a3a0799b7144764ef8aaeccfe676130075eeee5653b43aa1bdbfe49ccefbf"
+      }
+    },
+    {
+      "name": "each_named_group_uses_own_native",
+      "offset_utf8": 4101,
+      "old": "    for label, (root, sha, custody) in selected.items():",
+      "new": "    for label, (root, sha, binary, build, image_sha, custody) in selected.items():",
+      "before": {
+        "bytes": 9617,
+        "sha256": "df8a3a0799b7144764ef8aaeccfe676130075eeee5653b43aa1bdbfe49ccefbf"
+      },
+      "after": {
+        "bytes": 9643,
+        "sha256": "97bac8cb70ef3eaa8cfb9ee7b50367e9c487044d717d7fc1c8db4d50ae056484"
+      }
+    },
+    {
+      "name": "named_native_cli_identity",
+      "offset_utf8": 4604,
+      "old": "'--source-index-sha256', sha, '--binary', str(binary), '--expected-sha256', IMAGE_SHA,",
+      "new": "'--source-index-sha256', sha, '--binary', str(binary), '--expected-sha256', image_sha,",
+      "before": {
+        "bytes": 9643,
+        "sha256": "97bac8cb70ef3eaa8cfb9ee7b50367e9c487044d717d7fc1c8db4d50ae056484"
+      },
+      "after": {
+        "bytes": 9643,
+        "sha256": "d1913bc3c793936bf099b6dd5daff004fa1276cfdc900adc5f6d2565ed5a9eb2"
+      }
+    },
+    {
+      "name": "regression_explicit_current_native",
+      "offset_utf8": 6804,
+      "old": "    root, sha, custody = selected['candidate']",
+      "new": "    root, sha, binary, build, image_sha, custody = selected['candidate']",
+      "before": {
+        "bytes": 9643,
+        "sha256": "d1913bc3c793936bf099b6dd5daff004fa1276cfdc900adc5f6d2565ed5a9eb2"
+      },
+      "after": {
+        "bytes": 9669,
+        "sha256": "c08cc318bec9cd2f817c2ccccda562d83c58b8033f910feb8461f97d4a438610"
+      }
+    },
+    {
+      "name": "regression_native_cli_identity",
+      "offset_utf8": 7242,
+      "old": "'--expected-sha256', IMAGE_SHA, '--output', str(output / name), '--label', 'named-sgd-r54']",
+      "new": "'--expected-sha256', image_sha, '--output', str(output / name), '--label', 'named-sgd-r54']",
+      "before": {
+        "bytes": 9669,
+        "sha256": "c08cc318bec9cd2f817c2ccccda562d83c58b8033f910feb8461f97d4a438610"
+      },
+      "after": {
+        "bytes": 9669,
+        "sha256": "88e70ff46067aa064a7a18ed347d79a15df5bcc6f17dfc8a0a379f67891850fe"
+      }
+    }
+  ],
+  "forward_whole_equal": true,
+  "reverse_whole_equal": true,
+  "python_AST_executed": false,
+  "host_process_started": false,
+  "native_executed": false
+}

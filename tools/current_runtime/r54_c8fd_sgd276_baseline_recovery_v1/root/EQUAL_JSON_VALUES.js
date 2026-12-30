@@ -1,0 +1,1 @@
+function equalJSONValues(a,b){if(a===b)return true;if(typeof a!==typeof b||a===null||b===null||typeof a!=="object")return false;if(Array.isArray(a)!==Array.isArray(b))return false;const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>Object.hasOwn(b,k)&&equalJSONValues(a[k],b[k]));}

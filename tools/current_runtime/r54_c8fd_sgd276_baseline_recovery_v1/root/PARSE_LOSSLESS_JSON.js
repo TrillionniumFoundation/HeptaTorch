@@ -1,0 +1,1 @@
+function parseLosslessJSON(raw){return JSON.parse(raw,function(k,v,c){if(typeof v==="number"&&Number.isInteger(v)&&!Number.isSafeInteger(v)){if(!c||typeof c.source!=="string"||!/^-?[0-9]+$/.test(c.source))throw Error("unsafe JSON integer without source");return BigInt(c.source);}return v;});}
