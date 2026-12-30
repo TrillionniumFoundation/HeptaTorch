@@ -1,0 +1,15 @@
+# Current c8fd getter focused actual archive
+
+This archive preserves the original output of job `1a2c40694f4-49c7-1ae73`. It contains all four exact original zlib streams and the entire 128105-byte input readback. No stream was recompressed, no JSON integer value was rounded, and no host process or model was started during this transport.
+
+All five files were read through pinned H versions, checked page by page to EOF, and matched before/after full file_info records. The transport file preserves all 21 original MCP text replies verbatim, including 11 complete binary pages. Existing actual start/status/streams are referenced by their original immutable blobs in the delivery ledger.
+
+Every zlib stream was independently inflated with an exact decoded length, complete DEFLATE extent, Adler32 and SHA256 check. All decoded bytes passed strict UTF-8 and full JSON syntax/duplicate-key/EOF validation. JSON numbers remain original decimal token strings; JSON.parse is used only on quoted string tokens. Small integer metadata is parsed with BigInt.
+
+The complete 23372755-byte relation was independently compared across every original and current result field. All original/current 4640 states and 3 mutants were retained. Exactly 7371 differences occurred, each at the precise first element of a call record changing scanad3845_chain to gradient_query_state_r53_v1 with identical [s,11] arguments. All other scalar tokens, object keys/order and array lengths were identical. These differences were matched bijectively against the entire archived declared change list. All 659 helper states, 11 failure prefixes and 12 negative controls remain present.
+
+Standalone original/current result byte identities were reconstructed only by removing the single surrounding JSON indentation and appending the original final newline; numeric lexemes were copied unchanged. The full original result is 8954897 bytes / fa47ba2007b70178def30bb749e914caf2667461696a45d563249a73528371d3. The full current result is 9035978 bytes / 291e34131ddd1685f6eec6d47e3d1792b1697348fb7ad3fee8b8f3040fa6b7dd. Nested source-contract and helper-control bytes also exactly match their separately archived full outputs.
+
+LOSSLESS_VERIFICATION_TOOLKIT.json contains every actual function used: exact base64 decoding, bounded zlib inflation, strict UTF-8 decoding, SHA implementation, lossless JSON scanner, complete result comparator and indentation-only standalone reconstruction. The verification report records full token counts, including 9887 out-of-safe-range integer tokens in the large relation and 262 in the original input readback. The scanner also passed 5 valid and 20 invalid syntax controls, plus exact maximum-u64 parsing.
+
+This focused actual executed the original 60 CPU / 60 alarm / 1 GiB diagnostic. Its SOURCE/Core cgroup, Owner and native qualification fields remain false/null. The newer full SOURCE invocation has a separate execution record and must be bound through its actual Core index and artifact paths.
