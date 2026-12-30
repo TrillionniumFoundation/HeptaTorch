@@ -501,3 +501,7 @@ The matching physical-gate update retains the entire original31,568-byte impleme
 ## R54 Query v2 installed; reference environment target repair
 
 The fresh Query v2 control materialization actually passed, with all 27 output byte identities and 8 Python modules verified. The full original Query populations and budgets remain unchanged; the new binding is ready for SOURCE v2. The read-only stdin correction also passed its actual boundary: pip started, then rejected the copied uv managed environment under PEP 668. The next preparation adds an explicit isolated target prefix while preserving the source prefix and every original wheel/member check. Both outcomes and complete code are recorded in `tools/current_runtime/r54_matching_query_source_v2` and `tools/current_runtime/r54_smallint_reference_environment_v2`.
+
+## R54 fixed reference environment: actual preparation passed
+
+The fresh v3 environment completed successfully in 85.914515877 seconds. Both real child processes returned zero with empty stderr; all 11 fixed official wheels, 11 installed RECORDs, 12 distributions, 37 standard-library modules and all 12,567 immutable Torch files / 751,277,549 bytes passed their original checks. The original managed Python prefix remains unchanged. The actual report and complete small process records are in `tools/current_runtime/r54_smallint_reference_environment_v3`; the complete compressed proof is retained remotely and its transfer is ongoing. Original731/2193 and additional1068/3204 numerical runs remain pending.

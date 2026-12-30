@@ -1,0 +1,9 @@
+# Actual fixed reference environment passed
+
+Job `1a2c6478f1a-49c7-20008` finished with durable exit 0, complete output and no timeout in 85.91451587696793 seconds. Its explicitly targeted pip installation and unchanged original standard-library smoke both exited zero with empty stderr. The actual prefix, interpreter, wheel and fresh pip-report rows are in `actual/REPORT.json`.
+
+The entire original runtime, 5,350 entries / 106,081,670 bytes, was copied into the new isolated prefix and rechecked without changing the source. All eleven fixed official HTTPS wheels, their full members/CRC/SHA values, all eleven installed RECORDs, 12 installed distributions and all 37 original standard-library modules passed. The exact 12,567 immutable Torch files / 751,277,549 bytes and original `zip_mode & ~0o022` checks passed. Root independently checked every recorded child argv, explicit target, complete streams and original module population.
+
+Relative to v2, only the fresh output and explicit pip target are changed. The complete seven-step inverse retains all five previous steps. Every production function and mutation-audit byte remains unchanged; the managed source marker remains present. The actual local pip regression preserves and reproduces the old managed-prefix rejection, then installs into the explicitly targeted copied prefix and checks all five installation schemes.
+
+The actual full environment proof is 7,744,366 compressed bytes, decoding to 63,346,323 bytes. It remains fully materialized at the recorded H path; complete root-side transport is being collected separately. This commit preserves the full actual report and all small child records. Environment preparation does not itself run Torch operations or the native program; both original numerical populations remain required before numerical qualification.
