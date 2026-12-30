@@ -1,0 +1,141 @@
+        owner, session, node, live, frames, events, probes, config = environment()
+        del session._graph_inspection_boundary_clean
+        pure = native.encode_packet([(96, 17, 6)])
+        session.exchange(pure)
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        session.exchange(pure)
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        results.append(dict(case='initial_dirty_requires_sync_then_second_inspection_can_skip', frames=frames, probes=probes))
+
+        # The failed backend effect is synthetic, not a native rollback claim.
+        owner, session, node, live, frames, events, probes, config = environment()
+        config['status'] = 9
+        try:
+            session.exchange(native.encode_packet([(41, 23)]))
+        except native.NativeError as error:
+            assert error.status == 9
+        else:
+            raise AssertionError('NativeError expected')
+        assert not session._graph_inspection_boundary_clean and not live[23]
+        assert owner._native_graph_owners == {'n': node}
+        config['status'] = 0
+        session.exchange(native.encode_packet([(96, 17, 6)]))
+        assert probes == [(23, 2)] and not owner._native_graph_owners
+        assert session._graph_inspection_boundary_clean
+        results.append(dict(case='failed_mutation_then_pure_inspection_resynchronizes', frames=frames, probes=probes, failed_native_frame_effects_are_synthetic=True))
+
+        def caught_mutation_failure(session, config, failures):
+            config['status'] = 9
+            try:
+                session.exchange(native.encode_packet([(41, 23)]))
+            except native.NativeError as error:
+                failures.append(error.status)
+            else:
+                raise AssertionError('nested NativeError expected')
+            finally:
+                config['status'] = 0
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        failures = []
+        config['event_callback'] = lambda: caught_mutation_failure(session, config, failures)
+        session.exchange(native.encode_packet([(96, 17, 4)]))
+        assert failures == [9] and [x['opcode'] for x in frames] == [96, 41]
+        assert probes == [(23, 2)] and not owner._native_graph_owners
+        assert session._graph_inspection_boundary_clean
+        results.append(dict(case='outer_old_clean_does_not_hide_caught_nested_event_failure', frames=frames, probes=probes, caught=failures))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        failures = []
+
+        class FailedConvertingBytearray(bytearray):
+            def __bytes__(self):
+                assert owner._gate.depth > 0
+                caught_mutation_failure(session, config, failures)
+                return memoryview(self).tobytes()
+
+        session.exchange(FailedConvertingBytearray(native.encode_packet([(96, 17, 6)])))
+        assert failures == [9] and [x['opcode'] for x in frames] == [41, 96]
+        assert probes == [(23, 2)] and not owner._native_graph_owners
+        results.append(dict(case='caught_mutable_conversion_failure_changes_epoch', frames=frames, probes=probes, caught=failures))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        failures = []
+
+        class FailedExpected:
+            def __iter__(self):
+                caught_mutation_failure(session, config, failures)
+                yield 96
+
+        session.exchange(native.encode_packet([(96, 17, 4)]), expected_opcodes=FailedExpected())
+        assert failures == [9] and [x['opcode'] for x in frames] == [41, 96]
+        assert probes == [(23, 2)] and not owner._native_graph_owners
+        results.append(dict(case='caught_expected_iterator_failure_changes_epoch', frames=frames, probes=probes, caught=failures))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        config['status'] = 7
+        try:
+            tensor._OwnedGraphNativeSession._graph_probe(session, 23, 3)
+        except native.NativeError as error:
+            assert error.status == 7
+        else:
+            raise AssertionError('direct probe must reject')
+        assert not session._graph_inspection_boundary_clean
+        config['status'] = 0
+        session.exchange(native.encode_packet([(96, 17, 6)]))
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        results.append(dict(case='real_direct_probe_native_error_requires_next_sync', frames=frames, probes=probes))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        config['event_callback'] = lambda: tensor._OwnedGraphNativeSession._graph_probe(session, 23, 3)
+        session.exchange(native.encode_packet([(96, 17, 6)]))
+        assert [(x['mode'], x['action']) for x in frames] == [(6, 0), (7, 3)]
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        results.append(dict(case='successful_direct_probe_inside_inspection_changes_epoch', frames=frames, probes=probes))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        try:
+            session.request(None)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError('invalid request iterable must reject')
+        assert not frames and not session._graph_inspection_boundary_clean
+        session.exchange(native.encode_packet([(96, 17, 4)]))
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        results.append(dict(case='request_preflight_exception_keeps_boundary_dirty', frames=frames, probes=probes))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        original_probe = session._graph_probe
+
+        def failed_sync_probe(handle, action):
+            raise RuntimeError('controlled original sync dependency refusal')
+
+        session._graph_probe = failed_sync_probe
+        try:
+            session.exchange(native.encode_packet([(96, 17, 7, 2)]))
+        except RuntimeError as error:
+            assert str(error) == 'controlled original sync dependency refusal'
+        else:
+            raise AssertionError('sync exception must propagate')
+        assert not session._graph_inspection_boundary_clean and not owner._syncing_graph_owners
+        session._graph_probe = original_probe
+        session.exchange(native.encode_packet([(96, 17, 6)]))
+        assert probes == [(23, 2)] and session._graph_inspection_boundary_clean
+        results.append(dict(case='original_sync_exception_requires_later_full_sync', frames=frames, probes=probes))
+
+        owner, session, node, live, frames, events, probes, config = environment()
+        failures = []
+
+        def failed_finalizer():
+            assert owner._syncing_graph_owners
+            caught_mutation_failure(session, config, failures)
+
+        node.release = failed_finalizer
+        config['query_change'] = True
+        del node
+        session.exchange(native.encode_packet([(96, 17, 7, 3)]))
+        assert failures == [9] and not owner._native_graph_owners and not owner._grad_nodes
+        assert not session._graph_inspection_boundary_clean and not owner._syncing_graph_owners
+        session.exchange(native.encode_packet([(96, 17, 6)]))
+        assert session._graph_inspection_boundary_clean
+        results.append(dict(case='failure_caught_by_finalizer_during_sync_leaves_dirty', frames=frames, probes=probes, caught=failures))
