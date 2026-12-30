@@ -1,0 +1,86 @@
+{
+  "after": {
+    "bytes": 5546,
+    "sha256": "83916dd882031a2e6b9dd2a17ce33a31d1d073548ed38470b482588f43057c0c",
+    "whole_utf8": "\"\"\"Bind the exact candidate to a fresh complete original 64+1 build.\n\nThe original generic verifier is retained in full.  A separate, explicitly\nproved derivative binds only the actual execution-source and tool paths.\nThe new image requires its own actual build and gains no R53 suite qualification.\n\"\"\"\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport sys\n\n\ndef prepare(repository, controls, request, strict):\n    repository, controls = Path(repository).resolve(), Path(controls).resolve()\n    need, read, pin = strict.need, strict.read, strict.pin\n    expected = json.loads(read(controls / \"EXPECTED_SOURCE.json\"))\n    need(set(request) == {\"candidate\", \"source_index\", \"build_report\", \"native\", \"supervised_report\"},\n         \"complete explicit cold endpoint\")\n    need(all(request[key] is not None for key in request), \"actual candidate cold endpoint remains unbound\")\n    candidate = Path(request[\"candidate\"])\n    need(candidate.is_absolute() and candidate.resolve(strict=True) == candidate, \"physical complete candidate\")\n    for key in (\"source_index\", \"build_report\", \"native\", \"supervised_report\"):\n        row = request[key]\n        need(set(row) == {\"path\", \"bytes\", \"sha256\"} and Path(row[\"path\"]).is_absolute(), \"complete actual row: \" + key)\n        read(row[\"path\"], row)\n    index = json.loads(read(request[\"source_index\"][\"path\"], request[\"source_index\"]))\n    need(request[\"supervised_report\"] == expected[\"actual_supervised_report\"], \"fixed actual supervision record\")\n    supervised_raw = read(request[\"supervised_report\"][\"path\"], request[\"supervised_report\"])\n    supervised = json.loads(supervised_raw)\n    need(supervised[\"status\"] == \"PASS_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\"\n         and supervised[\"original65_child_argv_cwd_env_runtime_observed\"] is True\n         and supervised[\"all65_children_completed\"] is True and len(supervised[\"children\"]) == 65\n         and supervised[\"composition\"] == request[\"source_index\"]\n         and supervised[\"build\"] == request[\"build_report\"] and supervised[\"native\"] == request[\"native\"],\n         \"actual observed original65 record binds this exact new source/build/native\")\n    need(index[\"files\"] == expected[\"files\"] and index[\"limits\"] == expected[\"limits\"],\n         \"complete two-function candidate, all 110 members and original 14 limits\")\n    prefix = \"source82/tools/current_runtime/source/\"\n    need(index[\"files\"][prefix + \"runtime.hepta\"] == expected[\"runtime\"], \"complete candidate runtime\")\n    compat = repository / \"tests/integrated_compat_r53_v1\"\n    original_common = strict.module(compat / \"common.py\", \"smallint_original_build_common\")\n    frozen_raw = read(compat / \"FROZEN_INPUTS.json\")\n    need(pin(frozen_raw)[\"sha256\"] == original_common.FROZEN_SHA256, \"whole original build limits/toolchain manifest\")\n    frozen = json.loads(frozen_raw)\n    need(frozen[\"limits\"] == expected[\"limits\"] and len(frozen[\"limits\"]) == 14,\n         \"original build bounds, including 16 MiB\")\n    saved = sys.modules.get(\"common\")\n    try:\n        sys.modules[\"common\"] = original_common\n        verifier = strict.module(compat / \"verify.py\", \"smallint_complete_original_build_verifier\")\n    finally:\n        if saved is None:\n            sys.modules.pop(\"common\", None)\n        else:\n            sys.modules[\"common\"] = saved\n\n    page_stack_module = strict.module(controls / \"PAGE_STACK_BUILD_BINDING.py\", \"smallint_explicit_page_stack_build_binding\")\n    page_stack = page_stack_module.prepare(strict, repository, controls, expected, request, supervised, verifier, frozen, frozen_raw)\n\n    class CurrentBuild:\n        SOURCE_SHA256 = expected[\"runtime\"][\"sha256\"]\n\n        @staticmethod\n        def source_paths():\n            return [compat / name for name in (\"common.py\", \"verify.py\", \"FROZEN_INPUTS.json\")]\n\n        @staticmethod\n        def bind(build_report, binary, expected_source_sha256, parent_source):\n            need(Path(build_report).absolute() == Path(request[\"build_report\"][\"path\"])\n                 and Path(binary).absolute() == Path(request[\"native\"][\"path\"])\n                 and expected_source_sha256 == expected[\"runtime\"][\"sha256\"]\n                 and Path(parent_source).absolute() == candidate / prefix / \"runtime.hepta\",\n                 \"original call binds the exact current endpoint\")\n            for key in (\"source_index\", \"build_report\", \"native\", \"supervised_report\"):\n                read(request[key][\"path\"], request[key])\n            need(read(request[\"supervised_report\"][\"path\"], request[\"supervised_report\"]) == supervised_raw,\n                 \"whole original65 actual supervision record unchanged\")\n            value = page_stack[\"build\"](candidate, Path(request[\"source_index\"][\"path\"]),\n                request[\"source_index\"][\"sha256\"], Path(request[\"native\"][\"path\"]),\n                request[\"native\"][\"sha256\"], Path(request[\"build_report\"][\"path\"]), page_stack[\"frozen\"])\n            need(value[\"files\"] == expected[\"files\"] and value[\"complete_cold_build_bound\"] is True\n                 and value[\"machine_graph_reaudit_performed\"] is False,\n                 \"all original cold predicates, no inherited full-machine qualification\")\n            for path, wanted in {**value[\"bound_inputs\"], **value[\"build_artifacts\"]}.items():\n                read(path, wanted)\n            page_stack[\"final_read\"]()\n            return dict(value, actual_supervised_original65=request[\"supervised_report\"],\n                        complete_executed_toolchain_relation=page_stack[\"relation\"])\n\n    return CurrentBuild\n"
+  },
+  "before": {
+    "bytes": 5128,
+    "sha256": "870424825a7c1c6537488729f6f1130dd3dbd9de3733ec6e6997603b3df17c26",
+    "whole_utf8": "\"\"\"Bind the exact candidate to a fresh complete original 64+1 build.\n\nOnly the original generic build verifier is called.  Its unrelated R53 suite\nqualification is not claimed.  A native pin must come from a new actual build;\nthe candidate never inherits the old image's qualification.\n\"\"\"\nimport importlib.util\nimport json\nfrom pathlib import Path\nimport sys\n\n\ndef prepare(repository, controls, request, strict):\n    repository, controls = Path(repository).resolve(), Path(controls).resolve()\n    need, read, pin = strict.need, strict.read, strict.pin\n    expected = json.loads(read(controls / \"EXPECTED_SOURCE.json\"))\n    need(set(request) == {\"candidate\", \"source_index\", \"build_report\", \"native\", \"supervised_report\"},\n         \"complete explicit cold endpoint\")\n    need(all(request[key] is not None for key in request), \"actual candidate cold endpoint remains unbound\")\n    candidate = Path(request[\"candidate\"])\n    need(candidate.is_absolute() and candidate.resolve(strict=True) == candidate, \"physical complete candidate\")\n    for key in (\"source_index\", \"build_report\", \"native\", \"supervised_report\"):\n        row = request[key]\n        need(set(row) == {\"path\", \"bytes\", \"sha256\"} and Path(row[\"path\"]).is_absolute(), \"complete actual row: \" + key)\n        read(row[\"path\"], row)\n    index = json.loads(read(request[\"source_index\"][\"path\"], request[\"source_index\"]))\n    need(request[\"supervised_report\"] == expected[\"actual_supervised_report\"], \"fixed actual supervision record\")\n    supervised_raw = read(request[\"supervised_report\"][\"path\"], request[\"supervised_report\"])\n    supervised = json.loads(supervised_raw)\n    need(supervised[\"status\"] == \"PASS_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\"\n         and supervised[\"original65_child_argv_cwd_env_runtime_observed\"] is True\n         and supervised[\"all65_children_completed\"] is True and len(supervised[\"children\"]) == 65\n         and supervised[\"composition\"] == request[\"source_index\"]\n         and supervised[\"build\"] == request[\"build_report\"] and supervised[\"native\"] == request[\"native\"],\n         \"actual observed original65 record binds this exact new source/build/native\")\n    need(index[\"files\"] == expected[\"files\"] and index[\"limits\"] == expected[\"limits\"],\n         \"complete two-function candidate, all 110 members and original 14 limits\")\n    prefix = \"source82/tools/current_runtime/source/\"\n    need(index[\"files\"][prefix + \"runtime.hepta\"] == expected[\"runtime\"], \"complete candidate runtime\")\n    compat = repository / \"tests/integrated_compat_r53_v1\"\n    original_common = strict.module(compat / \"common.py\", \"smallint_original_build_common\")\n    frozen_raw = read(compat / \"FROZEN_INPUTS.json\")\n    need(pin(frozen_raw)[\"sha256\"] == original_common.FROZEN_SHA256, \"whole original build limits/toolchain manifest\")\n    frozen = json.loads(frozen_raw)\n    need(frozen[\"limits\"] == expected[\"limits\"] and len(frozen[\"limits\"]) == 14,\n         \"original build bounds, including 16 MiB\")\n    saved = sys.modules.get(\"common\")\n    try:\n        sys.modules[\"common\"] = original_common\n        verifier = strict.module(compat / \"verify.py\", \"smallint_complete_original_build_verifier\")\n    finally:\n        if saved is None:\n            sys.modules.pop(\"common\", None)\n        else:\n            sys.modules[\"common\"] = saved\n\n    class CurrentBuild:\n        SOURCE_SHA256 = expected[\"runtime\"][\"sha256\"]\n\n        @staticmethod\n        def source_paths():\n            return [compat / name for name in (\"common.py\", \"verify.py\", \"FROZEN_INPUTS.json\")]\n\n        @staticmethod\n        def bind(build_report, binary, expected_source_sha256, parent_source):\n            need(Path(build_report).absolute() == Path(request[\"build_report\"][\"path\"])\n                 and Path(binary).absolute() == Path(request[\"native\"][\"path\"])\n                 and expected_source_sha256 == expected[\"runtime\"][\"sha256\"]\n                 and Path(parent_source).absolute() == candidate / prefix / \"runtime.hepta\",\n                 \"original call binds the exact current endpoint\")\n            for key in (\"source_index\", \"build_report\", \"native\", \"supervised_report\"):\n                read(request[key][\"path\"], request[key])\n            need(read(request[\"supervised_report\"][\"path\"], request[\"supervised_report\"]) == supervised_raw,\n                 \"whole original65 actual supervision record unchanged\")\n            value = verifier.build(candidate, Path(request[\"source_index\"][\"path\"]),\n                request[\"source_index\"][\"sha256\"], Path(request[\"native\"][\"path\"]),\n                request[\"native\"][\"sha256\"], Path(request[\"build_report\"][\"path\"]), frozen)\n            need(value[\"files\"] == expected[\"files\"] and value[\"complete_cold_build_bound\"] is True\n                 and value[\"machine_graph_reaudit_performed\"] is False,\n                 \"all original cold predicates, no inherited full-machine qualification\")\n            for path, wanted in {**value[\"bound_inputs\"], **value[\"build_artifacts\"]}.items():\n                read(path, wanted)\n            return dict(value, actual_supervised_original65=request[\"supervised_report\"])\n\n    return CurrentBuild\n"
+  },
+  "original_numerical_populations_unchanged": true,
+  "schema": "r54.page-stack.numeric-current-build-whole-inverse.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 5142,
+        "sha256": "0d6cc9338efb610f270ad6e57913eb3e65f45c582e0ad09710189534a7a72fa6"
+      },
+      "before": {
+        "bytes": 5128,
+        "sha256": "870424825a7c1c6537488729f6f1130dd3dbd9de3733ec6e6997603b3df17c26"
+      },
+      "inserted": "The original generic verifier is retained in full.  A separate, explicitly\nproved derivative binds only the actual execution-source and tool paths.\nThe new image requires its own actual build and gains no R53 suite qualification.",
+      "label": "describe the explicit whole-verifier derivation without inherited qualification",
+      "offset": 70,
+      "removed": "Only the original generic build verifier is called.  Its unrelated R53 suite\nqualification is not claimed.  A native pin must come from a new actual build;\nthe candidate never inherits the old image's qualification."
+    },
+    {
+      "after": {
+        "bytes": 5403,
+        "sha256": "b2c80cbd664740668aa9c1b4de47ba08596a0729961d70f438e3e5bf2ed7a8b7"
+      },
+      "before": {
+        "bytes": 5142,
+        "sha256": "0d6cc9338efb610f270ad6e57913eb3e65f45c582e0ad09710189534a7a72fa6"
+      },
+      "inserted": "    page_stack_module = strict.module(controls / \"PAGE_STACK_BUILD_BINDING.py\", \"smallint_explicit_page_stack_build_binding\")\n    page_stack = page_stack_module.prepare(strict, repository, controls, expected, request, supervised, verifier, frozen, frozen_raw)\n\n    class CurrentBuild:\n",
+      "label": "explicit complete tool/builder/image authority before native qualification",
+      "offset": 3315,
+      "removed": "    class CurrentBuild:\n"
+    },
+    {
+      "after": {
+        "bytes": 5408,
+        "sha256": "d8e4bf1b648ec317842be1aadd6aab4106b3cd2ac3f839aaf335b1e3fa9201c0"
+      },
+      "before": {
+        "bytes": 5403,
+        "sha256": "b2c80cbd664740668aa9c1b4de47ba08596a0729961d70f438e3e5bf2ed7a8b7"
+      },
+      "inserted": "            value = page_stack[\"build\"](candidate, Path(request[\"source_index\"][\"path\"]),",
+      "label": "separately derived full original verifier with exact physical mapping",
+      "offset": 4635,
+      "removed": "            value = verifier.build(candidate, Path(request[\"source_index\"][\"path\"]),"
+    },
+    {
+      "after": {
+        "bytes": 5422,
+        "sha256": "9cc0dfdb1246b62279327013f4aef1d00a929cad8a193b4886aed7bb7fac2209"
+      },
+      "before": {
+        "bytes": 5408,
+        "sha256": "d8e4bf1b648ec317842be1aadd6aab4106b3cd2ac3f839aaf335b1e3fa9201c0"
+      },
+      "inserted": "request[\"native\"][\"sha256\"], Path(request[\"build_report\"][\"path\"]), page_stack[\"frozen\"])",
+      "label": "one explicitly proved current linker identity; complete original frozen document retained",
+      "offset": 4825,
+      "removed": "request[\"native\"][\"sha256\"], Path(request[\"build_report\"][\"path\"]), frozen)"
+    },
+    {
+      "after": {
+        "bytes": 5546,
+        "sha256": "83916dd882031a2e6b9dd2a17ce33a31d1d073548ed38470b482588f43057c0c"
+      },
+      "before": {
+        "bytes": 5422,
+        "sha256": "9cc0dfdb1246b62279327013f4aef1d00a929cad8a193b4886aed7bb7fac2209"
+      },
+      "inserted": "            page_stack[\"final_read\"]()\n            return dict(value, actual_supervised_original65=request[\"supervised_report\"],\n                        complete_executed_toolchain_relation=page_stack[\"relation\"])",
+      "label": "whole new authority inputs reread and complete explicit relation preserved",
+      "offset": 5307,
+      "removed": "            return dict(value, actual_supervised_original65=request[\"supervised_report\"])"
+    }
+  ]
+}
