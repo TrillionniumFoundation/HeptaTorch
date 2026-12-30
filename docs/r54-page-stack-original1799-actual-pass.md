@@ -1,0 +1,11 @@
+# Page-stack image: original and additive native comparison passed
+
+The freshly rebuilt page-stack application actually passed all 1,799 cases and 5,397 calls against the complete pinned Torch reference. Job `1a2c79af590-49c7-24361` exited 0, without timeout, with complete durable stdout/stderr. This commit preserves the full reports, every case record, resource session records and original tool observations.
+
+The unchanged original population contributed 731 cases, 2,193 successful calls and 468,996 compared elements. Its 93 gradient-input cases, 36 inline-gradient leaves, nine output-first calls, 36 protocol refusals, 30 inherited gradient-domain refusals and 21 allocation refusals all passed. The additional small-integer population contributed 1,068 cases, 3,204 successful calls and 262,740 compared elements, plus all 144 protocol refusals and 12 allocation refusals. No comparison call failed. Every case retained unchanged inputs and reclaimed temporary owners.
+
+The original 24 MiB address-space bound remains 25,165,824 bytes. Both resource children now completed successfully: 100 frames / 119 owner observations for the original population and 57 frames / 68 observations for the additive population. All 33 intended allocation refusals returned the original expected status and all 33 smaller recovery calls passed. Both children reached complete stdin/stdout/stderr EOF with no extra stdout or stderr. Their complete transport records bind the actual `da4398c12638f56a623281585abf013936be246b71ede9f756c9043ccace264d` image. This closes the previously observed startup failure for these original resource tests without changing their budgets.
+
+The complete original731 case file is byte-identical to the previously archived pre-resource-failure result. Its current remote full-file SHA and immutable version are retained; the root read the matching immutable Git blob in full. The additive case file and all new reports were fully read using version-pinned pages. A read-only observation interrupted by executor reconnection is recorded; the original completed process was not cancelled or relaunched.
+
+Full unified SOURCE, copy/fixed-input regressions and whole-PyTorch qualification remain separate work. The default runtime and global acceptance status remain unchanged. The actual reports retain `full_pytorch_rewrite_complete: false`.
