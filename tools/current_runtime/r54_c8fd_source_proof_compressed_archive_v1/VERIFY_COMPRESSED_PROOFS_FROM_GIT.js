@@ -1,0 +1,36 @@
+async function verifyCompressedProofsFromGit(){
+ const config=load("proof:config"),state=load("proof:state"),B=eval("("+load("byteTools")+")")(),D=eval("("+load("decodeBase64")+")"),P=eval("("+load("parseMCP")+")"),S=eval("("+load("safeInfo")+")"),E=eval("("+load("encode")+")"),R=eval("("+load("readGitBlob")+")");
+ const files=load("proof:files").filter(x=>x.path.startsWith("receipts/")),buffers=Object.fromEntries(config.files.map(f=>[f.id,new Uint8Array(f.bytes)])),seen=Object.fromEntries(config.files.map(f=>[f.id,new Set()])),selected=Object.fromEntries(config.files.map(f=>[f.id,new Map()])),duplicates=Object.fromEntries(config.files.map(f=>[f.id,0])),infos={before:{},after:{}},calls=[],errors=[];
+ const require=(v,m)=>{if(!v)throw Error(m);};
+ for(let i=0;i<files.length;i+=2){
+  const completed=await Promise.allSettled(files.slice(i,i+2).map(async row=>{const key="proof:replay:"+row.path;await R(row.sha,key,row);const raw=load(key).raw;store(key,null);return {row,page:JSON.parse(raw)};}));
+  for(const item of completed){
+   if(item.status!=="fulfilled")throw item.reason;const {row,page}=item.value;
+   require(Array.isArray(page.records)&&page.records.length>=1&&page.records.length<=2,"bounded complete MCP record page");
+   const isInfo=page.schema==="r54.c8fd.compressed-proof.original-file-info-MCP.v1";
+   require(isInfo||page.schema==="r54.c8fd.compressed-proof.original-binary-MCP.v1","known page type");
+   for(let j=0;j<page.records.length;j++){
+    const record=page.records[j],f=config.files.find(x=>x.id===record.id),r=record.result;require(!!f,"known exact source file");
+    require(r&&r.original_content_text_preserved===true&&r.structuredContent_omitted===true&&!Object.hasOwn(r,"structuredContent"),"complete raw-only MCP custody");
+    require(Array.isArray(r.content)&&r.content.length===1&&r.content[0].type==="text"&&typeof r.content[0].text==="string","whole original content.text");
+    const expected=isInfo?{host:config.host,path:f.path}:{host:config.host,path:f.path,offset:record.chunk_index*config.chunk_bytes,limit:config.chunk_bytes,expected_version:state.before[f.id].info.version};
+    require(E(record.args)===E(expected),"whole exact version-pinned original request");
+    const call={id:f.id,tool:isInfo?"h_file_info":"h_binary_read",args:record.args,response_is_error:r.isError,page:{path:row.path,sha:row.sha,bytes:row.bytes,sha256:row.sha256},record_index:j,original_content_text:B.pin(r.content[0].text)};
+    calls.push(call);if(r.isError){errors.push({...call,original_error_text:r.content[0].text});continue;}
+    const n=P(r);
+    if(isInfo){const info=S(n);require(info.path===f.path&&info.size===f.bytes&&info.sha256===f.sha256&&info.version===state.before[f.id].info.version&&info.mode===state.before[f.id].info.mode,"exact unchanged whole compressed file-info");require(page.stage==="before"||page.stage==="after","known metadata stage");infos[page.stage][f.id]=info;continue;}
+    const bytes=D(n.data_base64),offset=record.args.offset,index=record.chunk_index,pin=B.pin(bytes),total=Math.ceil(f.bytes/config.chunk_bytes);
+    require(Number.isInteger(index)&&index>=0&&index<total&&n.offset===offset&&n.next_offset===offset+bytes.length&&bytes.length===Math.min(config.chunk_bytes,f.bytes-offset)&&n.size===f.bytes&&n.path===f.path&&n.version===state.before[f.id].info.version&&n.eof===(n.next_offset===n.size),"whole original compressed interval");
+    require(pin.sha256===n.chunk_sha256,"whole compressed chunk SHA256");
+    if(seen[f.id].has(offset)){duplicates[f.id]++;for(let k=0;k<bytes.length;k++)require(buffers[f.id][offset+k]===bytes[k],"duplicate original read equality");}
+    buffers[f.id].set(bytes,offset);seen[f.id].add(offset);selected[f.id].set(offset,{chunk_index:index,offset,bytes:pin.bytes,sha256:pin.sha256,version:n.version,original_MCP:call});
+   }
+  }
+  if((i+2)%8===0||i+2>=files.length)notify({proof_Git_receipt_pages_replayed:Math.min(i+2,files.length),total:files.length});
+ }
+ const identities=config.files.map(f=>{require(seen[f.id].size===Math.ceil(f.bytes/config.chunk_bytes),"complete compressed chunk population");require(!!infos.before[f.id]&&!!infos.after[f.id],"both original before/after metadata");const pin=B.pin(buffers[f.id]);require(pin.bytes===f.bytes&&pin.sha256===f.sha256,"whole compressed identity from Git reconstruction");return {id:f.id,path:f.path,compressed_reconstructed:pin,unique_chunks:seen[f.id].size,duplicate_successful_chunk_reads:duplicates[f.id],before:infos.before[f.id],after:infos.after[f.id],decoded_identity_from_original_converter:f.decoded_identity_declared_by_root_and_converter,decoded_by_this_archive_operation:false};});
+ for(const error of errors){const recovered=calls.filter(c=>c.id===error.id&&c.tool===error.tool&&!c.response_is_error&&E(c.args)===E(error.args));require(recovered.length>=1,"all failures recovered with exact original request");error.exact_request_successes=recovered.map(c=>({page:c.page,record_index:c.record_index}));}
+ const reconstruction={schema:"r54.c8fd.complete-compressed-proof-reconstruction-manifest.v1",instructions:["Read each complete Git page and verify its listed Git blob SHA1, byte length and SHA256.","Parse the page and select the original_MCP.record_index; use its result.content[0].text without rounding any raw metadata.","Parse that original text losslessly. Independently base64-decode its data_base64 value, verify the complete interval and chunk_sha256, and place decoded compressed bytes at the pinned offset.","Decode every base64 chunk separately; do not concatenate independently padded base64 strings.","Require continuous exact coverage, fixed version, before/after metadata equality, and the reconstructed compressed whole SHA256.","Do not inflate or reinterpret the zlib payload for this transport-only verification."],files:config.files.map(f=>({id:f.id,path:f.path,compressed_bytes:f.bytes,compressed_sha256:f.sha256,version:state.before[f.id].info.version,chunks:Array.from(selected[f.id].values()).sort((a,b)=>a.offset-b.offset)}))};
+ const report={schema:"r54.c8fd.complete-compressed-source-proof-custody-report.v1",status:"PASS_BOTH_COMPLETE_COMPRESSED_ORIGINALS_AND_LOSSLESS_MCP_CUSTODY_ONLY",files:identities,compressed_bytes_total:identities.reduce((n,x)=>n+x.compressed_reconstructed.bytes,0),complete_unique_chunks:identities.reduce((n,x)=>n+x.unique_chunks,0),original_MCP_pages:files.length,H_call_attempts:calls.length,successful_H_call_attempts:calls.length-errors.length,failed_H_call_attempts:errors.length,all_errors_retained_and_exact_request_recovered:true,all_original_content_text_preserved:true,all_Git_pages_whole_SHA1_SHA256_and_text_verified:true,converter_authority_ledger:config.converter_authority_ledger,decoded_payload_expansion_performed:false,proof_semantics_recomputed_by_this_agent:false,SOURCE_admission_granted_by_this_archive:null,machine_qualification_granted_by_this_archive:null,H_process_calls:0,H_upload_calls:0,H_commit_calls:0,H_write_calls:0,main_ref_changes:0};
+ store("proof:verification_report",report);store("proof:reconstruction_manifest",reconstruction);store("proof:all_H_calls",calls);store("proof:all_H_errors",errors);text(report);return report;
+}
