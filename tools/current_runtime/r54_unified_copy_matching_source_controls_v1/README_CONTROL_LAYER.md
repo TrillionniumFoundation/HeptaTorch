@@ -1,0 +1,15 @@
+# Unified physical and Owner134 control layer
+
+This package prepares the 1cf8 physical runtime and merged 199374-byte matching client. It grants no full SOURCE qualification. Root alone installs or executes the final host package.
+
+The 150327-byte physical gate retains the complete original 41736-byte gate as an unchanged prefix. Its new entry first executes the original matching gate on a genuinely reconstructed historical context, then executes the current 64-unit gate with all fourteen original limits, SSA2047, declaration, provider, ABI, ordered-call and CFG checks. The new current endpoint has 4470 functions, 44359 blocks, 211317 assignments and 26477 imported calls.
+
+The actual local control read all 110 numeric members and all 110 merged members. It verified the complete 109-equal/one-client-change mapping, the full four-step client inverse, both whole runtimes through the original parser, and all 4470 function rows. Exactly four whole HIA functions changed; all 4466 other bodies and ordered call lists, and every ABI, are equal. Fifteen endpoint and four source refusals passed. The full historical physical gate was not run locally; no e09/prior47 parse or delta was manufactured. The first negative fixture failed because an in-place path mutation also changed an aliased parsed-index row. That failure and the one-edit fixture correction are retained. Production gate bytes did not change.
+
+The Owner134 relation keeps all 10812 bytes of the original 130-to-70 relation. It first verifies the complete actual 134-to-132 and 132-to-130 record chains, then checks the four whole source rows and entire semantic inverse, and calls the unchanged original 633-predicate relation. The local whole-record check and sixteen refusals passed. The full source bridge and original 633 callable still require their complete genuine inputs in the new SOURCE. The original Owner model population and991 fixtures remain unchanged.
+
+The Adjoint module changes only its fixed semantic pin and output schema string. Its original 1115 controls, 745 traces, five original mutants and seventeen relation refusals remain intact. This package does not claim they have run on the new endpoint.
+
+BUILD_CORE_TASK.py is a pure builder awaiting SGD's final full five-group CURRENT_ASSETS client layer. It keeps the old130 reference assets, adds seven Owner134 asset roles, updates the Adjoint binding, and emits complete Core, Task and manifest inverses. The generated Core must freshly execute the original Owner callable and compare its entire return. A preview using old client inputs is not an installable SOURCE package.
+
+The new context roles are unified_previous_matching_context, unified_numeric_endpoint (nine exact fields), and unified_source_lineage_inputs (three complete raw inputs). Their precise bindings appear in PHYSICAL_GATE_INTERFACE.json. No H process, compiler, native execution or main update was performed for these local controls. Full SOURCE remains pending root's separate scheduling and actual result.
