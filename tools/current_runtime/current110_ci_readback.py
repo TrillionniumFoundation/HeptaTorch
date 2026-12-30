@@ -24,6 +24,7 @@ FILES = (
     "native/result/COMPLETE_CURRENT_IMAGE_STARTUP_STACK.json",
     "native/result/COMPLETE_INPUT_READBACK.json",
     "restored/SOURCE_TRANSPLANT_REPORT.json",
+    "restored/source82/tools/current_runtime/source/runtime.hepta",
     "source-blobs/SOURCE_CHECK.json", "source-blobs/SOURCE_BLOBS.json",
     "entry-tests.log", "supervisor-preflight.json",
     "native/result/COMPLETE110_INPUT_BINDING.json",
