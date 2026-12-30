@@ -1,0 +1,11 @@
+# Current original32 archival message binding
+
+The first current archival readback, job 1a2c4fce8de-49c7-1c980, refused at its old message-fragment check. This is a readback failure; the original32 v2 actual result remains unchanged and its original full 32/32 terminal is retained.
+
+The current 33,010-byte executor retains the complete original STAGES text in every record. Its refusal_matches callable additionally recognizes only two explicitly frozen current runner messages, for controls 16 and 27. The first archive controller checked the old fragments even though it had already validated the separate exact current message-source record. The full source regions and pins are included in SOURCE_INTERFACE_EVIDENCE.json. The exact first failing actual ID is not inferred from the code: the new controller writes all 32 actual rejection records and the old predicate's mismatches before further validation.
+
+This eight-edit whole-text change binds controls 16 and 27 to their respective exact current strings; it does not accept prefixes, suffixes, a message from the other control, or the former plan fragment for those two. All other 30 checks use the original substring predicate. The entire 2,386-byte STAGES region is retained byte for byte, and all stage/message fields must match it. The original 9,232-byte plan and actual executor are not edited.
+
+The new readback evaluates the actual 32 records and 44 derived message/field/source negative controls. It saves CURRENT_MESSAGE_SOURCE_DIAGNOSTIC.json before those checks so an actual mismatch remains inspectable. These are pure record checks, not reruns of the original32, SOURCE, native code or semantic models. All original full-positive, mutation-byte, late-read, all64, final-input and complete archive checks remain. The original helper prefix and nine-field reader are unchanged.
+
+The fresh output ends in all32-readback-v2. The original 60 CPU / 90 alarm / 95 outer / 1 GiB / Nice19 budget is unchanged. H_CREATE_ONLY_CONTROLLER.json creates the new control without overwriting the failed version; LAUNCH.json then runs its exact request. Local AST and the original 6 positive / 10 invalid parser fixtures passed. Actual record diagnosis and all44 new regressions remain pending the parent-owned run.
