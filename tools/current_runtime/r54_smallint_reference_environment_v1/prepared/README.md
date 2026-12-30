@@ -1,0 +1,17 @@
+# Fresh fixed reference environment
+
+Prepared only: no H execution, Torch reference result or native qualification is claimed. Root executes the exact `LAUNCH.json` and retains its original process receipts.
+
+The fixed uv CPython 3.12.16 binary is 31,062,600 bytes, SHA-256 `4a1fe4df3f608f79f79d2f18693ba4440eca4998cf9806b480e48c84a6fc5b6d`. The controller checks it and its pip 26.3 metadata, inventories the complete physical prefix and copies every member into the fresh root `/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-classify-reference-environment-v1`. The existing prefix is unchanged. The destination must not exist. Writes are create-only and confined; relative symlinks must resolve inside the prefix, and hardlinks, special files and traversal are rejected.
+
+The full original DOWNLOADS and environment-request records fix eleven package names, versions, official HTTPS URLs, sizes and hashes, totalling 236,958,070 archive bytes. Three hashes formerly null in the earlier request are fixed from the actual complete download records; this does not rewrite that earlier request. No floating dependency is selected.
+
+The controller freshly downloads and fully hashes every archive and decompresses every wheel member with CRC, size and digest checks. Real pip then installs the eleven original HTTPS URLs with SHA-256 fragments, `--no-index`, `--no-deps`, `--no-compile`, `--only-binary=:all:`, `--no-cache-dir` and a new `--report`. Pip downloads the exact URLs again for its own operation. File-origin or rewritten reports are rejected.
+
+All eleven installed RECORDs, hashes, lengths, self rows, INSTALLER and direct-URL files are checked. Every newly installed regular file must have a verified RECORD entry. The exact original 13,337-member Torch manifest and all 12,567 immutable files/751,277,549 bytes are checked, including `zip_mode & ~0o022`. The unchanged original 3,292-byte smoke checks 37 standard-library modules and twelve exact distributions. Torch and HeptaTorch are not executed. Original inputs, complete source/installed prefixes, archives and pip evidence are fully re-read; both declared children require zero exit and empty stderr. Complete evidence is compressed with full byte round-trip/EOF/Adler32 verification.
+
+The new preparation envelope is 300 CPU seconds / 600-second alarm / 610-second outer timeout / 4 GiB / Nice 19, without a CPU quota. Download time is bounded to 240 seconds. The original pip child timeout of 180 seconds and original smoke timeout of 120 seconds remain. No reference/native budget changes.
+
+Seven original file/encoding helpers are byte-identical. The complete three-edit inverse reconstructs the entire original 15,238-byte controller. Its unavailable-prefix restoration is explicitly replaced by this fresh operation; no old execution qualification transfers. Local validation uses actual helper bodies with local file/zip/boundary fixtures. Mock report/platform cases are labelled and grant no real-environment qualification.
+
+`LAUNCH.json` directly uses the fixed Python, complete controller argument and complete stdin request. On actual success `REPORT.json` supplies real Python/wheel/pip-report/proof rows for the two reference requests. Original 731 cases/2,193 calls and additive 1,068 cases/3,204 calls remain unmodified and unbound until their actual runs. Any H failure must be retained with its traceback and available process records.
