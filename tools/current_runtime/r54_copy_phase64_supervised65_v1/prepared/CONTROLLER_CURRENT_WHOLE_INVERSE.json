@@ -1,0 +1,171 @@
+{
+  "after": {
+    "bytes": 10899,
+    "sha256": "851ad01980f43f851ccfc2e50d42a4eac4961c3d11851755ed9b89218b9ea1b7",
+    "whole_utf8": "\"\"\"Fresh original65 build after the copy-entry and phase64 HIA changes; complete SOURCE remains separate.\"\"\"\nimport ast,hashlib,json,os,stat,struct,sys,time,traceback,types,zlib\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef unique(rows):\n d={}\n for k,v in rows:\n  assert k not in d;d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\nWATCH={}\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n c=p.lstat();assert all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")};WATCH[str(p)]=dict(e);return b\ndef put(p,x):\n b=x if isinstance(x,bytes)else enc(x)\n assert not any(x.is_symlink()for x in(p,*p.parents));p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef relative(n):\n p=Path(n);assert str(p)==n and not p.is_absolute()and \"..\"not in p.parts;return p\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nstdin=sys.stdin.buffer.read();q=parse(stdin)\nassert q[\"ready\"]is True and q[\"schema\"]==\"r54.copy-entry-phase64.complete110.supervised-original65-request.v1\"\nassert q[\"resource\"]==dict(timeout_seconds=600,memory_max_bytes=4294967296)\nassert q[\"full_SOURCE_admission\"]is None and q[\"qualification\"]is None\nO=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\nput(O/\"REQUEST.raw.json\",stdin);put(O/\"CONTROLLER.py\",read(q[\"controller\"]))\nstarted=time.monotonic();cpu=time.process_time();children=[];error=None;result={}\ntry:\n original_controller=read(q[\"original_controller\"]);adapt=parse(read(q[\"controller_adaptation\"]))\n assert pin(original_controller)==dict(bytes=19396,sha256=\"fc4bedc5644a18fab5feedf04312a7b95394a1cac380302c832db7c2a6da610b\")\n current_controller=read(q[\"controller\"]);assert current_controller==Path(__file__).read_bytes()\n assert adapt[\"schema\"]==\"r54.copy-entry-phase64.original65.whole-controller-inverse.v1\"and adapt[\"before\"]==pin(original_controller)and adapt[\"after\"]==pin(current_controller)\n transformed=original_controller\n for e in adapt[\"edits\"]:\n  a,b=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode();assert transformed.count(a)==1 and transformed.index(a)==e[\"offset\"]and pin(transformed)==e[\"input\"]\n  transformed=transformed.replace(a,b,1);assert pin(transformed)==e[\"output\"]\n assert transformed==current_controller\n for e in reversed(adapt[\"edits\"]):\n  a,b=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode();at=e[\"offset\"];assert pin(transformed)==e[\"output\"]and transformed[at:at+len(b)]==b\n  transformed=transformed[:at]+a+transformed[at+len(b):];assert pin(transformed)==e[\"input\"]\n assert transformed==original_controller\n binding_raw=read(q[\"source_binding\"]);assert pin(binding_raw)=={'bytes': 10216, 'sha256': '6eb55fa28e6784667bd40b35cf80b3c8a979a45829e1e23934a749d8a377fe2a'}\n SB=types.ModuleType(\"smallint_complete_source_binding\");SB.__file__=q[\"source_binding\"][\"path\"];exec(compile(binding_raw,SB.__file__,\"exec\"),SB.__dict__)\n P=SB.verify(read,q);I=P[\"index\"];parent=P[\"origin\"];rows=P[\"rows\"];groups=P[\"groups\"];source=groups[\"source82\"]\n runtime=\"tools/current_runtime/source/runtime.hepta\";mr=\"tools/current_runtime/source/manifest.json\";manifest=P[\"manifest\"];patches={}\n si=q[\"source_index\"];composition=q[\"composition_index\"]\n original_preparation=P[\"actual_preparation\"];source_relation=P[\"source_relation\"]\n source_relation_entry=put(O/\"COMPLETE110_SOURCE_RELATION.json\",source_relation)\n preparation_entry=put(O/\"COMPLETE_ACTUAL_SOURCE_PREPARATION.json\",original_preparation)\n input_binding_entry=put(O/\"COMPLETE110_SOURCE_READBACK.json\",dict(schema=\"r54.copy-entry-phase64.supervised65.complete-input-binding.v1\",source_index=si,origin_index=q[\"origin_index\"],member_path_map=q[\"member_path_map\"],composition_index=composition,source_relation=source_relation_entry,actual_source_preparation=preparation_entry,whole_input_rows=P[\"watched_inputs\"],ordered_readback=P[\"ordered_readback\"],source_only=True,full_SOURCE_admission=None,qualification=None))\n result.update(source_binding=q[\"source_binding\"],complete_source_relation=source_relation_entry,actual_source_preparation=preparation_entry,complete_input_binding=input_binding_entry,source_counts=q[\"expected_source_counts\"],all6_source_changes_and104_unchanged_checked=True,all2_function_changes_replayed=True)\n builder_raw=source[\"tools/current_runtime/build.py\"];assert pin(builder_raw)==q[\"builder\"]\n builder_path=Path(rows[\"source82\"][\"tools/current_runtime/build.py\"][\"path\"])\n M=types.ModuleType(\"unchanged_original_runtime_builder\");M.__file__=str(builder_path);exec(compile(builder_raw,str(builder_path),\"exec\"),M.__dict__)\n assert M.LIMITS==parent[\"limits\"]==q[\"limits\"]and len(M.LIMITS)==14\n read(q[\"compiler\"]);read(q[\"linker\"])\n source_root=Path(rows[\"source82\"][mr][\"path\"]).parent\n def bound(p,sha):\n  n=\"tools/current_runtime/source/\"+str(Path(p).relative_to(source_root));b=source[n];assert pin(b)[\"sha256\"]==sha;return b\n checked_runtime,checked_units,checked_summary=M.check_sources(manifest,source_root,bound)\n assert checked_runtime==source[runtime]and len(checked_units)==64 and checked_summary[\"complete_core_bodies_matched\"]==4470\n assert checked_summary==source_relation[\"current_summary\"]\n assert {k:checked_summary[k]for k in(\"functions\",\"blocks\",\"instructions\")}==dict(functions=4470,blocks=44359,instructions=211317)\n imported_calls=sum(sum(t.decode()in u[\"imports\"]for t in M.CALL.findall(body))for e,r,u in checked_units for body in u[\"definitions\"].values())\n assert imported_calls==I[\"external_calls\"]==q[\"expected_source_counts\"][\"external_calls\"]==26477\n del checked_runtime,checked_units\n result.update(source_index=si,composition=composition,all110_source_pins_verified=True,all14_limits_unchanged=True,all64_original_source_checks=True,all64_imported_call_occurrences=imported_calls)\n def audit(event,args):\n  if event==\"subprocess.Popen\":\n   i=len(children);p=str(O/\"cold\"/\"toolchain\"/(\"stack-module-compiler\"if i<64 else\"stack-linker-session\"))\n   assert i<65 and args[0]==p and list(args[1])==[p]and args[3]=={\"PATH\":\"\"}and str(args[2])==str(O/\"cold\")\n   children.append(dict(executable=p,argv=list(args[1]),cwd=str(args[2]),env=args[3]))\n  if event in(\"os.system\",\"os.fork\",\"os.forkpty\")or event.startswith((\"socket.connect\",\"os.exec\",\"os.spawn\")):raise AssertionError(\"unlisted build side effect\")\n sys.addaudithook(audit)\n root=Path(rows[\"source82\"][mr][\"path\"]).parent\n rc=M.main([\"--manifest\",str(root/\"manifest.json\"),\"--source-root\",str(root),\"--compiler\",q[\"compiler\"][\"path\"],\"--linker\",q[\"linker\"][\"path\"],\"--output\",str(O/\"cold\")]);assert rc==0\n bp=O/\"cold\"/\"build.json\";br=bp.read_bytes();J=parse(br)\n assert J[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\"and J[\"all_inputs_unchanged\"]and J[\"objects_reused\"]is False\n assert len(J[\"processes\"])==len(children)==65 and len(J[\"units\"])==J[\"units_planned\"]==64\n assert J[\"limits\"]==q[\"limits\"]and J[\"complete_core_bodies_matched\"]==4470 and J[\"instructions\"]==211317 and J[\"blocks\"]==44359 and J[\"link_exit\"]==0\n assert all(p[\"started\"]and p[\"exit_code\"]==0 and p[\"stdout_EOF\"]and p[\"stderr_EOF\"]and not p.get(\"timed_out\",False)and p[\"stderr_bytes\"]==0 for p in J[\"processes\"])\n objects=[];products=[]\n for row,proc in zip(J[\"units\"],J[\"processes\"][:64]):\n  name=row[\"name\"];assert proc[\"name\"]==name\n  rel=\"tools/current_runtime/source/units/\"+name+\".hepta\"\n  src=patches.get(rel,source[rel]);assert pin(src)==dict(bytes=proc[\"input_bytes\"],sha256=proc[\"input_sha256\"])and row[\"source_sha256\"]==pin(src)[\"sha256\"]\n  assert(O/\"cold\"/(name+\".hepta\")).read_bytes()==src\n  ob=(O/\"cold\"/(name+\".o\")).read_bytes();err=(O/\"cold\"/(name+\".stderr\")).read_bytes()\n  assert pin(ob)==dict(bytes=row[\"object_bytes\"],sha256=row[\"object_sha256\"])==dict(bytes=proc[\"stdout_bytes\"],sha256=proc[\"stdout_sha256\"])\n  assert pin(err)==dict(bytes=proc[\"stderr_bytes\"],sha256=proc[\"stderr_sha256\"])and not err\n  assert ob[:6]==b\"\\x7fELF\\x02\\x01\"and struct.unpack_from(\"<H\",ob,16)[0]==1 and struct.unpack_from(\"<H\",ob,18)[0]==62\n  objects.append(ob);products.append(dict(name=name,source=pin(src),object=pin(ob),stderr=pin(err)))\n link=(O/\"cold\"/\"link.request.bin\").read_bytes();expected=b\"HIACGS01\"+struct.pack(\"<3Q\",64,4,0)+b\"step\"+b\"\".join(struct.pack(\"<Q\",len(x))+x for x in objects)\n assert link==expected and pin(link)==dict(bytes=J[\"processes\"][-1][\"input_bytes\"],sha256=J[\"processes\"][-1][\"input_sha256\"])\n native_path=O/\"cold\"/\"heptatorch\";nb=native_path.read_bytes();native=dict(path=str(native_path),**pin(nb))\n assert pin(nb)==dict(bytes=J[\"native_bytes\"],sha256=J[\"native_sha256\"])==dict(bytes=J[\"processes\"][-1][\"stdout_bytes\"],sha256=J[\"processes\"][-1][\"stdout_sha256\"])\n assert len(nb)<=M.LIMITS[\"image_bytes\"]and nb[:6]==b\"\\x7fELF\\x02\\x01\"and struct.unpack_from(\"<H\",nb,16)[0]==2\n assert not(O/\"cold\"/\"link.stderr\").read_bytes()\n for p,e in J[\"inputs\"].items():read(dict(path=p,**e))\n for g,members in rows.items():\n  for e in members.values():read(e)\n product=put(O/\"ORIGINAL65_PRODUCT_READBACK.json\",dict(units=products,link_payload=pin(link),native=native,all65_original_records=J[\"processes\"],children=children))\n result.update(source_index=si,composition=composition,native=native,build=dict(path=str(bp),**pin(br)),product_readback=product,all65_products_fully_read=True,all65_children_completed=True,all28_clients_bound=True,changed_client_files=2,unchanged_client_files=26,original65_child_argv_cwd_env_runtime_observed=True,new_native_identity_observed=True,previous_native_identity_inherited=False)\nexcept BaseException as e:error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\ntry:\n for e in list(WATCH.values()):read(e)\nexcept BaseException as e:\n error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\nreport=dict(schema=\"r54.copy-entry-phase64.supervised-original65-build.v1\",status=\"PASS_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\"if error is None else\"FAIL_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\",**result,error=error,children=children,watched_inputs=WATCH,elapsed_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu,full_SOURCE_admission=None,qualification=None,native_execution=False,torch_execution=False,whole_machine_readback=False)\nrp=put(O/\"REPORT.json\",report);print(json.dumps(dict(status=report[\"status\"],report=rp,native=result.get(\"native\"),error=error,elapsed_seconds=report[\"elapsed_seconds\"]),sort_keys=True),flush=True)\nraise SystemExit(0 if error is None else 1)\n"
+  },
+  "before": {
+    "bytes": 10891,
+    "sha256": "a0c506dd13a3768def5c3b7eef7a5be7b200d6b2bdde293d9ce9f728843b3c82",
+    "whole_utf8": "\"\"\"Fresh original65 build after the smallint classifier HIA change; complete SOURCE remains separate.\"\"\"\nimport ast,hashlib,json,os,stat,struct,sys,time,traceback,types,zlib\nfrom pathlib import Path\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef unique(rows):\n d={}\n for k,v in rows:\n  assert k not in d;d[k]=v\n return d\ndef parse(b):return json.loads(b,object_pairs_hook=unique)\nWATCH={}\ndef read(e):\n p=Path(e[\"path\"]);assert p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n c=p.lstat();assert all(getattr(a,k)==getattr(z,k)==getattr(c,k)for k in(\"st_dev\",\"st_ino\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\n assert pin(b)=={k:e[k]for k in(\"bytes\",\"sha256\")};WATCH[str(p)]=dict(e);return b\ndef put(p,x):\n b=x if isinstance(x,bytes)else enc(x)\n assert not any(x.is_symlink()for x in(p,*p.parents));p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b;return dict(path=str(p),**pin(b))\ndef relative(n):\n p=Path(n);assert str(p)==n and not p.is_absolute()and \"..\"not in p.parts;return p\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nstdin=sys.stdin.buffer.read();q=parse(stdin)\nassert q[\"ready\"]is True and q[\"schema\"]==\"r54.smallint-classify.complete110.supervised-original65-request.v1\"\nassert q[\"resource\"]==dict(timeout_seconds=600,memory_max_bytes=4294967296)\nassert q[\"full_SOURCE_admission\"]is None and q[\"qualification\"]is None\nO=Path(q[\"output\"]);O.mkdir(parents=True,exist_ok=False)\nput(O/\"REQUEST.raw.json\",stdin);put(O/\"CONTROLLER.py\",read(q[\"controller\"]))\nstarted=time.monotonic();cpu=time.process_time();children=[];error=None;result={}\ntry:\n original_controller=read(q[\"original_controller\"]);adapt=parse(read(q[\"controller_adaptation\"]))\n assert pin(original_controller)==dict(bytes=19396,sha256=\"fc4bedc5644a18fab5feedf04312a7b95394a1cac380302c832db7c2a6da610b\")\n current_controller=read(q[\"controller\"]);assert current_controller==Path(__file__).read_bytes()\n assert adapt[\"schema\"]==\"r54.smallint-classify.original65.whole-controller-inverse.v1\"and adapt[\"before\"]==pin(original_controller)and adapt[\"after\"]==pin(current_controller)\n transformed=original_controller\n for e in adapt[\"edits\"]:\n  a,b=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode();assert transformed.count(a)==1 and transformed.index(a)==e[\"offset\"]and pin(transformed)==e[\"input\"]\n  transformed=transformed.replace(a,b,1);assert pin(transformed)==e[\"output\"]\n assert transformed==current_controller\n for e in reversed(adapt[\"edits\"]):\n  a,b=e[\"before_utf8\"].encode(),e[\"after_utf8\"].encode();at=e[\"offset\"];assert pin(transformed)==e[\"output\"]and transformed[at:at+len(b)]==b\n  transformed=transformed[:at]+a+transformed[at+len(b):];assert pin(transformed)==e[\"input\"]\n assert transformed==original_controller\n binding_raw=read(q[\"source_binding\"]);assert pin(binding_raw)=={'bytes': 10170, 'sha256': '127a295ffd378da3fb7cd2e304432ee68592102e6d9ae48a0a30db06c4338939'}\n SB=types.ModuleType(\"smallint_complete_source_binding\");SB.__file__=q[\"source_binding\"][\"path\"];exec(compile(binding_raw,SB.__file__,\"exec\"),SB.__dict__)\n P=SB.verify(read,q);I=P[\"index\"];parent=P[\"origin\"];rows=P[\"rows\"];groups=P[\"groups\"];source=groups[\"source82\"]\n runtime=\"tools/current_runtime/source/runtime.hepta\";mr=\"tools/current_runtime/source/manifest.json\";manifest=P[\"manifest\"];patches={}\n si=q[\"source_index\"];composition=q[\"composition_index\"]\n original_preparation=P[\"actual_preparation\"];source_relation=P[\"source_relation\"]\n source_relation_entry=put(O/\"COMPLETE110_SOURCE_RELATION.json\",source_relation)\n preparation_entry=put(O/\"COMPLETE_ACTUAL_SOURCE_PREPARATION.json\",original_preparation)\n input_binding_entry=put(O/\"COMPLETE110_SOURCE_READBACK.json\",dict(schema=\"r54.smallint-classify.supervised65.complete-input-binding.v1\",source_index=si,origin_index=q[\"origin_index\"],member_path_map=q[\"member_path_map\"],composition_index=composition,source_relation=source_relation_entry,actual_source_preparation=preparation_entry,whole_input_rows=P[\"watched_inputs\"],ordered_readback=P[\"ordered_readback\"],source_only=True,full_SOURCE_admission=None,qualification=None))\n result.update(source_binding=q[\"source_binding\"],complete_source_relation=source_relation_entry,actual_source_preparation=preparation_entry,complete_input_binding=input_binding_entry,source_counts=q[\"expected_source_counts\"],all4_source_changes_and106_unchanged_checked=True,all2_function_changes_replayed=True)\n builder_raw=source[\"tools/current_runtime/build.py\"];assert pin(builder_raw)==q[\"builder\"]\n builder_path=Path(rows[\"source82\"][\"tools/current_runtime/build.py\"][\"path\"])\n M=types.ModuleType(\"unchanged_original_runtime_builder\");M.__file__=str(builder_path);exec(compile(builder_raw,str(builder_path),\"exec\"),M.__dict__)\n assert M.LIMITS==parent[\"limits\"]==q[\"limits\"]and len(M.LIMITS)==14\n read(q[\"compiler\"]);read(q[\"linker\"])\n source_root=Path(rows[\"source82\"][mr][\"path\"]).parent\n def bound(p,sha):\n  n=\"tools/current_runtime/source/\"+str(Path(p).relative_to(source_root));b=source[n];assert pin(b)[\"sha256\"]==sha;return b\n checked_runtime,checked_units,checked_summary=M.check_sources(manifest,source_root,bound)\n assert checked_runtime==source[runtime]and len(checked_units)==64 and checked_summary[\"complete_core_bodies_matched\"]==4470\n assert checked_summary==source_relation[\"current_summary\"]\n assert {k:checked_summary[k]for k in(\"functions\",\"blocks\",\"instructions\")}==dict(functions=4470,blocks=44363,instructions=211358)\n imported_calls=sum(sum(t.decode()in u[\"imports\"]for t in M.CALL.findall(body))for e,r,u in checked_units for body in u[\"definitions\"].values())\n assert imported_calls==I[\"external_calls\"]==q[\"expected_source_counts\"][\"external_calls\"]==26480\n del checked_runtime,checked_units\n result.update(source_index=si,composition=composition,all110_source_pins_verified=True,all14_limits_unchanged=True,all64_original_source_checks=True,all64_imported_call_occurrences=imported_calls)\n def audit(event,args):\n  if event==\"subprocess.Popen\":\n   i=len(children);p=str(O/\"cold\"/\"toolchain\"/(\"stack-module-compiler\"if i<64 else\"stack-linker-session\"))\n   assert i<65 and args[0]==p and list(args[1])==[p]and args[3]=={\"PATH\":\"\"}and str(args[2])==str(O/\"cold\")\n   children.append(dict(executable=p,argv=list(args[1]),cwd=str(args[2]),env=args[3]))\n  if event in(\"os.system\",\"os.fork\",\"os.forkpty\")or event.startswith((\"socket.connect\",\"os.exec\",\"os.spawn\")):raise AssertionError(\"unlisted build side effect\")\n sys.addaudithook(audit)\n root=Path(rows[\"source82\"][mr][\"path\"]).parent\n rc=M.main([\"--manifest\",str(root/\"manifest.json\"),\"--source-root\",str(root),\"--compiler\",q[\"compiler\"][\"path\"],\"--linker\",q[\"linker\"][\"path\"],\"--output\",str(O/\"cold\")]);assert rc==0\n bp=O/\"cold\"/\"build.json\";br=bp.read_bytes();J=parse(br)\n assert J[\"status\"]==\"PASS_NATIVE_BUILD_ONLY\"and J[\"all_inputs_unchanged\"]and J[\"objects_reused\"]is False\n assert len(J[\"processes\"])==len(children)==65 and len(J[\"units\"])==J[\"units_planned\"]==64\n assert J[\"limits\"]==q[\"limits\"]and J[\"complete_core_bodies_matched\"]==4470 and J[\"instructions\"]==211358 and J[\"blocks\"]==44363 and J[\"link_exit\"]==0\n assert all(p[\"started\"]and p[\"exit_code\"]==0 and p[\"stdout_EOF\"]and p[\"stderr_EOF\"]and not p.get(\"timed_out\",False)and p[\"stderr_bytes\"]==0 for p in J[\"processes\"])\n objects=[];products=[]\n for row,proc in zip(J[\"units\"],J[\"processes\"][:64]):\n  name=row[\"name\"];assert proc[\"name\"]==name\n  rel=\"tools/current_runtime/source/units/\"+name+\".hepta\"\n  src=patches.get(rel,source[rel]);assert pin(src)==dict(bytes=proc[\"input_bytes\"],sha256=proc[\"input_sha256\"])and row[\"source_sha256\"]==pin(src)[\"sha256\"]\n  assert(O/\"cold\"/(name+\".hepta\")).read_bytes()==src\n  ob=(O/\"cold\"/(name+\".o\")).read_bytes();err=(O/\"cold\"/(name+\".stderr\")).read_bytes()\n  assert pin(ob)==dict(bytes=row[\"object_bytes\"],sha256=row[\"object_sha256\"])==dict(bytes=proc[\"stdout_bytes\"],sha256=proc[\"stdout_sha256\"])\n  assert pin(err)==dict(bytes=proc[\"stderr_bytes\"],sha256=proc[\"stderr_sha256\"])and not err\n  assert ob[:6]==b\"\\x7fELF\\x02\\x01\"and struct.unpack_from(\"<H\",ob,16)[0]==1 and struct.unpack_from(\"<H\",ob,18)[0]==62\n  objects.append(ob);products.append(dict(name=name,source=pin(src),object=pin(ob),stderr=pin(err)))\n link=(O/\"cold\"/\"link.request.bin\").read_bytes();expected=b\"HIACGS01\"+struct.pack(\"<3Q\",64,4,0)+b\"step\"+b\"\".join(struct.pack(\"<Q\",len(x))+x for x in objects)\n assert link==expected and pin(link)==dict(bytes=J[\"processes\"][-1][\"input_bytes\"],sha256=J[\"processes\"][-1][\"input_sha256\"])\n native_path=O/\"cold\"/\"heptatorch\";nb=native_path.read_bytes();native=dict(path=str(native_path),**pin(nb))\n assert pin(nb)==dict(bytes=J[\"native_bytes\"],sha256=J[\"native_sha256\"])==dict(bytes=J[\"processes\"][-1][\"stdout_bytes\"],sha256=J[\"processes\"][-1][\"stdout_sha256\"])\n assert len(nb)<=M.LIMITS[\"image_bytes\"]and nb[:6]==b\"\\x7fELF\\x02\\x01\"and struct.unpack_from(\"<H\",nb,16)[0]==2\n assert not(O/\"cold\"/\"link.stderr\").read_bytes()\n for p,e in J[\"inputs\"].items():read(dict(path=p,**e))\n for g,members in rows.items():\n  for e in members.values():read(e)\n product=put(O/\"ORIGINAL65_PRODUCT_READBACK.json\",dict(units=products,link_payload=pin(link),native=native,all65_original_records=J[\"processes\"],children=children))\n result.update(source_index=si,composition=composition,native=native,build=dict(path=str(bp),**pin(br)),product_readback=product,all65_products_fully_read=True,all65_children_completed=True,all28_clients_bound=True,changed_client_files=0,unchanged_client_files=28,original65_child_argv_cwd_env_runtime_observed=True,new_native_identity_observed=True,previous_native_identity_inherited=False)\nexcept BaseException as e:error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\ntry:\n for e in list(WATCH.values()):read(e)\nexcept BaseException as e:\n error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\nreport=dict(schema=\"r54.smallint-classify.supervised-original65-build.v1\",status=\"PASS_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\"if error is None else\"FAIL_FRESH_ORIGINAL65_DIAGNOSTIC_BUILD\",**result,error=error,children=children,watched_inputs=WATCH,elapsed_seconds=time.monotonic()-started,cpu_seconds=time.process_time()-cpu,full_SOURCE_admission=None,qualification=None,native_execution=False,torch_execution=False,whole_machine_readback=False)\nrp=put(O/\"REPORT.json\",report);print(json.dumps(dict(status=report[\"status\"],report=rp,native=result.get(\"native\"),error=error,elapsed_seconds=report[\"elapsed_seconds\"]),sort_keys=True),flush=True)\nraise SystemExit(0 if error is None else 1)\n"
+  },
+  "edits": [
+    {
+      "after_utf8": "after the copy-entry and phase64 HIA changes",
+      "before_utf8": "after the smallint classifier HIA change",
+      "input": {
+        "bytes": 10891,
+        "sha256": "a0c506dd13a3768def5c3b7eef7a5be7b200d6b2bdde293d9ce9f728843b3c82"
+      },
+      "label": "scope",
+      "offset": 26,
+      "output": {
+        "bytes": 10895,
+        "sha256": "37ba1d9e3f88fba59f52c45d660ca63ea199bc0f2d81166416692d320721283e"
+      }
+    },
+    {
+      "after_utf8": "r54.copy-entry-phase64.complete110.supervised-original65-request.v1",
+      "before_utf8": "r54.smallint-classify.complete110.supervised-original65-request.v1",
+      "input": {
+        "bytes": 10895,
+        "sha256": "37ba1d9e3f88fba59f52c45d660ca63ea199bc0f2d81166416692d320721283e"
+      },
+      "label": "request-schema",
+      "offset": 1531,
+      "output": {
+        "bytes": 10896,
+        "sha256": "2a7f99584f92b3f301502e67b4c776782c89b1b77e218ffb7617b1436d80fde2"
+      }
+    },
+    {
+      "after_utf8": "r54.copy-entry-phase64.original65.whole-controller-inverse.v1",
+      "before_utf8": "r54.smallint-classify.original65.whole-controller-inverse.v1",
+      "input": {
+        "bytes": 10896,
+        "sha256": "2a7f99584f92b3f301502e67b4c776782c89b1b77e218ffb7617b1436d80fde2"
+      },
+      "label": "inverse-schema",
+      "offset": 2315,
+      "output": {
+        "bytes": 10897,
+        "sha256": "330b8f54ce86e21e7d3084bbf26b770560c875a2ecbdcf62f5c5c473addedcfa"
+      }
+    },
+    {
+      "after_utf8": "{'bytes': 10216, 'sha256': '6eb55fa28e6784667bd40b35cf80b3c8a979a45829e1e23934a749d8a377fe2a'}",
+      "before_utf8": "{'bytes': 10170, 'sha256': '127a295ffd378da3fb7cd2e304432ee68592102e6d9ae48a0a30db06c4338939'}",
+      "input": {
+        "bytes": 10897,
+        "sha256": "330b8f54ce86e21e7d3084bbf26b770560c875a2ecbdcf62f5c5c473addedcfa"
+      },
+      "label": "whole-source-binding-code",
+      "offset": 3176,
+      "output": {
+        "bytes": 10897,
+        "sha256": "581adc0dc45705039397d0fdb467aa4483baad8135e1a209794a6548aefe4a43"
+      }
+    },
+    {
+      "after_utf8": "r54.copy-entry-phase64.supervised65.complete-input-binding.v1",
+      "before_utf8": "r54.smallint-classify.supervised65.complete-input-binding.v1",
+      "input": {
+        "bytes": 10897,
+        "sha256": "581adc0dc45705039397d0fdb467aa4483baad8135e1a209794a6548aefe4a43"
+      },
+      "label": "source-relation-output-schema",
+      "offset": 4060,
+      "output": {
+        "bytes": 10898,
+        "sha256": "0f725705e8cdca27e30f2f1a35ed2a932a08b836f11320fc03fbe1ff132e6b95"
+      }
+    },
+    {
+      "after_utf8": "all6_source_changes_and104_unchanged_checked=True",
+      "before_utf8": "all4_source_changes_and106_unchanged_checked=True",
+      "input": {
+        "bytes": 10898,
+        "sha256": "0f725705e8cdca27e30f2f1a35ed2a932a08b836f11320fc03fbe1ff132e6b95"
+      },
+      "label": "all-six-source-changes",
+      "offset": 4686,
+      "output": {
+        "bytes": 10898,
+        "sha256": "d13ae3cf4edc6f6e55aa03824663de9aadb680cad540b32e0d6c34940cb41f4a"
+      }
+    },
+    {
+      "after_utf8": "dict(functions=4470,blocks=44359,instructions=211317)",
+      "before_utf8": "dict(functions=4470,blocks=44363,instructions=211358)",
+      "input": {
+        "bytes": 10898,
+        "sha256": "d13ae3cf4edc6f6e55aa03824663de9aadb680cad540b32e0d6c34940cb41f4a"
+      },
+      "label": "exact-current-counters",
+      "offset": 5753,
+      "output": {
+        "bytes": 10898,
+        "sha256": "f78011980c519840189eb6bb362e48cdd8443869f9104543b2824d63c62ae181"
+      }
+    },
+    {
+      "after_utf8": "q[\"expected_source_counts\"][\"external_calls\"]==26477",
+      "before_utf8": "q[\"expected_source_counts\"][\"external_calls\"]==26480",
+      "input": {
+        "bytes": 10898,
+        "sha256": "f78011980c519840189eb6bb362e48cdd8443869f9104543b2824d63c62ae181"
+      },
+      "label": "exact-current-import-occurrences",
+      "offset": 5997,
+      "output": {
+        "bytes": 10898,
+        "sha256": "0cc7bed4482d55c228ea5476bd2b5bc3987a4929eb31a3d91ad0166476f914da"
+      }
+    },
+    {
+      "after_utf8": "J[\"instructions\"]==211317 and J[\"blocks\"]==44359",
+      "before_utf8": "J[\"instructions\"]==211358 and J[\"blocks\"]==44363",
+      "input": {
+        "bytes": 10898,
+        "sha256": "0cc7bed4482d55c228ea5476bd2b5bc3987a4929eb31a3d91ad0166476f914da"
+      },
+      "label": "complete-build-counts",
+      "offset": 7392,
+      "output": {
+        "bytes": 10898,
+        "sha256": "13b82ddcfef2594f7b44ad0e654af2bb8b213e5489d0ee4156e8de7dd18f0e04"
+      }
+    },
+    {
+      "after_utf8": "changed_client_files=2,unchanged_client_files=26",
+      "before_utf8": "changed_client_files=0,unchanged_client_files=28",
+      "input": {
+        "bytes": 10898,
+        "sha256": "13b82ddcfef2594f7b44ad0e654af2bb8b213e5489d0ee4156e8de7dd18f0e04"
+      },
+      "label": "actual-client-byte-difference",
+      "offset": 9776,
+      "output": {
+        "bytes": 10898,
+        "sha256": "1af3a7186f547108c3cb53bcfc85bf783116ded876469719b7d57a2182ecaac0"
+      }
+    },
+    {
+      "after_utf8": "r54.copy-entry-phase64.supervised-original65-build.v1",
+      "before_utf8": "r54.smallint-classify.supervised-original65-build.v1",
+      "input": {
+        "bytes": 10898,
+        "sha256": "1af3a7186f547108c3cb53bcfc85bf783116ded876469719b7d57a2182ecaac0"
+      },
+      "label": "report-schema",
+      "offset": 10235,
+      "output": {
+        "bytes": 10899,
+        "sha256": "851ad01980f43f851ccfc2e50d42a4eac4961c3d11851755ed9b89218b9ea1b7"
+      }
+    }
+  ],
+  "schema": "r54.copy-phase64.current-controller-whole-inverse.v1",
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true
+}
