@@ -1,0 +1,156 @@
+"""Read and recompute the entire copy-entry and phase64 source preparation before original65.
+
+The installed materializer is invoked only through its pure derive function.
+No prior SOURCE, native, model or numerical qualification is inherited.
+"""
+import hashlib,json,types
+from pathlib import Path
+def need(x,m):
+ if not x:raise AssertionError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def unique(rows):
+ d={}
+ for k,v in rows:
+  need(k not in d,"unique JSON key");d[k]=v
+ return d
+def parse(b):return json.loads(b,object_pairs_hook=unique)
+def ident(r):return {k:r[k]for k in("bytes","sha256")}
+def _inventory(D,root,names):return D.closed_tree(Path(root),names)
+def verify_actual_preparation(S,proof,actual_rows):
+ extra={"materialization_resource","runtime_input_readback","all_outputs_whole_readback","output_rows"}
+ need(set(S)==set(proof)|extra and {k:S[k]for k in proof}==proof,"entire actual preparation proof equals fresh pure derivation")
+ need(S["materialization_resource"]==dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=268435456)and S["all_outputs_whole_readback"]is True and S["output_rows"]==actual_rows,"exact original preparation resources and all120 actual outputs")
+ expected_reads=[r["input"]for r in proof["ordered_whole_reads"]]+proof["whole_input_rows"]
+ records=S["runtime_input_readback"];need(type(records)is list and len(records)==len(expected_reads)==342,"all342 real preparation reads")
+ versions={};keys={"st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns"}
+ for e,r in zip(expected_reads,records):
+  need(set(r)=={"input","version","result"}and r["input"]==e and r["result"]==ident(e),"ordered actual full-input read record")
+  v=r["version"];need(type(v)is dict and set(v)==keys and all(type(x)is int and x>=0 for x in v.values())and v["st_size"]==e["bytes"],"complete five-field actual file version")
+  need(e["path"]not in versions or versions[e["path"]]==v,"same actual input version at every recorded read");versions[e["path"]]=v
+ need(len(versions)==114,"all114 actual immutable inputs")
+ return dict(input_files=114,ordered_reads=342,source_outputs=120)
+def verify_inputs(read,q,inventory):
+ need({k:q[k]for k in FROZEN}==FROZEN,"whole fixed smallint source endpoint")
+ watched={};reads=[]
+ def take(e):
+  need(type(e)is dict and set(e)=={"path","bytes","sha256"},"exact input row")
+  raw=read(e);need(type(raw)is bytes and pin(raw)==ident(e),"whole source preparation input")
+  need(e["path"]not in watched or watched[e["path"]]==e,"one exact source identity")
+  watched[e["path"]]=dict(e);reads.append(dict(input=e,result=pin(raw)));return raw
+ materializer=take(q["materializer"]);packet_raw=take(q["materializer_packet"])
+ D=types.ModuleType("complete_smallint_materializer_for_readonly_derivation");D.__file__=q["materializer"]["path"]
+ exec(compile(materializer,D.__file__,"exec"),D.__dict__)
+ need(D.pin(materializer)==ident(q["materializer"])and D.pin(packet_raw)==D.PACKET_PIN,"complete fixed derivation code and packet")
+ files,proof=D.derive(take,D.parse(packet_raw))
+ need(len(files)==120 and set(files)==set(D.EXPECTED_OUTPUTS)and all(pin(b)==D.EXPECTED_OUTPUTS[n]for n,b in files.items()),"entire120 recomputed source/metadata outputs")
+ base=D.FROZEN["output"];need(base==str(Path(q["candidate"]).parent),"one fixed materialized output root")
+ actual_rows={n:dict(path=base+"/"+n,**pin(b))for n,b in sorted(files.items())}
+ for n,b in sorted(files.items()):need(take(actual_rows[n])==b,"whole recomputed output bytes: "+n)
+ need(q["source_index"]==proof["source_index"]and q["origin_index"]==proof["origin_index"]and q["member_path_map"]==proof["member_path_map"],"all three exact current endpoints")
+ need(q["composition_index"]==proof["composition_index"]and q["complete_source_custody"]==proof["derivation"],"whole flat composition and source relation")
+ need(proof["source_members"]==110 and proof["changed_members"]==6 and proof["unchanged_members"]==104 and proof["whole_reads"]==228,"entire source population")
+ report_raw=take(q["source_preparation_report"]);S=parse(report_raw)
+ verify_actual_preparation(S,proof,actual_rows)
+ request_row=dict(path=base+"/REQUEST.original.json",**pin(packet_raw));need(take(request_row)==packet_raw,"original actual complete packet bytes")
+ handoff=parse(take(q["source_preparation_handoff"]))
+ expected_handoff=dict(schema="r54.copy-entry-phase64.complete110-materialization-handoff.v1",status=proof["status"],report=q["source_preparation_report"],source_index=proof["source_index"],continuation=proof["unbound_continuation"],ready_for_SOURCE_execution=False,full_SOURCE_admission=None,full3043_qualification=None)
+ need(handoff==expected_handoff,"complete original source-only handoff")
+ inventory(D,base,set(files)|{"REPORT.json","REQUEST.original.json","HANDOFF.json"})
+ I=parse(files["SOURCE_INDEX.json"]);O=parse(files["ORIGIN_SOURCE_INDEX.json"]);flat=parse(files["COMPOSITION_INDEX.json"])
+ need(len(I)==len(O)==16 and {k:I[k]for k in q["expected_source_counts"]}==q["expected_source_counts"],"complete current sixteen-key index and actual source counts")
+ need(I["limits"]==O["limits"]==q["limits"]and len(q["limits"])==14,"all14 unchanged original limits")
+ need(all(I[k]is None and O[k]is None for k in("qualification","full_SOURCE_admission","actual_native")),"no inherited source/native qualification")
+ need(flat["schema"]=="heptatorch.integrated-compat.source110.r53.v1"and flat["status"]=="PASS_INTEGRATED_SOURCE_ONLY"and flat["actual_source"]is True and flat["unit_count"]==64 and len(flat["files"])==110,"exact existing generic complete-build input schema")
+ rows={};groups={};all_flat={}
+ for g,d,count in D.GROUPS:
+  need(len(I[g])==count and I[g]==O[g],"full source/client group")
+  rows[g]=dict(I[g]);groups[g]={}
+  for n,e in sorted(I[g].items()):
+   name=d+"/"+n;need(e==actual_rows["candidate/"+name],"exact actual current member row")
+   groups[g][n]=files["candidate/"+name];all_flat[name]=pin(groups[g][n])
+ need(flat["files"]==all_flat and len(all_flat)==110,"all110 flat composition members")
+ source=groups["source82"];runtime="tools/current_runtime/source/runtime.hepta";mr="tools/current_runtime/source/manifest.json"
+ manifest=parse(source[mr]);relation=parse(files["COMPLETE110_SOURCE_RELATION.json"])
+ need({k:relation["current_summary"][k]for k in("functions","blocks","instructions")}==proof["after_counts"]=={k:q["expected_source_counts"][k]for k in("functions","blocks","instructions")},"complete recomputed current source counts")
+ need(relation["actual_changed_functions"]==["hardswish_inplace_phase64_r46_v1","rankn_to_copy_command"]and relation["all110_reverse_equal"]is True and relation["all104_unchanged"]is True and relation["shared_mixed_comparison_unchanged"]is True,"exact reviewed two-body change")
+ need(manifest["runtime"]==dict(path="runtime.hepta",sha256=pin(source[runtime])["sha256"],**{k:q["expected_source_counts"][k]for k in("functions","blocks","instructions")}),"complete current runtime/manifest")
+ for e in list(watched.values()):take(e)
+ return dict(index=I,origin=O,rows=rows,groups=groups,manifest=manifest,source_relation=relation,preparation_proof=proof,actual_preparation=S,watched_inputs=watched,ordered_readback=reads)
+def verify(read,q):return verify_inputs(read,q,_inventory)
+
+FROZEN=parse('{"candidate":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/candidate","complete_source_custody":{"bytes":161468,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/COMPLETE110_SOURCE_RELATION.json","sha256":"88bac59d055114048d6e0fc1653051fce46eae93e9dcf167a39b6777bf8a18db"},"composition_index":{"bytes":20719,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/COMPOSITION_INDEX.json","sha256":"7bf71a71aa30d82d1ecc296f27daf1c2e5c5ef47c6803e5d3e5a229c9b44ba24"},"expected_source_counts":{"blocks":44359,"external_calls":26477,"functions":4470,"instructions":211317,"unit_count":64},"limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"image_bytes":16777216,"instructions":8192,"link_bytes":33554432,"object_bytes":1048576,"objects":64,"parameters":16,"results":3,"source_bytes":1048576,"stack_bytes":8388608,"stack_path_bytes":8384512,"stack_reserve_bytes":4096},"materializer":{"bytes":44452,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-supervised65-controls-v1/MATERIALIZE_SOURCE110.py","sha256":"53df16951b0f3da1d08946a213deba15a2b328ad562d582709bc0ce7dc75bae4"},"materializer_packet":{"bytes":154090,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-supervised65-controls-v1/MATERIALIZER_PACKET.json","sha256":"f425a6ea27a9a1322a5f08897a722389317ccb7f6acef993691dc1467f83a25b"},"member_path_map":{"bytes":90104,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/MEMBER_PATH_MAP.json","sha256":"ccefe1e528999b886d77512c363c3794b9c27d57ff11ab3fed40b4d2248ab5a0"},"origin_index":{"bytes":42011,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/ORIGIN_SOURCE_INDEX.json","sha256":"d0250c4c5a875dfb2d1a589fa8fac6127f8e8448d1cc64a30f3397cca20b23de"},"source_index":{"bytes":42021,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/SOURCE_INDEX.json","sha256":"7fc1f38b964238bdfdf67ee0037d7f1a57afa6825303fc7050dbbf1259924c9f"},"source_preparation_handoff":{"bytes":1056,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/HANDOFF.json","sha256":"983137fee0f92ac774e073a62d6d214d5389185bc0821774d6f5e319f7de4984"},"source_preparation_report":{"bytes":439825,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-smallint-copy-phase64-source-v2/REPORT.json","sha256":"1c79f3489c58dc971e42189412782ccb08ae9319ca682a714f1d63df71dd8ea5"}}')
+
+# Keep the complete original numeric source verifier above as an independent gate.
+_numeric_verify_inputs=verify_inputs
+def verify_actual_unified_preparation(S,proof,actual_rows):
+ extra={"materialization_resource","runtime_input_readback","all_outputs_whole_readback","output_rows"}
+ need(set(S)==set(proof)|extra and {k:S[k]for k in proof}==proof,"entire actual unified preparation equals fresh pure derivation")
+ need(S["materialization_resource"]==dict(cpu_seconds=15,alarm_seconds=30,timeout_seconds=35,memory_max_bytes=268435456)and S["all_outputs_whole_readback"]is True and S["output_rows"]==actual_rows,"original unified preparation resources and all120 outputs")
+ expected=[r["input"]for r in proof["ordered_whole_reads"]]+proof["whole_input_rows"]
+ records=S["runtime_input_readback"];need(type(records)is list and len(records)==len(expected)==345,"all345 real unified preparation reads")
+ versions={};keys={"st_dev","st_ino","st_size","st_mtime_ns","st_ctime_ns"}
+ for e,r in zip(expected,records):
+  need(set(r)=={"input","version","result"}and r["input"]==e and r["result"]==ident(e),"ordered actual unified complete-input record")
+  v=r["version"];need(type(v)is dict and set(v)==keys and all(type(x)is int and x>=0 for x in v.values())and v["st_size"]==e["bytes"],"all five real unified file identity fields")
+  need(e["path"]not in versions or versions[e["path"]]==v,"unchanged real unified input version");versions[e["path"]]=v
+ need(len(versions)==115,"all115 real unified preparation inputs")
+ return dict(input_files=115,ordered_reads=345,source_outputs=120)
+def verify_inputs(read,q,inventory):
+ need({k:q[k]for k in UNIFIED_FROZEN}==UNIFIED_FROZEN,"whole fixed unified110 source endpoint")
+ parent_q=dict(q);parent_q.update(FROZEN)
+ prior=_numeric_verify_inputs(read,parent_q,inventory)
+ watched=dict(prior["watched_inputs"]);reads=list(prior["ordered_readback"])
+ def take(e):
+  need(type(e)is dict and set(e)=={"path","bytes","sha256"},"exact whole unified input row")
+  raw=read(e);need(type(raw)is bytes and pin(raw)==ident(e),"whole unified source input")
+  need(e["path"]not in watched or watched[e["path"]]==e,"one complete identity across both source endpoints")
+  watched[e["path"]]=dict(e);reads.append(dict(input=e,result=pin(raw)));return raw
+ code=take(q["materializer"]);packet_raw=take(q["materializer_packet"])
+ D=types.ModuleType("complete_unified110_materializer_readonly_derivation");D.__file__=q["materializer"]["path"]
+ exec(compile(code,D.__file__,"exec",dont_inherit=True,optimize=0),D.__dict__)
+ need(D.pin(code)==ident(q["materializer"])and D.pin(packet_raw)==D.PACKET_PIN,"entire fixed unified derivation code and packet")
+ files,proof=D.derive(take,D.parse(packet_raw))
+ need(len(files)==120 and set(files)==set(D.EXPECTED_OUTPUTS)and all(pin(b)==D.EXPECTED_OUTPUTS[n]for n,b in files.items()),"entire120 independently recomputed unified outputs")
+ base=D.FROZEN["output"];need(base==str(Path(q["candidate"]).parent),"one genuine unified source output directory")
+ actual_rows={n:dict(path=base+"/"+n,**pin(b))for n,b in sorted(files.items())}
+ for n,b in sorted(files.items()):need(take(actual_rows[n])==b,"complete unified source output: "+n)
+ need(q["source_index"]==proof["source_index"]and q["origin_index"]==proof["origin_index"]and q["member_path_map"]==proof["member_path_map"]and q["complete_source_custody"]==proof["derivation"],"all four exact unified endpoints")
+ need(proof["source_members"]==110 and proof["unchanged_members"]==109 and proof["whole_reads"]==230 and len(proof["whole_input_rows"])==115,"entire unified source population")
+ S=parse(take(q["source_preparation_report"]));verify_actual_unified_preparation(S,proof,actual_rows)
+ need(take(dict(path=base+"/REQUEST.original.json",**pin(packet_raw)))==packet_raw,"original complete actual unified request")
+ expected_handoff=dict(schema="r54.unified-matching-copy-phase64.complete110-materialization-handoff.v1",status=proof["status"],report=q["source_preparation_report"],source_index=proof["source_index"],continuation=proof["unbound_continuation"],ready_for_SOURCE_execution=False,full_SOURCE_admission=None,full3043_qualification=None)
+ need(parse(take(q["source_preparation_handoff"]))==expected_handoff,"whole actual unified source-only handoff")
+ inventory(D,base,set(files)|{"REPORT.json","REQUEST.original.json","HANDOFF.json"})
+ I=parse(files["SOURCE_INDEX.prepared.json"]);O=parse(files["ORIGIN_SOURCE_INDEX.prepared.json"])
+ need(len(I)==len(O)==16 and {k:I[k]for k in q["expected_source_counts"]}==q["expected_source_counts"],"entire unified sixteen-key input indexes")
+ need(I["limits"]==O["limits"]==prior["index"]["limits"]==q["limits"]and len(q["limits"])==14,"all14 original limits")
+ need(all(I[k]is None and O[k]is None for k in("qualification","full_SOURCE_admission","actual_native")),"source-only indexes do not confer native qualification")
+ rows={};groups={};all_flat={};relations=[]
+ for g,d,count in D.GROUPS:
+  need(len(I[g])==count and I[g]==O[g]and set(I[g])==set(prior["rows"][g]),"all exact unified source and client members")
+  rows[g]=dict(I[g]);groups[g]={}
+  for n,e in sorted(I[g].items()):
+   name=d+"/"+n;need(e==actual_rows["candidate/"+name],"actual current member path and whole bytes")
+   before=prior["groups"][g][n];after=files["candidate/"+name]
+   groups[g][n]=after;all_flat[name]=pin(after)
+   relations.append(dict(group=g,name=n,before=prior["rows"][g][n],after=e,byte_equal=before==after))
+ changed=[(r["group"],r["name"])for r in relations if not r["byte_equal"]]
+ need(changed==[("client14","heptatorch/_tensor.py")]and len(relations)==110,"only the explicit matching client differs from the numeric endpoint")
+ need(groups["source82"]==prior["groups"]["source82"]and groups["canonical_client14"]==prior["groups"]["canonical_client14"],"all82 physical inputs and14 canonical clients byte-identical")
+ need(pin(groups["client14"]["heptatorch/_tensor.py"])==dict(bytes=199374,sha256="05a542ec221c8219c9419a61d054b95a9330f9b50aeb481d221cf88445f43cfd"),"genuine full merged matching/copy client")
+ flat_raw=take(q["composition_index"]);flat=parse(flat_raw)
+ prior_flat=parse(take(FROZEN["composition_index"]))
+ expected_flat=dict(prior_flat);expected_flat["files"]=all_flat;expected_flat["source_relation"]=q["complete_source_custody"]
+ need(D.encoded(expected_flat)==flat_raw and flat==expected_flat,"complete unchanged generic composition schema and exact110 new rows")
+ need(flat["schema"]=="heptatorch.integrated-compat.source110.r53.v1"and flat["status"]=="PASS_INTEGRATED_SOURCE_ONLY"and flat["actual_source"]is True and flat["unit_count"]==64 and len(flat["files"])==110,"original complete-build input schema")
+ ci=parse(take(q["composition_inverse"]));need(ci==D.metadata_inverse(D.encoded(prior_flat),flat_raw),"entire flat composition forward and reverse relation")
+ relation=parse(files["COMPLETE110_DERIVATION.json"])
+ need(relation["members"]==relations and relation["source82_byte_equal"]is True and relation["canonical_client14_byte_equal"]is True and relation["matching_other13_byte_equal"]is True,"all110 actual cross-endpoint byte relations")
+ need(relation["parent_numeric_materialization"]==FROZEN["source_preparation_report"]and relation["parent_numeric_source_relation"]==FROZEN["complete_source_custody"],"genuine original numeric derivation is retained")
+ need(relation["original_hia_counts"]==q["expected_source_counts"]and relation["original_limits"]==q["limits"]and relation["native_executed"]is False and relation["full_SOURCE_admission"]is None,"no population change or qualification inheritance")
+ combined=dict(schema="r54.unified-page-stack.complete110-source-binding.v1",status="PASS_RECOMPUTED_BOTH_COMPLETE110_SOURCE_ENDPOINTS_ONLY",numeric_parent_source_relation=prior["source_relation"],unified_source_relation=relation,current_summary=prior["source_relation"]["current_summary"],complete110_relations=relations,all82_physical_inputs_byte_identical=True,all14_canonical_clients_byte_identical=True,other13_matching_clients_byte_identical=True,new_matching_client_bytes=199374,full_SOURCE_admission=None,native_executed=False,full3043_qualification=None)
+ for e in list(watched.values()):take(e)
+ return dict(index=I,origin=O,rows=rows,groups=groups,manifest=prior["manifest"],source_relation=combined,preparation_proof=proof,actual_preparation=S,numeric_parent_actual_preparation=prior["actual_preparation"],numeric_parent_preparation_proof=prior["preparation_proof"],watched_inputs=watched,ordered_readback=reads)
+def verify(read,q):return verify_inputs(read,q,_inventory)
+
+UNIFIED_FROZEN=parse('{"candidate":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/candidate","complete_source_custody":{"bytes":92982,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/COMPLETE110_DERIVATION.json","sha256":"0a1c2bdf3d62ab1346113d94472cddde2a15e26bda9a9ad5ad523e921fe32617"},"composition_index":{"bytes":20724,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-page-stack-supervised65-controls-v1/COMPOSITION_INDEX.json","sha256":"b386d954d997bfed48793d3d9aec6dc8c9d6a681d918b5a5bbf23baca28168ca"},"composition_inverse":{"bytes":45923,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-page-stack-supervised65-controls-v1/COMPOSITION_WHOLE_INVERSE.json","sha256":"c702b9a265a7c367dba34dde2e7caa28167c359163f184f6d0b69eedbb56b2a3"},"expected_source_counts":{"blocks":44359,"external_calls":26477,"functions":4470,"instructions":211317,"unit_count":64},"limits":{"blocks":2560,"blocks_per_function":256,"functions":256,"image_bytes":16777216,"instructions":8192,"link_bytes":33554432,"object_bytes":1048576,"objects":64,"parameters":16,"results":3,"source_bytes":1048576,"stack_bytes":8388608,"stack_path_bytes":8384512,"stack_reserve_bytes":4096},"materializer":{"bytes":43510,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-page-stack-supervised65-controls-v1/MATERIALIZE_UNIFIED_SOURCE110.py","sha256":"009ec7d0728c55768dbdc9e997fc6a38e633ca86b8a905cf0b8d17bddba4712f"},"materializer_packet":{"bytes":447554,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-page-stack-supervised65-controls-v1/UNIFIED_MATERIALIZER_PACKET.json","sha256":"5d099bfa75dfab18d04f12b40db0d7f530aac438534a80b02e009a3a5b1f85c7"},"member_path_map":{"bytes":91835,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/MEMBER_PATH_MAP.prepared.json","sha256":"c8de6abbb68cded277e9526ac3892ccdb3aa1c29dea83d7c2800b2ec113a3a85"},"origin_index":{"bytes":43257,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/ORIGIN_SOURCE_INDEX.prepared.json","sha256":"32a26a8d0dc993dc3d795349daaf4dd5cfe1c4cdefb0c212cbb388d37ceacd0f"},"source_index":{"bytes":43277,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/SOURCE_INDEX.prepared.json","sha256":"378a4edbf142be415dad55f242911b434b07e23f1909cffab1797f8a9e910761"},"source_preparation_handoff":{"bytes":1118,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/HANDOFF.json","sha256":"787dcb2d4d1828e5ba14bd135a88b2e5131ba479add7014fbba8ce292059d457"},"source_preparation_report":{"bytes":447994,"path":"/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1/r54-unified-matching-copy-phase64-source110-v1/REPORT.json","sha256":"33aeeea3ac03857b66c253c7552cf0115148ec160fb11efc9970dc48d263db17"}}')
