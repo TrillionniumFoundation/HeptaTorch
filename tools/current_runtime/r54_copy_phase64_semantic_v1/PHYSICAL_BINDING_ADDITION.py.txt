@@ -1,0 +1,101 @@
+
+
+# Copy/phase64 binding is additive; the original13335-byte binder stays intact.
+def copy_row(name):return dict(path=COPY_ROOT+'/'+name,**COPY_METADATA[name])
+
+def bind_copy_phase64(parser_raw,previous_groups,current_groups,previous_index_raw,metadata):
+ need(type(metadata)is dict and set(metadata)==set(COPY_METADATA),'all seven exact copy-phase64 metadata inputs')
+ need(pin(previous_index_raw)==METADATA['SOURCE_INDEX.json'],'entire original smallint source index')
+ docs={}
+ for name,wanted in COPY_METADATA.items():
+  need(pin(metadata[name])==wanted,'entire actual copy-phase64 metadata '+name);docs[name]=parse(metadata[name])
+ I=docs['SOURCE_INDEX.json'];O=docs['ORIGIN_SOURCE_INDEX.json'];P=parse(previous_index_raw)
+ mapping=docs['MEMBER_PATH_MAP.json'];composition=docs['COMPOSITION_INDEX.json'];D=docs['COMPLETE110_SOURCE_RELATION.json'];patch=docs['PATCH_WITH_WHOLE_INVERSES.json'];R=docs['REPORT.json']
+ need(I['schema']=='r54.copy-entry-phase64.complete110-input.v1'and O['schema']=='r54.copy-entry-phase64.complete110-origin.v1','exact actual index schemas')
+ need(mapping['schema']=='r54.copy-entry-phase64.complete110-member-relation.v1'and D['schema']=='r54.copy-entry-phase64.complete110-source-relation.v1','exact current complete member schemas')
+ need(I['original_index']==copy_row('ORIGIN_SOURCE_INDEX.json')and I['parent_index']==O['original_index']==O['parent_index']==row('SOURCE_INDEX.json'),'explicit entire prior and current endpoint lineage')
+ need(I['composition']==O['composition']==mapping['whole_derivation']==composition['source_relation']==copy_row('COMPLETE110_SOURCE_RELATION.json'),'all complete source relation references')
+ need(mapping['source_index']==copy_row('SOURCE_INDEX.json')and mapping['origin_index']==copy_row('ORIGIN_SOURCE_INDEX.json')and mapping['original_source_index']==row('SOURCE_INDEX.json'),'exact full map endpoints')
+ need(mapping['original_origin_index']==row('ORIGIN_SOURCE_INDEX.json')and mapping['original_member_map']==row('MEMBER_PATH_MAP.json'),'exact complete previous source metadata')
+ need(D['original_endpoint']==dict(source_index=row('SOURCE_INDEX.json'),origin_index=row('ORIGIN_SOURCE_INDEX.json'),member_map=row('MEMBER_PATH_MAP.json')),'complete original three-row endpoint')
+ need(D['patch']==copy_row('PATCH_WITH_WHOLE_INVERSES.json'),'entire source patch reference')
+ need(I['limits']==O['limits']==P['limits']==composition['limits']==D['original_limits']and len(I['limits'])==14,'all original fourteen limits preserved')
+ counts=dict(functions=4470,blocks=44359,instructions=211317,unit_count=64,external_calls=26477)
+ for x in(I,O):
+  need(all(x[k]==v for k,v in counts.items()),'every actual current source count')
+  need(x['qualification']is None and x['actual_native']is None and x['full_SOURCE_admission']is None,'source metadata itself remains unqualified')
+ need(mapping['candidate']==COPY_ROOT+'/candidate'and mapping['normalization_preserves_all110_member_bytes']is False,'exact current candidate and nontrivial whole-source transformation')
+ need(mapping['changed_members']==R['changed_members']==6 and mapping['unchanged_members']==R['unchanged_members']==104,'all six changed and104 unchanged members')
+ need(R['status']=='PASS_COMPLETE110_SOURCE_PREPARATION_ONLY'and R['models_executed']is False and R['source_compiler_linker_native_executed']is False and R['full_SOURCE_admission']is None,'actual source preparation is not model qualification')
+ need(R['original64_gate_executed']is True and R['original_limits']==I['limits'],'actual full original source preparation gate and limits')
+ for key,name in(('source_index','SOURCE_INDEX.json'),('origin_index','ORIGIN_SOURCE_INDEX.json'),('member_path_map','MEMBER_PATH_MAP.json'),('composition_index','COMPOSITION_INDEX.json'),('derivation','COMPLETE110_SOURCE_RELATION.json')):need(R[key]==copy_row(name),'actual whole preparation output '+key)
+ before=flatten(previous_groups);after=flatten(current_groups)
+ need(set(before)==set(after)==set(patch['all110_before'])==set(patch['all110_after']),'all110 fixed names and populations')
+ need(mapping['members']==D['members']and len(mapping['members'])==110,'entire110 member relation equality')
+ members={};whole_rows=[]
+ for r in mapping['members']:
+  key=(r['group'],r['name']);need(key not in members,'unique complete member row');members[key]=r
+ for group,directory,count in GROUPS:
+  need(I[group]==O[group]and set(I[group])==set(P[group])==set(previous_groups[group])==set(current_groups[group])and len(I[group])==count,'all original role members')
+  for name,indexrow in I[group].items():
+   key=directory+'/'+name;r=members[(group,name)]
+   need(r['before']==P[group][name]and r['after']==indexrow,'entire before and current index rows')
+   need(r['before']['path']==CURRENT_ROOT+'/candidate/'+key and r['after']['path']==COPY_ROOT+'/candidate/'+key,'every exact physical member path')
+   need(pin(before[key])==ident(r['before'])==patch['all110_before'][key]and pin(after[key])==ident(r['after'])==patch['all110_after'][key],'every full member pin')
+   need(r['byte_equal']is(before[key]==after[key]),'entire member equality truth')
+   whole_rows.append(r)
+ changed=sorted(k for k in before if before[k]!=after[k]);need(changed==sorted(patch['changed_files'])and len(changed)==6,'exact six full member changes')
+ for key,value in patch['changed_files'].items():need(value==dict(before=pin(before[key]),after=pin(after[key])),'all six changed member endpoints')
+ work=dict(before);steps=[]
+ for e in patch['whole_file_edits']:
+  k=e['path'];raw=work[k];a=e['before_utf8'].encode();b=e['after_utf8'].encode();at=e['offset']
+  need(pin(raw)==e['whole_before']and raw.count(a)==1 and raw[at:at+len(a)]==a,'whole exact source-edit preimage')
+  new=raw[:at]+b+raw[at+len(a):];need(pin(new)==e['whole_after']and new[:at]+a+new[at+len(b):]==raw,'entire source-edit forward and inverse')
+  work[k]=new;steps.append(dict(path=k,offset=at,before=pin(raw),after=pin(new)))
+ need(steps==D['complete_whole_source_edits'],'every complete current materialization edit')
+ manifest_key='source82/'+MANIFEST
+ need(work[manifest_key]==patch['manifest_before_utf8'].encode(),'entire previous manifest')
+ work[manifest_key]=patch['manifest_after_utf8'].encode();need(work==after,'entire110 source forward reconstruction')
+ back=dict(after);back[manifest_key]=patch['manifest_before_utf8'].encode()
+ for e in reversed(patch['whole_file_edits']):
+  k=e['path'];raw=back[k];a=e['before_utf8'].encode();b=e['after_utf8'].encode();at=e['offset']
+  need(pin(raw)==e['whole_after']and raw[at:at+len(b)]==b,'entire reverse source-edit preimage')
+  back[k]=raw[:at]+a+raw[at+len(b):];need(pin(back[k])==e['whole_before'],'every complete inverse stage')
+ need(back==before,'all110 source inverse reconstruction')
+ M=load_parser(parser_raw);need(M.LIMITS==I['limits'],'the complete original parser14 limits')
+ prior_raw=previous_groups['source82'][RUNTIME];current_raw=current_groups['source82'][RUNTIME]
+ need(pin(prior_raw)==CURRENT_RUNTIME and pin(current_raw)==COPY_RUNTIME,'both exact runtime byte strings')
+ PP=M.parse_source(prior_raw);CC=M.parse_source(current_raw)
+ need(PP['signatures']==CC['signatures']and set(PP['definitions'])==set(CC['definitions']),'all4470 complete names and ABIs')
+ need((PP['functions'],PP['blocks'],PP['instructions'])==(4470,44363,211358)and(CC['functions'],CC['blocks'],CC['instructions'])==(4470,44359,211317),'both actual full runtime parse counts')
+ changes=sorted(n for n in PP['definitions']if PP['definitions'][n]!=CC['definitions'][n])
+ need(changes==list(COPY_CHANGED)==D['actual_changed_functions']==sorted(patch['functions']),'exact copy-command and phase64 whole-body changes')
+ for name,e in patch['functions'].items():need(PP['definitions'][name]==e['before_utf8'].encode()and CC['definitions'][name]==e['after_utf8'].encode(),'both complete declared function bodies')
+ need(all(PP['calls'][n]==CC['calls'][n]for n in PP['definitions']if n not in COPY_CHANGED),'all other4468 complete direct call sets')
+ def full_gate(groups,root):
+  from pathlib import Path
+  source_root=Path(root+'/candidate/source82/tools/current_runtime/source');reads=[]
+  def read(path,expected):
+   name='tools/current_runtime/source/'+path.relative_to(source_root).as_posix();raw=groups['source82'][name]
+   need(pin(raw)['sha256']==expected,'original64 exact bound source read');reads.append(dict(name=name,whole=pin(raw)));return raw
+  raw,units,summary=M.check_sources(parse(groups['source82'][MANIFEST]),source_root,read)
+  need(len(units)==64 and len(reads)==65,'the complete original64 source parser population')
+  return units,summary,reads
+ old_units,old_summary,old_reads=full_gate(previous_groups,CURRENT_ROOT)
+ new_units,new_summary,new_reads=full_gate(current_groups,COPY_ROOT)
+ need(old_summary==D['original_summary']and new_summary==D['current_summary'],'both entire actual original64 gate summaries')
+ signatures=[];external=[]
+ for (old_entry,old_bytes,a),(new_entry,new_bytes,b)in zip(old_units,new_units):
+  need(old_entry['name']==new_entry['name']and a['exports']==b['exports'],'all64 original unit order and ordered exports')
+  need(set(a['signatures'])<=set(b['signatures'])and all(b['signatures'][n]==v for n,v in a['signatures'].items()),'all original complete unit signatures and effects')
+  added=sorted(set(b['imports'])-set(a['imports']));need(added==(['native_parameterized_leaky_phase']if new_entry['name']=='hardswish_inplace_math_r46_v1'else[]),'only the one exact existing exported callee import')
+  signatures.append(dict(name=new_entry['name'],before_signatures=len(a['signatures']),after_signatures=len(b['signatures']),exports=len(b['exports']),all_original_signatures_equal=True,ordered_exports_equal=True,added_imports=added))
+ for units in(old_units,new_units):external.append(sum(sum(1 for target in M.CALL.findall(body)if target.decode()in u['imports'])for _,_,u in units for body in u['definitions'].values()))
+ need(signatures==D['complete64_signature_relations']and dict(before=external[0],after=external[1])==D['complete64_external_call_occurrences']and external==[26480,26477],'all64 full declarations and every imported call occurrence')
+ closures={}
+ for name in COPY_ROOTS:
+  old_names=closure(PP,[name]);new_names=closure(CC,[name]);need(old_names==new_names,'entire original model dependency population')
+  old_rows=graph_rows(PP,old_names);new_rows=graph_rows(CC,new_names);need(old_rows==new_rows,'every full dependency body, header and callset')
+  closures[name]=dict(count=len(old_names),previous=old_rows,current=new_rows,changed_intersection=sorted(set(old_names)&set(COPY_CHANGED)))
+ proof=dict(schema='r54.copy-phase64.complete-physical-source-binding.v1',scope='SOURCE_BYTES_AND_ORIGINAL64_PARSE_ONLY',metadata={n:copy_row(n)for n in COPY_METADATA},previous_source_index=row('SOURCE_INDEX.json'),all110_members=whole_rows,changed_paths=changed,whole_source_steps=steps,all110_complete_forward_and_inverse=True,prior_runtime=CURRENT_RUNTIME,current_runtime=COPY_RUNTIME,previous_counts={k:PP[k]for k in('functions','blocks','instructions')},current_counts=counts,all4470_ABIs_equal=True,changed_functions=[dict(name=n,before=pin(PP['definitions'][n]),after=pin(CC['definitions'][n]),before_utf8=PP['definitions'][n].decode(),after_utf8=CC['definitions'][n].decode(),before_calls=sorted(PP['calls'][n]),after_calls=sorted(CC['calls'][n]))for n in COPY_CHANGED],unchanged_function_count=4468,all_other_callsets_equal=True,original64_summaries=dict(previous=old_summary,current=new_summary),original64_read_sequences=dict(previous=old_reads,current=new_reads),all64_complete_signature_relations=signatures,all_imported_call_occurrences=dict(previous=external[0],current=external[1]),three_complete_model_closures=closures,original14_limits=I['limits'],source_resource=dict(timeout_seconds=180,memory_max_bytes=2147483648),full_SOURCE_admission=None,semantic_models_executed=False,compiler_linker_native_executed=False)
+ return dict(parser=M,prior_parsed=PP,current_parsed=CC,source=I,origin=O,mapping=mapping,proof=proof)
