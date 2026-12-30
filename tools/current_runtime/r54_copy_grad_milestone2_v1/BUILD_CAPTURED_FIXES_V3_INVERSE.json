@@ -1,0 +1,183 @@
+{
+  "after": {
+    "bytes": 12175,
+    "sha256": "db0a6f764e2550714a40f833777b5923a94778c166b67fecd138695eff33576c",
+    "whole_utf8": "\"\"\"Check the isolated two-body candidate with the original complete source gate.\n\nThe candidate contains no logical_not change.  Native, full SOURCE and copy112\nremain unexecuted.  All 110 baseline members and all 64 parsed units are read.\n\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.util\nimport json\nimport re\nimport resource\nimport signal\nimport time\n\nHERE = Path(__file__).resolve().parent\nBASE = HERE.parent / 'precision-logical-not-v1/inputs/current110'\nBUILDER = HERE.parent / 'precision-logical-not-v1/inputs/ORIGINAL_BUILD.py'\nCANDIDATE = Path('/tmp/heptatorch-copy112-captured-fixes-v3/candidate')\nRUNTIME = 'source82/tools/current_runtime/source/runtime.hepta'\nMANIFEST = 'source82/tools/current_runtime/source/manifest.json'\nFIXED_RUNTIME = {'bytes': 15711275, 'sha256': '1cf8f396d9e480e1ff2436d54e042daa4ed3f01b18b06ea3abc283431c50a755'}\nPATCHES = {\n    'retained_enable': 'retain-candidate-v1/COMPLETE_FUNCTION_INVERSE.json',\n    'r45_leaf_view_route': 'low-parent-header-candidate-v1/COMPLETE_FUNCTION_INVERSE.json',\n    'scanad3845_basic': 'low-f32-workspace-candidate-v1/scanad3845_basic.inverse.json',\n    'retainedlayout_leaf_valid': 'low-f32-workspace-candidate-v1/retainedlayout_leaf_valid.inverse.json',\n    'rankn_cast_ad_view_backward_r46_v1': 'high-view-capture-candidate-v1/rankn_cast_ad_view_backward_r46_v1.inverse.json',\n    'normalization_cast_capture_r46_v1': 'high-view-capture-candidate-v1/normalization_cast_capture_r46_v1.inverse.json',\n}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as f:\n        f.write(raw)\n\n\ndef functions(raw):\n    return {m[1].decode(): m[0] for m in re.finditer(rb'^fn ([A-Za-z0-9_]+)\\([^\\n]*\\n.*?^end\\n', raw, re.M | re.S)}\n\n\ndef replace(raw, before, after, rows):\n    need(raw.count(before) == 1 and before != after, 'one complete original body')\n    offset = raw.index(before)\n    changed = raw[:offset] + after + raw[offset + len(before):]\n    need(changed[offset:offset + len(after)] == after, 'complete replacement span')\n    rows.append({'offset': offset, 'before_utf8': before.decode(), 'after_utf8': after.decode(),\n                 'whole_before': pin(raw), 'whole_after': pin(changed)})\n    return changed\n\n\ndef undo(raw, rows):\n    for row in reversed(rows):\n        need(pin(raw) == row['whole_after'], 'inverse complete after')\n        p = row['offset']; old = row['before_utf8'].encode(); new = row['after_utf8'].encode()\n        need(raw[p:p + len(new)] == new, 'inverse complete fixed span')\n        raw = raw[:p] + old + raw[p + len(new):]\n        need(pin(raw) == row['whole_before'], 'inverse complete before')\n    return raw\n\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_CPU, (55, 55))\n    resource.setrlimit(resource.RLIMIT_AS, (1536 << 20, 1536 << 20))\n    signal.alarm(60)\n    started = time.monotonic()\n    current = (BASE / RUNTIME).read_bytes()\n    need(pin(current) == FIXED_RUNTIME, 'complete fixed 1cf8 runtime')\n    original_functions = functions(current)\n    need(len(original_functions) == 4470, 'entire function population')\n    patches = {}\n    for name, relative in PATCHES.items():\n        record = json.loads((HERE / relative).read_bytes())\n        before = record['before']['whole_utf8'].encode()\n        after = record['after']['whole_utf8'].encode()\n        need(before == original_functions[name], 'candidate complete original body')\n        need(pin(before) == {k: record['before'][k] for k in ('bytes', 'sha256')}, 'before pin')\n        need(pin(after) == {k: record['after'][k] for k in ('bytes', 'sha256')}, 'after pin')\n        step_value = before\n        for step in record['steps']:\n            a, b = step['before'].encode(), step['after'].encode()\n            need(pin(step_value) == step['input'] and step_value.count(a) == 1, 'entire direct input')\n            step_value = step_value.replace(a, b)\n            need(pin(step_value) == step['output'], 'entire direct output')\n        need(step_value == after, 'complete forward function')\n        for step in reversed(record['steps']):\n            a, b = step['before'].encode(), step['after'].encode()\n            need(pin(step_value) == step['output'] and step_value.count(b) == 1, 'entire inverse input')\n            step_value = step_value.replace(b, a)\n            need(pin(step_value) == step['input'], 'entire inverse output')\n        need(step_value == before, 'complete inverse function')\n        patches[name] = (before, after)\n\n    files = sorted(p for p in BASE.rglob('*') if p.is_file())\n    need(len(files) == 110 and not CANDIDATE.exists(), 'complete baseline and fresh candidate')\n    owners = {}\n    for name, (before, _) in patches.items():\n        matches = [p for p in files if '/units/' in str(p) and before in p.read_bytes()]\n        need(len(matches) == 1, 'one physical unit for complete changed body')\n        owners[name] = matches[0].relative_to(BASE).as_posix()\n    need(set(owners.values()) == {\n        'source82/tools/current_runtime/source/units/scan3920v1_28.hepta',\n        'source82/tools/current_runtime/source/units/alpha_view_partition_r40_v1.hepta',\n        'source82/tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta',\n        'source82/tools/current_runtime/source/units/normalization_cast_high_r46_v1.hepta'}, 'fixed original owners')\n    changed_files = {}\n    added_declarations = {}\n    for rel in [RUNTIME] + sorted(set(owners.values())):\n        before = (BASE / rel).read_bytes(); after = before; edits = []\n        for name, (old, new) in patches.items():\n            if rel == RUNTIME or owners[name] == rel:\n                after = replace(after, old, new, edits)\n        if rel != RUNTIME:\n            declared = set(re.findall(rb'^fn ([A-Za-z0-9_]+)\\(', after, re.M))\n            called = set(re.findall(rb'\"function\":\"([A-Za-z0-9_]+)\"', after))\n            missing = sorted(called - declared)\n            declarations = []\n            for target in missing:\n                header = original_functions[target.decode()].split(b'\\n', 1)[0]\n                declaration = re.sub(rb'entry\\([^)]*\\)$', b'external()', header) + b'\\n'\n                need(declaration != header + b'\\n', 'fixed whole production ABI declaration')\n                declarations.append(declaration)\n            if declarations:\n                first = re.search(rb'^fn [^\\n]+ entry\\([^)]*\\)\\n', after, re.M)\n                need(first is not None, 'first full physical function')\n                prefix = after[:first.start()]\n                after = replace(after, prefix, prefix + b''.join(declarations), edits)\n            added_declarations[rel] = [x.decode() for x in declarations]\n        need(undo(after, edits) == before, 'complete source inverse')\n        changed_files[rel] = {'before': pin(before), 'after': pin(after), 'steps': edits}\n        put(CANDIDATE / rel, after)\n\n    loader = importlib.util.spec_from_file_location('original_copy112_complete64', BUILDER)\n    B = importlib.util.module_from_spec(loader); loader.loader.exec_module(B)\n    old_manifest = (BASE / MANIFEST).read_bytes(); manifest = json.loads(old_manifest)\n    need(enc(manifest) == old_manifest, 'original complete manifest encoding')\n    current_parse = B.parse_source((CANDIDATE / RUNTIME).read_bytes())\n    manifest['runtime']['sha256'] = changed_files[RUNTIME]['after']['sha256']\n    for key in ('functions', 'blocks', 'instructions'):\n        manifest['runtime'][key] = current_parse[key]\n    for name, rel in owners.items():\n        unit_name = Path(rel).stem\n        found = [r for r in manifest['units'] if r['name'] == unit_name]\n        need(len(found) == 1, 'one manifest unit')\n        found[0]['sha256'] = changed_files[rel]['after']['sha256']\n    new_manifest = enc(manifest)\n    put(CANDIDATE / MANIFEST, new_manifest)\n    changed_files[MANIFEST] = {'before': pin(old_manifest), 'after': pin(new_manifest),\n                             'before_utf8': old_manifest.decode(), 'after_utf8': new_manifest.decode()}\n    for path in files:\n        rel = path.relative_to(BASE).as_posix()\n        if rel not in changed_files:\n            put(CANDIDATE / rel, path.read_bytes())\n\n    reads = []\n    def bind(path, sha):\n        raw = path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == sha, 'original gate full fixed read')\n        reads.append({'path': str(path), **pin(raw)})\n        return raw\n    _, old_units, old_summary = B.check_sources(json.loads(old_manifest), BASE / 'source82/tools/current_runtime/source', bind)\n    _, new_units, summary = B.check_sources(manifest, CANDIDATE / 'source82/tools/current_runtime/source', bind)\n    need(len(old_units) == len(new_units) == 64, 'all64 original units')\n    dependency_changes = {n: {'before': old_summary['module_dependencies'][n], 'after': v}\n                          for n, v in summary['module_dependencies'].items()\n                          if old_summary['module_dependencies'][n] != v}\n    for (old_entry, old_raw, old), (new_entry, new_raw, new) in zip(old_units, new_units):\n        need(all(new['signatures'].get(n) == v for n, v in old['signatures'].items()), 'all original64 ABI and effects')\n        need(all(new['imports'].get(n) == v for n, v in old['imports'].items()) and old['exports'] == new['exports'], 'all original64 exact declarations')\n        old_import_lines = re.findall(rb'^fn [^\\n]+ external\\(\\)\\n', old_raw, re.M)\n        new_import_lines = re.findall(rb'^fn [^\\n]+ external\\(\\)\\n', new_raw, re.M)\n        need(new_import_lines[:len(old_import_lines)] == old_import_lines, 'all original import source bytes and order')\n        name = new_entry['name']\n        rel = 'source82/tools/current_runtime/source/units/' + name + '.hepta'\n        additions = [x.encode() for x in added_declarations.get(rel, [])]\n        need(new_import_lines[len(old_import_lines):] == additions, 'only explicitly derived new whole declarations')\n    new_functions = functions((CANDIDATE / RUNTIME).read_bytes())\n    need(set(new_functions) == set(original_functions), 'complete unchanged function names')\n    changed = [n for n in original_functions if original_functions[n] != new_functions[n]]\n    need(set(changed) == set(PATCHES), 'exactly six changed functions')\n    member_rows = []\n    for path in files:\n        rel = path.relative_to(BASE).as_posix(); old = path.read_bytes(); new = (CANDIDATE / rel).read_bytes()\n        member_rows.append({'member': rel, 'before': pin(old), 'after': pin(new), 'changed': old != new})\n    need(sum(x['changed'] for x in member_rows) == 6, 'six changed files only')\n    result = {'schema': 'r54.copy112.captured-fixes.complete64-source.v3',\n              'status': 'PASS_COMPLETE110_ORIGINAL64_SOURCE_CHECKS_ONLY',\n              'baseline_runtime': FIXED_RUNTIME, 'original_builder': pin(BUILDER.read_bytes()),\n              'original14limits': B.LIMITS, 'baseline': old_summary, 'candidate': summary,\n              'changed_functions': changed, 'unchanged_functions': 4464,\n              'function_owners': owners, 'changed_files': 6, 'unchanged_files': 104,\n              'members': member_rows, 'source_file_inverses': changed_files, 'whole_gate_reads': reads,\n              'added_declarations': added_declarations, 'dependency_changes': dependency_changes,\n              'instruction_delta': summary['instructions'] - old_summary['instructions'],\n              'block_delta': summary['blocks'] - old_summary['blocks'],\n              'external_cuts': [], 'native_executed': False, 'SOURCE_executed': False,\n              'full_copy112_executed': False, 'low_f32_as_strided_fixed': False,\n              'elapsed': time.monotonic() - started}\n    out = HERE / 'build-v3/COMPLETE_SOURCE_CHECK.json'\n    put(out, enc(result))\n    print(json.dumps({k: result[k] for k in ('status', 'changed_functions', 'instruction_delta', 'block_delta', 'elapsed')}, sort_keys=True))\n\n\nif __name__ == '__main__':\n    main()\n"
+  },
+  "before": {
+    "bytes": 9878,
+    "sha256": "4afd41b5bd98c44d7cd4db17ac1571b897ec4cdd0a16e8ae0228058ba7c34541",
+    "whole_utf8": "\"\"\"Check the isolated two-body candidate with the original complete source gate.\n\nThe candidate contains no logical_not change.  Native, full SOURCE and copy112\nremain unexecuted.  All 110 baseline members and all 64 parsed units are read.\n\"\"\"\nfrom pathlib import Path\nimport hashlib\nimport importlib.util\nimport json\nimport re\nimport resource\nimport signal\nimport time\n\nHERE = Path(__file__).resolve().parent\nBASE = HERE.parent / 'precision-logical-not-v1/inputs/current110'\nBUILDER = HERE.parent / 'precision-logical-not-v1/inputs/ORIGINAL_BUILD.py'\nCANDIDATE = Path('/tmp/heptatorch-copy112-captured-fixes-v2/candidate')\nRUNTIME = 'source82/tools/current_runtime/source/runtime.hepta'\nMANIFEST = 'source82/tools/current_runtime/source/manifest.json'\nFIXED_RUNTIME = {'bytes': 15711275, 'sha256': '1cf8f396d9e480e1ff2436d54e042daa4ed3f01b18b06ea3abc283431c50a755'}\nPATCHES = {\n    'retained_enable': 'retain-candidate-v1/COMPLETE_FUNCTION_INVERSE.json',\n    'r45_leaf_view_route': 'low-parent-header-candidate-v1/COMPLETE_FUNCTION_INVERSE.json',\n    'scanad3845_basic': 'low-f32-workspace-candidate-v1/scanad3845_basic.inverse.json',\n    'retainedlayout_leaf_valid': 'low-f32-workspace-candidate-v1/retainedlayout_leaf_valid.inverse.json',\n}\n\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as f:\n        f.write(raw)\n\n\ndef functions(raw):\n    return {m[1].decode(): m[0] for m in re.finditer(rb'^fn ([A-Za-z0-9_]+)\\([^\\n]*\\n.*?^end\\n', raw, re.M | re.S)}\n\n\ndef replace(raw, before, after, rows):\n    need(raw.count(before) == 1 and before != after, 'one complete original body')\n    offset = raw.index(before)\n    changed = raw[:offset] + after + raw[offset + len(before):]\n    need(changed[offset:offset + len(after)] == after, 'complete replacement span')\n    rows.append({'offset': offset, 'before_utf8': before.decode(), 'after_utf8': after.decode(),\n                 'whole_before': pin(raw), 'whole_after': pin(changed)})\n    return changed\n\n\ndef undo(raw, rows):\n    for row in reversed(rows):\n        need(pin(raw) == row['whole_after'], 'inverse complete after')\n        p = row['offset']; old = row['before_utf8'].encode(); new = row['after_utf8'].encode()\n        need(raw[p:p + len(new)] == new, 'inverse complete fixed span')\n        raw = raw[:p] + old + raw[p + len(new):]\n        need(pin(raw) == row['whole_before'], 'inverse complete before')\n    return raw\n\n\ndef main():\n    resource.setrlimit(resource.RLIMIT_CPU, (55, 55))\n    resource.setrlimit(resource.RLIMIT_AS, (1536 << 20, 1536 << 20))\n    signal.alarm(60)\n    started = time.monotonic()\n    current = (BASE / RUNTIME).read_bytes()\n    need(pin(current) == FIXED_RUNTIME, 'complete fixed 1cf8 runtime')\n    original_functions = functions(current)\n    need(len(original_functions) == 4470, 'entire function population')\n    patches = {}\n    for name, relative in PATCHES.items():\n        record = json.loads((HERE / relative).read_bytes())\n        before = record['before']['whole_utf8'].encode()\n        after = record['after']['whole_utf8'].encode()\n        need(before == original_functions[name], 'candidate complete original body')\n        need(pin(before) == {k: record['before'][k] for k in ('bytes', 'sha256')}, 'before pin')\n        need(pin(after) == {k: record['after'][k] for k in ('bytes', 'sha256')}, 'after pin')\n        step_value = before\n        for step in record['steps']:\n            a, b = step['before'].encode(), step['after'].encode()\n            need(pin(step_value) == step['input'] and step_value.count(a) == 1, 'entire direct input')\n            step_value = step_value.replace(a, b)\n            need(pin(step_value) == step['output'], 'entire direct output')\n        need(step_value == after, 'complete forward function')\n        for step in reversed(record['steps']):\n            a, b = step['before'].encode(), step['after'].encode()\n            need(pin(step_value) == step['output'] and step_value.count(b) == 1, 'entire inverse input')\n            step_value = step_value.replace(b, a)\n            need(pin(step_value) == step['input'], 'entire inverse output')\n        need(step_value == before, 'complete inverse function')\n        patches[name] = (before, after)\n\n    files = sorted(p for p in BASE.rglob('*') if p.is_file())\n    need(len(files) == 110 and not CANDIDATE.exists(), 'complete baseline and fresh candidate')\n    owners = {}\n    for name, (before, _) in patches.items():\n        matches = [p for p in files if '/units/' in str(p) and before in p.read_bytes()]\n        need(len(matches) == 1, 'one physical unit for complete changed body')\n        owners[name] = matches[0].relative_to(BASE).as_posix()\n    need(set(owners.values()) == {\n        'source82/tools/current_runtime/source/units/scan3920v1_28.hepta',\n        'source82/tools/current_runtime/source/units/alpha_view_partition_r40_v1.hepta',\n        'source82/tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta'}, 'fixed original owners')\n    changed_files = {}\n    for rel in [RUNTIME] + sorted(set(owners.values())):\n        before = (BASE / rel).read_bytes(); after = before; edits = []\n        for name, (old, new) in patches.items():\n            if rel == RUNTIME or owners[name] == rel:\n                after = replace(after, old, new, edits)\n        need(undo(after, edits) == before, 'complete source inverse')\n        changed_files[rel] = {'before': pin(before), 'after': pin(after), 'steps': edits}\n        put(CANDIDATE / rel, after)\n\n    loader = importlib.util.spec_from_file_location('original_copy112_complete64', BUILDER)\n    B = importlib.util.module_from_spec(loader); loader.loader.exec_module(B)\n    old_manifest = (BASE / MANIFEST).read_bytes(); manifest = json.loads(old_manifest)\n    need(enc(manifest) == old_manifest, 'original complete manifest encoding')\n    current_parse = B.parse_source((CANDIDATE / RUNTIME).read_bytes())\n    manifest['runtime']['sha256'] = changed_files[RUNTIME]['after']['sha256']\n    for key in ('functions', 'blocks', 'instructions'):\n        manifest['runtime'][key] = current_parse[key]\n    for name, rel in owners.items():\n        unit_name = Path(rel).stem\n        found = [r for r in manifest['units'] if r['name'] == unit_name]\n        need(len(found) == 1, 'one manifest unit')\n        found[0]['sha256'] = changed_files[rel]['after']['sha256']\n    new_manifest = enc(manifest)\n    put(CANDIDATE / MANIFEST, new_manifest)\n    changed_files[MANIFEST] = {'before': pin(old_manifest), 'after': pin(new_manifest),\n                             'before_utf8': old_manifest.decode(), 'after_utf8': new_manifest.decode()}\n    for path in files:\n        rel = path.relative_to(BASE).as_posix()\n        if rel not in changed_files:\n            put(CANDIDATE / rel, path.read_bytes())\n\n    reads = []\n    def bind(path, sha):\n        raw = path.read_bytes()\n        need(hashlib.sha256(raw).hexdigest() == sha, 'original gate full fixed read')\n        reads.append({'path': str(path), **pin(raw)})\n        return raw\n    _, old_units, old_summary = B.check_sources(json.loads(old_manifest), BASE / 'source82/tools/current_runtime/source', bind)\n    _, new_units, summary = B.check_sources(manifest, CANDIDATE / 'source82/tools/current_runtime/source', bind)\n    need(len(old_units) == len(new_units) == 64, 'all64 original units')\n    need(summary['module_dependencies'] == old_summary['module_dependencies'], 'whole module dependency DAG')\n    for (_, _, old), (_, _, new) in zip(old_units, new_units):\n        need(old['signatures'] == new['signatures'], 'all64 ABI and effects')\n        need(old['imports'] == new['imports'] and old['exports'] == new['exports'], 'all64 exact declarations')\n    new_functions = functions((CANDIDATE / RUNTIME).read_bytes())\n    need(set(new_functions) == set(original_functions), 'complete unchanged function names')\n    changed = [n for n in original_functions if original_functions[n] != new_functions[n]]\n    need(set(changed) == set(PATCHES), 'exactly four changed functions')\n    member_rows = []\n    for path in files:\n        rel = path.relative_to(BASE).as_posix(); old = path.read_bytes(); new = (CANDIDATE / rel).read_bytes()\n        member_rows.append({'member': rel, 'before': pin(old), 'after': pin(new), 'changed': old != new})\n    need(sum(x['changed'] for x in member_rows) == 5, 'five changed files only')\n    result = {'schema': 'r54.copy112.captured-fixes.complete64-source.v2',\n              'status': 'PASS_COMPLETE110_ORIGINAL64_SOURCE_CHECKS_ONLY',\n              'baseline_runtime': FIXED_RUNTIME, 'original_builder': pin(BUILDER.read_bytes()),\n              'original14limits': B.LIMITS, 'baseline': old_summary, 'candidate': summary,\n              'changed_functions': changed, 'unchanged_functions': 4466,\n              'function_owners': owners, 'changed_files': 5, 'unchanged_files': 105,\n              'members': member_rows, 'source_file_inverses': changed_files, 'whole_gate_reads': reads,\n              'instruction_delta': summary['instructions'] - old_summary['instructions'],\n              'block_delta': summary['blocks'] - old_summary['blocks'],\n              'external_cuts': [], 'native_executed': False, 'SOURCE_executed': False,\n              'full_copy112_executed': False, 'low_f32_as_strided_fixed': False,\n              'elapsed': time.monotonic() - started}\n    out = HERE / 'build-v2/COMPLETE_SOURCE_CHECK.json'\n    put(out, enc(result))\n    print(json.dumps({k: result[k] for k in ('status', 'changed_functions', 'instruction_delta', 'block_delta', 'elapsed')}, sort_keys=True))\n\n\nif __name__ == '__main__':\n    main()\n"
+  },
+  "steps": [
+    {
+      "after": "captured-fixes-v3/candidate",
+      "before": "captured-fixes-v2/candidate",
+      "input": {
+        "bytes": 9878,
+        "sha256": "4afd41b5bd98c44d7cd4db17ac1571b897ec4cdd0a16e8ae0228058ba7c34541"
+      },
+      "offset": 594,
+      "output": {
+        "bytes": 9878,
+        "sha256": "c2918a73f740dbb702f427c251208919ccbd2238797a8c079affffcd568f78d7"
+      }
+    },
+    {
+      "after": "    'retainedlayout_leaf_valid': 'low-f32-workspace-candidate-v1/retainedlayout_leaf_valid.inverse.json',\n    'rankn_cast_ad_view_backward_r46_v1': 'high-view-capture-candidate-v1/rankn_cast_ad_view_backward_r46_v1.inverse.json',\n    'normalization_cast_capture_r46_v1': 'high-view-capture-candidate-v1/normalization_cast_capture_r46_v1.inverse.json',\n",
+      "before": "    'retainedlayout_leaf_valid': 'low-f32-workspace-candidate-v1/retainedlayout_leaf_valid.inverse.json',\n",
+      "input": {
+        "bytes": 9878,
+        "sha256": "c2918a73f740dbb702f427c251208919ccbd2238797a8c079affffcd568f78d7"
+      },
+      "offset": 1136,
+      "output": {
+        "bytes": 10124,
+        "sha256": "bd4c3bad183c403ad8d9e3cc100d097ff0376df15148b84e3672275cef76f7d2"
+      }
+    },
+    {
+      "after": "        'source82/tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta',\n        'source82/tools/current_runtime/source/units/normalization_cast_high_r46_v1.hepta'}, 'fixed original owners')",
+      "before": "        'source82/tools/current_runtime/source/units/alpha_f64_partition_r39_v1.hepta'}, 'fixed original owners')",
+      "input": {
+        "bytes": 10124,
+        "sha256": "bd4c3bad183c403ad8d9e3cc100d097ff0376df15148b84e3672275cef76f7d2"
+      },
+      "offset": 5398,
+      "output": {
+        "bytes": 10216,
+        "sha256": "003a559a44eaa042ef1d735d37a6a5a23ccc3baf5c92d023d8ef01cd005e80be"
+      }
+    },
+    {
+      "after": "    changed_files = {}\n    added_declarations = {}\n",
+      "before": "    changed_files = {}\n",
+      "input": {
+        "bytes": 10216,
+        "sha256": "003a559a44eaa042ef1d735d37a6a5a23ccc3baf5c92d023d8ef01cd005e80be"
+      },
+      "offset": 5604,
+      "output": {
+        "bytes": 10244,
+        "sha256": "51ca0c6c82bd680270d8def9dcd15c64e9e0b7c47d8701fa6ecb12145c8169da"
+      }
+    },
+    {
+      "after": "        if rel != RUNTIME:\n            declared = set(re.findall(rb'^fn ([A-Za-z0-9_]+)\\(', after, re.M))\n            called = set(re.findall(rb'\"function\":\"([A-Za-z0-9_]+)\"', after))\n            missing = sorted(called - declared)\n            declarations = []\n            for target in missing:\n                header = original_functions[target.decode()].split(b'\\n', 1)[0]\n                declaration = re.sub(rb'entry\\([^)]*\\)$', b'external()', header) + b'\\n'\n                need(declaration != header + b'\\n', 'fixed whole production ABI declaration')\n                declarations.append(declaration)\n            if declarations:\n                first = re.search(rb'^fn [^\\n]+ entry\\([^)]*\\)\\n', after, re.M)\n                need(first is not None, 'first full physical function')\n                prefix = after[:first.start()]\n                after = replace(after, prefix, prefix + b''.join(declarations), edits)\n            added_declarations[rel] = [x.decode() for x in declarations]\n        need(undo(after, edits) == before, 'complete source inverse')",
+      "before": "        need(undo(after, edits) == before, 'complete source inverse')",
+      "input": {
+        "bytes": 10244,
+        "sha256": "51ca0c6c82bd680270d8def9dcd15c64e9e0b7c47d8701fa6ecb12145c8169da"
+      },
+      "offset": 5942,
+      "output": {
+        "bytes": 11241,
+        "sha256": "a215f875cb583aa4e5741a728b403e06f1c41155194fcab525ea808206512d54"
+      }
+    },
+    {
+      "after": "    dependency_changes = {n: {'before': old_summary['module_dependencies'][n], 'after': v}\n                          for n, v in summary['module_dependencies'].items()\n                          if old_summary['module_dependencies'][n] != v}\n    for (old_entry, old_raw, old), (new_entry, new_raw, new) in zip(old_units, new_units):\n        need(all(new['signatures'].get(n) == v for n, v in old['signatures'].items()), 'all original64 ABI and effects')\n        need(all(new['imports'].get(n) == v for n, v in old['imports'].items()) and old['exports'] == new['exports'], 'all original64 exact declarations')\n        old_import_lines = re.findall(rb'^fn [^\\n]+ external\\(\\)\\n', old_raw, re.M)\n        new_import_lines = re.findall(rb'^fn [^\\n]+ external\\(\\)\\n', new_raw, re.M)\n        need(new_import_lines[:len(old_import_lines)] == old_import_lines, 'all original import source bytes and order')\n        name = new_entry['name']\n        rel = 'source82/tools/current_runtime/source/units/' + name + '.hepta'\n        additions = [x.encode() for x in added_declarations.get(rel, [])]\n        need(new_import_lines[len(old_import_lines):] == additions, 'only explicitly derived new whole declarations')",
+      "before": "    need(summary['module_dependencies'] == old_summary['module_dependencies'], 'whole module dependency DAG')\n    for (_, _, old), (_, _, new) in zip(old_units, new_units):\n        need(old['signatures'] == new['signatures'], 'all64 ABI and effects')\n        need(old['imports'] == new['imports'] and old['exports'] == new['exports'], 'all64 exact declarations')",
+      "input": {
+        "bytes": 11241,
+        "sha256": "a215f875cb583aa4e5741a728b403e06f1c41155194fcab525ea808206512d54"
+      },
+      "offset": 8969,
+      "output": {
+        "bytes": 12079,
+        "sha256": "aa4fba6766517ce036071acea4fbbf0af4930c8c2d07773441ff32e92d193efa"
+      }
+    },
+    {
+      "after": "'exactly six changed functions'",
+      "before": "'exactly four changed functions'",
+      "input": {
+        "bytes": 12079,
+        "sha256": "aa4fba6766517ce036071acea4fbbf0af4930c8c2d07773441ff32e92d193efa"
+      },
+      "offset": 10459,
+      "output": {
+        "bytes": 12078,
+        "sha256": "5b1c686318d7b3e35242ef30d51e41d754da42bcc0d355c560637ade637611bd"
+      }
+    },
+    {
+      "after": "sum(x['changed'] for x in member_rows) == 6, 'six changed files only'",
+      "before": "sum(x['changed'] for x in member_rows) == 5, 'five changed files only'",
+      "input": {
+        "bytes": 12078,
+        "sha256": "5b1c686318d7b3e35242ef30d51e41d754da42bcc0d355c560637ade637611bd"
+      },
+      "offset": 10762,
+      "output": {
+        "bytes": 12077,
+        "sha256": "36275e843a04a9221b2e64de4c06f77d41c106b10d628b932b923544e026c545"
+      }
+    },
+    {
+      "after": "'r54.copy112.captured-fixes.complete64-source.v3'",
+      "before": "'r54.copy112.captured-fixes.complete64-source.v2'",
+      "input": {
+        "bytes": 12077,
+        "sha256": "36275e843a04a9221b2e64de4c06f77d41c106b10d628b932b923544e026c545"
+      },
+      "offset": 10857,
+      "output": {
+        "bytes": 12077,
+        "sha256": "c4ba44322bd41d2b19bd542dbb878dd5dd50630f23ce4c17a03533977ebf4a2f"
+      }
+    },
+    {
+      "after": "'unchanged_functions': 4464",
+      "before": "'unchanged_functions': 4466",
+      "input": {
+        "bytes": 12077,
+        "sha256": "c4ba44322bd41d2b19bd542dbb878dd5dd50630f23ce4c17a03533977ebf4a2f"
+      },
+      "offset": 11213,
+      "output": {
+        "bytes": 12077,
+        "sha256": "9b8c793cb5342b5cc0dd7542d203f4e050169c04b9b13173bd75dc6d4fc24dfc"
+      }
+    },
+    {
+      "after": "'changed_files': 6, 'unchanged_files': 104",
+      "before": "'changed_files': 5, 'unchanged_files': 105",
+      "input": {
+        "bytes": 12077,
+        "sha256": "9b8c793cb5342b5cc0dd7542d203f4e050169c04b9b13173bd75dc6d4fc24dfc"
+      },
+      "offset": 11283,
+      "output": {
+        "bytes": 12077,
+        "sha256": "d57ffe4294a36fb88606413a999e73ab11f88d0c591f9913e29023b182f0880c"
+      }
+    },
+    {
+      "after": "'source_file_inverses': changed_files, 'whole_gate_reads': reads,\n              'added_declarations': added_declarations, 'dependency_changes': dependency_changes",
+      "before": "'source_file_inverses': changed_files, 'whole_gate_reads': reads",
+      "input": {
+        "bytes": 12077,
+        "sha256": "d57ffe4294a36fb88606413a999e73ab11f88d0c591f9913e29023b182f0880c"
+      },
+      "offset": 11365,
+      "output": {
+        "bytes": 12175,
+        "sha256": "d2c34734ec98ca38f45c5c737e4bce38842b8035ad5d94c5db2210452fdf6425"
+      }
+    },
+    {
+      "after": "'build-v3/COMPLETE_SOURCE_CHECK.json'",
+      "before": "'build-v2/COMPLETE_SOURCE_CHECK.json'",
+      "input": {
+        "bytes": 12175,
+        "sha256": "d2c34734ec98ca38f45c5c737e4bce38842b8035ad5d94c5db2210452fdf6425"
+      },
+      "offset": 11929,
+      "output": {
+        "bytes": 12175,
+        "sha256": "db0a6f764e2550714a40f833777b5923a94778c166b67fecd138695eff33576c"
+      }
+    }
+  ]
+}
