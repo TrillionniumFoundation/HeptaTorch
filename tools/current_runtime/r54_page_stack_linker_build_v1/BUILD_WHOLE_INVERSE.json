@@ -1,0 +1,239 @@
+{
+  "after": {
+    "bytes": 10159,
+    "sha256": "d19ba230eb0d3975add4b67086cfce5251a9322e1f24ee0c1a4ae3688b32a4f4",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Compile the exact old and page-rounded-stack HIA linkers from fixed inputs.\n\nThis is a new four-process HIA build. The compiler and bridge are explicit\nretained bootstrap inputs; their earlier execution is not a new build here.\n\"\"\"\nimport argparse\nimport importlib.util\nimport json\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport struct\nimport sys\nimport traceback\nimport types\nimport zipfile\n\nHERE = Path(__file__).resolve().parent\nAUDIT = HERE / \"audit.py\"\nBOOTSTRAP = HERE / \"bootstrap.py\"\n_bs = importlib.util.spec_from_file_location(\"linker_hoist_pinned_bootstrap\", BOOTSTRAP)\n_bootstrap = importlib.util.module_from_spec(_bs)\n_bs.loader.exec_module(_bootstrap)\n_spec = importlib.util.spec_from_file_location(\"linker_hoist_actual_audit\", AUDIT)\n_audit = importlib.util.module_from_spec(_spec)\n_spec.loader.exec_module(_audit)\nAudit, need, sha, identity, save, read = (_audit.Audit, _audit.need, _audit.sha,\n    _audit.identity, _audit.save, _audit.read)\n\nARCHIVE = (22513791, \"b9a7f0263e77f39b1a1e38128e8207489abfcfe7d07d30c3c28f74c42ccb5642\")\nCOMPILER = (729088, \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\")\nBRIDGE = (421888, \"caf46f20eff1ae036a9a459151954bc1948da1f71e392d6649e00d8d751e7286\")\nPARENT = (450560, \"63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68\")\nPINS = {\n \"entropy.hepta\":\n    (307121, \"7bba866ece4f33fb6b1973e33475d868376f2b804d5ce81116cf206cfff31c34\"),\n \"image16_source.py\":\n    (4069, \"399657c88437e56e56785134c3a11c0db166d0f153846253e15e5b29d9c67598\"),\n \"page_stack_source.py\":\n    (7824, \"d523e6247aabd41b1ff2855df0bcd137abbaee685a979f62f4bbf507bfc38e4c\"),\n}\nPARENT_SOURCE = (307129, \"cf0678cdd1799aeb9d4cbd79814b654dc77b911228ce119067df33c698e2870c\")\nCANDIDATE_SOURCE = (309879, \"0e90decbccf6cdb4497b585a2aa465e93cc6a94cf4a8d21219d5c5d2ce583cf0\")\n\n\ndef pinned(raw, pin, label):\n    need((len(raw), sha(raw)) == pin, \"whole fixed \" + label)\n    return raw\n\n\ndef load_source(path, raw, name):\n    result = types.ModuleType(name)\n    result.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    return result\n\n\ndef archive_tools(audit, path):\n    raw = pinned(audit.bind(path), ARCHIVE, \"completed hosted input ZIP\")\n    retained = audit.retain(\"inputs/original-hosted-artifact.zip\", raw, 0o400)\n    with zipfile.ZipFile(retained) as archive:\n        infos = archive.infolist()\n        names = {x.filename for x in infos}\n        need(len(infos) == len(names) == 582, \"entire completed hosted member population\")\n        ledger = json.loads(archive.read(\"custody.json\"))\n        need(set(ledger[\"files\"]) | {\"custody.json\"} == names\n             and len(ledger[\"files\"]) == 581, \"whole archived custody namespace\")\n        inventory = {}\n        for info in infos:\n            name = PurePosixPath(info.filename)\n            mode = info.external_attr >> 16\n            need(str(name) == info.filename and not name.is_absolute()\n                 and \"..\" not in name.parts and \"\\\\\" not in info.filename\n                 and not info.is_dir() and stat.S_ISREG(mode), \"canonical regular ZIP member\")\n            member = archive.read(info)\n            fact = dict(**identity(member), mode=stat.S_IMODE(mode))\n            need(len(member) == info.file_size, \"complete ZIP member CRC and EOF\")\n            if info.filename != \"custody.json\":\n                expected = ledger[\"files\"][info.filename]\n                need(all(fact[k] == expected[k] for k in (\"bytes\", \"sha256\", \"mode\")),\n                     \"every archived original SHA, size and mode\")\n            inventory[info.filename] = fact\n        compiler = pinned(archive.read(\"inputs/stack-build/native/stack-module-compiler\"),\n                          COMPILER, \"original HIA compiler\")\n        bridge = pinned(archive.read(\"cold-a/processes/04-link-bootstrap/tool\"),\n                        BRIDGE, \"completed HIA bridge\")\n        need(bridge == archive.read(\"cold-b/processes/04-link-bootstrap/tool\"),\n             \"whole bridge bytes from both independent completed builds\")\n        need(compiler == archive.read(\"cold-a/processes/05-compile-runtime-image16/actual-exe.bin\"),\n             \"compiler is the actual executable of the completed original build\")\n        need(bridge == archive.read(\"cold-a/processes/06-link-runtime-image16/actual-exe.bin\"),\n             \"bridge is the actual executable of the completed original build\")\n    need(audit.bind(path) == raw and retained.read_bytes() == raw, \"whole original ZIP unchanged\")\n    save(audit.output / \"input-archive-admission.json\", dict(\n        schema=\"heptatorch.linker-lookup-hoist.archived-inputs.v1\",\n        archive=identity(raw), run_id=50070269056, attempt=1, artifact_id=17126833196,\n        complete_members=582, every_member_SHA_mode_CRC_EOF_checked=True,\n        original_custody_files=581, inventory=inventory,\n        old_physical_execution_not_relabelled=True, native_processes_during_readback=0))\n    return (audit.retain(\"inputs/stack-module-compiler\", compiler, 0o700),\n            audit.retain(\"inputs/bootstrap-bridge\", bridge, 0o700))\n\n\ndef request(obj):\n    return b\"HIASTKL1\" + struct.pack(\"<3Q\", 1, 2, 0) + b\"f0\" + struct.pack(\"<Q\", len(obj)) + obj\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--repo\", type=Path, required=True)\n    parser.add_argument(\"--bootstrap-capsule\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--expected-native\", help=\"A separately obtained candidate content pin.\")\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"isolated assertion-enabled Python\")\n    audit = Audit(args.output)\n    report = dict(schema=\"r54.image16.proved-page-stack.actual-retained-bootstrap-build.v1\",\n        status=\"FAIL_NEW_NATIVE_PAGE_STACK_BUILD\", processes=audit.processes, inputs=audit.inputs,\n        archived_input_run=50070269056, new_independent_build=True,\n        compiler_rebuilt=False, bridge_rebuilt=False, explicit_retained_bootstrap=True,\n        original_per_tool_deadline_seconds=120, application_executed=False,\n        full_pytorch_rewrite_complete=False)\n    failure = None\n    try:\n        audit.bind(Path(__file__))\n        audit.bind(AUDIT)\n        audit.bind(BOOTSTRAP)\n        repo = args.repo.resolve(strict=True)\n        copied = {}\n        for relative, pin in PINS.items():\n            raw = pinned(audit.bind(repo / relative), pin, relative)\n            copied[relative] = audit.retain(\"sources/\" + relative, raw, 0o400)\n        compiler, bridge = _bootstrap.tools(audit, args.bootstrap_capsule.resolve(strict=True))\n        original = copied[\"entropy.hepta\"].read_bytes()\n        image_path = copied[\"image16_source.py\"]\n        image = load_source(image_path, image_path.read_bytes(), \"original_image16_derivation\")\n        parent, parent_proof = image.transform(original)\n        pinned(parent, PARENT_SOURCE, \"complete original image16 source\")\n        hoist_path = copied[\"page_stack_source.py\"]\n        hoist = load_source(hoist_path, hoist_path.read_bytes(), \"new_proved_page_stack_derivation\")\n        candidate, candidate_proof = hoist.derive(parent)\n        pinned(candidate, CANDIDATE_SOURCE, \"complete proved page-stack source\")\n        audit.retain(\"sources/parent-linker.hepta\", parent, 0o400)\n        audit.retain(\"sources/candidate-linker.hepta\", candidate, 0o400)\n        save(audit.output / \"image16-source-admission.json\", parent_proof)\n        save(audit.output / \"page-stack-source-admission.json\", candidate_proof)\n        products = {}\n        for name, source in ((\"parent\", parent), (\"candidate\", candidate)):\n            obj, stderr, row = audit.native(\"compile-\" + name, compiler, source, 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and obj.startswith(b\"\\x7fELF\"), \"actual complete native compilation\")\n            tool, stderr, row = audit.native(\"link-\" + name, bridge, request(obj), 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and tool.startswith(b\"\\x7fELF\"), \"actual complete native linking\")\n            if name == \"parent\":\n                pinned(tool, PARENT, \"entire independently reproduced original 63ccc tool\")\n            else:\n                need(sha(tool) != PARENT[1], \"new candidate cannot borrow original native pin\")\n                need(args.expected_native is None or sha(tool) == args.expected_native,\n                     \"separately locked candidate native identity\")\n            path = audit.retain(name + \"-linker\", tool, 0o700)\n            products[name] = dict(path=str(path), **identity(tool))\n            audit.bind(path, sha(tool))\n        report.update(status=\"PASS_NEW_NATIVE_PAGE_STACK_BUILD\",\n            parent_source=identity(parent), candidate_source=identity(candidate), products=products,\n            parent_native_reproduced_exactly=True, complete_source_inverse=True,\n            candidate_identity_locked=args.expected_native is not None,\n            all_complete_inputs_unchanged=audit.stable(), actual_native_processes=4,\n            benchmark_executed=False, performance_measured=False)\n    except BaseException:\n        failure = traceback.format_exc()\n        report[\"error\"] = failure\n    finally:\n        try:\n            report[\"all_complete_inputs_unchanged\"] = audit.stable()\n        except BaseException:\n            report[\"input_stability_error\"] = traceback.format_exc()\n            failure = failure or report[\"input_stability_error\"]\n            report[\"status\"] = \"FAIL_NEW_NATIVE_PAGE_STACK_BUILD\"\n        save(audit.output / \"build.json\", report)\n        custody = audit.custody()\n    print(json.dumps(dict(status=report[\"status\"], actual_native_processes=len(audit.processes),\n        products=report.get(\"products\"), preserved_files=custody[\"file_count\"],\n        full_pytorch_rewrite_complete=False), sort_keys=True))\n    if failure:\n        raise SystemExit(1)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "before": {
+    "bytes": 10665,
+    "sha256": "dba1d43785da7b8a923b743e100958618a4b5dceb410a9f43f0cced842e8d5d9",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Compile the exact old and lookup-hoisted HIA linkers from fixed inputs.\n\nThis is a new four-process HIA build. The compiler and bridge are explicit\nretained bootstrap inputs; their earlier execution is not a new build here.\n\"\"\"\nimport argparse\nimport importlib.util\nimport json\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport struct\nimport sys\nimport traceback\nimport types\nimport zipfile\n\nHERE = Path(__file__).resolve().parent\nAUDIT = HERE / \"audit.py\"\nBOOTSTRAP = HERE / \"bootstrap.py\"\n_bs = importlib.util.spec_from_file_location(\"linker_hoist_pinned_bootstrap\", BOOTSTRAP)\n_bootstrap = importlib.util.module_from_spec(_bs)\n_bs.loader.exec_module(_bootstrap)\n_spec = importlib.util.spec_from_file_location(\"linker_hoist_actual_audit\", AUDIT)\n_audit = importlib.util.module_from_spec(_spec)\n_spec.loader.exec_module(_audit)\nAudit, need, sha, identity, save, read = (_audit.Audit, _audit.need, _audit.sha,\n    _audit.identity, _audit.save, _audit.read)\n\nARCHIVE = (22513791, \"b9a7f0263e77f39b1a1e38128e8207489abfcfe7d07d30c3c28f74c42ccb5642\")\nCOMPILER = (729088, \"b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f\")\nBRIDGE = (421888, \"caf46f20eff1ae036a9a459151954bc1948da1f71e392d6649e00d8d751e7286\")\nPARENT = (450560, \"63ccc847f9e0ae61f2642922d8023e3e75d71ae5a37d66d7a994ee009947fc68\")\nPINS = {\n \"tools/current_runtime/entropy_linker/source/linker.hepta\":\n    (307121, \"7bba866ece4f33fb6b1973e33475d868376f2b804d5ce81116cf206cfff31c34\"),\n \"tools/current_runtime/linker_image16_v1/source.py\":\n    (4069, \"399657c88437e56e56785134c3a11c0db166d0f153846253e15e5b29d9c67598\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/source.py\":\n    (6732, \"71f23bfba177fd75e3b4d75af183f63440f2fd52873fae2f61733768904288e2\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/basis-f8.hepta\":\n    (2424, \"5268798976b9b968b4424126ed1acc56fd094f15f995bf8bcfa10d404ed1aa8f\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/hoisted-f8.hepta\":\n    (3103, \"8f38e278cd3f37d7d29ee706c19dfdfd6ecebbdf7d2b6d8f5cd12eac1a8cad5c\"),\n}\nPARENT_SOURCE = (307129, \"cf0678cdd1799aeb9d4cbd79814b654dc77b911228ce119067df33c698e2870c\")\nCANDIDATE_SOURCE = (307808, \"10af6af6cfa4bba55c4223273a94f48855a14f60ef88b2a88a6a2a8f681ebf5c\")\n\n\ndef pinned(raw, pin, label):\n    need((len(raw), sha(raw)) == pin, \"whole fixed \" + label)\n    return raw\n\n\ndef load_source(path, raw, name):\n    result = types.ModuleType(name)\n    result.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), result.__dict__)\n    return result\n\n\ndef archive_tools(audit, path):\n    raw = pinned(audit.bind(path), ARCHIVE, \"completed hosted input ZIP\")\n    retained = audit.retain(\"inputs/original-hosted-artifact.zip\", raw, 0o400)\n    with zipfile.ZipFile(retained) as archive:\n        infos = archive.infolist()\n        names = {x.filename for x in infos}\n        need(len(infos) == len(names) == 582, \"entire completed hosted member population\")\n        ledger = json.loads(archive.read(\"custody.json\"))\n        need(set(ledger[\"files\"]) | {\"custody.json\"} == names\n             and len(ledger[\"files\"]) == 581, \"whole archived custody namespace\")\n        inventory = {}\n        for info in infos:\n            name = PurePosixPath(info.filename)\n            mode = info.external_attr >> 16\n            need(str(name) == info.filename and not name.is_absolute()\n                 and \"..\" not in name.parts and \"\\\\\" not in info.filename\n                 and not info.is_dir() and stat.S_ISREG(mode), \"canonical regular ZIP member\")\n            member = archive.read(info)\n            fact = dict(**identity(member), mode=stat.S_IMODE(mode))\n            need(len(member) == info.file_size, \"complete ZIP member CRC and EOF\")\n            if info.filename != \"custody.json\":\n                expected = ledger[\"files\"][info.filename]\n                need(all(fact[k] == expected[k] for k in (\"bytes\", \"sha256\", \"mode\")),\n                     \"every archived original SHA, size and mode\")\n            inventory[info.filename] = fact\n        compiler = pinned(archive.read(\"inputs/stack-build/native/stack-module-compiler\"),\n                          COMPILER, \"original HIA compiler\")\n        bridge = pinned(archive.read(\"cold-a/processes/04-link-bootstrap/tool\"),\n                        BRIDGE, \"completed HIA bridge\")\n        need(bridge == archive.read(\"cold-b/processes/04-link-bootstrap/tool\"),\n             \"whole bridge bytes from both independent completed builds\")\n        need(compiler == archive.read(\"cold-a/processes/05-compile-runtime-image16/actual-exe.bin\"),\n             \"compiler is the actual executable of the completed original build\")\n        need(bridge == archive.read(\"cold-a/processes/06-link-runtime-image16/actual-exe.bin\"),\n             \"bridge is the actual executable of the completed original build\")\n    need(audit.bind(path) == raw and retained.read_bytes() == raw, \"whole original ZIP unchanged\")\n    save(audit.output / \"input-archive-admission.json\", dict(\n        schema=\"heptatorch.linker-lookup-hoist.archived-inputs.v1\",\n        archive=identity(raw), run_id=50070269056, attempt=1, artifact_id=17126833196,\n        complete_members=582, every_member_SHA_mode_CRC_EOF_checked=True,\n        original_custody_files=581, inventory=inventory,\n        old_physical_execution_not_relabelled=True, native_processes_during_readback=0))\n    return (audit.retain(\"inputs/stack-module-compiler\", compiler, 0o700),\n            audit.retain(\"inputs/bootstrap-bridge\", bridge, 0o700))\n\n\ndef request(obj):\n    return b\"HIASTKL1\" + struct.pack(\"<3Q\", 1, 2, 0) + b\"f0\" + struct.pack(\"<Q\", len(obj)) + obj\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--repo\", type=Path, required=True)\n    parser.add_argument(\"--bootstrap-capsule\", type=Path, required=True)\n    parser.add_argument(\"--output\", type=Path, required=True)\n    parser.add_argument(\"--expected-native\", help=\"A separately obtained candidate content pin.\")\n    args = parser.parse_args()\n    need(__debug__ and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode,\n         \"isolated assertion-enabled Python\")\n    audit = Audit(args.output)\n    report = dict(schema=\"heptatorch.linker-lookup-hoist.actual-retained-bootstrap-build.v1\",\n        status=\"FAIL_NEW_NATIVE_LOOKUP_HOIST_BUILD\", processes=audit.processes, inputs=audit.inputs,\n        archived_input_run=50070269056, new_independent_build=True,\n        compiler_rebuilt=False, bridge_rebuilt=False, explicit_retained_bootstrap=True,\n        original_30_second_deadline_unchanged=True, application_executed=False,\n        full_pytorch_rewrite_complete=False)\n    failure = None\n    try:\n        audit.bind(Path(__file__))\n        audit.bind(AUDIT)\n        audit.bind(BOOTSTRAP)\n        repo = args.repo.resolve(strict=True)\n        copied = {}\n        for relative, pin in PINS.items():\n            raw = pinned(audit.bind(repo / relative), pin, relative)\n            copied[relative] = audit.retain(\"sources/\" + relative, raw, 0o400)\n        compiler, bridge = _bootstrap.tools(audit, args.bootstrap_capsule.resolve(strict=True))\n        original = copied[\"tools/current_runtime/entropy_linker/source/linker.hepta\"].read_bytes()\n        image_path = copied[\"tools/current_runtime/linker_image16_v1/source.py\"]\n        image = load_source(image_path, image_path.read_bytes(), \"original_image16_derivation\")\n        parent, parent_proof = image.transform(original)\n        pinned(parent, PARENT_SOURCE, \"complete original image16 source\")\n        hoist_path = copied[\"tools/current_runtime/linker_lookup_hoist_v1/source.py\"]\n        hoist = load_source(hoist_path, hoist_path.read_bytes(), \"new_lookup_hoist_derivation\")\n        candidate, candidate_proof = hoist.transform(parent)\n        pinned(candidate, CANDIDATE_SOURCE, \"complete lookup-hoisted source\")\n        audit.retain(\"sources/parent-linker.hepta\", parent, 0o400)\n        audit.retain(\"sources/candidate-linker.hepta\", candidate, 0o400)\n        save(audit.output / \"image16-source-admission.json\", parent_proof)\n        save(audit.output / \"lookup-source-admission.json\", candidate_proof)\n        products = {}\n        for name, source in ((\"parent\", parent), (\"candidate\", candidate)):\n            obj, stderr, row = audit.native(\"compile-\" + name, compiler, source, 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and obj.startswith(b\"\\x7fELF\"), \"actual complete native compilation\")\n            tool, stderr, row = audit.native(\"link-\" + name, bridge, request(obj), 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and tool.startswith(b\"\\x7fELF\"), \"actual complete native linking\")\n            if name == \"parent\":\n                pinned(tool, PARENT, \"entire independently reproduced original 63ccc tool\")\n            else:\n                need(sha(tool) != PARENT[1], \"new candidate cannot borrow original native pin\")\n                need(args.expected_native is None or sha(tool) == args.expected_native,\n                     \"separately locked candidate native identity\")\n            path = audit.retain(name + \"-linker\", tool, 0o700)\n            products[name] = dict(path=str(path), **identity(tool))\n            audit.bind(path, sha(tool))\n        report.update(status=\"PASS_NEW_NATIVE_LOOKUP_HOIST_BUILD\",\n            parent_source=identity(parent), candidate_source=identity(candidate), products=products,\n            parent_native_reproduced_exactly=True, complete_source_inverse=True,\n            candidate_identity_locked=args.expected_native is not None,\n            all_complete_inputs_unchanged=audit.stable(), actual_native_processes=4,\n            benchmark_executed=False, performance_measured=False)\n    except BaseException:\n        failure = traceback.format_exc()\n        report[\"error\"] = failure\n    finally:\n        try:\n            report[\"all_complete_inputs_unchanged\"] = audit.stable()\n        except BaseException:\n            report[\"input_stability_error\"] = traceback.format_exc()\n            failure = failure or report[\"input_stability_error\"]\n            report[\"status\"] = \"FAIL_NEW_NATIVE_LOOKUP_HOIST_BUILD\"\n        save(audit.output / \"build.json\", report)\n        custody = audit.custody()\n    print(json.dumps(dict(status=report[\"status\"], actual_native_processes=len(audit.processes),\n        products=report.get(\"products\"), preserved_files=custody[\"file_count\"],\n        full_pytorch_rewrite_complete=False), sort_keys=True))\n    if failure:\n        raise SystemExit(1)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "complete_forward_and_reverse_equal": true,
+  "entire_original_four_process_block": {
+    "bytes": 1167,
+    "sha256": "16a6c572b27399a52f1fe9c8998ea5041505aad7638effbc0e476a735249c137",
+    "whole_utf8": "        products = {}\n        for name, source in ((\"parent\", parent), (\"candidate\", candidate)):\n            obj, stderr, row = audit.native(\"compile-\" + name, compiler, source, 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and obj.startswith(b\"\\x7fELF\"), \"actual complete native compilation\")\n            tool, stderr, row = audit.native(\"link-\" + name, bridge, request(obj), 120)\n            need(row[\"exit_code\"] == 0 and not row[\"timed_out\"] and not stderr\n                 and tool.startswith(b\"\\x7fELF\"), \"actual complete native linking\")\n            if name == \"parent\":\n                pinned(tool, PARENT, \"entire independently reproduced original 63ccc tool\")\n            else:\n                need(sha(tool) != PARENT[1], \"new candidate cannot borrow original native pin\")\n                need(args.expected_native is None or sha(tool) == args.expected_native,\n                     \"separately locked candidate native identity\")\n            path = audit.retain(name + \"-linker\", tool, 0o700)\n            products[name] = dict(path=str(path), **identity(tool))\n            audit.bind(path, sha(tool))\n"
+  },
+  "native_execution": false,
+  "original_audit_and_bootstrap_modules_unchanged": true,
+  "original_four_helper_bodies": {
+    "archive_tools": {
+      "bytes": 2963,
+      "sha256": "13af9cb39ed043a6cc7869b27ee12fc4357df263d9472c39646b195019394a2c"
+    },
+    "load_source": {
+      "bytes": 210,
+      "sha256": "11a96d96b673dee6861e090c26f70f64de785859f9277a8b5fd313ae2694da7e"
+    },
+    "pinned": {
+      "bytes": 106,
+      "sha256": "7fb4bcabebd7b70225d126592cad57b767ef03f05fee552a311be736033a84a3"
+    },
+    "request": {
+      "bytes": 115,
+      "sha256": "c35e57f191e12756dd256b304fcb3ea4697efd279a08ee64d4fe24fe4254e03c"
+    }
+  },
+  "original_per_tool_deadline_seconds": 120,
+  "schema": "r54.page-stack.native-tool-builder.whole-inverse.v1",
+  "source_only": true,
+  "steps": [
+    {
+      "after": {
+        "bytes": 10669,
+        "sha256": "02e4ffd0a0263bf548d6d413ec6c8f061d90cdad622d166161bcb2d26290fe6f"
+      },
+      "before": {
+        "bytes": 10665,
+        "sha256": "dba1d43785da7b8a923b743e100958618a4b5dceb410a9f43f0cced842e8d5d9"
+      },
+      "inserted": "Compile the exact old and page-rounded-stack HIA linkers from fixed inputs.",
+      "offset": 26,
+      "purpose": "describe actual independent target",
+      "removed": "Compile the exact old and lookup-hoisted HIA linkers from fixed inputs."
+    },
+    {
+      "after": {
+        "bytes": 10270,
+        "sha256": "c722c0cc8788291b67b2445f25e10fc362570c8173eccc0e06f4525320358344"
+      },
+      "before": {
+        "bytes": 10669,
+        "sha256": "02e4ffd0a0263bf548d6d413ec6c8f061d90cdad622d166161bcb2d26290fe6f"
+      },
+      "inserted": "PINS = {\n \"entropy.hepta\":\n    (307121, \"7bba866ece4f33fb6b1973e33475d868376f2b804d5ce81116cf206cfff31c34\"),\n \"image16_source.py\":\n    (4069, \"399657c88437e56e56785134c3a11c0db166d0f153846253e15e5b29d9c67598\"),\n \"page_stack_source.py\":\n    (7824, \"d523e6247aabd41b1ff2855df0bcd137abbaee685a979f62f4bbf507bfc38e4c\"),\n}",
+      "offset": 1346,
+      "purpose": "only this source derivation and original Image16 inputs",
+      "removed": "PINS = {\n \"tools/current_runtime/entropy_linker/source/linker.hepta\":\n    (307121, \"7bba866ece4f33fb6b1973e33475d868376f2b804d5ce81116cf206cfff31c34\"),\n \"tools/current_runtime/linker_image16_v1/source.py\":\n    (4069, \"399657c88437e56e56785134c3a11c0db166d0f153846253e15e5b29d9c67598\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/source.py\":\n    (6732, \"71f23bfba177fd75e3b4d75af183f63440f2fd52873fae2f61733768904288e2\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/basis-f8.hepta\":\n    (2424, \"5268798976b9b968b4424126ed1acc56fd094f15f995bf8bcfa10d404ed1aa8f\"),\n \"tools/current_runtime/linker_lookup_hoist_v1/hoisted-f8.hepta\":\n    (3103, \"8f38e278cd3f37d7d29ee706c19dfdfd6ecebbdf7d2b6d8f5cd12eac1a8cad5c\"),\n}"
+    },
+    {
+      "after": {
+        "bytes": 10270,
+        "sha256": "dae8c7197634ed5bbf7349237d6e257063eb61aec6183f26f9a880d4ba305530"
+      },
+      "before": {
+        "bytes": 10270,
+        "sha256": "c722c0cc8788291b67b2445f25e10fc362570c8173eccc0e06f4525320358344"
+      },
+      "inserted": "CANDIDATE_SOURCE = (309879, \"0e90decbccf6cdb4497b585a2aa465e93cc6a94cf4a8d21219d5c5d2ce583cf0\")",
+      "offset": 1757,
+      "purpose": "current complete source endpoint",
+      "removed": "CANDIDATE_SOURCE = (307808, \"10af6af6cfa4bba55c4223273a94f48855a14f60ef88b2a88a6a2a8f681ebf5c\")"
+    },
+    {
+      "after": {
+        "bytes": 10269,
+        "sha256": "36b60be066fccfe72b92163706126445b6078b7f6ce98e1dd072a5645daaac9b"
+      },
+      "before": {
+        "bytes": 10270,
+        "sha256": "dae8c7197634ed5bbf7349237d6e257063eb61aec6183f26f9a880d4ba305530"
+      },
+      "inserted": "schema=\"r54.image16.proved-page-stack.actual-retained-bootstrap-build.v1\"",
+      "offset": 5845,
+      "purpose": "explicit current report schema",
+      "removed": "schema=\"heptatorch.linker-lookup-hoist.actual-retained-bootstrap-build.v1\""
+    },
+    {
+      "after": {
+        "bytes": 10267,
+        "sha256": "68035b49066f211510a75c8d7ee6288d62f4209a2039df087a96328d876385b0"
+      },
+      "before": {
+        "bytes": 10269,
+        "sha256": "36b60be066fccfe72b92163706126445b6078b7f6ce98e1dd072a5645daaac9b"
+      },
+      "inserted": "status=\"FAIL_NEW_NATIVE_PAGE_STACK_BUILD\", processes=",
+      "offset": 5928,
+      "purpose": "initial current failure scope",
+      "removed": "status=\"FAIL_NEW_NATIVE_LOOKUP_HOIST_BUILD\", processes="
+    },
+    {
+      "after": {
+        "bytes": 10263,
+        "sha256": "3796421d92d0b329e270d2e4aa5a83c103c0649a1111d73b656957617ed57f51"
+      },
+      "before": {
+        "bytes": 10267,
+        "sha256": "68035b49066f211510a75c8d7ee6288d62f4209a2039df087a96328d876385b0"
+      },
+      "inserted": "original_per_tool_deadline_seconds=120, application_executed=False,",
+      "offset": 6183,
+      "purpose": "report actual preserved per-child deadline",
+      "removed": "original_30_second_deadline_unchanged=True, application_executed=False,"
+    },
+    {
+      "after": {
+        "bytes": 10220,
+        "sha256": "abf1cd5c7fa7c66c6939567876f46bf069e38735a17777f8d906724fb2af49e8"
+      },
+      "before": {
+        "bytes": 10263,
+        "sha256": "3796421d92d0b329e270d2e4aa5a83c103c0649a1111d73b656957617ed57f51"
+      },
+      "inserted": "copied[\"entropy.hepta\"].read_bytes()",
+      "offset": 6787,
+      "purpose": "original entropy input location",
+      "removed": "copied[\"tools/current_runtime/entropy_linker/source/linker.hepta\"].read_bytes()"
+    },
+    {
+      "after": {
+        "bytes": 10188,
+        "sha256": "16577a6270ec30ea5468fb24ef203a7d575cba55fd0119a0349ab0b026b9a2de"
+      },
+      "before": {
+        "bytes": 10220,
+        "sha256": "abf1cd5c7fa7c66c6939567876f46bf069e38735a17777f8d906724fb2af49e8"
+      },
+      "inserted": "copied[\"image16_source.py\"]",
+      "offset": 6845,
+      "purpose": "original Image16 derivation location",
+      "removed": "copied[\"tools/current_runtime/linker_image16_v1/source.py\"]"
+    },
+    {
+      "after": {
+        "bytes": 10154,
+        "sha256": "cf876ee78b980bdaeb3708986fc8046a2f15aa1c1a28fe99124f94b179fc0b74"
+      },
+      "before": {
+        "bytes": 10188,
+        "sha256": "16577a6270ec30ea5468fb24ef203a7d575cba55fd0119a0349ab0b026b9a2de"
+      },
+      "inserted": "copied[\"page_stack_source.py\"]",
+      "offset": 7121,
+      "purpose": "current source derivation location",
+      "removed": "copied[\"tools/current_runtime/linker_lookup_hoist_v1/source.py\"]"
+    },
+    {
+      "after": {
+        "bytes": 10156,
+        "sha256": "8d88443f5239dde7e5586ccb7b870f2ee65a575c7bf613c8d21df8133ff07d81"
+      },
+      "before": {
+        "bytes": 10154,
+        "sha256": "cf876ee78b980bdaeb3708986fc8046a2f15aa1c1a28fe99124f94b179fc0b74"
+      },
+      "inserted": "hoist = load_source(hoist_path, hoist_path.read_bytes(), \"new_proved_page_stack_derivation\")\n        candidate, candidate_proof = hoist.derive(parent)",
+      "offset": 7160,
+      "purpose": "current pure source derivation",
+      "removed": "hoist = load_source(hoist_path, hoist_path.read_bytes(), \"new_lookup_hoist_derivation\")\n        candidate, candidate_proof = hoist.transform(parent)"
+    },
+    {
+      "after": {
+        "bytes": 10159,
+        "sha256": "b77112c9fc00b94c617898ebf8343c20edb9c044313e98e79e72bf99e420d3bf"
+      },
+      "before": {
+        "bytes": 10156,
+        "sha256": "8d88443f5239dde7e5586ccb7b870f2ee65a575c7bf613c8d21df8133ff07d81"
+      },
+      "inserted": "pinned(candidate, CANDIDATE_SOURCE, \"complete proved page-stack source\")",
+      "offset": 7319,
+      "purpose": "exact current source description",
+      "removed": "pinned(candidate, CANDIDATE_SOURCE, \"complete lookup-hoisted source\")"
+    },
+    {
+      "after": {
+        "bytes": 10163,
+        "sha256": "f799a66dc3e4e4e318e8348e69aca62076fddf07bcd57b37e173a55c610c0196"
+      },
+      "before": {
+        "bytes": 10159,
+        "sha256": "b77112c9fc00b94c617898ebf8343c20edb9c044313e98e79e72bf99e420d3bf"
+      },
+      "inserted": "audit.output / \"page-stack-source-admission.json\"",
+      "offset": 7620,
+      "purpose": "current complete source proof name",
+      "removed": "audit.output / \"lookup-source-admission.json\""
+    },
+    {
+      "after": {
+        "bytes": 10161,
+        "sha256": "14724a5e765c0935612bce8ba09a4be81dd3329e932626c2d44ebf92d3801f43"
+      },
+      "before": {
+        "bytes": 10163,
+        "sha256": "f799a66dc3e4e4e318e8348e69aca62076fddf07bcd57b37e173a55c610c0196"
+      },
+      "inserted": "status=\"PASS_NEW_NATIVE_PAGE_STACK_BUILD\",",
+      "offset": 8877,
+      "purpose": "current actual successful scope",
+      "removed": "status=\"PASS_NEW_NATIVE_LOOKUP_HOIST_BUILD\","
+    },
+    {
+      "after": {
+        "bytes": 10159,
+        "sha256": "d19ba230eb0d3975add4b67086cfce5251a9322e1f24ee0c1a4ae3688b32a4f4"
+      },
+      "before": {
+        "bytes": 10161,
+        "sha256": "14724a5e765c0935612bce8ba09a4be81dd3329e932626c2d44ebf92d3801f43"
+      },
+      "inserted": "report[\"status\"] = \"FAIL_NEW_NATIVE_PAGE_STACK_BUILD\"",
+      "offset": 9697,
+      "purpose": "current final failure scope",
+      "removed": "report[\"status\"] = \"FAIL_NEW_NATIVE_LOOKUP_HOIST_BUILD\""
+    }
+  ]
+}
