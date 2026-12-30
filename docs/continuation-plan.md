@@ -2,13 +2,17 @@
 
 ## Current execution state
 
-The current R54 candidate is source `c8fd9ba…` / native `a49e2c93…`, with 4,470 functions, 44,361 blocks and 211,340 instructions. [Two independent original65 builds](../tools/current_runtime/r54_shared_half_gradient_v2/second65/README.md) pass with all 64 objects identical and all 14 limits unchanged. The image is 16,773,120 bytes, leaving 4,096 bytes under 16 MiB; the [complete archive](../tools/current_runtime/r54_original65_a49e2c93_complete_archive_v1/README.md) preserves all 207 members.
+The current R54 candidate is source `c8fd9ba…` / canonical index `e04b67b7…` / native `a49e2c93…`, with 4,470 functions, 44,361 blocks and 211,340 instructions. [Two independent original65 builds](../tools/current_runtime/r54_shared_half_gradient_v2/second65/README.md) pass with all 64 objects identical and all 14 limits unchanged. The image is 16,773,120 bytes, leaving 4,096 bytes under 16 MiB.
 
-The unchanged original374 population now passes 374/374. [Complete reports and independent expectation recomputation](../tools/current_runtime/r54_shared_half_gradient_v2/complete374/independent/README.md) are published. Raw capture transport, complete current SOURCE, original3043/application acceptance and full-contract qualification remain separate work.
+The [complete current SOURCE execution](../tools/current_runtime/r54_c8fd_full_source_v5/README.md) passes all five original Core groups and complete Query populations in 57.084117593 seconds within the unchanged 180-second / 2-GiB budget. The [supervised original65 build](../tools/current_runtime/r54_c8fd_supervised_original65_v2/README.md) records all 65 actual child argv/cwd/environment observations.
 
-Current SOURCE work preserves all original model populations while rebuilding physical/semantic and Owner relations and the four Query groups plus 67-case SSA closure. Separately, the original R47 binding chain has a [seven-input-copy repair](../tools/current_runtime/page_cursor_seven_input_copy_v1/README.md) passing 22 positive / 189 negative controls; its genuine original32 execution remains pending.
+The [current complete64 machine and stack readback](../tools/current_runtime/r54_c8fd_current64_machine_actual_v1/README.md) passes in 11.133756464 seconds, retaining all 978 watched inputs. Its full machine proof contains 8,360 stack-path rows; maximum path is 464,224 bytes and required stack including reserve is 468,320 bytes. Both original and compact source proofs remain bound. The original 600-second / 4-GiB machine envelope remains unchanged.
 
-Full accounting remains HOLD: 2,590 native declarations, 688 derivatives and 17 open subsystem contracts. The independently qualified R53 two-ScalarType profile is not transferred to R54. All original accelerator, distributed, serialization, compiler/export, frontend, derivative and platform requirements remain in scope.
+The unchanged original374 population passes 374/374; its [complete reports and independent expectations](../tools/current_runtime/r54_shared_half_gradient_v2/complete374/independent/README.md) and [complete capture archive](../tools/current_runtime/r54_shared_half_gradient_v2/complete374/captures/README.md) are published. The [original276 finite SGD comparison](../tools/current_runtime/r54_c8fd_original276_actual_v1/README.md) passes current 112/112 and lifecycle 52/52 while retaining historical baseline 8/112 and its failures. All 276 process records, 12,892 frame pairs and the complete 2,005-file capture archive are retained.
+
+The next current-candidate gates are full read-only SOURCE/machine binding and all original32 controls, then both complete original3043 client populations under their original budgets and strict comparisons. Historical original32 and numerical results remain attached to their own source/image pairs.
+
+Default full-contract accounting remains **0/2590 native, 0/688 derivatives and 0/17 subsystems**, with project status **HOLD**. The separately qualified R53 ScalarType profile retains 2 native contracts; that qualification is not transferred to R54. Accelerator, distributed, serialization, compiler/export, frontend, derivative and platform requirements remain in scope.
 
 ## Earlier combined47 execution state
 

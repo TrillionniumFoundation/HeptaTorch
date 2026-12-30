@@ -1,3 +1,19 @@
+# Current R54 endpoint and remaining acceptance gates
+
+The active candidate is `c8fd9ba… / e04b67b7… / a49e2c93…`. The older R47 records below retain their original source/image identities and historical failures.
+
+Current completed gates are [full SOURCE](../tools/current_runtime/r54_c8fd_full_source_v5/README.md), [supervised original65 construction](../tools/current_runtime/r54_c8fd_supervised_original65_v2/README.md), and [complete64 machine/stack reconstruction](../tools/current_runtime/r54_c8fd_current64_machine_actual_v1/README.md). Current SOURCE passes in 57.084117593 seconds; machine readback passes in 11.133756464 seconds. All original 64 units, 14 limits and the 16-MiB image cap remain unchanged. The image is 16,773,120 bytes, leaving 4,096 bytes.
+
+The original374 population passes 374/374. The [original276 SGD comparison and complete captures](../tools/current_runtime/r54_c8fd_original276_actual_v1/README.md) retain current 112/112, lifecycle 52/52, historical baseline 8/112 and all its original failures. All 276 process records and 12,892 frame pairs are preserved.
+
+The immediate remaining gates are the complete current read-only SOURCE/machine binding and fresh original32 controls, followed by both original3043 client populations, full raw capture/Owner/wire custody, and strict comparison. Historical results do not grant current acceptance.
+
+Full default accounting remains **0/2590 native, 0/688 derivatives and 0/17 subsystems**, with **HOLD** status. The R53 two-ScalarType profile remains separately qualified. The [continuation plan](continuation-plan.md) records the active integration order.
+
+---
+
+## Historical R47 evidence
+
 # R47 HIA integration and remaining blockers
 
 This record distinguishes the exact source, construction and native populations already executed from the remaining full PyTorch acceptance work. The latest fully SOURCE-qualified combined index is `c6d8e813…` with image `26509ccc…`; newer tracked-complex candidates include runtime `398b9458…` / image `e09e853c…` and runtime `51885f83…` / image `183239e7…`, with passing finite native diagnostics and complete diagnostic machine readbacks. Their complete SOURCE and original3043 gates remain open. Separate candidates retain separate evidence.
