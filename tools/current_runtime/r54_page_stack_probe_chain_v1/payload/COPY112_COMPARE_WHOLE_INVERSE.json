@@ -1,0 +1,58 @@
+{
+  "after": {
+    "bytes": 3350,
+    "sha256": "aa1f1b08538e7f95a55cb05b3aa0dbdd4af64548dbf01eb70fff4295b7b5b83f",
+    "whole_utf8": "import argparse,hashlib,json,pathlib,sys\np=argparse.ArgumentParser();p.add_argument(\"--reference\",required=True);p.add_argument(\"--actual\",required=True);p.add_argument(\"--plan\",required=True);p.add_argument(\"--output\",required=True);a=p.parse_args()\ndef read(path):b=pathlib.Path(path).read_bytes();return json.loads(b),{\"path\":path,\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\nR,rp=read(a.reference);A,ap=read(a.actual);P,pp=read(a.plan)\nassert len(P[\"cases\"])==112 and len(R[\"cases\"])==len(A[\"cases\"])==112\nassert R[\"observed\"]==A[\"observed\"]==112 and R[\"backend\"]==\"torch\"\nassert R[\"immutable_installation\"][\"status\"]==\"PASS_FULL_IMMUTABLE_INSTALLATION_BEFORE_AFTER\"\nassert R[\"torch_cpu\"]==\"AVX512\"and R[\"threads\"]==1\nassert A[\"backend\"]==\"native\"and A[\"entry_policy\"]in(\"current\",\"legacy\")\ndef differences(x,y,path=\"\"):\n if type(x)is not type(y):return [{\"path\":path,\"expected\":x,\"actual\":y}]\n if isinstance(x,dict):\n  if set(x)!=set(y):return [{\"path\":path,\"expected_keys\":sorted(x),\"actual_keys\":sorted(y)}]\n  return [d for k in x for d in differences(x[k],y[k],path+\"/\"+k)]\n if isinstance(x,list):\n  if len(x)!=len(y):return [{\"path\":path,\"expected_length\":len(x),\"actual_length\":len(y)}]\n  return [d for i,(u,v)in enumerate(zip(x,y))for d in differences(u,v,path+\"/\"+str(i))]\n return []if x==y else[{\"path\":path,\"expected\":x,\"actual\":y}]\nrows=[]\nfor c,r,s in zip(P[\"cases\"],R[\"cases\"],A[\"cases\"]):\n assert c[\"id\"]==r[\"id\"]==s[\"id\"]\n d=differences(r[\"outcome\"],s[\"outcome\"],\"/outcome\")+differences(r[\"warnings\"],s[\"warnings\"],\"/warnings\")\n if r[\"status\"]!=\"PASS_OBSERVATION\"or s[\"status\"]!=\"PASS_OBSERVATION\":d.append({\"path\":\"/status\",\"expected\":r[\"status\"],\"actual\":s[\"status\"]})\n if A[\"backend\"]==\"native\"and not(s.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and s.get(\"replay\",{}).get(\"all_wire_bytes_equal\")):d.append({\"path\":\"/owner_and_replay\",\"actual\":False})\n if A[\"entry_policy\"]==\"current\":\n  rr=s.get(\"raw_version_refusals\",[])\n  if len(rr)!=4 or [x[\"version\"]for x in rr]!=c[\"rejected_versions\"]or not all(x[\"status\"]==7 and x[\"all_owner_bytes_and_pointer_unchanged\"]and x[\"owner_before\"][\"sha256\"]==x[\"owner_after\"][\"sha256\"]and x[\"owner_before\"][\"length\"]==x[\"owner_after\"][\"length\"]and x[\"owner_before\"][\"pointer\"]==x[\"owner_after\"][\"pointer\"]for x in rr):d.append({\"path\":\"/raw_version_refusals\",\"actual\":rr})\n if not s.get(\"public_copy_wire\",{}).get(\"actual_copy_call_verified\"):d.append({\"path\":\"/public_copy_wire\",\"actual\":False})\n rows.append({\"id\":c[\"id\"],\"pass\":not d,\"differences\":d})\nreport={\"schema\":\"r54.copy-entry.public112.comparison.v1\",\"reference\":rp,\"actual\":ap,\"plan\":pp,\"status\":\"PASS\"if all(x[\"pass\"]for x in rows)else\"FAIL\",\"passed\":sum(x[\"pass\"]for x in rows),\"count\":len(rows),\"exact_all_integer_words_including_NaN_signed_zero_and_infinity\":True,\"exact_metadata_identity_error_type_message_warnings\":True,\"original_cpu_profile_unchanged\":True,\"cases\":rows}\nraw=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();out=pathlib.Path(a.output);out.parent.mkdir(parents=True,exist_ok=True)\nwith out.open(\"xb\")as f:f.write(raw)\nprint(json.dumps({\"status\":report[\"status\"],\"passed\":report[\"passed\"],\"count\":len(rows),\"report\":{\"path\":str(out),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}},sort_keys=True));sys.exit(0 if report[\"status\"]==\"PASS\"else 1)\n"
+  },
+  "before": {
+    "bytes": 2499,
+    "sha256": "d53794bd0b626a341c16e8cc8dc726096698f977bd3deac583f4ec82f7af8f81",
+    "whole_utf8": "import argparse,hashlib,json,pathlib,sys\np=argparse.ArgumentParser();p.add_argument(\"--reference\",required=True);p.add_argument(\"--actual\",required=True);p.add_argument(\"--plan\",required=True);p.add_argument(\"--output\",required=True);a=p.parse_args()\ndef read(path):b=pathlib.Path(path).read_bytes();return json.loads(b),{\"path\":path,\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\nR,rp=read(a.reference);A,ap=read(a.actual);P,pp=read(a.plan)\nassert len(P[\"cases\"])==208 and len(R[\"cases\"])==len(A[\"cases\"])==208\ndef differences(x,y,path=\"\"):\n if type(x)is not type(y):return [{\"path\":path,\"expected\":x,\"actual\":y}]\n if isinstance(x,dict):\n  if set(x)!=set(y):return [{\"path\":path,\"expected_keys\":sorted(x),\"actual_keys\":sorted(y)}]\n  return [d for k in x for d in differences(x[k],y[k],path+\"/\"+k)]\n if isinstance(x,list):\n  if len(x)!=len(y):return [{\"path\":path,\"expected_length\":len(x),\"actual_length\":len(y)}]\n  return [d for i,(u,v)in enumerate(zip(x,y))for d in differences(u,v,path+\"/\"+str(i))]\n return []if x==y else[{\"path\":path,\"expected\":x,\"actual\":y}]\nrows=[]\nfor c,r,s in zip(P[\"cases\"],R[\"cases\"],A[\"cases\"]):\n assert c[\"id\"]==r[\"id\"]==s[\"id\"]\n d=differences(r[\"outcome\"],s[\"outcome\"],\"/outcome\")+differences(r[\"warnings\"],s[\"warnings\"],\"/warnings\")\n if r[\"status\"]!=\"PASS_OBSERVATION\"or s[\"status\"]!=\"PASS_OBSERVATION\":d.append({\"path\":\"/status\",\"expected\":r[\"status\"],\"actual\":s[\"status\"]})\n if A[\"backend\"]==\"native\"and not(s.get(\"ownership\",{}).get(\"only_descriptor_pages_remain\")and s.get(\"replay\",{}).get(\"all_wire_bytes_equal\")):d.append({\"path\":\"/owner_and_replay\",\"actual\":False})\n rows.append({\"id\":c[\"id\"],\"pass\":not d,\"differences\":d})\nreport={\"schema\":\"heptatorch.hardswish-inplace.fixed208-comparison.r46.v1\",\"reference\":rp,\"actual\":ap,\"plan\":pp,\"status\":\"PASS\"if all(x[\"pass\"]for x in rows)else\"FAIL\",\"passed\":sum(x[\"pass\"]for x in rows),\"count\":len(rows),\"exact_all_integer_words_including_NaN_signed_zero_and_infinity\":True,\"exact_metadata_identity_error_type_message_warnings\":True,\"original_cpu_profile_unchanged\":True,\"cases\":rows}\nraw=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode();out=pathlib.Path(a.output);out.parent.mkdir(parents=True,exist_ok=True)\nwith out.open(\"xb\")as f:f.write(raw)\nprint(json.dumps({\"status\":report[\"status\"],\"passed\":report[\"passed\"],\"count\":len(rows),\"report\":{\"path\":str(out),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}},sort_keys=True));sys.exit(0 if report[\"status\"]==\"PASS\"else 1)\n"
+  },
+  "complete_forward_reverse_equal": true,
+  "schema": "r54.copy-entry.public112.comparator.whole-inverse.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 2784,
+        "sha256": "f049edd688b6d013b966f97cc94209fb6ef175c735c09cbdc70dc0faf203ae75"
+      },
+      "before": {
+        "bytes": 2499,
+        "sha256": "d53794bd0b626a341c16e8cc8dc726096698f977bd3deac583f4ec82f7af8f81"
+      },
+      "inserted": "assert len(P[\"cases\"])==112 and len(R[\"cases\"])==len(A[\"cases\"])==112\nassert R[\"observed\"]==A[\"observed\"]==112 and R[\"backend\"]==\"torch\"\nassert R[\"immutable_installation\"][\"status\"]==\"PASS_FULL_IMMUTABLE_INSTALLATION_BEFORE_AFTER\"\nassert R[\"torch_cpu\"]==\"AVX512\"and R[\"threads\"]==1\nassert A[\"backend\"]==\"native\"and A[\"entry_policy\"]in(\"current\",\"legacy\")",
+      "label": "explicit new complete112 population and genuine reference contract",
+      "offset": 450,
+      "removed": "assert len(P[\"cases\"])==208 and len(R[\"cases\"])==len(A[\"cases\"])==208"
+    },
+    {
+      "after": {
+        "bytes": 3367,
+        "sha256": "5015de6408c3603dea0f1022bff04e0558f20f600c1be89dcecc3eb12c4c3801"
+      },
+      "before": {
+        "bytes": 2784,
+        "sha256": "f049edd688b6d013b966f97cc94209fb6ef175c735c09cbdc70dc0faf203ae75"
+      },
+      "inserted": " if A[\"entry_policy\"]==\"current\":\n  rr=s.get(\"raw_version_refusals\",[])\n  if len(rr)!=4 or [x[\"version\"]for x in rr]!=c[\"rejected_versions\"]or not all(x[\"status\"]==7 and x[\"all_owner_bytes_and_pointer_unchanged\"]and x[\"owner_before\"][\"sha256\"]==x[\"owner_after\"][\"sha256\"]and x[\"owner_before\"][\"length\"]==x[\"owner_after\"][\"length\"]and x[\"owner_before\"][\"pointer\"]==x[\"owner_after\"][\"pointer\"]for x in rr):d.append({\"path\":\"/raw_version_refusals\",\"actual\":rr})\n if not s.get(\"public_copy_wire\",{}).get(\"actual_copy_call_verified\"):d.append({\"path\":\"/public_copy_wire\",\"actual\":False})\n rows.append({\"id\":c[\"id\"],\"pass\":not d,\"differences\":d})",
+      "label": "new version refusals and actual public wire are additional native obligations",
+      "offset": 1897,
+      "removed": " rows.append({\"id\":c[\"id\"],\"pass\":not d,\"differences\":d})"
+    },
+    {
+      "after": {
+        "bytes": 3350,
+        "sha256": "aa1f1b08538e7f95a55cb05b3aa0dbdd4af64548dbf01eb70fff4295b7b5b83f"
+      },
+      "before": {
+        "bytes": 3367,
+        "sha256": "5015de6408c3603dea0f1022bff04e0558f20f600c1be89dcecc3eb12c4c3801"
+      },
+      "inserted": "r54.copy-entry.public112.comparison.v1",
+      "label": "new comparison schema only",
+      "offset": 2556,
+      "removed": "heptatorch.hardswish-inplace.fixed208-comparison.r46.v1"
+    }
+  ]
+}

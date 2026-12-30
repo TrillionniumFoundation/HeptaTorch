@@ -1,0 +1,240 @@
+{
+  "after": {
+    "bytes": 16685,
+    "sha256": "57fa5bc8ba2d06ff743369b7f2620216be718e7bc0045ffe7598aab8b7af467a",
+    "whole_utf8": "import ast\nimport base64\nimport copy\nimport hashlib\nimport json\nfrom pathlib import Path\nimport zlib\n\nW=Path(__file__).resolve().parent\nO=Path('/tmp/heptatorch-page-stack-probe-chain-prepared-v1')\nD=Path('/tmp/heptatorch-copy-phase64-probes-prepared-v1')\nH='/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1'\nC=H+'/r54-page-stack-probe-controls-v1'\nP=C+'/payload'\n\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef row(path,b):return dict(path=path,**pin(b))\ndef put(n,b):\n if not isinstance(b,bytes):b=enc(b)\n p=O/n;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:f.write(b)\n assert p.read_bytes()==b\n return dict(local=str(p),name=n,**pin(b))\ndef funcs(b):\n text=b.decode();lines=text.splitlines(keepends=True)\n return {n.name:''.join(lines[n.lineno-1:n.end_lineno]).encode()for n in ast.parse(b).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\ndef inverse(before,after,label):\n return dict(schema='r54.copy-phase64.probe-whole-inverse.v1',label=label,\n  before=dict(**pin(before),whole_utf8=before.decode()),after=dict(**pin(after),whole_utf8=after.decode()),\n  steps=[dict(offset=0,before=pin(before),after=pin(after),removed=before.decode(),inserted=after.decode())])\ndef edits_inverse(before,edits,label):\n work=before;steps=[]\n for old,new,title in edits:\n  assert work.count(old)==1,title\n  at=work.index(old);next_=work[:at]+new+work[at+len(old):]\n  steps.append(dict(offset=at,before=pin(work),after=pin(next_),removed=old.decode(),inserted=new.decode(),label=title));work=next_\n result=inverse(before,work,label);result['steps']=steps;return work,result\n\nO.mkdir(parents=True,exist_ok=False)\nassets={}\ndef asset(name,b):\n assert name not in assets\n if not isinstance(b,bytes):b=enc(b)\n assets[name]=b;put('payload/'+name,b)\n return pin(b)\n\ncurrent_expected=Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/EXPECTED_SOURCE.json').read_bytes()\ncurrent_cold=json.loads(Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/NATIVE_REQUEST.ready.json').read_bytes())['cold']\nold_cold=json.loads((W/'native-original/NATIVE_REQUEST.unbound.original.json').read_bytes())['cold']\nold_expected=(W/'native-original/EXPECTED_SOURCE.original.json').read_bytes()\nsource_index=(W/'materialization-v2-actual/SOURCE_INDEX.json').read_bytes()\nold_runner=(W/'hardswish-original/runner.py').read_bytes()\noriginal_helpers=funcs(old_runner)\nhelper_names=('pin','enc','read','put','tree','finish_watch')\n\nfor name in ('COPY112_WORKER.py','COPY112_COMPARE.py','COPY112_COMPARE_WHOLE_INVERSE.json','COPY112_REUSED_COMPLETE_FUNCTIONS.json',\n             'FIXED208_WORKER.py','FIXED208_WORKER.original.py','FIXED208_WORKER_WHOLE_INVERSE.json','FIXED208_COMPARE.py',\n             'helpers/owner_observer.py','helpers/owner_client.py','installation.py'):\n asset(name,(D/name).read_bytes())\nassert pin(assets['installation.py'])==dict(bytes=9408,sha256='cb82f282286595f14235cc27ac2e1dbb08b888f2dd8800ddf401b6c90691a865')\nfixed_original=(D/'FIXED208_PLAN.original.json').read_bytes();fixed_plan=json.loads(fixed_original)\nfixed_plan['owner_path']=P+'/helpers/owner_observer.py';assert len(fixed_plan['cases'])==208\nasset('FIXED208_PLAN.json',fixed_plan)\nasset('FIXED208_PLAN_WHOLE_INVERSE.json',inverse(fixed_original,assets['FIXED208_PLAN.json'],'original208 complete cases and comparisons; only owner helper locator'))\ncopy_original=(D/'COPY112_PLAN.json').read_bytes();copy_plan=json.loads(copy_original)\ncopy_plan['owner_path']=P+'/helpers/owner_observer.py';assert len(copy_plan['cases'])==112\nasset('COPY112_PLAN.json',copy_plan)\nasset('COPY112_PLAN_LOCATION_WHOLE_INVERSE.json',inverse(copy_original,assets['COPY112_PLAN.json'],'new112 planned population unchanged; exact installed owner helper locator'))\nasset('endpoints/current/EXPECTED_SOURCE.json',current_expected)\nasset('endpoints/legacy/EXPECTED_SOURCE.json',old_expected)\nasset('helpers/current_build.py',(W/'native-original/current_build.original.py').read_bytes())\nasset('helpers/page_stack_current_build.py',Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/current_build.py').read_bytes())\nasset('endpoints/current/PAGE_STACK_BUILD_BINDING.py',Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/PAGE_STACK_BUILD_BINDING.py').read_bytes())\nasset('environment/BIND_GENUINE_REFERENCE_ENVIRONMENT.py',(W/'reference-base/BIND_GENUINE_REFERENCE_ENVIRONMENT.py').read_bytes())\nasset('environment/BINDING_REQUEST.ready.json',(W/'reference-base/BINDING_REQUEST.ready.json').read_bytes())\nroles={}\nfor family in ('copy112','fixed208'):\n key=family+'-torch';roles[key]=dict(family=family,backend='torch',entry_policy='reference',endpoint='current',client='source',\n  reference_role=None,output=H+'/r54-page-stack-'+key+'-v1')\n for endpoint in ('legacy','current'):\n  key=family+'-'+endpoint;roles[key]=dict(family=family,backend='native',entry_policy='legacy'if endpoint=='legacy'else'current',\n   endpoint=endpoint,client='source',reference_role=family+'-torch',output=H+'/r54-page-stack-'+key+'-v1')\nroles['copy112-matching']=dict(family='copy112',backend='native',entry_policy='current',endpoint='current',client='matching-copy',\n reference_role='copy112-torch',output=H+'/r54-page-stack-copy112-matching-v1')\n\nS=json.loads(source_index);ordinary={n:{k:r[k]for k in ('bytes','sha256')}for n,r in S['client14'].items()}\nassert len(ordinary)==14\nclient=Path('/tmp/heptatorch-numeric-copy-phase64-v1/candidate/client14')\nmatching={}\nfor name,wanted in ordinary.items():\n raw=(W/'matching-copy-tensor.py').read_bytes()if name=='heptatorch/_tensor.py'else(client/name).read_bytes()\n if name!='heptatorch/_tensor.py':assert pin(raw)==wanted\n matching[name]=pin(raw);asset('matching-client14/'+name,raw)\nassert matching['heptatorch/_tensor.py']==dict(bytes=199374,sha256='05a542ec221c8219c9419a61d054b95a9330f9b50aeb481d221cf88445f43cfd')\ncomposition=(W/'MATCHING_CLIENT_COMPOSITION.original.json').read_bytes();assert len(composition)==24132\nasset('MATCHING_CLIENT_COMPOSITION.original.json',composition)\nmerge=json.loads(composition)\nassert merge['merged']==matching['heptatorch/_tensor.py']and merge['copy']==ordinary['heptatorch/_tensor.py']\nassert {n:{k:r[k]for k in('bytes','sha256')}for n,r in merge['outputs'].items()}=={Path(n).name:r for n,r in matching.items()}\nasset('MATCHING_CLIENT_RELATION.json',dict(schema='r54.copy-phase64.matching-client14-relation.v1',ordinary_client14=ordinary,\n matching_client14=matching,original_full_composition=pin(composition),qualification=None))\n\nref=json.loads((W/'reference-base/REFERENCE_REQUESTS.ready.json').read_bytes())['roles'][0]\nreader_path=H+'/r54-smallint-classify-comparison-controls-v1/repository/tests/r54_smallint_classify_v1/installation_readback.py'\nreader_raw=(W.parent/'r54-smallint-classify-v1/comparison/routes/installation_readback.py').read_bytes()\nmachine_raw=(W/'page-stack-machine-actual-v1/REPORT.json').read_bytes()\nK=dict(root=C,roles=roles,populations=dict(copy112=112,fixed208=208),python=ref['python'],wheel=ref['wheel'],pip_install=ref['pip_install'],\n original_repository=H+'/r54-smallint-classify-comparison-controls-v1/repository',original_fixed208_plan=pin(fixed_original),\n installation_reader=row(reader_path,reader_raw),matching_client14=matching,endpoints={\n  'legacy':dict(cold=old_cold),\n  'current':dict(cold=current_cold,source_index=row(H+'/r54-smallint-copy-phase64-source-v2/SOURCE_INDEX.json',source_index),\n   machine=row(H+'/r54-page-stack-machine-readback-actual-v1/REPORT.json',machine_raw))})\nput('FIXED_BINDINGS.json',K)\nold_main=old_runner[old_runner.index(b'q=json.load(sys.stdin);'):]\nnew_main=(\"K=json.loads(\"+repr(enc(K).decode())+\")\\n\").encode()+(W/'PAGE_STACK_PROBE_RUNNER_BODY.py').read_bytes()\nrunner,runner_inverse=edits_inverse(old_runner,[\n (b'from pathlib import Path\\n',b'from pathlib import Path\\nimport zlib\\n','strict full-stream readback dependency'),\n (old_main,new_main,'replace historical source52/cold53 locators with original current65 verifier and explicit seven roles')],\n 'complete original fixed208 runner inverse; all six physical helpers and 330/30/10 budgets retained')\nassert all(funcs(runner)[n]==original_helpers[n]for n in helper_names)\nast.parse(runner);compile(runner,'RUN_PROBE.py','exec')\nasset('RUN_PROBE.py',runner)\nput('RUNNER_WHOLE_INVERSE.json',runner_inverse)\nput('RUNNER.original.py',old_runner)\nput('PROBE_RUNNER_BODY.py',(W/'PAGE_STACK_PROBE_RUNNER_BODY.py').read_bytes())\nput('FIXED208_PLAN.original.json',fixed_original)\nput('COMPLETE_ORIGINAL_INSTALLATION_READER.py',reader_raw)\nput('COMPLETE_ORIGINAL_ENVIRONMENT_BINDING.py',assets['environment/BIND_GENUINE_REFERENCE_ENVIRONMENT.py'])\n\nmanifest=dict(schema='r54.copy-phase64.explicit-probe-controls.v1',root=P,\n files={n:pin(raw)for n,raw in sorted(assets.items())},families=K['populations'],\n original_fixed208_plan=K['original_fixed208_plan'],qualified=False)\nmanifest_raw=enc(manifest);put('CONTROLS.json',manifest_raw)\nmanifest_row=row(C+'/CONTROLS.json',manifest_raw)\nrequests={};launches={}\nfor key,role in roles.items():\n q=dict(schema='r54.copy-phase64.explicit-probe-request.v1',role=key,ready=role['backend']=='torch',controls=manifest_row,reference=None)\n qr=enc(q);requests[key]=q\n launch=dict(host='ai395',executable=ref['python']['path'],args=['-I','-S','-B',P+'/RUN_PROBE.py'],cwd=H,env={},stdin=qr.decode(),\n  timeout_seconds=420,memory_max_bytes=4<<30,nice=19,idempotency_key='r54-page-stack-probe-'+key+'-1')\n launches[key]=launch\n put('requests/'+key+('.ready.json'if role['backend']=='torch'else'.unbound.json'),qr)\n put('launches/'+key+('.ready.json'if role['backend']=='torch'else'.unbound.json'),launch)\n\ninstall_files={'payload/'+n:b for n,b in assets.items()}\ninstall_files['CONTROLS.json']=manifest_raw\ninstall_files['evidence/RUNNER_WHOLE_INVERSE.json']=enc(runner_inverse)\nfor key,role in roles.items():\n suffix='.ready.json'if role['backend']=='torch'else'.unbound.json'\n install_files['requests/'+key+suffix]=enc(requests[key])\n install_files['launches/'+key+suffix]=enc(launches[key])\nnote='''# Copy entry and phase64 exact probes\n\nTwo fresh reference roles execute the fixed Torch 2.15.0+cpu installation.\nThe entire original environment binder and all eight actual byte products are\nrecomputed and compared, then each actual Torch worker performs all 12567\nimmutable-file, RECORD, mapped-library and before/after installation checks.\nBoth references retain the original AVX512, one-thread profile. The earlier\nclassifier references used AVX2 and are separate inputs, never substituted here.\n\nThe fixed208 worker preserves every original function and all original cases,\ninteger-word comparisons, non-finite cases, errors, identity and Owner rules.\nOnly explicit same-process installation collection is added. The new copy112\nplan covers seven geometries, two source and two destination types, requires_grad\nand no_grad. Each current endpoint additionally proves all 448 raw wrong-version\nrefusals preserve every Owner byte and pointer. Legacy raw refusal counts remain\nzero by explicit scope; its whole public112 observation is recorded separately.\n\nFive native requests remain unbound until the corresponding actual new reference\nhas been read completely: current and legacy copy112; the separately merged\nmatching+copy client on the same actual da4398 image; current and legacy fixed208.\nEvery native probe rereads the actual reference source, argv, interpreter,\ninstallation, reports and full output inventory. The original complete64+1\nbuild verifier is invoked for each selected native endpoint, preserving14 limits\nand the16MiB image bound. Current machine/stack evidence is explicitly bound. The full current page-stack\ntoolchain helper verifies the original53 four-tool build files, both complete\nimages and the four startup immediates, then derives only the two physical path\nclassifiers in the full original generic build function. All other build globals\nand predicates remain exact; the legacy endpoint still uses its original helper.\n\nThe original worker timeout330s, comparator30s and native/replay10s are unchanged.\nThe420s/4GiB/Nice19 host wrapper is explicitly new and is not presented as an\nold recorded launch. Pure installation remains15CPU/30alarm/35outer/256MiB.\nNo actual Torch/native or qualification is supplied by this preparation.\n'''\nput('README.md',note.encode())\ninstall_files['README.md']=note.encode()\nwhole=dict(schema='r54.copy-phase64.complete-probe-install-payload.v1',\n files={n:dict(**pin(b),whole_utf8=b.decode())for n,b in sorted(install_files.items())},\n manifest=manifest,runner_inverse=runner_inverse,readme='README.md')\ndecoded=enc(whole);compressed=zlib.compress(decoded,9)\nassert len(decoded)<16<<20 and zlib.decompress(compressed)==decoded and len(compressed)<=1048576\nenvelope=dict(compressed=pin(compressed),decoded=pin(decoded),data_base64=base64.b64encode(compressed).decode())\nput('COMPLETE_PAYLOAD.zlib-envelope.json',envelope)\nput('EXACT_INSTALL_FILES.json',{n:dict(path=C+'/'+n,**pin(b))for n,b in sorted(install_files.items())})\nq=dict(schema='r54.copy-phase64.probe-installation.v1',root=C,package=envelope,\n external=dict(source_index=K['endpoints']['current']['source_index'],machine_report=K['endpoints']['current']['machine'],\n cold_report=current_cold['supervised_report']),\n controller_resources=dict(cpu_seconds=15,alarm_seconds=30,memory_bytes=256<<20,outer_seconds=35,nice=19))\nqr=enc(q);put('INSTALL_REQUEST.json',qr)\nold_binding=(W/'native-original/native_binding_runner.txt').read_bytes();audit_helpers=funcs(old_binding)\nprefix=('import ast,base64,hashlib,json,os,pathlib,resource,signal,stat,sys,zlib\\nfrom pathlib import Path\\n'\n \"F=('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns');watch={}\\n\"\n f'REQUEST_PIN={pin(qr)!r}\\nOUTPUT_ROOT={C!r}\\n'\n 'resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(256<<20,256<<20))\\n'\n \"def alarm(signum,frame):raise TimeoutError('bounded exact probe input installation')\\n\"\n 'signal.signal(signal.SIGALRM,alarm);signal.alarm(30)\\n'\n 'def need(ok,message):\\n if not ok:raise ValueError(message)\\n').encode()\ninstaller=prefix+b'\\n\\n'.join(original_helpers[n]for n in helper_names)+b'\\n'+b'\\n\\n'.join(audit_helpers[n]for n in('allowed_path','audit'))+b'\\n'+(W/'COPY_PHASE64_PROBE_INSTALL_BODY.py').read_bytes()\nast.parse(installer);compile(installer,'INSTALL_PROBES.py','exec')\nassert all(funcs(installer)[n]==original_helpers[n]for n in helper_names)\nassert all(funcs(installer)[n]==audit_helpers[n]for n in('allowed_path','audit'))\nput('INSTALL_PROBES.py',installer)\nput('INSTALLER_WHOLE_INVERSE.json',inverse(old_runner,installer,'six original physical helpers and original pure publish-only audit; no worker execution'))\nput('ORIGINAL_PURE_BINDING_RUNNER.py',old_binding)\nput('PROBE_INSTALL_BODY.py',(W/'COPY_PHASE64_PROBE_INSTALL_BODY.py').read_bytes())\nil=dict(host='ai395',executable='/home/qq/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12',\n args=['-I','-S','-B','-c',installer.decode()],cwd=H,env={},stdin=qr.decode(),timeout_seconds=35,memory_max_bytes=256<<20,nice=19,\n idempotency_key='r54-page-stack-probe-controls-install-1')\nput('INSTALL_LAUNCH.json',il)\nput('PREPARE_COPY_PHASE64_PROBE_CHAIN.py',Path(__file__).read_bytes())\nstatic=dict(schema='r54.copy-phase64.probe-static-preparation.v1',installed_files=len(install_files),\n payload_files=len(assets),payload_bytes=sum(len(b)for b in assets.values()),full_payload=pin(decoded),compressed=pin(compressed),\n fixed208_complete_population_unchanged=True,copy112_complete_population=112,current_raw_refusals_each=448,\n native_roles=5,reference_roles=2,all_native_requests_unbound=True,all_six_original_io_helpers_unchanged=True,\n original_environment_factory_complete_bytes_retained=True,complete_original_208_comparator_unchanged=True,\n original_worker_seconds=330,original_comparator_seconds=30,original_session_replay_seconds=10,\n new_outer_resources=dict(wall_seconds=420,memory_bytes=4<<30,nice=19),\n pure_install_resources=q['controller_resources'],new_reference_execution=None,new_native_execution=None)\nput('STATIC_REPORT.json',static)\nrows=[]\nfor p in sorted(O.rglob('*')):\n if p.is_file():\n  raw=p.read_bytes();rows.append(dict(name=p.relative_to(O).as_posix(),local=str(p),**pin(raw),\n   git_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()))\nput('FILE_INDEX.json',rows)\nprint(json.dumps(dict(directory=str(O),files=len(rows),install_launch=pin(enc(il)),static=static),sort_keys=True))\n"
+  },
+  "before": {
+    "bytes": 16056,
+    "sha256": "abfa22e15616ad102920d7a56202ec1656c312f6a3126071e1d5e5969420b5ef",
+    "whole_utf8": "import ast\nimport base64\nimport copy\nimport hashlib\nimport json\nfrom pathlib import Path\nimport zlib\n\nW=Path(__file__).resolve().parent\nO=Path('/tmp/heptatorch-copy-phase64-probe-chain-prepared-v1')\nD=Path('/tmp/heptatorch-copy-phase64-probes-prepared-v1')\nH='/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1'\nC=H+'/r54-smallint-copy-phase64-probe-controls-v1'\nP=C+'/payload'\n\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef row(path,b):return dict(path=path,**pin(b))\ndef put(n,b):\n if not isinstance(b,bytes):b=enc(b)\n p=O/n;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:f.write(b)\n assert p.read_bytes()==b\n return dict(local=str(p),name=n,**pin(b))\ndef funcs(b):\n text=b.decode();lines=text.splitlines(keepends=True)\n return {n.name:''.join(lines[n.lineno-1:n.end_lineno]).encode()for n in ast.parse(b).body if isinstance(n,(ast.FunctionDef,ast.ClassDef))}\ndef inverse(before,after,label):\n return dict(schema='r54.copy-phase64.probe-whole-inverse.v1',label=label,\n  before=dict(**pin(before),whole_utf8=before.decode()),after=dict(**pin(after),whole_utf8=after.decode()),\n  steps=[dict(offset=0,before=pin(before),after=pin(after),removed=before.decode(),inserted=after.decode())])\ndef edits_inverse(before,edits,label):\n work=before;steps=[]\n for old,new,title in edits:\n  assert work.count(old)==1,title\n  at=work.index(old);next_=work[:at]+new+work[at+len(old):]\n  steps.append(dict(offset=at,before=pin(work),after=pin(next_),removed=old.decode(),inserted=new.decode(),label=title));work=next_\n result=inverse(before,work,label);result['steps']=steps;return work,result\n\nO.mkdir(parents=True,exist_ok=False)\nassets={}\ndef asset(name,b):\n assert name not in assets\n if not isinstance(b,bytes):b=enc(b)\n assets[name]=b;put('payload/'+name,b)\n return pin(b)\n\ncurrent_expected=Path('/tmp/heptatorch-copy-phase64-original-numerical-prepared-v2/EXPECTED_SOURCE.json').read_bytes()\ncurrent_cold=json.loads(Path('/tmp/heptatorch-copy-phase64-original-numerical-prepared-v2/NATIVE_REQUEST.ready.json').read_bytes())['cold']\nold_cold=json.loads((W/'native-original/NATIVE_REQUEST.unbound.original.json').read_bytes())['cold']\nold_expected=(W/'native-original/EXPECTED_SOURCE.original.json').read_bytes()\nsource_index=(W/'materialization-v2-actual/SOURCE_INDEX.json').read_bytes()\nold_runner=(W/'hardswish-original/runner.py').read_bytes()\noriginal_helpers=funcs(old_runner)\nhelper_names=('pin','enc','read','put','tree','finish_watch')\n\nfor name in ('COPY112_WORKER.py','COPY112_COMPARE.py','COPY112_COMPARE_WHOLE_INVERSE.json','COPY112_REUSED_COMPLETE_FUNCTIONS.json',\n             'FIXED208_WORKER.py','FIXED208_WORKER.original.py','FIXED208_WORKER_WHOLE_INVERSE.json','FIXED208_COMPARE.py',\n             'helpers/owner_observer.py','helpers/owner_client.py','installation.py'):\n asset(name,(D/name).read_bytes())\nassert pin(assets['installation.py'])==dict(bytes=9408,sha256='cb82f282286595f14235cc27ac2e1dbb08b888f2dd8800ddf401b6c90691a865')\nfixed_original=(D/'FIXED208_PLAN.original.json').read_bytes();fixed_plan=json.loads(fixed_original)\nfixed_plan['owner_path']=P+'/helpers/owner_observer.py';assert len(fixed_plan['cases'])==208\nasset('FIXED208_PLAN.json',fixed_plan)\nasset('FIXED208_PLAN_WHOLE_INVERSE.json',inverse(fixed_original,assets['FIXED208_PLAN.json'],'original208 complete cases and comparisons; only owner helper locator'))\ncopy_original=(D/'COPY112_PLAN.json').read_bytes();copy_plan=json.loads(copy_original)\ncopy_plan['owner_path']=P+'/helpers/owner_observer.py';assert len(copy_plan['cases'])==112\nasset('COPY112_PLAN.json',copy_plan)\nasset('COPY112_PLAN_LOCATION_WHOLE_INVERSE.json',inverse(copy_original,assets['COPY112_PLAN.json'],'new112 planned population unchanged; exact installed owner helper locator'))\nasset('endpoints/current/EXPECTED_SOURCE.json',current_expected)\nasset('endpoints/legacy/EXPECTED_SOURCE.json',old_expected)\nasset('helpers/current_build.py',(W/'native-original/current_build.original.py').read_bytes())\nasset('environment/BIND_GENUINE_REFERENCE_ENVIRONMENT.py',(W/'reference-base/BIND_GENUINE_REFERENCE_ENVIRONMENT.py').read_bytes())\nasset('environment/BINDING_REQUEST.ready.json',(W/'reference-base/BINDING_REQUEST.ready.json').read_bytes())\nroles={}\nfor family in ('copy112','fixed208'):\n key=family+'-torch';roles[key]=dict(family=family,backend='torch',entry_policy='reference',endpoint='current',client='source',\n  reference_role=None,output=H+'/r54-copy-phase64-'+key+'-v1')\n for endpoint in ('legacy','current'):\n  key=family+'-'+endpoint;roles[key]=dict(family=family,backend='native',entry_policy='legacy'if endpoint=='legacy'else'current',\n   endpoint=endpoint,client='source',reference_role=family+'-torch',output=H+'/r54-copy-phase64-'+key+'-v1')\nroles['copy112-matching']=dict(family='copy112',backend='native',entry_policy='current',endpoint='current',client='matching-copy',\n reference_role='copy112-torch',output=H+'/r54-copy-phase64-copy112-matching-v1')\n\nS=json.loads(source_index);ordinary={n:{k:r[k]for k in ('bytes','sha256')}for n,r in S['client14'].items()}\nassert len(ordinary)==14\nclient=Path('/tmp/heptatorch-numeric-copy-phase64-v1/candidate/client14')\nmatching={}\nfor name,wanted in ordinary.items():\n raw=(W/'matching-copy-tensor.py').read_bytes()if name=='heptatorch/_tensor.py'else(client/name).read_bytes()\n if name!='heptatorch/_tensor.py':assert pin(raw)==wanted\n matching[name]=pin(raw);asset('matching-client14/'+name,raw)\nassert matching['heptatorch/_tensor.py']==dict(bytes=199374,sha256='05a542ec221c8219c9419a61d054b95a9330f9b50aeb481d221cf88445f43cfd')\ncomposition=(W/'MATCHING_CLIENT_COMPOSITION.original.json').read_bytes();assert len(composition)==24132\nasset('MATCHING_CLIENT_COMPOSITION.original.json',composition)\nmerge=json.loads(composition)\nassert merge['merged']==matching['heptatorch/_tensor.py']and merge['copy']==ordinary['heptatorch/_tensor.py']\nassert {n:{k:r[k]for k in('bytes','sha256')}for n,r in merge['outputs'].items()}=={Path(n).name:r for n,r in matching.items()}\nasset('MATCHING_CLIENT_RELATION.json',dict(schema='r54.copy-phase64.matching-client14-relation.v1',ordinary_client14=ordinary,\n matching_client14=matching,original_full_composition=pin(composition),qualification=None))\n\nref=json.loads((W/'reference-base/REFERENCE_REQUESTS.ready.json').read_bytes())['roles'][0]\nreader_path=H+'/r54-smallint-classify-comparison-controls-v1/repository/tests/r54_smallint_classify_v1/installation_readback.py'\nreader_raw=(W.parent/'r54-smallint-classify-v1/comparison/routes/installation_readback.py').read_bytes()\nmachine_raw=(W/'machine-actual-v1/REPORT.json').read_bytes()\nK=dict(root=C,roles=roles,populations=dict(copy112=112,fixed208=208),python=ref['python'],wheel=ref['wheel'],pip_install=ref['pip_install'],\n original_repository=H+'/r54-smallint-classify-comparison-controls-v1/repository',original_fixed208_plan=pin(fixed_original),\n installation_reader=row(reader_path,reader_raw),matching_client14=matching,endpoints={\n  'legacy':dict(cold=old_cold),\n  'current':dict(cold=current_cold,source_index=row(H+'/r54-smallint-copy-phase64-source-v2/SOURCE_INDEX.json',source_index),\n   machine=row(H+'/r54-smallint-copy-phase64-machine-readback-actual-v1/REPORT.json',machine_raw))})\nput('FIXED_BINDINGS.json',K)\nold_main=old_runner[old_runner.index(b'q=json.load(sys.stdin);'):]\nnew_main=(\"K=json.loads(\"+repr(enc(K).decode())+\")\\n\").encode()+(W/'COPY_PHASE64_PROBE_RUNNER_BODY.py').read_bytes()\nrunner,runner_inverse=edits_inverse(old_runner,[\n (b'from pathlib import Path\\n',b'from pathlib import Path\\nimport zlib\\n','strict full-stream readback dependency'),\n (old_main,new_main,'replace historical source52/cold53 locators with original current65 verifier and explicit seven roles')],\n 'complete original fixed208 runner inverse; all six physical helpers and 330/30/10 budgets retained')\nassert all(funcs(runner)[n]==original_helpers[n]for n in helper_names)\nast.parse(runner);compile(runner,'RUN_PROBE.py','exec')\nasset('RUN_PROBE.py',runner)\nput('RUNNER_WHOLE_INVERSE.json',runner_inverse)\nput('RUNNER.original.py',old_runner)\nput('PROBE_RUNNER_BODY.py',(W/'COPY_PHASE64_PROBE_RUNNER_BODY.py').read_bytes())\nput('FIXED208_PLAN.original.json',fixed_original)\nput('COMPLETE_ORIGINAL_INSTALLATION_READER.py',reader_raw)\nput('COMPLETE_ORIGINAL_ENVIRONMENT_BINDING.py',assets['environment/BIND_GENUINE_REFERENCE_ENVIRONMENT.py'])\n\nmanifest=dict(schema='r54.copy-phase64.explicit-probe-controls.v1',root=P,\n files={n:pin(raw)for n,raw in sorted(assets.items())},families=K['populations'],\n original_fixed208_plan=K['original_fixed208_plan'],qualified=False)\nmanifest_raw=enc(manifest);put('CONTROLS.json',manifest_raw)\nmanifest_row=row(C+'/CONTROLS.json',manifest_raw)\nrequests={};launches={}\nfor key,role in roles.items():\n q=dict(schema='r54.copy-phase64.explicit-probe-request.v1',role=key,ready=role['backend']=='torch',controls=manifest_row,reference=None)\n qr=enc(q);requests[key]=q\n launch=dict(host='ai395',executable=ref['python']['path'],args=['-I','-S','-B',P+'/RUN_PROBE.py'],cwd=H,env={},stdin=qr.decode(),\n  timeout_seconds=420,memory_max_bytes=4<<30,nice=19,idempotency_key='r54-copy-phase64-probe-'+key+'-1')\n launches[key]=launch\n put('requests/'+key+('.ready.json'if role['backend']=='torch'else'.unbound.json'),qr)\n put('launches/'+key+('.ready.json'if role['backend']=='torch'else'.unbound.json'),launch)\n\ninstall_files={'payload/'+n:b for n,b in assets.items()}\ninstall_files['CONTROLS.json']=manifest_raw\ninstall_files['evidence/RUNNER_WHOLE_INVERSE.json']=enc(runner_inverse)\nfor key,role in roles.items():\n suffix='.ready.json'if role['backend']=='torch'else'.unbound.json'\n install_files['requests/'+key+suffix]=enc(requests[key])\n install_files['launches/'+key+suffix]=enc(launches[key])\nnote='''# Copy entry and phase64 exact probes\n\nTwo fresh reference roles execute the fixed Torch 2.15.0+cpu installation.\nThe entire original environment binder and all eight actual byte products are\nrecomputed and compared, then each actual Torch worker performs all 12567\nimmutable-file, RECORD, mapped-library and before/after installation checks.\nBoth references retain the original AVX512, one-thread profile. The earlier\nclassifier references used AVX2 and are separate inputs, never substituted here.\n\nThe fixed208 worker preserves every original function and all original cases,\ninteger-word comparisons, non-finite cases, errors, identity and Owner rules.\nOnly explicit same-process installation collection is added. The new copy112\nplan covers seven geometries, two source and two destination types, requires_grad\nand no_grad. Each current endpoint additionally proves all 448 raw wrong-version\nrefusals preserve every Owner byte and pointer. Legacy raw refusal counts remain\nzero by explicit scope; its whole public112 observation is recorded separately.\n\nFive native requests remain unbound until the corresponding actual new reference\nhas been read completely: current and legacy copy112; the separately merged\nmatching+copy client on the same a124 image; current and legacy fixed208.\nEvery native probe rereads the actual reference source, argv, interpreter,\ninstallation, reports and full output inventory. The original complete64+1\nbuild verifier is invoked for each selected native endpoint, preserving14 limits\nand the16MiB image bound. Current machine/stack evidence is explicitly bound.\n\nThe original worker timeout330s, comparator30s and native/replay10s are unchanged.\nThe420s/4GiB/Nice19 host wrapper is explicitly new and is not presented as an\nold recorded launch. Pure installation remains15CPU/30alarm/35outer/256MiB.\nNo actual Torch/native or qualification is supplied by this preparation.\n'''\nput('README.md',note.encode())\ninstall_files['README.md']=note.encode()\nwhole=dict(schema='r54.copy-phase64.complete-probe-install-payload.v1',\n files={n:dict(**pin(b),whole_utf8=b.decode())for n,b in sorted(install_files.items())},\n manifest=manifest,runner_inverse=runner_inverse,readme='README.md')\ndecoded=enc(whole);compressed=zlib.compress(decoded,9)\nassert len(decoded)<16<<20 and zlib.decompress(compressed)==decoded and len(compressed)<=1048576\nenvelope=dict(compressed=pin(compressed),decoded=pin(decoded),data_base64=base64.b64encode(compressed).decode())\nput('COMPLETE_PAYLOAD.zlib-envelope.json',envelope)\nput('EXACT_INSTALL_FILES.json',{n:dict(path=C+'/'+n,**pin(b))for n,b in sorted(install_files.items())})\nq=dict(schema='r54.copy-phase64.probe-installation.v1',root=C,package=envelope,\n external=dict(source_index=K['endpoints']['current']['source_index'],machine_report=K['endpoints']['current']['machine'],\n cold_report=current_cold['supervised_report']),\n controller_resources=dict(cpu_seconds=15,alarm_seconds=30,memory_bytes=256<<20,outer_seconds=35,nice=19))\nqr=enc(q);put('INSTALL_REQUEST.json',qr)\nold_binding=(W/'native-original/native_binding_runner.txt').read_bytes();audit_helpers=funcs(old_binding)\nprefix=('import ast,base64,hashlib,json,os,pathlib,resource,signal,stat,sys,zlib\\nfrom pathlib import Path\\n'\n \"F=('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns');watch={}\\n\"\n f'REQUEST_PIN={pin(qr)!r}\\nOUTPUT_ROOT={C!r}\\n'\n 'resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(256<<20,256<<20))\\n'\n \"def alarm(signum,frame):raise TimeoutError('bounded exact probe input installation')\\n\"\n 'signal.signal(signal.SIGALRM,alarm);signal.alarm(30)\\n'\n 'def need(ok,message):\\n if not ok:raise ValueError(message)\\n').encode()\ninstaller=prefix+b'\\n\\n'.join(original_helpers[n]for n in helper_names)+b'\\n'+b'\\n\\n'.join(audit_helpers[n]for n in('allowed_path','audit'))+b'\\n'+(W/'COPY_PHASE64_PROBE_INSTALL_BODY.py').read_bytes()\nast.parse(installer);compile(installer,'INSTALL_PROBES.py','exec')\nassert all(funcs(installer)[n]==original_helpers[n]for n in helper_names)\nassert all(funcs(installer)[n]==audit_helpers[n]for n in('allowed_path','audit'))\nput('INSTALL_PROBES.py',installer)\nput('INSTALLER_WHOLE_INVERSE.json',inverse(old_runner,installer,'six original physical helpers and original pure publish-only audit; no worker execution'))\nput('ORIGINAL_PURE_BINDING_RUNNER.py',old_binding)\nput('PROBE_INSTALL_BODY.py',(W/'COPY_PHASE64_PROBE_INSTALL_BODY.py').read_bytes())\nil=dict(host='ai395',executable='/home/qq/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python3.12',\n args=['-I','-S','-B','-c',installer.decode()],cwd=H,env={},stdin=qr.decode(),timeout_seconds=35,memory_max_bytes=256<<20,nice=19,\n idempotency_key='r54-copy-phase64-probe-controls-install-1')\nput('INSTALL_LAUNCH.json',il)\nput('PREPARE_COPY_PHASE64_PROBE_CHAIN.py',Path(__file__).read_bytes())\nstatic=dict(schema='r54.copy-phase64.probe-static-preparation.v1',installed_files=len(install_files),\n payload_files=len(assets),payload_bytes=sum(len(b)for b in assets.values()),full_payload=pin(decoded),compressed=pin(compressed),\n fixed208_complete_population_unchanged=True,copy112_complete_population=112,current_raw_refusals_each=448,\n native_roles=5,reference_roles=2,all_native_requests_unbound=True,all_six_original_io_helpers_unchanged=True,\n original_environment_factory_complete_bytes_retained=True,complete_original_208_comparator_unchanged=True,\n original_worker_seconds=330,original_comparator_seconds=30,original_session_replay_seconds=10,\n new_outer_resources=dict(wall_seconds=420,memory_bytes=4<<30,nice=19),\n pure_install_resources=q['controller_resources'],new_reference_execution=None,new_native_execution=None)\nput('STATIC_REPORT.json',static)\nrows=[]\nfor p in sorted(O.rglob('*')):\n if p.is_file():\n  raw=p.read_bytes();rows.append(dict(name=p.relative_to(O).as_posix(),local=str(p),**pin(raw),\n   git_sha1=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()))\nput('FILE_INDEX.json',rows)\nprint(json.dumps(dict(directory=str(O),files=len(rows),install_launch=pin(enc(il)),static=static),sort_keys=True))\n"
+  },
+  "label": "complete prior preparation logic and all resource budgets",
+  "schema": "r54.page-stack.probe-whole-inverse.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 16054,
+        "sha256": "8701f2cfc8a025ddea5d898111ce303f8872dc575a0fbfa2b061b1cfbf4066cc"
+      },
+      "before": {
+        "bytes": 16056,
+        "sha256": "abfa22e15616ad102920d7a56202ec1656c312f6a3126071e1d5e5969420b5ef"
+      },
+      "inserted": "O=Path('/tmp/heptatorch-page-stack-probe-chain-prepared-v1')",
+      "label": "fresh local output",
+      "offset": 136,
+      "removed": "O=Path('/tmp/heptatorch-copy-phase64-probe-chain-prepared-v1')"
+    },
+    {
+      "after": {
+        "bytes": 16043,
+        "sha256": "9f544f1cdf89e3d48ef0970e771c6dd4e9e2291765878de1bdba10b8d0edf05e"
+      },
+      "before": {
+        "bytes": 16054,
+        "sha256": "8701f2cfc8a025ddea5d898111ce303f8872dc575a0fbfa2b061b1cfbf4066cc"
+      },
+      "inserted": "C=H+'/r54-page-stack-probe-controls-v1'",
+      "label": "fresh H controls identity",
+      "offset": 335,
+      "removed": "C=H+'/r54-smallint-copy-phase64-probe-controls-v1'"
+    },
+    {
+      "after": {
+        "bytes": 16041,
+        "sha256": "0c463001074b33348e1d09dbeef968c7d924fc179176169934442cdf5469b19f"
+      },
+      "before": {
+        "bytes": 16043,
+        "sha256": "9f544f1cdf89e3d48ef0970e771c6dd4e9e2291765878de1bdba10b8d0edf05e"
+      },
+      "inserted": "current_expected=Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/EXPECTED_SOURCE.json').read_bytes()",
+      "label": "whole actual current cold expected endpoint",
+      "offset": 1916,
+      "removed": "current_expected=Path('/tmp/heptatorch-copy-phase64-original-numerical-prepared-v2/EXPECTED_SOURCE.json').read_bytes()"
+    },
+    {
+      "after": {
+        "bytes": 16039,
+        "sha256": "07f41beb3156e2efcd33dc6187794d5f11ddc4373d7f3feb681ad3b8bc63fe16"
+      },
+      "before": {
+        "bytes": 16041,
+        "sha256": "0c463001074b33348e1d09dbeef968c7d924fc179176169934442cdf5469b19f"
+      },
+      "inserted": "current_cold=json.loads(Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/NATIVE_REQUEST.ready.json').read_bytes())['cold']",
+      "label": "actual da4398 native and supervised65 only",
+      "offset": 2033,
+      "removed": "current_cold=json.loads(Path('/tmp/heptatorch-copy-phase64-original-numerical-prepared-v2/NATIVE_REQUEST.ready.json').read_bytes())['cold']"
+    },
+    {
+      "after": {
+        "bytes": 16342,
+        "sha256": "bd435465498cf91ab81449ca70cfe19c72755b6fbcca404d2257851ed6e69d5d"
+      },
+      "before": {
+        "bytes": 16039,
+        "sha256": "07f41beb3156e2efcd33dc6187794d5f11ddc4373d7f3feb681ad3b8bc63fe16"
+      },
+      "inserted": "asset('helpers/current_build.py',(W/'native-original/current_build.original.py').read_bytes())\nasset('helpers/page_stack_current_build.py',Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/current_build.py').read_bytes())\nasset('endpoints/current/PAGE_STACK_BUILD_BINDING.py',Path('/tmp/heptatorch-page-stack-original-numerical-prepared-v1/PAGE_STACK_BUILD_BINDING.py').read_bytes())",
+      "label": "complete current helpers added; entire legacy helper stays unchanged",
+      "offset": 4008,
+      "removed": "asset('helpers/current_build.py',(W/'native-original/current_build.original.py').read_bytes())"
+    },
+    {
+      "after": {
+        "bytes": 16340,
+        "sha256": "cfd70453f984798d1e01df83518dee8c5921b5ca7ee08139c4d3f376621b317c"
+      },
+      "before": {
+        "bytes": 16342,
+        "sha256": "bd435465498cf91ab81449ca70cfe19c72755b6fbcca404d2257851ed6e69d5d"
+      },
+      "inserted": "reference_role=None,output=H+'/r54-page-stack-'+key+'-v1')",
+      "label": "fresh reference output identities",
+      "offset": 4823,
+      "removed": "reference_role=None,output=H+'/r54-copy-phase64-'+key+'-v1')"
+    },
+    {
+      "after": {
+        "bytes": 16338,
+        "sha256": "a5a427e6c689a8b525e751ac88abb100d1bb94944a82853076a2fa62b642ec74"
+      },
+      "before": {
+        "bytes": 16340,
+        "sha256": "cfd70453f984798d1e01df83518dee8c5921b5ca7ee08139c4d3f376621b317c"
+      },
+      "inserted": "endpoint=endpoint,client='source',reference_role=family+'-torch',output=H+'/r54-page-stack-'+key+'-v1')",
+      "label": "fresh native output identities",
+      "offset": 5054,
+      "removed": "endpoint=endpoint,client='source',reference_role=family+'-torch',output=H+'/r54-copy-phase64-'+key+'-v1')"
+    },
+    {
+      "after": {
+        "bytes": 16336,
+        "sha256": "e214f3aeb18177b9c9ea96e7fe8e903f657fea197abb8ffff1575b6ca05ca3e6"
+      },
+      "before": {
+        "bytes": 16338,
+        "sha256": "a5a427e6c689a8b525e751ac88abb100d1bb94944a82853076a2fa62b642ec74"
+      },
+      "inserted": "output=H+'/r54-page-stack-copy112-matching-v1'",
+      "label": "fresh separately merged client output",
+      "offset": 5321,
+      "removed": "output=H+'/r54-copy-phase64-copy112-matching-v1'"
+    },
+    {
+      "after": {
+        "bytes": 16347,
+        "sha256": "4cf389335e994beb62a8790d6478059a70d264f5965d7c749d0ae52b9ca2ea12"
+      },
+      "before": {
+        "bytes": 16336,
+        "sha256": "e214f3aeb18177b9c9ea96e7fe8e903f657fea197abb8ffff1575b6ca05ca3e6"
+      },
+      "inserted": "machine_raw=(W/'page-stack-machine-actual-v1/REPORT.json').read_bytes()",
+      "label": "genuine new machine full report",
+      "offset": 6971,
+      "removed": "machine_raw=(W/'machine-actual-v1/REPORT.json').read_bytes()"
+    },
+    {
+      "after": {
+        "bytes": 16336,
+        "sha256": "4b9b6dcd061fd1ee13f25aff9c662e929a39c59842ad4d1db4db98233907b42d"
+      },
+      "before": {
+        "bytes": 16347,
+        "sha256": "4cf389335e994beb62a8790d6478059a70d264f5965d7c749d0ae52b9ca2ea12"
+      },
+      "inserted": "machine=row(H+'/r54-page-stack-machine-readback-actual-v1/REPORT.json',machine_raw)",
+      "label": "exact actual current machine path",
+      "offset": 7559,
+      "removed": "machine=row(H+'/r54-smallint-copy-phase64-machine-readback-actual-v1/REPORT.json',machine_raw)"
+    },
+    {
+      "after": {
+        "bytes": 16334,
+        "sha256": "ea5b88193054a76f65cb390428ae38536e164aaa817302bd6d27d4d3ba2ceef3"
+      },
+      "before": {
+        "bytes": 16336,
+        "sha256": "4b9b6dcd061fd1ee13f25aff9c662e929a39c59842ad4d1db4db98233907b42d"
+      },
+      "inserted": "new_main=(\"K=json.loads(\"+repr(enc(K).decode())+\")\\n\").encode()+(W/'PAGE_STACK_PROBE_RUNNER_BODY.py').read_bytes()",
+      "label": "complete explicitly derived runner body",
+      "offset": 7742,
+      "removed": "new_main=(\"K=json.loads(\"+repr(enc(K).decode())+\")\\n\").encode()+(W/'COPY_PHASE64_PROBE_RUNNER_BODY.py').read_bytes()"
+    },
+    {
+      "after": {
+        "bytes": 16332,
+        "sha256": "6d51ddfa286fed8dbb78a98928599562309310726bbd4532607003d3ee6976bb"
+      },
+      "before": {
+        "bytes": 16334,
+        "sha256": "ea5b88193054a76f65cb390428ae38536e164aaa817302bd6d27d4d3ba2ceef3"
+      },
+      "inserted": "put('PROBE_RUNNER_BODY.py',(W/'PAGE_STACK_PROBE_RUNNER_BODY.py').read_bytes())",
+      "label": "full current body evidence",
+      "offset": 8495,
+      "removed": "put('PROBE_RUNNER_BODY.py',(W/'COPY_PHASE64_PROBE_RUNNER_BODY.py').read_bytes())"
+    },
+    {
+      "after": {
+        "bytes": 16330,
+        "sha256": "c3e9e41a86b44892a61fe9c4a0ed03fdefec56e8ce46f9cf8e4c945f3cb763bf"
+      },
+      "before": {
+        "bytes": 16332,
+        "sha256": "6d51ddfa286fed8dbb78a98928599562309310726bbd4532607003d3ee6976bb"
+      },
+      "inserted": "idempotency_key='r54-page-stack-probe-'+key+'-1'",
+      "label": "unique fresh actual role keys",
+      "offset": 9533,
+      "removed": "idempotency_key='r54-copy-phase64-probe-'+key+'-1'"
+    },
+    {
+      "after": {
+        "bytes": 16339,
+        "sha256": "0dfb14b29f381b83b0d9c92687979508b07a1d007cee6276000ad6d31c89aec5"
+      },
+      "before": {
+        "bytes": 16330,
+        "sha256": "c3e9e41a86b44892a61fe9c4a0ed03fdefec56e8ce46f9cf8e4c945f3cb763bf"
+      },
+      "inserted": "matching+copy client on the same actual da4398 image; current and legacy fixed208.",
+      "label": "truthful new image scope",
+      "offset": 11396,
+      "removed": "matching+copy client on the same a124 image; current and legacy fixed208."
+    },
+    {
+      "after": {
+        "bytes": 16687,
+        "sha256": "91fb4f290ec5d6175449876b378de6ac02413660b17fbaeaad9512fdbde14c5f"
+      },
+      "before": {
+        "bytes": 16339,
+        "sha256": "0dfb14b29f381b83b0d9c92687979508b07a1d007cee6276000ad6d31c89aec5"
+      },
+      "inserted": "Current machine/stack evidence is explicitly bound. The full current page-stack\ntoolchain helper verifies the original53 four-tool build files, both complete\nimages and the four startup immediates, then derives only the two physical path\nclassifiers in the full original generic build function. All other build globals\nand predicates remain exact; the legacy endpoint still uses its original helper.",
+      "label": "complete explicit tool provenance statement",
+      "offset": 11736,
+      "removed": "Current machine/stack evidence is explicitly bound."
+    },
+    {
+      "after": {
+        "bytes": 16685,
+        "sha256": "57fa5bc8ba2d06ff743369b7f2620216be718e7bc0045ffe7598aab8b7af467a"
+      },
+      "before": {
+        "bytes": 16687,
+        "sha256": "91fb4f290ec5d6175449876b378de6ac02413660b17fbaeaad9512fdbde14c5f"
+      },
+      "inserted": "idempotency_key='r54-page-stack-probe-controls-install-1'",
+      "label": "unique fresh materialization key",
+      "offset": 15281,
+      "removed": "idempotency_key='r54-copy-phase64-probe-controls-install-1'"
+    }
+  ]
+}

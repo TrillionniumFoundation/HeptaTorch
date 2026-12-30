@@ -1,0 +1,44 @@
+{
+  "current_worker": {
+    "bytes": 11406,
+    "sha256": "6ca98825d1a54a148de0729132db4330a30ff85d425e5f1c29205f73c09f70de"
+  },
+  "exact_original_function_bodies": true,
+  "functions": {
+    "error": {
+      "bytes": 63,
+      "sha256": "71bb948e4bffd9b634afe721f5fc5f0e3a6f095cab5256fc33adfd25b64fc4a6",
+      "whole_utf8": "def error(e):return {\"type\":type(e).__name__,\"message\":str(e)}\n"
+    },
+    "grad": {
+      "bytes": 82,
+      "sha256": "85f00b8cea8d3970accbf8c9e79d639ce3d76876e6eb510cbd01e104d40fd13f",
+      "whole_utf8": "def grad(t,owned):\n g=t.grad\n if g is not None:owned.append(g)\n return observe(g)\n"
+    },
+    "observe": {
+      "bytes": 615,
+      "sha256": "b002f09e7f009a4763c5cdcd27296297a7962d92040f36e49a451731ddcba859",
+      "whole_utf8": "def observe(t):\n if t is None:return None\n raw=t._values()[1]if native else bytes(t.detach().contiguous().reshape(-1).view(ht.uint8).tolist())\n width=4 if t.dtype is ht.float32 else 8;fmt=\"I\"if width==4 else\"Q\"\n out={\"words\":list(struct.unpack(\"<%d%s\"%(len(raw)//width,fmt),raw)),\"shape\":list(t.shape),\"stride\":list(t.stride()),\"offset\":t.storage_offset(),\"dtype\":\"float32\"if width==4 else\"float64\",\"version\":t._version,\"requires_grad\":bool(t.requires_grad),\"is_leaf\":bool(t.is_leaf)}\n node=t.grad_fn;out[\"grad_fn\"]=None if node is None else node.name();out[\"grad_fn_identity_stable\"]=node is t.grad_fn\n return out\n"
+    },
+    "pin": {
+      "bytes": 74,
+      "sha256": "a90298079d1e0c73ed48b01b425abb5783d25e4f6579fd980937e9f5d3408f26",
+      "whole_utf8": "def pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest()}\n"
+    },
+    "replay": {
+      "bytes": 772,
+      "sha256": "c45ef9639c0200c493d868d74944a38a9bb76454609b7e65fe4398f098f33124",
+      "whole_utf8": "def replay(case):\n src=case/\"native\";dst=case/\"replay\";frames=(src/\"requests.frames.bin\").read_bytes();at=count=0\n with OWNER.replay_type(ht.NativeSession)(a.image,expected_sha256=a.expected,trace_directory=dst,timeout=10)as session:\n  while at<len(frames):\n   magic,size=struct.unpack_from(\"<8sQ\",frames,at);assert magic==b\"HTOWNR01\"and at+16+size<=len(frames)\n   body=frames[at+16:at+16+size];at+=16+size\n   try:session.exchange(body)\n   except ht.NativeError:pass\n   count+=1\n for name in(\"requests.frames.bin\",\"responses.frames.bin\"):assert(src/name).read_bytes()==(dst/name).read_bytes()\n report=json.loads((dst/\"full-owner-replay.json\").read_bytes());assert report[\"status\"]==\"PASS\"\n return {\"frames\":count,\"all_wire_bytes_equal\":True,\"owner_reads\":report[\"reads\"]}\n"
+    },
+    "tensor": {
+      "bytes": 290,
+      "sha256": "b03a5baf90a806afed7ce9b8021cf05cf39c4c9e5dd2428f4dc158226aea3dc3",
+      "whole_utf8": "def tensor(raw,shape,requires,session,dtype):\n d=getattr(ht,dtype)\n if native:return session.from_bytes(raw,shape,dtype=d,requires_grad=requires)\n t=(ht.frombuffer(bytearray(raw),dtype=d).clone().reshape(shape).clone()if raw else ht.empty(shape,dtype=d))\n return t.requires_grad_(requires)\n"
+    }
+  },
+  "original_worker": {
+    "bytes": 9542,
+    "sha256": "0d6ce5b20f9a86481b8fd8de8bfcb3cbc6ab53dffba4420ca671fce391a54f3e"
+  },
+  "schema": "r54.copy-entry.public112.original-helper-reuse.v1"
+}
