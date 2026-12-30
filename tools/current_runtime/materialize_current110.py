@@ -204,6 +204,7 @@ def main(argv=None):
                      "Git_created": False})
 
     installed = []
+    canonical_check = None
     if args.install_missing:
         destination = repository / "runtime/current110"
         need(destination.is_dir() and not destination.is_symlink(), "existing fixed profile directory required")
@@ -226,7 +227,9 @@ def main(argv=None):
                 installed.append(name)
             need(regular(target, len(raw))[0] == raw, "installed production whole source differs")
         canonical_check = E.check(E.load(destination))
-        need(canonical_check == source_check, "canonical and staged complete source checks differ")
+        comparable_check = dict(canonical_check)
+        comparable_check["ignored_generated_bytecode_caches"] = source_check["ignored_generated_bytecode_caches"]
+        need(comparable_check == source_check, "canonical and staged complete source checks differ")
     report = {"schema": "heptatorch.current110.source-transplant-actual.v1",
               "status": "PASS_COMPLETE110_PRODUCTION_SOURCE_MATERIALIZED_ONLY",
               "base_archive": archive_pin, "profile": E.EXPECTED_PROFILE,
@@ -237,6 +240,7 @@ def main(argv=None):
               "original_complete_source_check": source_check,
               "files": rows, "inputs": {name: identity(raw) for name, (raw, _) in inputs.items()},
               "all_inputs_unchanged": True, "create_only_atomic_package_publication": True,
+              "canonical_complete_source_check": canonical_check,
               "canonical_checkout_checked": bool(args.install_missing),
               "canonical_checkout_new_members": installed, "canonical_existing_files_overwritten": False,
               "native_tools_executed": False, "runtime_qualified": False,

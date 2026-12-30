@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 import traceback
+import zlib
 
 MEMORY_MAX = 4294967296
 WALL_SECONDS = 600
@@ -23,6 +24,8 @@ ENTRY = "tools/current_runtime/current110.py"
 ENTRY_PIN = (11424, "8a85e0296fdfbd37f467ce9e61ea79281e7e1a718a61e79ca6f545c9d1493b91")
 PROFILE = "runtime/current110/PROFILE.json"
 PROFILE_PIN = (21724, "f7066be330237dbb7270c1acfca4f1d15fed6d295e01c46bbba353532d986431")
+MACHINE = "tools/current_runtime/current110_machine64.py"
+MACHINE_PIN = (42267, "0301168f3872e660b241867c6f79d4e309f122bd44947ebe9a696e10d61bdb97")
 SOURCE_PINS = {
     "BUILD.py": (10159, "d19ba230eb0d3975add4b67086cfce5251a9322e1f24ee0c1a4ae3688b32a4f4"),
     "audit.py": (6906, "348d654ea3b728f4e741a75a01d699178264db26eacda6b0de1da4177c5ef694"),
@@ -118,7 +121,7 @@ def duration_seconds(value):
     return total
 
 def observe_limits(unit, expected_nice):
-    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source)-[0-9]+-[0-9]+", unit),
+    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source|machine)-[0-9]+-[0-9]+", unit),
          "explicit CI stage service name required")
     cgroup_text = Path("/proc/self/cgroup").read_text()
     rows = [line[3:] for line in cgroup_text.splitlines() if line.startswith("0::")]
@@ -209,9 +212,82 @@ def child(argv, root, output, cgroup_name):
     return code, read(stdout_path)[0], read(stderr_path)[0], record
 
 
+def complete_machine_result(result, native_result, output, bind):
+    need(result["schema"] == "heptatorch.current110.ci-machine64.v1"
+         and result["status"] == "PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY"
+         and result["units_decoded"] == 64 and result["error"] is None and result["observed_nice"] == 19
+         and result["execution_origin"] == "new-independent-CI-execution"
+         and result["historical_H_job_completion_claimed"] is False,
+         "complete new CI all64 machine result required")
+    for key in ("all_inputs_unchanged", "all110_files_fully_read", "all65_products_fully_read",
+                "all64_call_matrices_recomputed", "all64_machine_frames_decoded",
+                "whole_stack_longest_path_recomputed", "all14_limits_unchanged",
+                "original65_process_records_fully_verified", "original65_child_argv_cwd_env_runtime_observed",
+                "all_canonical_input_versions_unchanged", "all_ci_metadata_versions_unchanged"):
+        need(result[key] is True, "complete machine predicate: " + key)
+    need(result["native"] == native_result["native"] and result["original65"] == native_result["build"]
+         and result["runtime_qualified"] is False and result["native_execution"] is False
+         and result["full_SOURCE_admission"] is None and result["numerical_qualification"] is None,
+         "this same CI65 image remains unqualified for application semantics")
+    result_root = output / "result"
+    def whole_row(row, name):
+        need(set(row) == {"path", "bytes", "sha256"}
+             and row["path"] == str(result_root / name)
+             and type(row["bytes"]) is int and row["bytes"] >= 0,
+             "exact new machine output row")
+        return bind(result_root / name, (row["bytes"], row["sha256"]))
+    for key, name in (("request", "REQUEST.json"), ("source_index", "CANONICAL_SOURCE_INDEX.json"),
+                      ("complete_ci65_binding", "COMPLETE_CI65_ACTUAL_BINDING.json"),
+                      ("complete_current_image_startup_stack", "COMPLETE_CURRENT_IMAGE_STARTUP_STACK.json")):
+        whole_row(result[key], name)
+    handoff = parse(bind(result_root / "HANDOFF.json"))
+    whole_row(handoff["report"], "REPORT.json")
+    need(handoff["status"] == result["status"] and handoff["native"] == result["native"]
+         and handoff["source_index"] == result["source_index"]
+         and handoff["complete_machine_proof"] == result["complete_machine_proof"]
+         and handoff["full_SOURCE_admission"] is None and handoff["numerical_qualification"] is None,
+         "complete actual machine handoff")
+    packed = whole_row(result["complete_machine_proof"]["compressed"], "COMPLETE64_MACHINE_STACK_PROOF.json.zlib")
+    expected = result["complete_machine_proof"]["decoded"]
+    need(set(expected) == {"bytes", "sha256"} and type(expected["bytes"]) is int
+         and 0 < expected["bytes"] <= 268435456, "bounded complete machine proof")
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(packed, expected["bytes"] + 1)
+    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+         and identity(raw) == expected, "entire single zlib machine proof identity")
+    proof = parse(raw)
+    need((json.dumps(proof, sort_keys=True, indent=2, allow_nan=False) + "\n").encode() == raw,
+         "complete machine proof JSON bytes preserved")
+    need(proof["schema"] == "heptatorch.current110.ci-machine64.complete-proof.v1"
+         and proof["execution_origin"] == result["execution_origin"]
+         and proof["source_index"] == result["source_index"] and proof["native"] == result["native"]
+         and proof["original_build"] == result["original65"]
+         and proof["original_limits"] == result["original_limits"]
+         and proof["complete_ci65_binding"] == result["complete_ci65_binding"]
+         and proof["original_processes"] == native_result["preserved_original_process_records"]
+         and proof["runtime_observed_children"] == native_result["children"]
+         and len(proof["units"]) == 64 and proof["all64_call_matrices_recomputed"] is True
+         and proof["all64_machine_frames_decoded"] is True
+         and proof["original65_child_argv_cwd_env_runtime_observed"] is True
+         and proof["native_executed"] is False and proof["historical_H_job_completion_claimed"] is False
+         and proof["full_SOURCE_admission"] is None and proof["numerical_qualification"] is None,
+         "complete proof belongs to this entire new CI65")
+    paths = proof["complete_stack"]["per_function_path_bytes"]
+    expected_paths = {str(i) + ":" + str(j) for i, unit in enumerate(proof["units"])
+                      for j, _ in enumerate(unit["decoded"]["records"])}
+    need(paths and set(paths) == expected_paths
+         and max(paths.values()) == result["stack"]["maximum_path_bytes"]
+         and all(type(value) is int and 0 <= value <= result["stack"]["maximum_path_bytes"] for value in paths.values())
+         and {k: v for k, v in proof["complete_stack"].items() if k != "per_function_path_bytes"} == result["stack"],
+         "every decoded function path retained in the complete proof")
+    return {"complete_machine_proof": result["complete_machine_proof"],
+            "full_decoded_proof_verified": True, "all_function_paths": len(paths),
+            "all_original_processes": len(proof["original_processes"]), "all_units": len(proof["units"])}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("stage", choices=("source", "toolchain", "native"))
+    parser.add_argument("stage", choices=("source", "toolchain", "native", "machine"))
     parser.add_argument("--unit", required=True)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--head", required=True)
@@ -220,6 +296,7 @@ def main(argv=None):
     parser.add_argument("--supervisor", type=Path)
     parser.add_argument("--supervisor-bytes", type=int)
     parser.add_argument("--supervisor-sha256")
+    parser.add_argument("--native-report", type=Path)
     args = parser.parse_args(argv)
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,
          "isolated assertion-enabled standard-library execution required")
@@ -257,7 +334,7 @@ def main(argv=None):
         actual_head = subprocess.check_output(["/usr/bin/git", "-C", str(root), "rev-parse", "HEAD"],
                                               timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}).decode().strip()
         need(actual_head == args.head, "checkout differs from requested commit")
-        report["limits"] = observe_limits(args.unit, 19 if args.stage == "toolchain" else 0)
+        report["limits"] = observe_limits(args.unit, 19 if args.stage in ("toolchain", "machine") else 0)
         save(output / "OBSERVED_LIMITS.json", report["limits"])
         report["python"] = {"executable": sys.executable, "version": sys.version,
                             "platform": platform.platform(), "machine": platform.machine()}
@@ -275,6 +352,34 @@ def main(argv=None):
             if args.stage == "source":
                 command = [sys.executable, "-I", "-S", "-B", str(root / ENTRY),
                            "--package", str(root / "runtime/current110"), "check"]
+            elif args.stage == "machine":
+                need(args.native_report is not None, "actual completed CI65 report required")
+                native_report = plain_path(args.native_report)
+                need(native_report.name == "REPORT.json" and native_report.parent.name == "result",
+                     "exact native stage result path")
+                native_root = native_report.parent.parent
+                need(native_root.name == "native" and native_root.parent == output.parent
+                     and output.name == "machine", "same CI run output roots")
+                native_outer = parse(bind(native_root / "REPORT.json"))
+                native_result = parse(bind(native_report))
+                need(native_outer["schema"] == report["schema"] and native_outer["stage"] == "native"
+                     and native_outer["head"] == args.head
+                     and native_outer["status"] == "PASS_INDEPENDENT_NATIVE_BUILD_ONLY"
+                     and native_outer["all_watched_inputs_unchanged"] is True
+                     and native_outer["native_result"] == native_result
+                     and native_outer["limits"]["aggregate_memory_max_bytes"] == MEMORY_MAX
+                     and native_outer["limits"]["runtime_max_seconds"] == WALL_SECONDS
+                     and native_outer["limits"]["nice"] == 0
+                     and native_outer["limits"]["service_CPU_quota"] is None,
+                     "same new completed CI65 with observed original resource limits")
+                p = native_outer["process"]
+                need(p["exit_code"] == 0 and p["stdout_EOF"] is True and p["stderr_EOF"] is True
+                     and p["all_child_processes_terminated"] is True and p["stderr"]["bytes"] == 0,
+                     "actual native supervisor complete exit and stream EOF")
+                bind(root / MACHINE, MACHINE_PIN)
+                command = [sys.executable, "-I", "-S", "-B", str(root / MACHINE),
+                           "--package", str(root / "runtime/current110"), "--report", str(native_report),
+                           "--output", str(output / "result")]
             else:
                 need(args.toolchain is not None and args.supervisor is not None
                      and args.supervisor_bytes is not None and args.supervisor_bytes > 0
@@ -310,6 +415,11 @@ def main(argv=None):
                  and result["native_tools_executed"] is False, "complete source-only result required")
             report["source_result"] = result
             report["status"] = "PASS_COMPLETE110_SOURCE_ONLY"
+        elif args.stage == "machine":
+            result = parse(bind(output / "result/REPORT.json"))
+            report["machine_proof_readback"] = complete_machine_result(result, native_result, output, bind)
+            report["machine_result"] = result
+            report["status"] = "PASS_INDEPENDENT_COMPLETE64_MACHINE_READBACK_ONLY"
         else:
             result = parse(bind(output / "result/REPORT.json"))
             need(result["status"] == "PASS_CI_FRESH_ORIGINAL65_BUILD"

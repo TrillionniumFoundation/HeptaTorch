@@ -29,6 +29,21 @@ FILES = (
     "entry-tests.log", "supervisor-preflight.json",
     "native/result/COMPLETE110_INPUT_BINDING.json",
     "native/result/COMPLETE_EXECUTED_BUILDER_RELATION.json",
+    "machine/START.json",
+    "machine/OBSERVED_LIMITS.json",
+    "machine/CHILD.json",
+    "machine/REPORT.json",
+    "machine/child.stdout",
+    "machine/child.stderr",
+    "machine/result/REQUEST.json",
+    "machine/result/CANONICAL_SOURCE_INDEX.json",
+    "machine/result/COMPLETE_CI65_ACTUAL_BINDING.json",
+    "machine/result/COMPLETE_CURRENT_IMAGE_STARTUP_STACK.json",
+    "machine/result/COMPLETE64_MACHINE_STACK_PROOF.json.zlib",
+    "machine/result/REPORT.json",
+    "machine/result/HANDOFF.json",
+    "machine-preflight.json",
+    "transplant-tests.log",
 )
 
 

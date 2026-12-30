@@ -1,11 +1,10 @@
 # Complete HIA production source
 
-This profile defines the complete 110-file compact8 production source. The
-optional entry reads ordinary source files at the paths listed below. For the
-initial integration checkout, run the one-time source transplant below before
-using the source or build targets. CI performs that transplant and verifies all
-110 ordinary files before compilation; its blob publication step stores the
-verified files for a separately reviewed main-branch commit.
+This profile contains the complete 110-file compact8 production source at ordinary
+repository paths. Normal checks and builds use these files directly. The
+source transplant described below supports recovery of an incomplete checkout.
+The successful independent cold build is documented in
+[the production build guide](../../docs/current110-production-build.md).
 
 | Path | Role |
 | --- | --- |
@@ -16,7 +15,7 @@ verified files for a separately reviewed main-branch commit.
 | `canonical-client14/heptatorch/` | Complete canonical Python client |
 | `tools/current_runtime/build.py` | Original complete builder with the reviewed linker identity |
 | `tools/stack_budget/inspect_stack.py` | Unchanged complete stack inspector |
-| `PROFILE.json` | Portable file and tool identities; pending native binding |
+| `PROFILE.json` | Portable file and tool identities |
 
 The source-origin index is 42,712 bytes with SHA-256
 `b21a7167aac74c5c2f473ce99fd50464606008bbc4a0f2483db628f913086a7c`.
@@ -84,18 +83,24 @@ inventory. The entry compiles its builder from verified source bytes and never
 executes these caches. Missing members, extra source files, symlinks, and changed
 bytes are rejected.
 
-## Pending native binding
+## Actual native build and acceptance
 
-`PROFILE.json.expected_native_sha256` is the single pending native-identity
-field and is currently `null`. An unknown cold-start outcome supplies no image
-identity. A future binding must name a real image built from this exact source;
-the entry's fixed profile hash must be updated in the same reviewed change.
+Independent CI run [52856782527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52856782527)
+compiled all 64 units and linked the complete image from this source. The image
+is 16,756,736 bytes with SHA-256
+`8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d`,
+leaving 20,480 bytes under the original 16-MiB cap. All 65 fresh tool processes
+completed, and the original 14 limits remained unchanged.
 
-An expected hash makes reproduction exact. It does not grant numerical or
-whole-PyTorch qualification. Default promotion requires the original compile,
-source, numerical, ownership and source-owned acceptance gates at the same
-endpoint. Existing `all`, `current-runtime`, `test`, `full-acceptance`,
-`r54-native`, and `r54-inspection-v2-source` entries remain unchanged.
+The portable input profile keeps `expected_native_sha256` null. The actual
+supervised build records supply the executable identity for subsequent machine,
+API and numerical gates. Machine64 is connected to CI in this change; its first
+run, API112 and numerical975 remain separate acceptance steps.
+
+Default promotion requires the original compile, source, numerical, ownership
+and source-owned acceptance gates at the same endpoint. Existing `all`,
+`current-runtime`, `test`, `full-acceptance`, `r54-native`, and
+`r54-inspection-v2-source` entries retain their current behavior.
 
 ## One-time source transplant
 
