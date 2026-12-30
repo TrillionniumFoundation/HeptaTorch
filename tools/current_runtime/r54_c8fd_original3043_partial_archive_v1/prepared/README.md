@@ -1,0 +1,9 @@
+# Bounded complete archive of the original matching timeout
+
+Prepared only; no H launch has occurred. The exact original native source directory is read with no-follow descriptors, nine-field file identity, complete initial/final censuses and full byte rereads. Thirteen already archived actual files are fixed by complete byte pins and original H versions. Five exact operator authority files preserve the actual timeout and are reread at the end. A final native REPORT must remain absent.
+
+Only a new archive output directory is created. Existing output is refused without adding a failure file to it. All original files, including binary captures, XZ Owner snapshots, incomplete fourth replay and arbitrary non-UTF8 bytes, are preserved. Same size/hash only selects duplicate candidates: every reuse additionally requires complete byte equality. Every unique zlib member is fully decoded and compared byte for byte to its original descriptor-bound file, with exact EOF, no tail and both compressed/decoded SHA256. The final complete index preserves every logical file, metadata and independent final reread. Payload has both exact original envelopes and fixed base64 transport pages.
+
+The archival request is bounded to 20,000 source files and 1 GiB logical source bytes, depth 12; it does not expand the original native 1200-second/4GiB qualification. Proposed archive-only runtime is 60 CPU seconds, 90-second alarm, 95-second outer deadline, 1GiB, Nice19. Root owns scheduling and execution. Native/model/compiler execution is absent.
+
+Local actual fixtures cover full binary reconstruction, streamed zlib boundaries, all pages/parts, exact deduplication and 19 refusals: no-follow links/special files, fixed identities, missing members, unexpected final report, existing output, path replacement/escape, census mutation, byte/population caps and strict decode tails/limits. These are local byte controls, not a completed H archive or a native qualification.
