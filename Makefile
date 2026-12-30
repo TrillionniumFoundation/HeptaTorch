@@ -1891,3 +1891,24 @@ HT_R54_INSPECTION_OUTPUT ?= $(CURDIR)/build/current110-inspection-v2-r54
 .PHONY: r54-inspection-v2-source
 r54-inspection-v2-source:
 	"$(HT_R54_PYTHON)" -I -S -B "$(CURDIR)/tools/current_runtime/r54_inspection_v2.py" --base "$(abspath $(HT_R54_INSPECTION_BASE))" --output "$(abspath $(HT_R54_INSPECTION_OUTPUT))"
+
+# Complete current HIA source profile; the default runtime stays unchanged.
+HT_CURRENT110_OUTPUT ?= $(CURDIR)/build/current110
+HT_CURRENT110_COMPILER ?=
+HT_CURRENT110_LINKER ?=
+
+.PHONY: current110-source current110-native current110-client-path current110-canonical-client-path test-current110-entry
+current110-source:
+	python3 -I -S -B tools/current_runtime/current110.py check
+
+current110-native:
+	python3 -I -S -B tools/current_runtime/current110.py build --output "$(HT_CURRENT110_OUTPUT)" --compiler "$(HT_CURRENT110_COMPILER)" --linker "$(HT_CURRENT110_LINKER)"
+
+current110-client-path:
+	python3 -I -S -B tools/current_runtime/current110.py client-path --client matching
+
+current110-canonical-client-path:
+	python3 -I -S -B tools/current_runtime/current110.py client-path --client canonical
+
+test-current110-entry:
+	python3 -I -S -B tests/current110_entry/test_entry.py

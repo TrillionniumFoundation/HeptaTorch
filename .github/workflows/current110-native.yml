@@ -1,0 +1,121 @@
+{
+  "name": "Complete current110 independent cold build",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "runtime/current110/**",
+        "tools/current_runtime/current110*.py",
+        "tools/current_runtime/current110_toolchain/**",
+        "tools/current_runtime/materialize_current110.py",
+        "tools/current_runtime/CHECK_COMPLETE_ORIGINAL_HEADER.py",
+        "tests/current110_entry/**",
+        "tests/current110_supervisor/**",
+        "runtime/current110_r54/SOURCE*",
+        ".github/workflows/current110-native.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "heptatorch-current110-native-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "cold-build": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "permissions": {
+        "contents": "write"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Set fresh complete build output",
+          "run": "set -euo pipefail\nprintf 'CURRENT110_CI_ROOT=%s/heptatorch-current110-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Check out fixed production reconstruction and original toolchain inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": "/runtime/current110/\n/runtime/current110_r54/SOURCE_INDEX.json\n/runtime/current110_r54/SOURCE.tar.xz.base64.*\n/tools/current_runtime/current110*.py\n/tools/current_runtime/current110_toolchain/\n/tools/current_runtime/materialize_current110.py\n/tools/current_runtime/CHECK_COMPLETE_ORIGINAL_HEADER.py\n/tests/current110_entry/\n/tests/current110_supervisor/\n/Makefile\n/.github/workflows/current110-native.yml"
+          }
+        },
+        {
+          "name": "Restore all 110 exact ordinary production source files",
+          "id": "restore",
+          "timeout-minutes": 5,
+          "run": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/materialize_current110.py --output \"$CURRENT110_CI_ROOT/restored\" --install-missing\n"
+        },
+        {
+          "name": "Parse all complete Python sources and workflow commands",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast, json, subprocess\nfrom pathlib import Path\nroots = [Path('runtime/current110'), Path('tools/current_runtime/current110_toolchain'), Path('tests/current110_entry'), Path('tests/current110_supervisor')]\nfiles = [p for root in roots for p in root.rglob('*.py')]\nfiles += [Path('tools/current_runtime') / name for name in ('current110.py', 'current110_ci.py', 'current110_ci_readback.py', 'current110_supervised65.py', 'current110_publish_source_blobs.py', 'materialize_current110.py', 'CHECK_COMPLETE_ORIGINAL_HEADER.py')]\nfor path in sorted(files):\n    raw = path.read_bytes()\n    ast.parse(raw, filename=str(path))\n    compile(raw, str(path), 'exec', dont_inherit=True, optimize=0)\nworkflow = json.loads(Path('.github/workflows/current110-native.yml').read_bytes())\nfor step in workflow['jobs']['cold-build']['steps']:\n    if 'run' in step:\n        subprocess.run(['/usr/bin/bash', '-n'], input=step['run'].encode(), check=True)\nprint(json.dumps({'status': 'PASS_PYTHON_AND_WORKFLOW_SYNTAX_ONLY', 'complete_python_files': len(files), 'native_tools_executed': False}, sort_keys=True))\nPY\n"
+        },
+        {
+          "name": "Verify the unchanged supervision blocks and all audit refusal controls",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/current110_supervisor/CHECK_SUPERVISOR.py --controls tests/current110_supervisor > \"$CURRENT110_CI_ROOT/supervisor-preflight.json\"\n"
+        },
+        {
+          "name": "Exercise complete source admission and production entry regressions",
+          "id": "entry-tests",
+          "timeout-minutes": 5,
+          "run": "set -euo pipefail\npython3 -I -S -B tests/current110_entry/test_entry.py 2>&1 | tee \"$CURRENT110_CI_ROOT/entry-tests.log\"\n"
+        },
+        {
+          "name": "Verify all 110 production source files with observed limits",
+          "id": "source",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_ci.py\" source \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/source\"\n"
+        },
+        {
+          "name": "Rebuild both exact HIA linkers in four independent native processes",
+          "id": "toolchain",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-toolchain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_ci.py\" toolchain \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/toolchain\"\n"
+        },
+        {
+          "name": "Cold compile all 64 HIA units and link the complete native image",
+          "id": "native",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-native-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_ci.py\" native \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/native\" \\\n  --toolchain \"$CURRENT110_CI_ROOT/toolchain/build\" \\\n  --supervisor \"$GITHUB_WORKSPACE/tools/current_runtime/current110_supervised65.py\" \\\n  --supervisor-bytes 21946 --supervisor-sha256 45ce70d185cc288d6c6b36d8c1afd7974f6787b35f2dcb88504f96f857d88ca7\n"
+        },
+        {
+          "name": "Publish verified source Git blobs without changing any branch",
+          "if": "${{ always() && steps.restore.outcome == 'success' }}",
+          "timeout-minutes": 12,
+          "run": "python3 -I -S -B tools/current_runtime/current110_publish_source_blobs.py --repo \"$GITHUB_WORKSPACE\" --output \"$CURRENT110_CI_ROOT/source-blobs\"\n",
+          "env": {
+            "CURRENT110_GITHUB_TOKEN": "${{ github.token }}"
+          }
+        },
+        {
+          "name": "Read back complete original reports and streams without truncation",
+          "if": "${{ always() }}",
+          "run": "python3 -I -S -B tools/current_runtime/current110_ci_readback.py --root \"$CURRENT110_CI_ROOT\"\n"
+        },
+        {
+          "name": "Preserve all complete source files objects tools streams and reports",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "current110-complete-cold-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.CURRENT110_CI_ROOT }}",
+            "if-no-files-found": "error",
+            "compression-level": 6,
+            "retention-days": 14,
+            "include-hidden-files": true
+          }
+        }
+      ]
+    }
+  }
+}
