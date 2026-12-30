@@ -1,0 +1,115 @@
+def matching_client_inverse(raw,current_tensor):
+ value=parse(raw)
+ need(value["schema"]=="r54.inspection.complete-client-source-inverse.v1"
+  and value["full_reverse_replayed_equal"]is True,"complete matching client inverse schema")
+ before,after=value["original_utf8"].encode(),value["candidate_utf8"].encode()
+ need(pin(before)==value["original"]==K["matching_client_before"]
+  and pin(after)==value["candidate"]==K["matching_client_after"]and after==current_tensor,
+  "entire matching client source endpoints")
+ steps=value["ordered_whole_source_steps"]
+ need(len(steps)==4 and [s["ordinal"]for s in steps]==list(range(1,5)),"all four complete matching client edits")
+ current=before
+ for step in steps:
+  need(pin(current)==step["input"],"whole matching client edit input")
+  current=once(current,step["before"].encode(),step["after"].encode(),"matching client forward "+str(step["ordinal"]))
+  need(pin(current)==step["output"],"whole matching client edit output")
+ need(current==after,"entire matching client forward source")
+ for step in reversed(steps):
+  need(pin(current)==step["output"],"whole matching client reverse input")
+  current=once(current,step["after"].encode(),step["before"].encode(),"matching client reverse "+str(step["ordinal"]))
+  need(pin(current)==step["input"],"whole matching client reverse output")
+ need(current==before,"entire matching client reverse source")
+ return before
+def endpoint(current_endpoint,actual_groups,read):
+ need(type(current_endpoint)is dict and set(current_endpoint)=={"source_index","original_index","member_path_map"},
+  "canonical current endpoint fields")
+ need(current_endpoint=={k:K[k]for k in("source_index","original_index","member_path_map")},
+  "exact matching canonical/origin/whole110 map rows")
+ def fixed(row):
+  raw=read(row["path"],row);need(pin(raw)==ident(row),"complete fixed matching endpoint input")
+  return raw
+ mapping=parse(fixed(K["member_path_map"]))
+ diag,origin=(parse(fixed(K[n]))for n in("source_index","original_index"))
+ composition=parse(fixed(K["current_composition"]))
+ patch_raw=fixed(K["matching_patch_inverse"]);candidate=parse(fixed(K["matching_patch_manifest"]))
+ need(set(actual_groups)=={g for g,_ in GROUPS},"complete matching physical roles")
+ prior_groups={g:dict(rows)for g,rows in actual_groups.items()}
+ prior_groups["client14"]["heptatorch/_tensor.py"]=matching_client_inverse(patch_raw,actual_groups["client14"]["heptatorch/_tensor.py"])
+ prior_endpoint={k:PRIOR_ENDPOINT_K[k]for k in("source_index","original_index","member_path_map")}
+ prior,prior_origin,prior_map,prior_members=original_endpoint(prior_endpoint,prior_groups,read)
+ index_keys={"actual_native","blocks","canonical_client14","client14","composition","external_calls","full_SOURCE_admission",
+  "functions","instructions","limits","original_index","parent_index","qualification","schema","source82","unit_count"}
+ need(set(diag)==set(origin)==index_keys
+  and diag["schema"]=="r54.matching-inspection.complete110-input-index.v1"
+  and origin["schema"]=="r54.matching-inspection.complete110-origin-input-index.v1",
+  "complete matching canonical16 and origin16 schemas")
+ need(diag["original_index"]==K["original_index"]and origin["original_index"]==PRIOR_ENDPOINT_K["source_index"]
+  and diag["parent_index"]==origin["parent_index"]==K["current_parent_index"]==PRIOR_ENDPOINT_K["source_index"],
+  "complete matching current-to-prior canonical lineage")
+ for value in(diag,origin):
+  need(value["limits"]==K["limits"]and all(value[k]==v for k,v in K["current_counts"].items()),
+   "matching complete4470 counts and original14 limits")
+  need(value["qualification"]is None and value["full_SOURCE_admission"]is None and value["actual_native"]is None,
+   "unqualified matching physical source inputs")
+  need(value["composition"]==K["current_composition"],"whole matching input composition")
+ need(mapping["schema"]=="r54.matching-inspection.complete110-path-and-byte-relation.v1"
+  and mapping["source_index"]==K["source_index"]and mapping["origin_index"]==K["original_index"]
+  and mapping["original_source_index"]==PRIOR_ENDPOINT_K["source_index"]
+  and mapping["original_origin_index"]==PRIOR_ENDPOINT_K["original_index"]
+  and mapping["original_member_map"]==PRIOR_ENDPOINT_K["member_path_map"]
+  and mapping["whole_derivation"]==K["current_composition"],"complete matching map endpoint and prior identity")
+ need(mapping["normalization_preserves_all110_member_bytes"]is False
+  and mapping["unchanged_members"]==109 and mapping["changed_members"]==1
+  and mapping["full_SOURCE_admission"]is None and mapping["actual_native"]is None,
+  "explicit one-client change without prior qualification transfer")
+ need(composition["schema"]=="r54.matching-inspection.complete110-derivation.v1"
+  and composition["status"]=="COMPLETE110_INPUT_DERIVATION_ONLY"
+  and composition["original_endpoint"]==dict(source_index=PRIOR_ENDPOINT_K["source_index"],
+   origin_index=PRIOR_ENDPOINT_K["original_index"],member_map=PRIOR_ENDPOINT_K["member_path_map"])
+  and composition["patch_inverse"]==K["matching_patch_inverse"]and composition["patch_manifest"]==K["matching_patch_manifest"],
+  "whole matching derivation and complete client patch inputs")
+ need(composition["original_hia_counts"]==K["current_counts"]and composition["original_limits"]==K["limits"]
+  and all(composition[n]is True for n in("all110_original_bytes_checked","source82_byte_equal",
+   "canonical_client14_byte_equal","matching_other13_byte_equal","unchanged109"))
+  and composition["native_target"]==K["native_reference"]and composition["native_target_whole_read"]is False
+  and composition["native_executed"]is False and composition["full_SOURCE_admission"]is None
+  and composition["full3043_qualification"]is None,"matching derivation exact scope without native or SOURCE transfer")
+ need(mapping["member_counts"]==dict(GROUPS)and len(mapping["members"])==110
+  and composition["members"]==mapping["members"],"whole110 exact matching derivation/map membership")
+ members={(r["group"],r["name"]):r for r in mapping["members"]}
+ need(len(members)==110,"unique whole110 matching map")
+ changed=[];equal=0
+ for g,count in GROUPS:
+  need(diag[g]==origin[g]and len(actual_groups[g])==len(diag[g])==count
+   and set(actual_groups[g])==set(diag[g])==set(prior[g]),"whole matching physical group: "+g)
+  directory="canonical-client14"if g=="canonical_client14"else g
+  for name,row in diag[g].items():
+   mapped=members[(g,name)];raw=actual_groups[g][name];before=prior_groups[g][name]
+   need(set(mapped)=={"group","name","before","after","byte_equal"}
+    and mapped["before"]==prior[g][name]and mapped["after"]==row
+    and row["path"]==str(Path(mapping["candidate"])/directory/name),"whole matching member path/row relation")
+   need(pin(raw)==ident(row)and fixed(row)==raw and raw.decode().encode()==raw,
+    "whole current matching physical bytes")
+   need(pin(before)==ident(mapped["before"])and mapped["byte_equal"]is(raw==before),
+    "whole matching before/after byte equality")
+   if raw==before:equal+=1
+   else:
+    changed.append(g+"/"+name)
+    need(g=="client14"and name=="heptatorch/_tensor.py"and pin(before)==K["matching_client_before"]
+     and pin(raw)==K["matching_client_after"],"only the fixed matching client tensor changed")
+ need(equal==109 and changed==["client14/heptatorch/_tensor.py"]
+  and set(members)=={(g,n)for g,_ in GROUPS for n in diag[g]},"all109 equal members and exact one complete client change")
+ need(candidate["schema"]=="r54.inspection.client-candidate.v1"and candidate["status"]=="PREPARED_ONLY_UNQUALIFIED"
+  and candidate["whole_inverse_replayed"]is True and candidate["H_execution"]is False
+  and candidate["native_execution"]is False and all(candidate[n]is None for n in
+   ("full_SOURCE_qualification","original3043_qualification","original32_qualification")),
+  "matching client manifest remains input-only")
+ for name,expected in(("original_files",prior["client14"]),("candidate_files",diag["client14"])):
+  rows=candidate[name];need(len(rows)==14 and len({r["path"]for r in rows})==14
+   and {r["path"]:ident(r)for r in rows}=={n:ident(r)for n,r in expected.items()},
+   "all fourteen matching client manifest files: "+name)
+ need(sorted(candidate["unchanged_files"])==sorted(set(diag["client14"])-{"heptatorch/_tensor.py"})
+  and candidate["original_3043_cases_per_client"]==3043 and candidate["original_batches_per_client"]==24
+  and candidate["original_native_children_per_client"]==48 and candidate["original_native_limit_seconds"]==1200
+  and candidate["original_native_memory_bytes"]==4294967296,"original client population and native budget metadata retained")
+ return diag,origin,mapping,members
