@@ -36,6 +36,12 @@ An initial test incorrectly expected trailing JSON whitespace to be rejected by 
 
 [core147/](core147/README.md) now includes the complete Core/Task/manifest integration, all 22/7/6 reversible changes, the actual 114-check preparation and a separate full review of all twenty-nine files. The independent review reproduced all 161 source positions, twenty-one refusal controls and fifteen module interfaces. Both parent and child retain exact 147-function / fourteen-helper checks. This component prepares the fresh full SOURCE execution; the original model and physical qualification remain pending.
 
+## Query147 actual model and recovered Adjoint input
+
+[query147/](query147/README.md) retains the complete original Query SSA model's actual 67-case success, all 65,535 ordered descriptors, 256 page tails, 822 reader and 117 dptr calibrations, and six semantic mutants. Root independently decoded the entire result and every complete Owner input prefix while preserving exact large integers. The original four Query groups remain a separate integrated SOURCE requirement.
+
+[adjoint-original-delta/](adjoint-original-delta/README.md) recovers the exact original 5,134-byte scalar delta from its previously declared host path. One version-pinned binary read reached EOF and both full file-info records were identical. The original SHA-256 is unchanged; the original wrapper and metadata were recovered rather than regenerated. This closes the missing-file blocker and enables fresh Adjoint preparation/model execution.
+
 ## Complete records and next integration
 
 The two semantic/Owner envelopes preserve all eighteen original files and exact numerical bytes; the root fully decompressed them and checked every member. The larger envelope's direct connector read failed twice, so twelve exact immutable Git segments were read and joined; the whole byte count, SHA-256 and original Git object SHA-1 all matched. No recompression or JSON-number reserialization was used to establish that original object.
