@@ -1146,3 +1146,27 @@ published under tools/current_runtime/current110_compact_zero_candidate_v2/.
 Original65/formal3043/fullSOURCE qualification remains open. The ongoing formal
 zero CI, existing source profiles and all17 subsystem gates remain unchanged.
 The complete checkpoint110 publication receipt is retained.
+
+
+## Checkpoint 112 — recovered SOURCE v6 and first complete v7-v11 history batch
+
+Published170 recovered v6 paths representing all165 originally frozen unique
+bodies. The old unfrozen publication index recorded173 paths; three former
+duplicate alias names covering1650 bytes are unknown. Those names are not invented.
+All retained original bodies, actual observations and complete inverses are kept.
+
+Also published the first110-file batch from the848-file v7-v11 history inventory.
+This batch is explicitly incomplete for the full inventory, and all historical
+launches remain consumed with ready_launch null. Root completely read all243
+unique Git blobs covering the280 installed paths and checked full byte lengths,
+SHA256 values and Git object identities before publication.
+
+The actual history remains differentiated: v7 passed its inner SOURCE execution
+but failed the original128MiB packed-result bound. V8 and v9 reached the original
+2GiB memory bound; v10 and v11 still failed there after complete Query execution.
+The serialized Query schedule and child-only prepared projection are preserved
+with their actual unsuccessful full SOURCE results. No SOURCE, original32 or full
+subsystem qualification is added. V12 proceeds separately under the unchanged
+180-second inner/420-second outer/2GiB admission; this history batch does not
+qualify it. Complete checkpoint111 publication receipt and verified108-110 receipt
+storage relocation are retained.

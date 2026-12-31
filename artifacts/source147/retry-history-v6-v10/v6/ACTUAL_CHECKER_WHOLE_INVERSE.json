@@ -1,0 +1,229 @@
+{
+  "added_fixed_inputs": 40,
+  "added_full_failure_rechecks": 13,
+  "added_ordered_actual_reads": 93,
+  "after": {
+    "bytes": 10116,
+    "sha256": "dddcb6009dde5002961d46598af304ce73b4e645182cdcd8ce39f44a004749ca",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Recheck the complete actual installation against the frozen original payload.\"\"\"\nimport hashlib,json,resource,signal,stat,time,zlib\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read_json(p):return json.loads(p.read_bytes())\ndef exact_preflight(a,b):\n assert type(a)is dict and type(b)is dict and set(a)==set(b)\n for value in(a,b):\n  assert type(value['AST'])is list and len(value['AST'])==16 and len({x['name']for x in value['AST']})==16\n # The unchanged materializer obtains this inventory from a set of stage names.\n # Keep the original report intact and compare every unique whole AST member.\n assert {**a,'AST':sorted(a['AST'],key=lambda x:x['name'])}=={**b,'AST':sorted(b['AST'],key=lambda x:x['name'])}\ndef main():\n resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\n started=time.monotonic_ns();cpu=time.process_time_ns();out=ROOT/'actual-install';prepared=ROOT/'prepared'\n rb=(out/'REPORT.json').read_bytes();zb=(out/'REPORT.json.zlib').read_bytes()\n assert pin(rb)==dict(bytes=6500831,sha256='70c56be6d9a88953efef2668e1119bc8eb8b67c344f4c7a437eb9fce5b9d38cb')\n assert pin(zb)==dict(bytes=779731,sha256='4a9e57d74dd62e5c52dec9fdeccf25577d44b9b8033f4ef7a6bc393a657b0fd7')\n d=zlib.decompressobj();assert d.decompress(zb,len(rb)+1)==rb and d.eof and not d.unused_data and not d.unconsumed_tail\n r=json.loads(rb);h=read_json(out/'HANDOFF.json');qraw=(prepared/'MATERIALIZATION_REQUEST.v6.json').read_bytes();q=json.loads(qraw)\n code=(prepared/'MATERIALIZE_SOURCE147.v6.py').read_bytes();assert pin(code)=={k:q['controller'][k]for k in('bytes','sha256')}\n ns={'__name__':'_actual_materialization_exact_original_checker','__file__':q['controller']['path']};exec(compile(code,ns['__file__'],'exec'),ns)\n parts=[(Path('/tmp/heptatorch-source147-stage-repair-v2/transport')/('BUNDLE.part%03d.bin'%i)).read_bytes()for i in range(len(q['bundle_parts']))]\n values=ns['decode_bundle'](parts,q);values,retry_review=ns['derive_source147_retry'](values,q);assert pin(ns['enc'](retry_review))==q['retry_derivation'];spec,review=ns['preflight'](values,q);review['retry_derivation']=q['retry_derivation']\n exact_preflight(r['complete_preflight'],review);assert len(review['AST'])==16 and review['source_stage_files']==27\n assert r['schema']=='heptatorch.current110.source147.materialization-report.v1' and r['status']=='PASS_COMPLETE_SOURCE147_CONTROLS_MATERIALIZED_ONLY'\n assert r['resource']==ns['RESOURCE'] and r['controller']==q['controller']\n request_row=dict(path=ns['H']+'/r56-current110-source147-v6.MATERIALIZATION_REQUEST.json',**pin(qraw));assert r['request']==request_row\n entity_report=read_json(ROOT/'inputs/CURRENT_ENTITY_OBSERVATION_REPORT.json');entity_index={x['logical']['path']:x['actual']for x in entity_report['initial_all1046_reads']}\n expected_calls=[request_row,q['controller']]+q['bundle_parts']+spec['fixed_inputs']+[spec['previous_source147_failure']['report'],spec['previous_source147_failure']['handoff']]+spec['previous_source147_v2_failure']['failure']+spec['previous_source147_v3_failure']['failure']+spec['previous_source147_v4_failure']['failure']+spec['previous_source147_v5_failure']['failure']+list(spec['current_entity_observation']['documents'].values())+[x['actual']for x in entity_report['initial_all1046_reads']]+[entity_index[x['logical']]for x in entity_report['final_all1046_reads']]+[spec['query_materialization_report']]+[x['source']for x in spec['copies']]+spec['fixed_inputs']\n calls=r['all_input_calls'];assert len(calls)==len(expected_calls)==6495\n def descriptor(s,row):\n  assert type(s)is list and len(s)==9 and all(type(x)is int for x in s)\n  assert s[0]>=0 and s[1]>0 and stat.S_ISREG(s[2]) and s[3]==1 and s[4]>=0 and s[5]>=0 and s[6]==row['bytes'] and s[7]>0 and s[8]>0\n unique={}\n for actual,expected in zip(calls,expected_calls):\n  assert set(actual)=={'row','stat','whole_read'} and actual['row']==expected and actual['whole_read']is True\n  descriptor(actual['stat'],expected);rec=dict(row=expected,stat=actual['stat'])\n  assert expected['path']not in unique or unique[expected['path']]==rec\n  unique[expected['path']]=rec\n assert len(unique)==2180 and r['all_unique_input_records']==[unique[p]for p in sorted(unique)]\n assert len(spec['fixed_inputs'])==2165 and r['all_fixed_before_records']==[unique[x['path']]for x in spec['fixed_inputs']]\n entity_keys=('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns')\n for observed in entity_report['initial_all1046_reads']:\n  assert unique[observed['actual']['path']]['stat']==[observed['actual_entity'][k]for k in entity_keys]\n expected_dirs={p:dict(path=p,count=len(names),files=sorted(names))for p,names in spec['closed_directories'].items()}\n assert len(expected_dirs)==38 and r['complete_existing_directory_memberships']==expected_dirs\n outputs=[dict(name=n,row=row)for n,row in spec['outputs'].items()]+[dict(name='copy/'+Path(x['output']['path']).name,row=x['output'])for x in spec['copies']]\n assert len(outputs)==len(r['published_outputs'])==72\n for actual,expected in zip(r['published_outputs'],outputs):\n  assert set(actual)=={'name','row','stat','entire_bytes_equal'} and actual['name']==expected['name'] and actual['row']==expected['row'] and actual['entire_bytes_equal']is True\n  descriptor(actual['stat'],actual['row'])\n  if actual['name']in values:assert pin(values[actual['name']])=={k:actual['row'][k]for k in('bytes','sha256')}\n expected_inputs=sorted([str(Path(row['path']).relative_to(ns['INPUTROOT']))for n,row in spec['outputs'].items()if n.startswith('inputs/')]+[str(Path(x['output']['path']).relative_to(ns['INPUTROOT']))for x in spec['copies']])\n expected_stage=sorted(Path(row['path']).name for n,row in spec['outputs'].items()if n.startswith('stage/'))\n assert r['exact_output_directories']=={ns['INPUTROOT']:expected_inputs,ns['STAGE']:expected_stage}\n source=(out/'SOURCE_EXECUTION_ARGS.json').read_bytes();assert source==values['metadata/SOURCE_EXECUTION_ARGS.json']==(prepared/'SOURCE_EXECUTION_ARGS.json').read_bytes()\n assert json.loads(source)==spec['source_execution_args'] and r['source_execution_args']==dict(path=ns['AUDIT']+'/SOURCE_EXECUTION_ARGS.json',**pin(source))\n assert h['report']==dict(path=ns['AUDIT']+'/REPORT.json',**pin(rb)) and h['report_compressed']==dict(path=ns['AUDIT']+'/REPORT.json.zlib',**pin(zb))\n assert h['status']==r['status'] and h['source_execution_args']==r['source_execution_args'] and h['source_stage_files']==27 and h['total_output_files']==72 and h['stage']==ns['STAGE'] and h['input_root']==ns['INPUTROOT']\n for k in('all_original1833_inputs_preserved','all_original26_closures_preserved','all_original1192_reader_rows_preserved','failure_atomic_executable_stage'):assert r[k]is True\n for k in('source_executed','model_executed','native_executed'):assert r[k]is False\n assert r['full_SOURCE_admission']is r['original32_admission']is h['full_SOURCE_admission']is h['original32_admission']is None\n assert r['original_SOURCE_resource']==dict(timeout_seconds=180,memory_max_bytes=2147483648) and r['original_outer_resource']==dict(timeout_seconds=420,memory_max_bytes=2147483648,nice=19)\n status=read_json(out/'H_STATUS_01.raw.json');streams=read_json(out/'H_STREAMS_01.raw.json');start=read_json(out/'H_START.raw.json')\n job='1a2cb6f4ab6-13a23-3047';assert start['job']['id']==status['job_id']==streams['job_id']==job and start['reused']is False and start['launch']['ok']is True\n launch=read_json(prepared/'MATERIALIZATION_LAUNCH.json');assert all(start['job'][k]==launch[k]for k in('args','cwd','executable','host','idempotency_key'))\n assert status['state']=='succeeded' and status['exit_code']==0 and status['timed_out']is False and status['cancelled']is False\n assert all(status[k]is True for k in('output_complete','output_durable','terminal_publication_confirmed'))\n for name,size in(('stdout',832),('stderr',0)):\n  s=streams[name];raw=bytes.fromhex(s['bytes_hex']);assert s['offset']==0 and s['next_offset']==s['size']==size and s['eof']is True and raw==s['text'].encode()\n  assert status['log_bytes'][name]==dict(seen=size,stored=size) and status['log_synced'][name]is True and status['log_truncated'][name]is False and status['log_errors'][name]is None\n assert json.loads(streams['stdout']['text'])==dict(status=r['status'],report=h['report'],report_compressed=h['report_compressed'],handoff=dict(path=ns['AUDIT']+'/HANDOFF.json',**pin((out/'HANDOFF.json').read_bytes())))\n assert type(r['cpu_ns'])is int and 0<r['cpu_ns']<15_000_000_000 and type(r['elapsed_ns'])is int and 0<r['elapsed_ns']<30_000_000_000 and 0<r['maxrss_kib']<262144\n result=dict(schema='heptatorch.current110.source147.actual-installation-whole-review.v1',status='PASS_COMPLETE_ACTUAL_INSTALLATION_AND_UNCHANGED_SOURCE_LAUNCH',job_id=job,report=pin(rb),report_compressed=pin(zb),handoff=pin((out/'HANDOFF.json').read_bytes()),source_execution_args=pin(source),all_ordered_reads=6495,all_unique_input_records=2180,fixed_inputs_read_twice=2165,complete_closed_directories=38,all_original1833_inputs_preserved=True,all_original26_closures_preserved=True,original_reader_rows_preserved=1192,current_reader_rows=review['current_rows'],exact_new_file_aliases=44,whole_published_outputs=72,source_stage_files=27,AST=16,full_source_inverse_checks=len(review['full_source_inverses']),all1046_current_entities_match_fresh_actual_observations=True,additional_entity_configuration_inverse_checked=True,all_nine_POSIX_descriptor_integers_preserved=True,all_repeated_input_descriptors_equal=True,actual_cpu_ns=r['cpu_ns'],actual_elapsed_ns=r['elapsed_ns'],actual_maxrss_kib=r['maxrss_kib'],source_executed=False,full_SOURCE_admission=None,original32_admission=None,checker_cpu_ns=time.process_time_ns()-cpu,checker_elapsed_ns=time.monotonic_ns()-started)\n b=(json.dumps(result,sort_keys=True,indent=2)+'\\n').encode();(out/'COMPLETE_ACTUAL_INSTALL_REVIEW.json').write_bytes(b);signal.alarm(0);print(b.decode(),end='')\nif __name__=='__main__':main()\n"
+  },
+  "all_original_gate_resource_and_nine_descriptor_field_checks_retained": true,
+  "before": {
+    "bytes": 10059,
+    "sha256": "2521063c71155eac81fc8f74f6c27402e2d5c600bb2af0cc82bbe5644b8c71f4",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Recheck the complete actual installation against the frozen original payload.\"\"\"\nimport hashlib,json,resource,signal,stat,time,zlib\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read_json(p):return json.loads(p.read_bytes())\ndef exact_preflight(a,b):\n assert type(a)is dict and type(b)is dict and set(a)==set(b)\n for value in(a,b):\n  assert type(value['AST'])is list and len(value['AST'])==16 and len({x['name']for x in value['AST']})==16\n # The unchanged materializer obtains this inventory from a set of stage names.\n # Keep the original report intact and compare every unique whole AST member.\n assert {**a,'AST':sorted(a['AST'],key=lambda x:x['name'])}=={**b,'AST':sorted(b['AST'],key=lambda x:x['name'])}\ndef main():\n resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(30)\n started=time.monotonic_ns();cpu=time.process_time_ns();out=ROOT/'actual-install';prepared=ROOT/'prepared'\n rb=(out/'REPORT.json').read_bytes();zb=(out/'REPORT.json.zlib').read_bytes()\n assert pin(rb)==dict(bytes=6411220,sha256='18dff4459f1dc3a19aff7e91e7ffc092543cd122a06e9dec39532e6ce3212080')\n assert pin(zb)==dict(bytes=772223,sha256='b59d9d7e2a54f1ecb76074725956aaaadf699067c3c2cbcdcfb74e215f8683cb')\n d=zlib.decompressobj();assert d.decompress(zb,len(rb)+1)==rb and d.eof and not d.unused_data and not d.unconsumed_tail\n r=json.loads(rb);h=read_json(out/'HANDOFF.json');qraw=(prepared/'MATERIALIZATION_REQUEST.v5.json').read_bytes();q=json.loads(qraw)\n code=(prepared/'MATERIALIZE_SOURCE147.v5.py').read_bytes();assert pin(code)=={k:q['controller'][k]for k in('bytes','sha256')}\n ns={'__name__':'_actual_materialization_exact_original_checker','__file__':q['controller']['path']};exec(compile(code,ns['__file__'],'exec'),ns)\n parts=[(Path('/tmp/heptatorch-source147-stage-repair-v2/transport')/('BUNDLE.part%03d.bin'%i)).read_bytes()for i in range(len(q['bundle_parts']))]\n values=ns['decode_bundle'](parts,q);values,retry_review=ns['derive_source147_retry'](values,q);assert pin(ns['enc'](retry_review))==q['retry_derivation'];spec,review=ns['preflight'](values,q);review['retry_derivation']=q['retry_derivation']\n exact_preflight(r['complete_preflight'],review);assert len(review['AST'])==16 and review['source_stage_files']==27\n assert r['schema']=='heptatorch.current110.source147.materialization-report.v1' and r['status']=='PASS_COMPLETE_SOURCE147_CONTROLS_MATERIALIZED_ONLY'\n assert r['resource']==ns['RESOURCE'] and r['controller']==q['controller']\n request_row=dict(path=ns['H']+'/r56-current110-source147-v5.MATERIALIZATION_REQUEST.json',**pin(qraw));assert r['request']==request_row\n entity_report=read_json(ROOT/'actual-entity-observation/REPORT.json');entity_index={x['logical']['path']:x['actual']for x in entity_report['initial_all1046_reads']}\n expected_calls=[request_row,q['controller']]+q['bundle_parts']+spec['fixed_inputs']+[spec['previous_source147_failure']['report'],spec['previous_source147_failure']['handoff']]+spec['previous_source147_v2_failure']['failure']+spec['previous_source147_v3_failure']['failure']+spec['previous_source147_v4_failure']['failure']+list(spec['current_entity_observation']['documents'].values())+[x['actual']for x in entity_report['initial_all1046_reads']]+[entity_index[x['logical']]for x in entity_report['final_all1046_reads']]+[spec['query_materialization_report']]+[x['source']for x in spec['copies']]+spec['fixed_inputs']\n calls=r['all_input_calls'];assert len(calls)==len(expected_calls)==6402\n def descriptor(s,row):\n  assert type(s)is list and len(s)==9 and all(type(x)is int for x in s)\n  assert s[0]>=0 and s[1]>0 and stat.S_ISREG(s[2]) and s[3]==1 and s[4]>=0 and s[5]>=0 and s[6]==row['bytes'] and s[7]>0 and s[8]>0\n unique={}\n for actual,expected in zip(calls,expected_calls):\n  assert set(actual)=={'row','stat','whole_read'} and actual['row']==expected and actual['whole_read']is True\n  descriptor(actual['stat'],expected);rec=dict(row=expected,stat=actual['stat'])\n  assert expected['path']not in unique or unique[expected['path']]==rec\n  unique[expected['path']]=rec\n assert len(unique)==2140 and r['all_unique_input_records']==[unique[p]for p in sorted(unique)]\n assert len(spec['fixed_inputs'])==2125 and r['all_fixed_before_records']==[unique[x['path']]for x in spec['fixed_inputs']]\n entity_keys=('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns')\n for observed in entity_report['initial_all1046_reads']:\n  assert unique[observed['actual']['path']]['stat']==[observed['actual_entity'][k]for k in entity_keys]\n expected_dirs={p:dict(path=p,count=len(names),files=sorted(names))for p,names in spec['closed_directories'].items()}\n assert len(expected_dirs)==36 and r['complete_existing_directory_memberships']==expected_dirs\n outputs=[dict(name=n,row=row)for n,row in spec['outputs'].items()]+[dict(name='copy/'+Path(x['output']['path']).name,row=x['output'])for x in spec['copies']]\n assert len(outputs)==len(r['published_outputs'])==72\n for actual,expected in zip(r['published_outputs'],outputs):\n  assert set(actual)=={'name','row','stat','entire_bytes_equal'} and actual['name']==expected['name'] and actual['row']==expected['row'] and actual['entire_bytes_equal']is True\n  descriptor(actual['stat'],actual['row'])\n  if actual['name']in values:assert pin(values[actual['name']])=={k:actual['row'][k]for k in('bytes','sha256')}\n expected_inputs=sorted([str(Path(row['path']).relative_to(ns['INPUTROOT']))for n,row in spec['outputs'].items()if n.startswith('inputs/')]+[str(Path(x['output']['path']).relative_to(ns['INPUTROOT']))for x in spec['copies']])\n expected_stage=sorted(Path(row['path']).name for n,row in spec['outputs'].items()if n.startswith('stage/'))\n assert r['exact_output_directories']=={ns['INPUTROOT']:expected_inputs,ns['STAGE']:expected_stage}\n source=(out/'SOURCE_EXECUTION_ARGS.json').read_bytes();assert source==values['metadata/SOURCE_EXECUTION_ARGS.json']==(prepared/'SOURCE_EXECUTION_ARGS.json').read_bytes()\n assert json.loads(source)==spec['source_execution_args'] and r['source_execution_args']==dict(path=ns['AUDIT']+'/SOURCE_EXECUTION_ARGS.json',**pin(source))\n assert h['report']==dict(path=ns['AUDIT']+'/REPORT.json',**pin(rb)) and h['report_compressed']==dict(path=ns['AUDIT']+'/REPORT.json.zlib',**pin(zb))\n assert h['status']==r['status'] and h['source_execution_args']==r['source_execution_args'] and h['source_stage_files']==27 and h['total_output_files']==72 and h['stage']==ns['STAGE'] and h['input_root']==ns['INPUTROOT']\n for k in('all_original1833_inputs_preserved','all_original26_closures_preserved','all_original1192_reader_rows_preserved','failure_atomic_executable_stage'):assert r[k]is True\n for k in('source_executed','model_executed','native_executed'):assert r[k]is False\n assert r['full_SOURCE_admission']is r['original32_admission']is h['full_SOURCE_admission']is h['original32_admission']is None\n assert r['original_SOURCE_resource']==dict(timeout_seconds=180,memory_max_bytes=2147483648) and r['original_outer_resource']==dict(timeout_seconds=420,memory_max_bytes=2147483648,nice=19)\n status=read_json(out/'H_STATUS_01.raw.json');streams=read_json(out/'H_STREAMS_01.raw.json');start=read_json(out/'H_START.raw.json')\n job='1a2cb568d24-13a23-2d30';assert start['job']['id']==status['job_id']==streams['job_id']==job and start['reused']is False and start['launch']['ok']is True\n launch=read_json(prepared/'MATERIALIZATION_LAUNCH.json');assert all(start['job'][k]==launch[k]for k in('args','cwd','executable','host','idempotency_key'))\n assert status['state']=='succeeded' and status['exit_code']==0 and status['timed_out']is False and status['cancelled']is False\n assert all(status[k]is True for k in('output_complete','output_durable','terminal_publication_confirmed'))\n for name,size in(('stdout',832),('stderr',0)):\n  s=streams[name];raw=bytes.fromhex(s['bytes_hex']);assert s['offset']==0 and s['next_offset']==s['size']==size and s['eof']is True and raw==s['text'].encode()\n  assert status['log_bytes'][name]==dict(seen=size,stored=size) and status['log_synced'][name]is True and status['log_truncated'][name]is False and status['log_errors'][name]is None\n assert json.loads(streams['stdout']['text'])==dict(status=r['status'],report=h['report'],report_compressed=h['report_compressed'],handoff=dict(path=ns['AUDIT']+'/HANDOFF.json',**pin((out/'HANDOFF.json').read_bytes())))\n assert type(r['cpu_ns'])is int and 0<r['cpu_ns']<15_000_000_000 and type(r['elapsed_ns'])is int and 0<r['elapsed_ns']<30_000_000_000 and 0<r['maxrss_kib']<262144\n result=dict(schema='heptatorch.current110.source147.actual-installation-whole-review.v1',status='PASS_COMPLETE_ACTUAL_INSTALLATION_AND_UNCHANGED_SOURCE_LAUNCH',job_id=job,report=pin(rb),report_compressed=pin(zb),handoff=pin((out/'HANDOFF.json').read_bytes()),source_execution_args=pin(source),all_ordered_reads=6402,all_unique_input_records=2140,fixed_inputs_read_twice=2125,complete_closed_directories=36,all_original1833_inputs_preserved=True,all_original26_closures_preserved=True,original_reader_rows_preserved=1192,current_reader_rows=review['current_rows'],exact_new_file_aliases=44,whole_published_outputs=72,source_stage_files=27,AST=16,full_source_inverse_checks=len(review['full_source_inverses']),all1046_current_entities_match_fresh_actual_observations=True,additional_entity_configuration_inverse_checked=True,all_nine_POSIX_descriptor_integers_preserved=True,all_repeated_input_descriptors_equal=True,actual_cpu_ns=r['cpu_ns'],actual_elapsed_ns=r['elapsed_ns'],actual_maxrss_kib=r['maxrss_kib'],source_executed=False,full_SOURCE_admission=None,original32_admission=None,checker_cpu_ns=time.process_time_ns()-cpu,checker_elapsed_ns=time.monotonic_ns()-started)\n b=(json.dumps(result,sort_keys=True,indent=2)+'\\n').encode();(out/'COMPLETE_ACTUAL_INSTALL_REVIEW.json').write_bytes(b);signal.alarm(0);print(b.decode(),end='')\nif __name__=='__main__':main()\n"
+  },
+  "edits": [
+    {
+      "after": "bytes=6500831,sha256='70c56be6d9a88953efef2668e1119bc8eb8b67c344f4c7a437eb9fce5b9d38cb'",
+      "before": "bytes=6411220,sha256='18dff4459f1dc3a19aff7e91e7ffc092543cd122a06e9dec39532e6ce3212080'",
+      "offset": 1176,
+      "whole_after": {
+        "bytes": 10059,
+        "sha256": "1d58f6a4bb1c4e3f2dbbee06c9b559126b7aea114f6cabf7cc57844ef814cc58"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "2521063c71155eac81fc8f74f6c27402e2d5c600bb2af0cc82bbe5644b8c71f4"
+      }
+    },
+    {
+      "after": "bytes=779731,sha256='4a9e57d74dd62e5c52dec9fdeccf25577d44b9b8033f4ef7a6bc393a657b0fd7'",
+      "before": "bytes=772223,sha256='b59d9d7e2a54f1ecb76074725956aaaadf699067c3c2cbcdcfb74e215f8683cb'",
+      "offset": 1287,
+      "whole_after": {
+        "bytes": 10059,
+        "sha256": "4c05cd5d671da9b8b304c225bf2219847a118d4075f2cd53891501ccd418ed7f"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "1d58f6a4bb1c4e3f2dbbee06c9b559126b7aea114f6cabf7cc57844ef814cc58"
+      }
+    },
+    {
+      "after": "MATERIALIZATION_REQUEST.v6.json",
+      "before": "MATERIALIZATION_REQUEST.v5.json",
+      "offset": 1561,
+      "whole_after": {
+        "bytes": 10059,
+        "sha256": "093e0c6627ec220fba7d1bc115748a0d0b1368cd8557240740b0cb2d110940c9"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "4c05cd5d671da9b8b304c225bf2219847a118d4075f2cd53891501ccd418ed7f"
+      }
+    },
+    {
+      "after": "MATERIALIZE_SOURCE147.v6.py",
+      "before": "MATERIALIZE_SOURCE147.v5.py",
+      "offset": 1644,
+      "whole_after": {
+        "bytes": 10059,
+        "sha256": "4b24ebba4d0adc469be8df8a79b512af8757e6488e554d61b7576c4d4f27c86d"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "093e0c6627ec220fba7d1bc115748a0d0b1368cd8557240740b0cb2d110940c9"
+      }
+    },
+    {
+      "after": "source147-v6.MATERIALIZATION_REQUEST.json",
+      "before": "source147-v5.MATERIALIZATION_REQUEST.json",
+      "offset": 2680,
+      "whole_after": {
+        "bytes": 10059,
+        "sha256": "2ea4b4d8264ffc2d28f2dda0527e228730c0ceaae8a349fe076af4135fe03055"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "4b24ebba4d0adc469be8df8a79b512af8757e6488e554d61b7576c4d4f27c86d"
+      }
+    },
+    {
+      "after": "ROOT/'inputs/CURRENT_ENTITY_OBSERVATION_REPORT.json'",
+      "before": "ROOT/'actual-entity-observation/REPORT.json'",
+      "offset": 2794,
+      "whole_after": {
+        "bytes": 10067,
+        "sha256": "2903a7a8796dc53e8d16fff156384fe40760cc5f74a1bfb30f277b54a7b6ed7f"
+      },
+      "whole_before": {
+        "bytes": 10059,
+        "sha256": "2ea4b4d8264ffc2d28f2dda0527e228730c0ceaae8a349fe076af4135fe03055"
+      }
+    },
+    {
+      "after": "+spec['previous_source147_v4_failure']['failure']+spec['previous_source147_v5_failure']['failure']+list(",
+      "before": "+spec['previous_source147_v4_failure']['failure']+list(",
+      "offset": 3218,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "0c41ac5d29cd4bd61d62c27327aecc21978c8bb26b075ecc0a238e8339ea8cba"
+      },
+      "whole_before": {
+        "bytes": 10067,
+        "sha256": "2903a7a8796dc53e8d16fff156384fe40760cc5f74a1bfb30f277b54a7b6ed7f"
+      }
+    },
+    {
+      "after": "6495",
+      "before": "6402",
+      "offset": 3680,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "6c2806b6bafbac0fdafabd962d94c9128e8e0535bcc729b78ebffd71f5951299"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "0c41ac5d29cd4bd61d62c27327aecc21978c8bb26b075ecc0a238e8339ea8cba"
+      }
+    },
+    {
+      "after": "6495",
+      "before": "6402",
+      "offset": 9060,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "68b4aabae905dc5a2e0f44d18d29456390093db22adb2078fdb0779ccc0f25b2"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "6c2806b6bafbac0fdafabd962d94c9128e8e0535bcc729b78ebffd71f5951299"
+      }
+    },
+    {
+      "after": "2180",
+      "before": "2140",
+      "offset": 4290,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "37d9f9048d60042e45e6e1cd36f6e43cf82d5cde27c6688be5f7fce7cf8b1cd9"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "68b4aabae905dc5a2e0f44d18d29456390093db22adb2078fdb0779ccc0f25b2"
+      }
+    },
+    {
+      "after": "2180",
+      "before": "2140",
+      "offset": 9090,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "558a200600703cc8f856461edadd59abc97dd0e8397cc9714a1b47a3f4abbd39"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "37d9f9048d60042e45e6e1cd36f6e43cf82d5cde27c6688be5f7fce7cf8b1cd9"
+      }
+    },
+    {
+      "after": "2165",
+      "before": "2125",
+      "offset": 4400,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "3db7336e4438d2dacbd0cf959b680d9b2995a07dc0751079bc375406034a5a9a"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "558a200600703cc8f856461edadd59abc97dd0e8397cc9714a1b47a3f4abbd39"
+      }
+    },
+    {
+      "after": "2165",
+      "before": "2125",
+      "offset": 9119,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "5a671b20d8fd17e8b31c8a902cdd50234e4a0f127316e3da2f1f404c22061e4f"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "3db7336e4438d2dacbd0cf959b680d9b2995a07dc0751079bc375406034a5a9a"
+      }
+    },
+    {
+      "after": "len(expected_dirs)==38",
+      "before": "len(expected_dirs)==36",
+      "offset": 4886,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "97a1621667465b4a5e5f556ac28868df9b8744f24cc091954b84a744e3dab66c"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "5a671b20d8fd17e8b31c8a902cdd50234e4a0f127316e3da2f1f404c22061e4f"
+      }
+    },
+    {
+      "after": "complete_closed_directories=38",
+      "before": "complete_closed_directories=36",
+      "offset": 9124,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "088a67654fbf11b4e1cb1704df41069c338182aa1492f64ada707e3743f5113e"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "97a1621667465b4a5e5f556ac28868df9b8744f24cc091954b84a744e3dab66c"
+      }
+    },
+    {
+      "after": "1a2cb6f4ab6-13a23-3047",
+      "before": "1a2cb568d24-13a23-2d30",
+      "offset": 7429,
+      "whole_after": {
+        "bytes": 10116,
+        "sha256": "dddcb6009dde5002961d46598af304ce73b4e645182cdcd8ce39f44a004749ca"
+      },
+      "whole_before": {
+        "bytes": 10116,
+        "sha256": "088a67654fbf11b4e1cb1704df41069c338182aa1492f64ada707e3743f5113e"
+      }
+    }
+  ],
+  "full_SOURCE_admission": null,
+  "schema": "heptatorch.actual-source147-checker-v6-whole-inverse.v1",
+  "whole_forward_reverse_verified": true
+}

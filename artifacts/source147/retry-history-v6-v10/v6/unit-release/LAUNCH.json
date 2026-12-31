@@ -1,0 +1,19 @@
+{
+  "args": [
+    "-I",
+    "-S",
+    "-B",
+    "-c",
+    "\"\"\"Release only the exact dead transient unit after preserving its terminal state.\n\nThis does not start, signal, restart, or re-execute any SOURCE process.\nAll original SOURCE files and durable H jobs remain unchanged.\n\"\"\"\nimport json,os,subprocess\nUNIT='heptatorch-r47-c188-r56-current110-source147-ci-v1-followupv2.service'\nH='/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1'\nEXPECTED_DESCRIPTION='[systemd-run] /usr/bin/python3 -I -S -B '+H+'/r56-current110-source147-controls-v5/LOCAL_STAGE_ENTRY.py '+H+'/r56-current110-source147-actual-v5/receipts/r56-current110-source147-ci-v1/REQUEST.json '+H+'/r56-current110-source147-actual-v5/receipts/r56-current110-source147-ci-v1/OBSERVED_CGROUP.json'\nenv=dict(os.environ,XDG_RUNTIME_DIR='/run/user/'+str(os.getuid()),DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/'+str(os.getuid())+'/bus')\ndef query():\n argv=['/usr/bin/systemctl','--user','show',UNIT,'--property=Id,Description,LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,MainPID,ControlGroup,MemoryMax,RuntimeMaxUSec,InvocationID']\n r=subprocess.run(argv,env=env,capture_output=True,timeout=5)\n result=dict(argv=argv,exit_code=r.returncode,stdout=r.stdout.decode(),stderr=r.stderr.decode())\n result['properties']=dict(line.split('=',1)for line in result['stdout'].splitlines()if '='in line)\n return result\nbefore=query();p=before['properties']\nassert before['exit_code']==0 and not before['stderr']\nassert p['Id']==UNIT and p['Description']==EXPECTED_DESCRIPTION\nassert p['LoadState']=='loaded'and p['ActiveState']==p['SubState']=='failed'\nassert p['Result']=='exit-code'and p['ExecMainStatus']=='1'and p['MainPID']=='0'and p['ControlGroup']==''\nassert p['InvocationID']=='491a7cc449e547759757ff9efe683b92'\nassert p['MemoryMax']=='2147483648'and p['RuntimeMaxUSec']=='3min'\nprint(json.dumps(dict(phase='exact_dead_original_v5_unit_verified',before=before),sort_keys=True),flush=True)\nargv=['/usr/bin/systemctl','--user','reset-failed',UNIT]\nr=subprocess.run(argv,env=env,capture_output=True,timeout=5)\nreset=dict(argv=argv,exit_code=r.returncode,stdout=r.stdout.decode(),stderr=r.stderr.decode())\nassert r.returncode==0\nafter=query();a=after['properties']\nassert after['exit_code']in(0,1,4)and a['LoadState']=='not-found'and a['MainPID']=='0'and a['ControlGroup']==''\nprint(json.dumps(dict(schema='heptatorch.exact-terminated-source-unit-release.v1',status='PASS_EXACT_TERMINATED_V5_UNIT_NAME_RELEASED',before=before,reset=reset,after=after,source_process_started=False,source_process_signalled=False,original_failure_files_modified=False,old_H_job_replayed=False),sort_keys=True),flush=True)\n"
+  ],
+  "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+  "env": {
+    "PYTHONHASHSEED": "0"
+  },
+  "executable": "/usr/bin/python3",
+  "host": "ai395",
+  "idempotency_key": "heptatorch-r56-source147-release-exact-terminated-v5-unit",
+  "memory_max_bytes": 134217728,
+  "nice": 19,
+  "timeout_seconds": 30
+}

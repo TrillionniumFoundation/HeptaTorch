@@ -1,0 +1,108 @@
+{
+  "after": {
+    "bytes": 5286,
+    "sha256": "1aa12114d6c78835ea79a9631f5e1d241d8eb4be0c980ada02b4714e28b53de0",
+    "whole_utf8": "\"\"\"Verify complete genuine prelaunch output, transport, and every strict read row.\"\"\"\nimport base64,hashlib,json,pathlib,zlib\nROOT=pathlib.Path(__file__).resolve().parent\nA=ROOT/'actual-binding'\nD=pathlib.Path('/tmp/heptatorch-source147-query-context-repair-v6/derived-values')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(name):return json.loads((A/name).read_bytes())\ndef main():\n before=read('H_COMPRESSED_BEFORE.raw.json');assert before==read('H_COMPRESSED_AFTER.raw.json')\n chunks=[];offset=0\n for p in sorted(A.glob('H_PAGE_*.raw.json')):\n  j=json.loads(p.read_bytes());b=base64.b64decode(j['data_base64'],validate=True)\n  assert j['path']==before['path']and j['version']==before['version']and j['size']==before['size']and j['offset']==offset\n  assert j['chunk_sha256']==pin(b)['sha256'];offset+=len(b);assert j['next_offset']==offset and j['eof']==(offset==before['size']);chunks.append(b)\n zb=b''.join(chunks);assert zb==(A/'REPORT.json.zlib').read_bytes()and pin(zb)==dict(bytes=124557,sha256='dc6b58b542433cf1a59022e3b79a7796889e0d729d2d0dee7ed2ccb2cb890248')\n assert len(zb)==before['size']and pin(zb)['sha256']==before['sha256']\n d=zlib.decompressobj();rb=d.decompress(zb,1347519)\n assert d.eof and not d.unused_data and not d.unconsumed_tail and rb==(A/'REPORT.json').read_bytes()\n assert pin(rb)==dict(bytes=1347518,sha256='73486d15ecfa89197fdb08ed80daf97df3844fef59deedfab3576c24a95852a5')\n r=json.loads(rb);assert r['schema']=='heptatorch.complete-original-source-prelaunch-binding.v6'and r['status']=='PASS_COMPLETE_ORIGINAL_BINDING_AND_ABSENT_UNIT'\n assert r['strict_read_count']==len(r['all_strict_reads'])==1902 and r['closed_original_controls']==445 and r['current_reader_rows']==1374\n for k in ['all27_stage_members_rechecked','entire_original_bind_inputs_called','entire_original_load_inputs_called','entire_original_bind_ai_io_called']:assert r[k]is True\n for k in ['source_process_started','model_executed','compiler_executed','native_executed']:assert r[k]is False\n assert r['full_SOURCE_admission']is None\n for row in r['all_strict_reads']:\n  assert set(row)=={'path','expected','actual','whole_original_reader_called'}and row['whole_original_reader_called']is True\n  assert pathlib.Path(row['path']).is_absolute()and set(row['actual'])=={'bytes','sha256'}and row['actual']['bytes']>=0\n  if row['expected']is not None:assert row['actual']=={k:row['expected'][k]for k in ['bytes','sha256']}\n manifest_raw=(D/'stage/CONTROL_MANIFEST.json').read_bytes();manifest=json.loads(manifest_raw)\n assert r['manifest']==pin(manifest_raw)and r['controls']==manifest['files']and len(r['controls'])==26\n assert r['source_launch']==json.loads((D/'stage/RUN_SOURCE_INPUTS.json').read_bytes())\n assert r['unit']==r['source_launch']['stage']['unit']=='heptatorch-r47-c188-r56-current110-source147-ci-v1-followupv2.service'\n assert r['unit_before']['exit_code']in(0,1,4)and 'LoadState=not-found'in r['unit_before']['stdout']and 'MainPID=0'in r['unit_before']['stdout']\n start,status,streams=read('H_START.raw.json'),read('H_STATUS_01.raw.json'),read('H_STREAMS_01.raw.json')\n assert start['job']['id']==status['job_id']==streams['job_id']=='1a2cb716214-13a23-307c'\n launch=json.loads((ROOT/'prepared/BINDING_LAUNCH.json').read_bytes())\n assert all(start['job'][k]==launch[k]for k in ['args','cwd','executable','host','idempotency_key'])and start['launch']['ok']is True and start['reused']is False\n assert status['state']=='succeeded'and status['exit_code']==0 and status['timed_out']is False and status['cancelled']is False\n for k in ['output_complete','output_durable','terminal_publication_confirmed']:assert status[k]is True\n for name,size in [('stdout',635),('stderr',0)]:\n  x=streams[name];assert x['offset']==0 and x['size']==x['next_offset']==size and x['eof']is True and bytes.fromhex(x['bytes_hex'])==x['text'].encode()\n  assert status['log_bytes'][name]==dict(seen=size,stored=size)and status['log_synced'][name]is True and status['log_truncated'][name]is False and status['log_errors'][name]is None\n printed=json.loads(streams['stdout']['text']);assert printed==dict(status=r['status'],report=dict(path=before['path'][:-5],**pin(rb)),compressed=dict(path=before['path'],**pin(zb)),strict_read_count=1902,source_process_started=False)\n assert 0<r['cpu_ns']<15_000_000_000 and 0<r['elapsed_ns']<30_000_000_000\n original_info=json.loads((ROOT/'actual-install/H_FULL_REPORT_INFO.raw.json').read_bytes());original=(ROOT/'actual-install/REPORT.json').read_bytes()\n assert original_info['size']==len(original)and original_info['sha256']==pin(original)['sha256']\n result=dict(schema='heptatorch.complete-actual-original-binding-review.v6',status='PASS_COMPLETE_ACTUAL_BINDING_AND_DURABLE_TERMINAL',strict_reads=1902,closed_original_controls=445,current_reader_rows=1374,stage_files=27,source_process_started=False,full_SOURCE_admission=None,report=pin(rb),compressed=pin(zb),job_id=status['job_id'],all_terminal_stream_bytes_verified=True,all_original_complete_bind_functions_executed=True,source_launch_and_control_manifest_equal_frozen_complete_inputs=True)\n (A/'COMPLETE_BINDING_TERMINAL_REVIEW.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n')\n print(json.dumps(result,sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "all_original_1902_read_and_445_closed_predicates_unchanged": true,
+  "before": {
+    "bytes": 5279,
+    "sha256": "010dfbe6041af5adecc220eaa8e9a3fca5d88122360dda05c2d6356c0d201ff2",
+    "whole_utf8": "\"\"\"Verify complete genuine prelaunch output, transport, and every strict read row.\"\"\"\nimport base64,hashlib,json,pathlib,zlib\nROOT=pathlib.Path(__file__).resolve().parent\nA=ROOT/'actual-binding'\nD=pathlib.Path('/tmp/heptatorch-source147-entity-repair-v5/derived-values')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef read(name):return json.loads((A/name).read_bytes())\ndef main():\n before=read('H_COMPRESSED_BEFORE.raw.json');assert before==read('H_COMPRESSED_AFTER.raw.json')\n chunks=[];offset=0\n for p in sorted(A.glob('H_PAGE_*.raw.json')):\n  j=json.loads(p.read_bytes());b=base64.b64decode(j['data_base64'],validate=True)\n  assert j['path']==before['path']and j['version']==before['version']and j['size']==before['size']and j['offset']==offset\n  assert j['chunk_sha256']==pin(b)['sha256'];offset+=len(b);assert j['next_offset']==offset and j['eof']==(offset==before['size']);chunks.append(b)\n zb=b''.join(chunks);assert zb==(A/'REPORT.json.zlib').read_bytes()and pin(zb)==dict(bytes=124559,sha256='10c9babea9a3c401d8750c7006e6643cf87865f8df7cd774654e023a088b0c8e')\n assert len(zb)==before['size']and pin(zb)['sha256']==before['sha256']\n d=zlib.decompressobj();rb=d.decompress(zb,1347519)\n assert d.eof and not d.unused_data and not d.unconsumed_tail and rb==(A/'REPORT.json').read_bytes()\n assert pin(rb)==dict(bytes=1347518,sha256='ea8844ce08fb9704620e9c95c7dacaf20990119165ab154ab7ac7f3b7ecf3794')\n r=json.loads(rb);assert r['schema']=='heptatorch.complete-original-source-prelaunch-binding.v5'and r['status']=='PASS_COMPLETE_ORIGINAL_BINDING_AND_ABSENT_UNIT'\n assert r['strict_read_count']==len(r['all_strict_reads'])==1902 and r['closed_original_controls']==445 and r['current_reader_rows']==1374\n for k in ['all27_stage_members_rechecked','entire_original_bind_inputs_called','entire_original_load_inputs_called','entire_original_bind_ai_io_called']:assert r[k]is True\n for k in ['source_process_started','model_executed','compiler_executed','native_executed']:assert r[k]is False\n assert r['full_SOURCE_admission']is None\n for row in r['all_strict_reads']:\n  assert set(row)=={'path','expected','actual','whole_original_reader_called'}and row['whole_original_reader_called']is True\n  assert pathlib.Path(row['path']).is_absolute()and set(row['actual'])=={'bytes','sha256'}and row['actual']['bytes']>=0\n  if row['expected']is not None:assert row['actual']=={k:row['expected'][k]for k in ['bytes','sha256']}\n manifest_raw=(D/'stage/CONTROL_MANIFEST.json').read_bytes();manifest=json.loads(manifest_raw)\n assert r['manifest']==pin(manifest_raw)and r['controls']==manifest['files']and len(r['controls'])==26\n assert r['source_launch']==json.loads((D/'stage/RUN_SOURCE_INPUTS.json').read_bytes())\n assert r['unit']==r['source_launch']['stage']['unit']=='heptatorch-r47-c188-r56-current110-source147-ci-v1-followupv2.service'\n assert r['unit_before']['exit_code']in(0,1,4)and 'LoadState=not-found'in r['unit_before']['stdout']and 'MainPID=0'in r['unit_before']['stdout']\n start,status,streams=read('H_START.raw.json'),read('H_STATUS_01.raw.json'),read('H_STREAMS_01.raw.json')\n assert start['job']['id']==status['job_id']==streams['job_id']=='1a2cb5a3df3-13a23-2da9'\n launch=json.loads((ROOT/'prepared/BINDING_LAUNCH.json').read_bytes())\n assert all(start['job'][k]==launch[k]for k in ['args','cwd','executable','host','idempotency_key'])and start['launch']['ok']is True and start['reused']is False\n assert status['state']=='succeeded'and status['exit_code']==0 and status['timed_out']is False and status['cancelled']is False\n for k in ['output_complete','output_durable','terminal_publication_confirmed']:assert status[k]is True\n for name,size in [('stdout',635),('stderr',0)]:\n  x=streams[name];assert x['offset']==0 and x['size']==x['next_offset']==size and x['eof']is True and bytes.fromhex(x['bytes_hex'])==x['text'].encode()\n  assert status['log_bytes'][name]==dict(seen=size,stored=size)and status['log_synced'][name]is True and status['log_truncated'][name]is False and status['log_errors'][name]is None\n printed=json.loads(streams['stdout']['text']);assert printed==dict(status=r['status'],report=dict(path=before['path'][:-5],**pin(rb)),compressed=dict(path=before['path'],**pin(zb)),strict_read_count=1902,source_process_started=False)\n assert 0<r['cpu_ns']<15_000_000_000 and 0<r['elapsed_ns']<30_000_000_000\n original_info=json.loads((ROOT/'actual-install/H_FULL_REPORT_INFO.raw.json').read_bytes());original=(ROOT/'actual-install/REPORT.json').read_bytes()\n assert original_info['size']==len(original)and original_info['sha256']==pin(original)['sha256']\n result=dict(schema='heptatorch.complete-actual-original-binding-review.v5',status='PASS_COMPLETE_ACTUAL_BINDING_AND_DURABLE_TERMINAL',strict_reads=1902,closed_original_controls=445,current_reader_rows=1374,stage_files=27,source_process_started=False,full_SOURCE_admission=None,report=pin(rb),compressed=pin(zb),job_id=status['job_id'],all_terminal_stream_bytes_verified=True,all_original_complete_bind_functions_executed=True,source_launch_and_control_manifest_equal_frozen_complete_inputs=True)\n (A/'COMPLETE_BINDING_TERMINAL_REVIEW.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\\n')\n print(json.dumps(result,sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "complete_forward_reverse": true,
+  "edits": [
+    {
+      "after": "heptatorch-source147-query-context-repair-v6",
+      "before": "heptatorch-source147-entity-repair-v5",
+      "offset": 216,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "fcc910a9349f3876e09df0dcce0e277e696dbd4f17f8b1e4f257208026afe8a6"
+      },
+      "whole_before": {
+        "bytes": 5279,
+        "sha256": "010dfbe6041af5adecc220eaa8e9a3fca5d88122360dda05c2d6356c0d201ff2"
+      }
+    },
+    {
+      "after": "bytes=124557",
+      "before": "bytes=124559",
+      "offset": 1020,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "0764fcdf71a44d59aaa18876b2d5b738103e96c2ccc091ebe2dc999e51a82456"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "fcc910a9349f3876e09df0dcce0e277e696dbd4f17f8b1e4f257208026afe8a6"
+      }
+    },
+    {
+      "after": "dc6b58b542433cf1a59022e3b79a7796889e0d729d2d0dee7ed2ccb2cb890248",
+      "before": "10c9babea9a3c401d8750c7006e6643cf87865f8df7cd774654e023a088b0c8e",
+      "offset": 1041,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "4c3f4d344d89ca24a1512a27d0b4b381e519f151e83acd9f7952f9f412100d64"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "0764fcdf71a44d59aaa18876b2d5b738103e96c2ccc091ebe2dc999e51a82456"
+      }
+    },
+    {
+      "after": "73486d15ecfa89197fdb08ed80daf97df3844fef59deedfab3576c24a95852a5",
+      "before": "ea8844ce08fb9704620e9c95c7dacaf20990119165ab154ab7ac7f3b7ecf3794",
+      "offset": 1376,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "a3fe5ce0dc5838fa60776f9d061820fdae35beb2ede7bf77294dd02c0907875e"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "4c3f4d344d89ca24a1512a27d0b4b381e519f151e83acd9f7952f9f412100d64"
+      }
+    },
+    {
+      "after": "heptatorch.complete-original-source-prelaunch-binding.v6",
+      "before": "heptatorch.complete-original-source-prelaunch-binding.v5",
+      "offset": 1482,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "3586acbbd5633962c858aa56b342b7607ecee8c9fe68aef05cd4678229b87111"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "a3fe5ce0dc5838fa60776f9d061820fdae35beb2ede7bf77294dd02c0907875e"
+      }
+    },
+    {
+      "after": "1a2cb716214-13a23-307c",
+      "before": "1a2cb5a3df3-13a23-2da9",
+      "offset": 3186,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "2bd3953719ca4c59ab592126332bb1e4260a77a631b57ae842c5f14c999c647f"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "3586acbbd5633962c858aa56b342b7607ecee8c9fe68aef05cd4678229b87111"
+      }
+    },
+    {
+      "after": "heptatorch.complete-actual-original-binding-review.v6",
+      "before": "heptatorch.complete-actual-original-binding-review.v5",
+      "offset": 4632,
+      "whole_after": {
+        "bytes": 5286,
+        "sha256": "1aa12114d6c78835ea79a9631f5e1d241d8eb4be0c980ada02b4714e28b53de0"
+      },
+      "whole_before": {
+        "bytes": 5286,
+        "sha256": "2bd3953719ca4c59ab592126332bb1e4260a77a631b57ae842c5f14c999c647f"
+      }
+    }
+  ],
+  "schema": "heptatorch.complete-original-binding-checker-whole-inverse.v6"
+}
