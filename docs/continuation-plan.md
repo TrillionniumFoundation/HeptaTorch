@@ -2,6 +2,12 @@
 
 ## Current execution state
 
+### Complete retained zero-failure reader: original-limit CI passed
+
+[Run 52984847857](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52984847857), job 164052696882 at commit `1c6bb43893f608ea8d67c713838218b83225bc01`, completed the full reader successfully. The actual child used 17.918600014 wall seconds and 17.905041 CPU seconds, with 170,316 KiB maximum RSS, exit 0, both complete stream EOFs and child reaping. The original 90 CPU / 120 alarm seconds / 1 GiB and 130-second outer capture limits were retained.
+
+The reader checked all 341 transport files, 18,394 logical files, 15 original wire sessions, 1,515,145 original frame events, 8,107 compressed Owner members, 8,974 index records and 1,156 unindexed census relations. It binds the prior full Owner decode; it does not rerun that decoder or native code. The original numeric run remains failed. Root read the complete 38,197-byte CI ZIP and all six members, then independently verified the 347 input and control versions with all nine POSIX integers exactly preserved, the complete streams, original limits and report equality. [The full CI delivery](../tools/current_runtime/current110_capacity_souget_zero/ci-original3043-failure-52961848813-v1/ci-reader-52984847857-v1/COMPLETE_DELIVERY.json) retains the original ZIP, every report, both version inventories, full job log and independent root verifier.
+
 ### SOURCE v13: actual installation and binding passed; full SOURCE hit the original memory limit
 
 The complete v13 installation and binding deliveries preserve 108 payload paths. Installation completed all 7,340 ordered reads, 2,525 unique inputs, 2,510 fixed inputs read twice, 52 closed directories, all 1,046 physical entity observations and their nine POSIX fields. Binding completed 1,902 strict reads, 445 closed controls and all 27 stage files. Both retained the original 15 CPU / 30 alarm / 35 outer seconds and 256 MiB limits. Root independently checked every complete Git body, all 15 installation-checker and six binding-checker inverse edits, and actually ran the unchanged report-transfer checker: all 14 stable remote pages reconstruct the complete 7,294,096-byte report and 853,147-byte compressed report, with exact EOF and hashes.
