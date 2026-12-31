@@ -2,11 +2,19 @@
 
 ## Current execution state
 
+### Unified Scalar and bulk Owner I/O source
+
+The [complete composed source](../tools/current_runtime/current110_scalar_result_physical_u8_bulk_io_v1/README.md) now contains all 4,482 functions / 44,494 blocks / 210,563 instructions in the original 64 units. Six changed old functions are disjoint, twelve Scalar functions are added, and 4,464 original functions remain unchanged. Both entire composition orders and the complete inverse pass. The unchanged source checker accepts every body, import, signature, module dependency and original limit; all 28 clients and the whole bulk Owner unit are retained. The lossless twelve-part capsule contains 112 complete source/profile/builder files. A separate full restoration and original source check passed. A distinct fresh65 and complete same-image validation are being prepared; existing native qualifications do not transfer.
+
+The bulk-only formal workflow is [53010261956](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53010261956), published by `9398c77f`; its latest observed state is queued. The independent SOURCE input recovery workflow is [53011151353](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53011151353), published by `bc0078d3`; its latest observed state is queued. Neither observation substitutes for a successful original gate.
+
+The [third fixed-input recovery checkpoint](../tools/current_runtime/current110_source147_actions_migration_v1/input-recovery-checkpoint-v3/README.md) preserves the entire exact v14 installation specification and all old 564 / current 536 missing-body rows. Twenty-eight additional original bodies have been recovered and fully read from Git. The current union is 679 / 1,215 unique bodies, or 145,050,964 / 429,365,878 bytes. The remaining 536 bodies include identified historical observations whose original bytes must be recovered. Original 2,564 paths, SOURCE resource limits, six memory observations and prior unknown release identity remain fixed.
+
 ### Original physical-cursor failure and local working-space recovery
 
 The [complete original failure audit](../tools/current_runtime/current110_capacity_souget_physical_cursor/ci-original3043-failure-52979186692-v1/README.md) retains both original 1,200-second worker failures, exactly 128 completed matches per client, all 9,750 member identities / 822,937 wire events and the actual complete Owner reader. Root verified all 47 delivered paths, both full document archive transports and five complete controller inverses. Original phase CPU breakdowns are absent; the complete 355-part raw ZIP transport is still in progress.
 
-The [historical sample duplicate release](../artifacts/storage/verified-wire-sample-duplicates-v1/README.md) first anchors all original compressed contents and the actual 1,464-member / 1,344-local-file verification. The following exact release can recover 50,871,106 logical bytes without removing any unique source, native image, input or observation. Its actual removal result follows separately.
+The [historical sample duplicate release](../artifacts/storage/verified-wire-sample-duplicates-v1/README.md) first anchors all original compressed contents and the actual 1,464-member / 1,344-local-file verification. The later exact release actually removed 1,344 verified sample duplicates, releasing 50,871,106 logical bytes / 53,313,536 allocated bytes. Its complete result is preserved with checkpoint 132; unique sources, native images, inputs and observations remain retained.
 
 ### Composed physical-cursor bulk Owner I/O implementation
 
@@ -18,7 +26,7 @@ Both strict builder digests are now synchronized in v5. A second actual compilat
 
 The [formal runtime pipeline](../tools/current_runtime/scalar_result_contract_v1/runtime-ci-v1/README.md) retains all original source/toolchain/fresh65/machine64 steps and adds one combined neutral-plus-two-live-family observation stage. Root verified the current four production preconditions, the entire original 66,111-byte controller with its single service-selector extension, and all seven unchanged preceding workflow steps. Runtime requires the same-head complete build, every original machine proof, the exact f16 native image, all original observation populations, 1500/1800-second deadlines, aggregate 4 GiB, Nice 19 and complete process/EOF cleanup.
 
-All actual local preparation inputs, nine processes and refusal controls are preserved in the complete 194-member preflight archive, now fully transported and reconstructed from Git. Publication `4778fa6cf7824f590f6e408d95bbc434dc0d2be6` triggered the actual push workflow run `52999943024`, job `164103345183`. Its observed state is queued; its outcome and the independent complete live-frame reader remain pending. Qualification and production registry remain unchanged.
+All actual local preparation inputs, nine processes and refusal controls are preserved in the complete 194-member preflight archive, now fully transported and reconstructed from Git. Publication `4778fa6cf7824f590f6e408d95bbc434dc0d2be6` triggered the actual push workflow run `52999943024`, job `164103345183`. The actual workflow now reports success for all 15 job steps, including source110, toolchain4, fresh65, machine64 and the complete Scalar/Owner runtime. The complete formal artifact and independent readback are being preserved and reviewed. Qualification and production registry remain unchanged.
 
 ### Scalar live-family boundary repair and independent source binding
 
