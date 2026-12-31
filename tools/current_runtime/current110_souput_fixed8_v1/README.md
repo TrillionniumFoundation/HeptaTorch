@@ -1,0 +1,9 @@
+# Fixed eight-byte so_uput HIA candidate
+
+The complete 824-byte original writer is replaced by a 2,168-byte HIA body with eight ordered byte stores. The original u64 address wrap, little-endian bytes, first trap, partial write prefix, return value, ABI and effects remain unchanged. The canonical 110-file relation changes exactly runtime, provider 01 and manifest; all other 107 files are unchanged.
+
+The complete source model passes 17,805 cases, including 10,202 first traps and six actual source mutants. Complete successful paths use 44 rather than 127 HIA instructions. Fresh bounded native compilation after the executor reset emits exactly the same 16,773,120-byte candidate image as the earlier observed run, within the original image cap. It reuses 63 originally pinned objects and is a two-process diagnostic build.
+
+New sequential original and candidate processes each complete 12,220 frames, including the complete fixed 11,812-frame prefix, 140 full original Owner comparisons, three 128-repeat controls and 24 original boundaries. Every request, response, event and terminal stream is read in full; all five wire streams agree exactly. Full original Owner XZ bodies for the 140 selected checkpoints are included. Timing comes from one actual bounded pair and does not establish full3043 acceleration.
+
+The old observed comparison is preserved separately. Its original temporary native outputs were lost at executor reset; no new process is represented as an old execution. Source inverse and model proof bytes were reconstructed exactly. The complete exporter retains all declared logical files, full physical observations, deduplicated complete bodies and exact gzip reconstruction. The full input v9 ZIP is an external fixed artifact, not embedded. No fresh65, full SOURCE, original3043 or full PyTorch qualification is granted.
