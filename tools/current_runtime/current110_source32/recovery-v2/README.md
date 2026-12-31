@@ -46,6 +46,10 @@ An initial test incorrectly expected trailing JSON whitespace to be rejected by 
 
 [adjoint147/](adjoint147/README.md) retains the unchanged original model and VM and the actual 1,115 controls, 745 complete legacy traces, five semantic mutants and seventeen relation refusals. The original execution passed in 10.2602 CPU seconds and 10.3105 elapsed seconds under the original 180-second / 2-GiB bounds. Root independently replayed the entire 32,822,393-byte source relation, all eight original inputs and every current-to-prior-to-historical result field. These are two complete loop-body source controls with explicit synthetic cutpoints; full Owner graph and native qualification remain separate.
 
+## Complete Query147 integration payload
+
+[query147-binding/](query147-binding/README.md) supplies the complete original four-group integration and supervisor, all 27 payload files and a create-only bounded materializer. All 46/22/3/14/9 source transformations are preserved and independently replayed. The actual local construction checked all 110 files and 4,470 functions, twelve factory, six metadata and four prewrite refusals. The original four groups and full SOURCE must still execute on the new shared physical context.
+
 ## Complete records and next integration
 
 The two semantic/Owner envelopes preserve all eighteen original files and exact numerical bytes; the root fully decompressed them and checked every member. The larger envelope's direct connector read failed twice, so twelve exact immutable Git segments were read and joined; the whole byte count, SHA-256 and original Git object SHA-1 all matched. No recompression or JSON-number reserialization was used to establish that original object.
