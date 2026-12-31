@@ -883,3 +883,12 @@ The current acceptance checker validates accounting and source-registered comple
 
 `make acceptance-status` checks target accounting. `make full-acceptance` remains unsuccessful until full native contracts and independent verifiers are complete.
 
+
+
+## Checkpoint 95 — exact v10 Owner + fixed-eight so_uget formal pipeline
+
+The new isolated `current110-souget-fixed8.yml` workflow builds the actual combination used by the reader diagnostic: the complete 47,552-byte v10 Owner unit plus the 3,148-byte so_uget body. Its source profile binds all 110 files, both original 14-file clients and the unchanged 14 resource limits. Relative to the canonical endpoint exactly five source files change; all other 105 remain byte-identical. The original R54 archive is restored by 63 complete reversible operations, producing 32,999,513 bytes. The aggregate contains 4,470 functions, 44,438 blocks and 210,456 instructions; all 64 units and 26,586 external call occurrences are checked.
+
+All 57 installation files were independently read back from complete Git contents, including the binary inverse gzip through its immutable custody commit. Root then executed the exact complete source preflight: all 110 members, the full controller/source inverses and all eight inverse-refusal controls passed in 5.886442290000559 seconds. The earlier original bridge execution retained all 12 tests and 91 checks. Full inputs, outputs, preparation failures and the root review are committed under `tools/current_runtime/current110_souget_fixed8/formal-proof-v1/`.
+
+The pushed workflow starts the real source, toolchain, fresh65, machine64 and both complete original3043 stages. Each numerical client retains all 3,043 cases, 24 batches, 48 children, 1,200-second worker, 1,300-second outer and 4 GiB memory limits. The new formal image and both complete numerical results remain unqualified until those stages finish. This does not change the default current110 0/0/0 totals or the existing two R53-scoped ScalarType registry entries.
