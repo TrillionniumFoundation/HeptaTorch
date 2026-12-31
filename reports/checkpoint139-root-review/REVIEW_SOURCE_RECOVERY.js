@@ -1,0 +1,13 @@
+function reviewSource(get,B){
+ const need=(x,m)=>{if(!x)throw Error(m)},J=x=>JSON.parse(get(x)),spec=J("09be5082637612411e6461d6d2c94d5802f18652"),all=new Map(),paths=new Set();
+ for(const r of spec.fixed_inputs){need(!paths.has(r.path),"duplicate path");paths.add(r.path);if(!all.has(r.sha256))all.set(r.sha256,{bytes:r.bytes,paths:[]});need(all.get(r.sha256).bytes===r.bytes,"same body size");all.get(r.sha256).paths.push(r.path);}
+ need(all.size===1215&&paths.size===2564&&[...all.values()].reduce((s,r)=>s+r.bytes,0)===429365878,"fixed whole population");
+ let previous=new Set();const census=[],refs=[[679,145050964,"a64259992e7aebb4ec849f9d8965854d48ff2e0a"],[688,217810139,"7dabfcffb4c2c0701efe65ed42af309bba6744df"],[690,238418907,"cda0e700e3857a5798fa057a54e8292f9d358117"],[730,242157375,"54cdecb6406cb73ad440572bf84ae6a4981bbd4f"]];
+ for(const[n,bytes,sha]of refs){const a=J(sha),s=new Set(a);need(a.length===n&&s.size===n,"whole known population");for(const k of previous)need(s.has(k),"no previous body lost");let sum=0,missing=0,mb=0,mp=0;for(const[k,r]of all){if(s.has(k))sum+=r.bytes;else{missing++;mb+=r.bytes;mp+=r.paths.length;}}need(sum===bytes&&missing+n===1215,"exact whole bytes");census.push({recovered:n,recovered_bytes:sum,missing,missing_bytes:mb,missing_paths:mp});previous=s;}
+ const remaining=J("7c9777611ccafff031e5391b2d921a48479bb4a2"),seen=new Set();
+ for(const r of remaining.remaining){need(!previous.has(r.sha256)&&!seen.has(r.sha256),"unique missing body");seen.add(r.sha256);const x=all.get(r.sha256);need(x&&x.bytes===r.bytes&&JSON.stringify([...x.paths].sort())===JSON.stringify([...r.paths].sort()),"all original missing paths/pins");}need(seen.size===485,"entire remaining set");need(JSON.stringify(remaining.counts)===JSON.stringify(census[3]),"final published counts");
+ const targets=J("795200697271626c98314842485edd32360dad11").bodies,old=new Set(J(refs[2][2])),added=new Set();let bytes=0;
+ for(const r of targets){const t=r.target,d=r.donor,b=get(d.git_blob_sha),p=B.pin(b);need(!old.has(t.sha256)&&previous.has(t.sha256)&&!added.has(t.sha256),"new target");added.add(t.sha256);need(B.gitsha(b)===d.git_blob_sha&&p.sha256===t.sha256&&p.sha256===d.sha256&&p.bytes===t.bytes&&p.bytes===d.bytes,"entire original donor bytes");need(JSON.stringify([...t.paths].sort())===JSON.stringify([...all.get(t.sha256).paths].sort()),"new target full paths");bytes+=p.bytes;}
+ need(targets.length===40&&added.size===40&&bytes===3738468,"all40 exact bodies");
+ return {schema:"heptatorch.cp139.root-source-recovery-review.v1",status:"PASS",census,new_original40_whole_Git_bodies_checked:true,new40_bytes:bytes,remaining_original_paths:637,SOURCE_executed:false,full_SOURCE_admission:false};
+}
