@@ -1,0 +1,13 @@
+# Complete original975 reference archive audit
+
+This new audit fully reads the original GitHub Actions artifact from run [52869744747](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52869744747), artifact 18290044093: 41,255,611 bytes, SHA256 `37ad4607a1cc532e91216b1e7f383530811f204a04c20841a408f41f8d7f40e4`.
+
+The actual verifier consumed all 352 ZIP members / 56,331,691 uncompressed bytes and restored all 245 reference members / 21,416,681 bytes inside the exact closed original source namespace. It ran both complete original reference readers twice, preserving their source, case order, input, invocation, graph and output predicates. Both complete Python return bodies exactly match the original live CI identities: original731 is 9,090,547 bytes / d94f92e06e55424306948866d006b6cd329ea6554817be30e5de3786d37bb636; additional244 is 1,510,598 bytes / 798caeda3fad7375ff8164d1108314fc350f5d6c10fd3b613fd52f06297e70e6.
+
+The unchanged installation readers reproduced every original result over all 12,567 immutable wheel members. Every captured gzip stream was checked through a single complete EOF. Independent byte-level checks reconstructed every logical snapshot from its physical storage, shape, strides and offset, then checked all 170,396 Bool values against zero classification of the exact float, complex or integer words. Signed zero, arbitrary NaN payloads, complex lanes and integer widths are handled directly as bits. All 975 cases passed; the complete original731 population includes 93 gradient descriptors.
+
+The readonly replay attempted no Torch import, subprocess, network connection or source mutation. Every restored input and the whole ZIP were read again after replay. Actual execution used 11.829 CPU seconds / 11.894 wall seconds and exited zero. This is a new archive audit after the container replacement, not a reconstruction of the lost earlier audit report, new Torch execution, native execution or full-SOURCE qualification.
+
+`VERIFY_REFERENCE975_ARCHIVE.py` accepts `--archive` and a fresh `--output`. It intentionally accepts only the whole fixed artifact and refuses conflicting files in the closed recorded replay directory. The original artifact contains the complete input source. `result/REPORT.json` is the unmodified full actual report, with all 352 member identities and every case check.
+
+`RESTORE_READER_RETURNS.py --manifest reader-returns/MANIFEST.json --output FRESH_DIRECTORY` reconstructs both complete reader-return JSON bodies from the five checked base64 chunks. It preserves their full integer words and performs no captured-code execution. Both outputs were actually restored and byte-verified; the complete stdout/stderr and execution receipt are retained.
