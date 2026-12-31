@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Apply a reversible Scalar/Scalar extension to the complete pinned source110.
+
+This prepares a candidate only. It does not run Torch, confer qualification,
+modify the two installed ScalarType profiles, or relax any original limit.
+"""
+import argparse
+import copy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import re
+import shutil
+import sys
+
+BASE_PROFILE_SHA256 = 'f7066be330237dbb7270c1acfca4f1d15fed6d295e01c46bbba353532d986431'
+BASE_RUNTIME_SHA256 = '38eeb5ad2ae2a38e942e52687a5caaee75e911f4b69321bc1a0e6baa2ca3a0e6'
+SOURCE = Path('source82/tools/current_runtime/source')
+HIGH = 'scan3920v1_24'
+LOW = 'f32_f64_fill_joint_partition_r40_v1_extra_1'
+MOVED = 'scalartypereply3323_valid_size'
+
+def need(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+def pin(raw):
+    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+
+def dump(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+
+def replace_once(raw, old, new):
+    need(raw.count(old) == 1, 'one complete exact source occurrence')
+    return raw.replace(old, new, 1)
+
+def command_extension(old):
+    head = old.split(b'\n', 1)[0]
+    need(head.endswith(b'entry(start)'), 'original complete ScalarType dispatch entry')
+    new_head = head[:-len(b'entry(start)')] + b'entry(purescalar_route)'
+    blocks = b'''block purescalar_route(pr:readbuf,po:mutbuf,ps:mutbuf,pc:u64,pa:u64,pf:u64)
+  opcode:u64 = call(pr,pc) {"function":"getr"}
+  lower:u64 = const() {"value":61102}
+  upper:u64 = const() {"value":61104}
+  above:bool = compare.ge(opcode,lower)
+  below:bool = compare.le(opcode,upper)
+  selected:bool = bool.and(above,below)
+  branch selected purescalar_selected(pr,po,ps,pc,pa,opcode) start(pr,po,ps,pc,pa,pf)
+block purescalar_selected(sr:readbuf,so:mutbuf,ss:mutbuf,sc:u64,sa:u64,sop:u64)
+  response:u64 = call(sr,so,ss,sc,sa,sop) {"function":"purescalar_command_v1"}
+  ret(response)
+'''
+    new = new_head + b'\n' + blocks + old[len(head)+1:]
+    need(new[len(new_head)+1+len(blocks):] == old[len(head)+1:],
+         'all original ScalarType dispatch blocks byte identical')
+    return new, dict(old_header=head.decode(), new_header=new_head.decode(),
+                    added_blocks=blocks.decode())
+
+def reply_extension(old):
+    old_kind = b'  is_type:bool = bool.or(is_cast,is_promote)\n'
+    new_kind = b'''  old_type:bool = bool.or(is_cast,is_promote)
+  scalar_min:u64 = const() {"value":61102}
+  scalar_max:u64 = const() {"value":61104}
+  scalar_above:bool = compare.ge(opcode,scalar_min)
+  scalar_below:bool = compare.le(opcode,scalar_max)
+  new_scalar:bool = bool.and(scalar_above,scalar_below)
+  is_type:bool = bool.or(old_type,new_scalar)
+'''
+    old_branch = b'  branch qmatches format_check(qs,qn,qpos,qop,qvalue) zero()\n'
+    new_branch = b'''  branch qmatches scalar_or_previous(qs,qn,qpos,qop,qvalue) zero()
+block scalar_or_previous(ns:readbuf,nn:u64,np:u64,no:u64,nv:u64)
+  first_new:u64 = const() {"value":61102}
+  new_selected:bool = compare.ge(no,first_new)
+  branch new_selected scalar_check(ns,nn,np,no,nv) format_check(ns,nn,np,no,nv)
+block scalar_check(xs:readbuf,xn:u64,xp:u64,xo:u64,xv:u64)
+  matched:u64 = call(xs,xp,xo,xv) {"function":"purescalar_reply_matches_v1"}
+  one_match:u64 = const() {"value":1}
+  exact:bool = compare.eq(matched,one_match)
+  branch exact done(xn) zero()
+'''
+    new = replace_once(replace_once(old, old_kind, new_kind), old_branch, new_branch)
+    need(replace_once(replace_once(new, new_kind, old_kind), new_branch, old_branch) == old,
+         'whole original reply-validator inverse')
+    return new, dict(edits=[dict(old=old_kind.decode(), new=new_kind.decode()),
+                            dict(old=old_branch.decode(), new=new_branch.decode())])
+
+def prepare(args):
+    sys.dont_write_bytecode = True
+    base = args.canonical.absolute()
+    output = args.output.absolute()
+    need(not output.exists(), 'fresh isolated candidate output')
+    profile_raw = (base/'PROFILE.json').read_bytes()
+    need(pin(profile_raw)['sha256'] == BASE_PROFILE_SHA256, 'whole canonical110 PROFILE')
+    profile = json.loads(profile_raw)
+    need(len(profile['files']) == 110, 'all original110 input roles')
+    sources = dict(profile['files'])
+    for kind in ('builder', 'stack_inspector'):
+        row = profile[kind]
+        sources[row['path']] = {k:row[k] for k in ('bytes','sha256')}
+    for name, expected in sources.items():
+        need(pin((base/name).read_bytes()) == expected, 'whole original input: '+name)
+    extension_raw = args.extension.read_bytes()
+    need(pin(extension_raw)['sha256'] == args.extension_sha256, 'whole reviewed HIA extension')
+    spec = importlib.util.spec_from_file_location('scalar_result_pinned_builder', base/profile['builder']['path'])
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    original_manifest_raw = (base/SOURCE/'manifest.json').read_bytes()
+    original_manifest = json.loads(original_manifest_raw)
+    original_runtime, original_units, original_summary = builder.check_sources(
+        original_manifest, base/SOURCE, lambda p,e:builder.read_file(p,e))
+    need(pin(original_runtime)['sha256'] == BASE_RUNTIME_SHA256
+         and original_summary['complete_core_bodies_matched'] == 4470,
+         'original full4470 body and64-unit graph')
+    aggregate = builder.parse_source(original_runtime)
+    extension = builder.parse_source(extension_raw)
+    new_defs = extension['definitions']
+    need(len(new_defs) == 12
+         and not new_defs.keys() & aggregate['definitions'].keys(), 'all12 unique added functions')
+    for opcode in (61102,61103,61104):
+        need(b'"value":'+str(opcode).encode()+b'}' not in original_runtime,
+             'previously unassigned opcode')
+    changed = {}
+    command, command_relation = command_extension(aggregate['definitions']['classnll3410_previous_command'])
+    changed['classnll3410_previous_command'] = command
+    old_header = aggregate['definitions']['state_header']
+    old_call = b'"function":"runtime_default_scalar_dtype_valid"'
+    new_call = b'"function":"purescalar_default_header_valid_v1"'
+    changed['state_header'] = replace_once(old_header, old_call, new_call)
+    need(replace_once(changed['state_header'],new_call,old_call) == old_header,
+         'whole original state-header inverse')
+    changed['scalartypereply3323_valid_size'], reply_relation = reply_extension(
+        aggregate['definitions']['scalartypereply3323_valid_size'])
+    runtime = original_runtime
+    for name, value in changed.items():
+        runtime = replace_once(runtime, aggregate['definitions'][name], value)
+    runtime += b''.join(new_defs.values())
+    actual = builder.parse_source(runtime)
+    need(actual['functions'] == 4482, 'complete4482 candidate functions')
+    for name, body in aggregate['definitions'].items():
+        if name not in changed:
+            need(actual['definitions'][name] == body, 'unchanged whole original body: '+name)
+    inverse = runtime[:-sum(map(len,new_defs.values()))]
+    for name, value in changed.items():
+        inverse = replace_once(inverse, value, aggregate['definitions'][name])
+    need(inverse == original_runtime, 'byte-exact complete15MB aggregate inverse')
+    shutil.copytree(base, output/'package')
+    package = output/'package'
+    source = package/SOURCE
+    (source/'runtime.hepta').write_bytes(runtime)
+    unit_relations = []
+    manifest = copy.deepcopy(original_manifest)
+    manifest['name'] = 'scalar-result-scalar-scalar-full-current110-candidate-v1'
+    manifest['runtime'].update(sha256=pin(runtime)['sha256'],
+        **{k:actual[k] for k in ('functions','blocks','instructions')})
+    added_providers = {name:HIGH for name in new_defs}
+    for row, raw, parsed in original_units:
+        body = raw
+        edits = []
+        def edit(at, before, after):
+            nonlocal body
+            need(body[at:at+len(before)] == before, 'exact complete unit edit preimage')
+            edits.append(dict(offset=at,old=before.decode(),new=after.decode()))
+            body = body[:at]+after+body[at+len(before):]
+        def change(before, after):
+            need(body.count(before) == 1, 'one complete exact unit occurrence')
+            edit(body.index(before),before,after)
+        moved_out = [MOVED] if row['name'] == LOW else []
+        moved_in = [MOVED] if row['name'] == HIGH else []
+        local_changes = [name for name in changed if name in parsed['definitions'] and name not in moved_out]
+        for name in local_changes:
+            change(parsed['definitions'][name], changed[name])
+        for name in moved_out:
+            change(parsed['definitions'][name],b'')
+        additions = [name for name in new_defs if added_providers[name] == row['name']]
+        if additions or moved_in or moved_out:
+            export_begin = body.index(b'exports(')
+            export_end = body.index(b')\n',export_begin)+2
+            exports = [n for n in parsed['exports'] if n not in moved_out]+additions+moved_in
+            new_exports = ('exports('+','.join(exports)+')\n').encode()
+            edit(export_begin,body[export_begin:export_end],new_exports)
+            suffix = b''.join(new_defs[name] for name in additions)+b''.join(changed[name] for name in moved_in)
+            if suffix:
+                edit(len(body),b'',suffix)
+        local_defs = dict(parsed['definitions'])
+        for name in moved_out:
+            del local_defs[name]
+        local_defs.update({name:changed[name] for name in local_changes})
+        local_defs.update({name:changed[name] for name in moved_in})
+        local_defs.update({name:new_defs[name] for name in additions})
+        calls = {x.decode() for value in local_defs.values() for x in builder.CALL.findall(value)}
+        old_calls = set().union(*parsed['calls'].values())
+        obsolete = sorted((set(parsed['imports'])-calls) - (set(parsed['imports'])-old_calls))
+        need(not obsolete or (row['name']=='scan3920v1_28'
+             and obsolete==['runtime_default_scalar_dtype_valid']) or row['name']==LOW,
+             'only newly unused declarations may be removed: '+row['name']+' '+str(obsolete))
+        for name in obsolete:
+            declaration = next(m[0] for m in builder.HEADER.finditer(body) if m[1].decode()==name)
+            need(declaration.endswith(b'external()\n'),'unused declaration is external')
+            change(declaration,b'')
+        available = (set(parsed['signatures'])-set(obsolete)-set(moved_out)) | set(local_defs)
+        needed = sorted(calls-available)
+        imports = b''
+        for name in needed:
+            value = actual['definitions'][name]
+            head = value.split(b'\n',1)[0]
+            imports += re.sub(rb'entry\([^)]*\)$',b'external()',head)+b'\n'
+        if imports:
+            first_local = next(m.start() for m in builder.HEADER.finditer(body) if m[5]!=b'external()')
+            edit(first_local,b'',imports)
+        builder.parse_source(body,unit=True)
+        if body != raw:
+            restored = body
+            for operation in reversed(edits):
+                at = operation['offset'];after = operation['new'].encode();before = operation['old'].encode()
+                need(restored[at:at+len(after)]==after,'entire exact reverse unit edit')
+                restored = restored[:at]+before+restored[at+len(after):]
+            need(restored == raw, 'whole original unit inverse: '+row['name'])
+            (source/row['path']).write_bytes(body)
+            unit_relations.append(dict(name=row['name'],path=row['path'],before=pin(raw),after=pin(body),
+                changed_functions=local_changes,added_functions=additions,
+                moved_in=moved_in,moved_out=moved_out,removed_unused_external_declarations=obsolete,
+                added_external_declarations=imports.decode(),complete_byte_edits=edits,
+                complete_inverse_equal=True))
+        for target in manifest['units']:
+            if target['name'] == row['name']:
+                target['sha256'] = pin(body)['sha256']
+    (source/'manifest.json').write_bytes(dump(manifest))
+    _, _, checked = builder.check_sources(manifest,source,lambda p,e:builder.read_file(p,e))
+    need(checked['units_planned'] == 64 and checked['complete_core_bodies_matched'] == 4482,
+         'all original64 units with complete added bodies and acyclic imports')
+    for name, before in sources.items():
+        after = pin((package/name).read_bytes())
+        changed_path = name in {str(SOURCE/'runtime.hepta'),str(SOURCE/'manifest.json')} | {
+            str(SOURCE/row['path']) for row in unit_relations}
+        need(changed_path or before == after, 'every other original source/client/control unchanged')
+    candidate_profile = copy.deepcopy(profile)
+    candidate_profile.update(schema='heptatorch.scalar-result.full-current-source-candidate.v1',
+        name=manifest['name'],source_counts={k:checked[k] for k in ('functions','blocks','instructions','units_planned')},
+        baseline_profile=pin(profile_raw),source_origin_index=None)
+    candidate_profile['files'] = {name:pin((package/name).read_bytes()) for name in profile['files']}
+    (package/'PROFILE.json').write_bytes(dump(candidate_profile))
+    relation = dict(schema='heptatorch.scalar-result.complete-source-inverse.v1',
+        status='PASS_FULL_SOURCE_INVERSES_CANDIDATE_ONLY',baseline_profile=pin(profile_raw),
+        baseline_manifest=pin(original_manifest_raw),baseline_runtime=pin(original_runtime),
+        candidate_runtime=pin(runtime),extension=pin(extension_raw),original_summary=original_summary,
+        candidate_summary=checked,all_original_limits_preserved=builder.LIMITS == profile['original14_limits'],
+        unchanged_original_functions=4467,changed_original_functions={name:dict(
+            before=pin(aggregate['definitions'][name]),after=pin(value),
+            original_body=aggregate['definitions'][name].decode(),new_body=value.decode()) for name,value in changed.items()},
+        command_relation=command_relation,reply_relation=reply_relation,
+        state_header_relation=dict(old=old_call.decode(),new=new_call.decode()),
+        added_functions={name:dict(provider=added_providers[name],**pin(value)) for name,value in new_defs.items()},
+        units=unit_relations,complete_aggregate_inverse_equal=True,
+        owners_bytes_unchanged=True,optimizer_default_validator_unchanged=True,
+        native_executed=False,Torch_executed=False,runtime_qualified=False,
+        full_pytorch_rewrite_complete=False)
+    need(relation['all_original_limits_preserved'], 'all14 original limits')
+    (output/'SOURCE_RELATION.json').write_bytes(dump(relation))
+    (output/'BASELINE_PROFILE.json').write_bytes(profile_raw)
+    print(json.dumps(dict(status=relation['status'],functions=4482,unchanged_original=4467,
+        added=12,changed_units=len(unit_relations),source_sha256=pin(runtime)['sha256'],
+        source_relation=pin(dump(relation)),native_executed=False,Torch_executed=False)),flush=True)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    parser.add_argument('--canonical',type=Path,required=True)
+    parser.add_argument('--extension',type=Path,required=True)
+    parser.add_argument('--extension-sha256',required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args = parser.parse_args()
+    prepare(args)
+
+if __name__ == '__main__':
+    main()

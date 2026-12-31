@@ -1,0 +1,290 @@
+hia-asm.v1 hepta.hia.program.v8 purescalar_result_contract_v1
+fn purescalar_default_header_valid_v1(encoded:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(encoded:u64)
+  old:u64 = call(encoded) {"function":"runtime_default_scalar_dtype_valid"}
+  marker:u64 = const() {"value":1397882880}
+  dtype:u64 = int.sub.wrap(encoded,marker)
+  limit:u64 = const() {"value":48}
+  bounded:bool = compare.lt(dtype,limit)
+  f32:u64 = const() {"value":6}
+  f64:u64 = const() {"value":7}
+  not_f32:bool = compare.ne(dtype,f32)
+  not_f64:bool = compare.ne(dtype,f64)
+  canonical:bool = bool.and(not_f32,not_f64)
+  valid:bool = bool.and(bounded,canonical)
+  one:u64 = const() {"value":1}
+  answer:u64 = select(valid,one,old)
+  ret(answer)
+end
+fn purescalar_default_get_v1(s:mutbuf) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf)
+  encoded:u64 = call(s) {"function":"runtime_default_scalar_dtype_get"}
+  zero:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  f32:u64 = const() {"value":6}
+  f64:u64 = const() {"value":7}
+  marker:u64 = const() {"value":1397882880}
+  extended:u64 = int.sub.wrap(encoded,marker)
+  is_f32:bool = compare.eq(encoded,zero)
+  is_f64:bool = compare.eq(encoded,four)
+  non_f32:u64 = select(is_f64,f64,extended)
+  answer:u64 = select(is_f32,f32,non_f32)
+  ret(answer)
+end
+fn purescalar_default_set_v1(s:mutbuf,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,dtype:u64)
+  limit:u64 = const() {"value":48}
+  valid:bool = compare.lt(dtype,limit)
+  branch valid commit(s,dtype) invalid()
+block commit(cs:mutbuf,cd:u64)
+  marker:u64 = const() {"value":1397882880}
+  extended:u64 = int.add.wrap(cd,marker)
+  f32:u64 = const() {"value":6}
+  f64:u64 = const() {"value":7}
+  zero:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  is_f32:bool = compare.eq(cd,f32)
+  is_f64:bool = compare.eq(cd,f64)
+  non_f32:u64 = select(is_f64,four,extended)
+  encoded:u64 = select(is_f32,zero,non_f32)
+  field:u64 = const() {"value":4072}
+  stored:u64 = call(cs,field,encoded) {"function":"putw"}
+  ret(cd)
+block invalid()
+  error:u64 = const() {"value":263}
+  ret(error)
+end
+fn purescalar_argument_v1(r:readbuf,rec:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,rec:u64,index:u64)
+  width:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(index,width)
+  at:u64 = int.add.wrap(rec,offset)
+  word:u64 = call(r,at) {"function":"getr"}
+  ret(word)
+end
+fn purescalar_complex_default_v1(dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(dtype:u64)
+  half:u64 = const() {"value":5}
+  double:u64 = const() {"value":7}
+  chalf:u64 = const() {"value":8}
+  cfloat:u64 = const() {"value":9}
+  cdouble:u64 = const() {"value":10}
+  is_half:bool = compare.eq(dtype,half)
+  is_double:bool = compare.eq(dtype,double)
+  other:u64 = select(is_double,cdouble,cfloat)
+  answer:u64 = select(is_half,chalf,other)
+  ret(answer)
+end
+fn purescalar_type_v1(kind:u64,lo:u64,hi:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(kind:u64,lo:u64,hi:u64,dtype:u64)
+  complex_kind:u64 = const() {"value":3}
+  complex:bool = compare.eq(kind,complex_kind)
+  branch complex complex_type(dtype) ordinary(kind,lo,hi,dtype)
+block complex_type(cd:u64)
+  result:u64 = call(cd) {"function":"purescalar_complex_default_v1"}
+  ret(result)
+block ordinary(ok:u64,ol:u64,oh:u64,od:u64)
+  zero:u64 = const() {"value":0}
+  limit:u64 = const() {"value":8}
+  known:bool = compare.lt(ok,limit)
+  high_zero:bool = compare.eq(oh,zero)
+  valid:bool = bool.and(known,high_zero)
+  branch valid scalar(ok,ol,od) invalid()
+block scalar(sk:u64,sl:u64,sd:u64)
+  zero2:u64 = const() {"value":0}
+  symfloat:u64 = const() {"value":5}
+  is_float:bool = compare.eq(sk,zero2)
+  is_symfloat:bool = compare.eq(sk,symfloat)
+  floating:bool = bool.or(is_float,is_symfloat)
+  branch floating done(sd) unsigned(sk,sl)
+block unsigned(uk:u64,ul:u64)
+  uint_kind:u64 = const() {"value":2}
+  is_uint:bool = compare.eq(uk,uint_kind)
+  branch is_uint uint_type(ul) integer(uk,ul)
+block uint_type(value:u64)
+  boundary:u64 = const() {"value":9223372036854775808}
+  large:bool = compare.ge(value,boundary)
+  uint64:u64 = const() {"value":29}
+  int64:u64 = const() {"value":4}
+  selected:u64 = select(large,uint64,int64)
+  ret(selected)
+block integer(ik:u64,il:u64)
+  integer_kind:u64 = const() {"value":1}
+  symint_kind:u64 = const() {"value":6}
+  is_int:bool = compare.eq(ik,integer_kind)
+  is_symint:bool = compare.eq(ik,symint_kind)
+  integral:bool = bool.or(is_int,is_symint)
+  int_type:u64 = const() {"value":4}
+  branch integral done(int_type) boolean(ik,il)
+block boolean(bk:u64,bl:u64)
+  symbool_kind:u64 = const() {"value":7}
+  is_symbool:bool = compare.eq(bk,symbool_kind)
+  bool_limit:u64 = const() {"value":2}
+  concrete:bool = compare.lt(bl,bool_limit)
+  bool_valid:bool = bool.or(is_symbool,concrete)
+  bool_type:u64 = const() {"value":11}
+  branch bool_valid done(bool_type) invalid()
+block done(answer:u64)
+  ret(answer)
+block invalid()
+  invalid_code:u64 = const() {"value":264}
+  ret(invalid_code)
+end
+fn purescalar_promote_skip_undefined_v1(a:u64,b:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(a:u64,b:u64)
+  undefined:u64 = const() {"value":47}
+  a_undefined:bool = compare.eq(a,undefined)
+  branch a_undefined done(b) second(a,b)
+block second(sa:u64,sb:u64)
+  undefined2:u64 = const() {"value":47}
+  b_undefined:bool = compare.eq(sb,undefined2)
+  branch b_undefined done(sa) promote(sa,sb)
+block promote(pa:u64,pb:u64)
+  value:u64 = call(pa,pb) {"function":"scalartype3294_promote_types"}
+  bits_error:u64 = const() {"value":257}
+  undefined3:u64 = const() {"value":47}
+  bits:bool = compare.eq(value,bits_error)
+  answer:u64 = select(bits,undefined3,value)
+  ret(answer)
+block done(result:u64)
+  ret(result)
+end
+fn purescalar_pair_v1(r:readbuf,rec:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,rec:u64,dtype:u64)
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  ak:u64 = call(r,rec,two) {"function":"purescalar_argument_v1"}
+  al:u64 = call(r,rec,three) {"function":"purescalar_argument_v1"}
+  ah:u64 = call(r,rec,four) {"function":"purescalar_argument_v1"}
+  bk:u64 = call(r,rec,five) {"function":"purescalar_argument_v1"}
+  bl:u64 = call(r,rec,six) {"function":"purescalar_argument_v1"}
+  bh:u64 = call(r,rec,seven) {"function":"purescalar_argument_v1"}
+  a:u64 = call(ak,al,ah,dtype) {"function":"purescalar_type_v1"}
+  b:u64 = call(bk,bl,bh,dtype) {"function":"purescalar_type_v1"}
+  limit:u64 = const() {"value":48}
+  good_a:bool = compare.lt(a,limit)
+  good_b:bool = compare.lt(b,limit)
+  valid:bool = bool.and(good_a,good_b)
+  branch valid promote(a,b) invalid()
+block promote(pa:u64,pb:u64)
+  result:u64 = call(pa,pb) {"function":"purescalar_promote_skip_undefined_v1"}
+  ret(result)
+block invalid()
+  invalid_code:u64 = const() {"value":264}
+  ret(invalid_code)
+end
+fn purescalar_default_command_value_v1(r:readbuf,rec:u64,opcode:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,rec:u64,opcode:u64,dtype:u64)
+  three:u64 = const() {"value":3}
+  zero:u64 = const() {"value":0}
+  jump padding(r,rec,opcode,dtype,three,zero)
+block padding(pr:readbuf,pc:u64,po:u64,pd:u64,index:u64,bad:u64)
+  eight:u64 = const() {"value":8}
+  more:bool = compare.lt(index,eight)
+  branch more word(pr,pc,po,pd,index,bad) choose(pr,pc,po,pd,bad)
+block word(wr:readbuf,wc:u64,wo:u64,wd:u64,wi:u64,wb:u64)
+  value:u64 = call(wr,wc,wi) {"function":"purescalar_argument_v1"}
+  next_bad:u64 = bit.or(wb,value)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump padding(wr,wc,wo,wd,next,next_bad)
+block choose(cr:readbuf,cc:u64,co:u64,cd:u64,cb:u64)
+  zero2:u64 = const() {"value":0}
+  clean:bool = compare.eq(cb,zero2)
+  branch clean argument(cr,cc,co,cd) invalid()
+block argument(ar:readbuf,ac:u64,ao:u64,ad:u64)
+  two:u64 = const() {"value":2}
+  arg:u64 = call(ar,ac,two) {"function":"purescalar_argument_v1"}
+  set_code:u64 = const() {"value":61103}
+  setter:bool = compare.eq(ao,set_code)
+  branch setter set(arg) get(ad,arg)
+block set(sa:u64)
+  dtype_limit:u64 = const() {"value":48}
+  valid_dtype:bool = compare.lt(sa,dtype_limit)
+  bad_dtype:u64 = const() {"value":263}
+  result:u64 = select(valid_dtype,sa,bad_dtype)
+  ret(result)
+block get(gd:u64,ga:u64)
+  zero3:u64 = const() {"value":0}
+  get_valid:bool = compare.eq(ga,zero3)
+  branch get_valid query(gd) invalid()
+block query(current:u64)
+  ret(current)
+block invalid()
+  code:u64 = const() {"value":265}
+  ret(code)
+end
+fn purescalar_value_v1(r:readbuf,rec:u64,opcode:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,rec:u64,opcode:u64,dtype:u64)
+  one:u64 = const() {"value":1}
+  version:u64 = call(r,rec,one) {"function":"purescalar_argument_v1"}
+  valid:bool = compare.eq(version,one)
+  branch valid kind(r,rec,opcode,dtype) invalid()
+block kind(kr:readbuf,kc:u64,kop:u64,kd:u64)
+  result_code:u64 = const() {"value":61102}
+  result:bool = compare.eq(kop,result_code)
+  branch result pair(kr,kc,kd) settings(kr,kc,kop,kd)
+block pair(pr:readbuf,pc:u64,pd:u64)
+  value:u64 = call(pr,pc,pd) {"function":"purescalar_pair_v1"}
+  ret(value)
+block settings(sr:readbuf,sc:u64,sop:u64,sd:u64)
+  setting:u64 = call(sr,sc,sop,sd) {"function":"purescalar_default_command_value_v1"}
+  ret(setting)
+block invalid()
+  format:u64 = const() {"value":265}
+  ret(format)
+end
+fn purescalar_command_v1(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,opcode:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,o:mutbuf,s:mutbuf,rec:u64,at:u64,opcode:u64)
+  dtype:u64 = call(s) {"function":"purescalar_default_get_v1"}
+  value:u64 = call(r,rec,opcode,dtype) {"function":"purescalar_value_v1"}
+  limit:u64 = const() {"value":256}
+  failed:bool = compare.ge(value,limit)
+  branch failed error(o,s,at,opcode,value,dtype) choose(o,s,at,opcode,value)
+block error(eo:mutbuf,es:mutbuf,ea:u64,eop:u64,ev:u64,ed:u64)
+  status:u64 = const() {"value":7}
+  recorded:u64 = call(es,status) {"function":"terror"}
+  scale:u64 = const() {"value":65536}
+  upper:u64 = int.mul.wrap(ed,scale)
+  packed:u64 = bit.or(upper,ev)
+  written:u64 = call(eo,ea,eop,status,packed) {"function":"scalartype3294_emit"}
+  ret(written)
+block choose(co:mutbuf,cs:mutbuf,ca:u64,cop:u64,cv:u64)
+  setter:u64 = const() {"value":61103}
+  is_setter:bool = compare.eq(cop,setter)
+  branch is_setter commit(co,cs,ca,cop,cv) success(co,ca,cop,cv)
+block commit(so:mutbuf,ss:mutbuf,sa:u64,sop:u64,sv:u64)
+  stored:u64 = call(ss,sv) {"function":"purescalar_default_set_v1"}
+  jump success(so,sa,sop,stored)
+block success(so:mutbuf,sa:u64,sop:u64,sv:u64)
+  okay:u64 = const() {"value":0}
+  emitted:u64 = call(so,sa,sop,okay,sv) {"function":"scalartype3294_emit"}
+  ret(emitted)
+end
+fn purescalar_reply_matches_v1(r:readbuf,rec:u64,opcode:u64,packed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(r:readbuf,rec:u64,opcode:u64,packed:u64)
+  shift:u64 = const() {"value":16}
+  dtype:u64 = int.shr.checked(packed,shift)
+  limit:u64 = const() {"value":48}
+  bounded:bool = compare.lt(dtype,limit)
+  branch bounded evaluate(r,rec,opcode,packed,dtype) invalid()
+block evaluate(er:readbuf,ec:u64,eo:u64,ep:u64,ed:u64)
+  expected:u64 = call(er,ec,eo,ed) {"function":"purescalar_value_v1"}
+  mask:u64 = const() {"value":65535}
+  code:u64 = bit.and(ep,mask)
+  exact:bool = compare.eq(code,expected)
+  floor:u64 = const() {"value":256}
+  error:bool = compare.ge(expected,floor)
+  okay:bool = bool.and(exact,error)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  result:u64 = select(okay,one,zero)
+  ret(result)
+block invalid()
+  none:u64 = const() {"value":0}
+  ret(none)
+end

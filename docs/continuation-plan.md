@@ -1094,3 +1094,29 @@ pending. The current explicit ScalarType profiles still qualify the same two
 declarations; default accounting and all17 full subsystem gates are unchanged.
 The complete checkpoint108 publication receipt and verified104-107 receipt
 storage relocation are retained.
+
+
+## Checkpoint 110 — implemented Scalar/Scalar HIA and actual complete65 build
+
+Added the isolated result_type.Scalar_Scalar candidate at frozen declaration1298.
+Twelve new HIA functions cover scalar tags, the uint64 constructor boundary,
+native C10 default dtype, promotion, wire and error behavior. All4467 other
+original bodies are preserved; three original-body edits and affected units
+have complete inverses. The nineteen selected upstream files were compared in
+full at both distinct inventory and reference-build commits.
+
+Actual bounded preparation v7 passed for all4482 functions and the original64
+units. Its complete120-member archive is retained. The following real cold build
+compiled64 units and linked in65 processes, with zero reused objects, every
+exit zero, complete EOF and empty stderr. It took68.246084515 seconds. The image
+is16769024 bytes / SHA256 f16eca064f79e3a2cbb06361e2b08e77d5ab755cda1f448bcf1d6f31fed085ea,
+leaving8192 bytes under the original16MiB cap. All original14 limits hold. The
+complete207-member build archive and failed earlier attempts remain preserved.
+
+Root fully read all124 delivered files and checked the actual65 process records,
+complete source/image pins and the absence of the added production directory.
+All three complete delivery ledgers and root review are published. Exact reference
+restoration, machine64/Owner/rollback observations and the source-owned verifier
+remain open. No additional qualified declaration, derivative or subsystem is
+claimed. The earlier two ScalarType contracts and all17 full subsystem gates
+remain unchanged. Complete checkpoint109 publication receipt is retained.
