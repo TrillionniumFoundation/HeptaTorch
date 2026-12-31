@@ -2,11 +2,17 @@
 
 ## Current execution state
 
+### Original physical-cursor failure and local working-space recovery
+
+The [complete original failure audit](../tools/current_runtime/current110_capacity_souget_physical_cursor/ci-original3043-failure-52979186692-v1/README.md) retains both original 1,200-second worker failures, exactly 128 completed matches per client, all 9,750 member identities / 822,937 wire events and the actual complete Owner reader. Root verified all 47 delivered paths, both full document archive transports and five complete controller inverses. Original phase CPU breakdowns are absent; the complete 355-part raw ZIP transport is still in progress.
+
+The [historical sample duplicate release](../artifacts/storage/verified-wire-sample-duplicates-v1/README.md) first anchors all original compressed contents and the actual 1,464-member / 1,344-local-file verification. The following exact release can recover 50,871,106 logical bytes without removing any unique source, native image, input or observation. Its actual removal result follows separately.
+
 ### Composed physical-cursor bulk Owner I/O implementation
 
 The [new complete candidate](../tools/current_runtime/current110_physical_cursor_u8_bulk_io_candidate_v1/README.md) composes the current u8 physical cursor with the two-copy reply/scratch journal tail. Root checked the sole complete Owner-function replacement, all 34 unchanged declarations, the full header/descriptor prefix and six complete controller inverses. The actual model passed its full original populations and both mutants. The actual two-process native build passed all 64 objects and 14 original limits, producing the exact 16,773,120-byte `951c2c4c` image with 4,096 bytes of image headroom.
 
-The mirrored strict builder digest is being synchronized before formal fresh65 and both original3043 clients. Diagnostic build evidence and model results do not substitute for those original gates. The complete model capsule and all three prior source-only refusals are retained.
+Both strict builder digests are now synchronized in v5. A second actual compilation/link produced the same complete image; all 110 sources, 64 object bytes and link-request/image bytes were compared. The actual fixed native run passed 12,220 frames / 140 raw Owners, and the independent full reader passed five streams / 420 Owner comparisons. The preserved fixed execution belongs to v1 and is not relabeled as a new v2 run. Full source-v5/native-v2/fixed/paired capsule transport and formal fresh65/original3043 execution continue under the original gates.
 
 ### Complete Scalar runtime pipeline ready for actual execution
 

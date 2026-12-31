@@ -12,8 +12,14 @@ The diagnostic build compiled the new Owners provider and linked it with 63 orig
 
 Root read all 39 complete Git payloads, checked all six full controller inverses / 65 edits in both directions, compared all 35 Owner declarations and the unchanged model VM/helpers, and checked actual process records and complete model archive transport. Root did not rerun the model or native binary in this publication review.
 
-## Remaining integration
+## Strict v5 binding and complete fixed replay
 
-The v4 preparation updates the active builder only. The mirrored builder in `source82/tools/current_runtime/build.py` still carries the previous strict Owner digest; the v5 integration must update that exact literal as well before the original formal pipeline can run. All three preceding source-only refusals and the complete v4 outputs remain preserved. Full fixed replay, complete native-capsule transport and the independent full machine/readback evidence follow in separate completed deliveries.
+The v5 preparation synchronizes the same exact Owner digest in both complete builders. Both validators check all 64 providers and agree on the entire source summary and all 14 limits. Relative to v4, exactly `source82/tools/current_runtime/build.py` changes among the 110 source files, by one expected digest literal. All 65 HIA source files remain byte-identical. Both complete builder sources and the final 28,635-byte profile are published.
+
+A second actual diagnostic compilation/link under the original bounds produced the identical `951c2c4c` image. The complete readback compared all 110 sources, all 64 object bytes, the entire link request and native image between the two actual builds. Root checked the full literal inverse, both actual build records and all 23 additional controller edits in both directions. The original v4 build and its outputs retain their own identities.
+
+The actual fixed native execution passed all 11,812 original frames, 384 repeated queries and 24 boundaries: 12,220 complete frames and 140 actual raw Owner captures. Its child exited zero with both EOFs and no retries. The independent reader passed all five complete streams and 420 whole Owner comparisons (140 each for actual candidate, older baseline and original reference). The native observation took 30.158564968 seconds; the independent readback took 4.326218271 seconds. These are separate actual runs, with no speedup claim.
+
+The fixed run belongs to diagnostic build v1. The full v1/v2 byte-equality report binds its preserved evidence to the same image; it is not relabeled as a new v2 execution. Four new complete source-v5/native-v2/fixed/paired capsules have been physically captured and their full Git transport is continuing. Formal fresh65, full machine64 and both complete original3043 clients remain pending.
 
 Production registry counts, original qualification selectors and all 2,590 native / 688 derivative / 17 full-subsystem targets remain unchanged. No cross-run wall-time speedup or full PyTorch rewrite completion is claimed.

@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## Current continuation: actual implementation and formal validation
+
+The [current execution plan](docs/continuation-plan.md) records the active HIA implementation and its remaining full-target gates. The [physical u8 cursor with bulk Owner I/O](tools/current_runtime/current110_physical_cursor_u8_bulk_io_candidate_v1/README.md) now has both strict builder bindings, two actual diagnostic builds of the same 16,773,120-byte image, 12,220 fixed native frames and all five complete replay streams / 420 Owner comparisons. The complete original3,043 clients still require their own successful runs under the unchanged limits.
+
+The [Scalar formal runtime workflow](.github/workflows/scalar-result-runtime.yml) has been triggered by commit `4778fa6c`, run [52999943024](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52999943024). Its first observed state is queued. It retains original source110, four toolchain processes, fresh65, machine64 and the complete neutral/two-live-family runtime population, with the original 1,500/1,800-second and aggregate 4 GiB runtime limits. The [v14 SOURCE scheduling repair](tools/current_runtime/current110_source147_v14_owned_ready_prepared_v1/README.md) has passed its local real-child controls; the full original 180/420-second / 2 GiB SOURCE run is still pending while the separate execution route restores its exact fixed inputs.
+
+Current main declares **0 native-schema and 0 derivative-declaration parity qualifications**, with all **17 full-subsystem gates open**. The explicit R53/current110 ScalarType evidence concerns the same two declarations and is not additive. The full rewrite targets remain **2,590 native schemas / 688 derivative declarations / 17 subsystems**. Historical R54 results below retain their original source and execution scopes.
+
 ## Latest verified R54 progress
 
 The [complete matching SOURCE v2 stage and installer](tools/current_runtime/r54_matching_source_stage_v2/README.md) now preserve all **27 controls**, **347 current SOURCE inputs**, and genuine Query v2 inputs. The real installer rejects a precise preload-directory mismatch before output creation: ten zero-byte native write-tool lock files are present beyond the declared eleven members. The complete failure and read-only six-directory diagnosis are retained; the next installer explicitly binds these actual files. Full SOURCE and the subsequent matching native runs remain pending.

@@ -1,0 +1,13 @@
+# Complete original physical-cursor 3,043-client failure
+
+This delivery preserves the actual run `52979186692`, job `164033860454`, head `a86616e350fe23674166f67a0915b16f77699cca`. Both original clients reached their original 1,200-second worker timeouts under 1,300-second outer / aggregate 4 GiB limits. Each completed one 128-case batch with 128 matches and zero recorded mismatches. Each second native batch completed; its replay did not complete. The original 3,043-case / 24-batch qualification therefore remains failed.
+
+The actual read-only artifact audit checked every byte, CRC and EOF of all 9,750 original members / 908,521,129 decoded bytes and all eight wire sessions / 822,937 events. The canonical second replay ends after 77,564 complete events, with no extra complete request or partial frame. The matching replay has 95,758 complete events followed by unanswered request 95,759, opcode 41. These are distinct observed boundaries.
+
+The actual Owner audit decoded all 4,104 physical compressed Owner members, 2,051 unique full contents and 5,128 complete index/census records. All four native final descriptor contracts hold. Two replay Owner reports are complete; no number of Owner reads is inferred for the incomplete replays. Complete audit and Owner document capsules retain their full censuses and 7,404,564-byte linkage report.
+
+The cost audit found 60 metadata records / 266 metric fields. Original runtime/native/replay/Owner phase CPU and elapsed breakdowns are absent. The two full native batches each retain approximately 2.78 GB of logical raw Owner observations. That byte volume and frame counts do not establish a time fraction or speedup. The first read-only cost process exited 137 without a known cause; its terminal remains preserved. The second scope-corrected reader passed under the unchanged 90 CPU / 120 wall seconds / 1 GiB bound.
+
+Root read all 47 delivered paths / 44 unique Git bodies, checked five complete controller chains / 31 edits forward and backward, the four complete original pure Owner definitions, the full census wrapper extraction, all three actual reader terminals and their complete output streams. Root reconstructed both complete document archives from all eight parts. Root did not rerun native code or redo the full 9,750-member / Owner decoder execution.
+
+The original 170,348,802-byte ZIP identity is retained. Its 355-part Git transport is still in progress; the initial ledger's 48-part count is historical. The 47-file delivery does not claim custody of all 355 parts. These unsuccessful results guide the new physical u8 and bulk-I/O candidate; no original3043 or full-target qualification is added.
