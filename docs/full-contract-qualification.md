@@ -24,6 +24,40 @@ original failed preparation, and whole metadata inverses are retained alongside
 the profile. Original target denominators and all subsystem requirements remain
 unchanged.
 
+## Explicit current110 ScalarType profile
+
+The source-owned selector in `tools/check_acceptance.py` now also accepts
+`--profile current110-scalartype`. The default remains `r53`, using the exact
+original registry object and unchanged admission engine. The selector accepts
+only these two fixed names; evidence cannot choose a module or an executable.
+
+The [current110 profile entry](../tools/current_runtime/puretype_contract_current110_v1/README.md)
+materializes the complete observed current110 source and its six original evidence
+roles, admits `can_cast` and `promote_types`, and runs the same acceptance checker
+on that isolated profile. Its actual native run covers the full 48-value legal
+ScalarType domain, 4,608 matrix cases, 16,554 reference calls, 1,697 complete
+exception texts, 4,961 frames and 9,922 Owner endpoints. Both full original cold
+builds and all 64 objects are independently verified. The original 1,500-second
+child, 1,800-second outer and aggregate 4 GiB resource observations remain bound
+to the evidence. No new native or reference run was substituted during profile
+integration.
+
+The complete integration gate made 29 actual `check(root, profile=...)` calls:
+five accepted both intended declarations and 24 rejected both claims. It retains
+the eight original R53 negative cases, full source/image/envelope/execution/build/
+readback cross-profile swaps, nine invalid selector values, and acceptance of the
+identical original reference in both directions. Default-before/default-after
+results agree apart from the checker source digest; default and explicit R53
+results agree exactly. The original 25 framework tests also pass.
+
+This explicit current110 profile qualifies **2 / 2,590** native contracts,
+**0 / 688** derivatives and **0 / 17** complete subsystems. All 17 subsystem gates
+remain open, and the repository default inventory remains **0 / 0 / 0**. The two
+profiles describe the same two declarations on different exact source/image
+bindings; their counts must not be added together. Complete installation, recovery,
+actual regression and root review records are in
+[`tests/current110_scalartype/profile_integration`](../tests/current110_scalartype/profile_integration/).
+
 ## Register a real complete-contract verifier
 
 Implement the native contract and its independent qualification first. Add a

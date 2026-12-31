@@ -59,7 +59,34 @@ def qualified_records(root, rows, kind, field, open_statuses, closed_status, reg
     return verified, errors
 
 
-def check(root):
+PROFILE_NAMES = ("r53", "current110-scalartype")
+
+
+def select_registry(profile="r53"):
+    """Select only a fixed source-owned registry, independently of evidence."""
+    contracts.need(type(profile) is str and profile in PROFILE_NAMES,
+                   "unknown qualification profile")
+    if profile == "r53":
+        return contracts.VERIFIERS
+    from types import MappingProxyType
+    source = Path(__file__).with_name("acceptance_verifiers") / "puretype48_current110_v1.py"
+    spec = importlib.util.spec_from_file_location(
+        "_heptatorch_current110_puretype_profile", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    contracts.need(module.PROFILE_NAME == "current110-scalartype",
+                   "exact source-owned current110 profile identity")
+    registry = module.build_specs(contracts)
+    required = {
+        ("native", "can_cast(ScalarType from_, ScalarType to) -> bool"),
+        ("native", "promote_types(ScalarType type1, ScalarType type2) -> ScalarType"),
+    }
+    contracts.need(set(registry) == required,
+                   "exact reviewed current110 native declarations required")
+    return MappingProxyType(registry)
+
+
+def check(root, *, profile="r53"):
     def read(path):
         return contracts.json_object((root / path).read_bytes())
 
@@ -125,7 +152,7 @@ def check(root):
 
     # The registry comes only from the source-owned sibling module. Evidence
     # cannot introduce a callable, import path, command, target or scope change.
-    registry = contracts.VERIFIERS
+    registry = select_registry(profile)
     targets = ({("native", name) for name in declarations}
                | {("derivative", name) for name in derivative_names}
                | {("subsystem", name) for name in GATES})
@@ -193,9 +220,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--profile", choices=PROFILE_NAMES, default="r53")
     args = parser.parse_args()
     try:
-        report = check(args.root.resolve())
+        report = check(args.root.resolve(), profile=args.profile)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"schema": "heptatorch.acceptance-accounting.v1",
                           "accounting_status": "FAIL", "whole_project_status": "HOLD",

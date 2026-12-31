@@ -1,0 +1,443 @@
+# This source fragment is installed only after CURRENT110_ACTUAL is frozen
+# from a successful complete actual CI artifact. It is never a registry entry
+# by itself. All functions below consume immutable Snapshot bytes only.
+import base64
+from decimal import Decimal
+
+PROFILE_NAME = "current110-scalartype"
+CURRENT110_ROLES = frozenset(("native_image", "build", "build_second", "execution", "reference", "readback"))
+CURRENT110_COLD_PROOF = {"bytes": 41945143, "sha256": "55ee71f0b0a15fa680ce0cdca8c4086e7c9937773c82bc8590ab20bfd7cafab9"}
+CURRENT110_ORIGINAL_ASSETS = {"bytes": 429745, "sha256": "9eb341a306fb9331349d7be8a6d561221ff1711bf51ecbaed16ee0674b11ea04"}
+CURRENT110_ASSET_INDEX = {"bytes": 15694, "sha256": "e65191f899fac723bfa4823da27a331ed5b1e397374345b09942ee0eb98301d5"}
+
+
+def current110_original_backend_api():
+    return SimpleNamespace(LIMITS=LIMITS, CALL=CALL, check_sources=check_sources,
+                           parse_elf=parse_elf, inspect=inspect, prefix=prefix,
+                           stack_paths=stack_paths, longest=longest, strict_json=strict_json)
+
+
+def current110_capture(raw):
+    fixed = CURRENT110_ACTUAL
+    need(type(raw) is bytes and pin(raw) == fixed["archive"], "complete frozen actual current110 observation archive")
+    archive = zipfile.ZipFile(io.BytesIO(raw))
+    infos = archive.infolist()
+    need(len(infos) == fixed["members"] and len({i.filename for i in infos}) == len(infos),
+         "all and only complete actual observation members")
+    need(sum(i.file_size for i in infos) == fixed["logical_bytes"] <= 512 * 1024 * 1024,
+         "complete bounded actual observation expansion")
+    files, consumed = {}, {}
+    prefix = fixed["capture_prefix"] + "/"
+    for info in infos:
+        name = info.filename
+        path = PurePosixPath(name)
+        need(not path.is_absolute() and str(path) == name and ".." not in path.parts
+             and "\\" not in name and not info.is_dir() and not info.flag_bits & 1
+             and stat.S_ISREG(info.external_attr >> 16) and 0 <= info.file_size <= 128 * 1024 * 1024,
+             "ordinary complete actual CI member")
+        member = archive.read(info)
+        consumed[name] = pin(member)
+        if name.startswith(prefix):
+            physical = fixed["output_root"] + "/" + name[len(prefix):]
+            need(physical not in files, "one exact recorded observation path")
+            files[physical] = (member, stat.S_IMODE(info.external_attr >> 16))
+    need(archive.testzip() is None, "every original actual observation CRC")
+    archive.close()
+    bundle = Bundle([SimpleNamespace(files=files)])
+    source = strict_json(bundle.read(fixed["output_root"] + "/SOURCE_INPUTS.json", fixed["source_inputs"]))
+    need(source["head"] == fixed["head"] and len(source["files"]) == fixed["control_count"],
+         "complete original committed CI control census")
+    control_prefix = "tools/current_runtime/current110_scalartype_v1/"
+    names = set()
+    for row in source["files"]:
+        name = row["commit_path"]
+        need(name.startswith(control_prefix) and name not in names
+             and row["path"] == fixed["repository_root"] + "/" + name,
+             "exact immutable commit role and actual original source path")
+        names.add(name)
+        capture = fixed["output_root"] + "/committed-controls/" + name[len(control_prefix):]
+        member = bundle.read(capture, row)
+        need(row["path"] not in bundle.files, "committed source alias is a distinct original path")
+        bundle.files[row["path"]] = (member, bundle.files[capture][1])
+    return bundle, {"whole_archive": pin(raw), "members": consumed,
+                    "source_inputs": fixed["source_inputs"], "original_physical_paths_not_rewritten": True}
+
+
+def current110_canonical_source(snapshot, current):
+    root = "source82/tools/current_runtime/source/"
+    before = current["source_files"][root + "manifest.json"]
+    manifest = strict_json(before)
+    need(json_bytes(manifest) == before and "expected_native_sha256" not in manifest
+         and len(manifest["units"]) == len(current["objects"]) == 64
+         and all("expected_object_sha256" not in row for row in manifest["units"]),
+         "entire original physical canonical64 manifest without inherited product metadata")
+    manifest["expected_native_sha256"] = NATIVE["sha256"]
+    for row, obj in zip(manifest["units"], current["objects"]):
+        row["expected_object_sha256"] = sha(obj)
+    after = json_bytes(manifest)
+    expected = {MANIFEST: after}
+    for row in [manifest["runtime"]] + manifest["units"]:
+        member = current["source_files"][root + row["path"]]
+        need(sha(member) == row["sha256"], "every complete original canonical source member")
+        expected["tools/current_runtime/source/" + row["path"]] = member
+    need(len(expected) == 66 and dict(snapshot.source_files) == expected,
+         "all66 current manifest/runtime/unit bytes equal the actual two cold builds")
+    need(pin(after) == CURRENT110_ACTUAL["qualification_manifest"]
+         and snapshot.runtime_manifest_sha256 == sha(after)
+         and snapshot.native_sha256 == NATIVE["sha256"]
+         and snapshot.files["native_image"] == current["native"],
+         "exact source-owned current110 source/image profile")
+    restored = strict_json(after)
+    del restored["expected_native_sha256"]
+    for row in restored["units"]:
+        del row["expected_object_sha256"]
+    need(json_bytes(restored) == before, "whole physical manifest metadata inverse")
+    return {"before": {**pin(before), "utf8": before.decode()},
+            "after": {**pin(after), "utf8": after.decode()},
+            "all65_HIA_source_members_unchanged": True,
+            "only_actual_native_and64_actual_object_metadata_added": True}
+
+
+def current110_observer_sources(bundle, request, current):
+    controls = CURRENT110_ACTUAL["repository_root"] + "/tools/current_runtime/current110_scalartype_v1"
+    index = strict_json(bundle.read(controls + "/ORIGINAL_ASSETS.json", CURRENT110_ASSET_INDEX))
+    capsule = base64.b64decode(bundle.read(controls + "/ORIGINAL_ASSETS.zip.b64").strip(), validate=True)
+    need(pin(capsule) == CURRENT110_ORIGINAL_ASSETS and index["zip"] == CURRENT110_ORIGINAL_ASSETS,
+         "complete unchanged original75 observer/Owner/controller source capsule")
+    asset_root = str(PurePosixPath(request["original_observer"]).parent)
+    expected = {row["name"] for row in index["members"]}
+    need(len(index["members"]) == len(expected) == 75, "all original75 source dependencies")
+    with zipfile.ZipFile(io.BytesIO(capsule)) as archive:
+        need(set(archive.namelist()) == expected and len(archive.infolist()) == 75,
+             "closed original source capsule population")
+        for row in index["members"]:
+            raw = archive.read(row["name"])
+            need(pin(raw) == {k: row[k] for k in ("bytes", "sha256")}
+                 and bundle.read(asset_root + "/" + row["name"], row) == raw,
+                 "every complete actual original source equals the frozen original capsule")
+        need(archive.testzip() is None, "all original source capsule CRCs")
+    actual = {name[len(asset_root) + 1:] for name in bundle.files if name.startswith(asset_root + "/")}
+    need(actual == expected, "all and only actual original75 source files")
+    old_root, new_root = request["original_observer"], request["observer"]
+    old_index_raw = bundle.read(old_root + "/source-index.json")
+    new_index_raw = bundle.read(new_root + "/source-index.json", request["config"]["source_index"])
+    old_index, new_index = strict_json(old_index_raw), strict_json(new_index_raw)
+    need(old_index["schema"] == new_index["schema"] and set(old_index["files"]) == set(new_index["files"]),
+         "complete unchanged observer file population")
+    need([name for name in old_index["files"] if old_index["files"][name] != new_index["files"][name]]
+         == ["basis-entry-contracts.json"], "only whole entry-binding metadata changes")
+    for name, wanted in new_index["files"].items():
+        raw = bundle.read(new_root + "/" + name, wanted)
+        original = bundle.read(old_root + "/" + name, old_index["files"][name])
+        if name != "basis-entry-contracts.json":
+            need(raw == original, "whole original observer implementation unchanged")
+    need({name[len(new_root) + 1:] for name in bundle.files if name.startswith(new_root + "/")}
+         == set(new_index["files"]) | {"source-index.json"}, "closed complete actual observer package")
+    old = strict_json(bundle.read(old_root + "/basis-entry-contracts.json"))
+    new = strict_json(bundle.read(new_root + "/basis-entry-contracts.json"))
+    functions_ = {m[1]: m[0] for m in re.finditer(r"^fn ([A-Za-z_][A-Za-z0-9_]*)\([^\n]*\n[\s\S]*?^end\n", current["aggregate"].decode(), re.M)}
+    need(len(functions_) == 4470 and len(old) == len(new) == 17 and set(old) == set(new),
+         "all4470 source functions and original17 whole entry contracts")
+    need(all(functions_[name] == body for name, body in new.items())
+         and [name for name in old if old[name] != new[name]] == ["command_argument"],
+         "current full source entry binding and all16 unchanged complete bodies")
+    before, after = old["command_argument"], new["command_argument"]
+    need(pin(before.encode()) == {"bytes": 1678, "sha256": "8c78eeec5f8051d6036daa13e485b8bdb20941c891a7204224af12b3332ee8f6"}
+         and pin(after.encode()) == {"bytes": 2680, "sha256": "624f6c01ed1a46f984f81ae4644ebf37218163136e1453086e42bb1b75022341"},
+         "exact whole old/current argument function bodies")
+    first, tail = before.split("\n", 1)
+    at = after.index("block start(")
+    need(after[at:] == tail and first + "\n" + after[at:] == before,
+         "complete original argument body and every original refusal retained")
+    inverse = strict_json(bundle.read(request["observer_inverse"]))
+    need(inverse["original_observer_implementation_unchanged"] is True
+         and inverse["original_owner25_unchanged"] is True and len(inverse["rows"]) == 2,
+         "actual complete original observer binding relation")
+    for row in inverse["rows"]:
+        for side, root in (("before", old_root), ("after", new_root)):
+            raw = row[side]["utf8"].encode()
+            need(pin(raw) == {k: row[side][k] for k in ("bytes", "sha256")}
+                 and bundle.read(root + "/" + row["relative"]) == raw,
+                 "whole recorded observer metadata inverse")
+    need([row["relative"] for row in inverse["rows"]] == ["basis-entry-contracts.json", "source-index.json"],
+         "all and only original two data bindings changed")
+    return {"original_source_files": 75, "source_functions": 4470, "entry_functions": 17,
+            "unchanged_entry_functions": 16, "before_argument": pin(before.encode()),
+            "after_argument": pin(after.encode()), "whole_original_argument_tail": pin(tail.encode()),
+            "original_refusals_removed": 0}
+
+
+def current110_actual_admission(bundle, request, pair_report, current):
+    config = request["config"]
+    paired = config["paired"]
+    profile_path = paired + "/PAIR_PROFILE.json"
+    paired_profile = strict_json(bundle.read(profile_path))
+    need(paired_profile["schema"] == "heptatorch.current110.scalartype.paired-original-ci.v1"
+         and paired_profile["paired"] == paired and paired_profile["source"] == pin(current["aggregate"])
+         and paired_profile["native"] == NATIVE and paired_profile["functions"] == 4470,
+         "entire actual paired observation binding")
+    need(pin(encode(pair_report)) == CURRENT110_COLD_PROOF, "entire independently recomputed two-cold proof")
+    controls = str(PurePosixPath(config["admission"]).parent)
+    inputs = {}
+    for name, wanted in (
+        ("ORIGINAL_R53_VERIFIER.py", {"bytes": 116572, "sha256": "9a15aee9371521337ae540b2efc848c1b1188eefdb5f7dfa7466933435356cf6"}),
+        ("CURRENT110_COLD_PAIR.py", {"bytes": 23107, "sha256": "0b9351277918e5cd685877dcd61b940d5eb1a03e70c1e5dee3ed30af50207256"}),
+        ("PAGE_STACK_SOURCE.py", PAGE_SOURCE)):
+        path = controls + "/" + name
+        inputs[path] = pin(bundle.read(path, wanted))
+    inputs[profile_path] = pin(bundle.read(profile_path))
+    need(len(paired_profile["archives"]) == 2, "both original independent complete cold artifacts")
+    for row, wanted in zip(paired_profile["archives"], ARCHIVES):
+        need(row["run_id"] == wanted["run_id"] and row["artifact_id"] == wanted["artifact_id"]
+             and {k: row[k] for k in ("bytes", "sha256")} == ident(wanted), "exact original paired archive identity")
+        inputs[row["path"]] = pin(bundle.read(row["path"], wanted))
+    for path, raw in ((paired + "/composed/aggregate.hepta", current["aggregate"]),
+                      (paired + "/native-first/heptatorch", current["native"])):
+        need(bundle.read(path) == raw, "entire physically observed source/native equals both cold products")
+        inputs[path] = pin(raw)
+    replay = strict_json(bundle.read(CURRENT110_ACTUAL["output_root"] + "/stage/complete-readback/REPORT.json"))
+    observed = replay["cold_pair"]
+    versions = observed["input_versions"]
+    need(set(versions) == set(inputs) and len(inputs) == 8, "all eight actual complete physical admission inputs")
+    for name, version_ in versions.items():
+        need(type(version_) is list and len(version_) == 7 and all(type(x) is int for x in version_)
+             and stat.S_ISREG(version_[2]) and version_[3] == 1 and version_[4] == inputs[name]["bytes"],
+             "retained actual seven-field physical version without rewriting provenance")
+    result = {"source": pin(current["aggregate"]), "native": NATIVE, "inputs": inputs,
+              "input_versions": versions, "report": CURRENT110_COLD_PROOF, "cold_builds": 2,
+              "objects_per_build": 64, "processes_per_build": 65, "functions": 4470,
+              "original14_limits": LIMITS, "every_image_byte_reconstructed_twice": True,
+              "full_contract_qualified": False}
+    need(result == observed, "complete actual physical admission independently reconstructed")
+    return result
+
+
+def current110_actual_resources(bundle, request):
+    fixed = CURRENT110_ACTUAL
+    root = fixed["output_root"]
+    outer = strict_json(bundle.read(root + "/REPORT.json", fixed["outer_report"]))
+    stage_raw = bundle.read(root + "/stage/REPORT.json", outer["actual_stage"])
+    stage = strict_json(stage_raw)
+    launch = strict_json(bundle.read(root + "/LAUNCH_REQUEST.json"))
+    need(outer["head"] == launch["head"] == fixed["head"]
+         and outer["run_id"] == launch["run_id"] == fixed["run_id"]
+         and outer["attempt"] == launch["attempt"] == fixed["attempt"]
+         and outer["status"] == "PASS_COMPLETE_CURRENT110_SCALARTYPE_CI"
+         and outer["exit_code"] == 0 and outer["failure"] is None,
+         "exact actual CI origin and clean outer terminal")
+    need(stage["status"] == outer["stage_status"] == "PASS_COMPLETE_CURRENT110_SCALARTYPE_NATIVE_ORACLE_OWNER"
+         and stage["error"] is None and stage["execution_origin"] == "new-independent-CI-execution"
+         and stage["historical_H_job_completion_claimed"] is False
+         and stage["native_executed"] is True and stage["new_reference_execution"] is False,
+         "complete newly observed native stage and unchanged original reference origin")
+    need((stage["functions"], stage["matrix_observations"], stage["frames"], stage["Owner_endpoints"], stage["reference_records"])
+         == (4470, 4608, 4961, 9922, 16554), "every original complete native/reference/Owner denominator")
+    need(launch["child_seconds"] == 1500 and launch["outer_seconds"] == 1800
+         and launch["memory_max_bytes"] == 4294967296 and launch["nice"] == 19
+         and launch["cpu_quota"] is None, "all original exact requested resources")
+    for channel in ("stdout", "stderr"):
+        bundle.read(root + "/launcher." + channel, outer["launcher_" + channel])
+    need(outer["launcher_stderr"]["bytes"] == 0, "complete clean service launcher stderr")
+    limits = strict_json(bundle.read(root + "/stage/OBSERVED_LIMITS.json"))
+    need(limits == stage["original_resource_observation"], "entire actual resource observation retained")
+    service = "heptatorch-current110-scalartype-" + fixed["run_id"] + "-" + fixed["attempt"]
+    need(limits["service"] == service and limits["aggregate_memory_max_bytes"] == 4294967296
+         and limits["runtime_max_seconds"] == 1800 and limits["nice"] == 19
+         and limits["service_CPU_quota"] is None, "actual original aggregate4GiB/1800s/nice19 policy")
+    names = ("MemoryMax", "RuntimeMaxUSec", "Nice", "KillMode", "User", "ControlGroup", "ExecMainPID", "CPUQuotaPerSecUSec")
+    properties = {}
+    for line in limits["systemctl_stdout"].splitlines():
+        key, value = line.split("=", 1)
+        need(key in names and key not in properties, "every original unique service property")
+        properties[key] = value
+    need(set(properties) == set(names) and properties == limits["properties"]
+         and limits["systemctl_stderr"] == ""
+         and limits["systemctl_argv"] == ["/usr/bin/systemctl", "show", service] + ["--property=" + name for name in names],
+         "whole actual original service query and complete response")
+    groups = [line[3:] for line in limits["cgroup_membership"].splitlines() if line.startswith("0::")]
+    need(groups == [limits["cgroup"]], "one actual original unified cgroup")
+    relative = PurePosixPath(groups[0])
+    need(relative.is_absolute() and str(relative) == groups[0] and ".." not in relative.parts,
+         "canonical original cgroup path")
+    need(properties["MemoryMax"] == "4294967296" and properties["Nice"] == "19"
+         and duration_seconds(properties["RuntimeMaxUSec"]) == 1800
+         and properties["KillMode"] == "control-group" and properties["ControlGroup"] == groups[0]
+         and properties["ExecMainPID"].isdecimal() and int(properties["ExecMainPID"]) > 0
+         and properties["CPUQuotaPerSecUSec"] == "infinity", "every original service resource predicate")
+    cgroup = PurePosixPath("/sys/fs/cgroup").joinpath(*relative.parts[1:])
+    cpu_limits = limits["ancestor_CPU_limits"]
+    need(cpu_limits and cpu_limits[0]["cgroup"] == str(cgroup) and cpu_limits[0]["quota"] == "max",
+         "actual stage imposes no CPU quota")
+    seen = set()
+    ancestors = [str(p) for p in (cgroup, *cgroup.parents) if p == PurePosixPath("/sys/fs/cgroup") or PurePosixPath("/sys/fs/cgroup") in p.parents]
+    positions = []
+    for row in cpu_limits:
+        quota, period = row["cpu_max"].split()
+        need((quota == "max" or quota.isdecimal()) and period.isdecimal() and int(period) > 0
+             and row["quota"] == quota and row["period"] == int(period)
+             and row["cgroup"] in ancestors and row["cgroup"] not in seen,
+             "whole original actual ancestor CPU observation")
+        seen.add(row["cgroup"]);positions.append(ancestors.index(row["cgroup"]))
+    need(positions == sorted(positions), "original ancestor traversal order")
+    events = {}
+    for line in stage["memory_events_after"].splitlines():
+        key, value = line.split()
+        need(key not in events and value.isdecimal(), "whole actual memory event record")
+        events[key] = int(value)
+    need(events.get("oom", 0) == events.get("oom_kill", 0) == 0, "no actual complete-stage memory exhaustion")
+    controls = fixed["repository_root"] + "/tools/current_runtime/current110_scalartype_v1"
+    command = [fixed["python"], "-I", "-S", "-B", controls + "/RUN_CI_SCALARTYPE.py", "stage",
+               "--prepared", root + "/prepared", "--output", root + "/stage", "--service", service]
+    expected = ["/usr/bin/sudo", "-n", "/usr/bin/systemd-run", "--quiet", "--wait", "--pipe", "--collect", "--service-type=exec", "--unit=" + service,
+                "--property=User=" + fixed["execution_owner"], "--property=Group=" + fixed["execution_group"],
+                "--property=WorkingDirectory=" + fixed["repository_root"], "--property=MemoryMax=4294967296",
+                "--property=MemoryAccounting=yes", "--property=RuntimeMaxSec=1800s", "--property=TimeoutStopSec=5s",
+                "--property=KillMode=control-group", "--property=Nice=19", "--property=LimitCPU=infinity",
+                "--setenv=PATH=/usr/bin:/bin", "--setenv=LC_ALL=C", "--setenv=PYTHONDONTWRITEBYTECODE=1", "--", *command]
+    need(launch["argv"] == expected and properties["User"] == fixed["execution_owner"],
+         "entire actual systemd argv, owner, all containment properties and stage command")
+    prepared = strict_json(bundle.read(root + "/prepared/PREPARED.json"))
+    need(prepared["original_resources"] == {"child_seconds": 1500, "outer_seconds": 1800,
+         "aggregate_memory_max_bytes": 4294967296, "nice": 19, "cpu_quota": None},
+         "whole prepared original resource contract")
+    controller = root + "/prepared/original-assets/puretype-native-r53-v1/STAGE_CONTROLLER.py"
+    need(prepared["stage_controller"]["path"] == controller
+         and pin(bundle.read(controller, prepared["stage_controller"])) ==
+         {"bytes": 4016, "sha256": "12976cdf110bd06bd9da5cadd0186e69c6c69fc0068ade89c436a51193f0cd93"},
+         "entire unchanged original1500 child controller")
+    child_request = strict_json(bundle.read(root + "/stage/CHILD_REQUEST.json"))
+    child = strict_json(bundle.read(root + "/stage/CHILD.json"))
+    child_argv = [fixed["python"], "-I", "-S", "-B", controller]
+    request_raw = bundle.read(root + "/prepared/NATIVE_REQUEST.json", prepared["request"])
+    need(strict_json(request_raw) == request and child_request == {
+        "argv": child_argv, "cwd": root + "/prepared", "stdin": pin(request_raw),
+        "environment": {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"},
+        "inner_seconds": 1500, "outer_seconds": 1800}, "complete actual child argv/environment/request and both original deadlines")
+    need(child["argv"] == child_argv and child["exit_code"] == 0 and child["child_reaped"] is True
+         and child["stdout_EOF"] is True and child["stderr_EOF"] is True
+         and child["all_child_processes_terminated"] is True and child["child_cgroups"] == []
+         and {int(x) for x in child["cgroup_members_after_child_exit"].split()} == {int(properties["ExecMainPID"])},
+         "actual clean child EOF, reaping and complete cgroup closure")
+    for channel in ("stdout", "stderr"):
+        path = root + "/stage/child." + channel
+        need(child[channel]["path"] == path, "original complete child stream location")
+        bundle.read(path, child[channel])
+    need(child["stderr"]["bytes"] == 0, "original empty child stderr")
+    native_root = request["output"]
+    process_request = strict_json(bundle.read(native_root + "/process/request.json"))
+    native_argv = [fixed["python"], "-I", "-S", "-B", request["driver"],
+                   "--config", native_root + "/config.json", "--output", native_root + "/actual"]
+    need(process_request == {"argv": native_argv, "cwd": native_root, "timeout_seconds": 1500},
+         "whole original actual observer invocation and1500 deadline")
+    terminal = strict_json(bundle.read(native_root + "/process/terminal.json"))
+    need(terminal["argv"] == native_argv and terminal["timeout_seconds"] == 1500,
+         "actual original observer terminal retains exact argv and deadline")
+    replay_raw = bundle.read(stage["complete_original_replay"]["path"], stage["complete_original_replay"])
+    need(stage["complete_original_replay"]["path"] == root + "/stage/complete-readback/REPORT.json",
+         "complete original readback report remains in its actual capture root")
+    replay = strict_json(replay_raw)
+    need(replay["status"] == "PASS_COMPLETE_CURRENT110_NATIVE_ORACLE_OWNER_READBACK"
+         and replay["all_input_versions_and_bytes_unchanged"] is True,
+         "actual complete original native/reference/Owner replay finished")
+    return {"outer": pin(bundle.read(root + "/REPORT.json")), "stage": pin(stage_raw),
+            "limits": limits, "launch": launch, "child": child, "original_native_terminal": terminal,
+            "original1500_child_1800_outer_4GiB_nice19_verified": True,
+            "historical_H_execution_reused_as_new_native_observation": False}
+
+
+def check_current110_snapshot(snapshot):
+    fixed = CURRENT110_ACTUAL
+    need(snapshot.kind == "native" and snapshot.name in SCHEMAS,
+         "only two complete source-reviewed native ScalarType declarations")
+    need(set(snapshot.files) == CURRENT110_ROLES, "all and only six immutable current110 evidence roles")
+    locks = {"native_image": NATIVE, "execution": fixed["execution"],
+             "build": ident(ARCHIVES[0]), "build_second": ident(ARCHIVES[1]),
+             "reference": LOCKS["reference"], "readback": fixed["archive"]}
+    for role, wanted in locks.items():
+        need(type(snapshot.files[role]) is bytes and pin(snapshot.files[role]) == wanted,
+             "complete source-owned current110 role identity: " + role)
+    capture, capture_proof = current110_capture(snapshot.files["readback"])
+    reference = Archive(snapshot.files["reference"], LOCKS["reference"], True)
+    bundle = Bundle([reference, SimpleNamespace(files=capture.files)])
+    root = fixed["output_root"]
+    request = strict_json(bundle.read(root + "/prepared/NATIVE_REQUEST.json", fixed["request"]))
+    need(request["config"] == Q_LOCK["native_config"]
+         and request["output"] == Q_LOCK["native_root"]
+         and request["observer"] == Q_LOCK["native_source"]
+         and request["output"] == root + "/prepared/native-observation"
+         and request["observer"] == root + "/prepared/observer"
+         and request["original_observer"] == root + "/prepared/original-assets/observer-r53-v1",
+         "exact actual observer roots and full source-owned native configuration")
+    need(snapshot.files["execution"] == bundle.read(request["output"] + "/actual/report.json", fixed["execution"]),
+         "entire current execution role equals the actual captured report")
+    paired = strict_json(bundle.read(request["config"]["paired"] + "/PAIR_PROFILE.json"))
+    need(len(paired["archives"]) == 2, "both complete actual original cold archive records")
+    replay = strict_json(bundle.read(root + "/stage/complete-readback/REPORT.json"))
+    for role, row, wanted in zip(("build", "build_second"), paired["archives"], ARCHIVES):
+        need(row["run_id"] == wanted["run_id"] and row["artifact_id"] == wanted["artifact_id"]
+             and {k: row[k] for k in ("bytes", "sha256")} == ident(wanted), "whole fixed original two-cold acquisition")
+        path = PurePosixPath(row["path"])
+        need(path.is_absolute() and str(path) == row["path"] and ".." not in path.parts
+             and row["path"] not in bundle.files, "one distinct exact actual cold archive input path")
+        version_ = replay["cold_pair"]["input_versions"][row["path"]]
+        need(len(version_) == 7 and all(type(x) is int for x in version_) and stat.S_ISREG(version_[2])
+             and version_[3] == 1 and version_[4] == wanted["bytes"], "whole retained actual archive file version")
+        bundle.files[row["path"]] = (snapshot.files[role], stat.S_IMODE(version_[2]))
+    api = current110_original_backend_api()
+    pair_report, current = verify_pair(api, SimpleNamespace(derive=derive),
+                                      snapshot.files["build"], snapshot.files["build_second"])
+    manifest = current110_canonical_source(snapshot, current)
+    observer = current110_observer_sources(bundle, request, current)
+    resource_proof = current110_actual_resources(bundle, request)
+    admitted = current110_actual_admission(bundle, request, pair_report, current)
+    for row in request["inputs"]:
+        bundle.read(row["path"], row)
+    provenance = check_reference_provenance(bundle)
+    strict = check_behaviour(bundle, admitted)
+    native = strict_json(snapshot.files["execution"])
+    owners = check_complete_owner_replay(bundle, native)
+    need(strict["matrix_cases"] == 4608 and strict["reference_calls"] == 16554
+         and strict["differences"] == 0 and strict["reference_full_exception_texts"] == 1697
+         and sum(row["frames"] for row in owners) == 4961
+         and sum(row["Owner_endpoints"] for row in owners) == 9922,
+         "entire original matrix, exception, oracle, raw frame and Owner populations")
+    need(native["original_family_refusals"] == 50
+         and strict["controls"] == {"repeated_semantics": 108, "protocol": 117, "framing": 12, "foreign": 4},
+         "all original live-family refusals and independent protocol/framing/foreign controls")
+    expected_strict = dict(replay["original_complete_behaviour"])
+    actual_strict = dict(strict)
+    for key in ("inputs", "complete_inputs"):
+        expected_strict.pop(key)
+        actual_strict.pop(key)
+    need(actual_strict == expected_strict and owners == replay["original_complete_Owner_replay"]
+         and provenance == replay["reference_provenance"],
+         "all original semantic, exception, reference and Owner results independently recomputed")
+    for name, wanted in list(bundle.reads.items()):
+        need(pin(bundle.read(name)) == wanted, "complete final immutable consumed-byte reread")
+    return {"schema": "heptatorch.puretype.current110.full-contract-check.v1",
+            "kind": snapshot.kind, "name": snapshot.name, "native": NATIVE,
+            "source": pin(current["aggregate"]), "runtime_manifest_sha256": snapshot.runtime_manifest_sha256,
+            "complete_legal_native_enum_domain": [0, 47], "Undefined": 47, "NumOptions_sentinel": 48,
+            "matrix_cases": 4608, "reference_calls": 16554, "exceptions_preserved": 1697,
+            "native_return_and_exception_counts": strict["return_and_exception_counts"],
+            "controls": strict["controls"], "original_family_refusals": 50,
+            "frames": 4961, "Owner_endpoints": 9922, "provenance": provenance,
+            "full_Owner_replay": owners, "cold_builds": 2, "original_objects_per_build": 64,
+            "original_processes_per_build": 65, "complete_cold_pair": pair_report,
+            "complete_actual_capture": capture_proof, "original_resource_observation": resource_proof,
+            "whole_manifest_metadata_inverse": manifest, "complete_observer_source_relation": observer,
+            "complete_original_behaviour": strict, "consumed_complete_inputs": dict(bundle.reads),
+            "checked_roles": sorted(CURRENT110_ROLES), "whole_contract_predicates_verified": True,
+            "default_r53_registry_modified": False, "canonical_default_runtime_promoted": False,
+            "full_SOURCE_admission": False, "full_pytorch_rewrite_complete": False}
+
+
+def build_specs(api):
+    """Return only the two complete current110 contracts for explicit selection."""
+    def verify(snapshot):
+        check_current110_snapshot(snapshot)
+        return api.Verdict(True, True, CURRENT110_ROLES)
+    return {("native", name): api.Verifier(
+        "heptatorch.puretype48-complete-native-current110.v1",
+        CURRENT110_ROLES, HostPath(__file__), verify, 128 * 1024 * 1024, 256 * 1024 * 1024)
+        for name in SCHEMAS}

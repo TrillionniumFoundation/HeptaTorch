@@ -990,3 +990,29 @@ The complete delivery contains 58 whole Git-verified files (35,445,057 bytes), t
 The separate `artifacts/root-storage/published-v12-complete-archive-v1/` transport preserves the entire previous 18,456,751-byte V12 recovery archive, with all 72 original complete files verified before releasing any redundant workspace archive. All 39 transport blobs were individually uploaded and completely read back. This storage operation changes no candidate source, runtime claim, admission default, or resource bound.
 
 Capacity + so_uget + view-cache composition has independently passed its complete110 source check and its three-process diagnostic build. Its full-source and raw-build custody is being prepared separately; original3043 qualification remains open. The existing default two R53 verifier objects, 2,590/688/17 denominators, HOLD state and default current110 0/0/0 accounting remain unchanged.
+
+
+## Checkpoint 106 — complete current110 ScalarType production profile
+
+Installed the source-owned `current110-scalartype` production selector and its
+complete verifier, materializer, admission runner and activation entry. The exact
+original R53 registry, admission engine and original scope remain unchanged. Root
+read all 312 delivery files completely (127,876,377 bytes), checked all seven
+existing-source preconditions and verified five new paths against complete Git
+trees before installation. The full final delivery ledger and root review are
+under `tests/current110_scalartype/profile_integration/`.
+
+The original current110 native observation is run 52939468252, job 163901753800,
+on source 678cc001. Its complete evidence was already preserved in checkpoint 104.
+Integration actually reran the production admission/checker on both complete
+profiles, with 29 real full checks (5 two-contract acceptances and 24 two-contract
+refusals), nine invalid-profile refusals and all 25 original framework tests.
+Both complete historical R53 archives were recovered losslessly and reused; no
+native or Torch reference observation was rerun to replace missing bytes.
+
+Explicit current110 and R53 profiles each qualify the same two ScalarType native
+declarations. They are not additive. Default main accounting remains 0/2590 native,
+0/688 derivative, 0/17 subsystem; each exact explicit profile is 2/2590, 0/688,
+0/17. Full SOURCE, original3043 runtime completion and the full PyTorch rewrite
+remain open. The prior checkpoint 105 publication receipt is preserved with this
+commit.
