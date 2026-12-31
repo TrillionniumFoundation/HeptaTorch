@@ -2,6 +2,14 @@
 
 ## Current execution state
 
+### Complete classification1799 report-layout repair
+
+The original [run52918443892](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52918443892) passed both731/1068 native classification populations, all5397 comparisons and their original refusal/resource controls. The outer pipeline then rejected the17,761,467-byte worker report at its unchanged16 MiB metadata boundary; its20,896,317-byte complete numerical index would also exceed that boundary. The historical run remains failed.
+
+The [bounded inventory repair](../tools/current_runtime/current110_classification1799/README.md) retains every36,814 input and35,697 numerical file record in27/33 independently pinned shards. A complete replay of the original bytes produced9,608-byte and769-byte compact reports. Both consumers read every shard, all original identities and EOFs; the200 MiB numerical cap,8 MiB artifact status cap,16 MiB outer metadata cap,1200-second/4 GiB execution and all1799/5397 populations are unchanged. Both full-size regression datasets passed41 controls/32 refusals; original route/readback controls passed117/73 and56/31. These local layout checks execute no native or Torch code. The changed workflow reruns the whole genuine same-job pipeline; no fresh pipeline success is claimed at publication.
+
+Both original artifacts were fully read:36,668 members /353,827,183 decoded bytes, with full CRC, SHA256 and Git blob identities. Every captured numerical identity was matched to its original file bytes. The complete selected original reports, censuses and all new full-inventory shards are preserved in the repair custody, while historical statuses stay unchanged.
+
 ### Latest HIA implementation and execution
 
 The [getw fixed-eight HIA candidate](../tools/current_runtime/current110_getw_unroll_v1/README.md) changes only one complete reader body in the aggregate and its provider unit. Root verified all three full-source inverses and all23 diagnostic-controller edits. Its complete9,918-case proof retains5,134 first-trap cases and four rejected mutants. Two actual diagnostic runs and the independent whole-stream reader matched12,220 frames and140 Owner observations; the original temporary raw streams were lost before transport, which remains explicit. No full3043 result is transferred.

@@ -56,7 +56,54 @@ and numerical results under its original 1 GiB transport envelope; the numerical
 subtree remains limited to 200 MiB. Missing/invalid reports remain non-PASS.
 The job scheduling envelope is 180 minutes; no individual execution limit grows.
 
-The fresh reference and native CI have not run at delivery. Their qualification,
-full SOURCE, original3043 and overall rewrite completion remain null. Any future
-Owner-journal candidate requires its own explicit source/machine binding; this
-package currently binds the fixed canonical110 admission and 22 exact bodies.
+At initial delivery the fresh reference and native CI had not run. The original
+completed run and the report repair are recorded below. Full SOURCE, original3043
+and overall rewrite completion remain open. Every Owner-journal candidate needs
+its own exact source/machine binding; this package binds fixed canonical110 and
+22 exact classification bodies.
+
+## Complete inventory repair after run52918443892
+
+The original [run52918443892](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52918443892)
+completed all 731 + 1,068 native cases and 5,397 actual Torch comparisons. Both
+numerical reports and all original refusal/resource controls passed. Its outer
+pipeline then rejected the 17,761,467-byte worker report at the original 16 MiB
+metadata cap. The 20,896,317-byte numerical index also exceeded that cap. The
+artifact status reader rejected the worker report at its separate 8 MiB bound.
+The historical pipeline remains failed and its original reports stay verbatim.
+
+`BOUNDED_CLASSIFICATION_INVENTORIES.py` retains every input/output identity in
+JSON-line shards of at most 512 KiB and a complete small index. Every record
+retains its original path, byte count, SHA256 and seven physical version fields.
+Both consumers require all shards, full EOF, ordered counts, exact whole digests,
+unique records, no extra files and ordinary single-link metadata. The artifact
+reader binds every numerical record to the complete copied original bytes and
+physical versions. Missing, reordered or corrupted data prevents success.
+
+The full historical metadata replay restored all 36,814 input and 35,697 output
+records exactly in 27 and 33 shards. Compact reports are 9,608 and 769 bytes.
+The 16 MiB outer metadata, 8 MiB artifact status, 200 MiB numerical, 1 GiB artifact,
+1200-second/4 GiB service, 120-second frame and 24 MiB allocation limits remain.
+All original numerical functions and 1,799 cases / 5,397 calls remain unchanged.
+
+The new checker passed 41 controls including 32 refusals on both a complete-size
+synthetic fixture and the actual historical metadata. Original route controls
+passed 117 checks / 73 refusals and readback controls passed 56 / 31. These local
+checks execute no native or Torch code. A new CI gate runs the full-size metadata
+regression before genuine reference collection and native comparison. Four full
+source/workflow inverses retain all prior edits and replay in both directions.
+
+All 36,263 native plus 405 reference archive members were fully read: 353,827,183
+decoded bytes, each checked through EOF, CRC, SHA256 and Git blob identity. All
+36,261 captured native files and 35,697 numerical files match their original
+capture/index. `report-shards-v1/COMPLETE_REPAIR_CUSTODY.json` preserves 175 complete
+files / 119,879,556 bytes in 48 gzip/base64 parts: complete selected original
+reports, full censuses, all actual repaired shards and regression records.
+The original ZIPs are identified by complete hashes and artifact IDs; their
+entire ZIP bytes are not duplicated inside this bundle. The first packer's
+terminal was uncollected. A new independent complete archive/member verification
+finished successfully, retaining the initial 40 parts and completing eight more.
+
+Changing the exact workflow triggers a fresh full same-job run. The local layout
+replay does not grant that future result, full SOURCE, original3043, or complete
+PyTorch subsystem qualification.

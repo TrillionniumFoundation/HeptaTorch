@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import traceback
+import types
 
 # Independent transport bounds, with no change to any execution limit.
 MAX_FILES = 100000
@@ -214,6 +215,36 @@ def required_reports(copied_root, copied, head, run_id, attempt):
     return reports, missing, invalid
 
 
+
+INVENTORY_SOURCE_PIN = (13793, 'cc3ece535f95df61c245cc14f851ad0261681c322f7c9bd339b4224b5d1139da')
+
+
+def complete_inventory_reports(copied_root, copied):
+    source = clean(Path(__file__).parent / "BOUNDED_CLASSIFICATION_INVENTORIES.py")
+    before = source.lstat()
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+         and before.st_size == INVENTORY_SOURCE_PIN[0], "ordinary exact inventory reader source")
+    source_raw = source.read_bytes()
+    need(version(before) == version(source.lstat())
+         and (len(source_raw), hashlib.sha256(source_raw).hexdigest()) == INVENTORY_SOURCE_PIN,
+         "complete fixed inventory reader source")
+    module = types.ModuleType("_classification1799_artifact_inventories")
+    module.__file__ = str(source)
+    exec(compile(source_raw, str(source), "exec", dont_inherit=True, optimize=0), module.__dict__)
+    documents = {}
+    for name in ("classification1799/REPORT.json", "classification1799/COMPLETE_NUMERICAL_OUTPUTS.json"):
+        item = copied[name]
+        need(item["bytes"] <= REPORT_LIMIT, "original8MiB status metadata bound retained")
+        documents[name] = parse(module.read_file(clean(copied_root / name),
+            (item["bytes"], item["sha256"])))
+    worker = documents["classification1799/REPORT.json"]
+    inventory = documents["classification1799/COMPLETE_NUMERICAL_OUTPUTS.json"]
+    item = copied["classification1799/COMPLETE_NUMERICAL_OUTPUTS.json"]
+    need({k: worker["complete_output_readback"][k] for k in ("bytes", "sha256")}
+         == {k: item[k] for k in ("bytes", "sha256")}, "worker binds its complete preserved numerical index")
+    return module.verify_stage(copied_root / "classification1799", worker, inventory, copied=copied)
+
+
 def collect(root, evidence, head, run_id, attempt):
     root, evidence = clean(root), clean(evidence)
     need(re.fullmatch(r"[0-9a-f]{40}", head) and re.fullmatch(r"[1-9][0-9]*", run_id)
@@ -270,6 +301,12 @@ def collect(root, evidence, head, run_id, attempt):
         need(inventory(root) == initial, "complete final inventory and all physical versions unchanged")
         report.update(source_final_readback_completed=True, entire_inventory_unchanged=True)
         statuses, missing, invalid = required_reports(copied_root, report["complete_files"], head, run_id, attempt)
+        if not missing and not invalid:
+            try:
+                report["complete_inventory_readback"] = complete_inventory_reports(copied_root, report["complete_files"])
+            except Exception as exc:
+                invalid.append({"name": "classification1799/complete-inventory-shards",
+                                "error_type": type(exc).__name__, "error": str(exc)})
         report.update(actual_report_observations=statuses, missing_reports=missing, invalid_reports=invalid,
                       complete_bytes=sum(row["bytes"] for row in report["complete_files"].values()),
                       complete_file_count=len(report["complete_files"]))

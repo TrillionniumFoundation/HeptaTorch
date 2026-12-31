@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 import traceback
+import types
 
 CONTROLS = {
     "RESTORE_PORTABLE_975_INPUTS.py": (11035, "a965302782ea85ab01d5a8ed1ea45e09ff213f23e48faf13138882388e8f04aa"),
@@ -132,7 +133,7 @@ def invoke(work, label, family, run_id, attempt, command, cwd, owner, memory, wa
     need(failure is None and code == 0, "genuine bounded CI stage completed: " + label)
     return unit
 
-NATIVE_CONTROLS = {'CI_CLASSIFICATION1799_AUTHORITY.py': {'bytes': 23327, 'sha256': '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'}, 'CI_CLASSIFICATION1799_PROVENANCE.py': {'bytes': 17120, 'sha256': '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'}, 'CI_ADMISSION.py': {'bytes': 34307, 'sha256': '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'}, 'CURRENT_NATIVE_AUTHORITY.py': {'bytes': 15940, 'sha256': '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'}, 'BIND_CI_CLASSIFICATION1799.py': {'bytes': 23795, 'sha256': '9afaf3938ecefbd20c8f608c21cc34216e9ff1c4ea096ed1d2d4bc02f4e7d2e2'}, 'RUN_CI_CLASSIFICATION1799.py': {'bytes': 43521, 'sha256': 'fcd68a1a2d80eaa252708d546646a31d90bf6955510b57c02a9de2d2f9bb1cfa'}}
+NATIVE_CONTROLS = {'CI_CLASSIFICATION1799_AUTHORITY.py': {'bytes': 23327, 'sha256': '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'}, 'CI_CLASSIFICATION1799_PROVENANCE.py': {'bytes': 17120, 'sha256': '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'}, 'CI_ADMISSION.py': {'bytes': 34307, 'sha256': '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'}, 'CURRENT_NATIVE_AUTHORITY.py': {'bytes': 15940, 'sha256': '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'}, 'BIND_CI_CLASSIFICATION1799.py': {'bytes': 23795, 'sha256': '9afaf3938ecefbd20c8f608c21cc34216e9ff1c4ea096ed1d2d4bc02f4e7d2e2'}, 'RUN_CI_CLASSIFICATION1799.py': {'bytes': 44976, 'sha256': 'f2c0067420cdfa1aa2f14a4d210fbc939a74be6f14d4ee2c886b6fdb68c90f4b'}, 'BOUNDED_CLASSIFICATION_INVENTORIES.py': {'bytes': 13793, 'sha256': 'cc3ece535f95df61c245cc14f851ad0261681c322f7c9bd339b4224b5d1139da'}}
 
 
 def main(argv=None):
@@ -178,6 +179,12 @@ def main(argv=None):
     committed(Path(__file__).resolve(strict=True))
     for name, expected in NATIVE_CONTROLS.items():
         committed(controls / name, (expected["bytes"], expected["sha256"]))
+    inventory_path = controls / "BOUNDED_CLASSIFICATION_INVENTORIES.py"
+    inventory_pin = NATIVE_CONTROLS[inventory_path.name]
+    inventory_raw = committed(inventory_path, (inventory_pin["bytes"], inventory_pin["sha256"]))
+    inventory_tools = types.ModuleType("_classification1799_pipeline_inventories")
+    inventory_tools.__file__ = str(inventory_path)
+    exec(compile(inventory_raw, str(inventory_path), "exec", dont_inherit=True, optimize=0), inventory_tools.__dict__)
     reference_raw = whole(reference_path, (args.reference_bytes, args.reference_sha256))
     reference = json.loads(reference_raw)
     need(reference["schema"] == "heptatorch.classification1799.complete-reference-pipeline.v1"
@@ -231,6 +238,9 @@ def main(argv=None):
         for key in ("native_result", "complete_output_readback", "preparation", "complete_original_generic_preflight"):
             item = result[key]
             whole(Path(item["path"]), (item["bytes"], item["sha256"]))
+        item = result["complete_output_readback"]
+        inventory = inventory_tools.parse(whole(Path(item["path"]), (item["bytes"], item["sha256"])))
+        report["complete_inventory_readback"] = inventory_tools.verify_stage(output, result, inventory, whole)
         process = result["process"]
         need(process["exit_code"] == 0 and process["child_reaped"] is True
              and process["stdout_EOF"] is True and process["stderr_EOF"] is True

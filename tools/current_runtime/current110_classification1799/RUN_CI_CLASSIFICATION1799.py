@@ -450,7 +450,7 @@ def reference_readback(role, launch, plan, output):
 
 
 NATIVE_FACTORY_PIN = (23795, '9afaf3938ecefbd20c8f608c21cc34216e9ff1c4ea096ed1d2d4bc02f4e7d2e2')
-NATIVE_CONTROLS = {'CI_CLASSIFICATION1799_AUTHORITY.py': (23327, '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'), 'CI_CLASSIFICATION1799_PROVENANCE.py': (17120, '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'), 'CI_ADMISSION.py': (34307, '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'), 'CURRENT_NATIVE_AUTHORITY.py': (15940, '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'), 'CLASSIFICATION_COMPLETE22_BODIES.json': (31608, '6fa3b835426f7b576e10d499b090329dde7a81bfcacd3e5cfe351bf1e8673ca3'), 'CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json': (62730, 'd23b61204171b92b6d9f8684c0616cb85a8089942a9f9c734202ebffe53f1cde')}
+NATIVE_CONTROLS = {'CI_CLASSIFICATION1799_AUTHORITY.py': (23327, '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'), 'CI_CLASSIFICATION1799_PROVENANCE.py': (17120, '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'), 'CI_ADMISSION.py': (34307, '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'), 'CURRENT_NATIVE_AUTHORITY.py': (15940, '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'), 'CLASSIFICATION_COMPLETE22_BODIES.json': (31608, '6fa3b835426f7b576e10d499b090329dde7a81bfcacd3e5cfe351bf1e8673ca3'), 'CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json': (62730, 'd23b61204171b92b6d9f8684c0616cb85a8089942a9f9c734202ebffe53f1cde'), 'BOUNDED_CLASSIFICATION_INVENTORIES.py': (13793, 'cc3ece535f95df61c245cc14f851ad0261681c322f7c9bd339b4224b5d1139da')}
 
 
 def complete_numerical_outputs(directory, request, bind):
@@ -576,6 +576,7 @@ def main(argv=None):
             need(committed == raw, "entire native controller equals the exact checkout blob")
         return raw
     started, failure = time.monotonic(), None
+    inventory_tools = None
     try:
         bind(Path(__file__).resolve(strict=True))
         actual_head = subprocess.check_output(
@@ -589,6 +590,9 @@ def main(argv=None):
         factory_raw = bind(factory_path, NATIVE_FACTORY_PIN)
         for name, wanted in NATIVE_CONTROLS.items():
             bind(controls / name, wanted)
+        inventory_path = controls / "BOUNDED_CLASSIFICATION_INVENTORIES.py"
+        inventory_tools = load_pinned_module(bind(inventory_path, NATIVE_CONTROLS[inventory_path.name]),
+            inventory_path, "_classification1799_complete_inventory_shards")
         factory = load_pinned_module(factory_raw, factory_path, "_classification1799_exact_current_factory")
         bind(args.reference_report, (args.reference_bytes, args.reference_sha256))
         fact = factory.materialize(args, output / "ready")
@@ -674,6 +678,9 @@ def main(argv=None):
         report["native_result"] = {
             "path": str(Path(request["output"]) / "REPORT.json"),
             **identity(bind(Path(request["output"]) / "REPORT.json"))}
+        inventory = dict(inventory,
+            schema="heptatorch.classification1799.ci-classification1799.complete-output-readback.v2",
+            files=inventory_tools.write_collection(output, "complete-numerical-files", inventory["files"]))
         report["complete_output_readback"] = {
             "path": str(output / "COMPLETE_NUMERICAL_OUTPUTS.json"),
             **save(output / "COMPLETE_NUMERICAL_OUTPUTS.json", inventory)}
@@ -695,7 +702,20 @@ def main(argv=None):
     except BaseException:
         failure = traceback.format_exc()
         report["error"] = failure
-    report["input_files"] = list(watched.values())
+    try:
+        if inventory_tools is None:
+            report["input_files"] = list(watched.values())
+        else:
+            report["input_files"] = inventory_tools.write_collection(
+                output, "complete-input-files", list(watched.values()))
+            report["inventory_format"] = "complete-bounded-shards-v1"
+            if report["status"] == "PASS_ORIGINAL731_ADDITIONAL1068_GENUINE_CI_NATIVE_TORCH_COMPARISON":
+                report["complete_inventory_readback"] = inventory_tools.verify_stage(output, report, inventory)
+    except BaseException:
+        failure = (failure or "") + traceback.format_exc()
+        report.update(status="FAIL", error=failure, input_files=None,
+                      incomplete_inventory_directory=str(output / "complete-input-files"),
+                      original_input_record_count=len(watched))
     report["elapsed_seconds"] = time.monotonic() - started
     row = save(output / "REPORT.json", report)
     print(json.dumps({"status": report["status"], "report": {"path": str(output / "REPORT.json"), **row},

@@ -70,8 +70,15 @@
           "timeout-minutes": 2
         },
         {
+          "id": "classification1799-shards",
+          "if": "${{ !cancelled() && steps.classification1799-regression.outcome == 'success' }}",
+          "name": "Verify complete bounded inventory shards and original oversized-report regressions",
+          "run": "set -euo pipefail\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_classification1799/CHECK_CLASSIFICATION1799_SHARDS.py\" --controls \"$GITHUB_WORKSPACE/tools/current_runtime/current110_classification1799\" --output \"$HT_REFERENCE_STREAMS/classification1799-shards\"\n",
+          "timeout-minutes": 2
+        },
+        {
           "id": "references",
-          "if": "${{ !cancelled() && steps.pipeline.outcome == 'success' && steps.classification1799-regression.outcome == 'success' }}",
+          "if": "${{ !cancelled() && steps.pipeline.outcome == 'success' && steps.classification1799-regression.outcome == 'success' && steps.classification1799-shards.outcome == 'success' }}",
           "name": "Collect all731 and1068 genuine Torch classifier cases with5397 calls",
           "run": "set -euo pipefail\npython3 -I -S -B - <<'PY' > \"$HT_REFERENCE_STREAMS/references.stdout\" 2> \"$HT_REFERENCE_STREAMS/references.stderr\"\nimport hashlib, os, subprocess, sys\nfrom pathlib import Path\nrepo = Path(os.environ[\"GITHUB_WORKSPACE\"])\ncontrols = repo / \"tools/current_runtime/logical_not_ci_reference_v1\"\nreport = Path(os.environ[\"HT_REFERENCE_ROOT\"]) / \"REPORT.json\"\nraw = report.read_bytes()\ncommand = [sys.executable, \"-I\", \"-S\", \"-B\", str(repo / \"tools/current_runtime/current110_classification1799/RUN_CLASSIFICATION1799_REFERENCE_PIPELINE.py\"),\n           \"--repo\", str(repo), \"--head\", os.environ[\"GITHUB_SHA\"],\n           \"--environment-controls\", str(controls), \"--reference-controls\", str(repo / \"tools/current_runtime/current110_classification1799\"),\n           \"--classification-bank\", str(repo / \"tools/current_runtime/r54_smallint_comparison_inputs_v1/prepared\"),\n           \"--environment-report\", str(report), \"--environment-bytes\", str(len(raw)),\n           \"--environment-sha256\", hashlib.sha256(raw).hexdigest(),\n           \"--output\", os.environ[\"HT_REFERENCE_RESULTS\"], \"--run-id\", os.environ[\"GITHUB_RUN_ID\"],\n           \"--attempt\", os.environ[\"GITHUB_RUN_ATTEMPT\"]]\nraise SystemExit(subprocess.call(command))\nPY\n"
         },
@@ -133,7 +140,7 @@
         },
         {
           "id": "classification1799",
-          "if": "${{ !cancelled() && steps.references.outcome == 'success' && steps.machine.outcome == 'success' && steps.reference-regression.outcome == 'success' && steps.classification1799-regression.outcome == 'success' }}",
+          "if": "${{ !cancelled() && steps.references.outcome == 'success' && steps.machine.outcome == 'success' && steps.reference-regression.outcome == 'success' && steps.classification1799-regression.outcome == 'success' && steps.classification1799-shards.outcome == 'success' }}",
           "name": "Run original731 and1068 classifiers against same-job actual Torch references",
           "run": "set -euo pipefail\ntest -d \"$HT_REFERENCE_STREAMS\"\npython3 -I -S -B - <<'PY' > \"$HT_REFERENCE_STREAMS/classification1799.stdout\" 2> \"$HT_REFERENCE_STREAMS/classification1799.stderr\"\nimport hashlib, os, subprocess, sys\nfrom pathlib import Path\nrepo = Path(os.environ[\"GITHUB_WORKSPACE\"])\nbase = Path(os.environ[\"CURRENT110_CI_ROOT\"])\nreport = Path(os.environ[\"HT_REFERENCE_RESULTS\"]) / \"REPORT.json\"\nraw = report.read_bytes()\ncommand = [sys.executable, \"-I\", \"-S\", \"-B\", str(repo / \"tools/current_runtime/current110_classification1799/RUN_CI_CLASSIFICATION1799_PIPELINE.py\"),\n           \"--repo\", str(repo), \"--head\", os.environ[\"GITHUB_SHA\"],\n           \"--run-id\", os.environ[\"GITHUB_RUN_ID\"], \"--attempt\", os.environ[\"GITHUB_RUN_ATTEMPT\"],\n           \"--controls\", str(repo / \"tools/current_runtime/current110_classification1799\"),\n           \"--reference-report\", str(report), \"--reference-bytes\", str(len(raw)),\n           \"--reference-sha256\", hashlib.sha256(raw).hexdigest(),\n           \"--native-report\", str(base / \"native/result/REPORT.json\"),\n           \"--machine-report\", str(base / \"machine/result/REPORT.json\"),\n           \"--output\", str(base / \"classification1799-launch\")]\nraise SystemExit(subprocess.call(command))\nPY\n"
         },
