@@ -1,0 +1,199 @@
+{
+  "after": {
+    "bytes": 11405,
+    "sha256": "e09d6311da0435876376b5bf10b43916c95facc180ca51671e8a340cb447fd4a",
+    "whole_utf8": "\"\"\"Audit every original failed-run ZIP member and every retained wire frame.\"\"\"\nimport collections,gzip,hashlib,json,os,re,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\n\nROOT=Path(__file__).resolve().parent\nZIP=Path('/dev/shm/heptatorch-souget-formal-failure-52931074957/complete.zip')\nOUT=Path('/dev/shm/heptatorch-souget-formal-failure-audit-v1')\nEXPECTED={'bytes':150175380,'sha256':'05b9edf8a44bb70f700be7d747a486ecfcb00130085a3815779da4d3c80f90c3'}\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(j):return (json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef version(p):\n    s=p.stat();return dict(device=s.st_dev,inode=s.st_ino,size=s.st_size,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\ndef filepin(p):\n    h=hashlib.sha256();n=0\n    with p.open('rb')as f:\n        for b in iter(lambda:f.read(1<<20),b''):h.update(b);n+=len(b)\n    return dict(bytes=n,sha256=h.hexdigest())\ndef put(path,b):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open('xb')as f:f.write(b)\n    need(filepin(path)==pin(b),'entire created byte readback')\n    return pin(b)\n\nclass Frames:\n    def __init__(self,z,name,magic):\n        self.file=z.open(name);self.name=name;self.magic=magic;self.count=0;self.bytes=0;self.tail=None\n    def next(self):\n        at=self.bytes;h=self.file.read(16);self.bytes+=len(h)\n        if not h:return None\n        if len(h)!=16:self.tail=dict(offset=at,reason='partial envelope',actual=pin(h));return None\n        magic,n=struct.unpack('<8sQ',h);need(magic==self.magic and n<=1<<20,'original bounded envelope')\n        b=self.file.read(n);self.bytes+=len(b)\n        if len(b)!=n:self.tail=dict(offset=at,reason='partial body',expected_body_bytes=n,actual=pin(h+b));return None\n        self.count+=1;return h+b\n    def finish(self):\n        need(not self.file.read(1),'entire wire stream consumed');self.file.close()\n        return dict(complete_frames=self.count,consumed_bytes=self.bytes,partial_tail=self.tail)\n\ndef frame_key(raw):\n    b=raw[16:]\n    if len(b)<96:return 'short-body'\n    n=struct.unpack_from('<Q',b,8)[0]\n    if n!=1:return 'multi-command:'+str(n)\n    w=struct.unpack_from('<8Q',b,32)\n    return str(w[0])+(':'+str(w[2])+':'+str(w[3])if w[0]==96 else '')\n\ndef audit_session(z,prefix,rows):\n    req=Frames(z,prefix+'requests.frames.bin',b'HTOWNR01')\n    rsp=Frames(z,prefix+'responses.frames.bin',b'HTOWNS01')\n    counts=collections.Counter();status=collections.Counter();last=None;events=0\n    with z.open(prefix+'frames.jsonl')as f:\n        for line in f:\n            need(line.endswith(b'\\n'),'complete retained event line')\n            j=json.loads(line);events+=1;need(j['frame']==events,'all contiguous retained events')\n            a,b=req.next(),rsp.next();need(a is not None and b is not None,'every retained event has two complete frames')\n            need(pin(a)==j['request']and pin(b)==j['response'],'every full event request/response digest')\n            key=frame_key(a);counts[key]+=1;status[str(j['status'])]+=1\n            last=dict(frame=events,request=pin(a),response=pin(b),key=key,status=j['status'])\n    unrecorded=[]\n    for label,stream in [('request',req),('response',rsp)]:\n        while True:\n            b=stream.next()\n            if b is None:break\n            unrecorded.append(dict(side=label,ordinal=stream.count,whole=pin(b),key=frame_key(b)if label=='request'else None))\n    ends=dict(request=req.finish(),response=rsp.finish())\n    tname=prefix+'transport.json';transport=json.loads(z.read(tname))if tname in rows else None\n    if transport is not None:\n        need(transport['completed_frames']==events and transport['attempted_frames']==events\n             and transport['exit_code']==0 and transport['clean_eof']is True\n             and not transport['cleanup_errors']and transport['error']is None,'whole completed native/replay transport')\n        need(not unrecorded and all(v['partial_tail']is None for v in ends.values()),'all completed wires have exact EOF')\n        for n in ('frames.jsonl','requests.frames.bin','responses.frames.bin'):\n            need(transport[n]=={k:rows[prefix+n][k]for k in('bytes','sha256')},'all whole transport file pins')\n    return dict(prefix=prefix,events=events,action_counts=dict(sorted(counts.items())),status_counts=dict(sorted(status.items())),\n                last_completed_event=last,unrecorded_complete_frames=unrecorded,wire_ends=ends,\n                transport=transport,per_action_timing_available=False,per_action_child_cpu_available=False)\n\ndef main():\n    started=time.monotonic();need(not OUT.exists(),'fresh full audit output');OUT.mkdir()\n    before=version(ZIP);need(filepin(ZIP)==EXPECTED,'entire original failed-run ZIP')\n    census=[];selected=[];watermarks=collections.defaultdict(list);sessions=[]\n    with zipfile.ZipFile(ZIP)as z:\n        members=z.infolist();need(len(members)==9031 and len({m.filename for m in members})==len(members),'all9031 unique archive names')\n        for i,m in enumerate(members):\n            p=PurePosixPath(m.filename);need(not p.is_absolute()and all(x not in ('..','')for x in p.parts)and'\\\\'not in m.filename,'ordinary relative archive names')\n            mode=m.external_attr>>16;need(not stat.S_ISLNK(mode),'no symbolic ZIP member')\n            n=0;h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(m.file_size).encode()+b'\\0');crc=0;buf=[]\n            retain=(m.filename.endswith(('/REPORT.json','/WORKER_PROCESS.json','/FAILURE_OUTPUT_INVENTORY.json','/worker.stdout','/worker.stderr','/transport.json'))\n                    or '/batches/'in m.filename and m.filename.endswith(('/requests.frames.bin','/responses.frames.bin','/frames.jsonl'))\n                    or '/owners/census-'in m.filename and m.filename.endswith('.json')\n                    or m.filename=='native/result/cold/heptatorch')\n            observe='/owners/census-'in m.filename and m.filename.endswith('.json')\n            with z.open(m)as f:\n                for b in iter(lambda:f.read(1<<20),b''):\n                    n+=len(b);h.update(b);g.update(b);crc=zlib.crc32(b,crc)\n                    if retain or observe:buf.append(b)\n                need(f.read(1)==b'','complete member EOF')\n            need(n==m.file_size and crc&0xffffffff==m.CRC,'all original member sizes and CRC')\n            row=dict(name=m.filename,bytes=n,sha256=h.hexdigest(),git_blob_sha=g.hexdigest(),crc32=f'{crc&0xffffffff:08x}',\n                     compressed_bytes=m.compress_size,compression=m.compress_type,header_offset=m.header_offset,\n                     external_attr=m.external_attr,flag_bits=m.flag_bits,directory=m.is_dir(),complete_EOF=True)\n            census.append(row)\n            if retain:\n                raw=b''.join(buf);put(OUT/'retained'/m.filename,raw);selected.append(row)\n            if observe:\n                j=json.loads(b''.join(buf));key=m.filename.split('/owners/')[0]\n                watermarks[key].append(dict(name=m.filename,frame=j['frame'],label=j['label'],next_node=j['next_node'],\n                                            live_counts=j['live_counts'],slots=j['slots'],whole_census=pin(b''.join(buf))))\n            if i and i%4000==0:print(json.dumps({'members_read':i,'elapsed':time.monotonic()-started}),flush=True)\n        need(sum(r['bytes']for r in census)==789195158,'entire789,195,158 decompressed original bytes')\n        byname={r['name']:r for r in census}\n        prefixes=sorted({n.removesuffix('frames.jsonl')for n in byname if '/batches/'in n and n.endswith('/frames.jsonl')})\n        for prefix in prefixes:\n            sessions.append(audit_session(z,prefix,byname));print(json.dumps({'session':prefix,'events':sessions[-1]['events']}),flush=True)\n        workers=[]\n        for client in ('matching','canonical'):\n            pre='original3043-'+client+'/result/'\n            worker=json.loads(z.read(pre+'WORKER_PROCESS.json'));report=json.loads(z.read(pre+'REPORT.json'))\n            progress=[json.loads(line)for line in z.read(pre+'worker.stdout').splitlines()]\n            need(len(progress)==1 and [j['matched']for j in progress]==[128]and all(j['mismatched']==0 for j in progress),'all original completed128 progress')\n            workers.append(dict(client=client,worker=worker,status=report['status'],resources=report['resources'],elapsed_seconds=report['elapsed_seconds'],error=report['error'],progress=progress,\n                                complete_original_report=report['complete_original_report'],complete_original_report_missing=report['complete_original_report_missing']))\n    need(version(ZIP)==before and filepin(ZIP)==EXPECTED,'whole original ZIP unchanged after every read')\n    common=[]\n    for client in ('matching','canonical'):\n        for batch in range(1):\n            a=f'original3043-{client}/result/actual/batches/{batch:04d}/native/';b=a.replace('/native/','/replay/')\n            values={n:{k:byname[a+n][k]for k in('bytes','sha256')}for n in ('frames.jsonl','requests.frames.bin','responses.frames.bin')}\n            need(all(values[n]=={k:byname[b+n][k]for k in('bytes','sha256')}for n in values),'all original native and replay whole wires equal')\n            common.append(dict(client=client,batch=batch,native_replay_equal=True,complete_streams=values))\n    summary={'schema':'heptatorch.souget-formal.full-failed-run-audit.v1','status':'PASS_COMPLETE_ORIGINAL_FAILURE_CUSTODY_AUDIT',\n             'run_id':52931074957,'job_id':163873770084,'artifact_id':18319501950,'head':'6ae9b172cc773d1ff976ec318d8083fd249adb15',\n             'archive':EXPECTED,'archive_version':before,'all_zip_members':len(census),'all_uncompressed_member_bytes':sum(r['bytes']for r in census),\n             'every_member_CRC_size_SHA256_EOF_verified':True,'workers':workers,'sessions':sessions,'completed_native_replay_equal':common,\n             'owner_watermark_summaries':{k:{'census_count':len(v),'minimum_next_node':min(x['next_node']for x in v),'maximum_next_node':max(x['next_node']for x in v),'last_census':sorted(v,key=lambda x:x['name'])[-1]}for k,v in watermarks.items()},\n             'all_wire_events_and_all_original_Owner_censuses_retained':True,\n             'actual_CI_native':{k:byname['native/result/cold/heptatorch'][k]for k in('bytes','sha256')},\n             'matches_previously_tested_local_so_uget_native':{k:byname['native/result/cold/heptatorch'][k]for k in('bytes','sha256')}==dict(bytes=16773120,sha256='468042756c234a541476062fc3240a458b546f17b412099fd20e9cf200b3d7d2'),\n             'per_frame_timing_or_child_cpu_in_original_archive':False,'native_executed_by_this_audit':False,\n             'actual_original3043_pass':False,'fresh_qualification_conferred':False,'elapsed_seconds':time.monotonic()-started}\n    for name,j in [('COMPLETE_ZIP_CENSUS.json',dict(archive=EXPECTED,members=census)),('COMPLETE_OWNER_WATERMARKS.json',dict(archive=EXPECTED,rows=dict(watermarks))),('RETAINED_ORIGINAL_FILES.json',selected),('REPORT.json',summary)]:\n        raw=enc(j);put(OUT/name,raw);packed=gzip.compress(raw,compresslevel=6,mtime=0);need(gzip.decompress(packed)==raw,'complete compression roundtrip');put(OUT/(name+'.gz'),packed)\n    print(json.dumps({'status':summary['status'],'report':pin(enc(summary)),'sessions':len(sessions),'members':len(census),'elapsed':summary['elapsed_seconds']},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "before": {
+    "bytes": 10754,
+    "path": "/workspace/heptatorch-v11-failure-audit-v1/AUDIT_COMPLETE_V11.py",
+    "sha256": "7af1281371a27ae3ed76016ba6f1cf4e6ccc1c92757d4dfeec8b2d44ddb1cc68",
+    "whole_utf8": "\"\"\"Audit every original failed-run ZIP member and every retained wire frame.\"\"\"\nimport collections,gzip,hashlib,json,os,re,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\n\nROOT=Path(__file__).resolve().parent\nZIP=Path('/dev/shm/heptatorch-v11-failure-52920443069/complete.zip')\nOUT=Path('/tmp/heptatorch-v11-failure-audit-v1')\nEXPECTED={'bytes':184901988,'sha256':'4ce7bb3a4f130070750bf288b53036455c5b28491d53c3945970268687feb3a6'}\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(j):return (json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef version(p):\n    s=p.stat();return dict(device=s.st_dev,inode=s.st_ino,size=s.st_size,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\ndef filepin(p):\n    h=hashlib.sha256();n=0\n    with p.open('rb')as f:\n        for b in iter(lambda:f.read(1<<20),b''):h.update(b);n+=len(b)\n    return dict(bytes=n,sha256=h.hexdigest())\ndef put(path,b):\n    path.parent.mkdir(parents=True,exist_ok=True)\n    with path.open('xb')as f:f.write(b)\n    need(filepin(path)==pin(b),'entire created byte readback')\n    return pin(b)\n\nclass Frames:\n    def __init__(self,z,name,magic):\n        self.file=z.open(name);self.name=name;self.magic=magic;self.count=0;self.bytes=0;self.tail=None\n    def next(self):\n        at=self.bytes;h=self.file.read(16);self.bytes+=len(h)\n        if not h:return None\n        if len(h)!=16:self.tail=dict(offset=at,reason='partial envelope',actual=pin(h));return None\n        magic,n=struct.unpack('<8sQ',h);need(magic==self.magic and n<=1<<20,'original bounded envelope')\n        b=self.file.read(n);self.bytes+=len(b)\n        if len(b)!=n:self.tail=dict(offset=at,reason='partial body',expected_body_bytes=n,actual=pin(h+b));return None\n        self.count+=1;return h+b\n    def finish(self):\n        need(not self.file.read(1),'entire wire stream consumed');self.file.close()\n        return dict(complete_frames=self.count,consumed_bytes=self.bytes,partial_tail=self.tail)\n\ndef frame_key(raw):\n    b=raw[16:]\n    if len(b)<96:return 'short-body'\n    n=struct.unpack_from('<Q',b,8)[0]\n    if n!=1:return 'multi-command:'+str(n)\n    w=struct.unpack_from('<8Q',b,32)\n    return str(w[0])+(':'+str(w[2])+':'+str(w[3])if w[0]==96 else '')\n\ndef audit_session(z,prefix,rows):\n    req=Frames(z,prefix+'requests.frames.bin',b'HTOWNR01')\n    rsp=Frames(z,prefix+'responses.frames.bin',b'HTOWNS01')\n    counts=collections.Counter();status=collections.Counter();last=None;events=0\n    with z.open(prefix+'frames.jsonl')as f:\n        for line in f:\n            need(line.endswith(b'\\n'),'complete retained event line')\n            j=json.loads(line);events+=1;need(j['frame']==events,'all contiguous retained events')\n            a,b=req.next(),rsp.next();need(a is not None and b is not None,'every retained event has two complete frames')\n            need(pin(a)==j['request']and pin(b)==j['response'],'every full event request/response digest')\n            key=frame_key(a);counts[key]+=1;status[str(j['status'])]+=1\n            last=dict(frame=events,request=pin(a),response=pin(b),key=key,status=j['status'])\n    unrecorded=[]\n    for label,stream in [('request',req),('response',rsp)]:\n        while True:\n            b=stream.next()\n            if b is None:break\n            unrecorded.append(dict(side=label,ordinal=stream.count,whole=pin(b),key=frame_key(b)if label=='request'else None))\n    ends=dict(request=req.finish(),response=rsp.finish())\n    tname=prefix+'transport.json';transport=json.loads(z.read(tname))if tname in rows else None\n    if transport is not None:\n        need(transport['completed_frames']==events and transport['attempted_frames']==events\n             and transport['exit_code']==0 and transport['clean_eof']is True\n             and not transport['cleanup_errors']and transport['error']is None,'whole completed native/replay transport')\n        need(not unrecorded and all(v['partial_tail']is None for v in ends.values()),'all completed wires have exact EOF')\n        for n in ('frames.jsonl','requests.frames.bin','responses.frames.bin'):\n            need(transport[n]=={k:rows[prefix+n][k]for k in('bytes','sha256')},'all whole transport file pins')\n    return dict(prefix=prefix,events=events,action_counts=dict(sorted(counts.items())),status_counts=dict(sorted(status.items())),\n                last_completed_event=last,unrecorded_complete_frames=unrecorded,wire_ends=ends,\n                transport=transport,per_action_timing_available=False,per_action_child_cpu_available=False)\n\ndef main():\n    started=time.monotonic();need(not OUT.exists(),'fresh full audit output');OUT.mkdir()\n    before=version(ZIP);need(filepin(ZIP)==EXPECTED,'entire original failed-run ZIP')\n    census=[];selected=[];watermarks=collections.defaultdict(list);sessions=[]\n    with zipfile.ZipFile(ZIP)as z:\n        members=z.infolist();need(len(members)==11627 and len({m.filename for m in members})==len(members),'all11627 unique archive names')\n        for i,m in enumerate(members):\n            p=PurePosixPath(m.filename);need(not p.is_absolute()and all(x not in ('..','')for x in p.parts)and'\\\\'not in m.filename,'ordinary relative archive names')\n            mode=m.external_attr>>16;need(not stat.S_ISLNK(mode),'no symbolic ZIP member')\n            n=0;h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(m.file_size).encode()+b'\\0');crc=0;buf=[]\n            retain=(m.filename.endswith(('/REPORT.json','/WORKER_PROCESS.json','/FAILURE_OUTPUT_INVENTORY.json','/worker.stdout','/worker.stderr','/transport.json'))\n                    or '/batches/0002/'in m.filename and '/owners/'not in m.filename)\n            observe='/owners/census-'in m.filename and m.filename.endswith('.json')\n            with z.open(m)as f:\n                for b in iter(lambda:f.read(1<<20),b''):\n                    n+=len(b);h.update(b);g.update(b);crc=zlib.crc32(b,crc)\n                    if retain or observe:buf.append(b)\n                need(f.read(1)==b'','complete member EOF')\n            need(n==m.file_size and crc&0xffffffff==m.CRC,'all original member sizes and CRC')\n            row=dict(name=m.filename,bytes=n,sha256=h.hexdigest(),git_blob_sha=g.hexdigest(),crc32=f'{crc&0xffffffff:08x}',\n                     compressed_bytes=m.compress_size,compression=m.compress_type,header_offset=m.header_offset,\n                     external_attr=m.external_attr,flag_bits=m.flag_bits,directory=m.is_dir(),complete_EOF=True)\n            census.append(row)\n            if retain:\n                raw=b''.join(buf);put(OUT/'retained'/m.filename,raw);selected.append(row)\n            if observe:\n                j=json.loads(b''.join(buf));key=m.filename.split('/owners/')[0]\n                watermarks[key].append(dict(name=m.filename,frame=j['frame'],label=j['label'],next_node=j['next_node'],\n                                            live_counts=j['live_counts'],slots=j['slots'],whole_census=pin(b''.join(buf))))\n            if i and i%4000==0:print(json.dumps({'members_read':i,'elapsed':time.monotonic()-started}),flush=True)\n        need(sum(r['bytes']for r in census)==992654925,'entire992,654,925 decompressed original bytes')\n        byname={r['name']:r for r in census}\n        prefixes=sorted({n.removesuffix('frames.jsonl')for n in byname if '/batches/'in n and n.endswith('/frames.jsonl')})\n        for prefix in prefixes:\n            sessions.append(audit_session(z,prefix,byname));print(json.dumps({'session':prefix,'events':sessions[-1]['events']}),flush=True)\n        workers=[]\n        for client in ('matching','canonical'):\n            pre='original3043-'+client+'/result/'\n            worker=json.loads(z.read(pre+'WORKER_PROCESS.json'));report=json.loads(z.read(pre+'REPORT.json'))\n            progress=[json.loads(line)for line in z.read(pre+'worker.stdout').splitlines()]\n            need(len(progress)==2 and [j['matched']for j in progress]==[128,256]and all(j['mismatched']==0 for j in progress),'all original completed256 progress')\n            workers.append(dict(client=client,worker=worker,status=report['status'],resources=report['resources'],elapsed_seconds=report['elapsed_seconds'],error=report['error'],progress=progress,\n                                complete_original_report=report['complete_original_report'],complete_original_report_missing=report['complete_original_report_missing']))\n    need(version(ZIP)==before and filepin(ZIP)==EXPECTED,'whole original ZIP unchanged after every read')\n    common=[]\n    for client in ('matching','canonical'):\n        for batch in range(2):\n            a=f'original3043-{client}/result/actual/batches/{batch:04d}/native/';b=a.replace('/native/','/replay/')\n            values={n:{k:byname[a+n][k]for k in('bytes','sha256')}for n in ('frames.jsonl','requests.frames.bin','responses.frames.bin')}\n            need(all(values[n]=={k:byname[b+n][k]for k in('bytes','sha256')}for n in values),'all original native and replay whole wires equal')\n            common.append(dict(client=client,batch=batch,native_replay_equal=True,complete_streams=values))\n    summary={'schema':'heptatorch.v11.full-failed-run-audit.v1','status':'PASS_COMPLETE_ORIGINAL_FAILURE_CUSTODY_AUDIT',\n             'run_id':52920443069,'job_id':163838980367,'artifact_id':18314946423,'head':'39bc72673a2d067a3f1fd392942afb94046ee6e1',\n             'archive':EXPECTED,'archive_version':before,'all_zip_members':len(census),'all_uncompressed_member_bytes':sum(r['bytes']for r in census),\n             'every_member_CRC_size_SHA256_EOF_verified':True,'workers':workers,'sessions':sessions,'completed_native_replay_equal':common,\n             'owner_watermark_summaries':{k:{'census_count':len(v),'minimum_next_node':min(x['next_node']for x in v),'maximum_next_node':max(x['next_node']for x in v),'last_census':sorted(v,key=lambda x:x['name'])[-1]}for k,v in watermarks.items()},\n             'per_frame_timing_or_child_cpu_in_original_archive':False,'native_executed_by_this_audit':False,\n             'actual_original3043_pass':False,'fresh_qualification_conferred':False,'elapsed_seconds':time.monotonic()-started}\n    for name,j in [('COMPLETE_ZIP_CENSUS.json',dict(archive=EXPECTED,members=census)),('COMPLETE_OWNER_WATERMARKS.json',dict(archive=EXPECTED,rows=dict(watermarks))),('RETAINED_ORIGINAL_FILES.json',selected),('REPORT.json',summary)]:\n        raw=enc(j);put(OUT/name,raw);packed=gzip.compress(raw,compresslevel=6,mtime=0);need(gzip.decompress(packed)==raw,'complete compression roundtrip');put(OUT/(name+'.gz'),packed)\n    print(json.dumps({'status':summary['status'],'report':pin(enc(summary)),'sessions':len(sessions),'members':len(census),'elapsed':summary['elapsed_seconds']},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "schema": "heptatorch.souget-formal.complete-auditor-derivation.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 10764,
+        "sha256": "813e4be1530a7c2e55a30619de37a1b3b0abe0533a41706824fc89cd0477f9ba"
+      },
+      "before": {
+        "bytes": 10754,
+        "sha256": "7af1281371a27ae3ed76016ba6f1cf4e6ccc1c92757d4dfeec8b2d44ddb1cc68"
+      },
+      "new_utf8": "/dev/shm/heptatorch-souget-formal-failure-52931074957/complete.zip",
+      "offset": 240,
+      "old_utf8": "/dev/shm/heptatorch-v11-failure-52920443069/complete.zip"
+    },
+    {
+      "after": {
+        "bytes": 10778,
+        "sha256": "6d8141c8c60ad191269319ee3bb1295bbb8e4bc4dc96606a3bf472e34bc89b85"
+      },
+      "before": {
+        "bytes": 10764,
+        "sha256": "813e4be1530a7c2e55a30619de37a1b3b0abe0533a41706824fc89cd0477f9ba"
+      },
+      "new_utf8": "/dev/shm/heptatorch-souget-formal-failure-audit-v1",
+      "offset": 319,
+      "old_utf8": "/tmp/heptatorch-v11-failure-audit-v1"
+    },
+    {
+      "after": {
+        "bytes": 10778,
+        "sha256": "f68092e5b53588546495cb8799ad43c95020dbb8958c305c71923b2b34183533"
+      },
+      "before": {
+        "bytes": 10778,
+        "sha256": "6d8141c8c60ad191269319ee3bb1295bbb8e4bc4dc96606a3bf472e34bc89b85"
+      },
+      "new_utf8": "EXPECTED={'bytes':150175380,'sha256':'05b9edf8a44bb70f700be7d747a486ecfcb00130085a3815779da4d3c80f90c3'}",
+      "offset": 372,
+      "old_utf8": "EXPECTED={'bytes':184901988,'sha256':'4ce7bb3a4f130070750bf288b53036455c5b28491d53c3945970268687feb3a6'}"
+    },
+    {
+      "after": {
+        "bytes": 10777,
+        "sha256": "db21654c003eec5b9e4986699be1ac955e6e29da1f13037ff2ae9f5eb978720e"
+      },
+      "before": {
+        "bytes": 10778,
+        "sha256": "f68092e5b53588546495cb8799ad43c95020dbb8958c305c71923b2b34183533"
+      },
+      "new_utf8": "len(members)==9031",
+      "offset": 4945,
+      "old_utf8": "len(members)==11627"
+    },
+    {
+      "after": {
+        "bytes": 10776,
+        "sha256": "dedb1b76c5de8f4d1cc41a23caf4e5ea957241d5e26abbd4ae9022db4bb1fbea"
+      },
+      "before": {
+        "bytes": 10777,
+        "sha256": "db21654c003eec5b9e4986699be1ac955e6e29da1f13037ff2ae9f5eb978720e"
+      },
+      "new_utf8": "all9031 unique archive names",
+      "offset": 5018,
+      "old_utf8": "all11627 unique archive names"
+    },
+    {
+      "after": {
+        "bytes": 10983,
+        "sha256": "c1c79fd5019721bd0c37aeb8a7fc02d6146cf56249c071b25fa969a3e417df34"
+      },
+      "before": {
+        "bytes": 10776,
+        "sha256": "dedb1b76c5de8f4d1cc41a23caf4e5ea957241d5e26abbd4ae9022db4bb1fbea"
+      },
+      "new_utf8": "                    or '/batches/'in m.filename and m.filename.endswith(('/requests.frames.bin','/responses.frames.bin','/frames.jsonl'))\n                    or '/owners/census-'in m.filename and m.filename.endswith('.json')\n                    or m.filename=='native/result/cold/heptatorch')",
+      "offset": 5617,
+      "old_utf8": "                    or '/batches/0002/'in m.filename and '/owners/'not in m.filename)"
+    },
+    {
+      "after": {
+        "bytes": 10983,
+        "sha256": "daa679793988d047095ffce1137a6483212566fb9c6efde715c568ecd8dc12c0"
+      },
+      "before": {
+        "bytes": 10983,
+        "sha256": "c1c79fd5019721bd0c37aeb8a7fc02d6146cf56249c071b25fa969a3e417df34"
+      },
+      "new_utf8": "sum(r['bytes']for r in census)==789195158",
+      "offset": 7338,
+      "old_utf8": "sum(r['bytes']for r in census)==992654925"
+    },
+    {
+      "after": {
+        "bytes": 10983,
+        "sha256": "19262217135eca24e125aa8584e423aaf0755c9bc75ee4fd369dff1a771c28ad"
+      },
+      "before": {
+        "bytes": 10983,
+        "sha256": "daa679793988d047095ffce1137a6483212566fb9c6efde715c568ecd8dc12c0"
+      },
+      "new_utf8": "entire789,195,158 decompressed original bytes",
+      "offset": 7381,
+      "old_utf8": "entire992,654,925 decompressed original bytes"
+    },
+    {
+      "after": {
+        "bytes": 10979,
+        "sha256": "458a0823e781012189a25320fae534ec51bd31b710ab85cbfe7de9a365665823"
+      },
+      "before": {
+        "bytes": 10983,
+        "sha256": "19262217135eca24e125aa8584e423aaf0755c9bc75ee4fd369dff1a771c28ad"
+      },
+      "new_utf8": "len(progress)==1 and [j['matched']for j in progress]==[128]",
+      "offset": 8107,
+      "old_utf8": "len(progress)==2 and [j['matched']for j in progress]==[128,256]"
+    },
+    {
+      "after": {
+        "bytes": 10979,
+        "sha256": "492cbd82c296f44d8744a341b6d0c158d339e4258713a19e09676611999fea22"
+      },
+      "before": {
+        "bytes": 10979,
+        "sha256": "458a0823e781012189a25320fae534ec51bd31b710ab85cbfe7de9a365665823"
+      },
+      "new_utf8": "all original completed128 progress",
+      "offset": 8213,
+      "old_utf8": "all original completed256 progress"
+    },
+    {
+      "after": {
+        "bytes": 10979,
+        "sha256": "4edde528cf01165a2d2ed757ef18ff6203fb7e127d8e21432833c6e5a3fd3a79"
+      },
+      "before": {
+        "bytes": 10979,
+        "sha256": "492cbd82c296f44d8744a341b6d0c158d339e4258713a19e09676611999fea22"
+      },
+      "new_utf8": "for batch in range(1):",
+      "offset": 8789,
+      "old_utf8": "for batch in range(2):"
+    },
+    {
+      "after": {
+        "bytes": 10989,
+        "sha256": "e99b2d7149ebfc7d8c3a2d7a22d7e4ead92cab90a7ca313aa4e66ed3fdf130ea"
+      },
+      "before": {
+        "bytes": 10979,
+        "sha256": "4edde528cf01165a2d2ed757ef18ff6203fb7e127d8e21432833c6e5a3fd3a79"
+      },
+      "new_utf8": "'heptatorch.souget-formal.full-failed-run-audit.v1'",
+      "offset": 9341,
+      "old_utf8": "'heptatorch.v11.full-failed-run-audit.v1'"
+    },
+    {
+      "after": {
+        "bytes": 10989,
+        "sha256": "5e0865a88eb3d718a2b90ab45377a3ba8287a7590cbe3935a97cd543636a7390"
+      },
+      "before": {
+        "bytes": 10989,
+        "sha256": "e99b2d7149ebfc7d8c3a2d7a22d7e4ead92cab90a7ca313aa4e66ed3fdf130ea"
+      },
+      "new_utf8": "'run_id':52931074957,'job_id':163873770084,'artifact_id':18319501950,'head':'6ae9b172cc773d1ff976ec318d8083fd249adb15'",
+      "offset": 9463,
+      "old_utf8": "'run_id':52920443069,'job_id':163838980367,'artifact_id':18314946423,'head':'39bc72673a2d067a3f1fd392942afb94046ee6e1'"
+    },
+    {
+      "after": {
+        "bytes": 11405,
+        "sha256": "e09d6311da0435876376b5bf10b43916c95facc180ca51671e8a340cb447fd4a"
+      },
+      "before": {
+        "bytes": 10989,
+        "sha256": "5e0865a88eb3d718a2b90ab45377a3ba8287a7590cbe3935a97cd543636a7390"
+      },
+      "new_utf8": "'all_wire_events_and_all_original_Owner_censuses_retained':True,\n             'actual_CI_native':{k:byname['native/result/cold/heptatorch'][k]for k in('bytes','sha256')},\n             'matches_previously_tested_local_so_uget_native':{k:byname['native/result/cold/heptatorch'][k]for k in('bytes','sha256')}==dict(bytes=16773120,sha256='468042756c234a541476062fc3240a458b546f17b412099fd20e9cf200b3d7d2'),\n             'per_frame_timing_or_child_cpu_in_original_archive':False,",
+      "offset": 10137,
+      "old_utf8": "'per_frame_timing_or_child_cpu_in_original_archive':False,"
+    }
+  ],
+  "whole_original_restored": true
+}
