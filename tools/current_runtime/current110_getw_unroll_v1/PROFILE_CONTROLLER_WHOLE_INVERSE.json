@@ -1,0 +1,212 @@
+{
+  "after": {
+    "bytes": 14237,
+    "sha256": "4707c331e1eabe0380e45d8dfeb2c1fe6a8700d37773455fdbfffb0e924d977d",
+    "whole_utf8": "\"\"\"Bounded fresh replay of a fixed original failed 3043 prefix.\n\nThis is a diagnostic only: original archived frame bodies/responses and all\nOwner observations through the selected prefix are compared, without running\nnew numerical cases or granting any original3043 qualification.\n\"\"\"\nimport collections\nimport hashlib\nimport importlib.util\nimport json\nimport lzma\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport stat\nimport struct\nimport sys\nimport time\nimport traceback\nimport zipfile\n\nBASE = Path('/tmp/heptatorch-query-journal-52906211096')\nTARGET = sys.argv[1] if len(sys.argv)==2 else ''\nif TARGET not in ('original','candidate'): raise ValueError('fixed original or candidate target only')\nOUT = Path('/tmp/heptatorch-getw-fixed8-v1/bounded-atomicity-'+TARGET+'-v1')\nZIP = BASE / 'complete.zip'\nSHA = '163486394f239d0fa426b62151428ed60fec9afaa5a2257af73a5ddd75865e9e'\nNATIVE_SHA = 'd371caaa1256ce85105228a1a84b23f917311f36ca396656ade59f1daf84c876' if TARGET=='candidate' else '7c60440b5b1fb8fba57a57e2da13eba49ed725a7c178dc9f0a7b0693213246fc'\nCANDIDATE = Path('/tmp/heptatorch-getw-fixed8-v1/native-build-v1/heptatorch') if TARGET=='candidate' else Path('/workspace/heptatorch-root-owner-journal-bulk-io-recovered-v1/restored/native-build/heptatorch')\nDECLARED_NATIVE_PATH = '/tmp/heptatorch-getw-fixed8-v1/native-build-v1/heptatorch' if TARGET=='candidate' else '/tmp/heptatorch-root-owner-journal-bulk-io-v1/native-build/heptatorch'\nBUILD_PIN = {'bytes':250560,'sha256':'f50c3db57319dd76fdee7765ed8189ba1984b84bda4ced0cfbadc46d05af2f7e'} if TARGET=='candidate' else {'bytes':248184,'sha256':'05723d2bb0f53a01aa6d8bb72e24b1e2919ef5dc1b66588ff15f59c7146e1c39'}\nBUILD_REPORT = CANDIDATE.parent / 'REPORT.json'\nPREFIX = 'original3043-matching/result/actual/batches/0000/'\nREAD_LIMIT = 11800\nREPEATS = 128\n\ndef need(v, m):\n    if not v:\n        raise AssertionError(m)\n\ndef pin(b):\n    return {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()}\n\ndef write(name, value):\n    b = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n    with (OUT / name).open('xb') as f:\n        f.write(b)\n    need((OUT / name).read_bytes() == b, 'complete report readback')\n    return pin(b)\n\ndef load(name, path, size, sha):\n    b = path.read_bytes()\n    need(pin(b) == {'bytes': size, 'sha256': sha}, 'fixed original Python source')\n    spec = importlib.util.spec_from_file_location(name, path)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[name] = module\n    exec(compile(b, str(path), 'exec'), module.__dict__)\n    return module\n\ndef key(body):\n    count = struct.unpack_from('<Q', body, 8)[0]\n    result = []\n    for i in range(count):\n        words = struct.unpack_from('<8Q', body, 32 + i * 64)\n        value = str(words[0])\n        if words[0] == 96:\n            value += '/query' + str(words[2])\n            if words[2] == 7:\n                value += '/action' + str(words[3])\n        result.append(value)\n    return '+'.join(result)\n\ndef timeout(_signum, _frame):\n    raise TimeoutError('bounded diagnostic 90-second wall limit')\n\ndef main():\n    need(not OUT.exists(), 'fresh diagnostic output')\n    # Exact archived source and the separately built diagnostic image are checked.\n    need(ZIP.stat().st_size == 239660211, 'fixed archive size')\n    with ZIP.open('rb') as f:\n        need(hashlib.file_digest(f, 'sha256').hexdigest() == SHA, 'whole artifact SHA')\n    OUT.mkdir()\n    resource.setrlimit(resource.RLIMIT_CPU, (60, 60))\n    resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    signal.signal(signal.SIGALRM, timeout)\n    signal.alarm(90)\n    os.nice(19)\n    start = time.monotonic()\n    child_cpu_before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    result = {'schema': 'heptatorch.original3043.fixed-prefix-performance-diagnostic.v1',\n              'original_full3043_qualification': None, 'numerical_qualification': None,\n              'resources': {'CPU_seconds': 60, 'wall_alarm_seconds': 90,\n                            'address_space_bytes': 4 << 30, 'nice': os.getpriority(os.PRIO_PROCESS, 0),\n                            'native_session_timeout_seconds': 10, 'maximum_native_children': 1},\n              'archive': {'bytes': 239660211, 'sha256': SHA},\n              'native': {'bytes':16773120, 'sha256': NATIVE_SHA},\n              'original_native': {'bytes':16777216,'sha256':'411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493'}}\n    native = None\n    try:\n        L = load('original3043_profile_native', Path('/workspace/heptatorch-getw-fixed8-v1/profile-inputs/_native.py'),\n                 18709, '4dec04918159b07a2cb0c4e75932ce176c7db3e023d751be793c7a5d9afbd026')\n        OWNER = load('original3043_profile_owner', Path('/workspace/heptatorch-getw-fixed8-v1/profile-inputs/owner_observer.py'),\n                     14175, '663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318')\n        BOUNDARIES=load('original3043_complete_boundary_control',Path('/workspace/heptatorch-numeric-query-journal-recovery-v2/history/CHECK_QUERY_JOURNAL_BOUNDARIES.py'),6183,'7f3ebc519ceab9142dabe8a3148ac7e02d4f3c3b623bb07bc371d5b2f4aa345c')\n        with zipfile.ZipFile(ZIP) as z:\n            raw_native = z.read('native/result/cold/heptatorch')\n            need(pin(raw_native) == result['original_native'], 'entire original executable')\n            build_raw=BUILD_REPORT.read_bytes()\n            need(pin(build_raw)==BUILD_PIN,'actual complete bounded candidate build')\n            build=json.loads(build_raw)\n            need(build['status']=='PASS_DIAGNOSTIC_BUILD_ONLY' and build['native']=={'path':DECLARED_NATIVE_PATH,'bytes':16773120,'sha256':NATIVE_SHA},'exact actual candidate output')\n            raw_native=CANDIDATE.read_bytes()\n            need(pin(raw_native)==result['native'],'whole candidate executable')\n            result['candidate_build_report']=pin(build_raw)\n            executable = OUT / 'diagnostic-native'\n            executable.write_bytes(raw_native)\n            executable.chmod(0o500)\n            del raw_native\n            owners = json.loads(z.read(PREFIX + 'native/owners/index.json'))\n            stop = next(r['frame'] for r in owners if r['frame'] >= READ_LIMIT)\n            need(READ_LIMIT <= stop < READ_LIMIT + 2048, 'bounded original Owner checkpoint')\n            owners_by_frame = collections.defaultdict(list)\n            for row in owners:\n                if row['frame'] <= stop:\n                    owners_by_frame[row['frame']].append(row)\n            expected_events = z.open(PREFIX + 'native/frames.jsonl')\n            current_expected = [None]\n            events = []\n            class Profile(L.NativeSession):\n                def _event(self, event):\n                    if current_expected[0] is not None:\n                        need(event == current_expected[0], 'every original request/response/status event')\n                    super()._event(event)\n                    events.append(event)\n            created = []\n            def guard(event, args):\n                if event == 'subprocess.Popen':\n                    exe, argv, cwd, env = args\n                    need(str(exe) == str(executable) and argv == [str(executable)]\n                         and cwd is None and env == {'PATH': ''} and not created,\n                         'sole exact original native child')\n                    created.append({'executable': str(executable), 'argv': argv, 'cwd': cwd, 'env': env})\n                elif event in ('os.system', 'os.exec', 'os.posix_spawn') or event.startswith('socket.'):\n                    raise RuntimeError('no other process or network in diagnostic')\n            sys.addaudithook(guard)\n            native = Profile(executable, timeout=10, expected_sha256=NATIVE_SHA,\n                             trace_directory=OUT / 'trace')\n            source = OWNER.proxy(native)\n            timings = collections.defaultdict(list)\n            seen_bodies = {}\n            owner_results = []\n            with z.open(PREFIX + 'native/requests.frames.bin') as stream:\n                for frame in range(1, stop + 1):\n                    h = stream.read(16)\n                    need(len(h) == 16, 'original complete prefix envelope')\n                    magic, length = struct.unpack('<8sQ', h)\n                    need(magic == b'HTOWNR01' and 32 <= length <= 1 << 20, 'original request bounds')\n                    body = stream.read(length)\n                    need(len(body) == length, 'whole original body')\n                    event = json.loads(expected_events.readline())\n                    need(event['frame'] == frame and event['request'] == pin(h + body), 'original event/body binding')\n                    current_expected[0] = event\n                    t = time.perf_counter_ns()\n                    try:\n                        native.exchange(body)\n                    except L.NativeError:\n                        pass\n                    timings[key(body)].append(time.perf_counter_ns() - t)\n                    if event['status'] == 0 and length == 96:\n                        words = struct.unpack_from('<8Q', body, 32)\n                        if words[0] == 96 and words[2] in (6, 7):\n                            seen_bodies[(words[1], words[2], words[3])] = body\n                    for row in owners_by_frame.get(frame, []):\n                        packed = z.read(PREFIX + 'native/owners/' + row['raw'])\n                        d = lzma.LZMADecompressor()\n                        expected = d.decompress(packed)\n                        need(d.eof and not d.unused_data and pin(expected) == {'bytes': row['length'], 'sha256': row['sha256']}, 'full original Owner extent')\n                        actual = source.owner()\n                        need(actual['bytes'] == expected and actual['length'] == row['length'] and actual['live'] == row['live'], 'complete original Owner matches prefix replay')\n                        owner_results.append({'frame': frame, 'label': row['label'], **pin(expected)})\n            current_expected[0] = None\n            baseline = source.owner()['bytes']\n            mem = OWNER.Memory(baseline)\n            live = OWNER.live_rows(mem, 1)\n            controls = []\n            for query, action in ((7, 2), (6, 0), (7, 3)):\n                selected = next(((h, b) for (h, q, a), b in reversed(list(seen_bodies.items()))\n                                 if h in live and (q, a) == (query, action)), None)\n                if selected is None:\n                    controls.append({'query': query, 'action': action, 'present_in_original_prefix_and_live': False})\n                    continue\n                handle, body = selected\n                before = source.owner()['bytes']\n                measurements = []\n                previous = len(events)\n                for _ in range(REPEATS):\n                    t = time.perf_counter_ns()\n                    try:\n                        native.exchange(body)\n                    except L.NativeError:\n                        pass\n                    measurements.append(time.perf_counter_ns() - t)\n                after = source.owner()['bytes']\n                need(all(e['status'] == 0 for e in events[previous:]), 'successful original read-only diagnostic request')\n                controls.append({'query': query, 'action': action, 'handle': handle,\n                    'present_in_original_prefix_and_live': True, 'request': pin(body),\n                    'repeats': REPEATS, 'nanoseconds': measurements, 'owner_before': pin(before),\n                    'owner_after': pin(after), 'whole_owner_unchanged': before == after,\n                    'live_nodes': mem.q(8) - 1, 'slots': mem.slots})\n                if before != after:\n                    for label, raw in (('before', before), ('after', after)):\n                        (OUT / ('query-' + str(query) + '-' + str(action) + '-' + label + '.owner.xz')).write_bytes(lzma.compress(raw, preset=1))\n            result['native_boundary_controls']=BOUNDARIES.run(native,source,OWNER,L.NativeError,baseline,seen_bodies,events,OUT)\n            need(BUILD_REPORT.read_bytes()==build_raw,'final whole candidate build report reread')\n            need(pin(CANDIDATE.read_bytes())==result['native'],'final whole physical executable reread')\n            native.close()\n            terminal = json.loads((OUT / 'trace/transport.json').read_bytes())\n            need(terminal['exit_code'] == 0 and terminal['clean_eof'] is True and terminal['process_stopped'] is True\n                 and terminal['error'] is None and terminal['cleanup_errors'] == []\n                 and terminal['stderr']['bytes'] == terminal['stdout_after_responses']['bytes'] == 0,\n                 'complete actual native diagnostic terminal')\n            result.update(status='PASS_DIAGNOSTIC_ONLY', original_prefix_frames=stop,\n                          original_owner_observations=owner_results, actual_child=created,\n                          repeat_controls=controls, terminal=terminal,\n                          timed_groups={k: {'count': len(v), 'sum_ns': sum(v), 'min_ns': min(v), 'max_ns': max(v),\n                                            'median_ns': sorted(v)[len(v)//2]} for k, v in timings.items()})\n    except BaseException as error:\n        result.update(status='FAIL', error=repr(error), traceback=traceback.format_exc())\n        if native is not None:\n            try:\n                native.close()\n            except BaseException as cleanup:\n                result['cleanup_error'] = repr(cleanup)\n    finally:\n        signal.alarm(0)\n        usage = resource.getrusage(resource.RUSAGE_CHILDREN)\n        result['elapsed_seconds'] = time.monotonic() - start\n        result['child_user_seconds'] = usage.ru_utime - child_cpu_before.ru_utime\n        result['child_system_seconds'] = usage.ru_stime - child_cpu_before.ru_stime\n        report = write('REPORT.json', result)\n        print(json.dumps({'status': result['status'], 'report': report,\n                          'elapsed_seconds': result['elapsed_seconds']}, sort_keys=True))\n    return 0 if result['status'] == 'PASS_DIAGNOSTIC_ONLY' else 1\n\nif __name__ == '__main__':\n    sys.exit(main())\n"
+  },
+  "before": {
+    "bytes": 13852,
+    "sha256": "d87c31e9d7332a784b8acf429afefe7f50a543f84a8d7f7bd4426564c9920e1e",
+    "whole_utf8": "\"\"\"Bounded fresh replay of a fixed original failed 3043 prefix.\n\nThis is a diagnostic only: original archived frame bodies/responses and all\nOwner observations through the selected prefix are compared, without running\nnew numerical cases or granting any original3043 qualification.\n\"\"\"\nimport collections\nimport hashlib\nimport importlib.util\nimport json\nimport lzma\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport stat\nimport struct\nimport sys\nimport time\nimport traceback\nimport zipfile\n\nBASE = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/archive')\nTARGET = sys.argv[1] if len(sys.argv)==2 else ''\nif TARGET not in ('original','candidate'): raise ValueError('fixed original or candidate target only')\nOUT = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/bounded-atomicity-'+TARGET+'-v10')\nZIP = BASE / 'complete.zip'\nSHA = 'b07b818361429de8c8040aa864119cb7e310f4093f72efa2d7a7096937096271'\nNATIVE_SHA = '411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493' if TARGET=='candidate' else '8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d'\nCANDIDATE = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/diagnostic-build-recovery-v12/heptatorch')\nBUILD_REPORT = CANDIDATE.parent / 'REPORT.json'\nPREFIX = 'original3043-matching/result/actual/batches/0000/'\nREAD_LIMIT = 11800\nREPEATS = 128\n\ndef need(v, m):\n    if not v:\n        raise AssertionError(m)\n\ndef pin(b):\n    return {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()}\n\ndef write(name, value):\n    b = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n    with (OUT / name).open('xb') as f:\n        f.write(b)\n    need((OUT / name).read_bytes() == b, 'complete report readback')\n    return pin(b)\n\ndef load(name, path, size, sha):\n    b = path.read_bytes()\n    need(pin(b) == {'bytes': size, 'sha256': sha}, 'fixed original Python source')\n    spec = importlib.util.spec_from_file_location(name, path)\n    module = importlib.util.module_from_spec(spec)\n    sys.modules[name] = module\n    exec(compile(b, str(path), 'exec'), module.__dict__)\n    return module\n\ndef key(body):\n    count = struct.unpack_from('<Q', body, 8)[0]\n    result = []\n    for i in range(count):\n        words = struct.unpack_from('<8Q', body, 32 + i * 64)\n        value = str(words[0])\n        if words[0] == 96:\n            value += '/query' + str(words[2])\n            if words[2] == 7:\n                value += '/action' + str(words[3])\n        result.append(value)\n    return '+'.join(result)\n\ndef timeout(_signum, _frame):\n    raise TimeoutError('bounded diagnostic 90-second wall limit')\n\ndef main():\n    need(not OUT.exists(), 'fresh diagnostic output')\n    # Exact archived source and the separately built diagnostic image are checked.\n    need(ZIP.stat().st_size == 273272619, 'fixed archive size')\n    with ZIP.open('rb') as f:\n        need(hashlib.file_digest(f, 'sha256').hexdigest() == SHA, 'whole artifact SHA')\n    OUT.mkdir()\n    resource.setrlimit(resource.RLIMIT_CPU, (60, 60))\n    resource.setrlimit(resource.RLIMIT_AS, (4 << 30, 4 << 30))\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    signal.signal(signal.SIGALRM, timeout)\n    signal.alarm(90)\n    os.nice(19)\n    start = time.monotonic()\n    child_cpu_before = resource.getrusage(resource.RUSAGE_CHILDREN)\n    result = {'schema': 'heptatorch.original3043.fixed-prefix-performance-diagnostic.v1',\n              'original_full3043_qualification': None, 'numerical_qualification': None,\n              'resources': {'CPU_seconds': 60, 'wall_alarm_seconds': 90,\n                            'address_space_bytes': 4 << 30, 'nice': os.getpriority(os.PRIO_PROCESS, 0),\n                            'native_session_timeout_seconds': 10, 'maximum_native_children': 1},\n              'archive': {'bytes': 273272619, 'sha256': SHA},\n              'native': {'bytes':16777216 if TARGET=='candidate' else 16756736, 'sha256': NATIVE_SHA},\n              'original_native': {'bytes':16756736,'sha256':'8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d'}}\n    native = None\n    try:\n        L = load('original3043_profile_native', BASE / 'sources/restored/client14/heptatorch/_native.py',\n                 18709, '4dec04918159b07a2cb0c4e75932ce176c7db3e023d751be793c7a5d9afbd026')\n        OWNER = load('original3043_profile_owner', BASE / 'sources/tests/current110_original3043/original/owner_observer.py',\n                     14175, '663d83cf9c11ff50c51da6dd9e193427188d017203e56a3ee4b68b9f8bdba318')\n        BOUNDARIES=load('original3043_complete_boundary_control',Path('/workspace/heptatorch-numeric-query-journal-recovery-v2/history/CHECK_QUERY_JOURNAL_BOUNDARIES.py'),6183,'7f3ebc519ceab9142dabe8a3148ac7e02d4f3c3b623bb07bc371d5b2f4aa345c')\n        with zipfile.ZipFile(ZIP) as z:\n            raw_native = z.read('native/result/cold/heptatorch')\n            need(pin(raw_native) == result['original_native'], 'entire original executable')\n            build_raw=BUILD_REPORT.read_bytes()\n            need(pin(build_raw)=={'bytes':248289,'sha256':'a500365447d809fc017018cd24c9a3f14962e730b20b7e2865b94a83a015e53c'},'actual complete bounded candidate build')\n            build=json.loads(build_raw)\n            need(build['status']=='PASS_DIAGNOSTIC_BUILD_ONLY' and build['native']=={'path':str(CANDIDATE),'bytes':16777216,'sha256':'411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493'},'exact actual candidate output')\n            raw_native=CANDIDATE.read_bytes() if TARGET=='candidate' else raw_native\n            need(pin(raw_native)==result['native'],'whole candidate executable')\n            result['candidate_build_report']=pin(build_raw)\n            executable = OUT / 'diagnostic-native'\n            executable.write_bytes(raw_native)\n            executable.chmod(0o500)\n            del raw_native\n            owners = json.loads(z.read(PREFIX + 'native/owners/index.json'))\n            stop = next(r['frame'] for r in owners if r['frame'] >= READ_LIMIT)\n            need(READ_LIMIT <= stop < READ_LIMIT + 2048, 'bounded original Owner checkpoint')\n            owners_by_frame = collections.defaultdict(list)\n            for row in owners:\n                if row['frame'] <= stop:\n                    owners_by_frame[row['frame']].append(row)\n            expected_events = z.open(PREFIX + 'native/frames.jsonl')\n            current_expected = [None]\n            events = []\n            class Profile(L.NativeSession):\n                def _event(self, event):\n                    if current_expected[0] is not None:\n                        need(event == current_expected[0], 'every original request/response/status event')\n                    super()._event(event)\n                    events.append(event)\n            created = []\n            def guard(event, args):\n                if event == 'subprocess.Popen':\n                    exe, argv, cwd, env = args\n                    need(str(exe) == str(executable) and argv == [str(executable)]\n                         and cwd is None and env == {'PATH': ''} and not created,\n                         'sole exact original native child')\n                    created.append({'executable': str(executable), 'argv': argv, 'cwd': cwd, 'env': env})\n                elif event in ('os.system', 'os.exec', 'os.posix_spawn') or event.startswith('socket.'):\n                    raise RuntimeError('no other process or network in diagnostic')\n            sys.addaudithook(guard)\n            native = Profile(executable, timeout=10, expected_sha256=NATIVE_SHA,\n                             trace_directory=OUT / 'trace')\n            source = OWNER.proxy(native)\n            timings = collections.defaultdict(list)\n            seen_bodies = {}\n            owner_results = []\n            with z.open(PREFIX + 'native/requests.frames.bin') as stream:\n                for frame in range(1, stop + 1):\n                    h = stream.read(16)\n                    need(len(h) == 16, 'original complete prefix envelope')\n                    magic, length = struct.unpack('<8sQ', h)\n                    need(magic == b'HTOWNR01' and 32 <= length <= 1 << 20, 'original request bounds')\n                    body = stream.read(length)\n                    need(len(body) == length, 'whole original body')\n                    event = json.loads(expected_events.readline())\n                    need(event['frame'] == frame and event['request'] == pin(h + body), 'original event/body binding')\n                    current_expected[0] = event\n                    t = time.perf_counter_ns()\n                    try:\n                        native.exchange(body)\n                    except L.NativeError:\n                        pass\n                    timings[key(body)].append(time.perf_counter_ns() - t)\n                    if event['status'] == 0 and length == 96:\n                        words = struct.unpack_from('<8Q', body, 32)\n                        if words[0] == 96 and words[2] in (6, 7):\n                            seen_bodies[(words[1], words[2], words[3])] = body\n                    for row in owners_by_frame.get(frame, []):\n                        packed = z.read(PREFIX + 'native/owners/' + row['raw'])\n                        d = lzma.LZMADecompressor()\n                        expected = d.decompress(packed)\n                        need(d.eof and not d.unused_data and pin(expected) == {'bytes': row['length'], 'sha256': row['sha256']}, 'full original Owner extent')\n                        actual = source.owner()\n                        need(actual['bytes'] == expected and actual['length'] == row['length'] and actual['live'] == row['live'], 'complete original Owner matches prefix replay')\n                        owner_results.append({'frame': frame, 'label': row['label'], **pin(expected)})\n            current_expected[0] = None\n            baseline = source.owner()['bytes']\n            mem = OWNER.Memory(baseline)\n            live = OWNER.live_rows(mem, 1)\n            controls = []\n            for query, action in ((7, 2), (6, 0), (7, 3)):\n                selected = next(((h, b) for (h, q, a), b in reversed(list(seen_bodies.items()))\n                                 if h in live and (q, a) == (query, action)), None)\n                if selected is None:\n                    controls.append({'query': query, 'action': action, 'present_in_original_prefix_and_live': False})\n                    continue\n                handle, body = selected\n                before = source.owner()['bytes']\n                measurements = []\n                previous = len(events)\n                for _ in range(REPEATS):\n                    t = time.perf_counter_ns()\n                    try:\n                        native.exchange(body)\n                    except L.NativeError:\n                        pass\n                    measurements.append(time.perf_counter_ns() - t)\n                after = source.owner()['bytes']\n                need(all(e['status'] == 0 for e in events[previous:]), 'successful original read-only diagnostic request')\n                controls.append({'query': query, 'action': action, 'handle': handle,\n                    'present_in_original_prefix_and_live': True, 'request': pin(body),\n                    'repeats': REPEATS, 'nanoseconds': measurements, 'owner_before': pin(before),\n                    'owner_after': pin(after), 'whole_owner_unchanged': before == after,\n                    'live_nodes': mem.q(8) - 1, 'slots': mem.slots})\n                if before != after:\n                    for label, raw in (('before', before), ('after', after)):\n                        (OUT / ('query-' + str(query) + '-' + str(action) + '-' + label + '.owner.xz')).write_bytes(lzma.compress(raw, preset=1))\n            result['native_boundary_controls']=BOUNDARIES.run(native,source,OWNER,L.NativeError,baseline,seen_bodies,events,OUT)\n            need(BUILD_REPORT.read_bytes()==build_raw,'final whole candidate build report reread')\n            native.close()\n            terminal = json.loads((OUT / 'trace/transport.json').read_bytes())\n            need(terminal['exit_code'] == 0 and terminal['clean_eof'] is True and terminal['process_stopped'] is True\n                 and terminal['error'] is None and terminal['cleanup_errors'] == []\n                 and terminal['stderr']['bytes'] == terminal['stdout_after_responses']['bytes'] == 0,\n                 'complete actual native diagnostic terminal')\n            result.update(status='PASS_DIAGNOSTIC_ONLY', original_prefix_frames=stop,\n                          original_owner_observations=owner_results, actual_child=created,\n                          repeat_controls=controls, terminal=terminal,\n                          timed_groups={k: {'count': len(v), 'sum_ns': sum(v), 'min_ns': min(v), 'max_ns': max(v),\n                                            'median_ns': sorted(v)[len(v)//2]} for k, v in timings.items()})\n    except BaseException as error:\n        result.update(status='FAIL', error=repr(error), traceback=traceback.format_exc())\n        if native is not None:\n            try:\n                native.close()\n            except BaseException as cleanup:\n                result['cleanup_error'] = repr(cleanup)\n    finally:\n        signal.alarm(0)\n        usage = resource.getrusage(resource.RUSAGE_CHILDREN)\n        result['elapsed_seconds'] = time.monotonic() - start\n        result['child_user_seconds'] = usage.ru_utime - child_cpu_before.ru_utime\n        result['child_system_seconds'] = usage.ru_stime - child_cpu_before.ru_stime\n        report = write('REPORT.json', result)\n        print(json.dumps({'status': result['status'], 'report': report,\n                          'elapsed_seconds': result['elapsed_seconds']}, sort_keys=True))\n    return 0 if result['status'] == 'PASS_DIAGNOSTIC_ONLY' else 1\n\nif __name__ == '__main__':\n    sys.exit(main())\n"
+  },
+  "native_executed": false,
+  "original_population_and_limits_unchanged": true,
+  "schema": "heptatorch.getw-fixed8.original-fixed-prefix-controller-inverse.v1",
+  "steps": [
+    {
+      "after": "BASE = Path('/tmp/heptatorch-query-journal-52906211096')",
+      "before": "BASE = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/archive')",
+      "name": "exact frozen v9 archive",
+      "whole_after": {
+        "bytes": 13836,
+        "sha256": "e5cd9e55bcd68cc4d816ac12d42407b5d04700630f5060ed32aa779aed54ba31"
+      },
+      "whole_before": {
+        "bytes": 13852,
+        "sha256": "d87c31e9d7332a784b8acf429afefe7f50a543f84a8d7f7bd4426564c9920e1e"
+      }
+    },
+    {
+      "after": "OUT = Path('/tmp/heptatorch-getw-fixed8-v1/bounded-atomicity-'+TARGET+'-v1')",
+      "before": "OUT = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/bounded-atomicity-'+TARGET+'-v10')",
+      "name": "fresh two diagnostic outputs",
+      "whole_after": {
+        "bytes": 13816,
+        "sha256": "d064447e3b3f5bd5d1726d6d3b91c5156ff4fe3cb74bc06aa195f595260996e8"
+      },
+      "whole_before": {
+        "bytes": 13836,
+        "sha256": "e5cd9e55bcd68cc4d816ac12d42407b5d04700630f5060ed32aa779aed54ba31"
+      }
+    },
+    {
+      "after": "'163486394f239d0fa426b62151428ed60fec9afaa5a2257af73a5ddd75865e9e'",
+      "before": "'b07b818361429de8c8040aa864119cb7e310f4093f72efa2d7a7096937096271'",
+      "name": "archive whole bytes",
+      "whole_after": {
+        "bytes": 13816,
+        "sha256": "391d134640300a67c00614d5027f192faecc22bc0961a4f7a881958d98806c29"
+      },
+      "whole_before": {
+        "bytes": 13816,
+        "sha256": "d064447e3b3f5bd5d1726d6d3b91c5156ff4fe3cb74bc06aa195f595260996e8"
+      }
+    },
+    {
+      "after": "NATIVE_SHA = 'd371caaa1256ce85105228a1a84b23f917311f36ca396656ade59f1daf84c876' if TARGET=='candidate' else '7c60440b5b1fb8fba57a57e2da13eba49ed725a7c178dc9f0a7b0693213246fc'",
+      "before": "NATIVE_SHA = '411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493' if TARGET=='candidate' else '8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d'",
+      "name": "new actual image identity",
+      "whole_after": {
+        "bytes": 13816,
+        "sha256": "56bc395204ab41720aaf2be7253104acbcf9c2249f837caea6f273f544995bbb"
+      },
+      "whole_before": {
+        "bytes": 13816,
+        "sha256": "391d134640300a67c00614d5027f192faecc22bc0961a4f7a881958d98806c29"
+      }
+    },
+    {
+      "after": "CANDIDATE = Path('/tmp/heptatorch-getw-fixed8-v1/native-build-v1/heptatorch') if TARGET=='candidate' else Path('/workspace/heptatorch-root-owner-journal-bulk-io-recovered-v1/restored/native-build/heptatorch')\nDECLARED_NATIVE_PATH = '/tmp/heptatorch-getw-fixed8-v1/native-build-v1/heptatorch' if TARGET=='candidate' else '/tmp/heptatorch-root-owner-journal-bulk-io-v1/native-build/heptatorch'\nBUILD_PIN = {'bytes':250560,'sha256':'f50c3db57319dd76fdee7765ed8189ba1984b84bda4ced0cfbadc46d05af2f7e'} if TARGET=='candidate' else {'bytes':248184,'sha256':'05723d2bb0f53a01aa6d8bb72e24b1e2919ef5dc1b66588ff15f59c7146e1c39'}",
+      "before": "CANDIDATE = Path('/tmp/heptatorch-numeric-query-journal-recovery-v2/diagnostic-build-recovery-v12/heptatorch')",
+      "name": "actual image locator without rewriting recorded provenance",
+      "whole_after": {
+        "bytes": 14323,
+        "sha256": "c98060d28e299347589dc8ed0215740401612c4b3de926e9703d22f89cf86a84"
+      },
+      "whole_before": {
+        "bytes": 13816,
+        "sha256": "56bc395204ab41720aaf2be7253104acbcf9c2249f837caea6f273f544995bbb"
+      }
+    },
+    {
+      "after": "ZIP.stat().st_size == 239660211",
+      "before": "ZIP.stat().st_size == 273272619",
+      "name": "actual archive size assertion",
+      "whole_after": {
+        "bytes": 14323,
+        "sha256": "1ed85fe3e73cfa99e593d37d9bbbfb74d9433ee11da197b27a3b99e184a1236c"
+      },
+      "whole_before": {
+        "bytes": 14323,
+        "sha256": "c98060d28e299347589dc8ed0215740401612c4b3de926e9703d22f89cf86a84"
+      }
+    },
+    {
+      "after": "'archive': {'bytes': 239660211, 'sha256': SHA}",
+      "before": "'archive': {'bytes': 273272619, 'sha256': SHA}",
+      "name": "actual archive recorded size",
+      "whole_after": {
+        "bytes": 14323,
+        "sha256": "d0532d6d3dd3cc258cb885893cde46f3b5df2c0733a8751544dbf4c0e950b08b"
+      },
+      "whole_before": {
+        "bytes": 14323,
+        "sha256": "1ed85fe3e73cfa99e593d37d9bbbfb74d9433ee11da197b27a3b99e184a1236c"
+      }
+    },
+    {
+      "after": "'native': {'bytes':16773120, 'sha256': NATIVE_SHA}",
+      "before": "'native': {'bytes':16777216 if TARGET=='candidate' else 16756736, 'sha256': NATIVE_SHA}",
+      "name": "actual image complete size",
+      "whole_after": {
+        "bytes": 14286,
+        "sha256": "f01824e1726b426fd282ba93e8789f8557a2f2f63223c640175684b9d06e9961"
+      },
+      "whole_before": {
+        "bytes": 14323,
+        "sha256": "d0532d6d3dd3cc258cb885893cde46f3b5df2c0733a8751544dbf4c0e950b08b"
+      }
+    },
+    {
+      "after": "'original_native': {'bytes':16777216,'sha256':'411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493'}",
+      "before": "'original_native': {'bytes':16756736,'sha256':'8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d'}",
+      "name": "v9 archived executable identity retained",
+      "whole_after": {
+        "bytes": 14286,
+        "sha256": "f963d417cf2abce01f9b48a9b85f31547d31b984359a22b9acacce263edfe85b"
+      },
+      "whole_before": {
+        "bytes": 14286,
+        "sha256": "f01824e1726b426fd282ba93e8789f8557a2f2f63223c640175684b9d06e9961"
+      }
+    },
+    {
+      "after": "Path('/workspace/heptatorch-getw-fixed8-v1/profile-inputs/_native.py')",
+      "before": "BASE / 'sources/restored/client14/heptatorch/_native.py'",
+      "name": "same complete NativeSession source",
+      "whole_after": {
+        "bytes": 14300,
+        "sha256": "9e3ab276e2fc13916ea5611984dd0fc898431a8b799b2b2f253bb62ab8c8a1d4"
+      },
+      "whole_before": {
+        "bytes": 14286,
+        "sha256": "f963d417cf2abce01f9b48a9b85f31547d31b984359a22b9acacce263edfe85b"
+      }
+    },
+    {
+      "after": "Path('/workspace/heptatorch-getw-fixed8-v1/profile-inputs/owner_observer.py')",
+      "before": "BASE / 'sources/tests/current110_original3043/original/owner_observer.py'",
+      "name": "same complete Owner observer source",
+      "whole_after": {
+        "bytes": 14304,
+        "sha256": "4d053fb20aec3ee8ef88758c60795c2f1659e2ccdce0e073d3c58ab04a830a55"
+      },
+      "whole_before": {
+        "bytes": 14300,
+        "sha256": "9e3ab276e2fc13916ea5611984dd0fc898431a8b799b2b2f253bb62ab8c8a1d4"
+      }
+    },
+    {
+      "after": "pin(build_raw)==BUILD_PIN",
+      "before": "pin(build_raw)=={'bytes':248289,'sha256':'a500365447d809fc017018cd24c9a3f14962e730b20b7e2865b94a83a015e53c'}",
+      "name": "actual full build report",
+      "whole_after": {
+        "bytes": 14221,
+        "sha256": "c8fddc67412f6364bd64eb87d9cd0a14b3863757d573d9365dc615b6cf605847"
+      },
+      "whole_before": {
+        "bytes": 14304,
+        "sha256": "4d053fb20aec3ee8ef88758c60795c2f1659e2ccdce0e073d3c58ab04a830a55"
+      }
+    },
+    {
+      "after": "build['native']=={'path':DECLARED_NATIVE_PATH,'bytes':16773120,'sha256':NATIVE_SHA}",
+      "before": "build['native']=={'path':str(CANDIDATE),'bytes':16777216,'sha256':'411f6f2d1f23c995081d0d4c2b46d90620786bb4a9c892dd3613644f98f73493'}",
+      "name": "actual report whole image tuple",
+      "whole_after": {
+        "bytes": 14171,
+        "sha256": "c198b21ac9dd96635401514887395d530491f7b0bdd312a44b90be1d17a81cc0"
+      },
+      "whole_before": {
+        "bytes": 14221,
+        "sha256": "c8fddc67412f6364bd64eb87d9cd0a14b3863757d573d9365dc615b6cf605847"
+      }
+    },
+    {
+      "after": "raw_native=CANDIDATE.read_bytes()",
+      "before": "raw_native=CANDIDATE.read_bytes() if TARGET=='candidate' else raw_native",
+      "name": "both actual physical images",
+      "whole_after": {
+        "bytes": 14132,
+        "sha256": "337e3e43cae6c139cb64efa5b048e17e9ce63a73752e62b4bb3e5b50f811ff2c"
+      },
+      "whole_before": {
+        "bytes": 14171,
+        "sha256": "c198b21ac9dd96635401514887395d530491f7b0bdd312a44b90be1d17a81cc0"
+      }
+    },
+    {
+      "after": "need(BUILD_REPORT.read_bytes()==build_raw,'final whole candidate build report reread')\n            need(pin(CANDIDATE.read_bytes())==result['native'],'final whole physical executable reread')",
+      "before": "need(BUILD_REPORT.read_bytes()==build_raw,'final whole candidate build report reread')",
+      "name": "whole actual image final check",
+      "whole_after": {
+        "bytes": 14237,
+        "sha256": "4707c331e1eabe0380e45d8dfeb2c1fe6a8700d37773455fdbfffb0e924d977d"
+      },
+      "whole_before": {
+        "bytes": 14132,
+        "sha256": "337e3e43cae6c139cb64efa5b048e17e9ce63a73752e62b4bb3e5b50f811ff2c"
+      }
+    }
+  ]
+}

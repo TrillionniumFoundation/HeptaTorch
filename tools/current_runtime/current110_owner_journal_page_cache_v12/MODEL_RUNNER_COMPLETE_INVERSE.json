@@ -1,0 +1,140 @@
+{
+  "before": {
+    "bytes": 6408,
+    "sha256": "81bf5546d98f2403e38921eb6db98b9a6170cf06989b482ee127dfde27300d74",
+    "whole_utf8": "import base64,hashlib,json,os,resource,subprocess,time,zlib\nfrom pathlib import Path\nROOT=Path(\"/tmp/heptatorch-root-owner-journal-word-copy-v11\")\nSOURCE=Path(\"/workspace/heptatorch-root-integer-classification-v2/canonical110/source82/tools/current_runtime/source\")\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef child_limits():\n resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(2<<30,2<<30));resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.nice(19)\nprior_path=Path('/workspace/heptatorch-root-owner-journal-bulk-io-recovered-v1/restored/actual-model/COMPLETE_PROOF.json.zlib')\nprior_packed=prior_path.read_bytes();need(pin(prior_packed)=={'bytes':29435,'sha256':'f4584dff53f550cb9522d1bafc91603ab7d5e3a444053ae3cbebdc1576384e98'},'complete previous actual model proof')\nprior_envelope={'compressed':pin(prior_packed),'decoded':{'bytes':1633975,'sha256':'04bc4449aba37af1e2781d07f63e7194606f7ffefd9d11daed867557f5b5addc'},'data_base64':base64.b64encode(prior_packed).decode()}\nwith (ROOT/'PRIOR_PROOF_ENVELOPE.json').open('xb')as f:f.write(enc(prior_envelope))\ninputs=[ROOT/'CHECK_QUERY_JOURNAL_WORD_COPY.py',ROOT/'VERIFY_QUERY_JOURNAL_WRITESET.py',ROOT/'owners.after.hepta',ROOT/'owners.before.hepta',SOURCE/'runtime.hepta',SOURCE/'units/owners.hepta',ROOT/'PRIOR_PROOF_ENVELOPE.json']\nbefore={str(p):p.read_bytes()for p in inputs}\ncommand=['python3','-I','-S','-B',str(inputs[0]),'--runtime',str(SOURCE/'runtime.hepta'),'--old-owner',str(SOURCE/'units/owners.hepta'),'--new-owner',str(ROOT/'owners.after.hepta'),'--output',str(ROOT/'actual-model')]\nstart=time.monotonic()\ntry:\n p=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120,preexec_fn=child_limits)\n code=p.returncode;out=p.stdout;err=p.stderr;timed_out=False\nexcept subprocess.TimeoutExpired as ex:\n code=None;out=ex.stdout or b'';err=ex.stderr or b'';timed_out=True\nelapsed=time.monotonic()-start\n(ROOT/'model.stdout.log').write_bytes(out);(ROOT/'model.stderr.log').write_bytes(err)\nprocess={'command':command,'exit_code':code,'timed_out':timed_out,'elapsed_seconds':elapsed,'stdout':pin(out),'stderr':pin(err),'limits':{'CPU_seconds':90,'wall_seconds':120,'address_space_bytes':2<<30,'nice':19},'inputs':{n:pin(b)for n,b in before.items()},'native_execution':False}\n(ROOT/'MODEL_PROCESS.json').write_bytes(enc(process))\nneed(code==0 and not timed_out and not err,'actual complete model process')\ndef unpack(packed,want):\n d=zlib.decompressobj();raw=d.decompress(packed)+d.flush();need(d.eof and not d.unused_data and not d.unconsumed_tail,'single exact zlib');need(want is None or pin(raw)==want,'decoded whole proof');return raw\nenv=json.loads(before[str(ROOT/'PRIOR_PROOF_ENVELOPE.json')]);packed=base64.b64decode(env['data_base64'],validate=True);need(pin(packed)==env['compressed'],'whole original packed proof')\nprior=json.loads(unpack(packed,env['decoded']))\nactual_raw=unpack((ROOT/'actual-model/COMPLETE_PROOF.json.zlib').read_bytes(),None);actual=json.loads(actual_raw)\nneed(prior.keys()==actual.keys(),'entire proof schema')\nneed(prior['inputs']['runtime']==actual['inputs']['runtime'] and prior['inputs']['old']==actual['inputs']['old'],'entire original inputs')\nneed(actual['inputs']['new']==pin(before[str(ROOT/'owners.after.hepta')]),'whole candidate input')\nfor key in ('schema','header_cases','truncated_prefixes','mutants','modeled_word_primitives','explicit_query_root_cuts','native_qualification'):need(actual[key]==prior[key],'unchanged entire original proof field '+key)\nfor key in prior['maximum']:\n if key!='interpreted_steps':need(actual['maximum'][key]==prior['maximum'][key],'unchanged maximum '+key)\n# The existing VM treats getw/putw as primitive cuts. Record both step counts; no native cost is inferred.\nneed(len(prior['entry_cases'])==len(actual['entry_cases'])==52,'all original48 plus4')\ndeltas=[]\nfor old,new in zip(prior['entry_cases'],actual['entry_cases']):\n need(old.keys()==new.keys(),'complete entry fields')\n for key in old:\n  if key!='candidate_calls':need(old[key]==new[key],'original full entry field '+key)\n if 'candidate_calls'in old:\n  a=old['candidate_calls'];b=new['candidate_calls'];n=a.count('owner_inspect_journal_transfer')\n  need(n==b.count('owner_inspect_journal_transfer'),'same complete transaction transfers')\n  need([x for x in a if x not in ('getw','putw','object_address')]==[x for x in b if x not in ('getw','putw','object_address')],'all original nondescriptor-word call order')\n  need(a.count('getw')-b.count('getw')==3*n and a.count('putw')-b.count('putw')==3*n and b.count('object_address')-a.count('object_address')==3*n,'exact three live descriptor word copies per original entry fixture')\n  deltas.append({'action':old['action'],'error':old['error'],'family':old['family'],'view':old['view'],'transfers':n,'removed_getw':3*n,'removed_putw':3*n,'added_object_address':3*n})\noldpins=prior['complete_executed_body_pins'];newpins=actual['complete_executed_body_pins']\nneed(oldpins.keys()==newpins.keys(),'same complete executed body population')\nfor name in oldpins:\n if name!='owner_inspect_journal_transfer':need(oldpins[name]==newpins[name],'every other whole executed body unchanged '+name)\nneed(all(Path(n).read_bytes()==b for n,b in before.items()),'all complete final inputs')\nreport={'schema':'heptatorch.owner-journal.word-copy.actual-original-model-review.v1','status':'PASS_ALL_ORIGINAL_MODELS_AND_COMPLETE_RESULT_RELATION','process':process,'actual_report':json.loads((ROOT/'actual-model/REPORT.json').read_bytes()),'original_complete_proof':env['decoded'],'new_complete_proof':pin(actual_raw),'all_original52_entry_buffer_and_result_fields_equal':True,'exact_call_deltas':deltas,'maximum_steps_before':prior['maximum']['interpreted_steps'],'maximum_steps_after':actual['maximum']['interpreted_steps'],'all_other_complete_executed_body_pins_equal':True,'native_execution':False,'original3043_qualification':None}\n(ROOT/'ROOT_MODEL_REPORT.json').write_bytes(enc(report));print(json.dumps({'status':report['status'],'model_elapsed':report['actual_report']['elapsed_seconds'],'maximum_steps_before':report['maximum_steps_before'],'maximum_steps_after':report['maximum_steps_after'],'whole_new_proof':pin(actual_raw)},sort_keys=True))\n"
+  },
+  "after": {
+    "bytes": 6341,
+    "sha256": "d896a6910018889875880e16a3cc5930717e49a515bf0d094a2f3c4ed2053f6f",
+    "whole_utf8": "import base64,hashlib,json,os,resource,subprocess,time,zlib\nfrom pathlib import Path\nROOT=Path(\"/tmp/heptatorch-root-owner-journal-page-cache-v12\")\nSOURCE=Path(\"/workspace/heptatorch-root-integer-classification-v2/canonical110/source82/tools/current_runtime/source\")\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef child_limits():\n resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(2<<30,2<<30));resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.nice(19)\nprior_path=Path('/tmp/heptatorch-root-owner-journal-word-copy-v11/actual-model/COMPLETE_PROOF.json.zlib')\nprior_packed=prior_path.read_bytes();need(pin(prior_packed)=={'bytes':29411,'sha256':'e797d8ed760bad4780f1cae0ae216929fe2dce09599d867392f3457c8635fae1'},'complete previous actual model proof')\nprior_envelope={'compressed':pin(prior_packed),'decoded':{'bytes':1632463,'sha256':'07cca44062bb1a45a46277a5ba7e466907b4753299454ba0436bd3a1375ea6c0'},'data_base64':base64.b64encode(prior_packed).decode()}\nwith (ROOT/'PRIOR_PROOF_ENVELOPE.json').open('xb')as f:f.write(enc(prior_envelope))\ninputs=[ROOT/'CHECK_QUERY_JOURNAL_PAGE_CACHE.py',ROOT/'VERIFY_QUERY_JOURNAL_WRITESET.py',ROOT/'owners.after.hepta',ROOT/'owners.before.hepta',SOURCE/'runtime.hepta',SOURCE/'units/owners.hepta',ROOT/'PRIOR_PROOF_ENVELOPE.json']\nbefore={str(p):p.read_bytes()for p in inputs}\ncommand=['python3','-I','-S','-B',str(inputs[0]),'--runtime',str(SOURCE/'runtime.hepta'),'--old-owner',str(SOURCE/'units/owners.hepta'),'--new-owner',str(ROOT/'owners.after.hepta'),'--output',str(ROOT/'actual-model')]\nstart=time.monotonic()\ntry:\n p=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=120,preexec_fn=child_limits)\n code=p.returncode;out=p.stdout;err=p.stderr;timed_out=False\nexcept subprocess.TimeoutExpired as ex:\n code=None;out=ex.stdout or b'';err=ex.stderr or b'';timed_out=True\nelapsed=time.monotonic()-start\n(ROOT/'model.stdout.log').write_bytes(out);(ROOT/'model.stderr.log').write_bytes(err)\nprocess={'command':command,'exit_code':code,'timed_out':timed_out,'elapsed_seconds':elapsed,'stdout':pin(out),'stderr':pin(err),'limits':{'CPU_seconds':90,'wall_seconds':120,'address_space_bytes':2<<30,'nice':19},'inputs':{n:pin(b)for n,b in before.items()},'native_execution':False}\n(ROOT/'MODEL_PROCESS.json').write_bytes(enc(process))\nneed(code==0 and not timed_out and not err,'actual complete model process')\ndef unpack(packed,want):\n d=zlib.decompressobj();raw=d.decompress(packed)+d.flush();need(d.eof and not d.unused_data and not d.unconsumed_tail,'single exact zlib');need(want is None or pin(raw)==want,'decoded whole proof');return raw\nenv=json.loads(before[str(ROOT/'PRIOR_PROOF_ENVELOPE.json')]);packed=base64.b64decode(env['data_base64'],validate=True);need(pin(packed)==env['compressed'],'whole original packed proof')\nprior=json.loads(unpack(packed,env['decoded']))\nactual_raw=unpack((ROOT/'actual-model/COMPLETE_PROOF.json.zlib').read_bytes(),None);actual=json.loads(actual_raw)\nneed(prior.keys()==actual.keys(),'entire proof schema')\nneed(prior['inputs']['runtime']==actual['inputs']['runtime'] and prior['inputs']['old']==actual['inputs']['old'],'entire original inputs')\nneed(actual['inputs']['new']==pin(before[str(ROOT/'owners.after.hepta')]),'whole candidate input')\nfor key in ('schema','header_cases','truncated_prefixes','mutants','modeled_word_primitives','explicit_query_root_cuts','native_qualification'):need(actual[key]==prior[key],'unchanged entire original proof field '+key)\nfor key in prior['maximum']:\n if key!='interpreted_steps':need(actual['maximum'][key]==prior['maximum'][key],'unchanged maximum '+key)\n# The existing VM treats getw/putw as primitive cuts. Record both step counts; no native cost is inferred.\nneed(len(prior['entry_cases'])==len(actual['entry_cases'])==52,'all original48 plus4')\ndeltas=[]\nfor old,new in zip(prior['entry_cases'],actual['entry_cases']):\n need(old.keys()==new.keys(),'complete entry fields')\n for key in old:\n  if key!='candidate_calls':need(old[key]==new[key],'original full entry field '+key)\n if 'candidate_calls'in old:\n  a=old['candidate_calls'];b=new['candidate_calls'];n=a.count('owner_inspect_journal_transfer')\n  need(n==b.count('owner_inspect_journal_transfer'),'same complete transaction transfers')\n  need([x for x in a if x not in ('dptr','object_address')]==[x for x in b if x not in ('dptr','object_address')],'all original nonaddress-resolution call order')\n  need(a.count('dptr')-b.count('dptr')==2*n and a.count('object_address')-b.count('object_address')==2*n,'exactly two repeated address resolutions removed per original three-descriptor transfer')\n  deltas.append({'action':old['action'],'error':old['error'],'family':old['family'],'view':old['view'],'transfers':n,'removed_dptr':2*n,'removed_object_address':2*n})\noldpins=prior['complete_executed_body_pins'];newpins=actual['complete_executed_body_pins']\nneed(oldpins.keys()==newpins.keys(),'same complete executed body population')\nfor name in oldpins:\n if name!='owner_inspect_journal_transfer':need(oldpins[name]==newpins[name],'every other whole executed body unchanged '+name)\nneed(all(Path(n).read_bytes()==b for n,b in before.items()),'all complete final inputs')\nreport={'schema':'heptatorch.owner-journal.page-cache.actual-original-model-review.v1','status':'PASS_ALL_ORIGINAL_MODELS_AND_COMPLETE_RESULT_RELATION','process':process,'actual_report':json.loads((ROOT/'actual-model/REPORT.json').read_bytes()),'original_complete_proof':env['decoded'],'new_complete_proof':pin(actual_raw),'all_original52_entry_buffer_and_result_fields_equal':True,'exact_call_deltas':deltas,'maximum_steps_before':prior['maximum']['interpreted_steps'],'maximum_steps_after':actual['maximum']['interpreted_steps'],'all_other_complete_executed_body_pins_equal':True,'native_execution':False,'original3043_qualification':None}\n(ROOT/'ROOT_MODEL_REPORT.json').write_bytes(enc(report));print(json.dumps({'status':report['status'],'model_elapsed':report['actual_report']['elapsed_seconds'],'maximum_steps_before':report['maximum_steps_before'],'maximum_steps_after':report['maximum_steps_after'],'whole_new_proof':pin(actual_raw)},sort_keys=True))\n"
+  },
+  "steps": [
+    {
+      "offset": 96,
+      "removed": "/tmp/heptatorch-root-owner-journal-word-copy-v11",
+      "inserted": "/tmp/heptatorch-root-owner-journal-page-cache-v12",
+      "before": {
+        "bytes": 6408,
+        "sha256": "81bf5546d98f2403e38921eb6db98b9a6170cf06989b482ee127dfde27300d74"
+      },
+      "after": {
+        "bytes": 6409,
+        "sha256": "28dba2986e0e3ecb78a0283f19cc603b6b67941d4faeed54d7efe4caa8dce9f4"
+      },
+      "purpose": "fresh separate root"
+    },
+    {
+      "offset": 676,
+      "removed": "/workspace/heptatorch-root-owner-journal-bulk-io-recovered-v1/restored/actual-model/COMPLETE_PROOF.json.zlib",
+      "inserted": "/tmp/heptatorch-root-owner-journal-word-copy-v11/actual-model/COMPLETE_PROOF.json.zlib",
+      "before": {
+        "bytes": 6409,
+        "sha256": "28dba2986e0e3ecb78a0283f19cc603b6b67941d4faeed54d7efe4caa8dce9f4"
+      },
+      "after": {
+        "bytes": 6387,
+        "sha256": "c903b986463f293b7ca7295efb33a3cb73620297766cced5a9dc0b3e82a0b74d"
+      },
+      "purpose": "whole actual v11 proof"
+    },
+    {
+      "offset": 826,
+      "removed": "{'bytes':29435,'sha256':'f4584dff53f550cb9522d1bafc91603ab7d5e3a444053ae3cbebdc1576384e98'}",
+      "inserted": "{'bytes':29411,'sha256':'e797d8ed760bad4780f1cae0ae216929fe2dce09599d867392f3457c8635fae1'}",
+      "before": {
+        "bytes": 6387,
+        "sha256": "c903b986463f293b7ca7295efb33a3cb73620297766cced5a9dc0b3e82a0b74d"
+      },
+      "after": {
+        "bytes": 6387,
+        "sha256": "f88e86cd351a38e585eafc936497875eb72afed127d462834d80d31577e9ee4e"
+      },
+      "purpose": "whole prior packed identity"
+    },
+    {
+      "offset": 1015,
+      "removed": "{'bytes':1633975,'sha256':'04bc4449aba37af1e2781d07f63e7194606f7ffefd9d11daed867557f5b5addc'}",
+      "inserted": "{'bytes':1632463,'sha256':'07cca44062bb1a45a46277a5ba7e466907b4753299454ba0436bd3a1375ea6c0'}",
+      "before": {
+        "bytes": 6387,
+        "sha256": "f88e86cd351a38e585eafc936497875eb72afed127d462834d80d31577e9ee4e"
+      },
+      "after": {
+        "bytes": 6387,
+        "sha256": "0889f56a2c37db41b69c7fc4ae965b20a62cd59e24839e46f38e847c095f0b28"
+      },
+      "purpose": "whole prior decoded identity"
+    },
+    {
+      "offset": 1262,
+      "removed": "CHECK_QUERY_JOURNAL_WORD_COPY.py",
+      "inserted": "CHECK_QUERY_JOURNAL_PAGE_CACHE.py",
+      "before": {
+        "bytes": 6387,
+        "sha256": "0889f56a2c37db41b69c7fc4ae965b20a62cd59e24839e46f38e847c095f0b28"
+      },
+      "after": {
+        "bytes": 6388,
+        "sha256": "93da54b1c867152265612c7c1f6ba3f58d78cfe89a48c3c367803102373334f7"
+      },
+      "purpose": "same original checker"
+    },
+    {
+      "offset": 4448,
+      "removed": "  need([x for x in a if x not in ('getw','putw','object_address')]==[x for x in b if x not in ('getw','putw','object_address')],'all original nondescriptor-word call order')",
+      "inserted": "  need([x for x in a if x not in ('dptr','object_address')]==[x for x in b if x not in ('dptr','object_address')],'all original nonaddress-resolution call order')",
+      "before": {
+        "bytes": 6388,
+        "sha256": "93da54b1c867152265612c7c1f6ba3f58d78cfe89a48c3c367803102373334f7"
+      },
+      "after": {
+        "bytes": 6377,
+        "sha256": "cd3ca3726a91214fa7cad59d051fccab8df3058ed9b05a286b0faa7afc48072f"
+      },
+      "purpose": "bounded call relation"
+    },
+    {
+      "offset": 4611,
+      "removed": "  need(a.count('getw')-b.count('getw')==3*n and a.count('putw')-b.count('putw')==3*n and b.count('object_address')-a.count('object_address')==3*n,'exact three live descriptor word copies per original entry fixture')",
+      "inserted": "  need(a.count('dptr')-b.count('dptr')==2*n and a.count('object_address')-b.count('object_address')==2*n,'exactly two repeated address resolutions removed per original three-descriptor transfer')",
+      "before": {
+        "bytes": 6377,
+        "sha256": "cd3ca3726a91214fa7cad59d051fccab8df3058ed9b05a286b0faa7afc48072f"
+      },
+      "after": {
+        "bytes": 6357,
+        "sha256": "faa9a26543630b00a5ba3fbaf0357b4c964305b0ed77586cb6b975fe27a0fed5"
+      },
+      "purpose": "exact three-descriptor page call reduction"
+    },
+    {
+      "offset": 4924,
+      "removed": "'removed_getw':3*n,'removed_putw':3*n,'added_object_address':3*n",
+      "inserted": "'removed_dptr':2*n,'removed_object_address':2*n",
+      "before": {
+        "bytes": 6357,
+        "sha256": "faa9a26543630b00a5ba3fbaf0357b4c964305b0ed77586cb6b975fe27a0fed5"
+      },
+      "after": {
+        "bytes": 6340,
+        "sha256": "4cd6a616302a33555cc2e62c6538a4cad7e56523b7ae5b6d3b2d0450fe5c3530"
+      },
+      "purpose": "actual call delta record"
+    },
+    {
+      "offset": 5399,
+      "removed": "heptatorch.owner-journal.word-copy.actual-original-model-review.v1",
+      "inserted": "heptatorch.owner-journal.page-cache.actual-original-model-review.v1",
+      "before": {
+        "bytes": 6340,
+        "sha256": "4cd6a616302a33555cc2e62c6538a4cad7e56523b7ae5b6d3b2d0450fe5c3530"
+      },
+      "after": {
+        "bytes": 6341,
+        "sha256": "d896a6910018889875880e16a3cc5930717e49a515bf0d094a2f3c4ed2053f6f"
+      },
+      "purpose": "independent schema"
+    }
+  ]
+}

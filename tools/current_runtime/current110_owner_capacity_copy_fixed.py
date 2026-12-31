@@ -53,7 +53,7 @@ import signal
 import re
 import resource
 
-FROZEN_IDENTITY = {'bytes': 13462, 'sha256': '530a790cfd304f4adfa9e6c00efc1bf84c399fd0e021f1a6459a86c925ba2196'}
+FROZEN_IDENTITY = {'bytes': 13462, 'sha256': '26fc0d6f4184eaceaa03f92f18d72e7b1d71e727898359b3377a3023186af597'}
 ORIGIN = "new-independent-CI-execution"
 CHILD_ENV = {'PATH':'','OMP_NUM_THREADS':'1','MKL_NUM_THREADS':'1','PYTHONDONTWRITEBYTECODE':'1'}
 RESOURCES = {"worker_timeout_seconds":330,"comparator_timeout_seconds":30,

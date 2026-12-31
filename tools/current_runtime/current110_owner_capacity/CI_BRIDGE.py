@@ -52,7 +52,7 @@ def put(root,name,raw):
     need(path.read_bytes()==raw,'complete output readback')
     return dict(path=str(path),**pin(raw))
 
-ADMISSION_PIN = {'bytes': 34546, 'sha256': '5a7c0e62e016078ff8c8bb8a1da72640ed75c2f87f811d3871ff0ab3ec36ffc3'}
+ADMISSION_PIN = {'bytes': 34546, 'sha256': 'ce3747b6b5ab62b7ab5ea8819ad3da92179992632a4eb38c57ec550aa174b675'}
 REQUEST_SCHEMA='heptatorch.current110.sgd-lifecycle.actual-endpoint.v1'
 def request(q):
     need(type(q)is dict and set(q)=={'schema','source_lock','actual_lock','candidate','bridge','admission'},'closed actual SGD/lifecycle endpoint')

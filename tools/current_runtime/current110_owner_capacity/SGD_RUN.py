@@ -32,7 +32,7 @@ def ci_build(args,candidate,index,binary,build,frozen):
     need(args.ci_bridge is not None and args.ci_request is not None and args.ci_request_sha256 is not None,
          "complete current CI custody declaration")
     path=args.ci_bridge.resolve();raw=path.read_bytes()
-    need(pin(raw)=={"bytes":7637,"sha256":"4941433255c948a5225fb4f215b3df09a8c5a0f014609c00fdb9d5da01c13fac"},"whole fixed current CI custody bridge")
+    need(pin(raw)=={"bytes":7637,"sha256":"ee21ed3fbafc6913e575b9dc29c1290f8ed2ecdcdbd5745689aa2aa2c66ef259"},"whole fixed current CI custody bridge")
     m=types.ModuleType("_named_sgd_actual_ci_custody");m.__file__=str(path)
     exec(compile(raw,str(path),"exec",dont_inherit=True,optimize=0),m.__dict__)
     return m.bind_native(args.ci_request,args.ci_request_sha256,candidate,index,args.source_index_sha256,
