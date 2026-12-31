@@ -2,6 +2,7 @@
 """Execute the entire original ScalarType population with its original resources."""
 import argparse,ast,hashlib,importlib.util,json,os,pwd,grp,re,resource,stat,subprocess,sys,time,traceback,types
 from pathlib import Path,PurePosixPath
+from decimal import Decimal
 import urllib.request,urllib.parse
 MEMORY=4294967296
 OUTER_SECONDS=1800
@@ -57,7 +58,7 @@ def resource_checker(here,out):
         changes.append({'name':name,'before':dict(**pin(before.encode()),utf8=before),'after':dict(**pin(after.encode()),utf8=after)})
         selected.extend(ast.parse(after).body)
     m=types.ModuleType('_original_current110_resource_predicates')
-    m.__dict__.update(re=re,Path=Path,PurePosixPath=PurePosixPath,os=os,pwd=pwd,resource=resource,subprocess=subprocess,MEMORY_MAX=MEMORY,WALL_SECONDS=600)
+    m.__dict__.update(Decimal=Decimal,re=re,Path=Path,PurePosixPath=PurePosixPath,os=os,pwd=pwd,resource=resource,subprocess=subprocess,MEMORY_MAX=MEMORY,WALL_SECONDS=600)
     exec(compile(ast.Module(body=selected,type_ignores=[]),str(here/'ORIGINAL_CI_DRIVER.py')+':exact-service-extension','exec',dont_inherit=True,optimize=0),m.__dict__)
     save(out/'RESOURCE_CHECKER_WHOLE_INVERSE.json',{'schema':'heptatorch.current110.scalartype.resource-checker-whole-inverse.v1','source':pin(raw),'rows':changes,
          'all_original_cgroup_predicates_unchanged':True,'explicit_call_arguments':{'memory_max':MEMORY,'wall_seconds':OUTER_SECONDS,'expected_nice':NICE}})
