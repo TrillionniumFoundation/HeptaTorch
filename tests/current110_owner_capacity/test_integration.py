@@ -63,6 +63,7 @@ def main():
         'CI_BRIDGE.py':{'request'},'SGD_RUN.py':{'ci_build'},NAME+'_sgd_lifecycle.py':{'main'},
         NAME+'_original3043.py':{'load_frozen'},NAME+'_ci.py':{'main','observe_limits'},
         NAME+'_collect.py':{'inventory','observe_services','main'},NAME+'_prepare_ci.py':{'observe_limits'},
+        'test_integration.py':{'main'},
     }
     for target,edges in chains.items():
         endpoints=[x for x in edges if not any(x[0]==y[1]for y in edges)]
@@ -120,6 +121,12 @@ def main():
     oldo=json.loads(originals[TEST+'/ORIGINAL3043_FROZEN_INPUTS.json']);need({k:v for k,v in o.items()if k!='shared_ci_admission'}=={k:v for k,v in oldo.items()if k!='shared_ci_admission'},'all original3043 plan, references, and limits unchanged')
     need(O.RESOURCES['worker_timeout_seconds']==1200 and O.RESOURCES['outer_timeout_seconds']==1300,'both complete3043 original time limits')
     checks.append(dict(name='all_controller_profile_counts_and_original_populations',passed=True,api112=112,copy112=112,copy_raw_refusals=448,fixed208=208,sgd_named112=112,lifecycle52=52,matching3043=3043,canonical3043=3043))
+    frozen_preflight=module(repo/TEST/'test_frozen_inputs.py').verify(repo)
+    frozen_report=a.output.parent/'frozen-input-preflight.json'
+    need(not frozen_report.exists(),'fresh complete frozen-input preflight output')
+    with frozen_report.open('xb')as stream:stream.write(enc(frozen_preflight))
+    need(frozen_report.read_bytes()==enc(frozen_preflight),'whole frozen-input preflight report readback')
+    checks.append(dict(name='production_frozen_input_binding_closure_before_all_native_stages',passed=True,report=pin(enc(frozen_preflight)),complete_original_reads=frozen_preflight['original_binding_reads'],actual_failures_reproduced=frozen_preflight['reproduced_failure_count'],native_executed=False))
     F=module(controls/'FACTORY.py');need(F.INPUT_PINS['CI_ADMISSION.py']==C['admission'],'original factory uses exact common gate')
     api_raw=(repo/TOOLS/(NAME+'_api112.py')).read_bytes();need(literal(api_raw,'INPUT_PINS')==F.INPUT_PINS and literal(api_raw,'FACTORY_PIN')==C['factory'],'original API wrapper factory identities')
     api_assets={}

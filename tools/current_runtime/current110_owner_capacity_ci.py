@@ -35,11 +35,11 @@ SGD_LIFECYCLE_INPUT_PINS = {'CI_BRIDGE.py': (7637, 'ee21ed3fbafc6913e575b9dc29c1
 COPY_FIXED = 'tools/current_runtime/current110_owner_capacity_copy_fixed.py'
 COPY_FIXED_PIN = (34514, '92e89c55da3bec402dd7374144fd03b89cd68678bc5e5dd92100f8199c8e5d55')
 COPY_FIXED_INPUTS = 'tests/current110_owner_capacity/COPY_FIXED_FROZEN_INPUTS.json'
-COPY_FIXED_INPUTS_PIN = (13462, '530a790cfd304f4adfa9e6c00efc1bf84c399fd0e021f1a6459a86c925ba2196')
+COPY_FIXED_INPUTS_PIN = (13462, '26fc0d6f4184eaceaa03f92f18d72e7b1d71e727898359b3377a3023186af597')
 ORIGINAL3043 = 'tools/current_runtime/current110_owner_capacity_original3043.py'
 ORIGINAL3043_PIN = (36584, '5a1a57f3646fc718bc6490e0c15dadff4dfd1524bcd0644f3f74fee6dab9a6f4')
 ORIGINAL3043_INPUTS = 'tests/current110_owner_capacity/ORIGINAL3043_FROZEN_INPUTS.json'
-ORIGINAL3043_INPUTS_PIN = (7507, '55f34789f13c284be19bc6df1d90d2043da6cf020ce0cfa200e6c32ef240d9c9')
+ORIGINAL3043_INPUTS_PIN = (7507, '1526c297378816519a359e82e33368cb3bbfd68f2fd29b74c75d2f34f6cee4d6')
 SOURCE_PINS = {
     "BUILD.py": (10159, "d19ba230eb0d3975add4b67086cfce5251a9322e1f24ee0c1a4ae3688b32a4f4"),
     "audit.py": (6906, "348d654ea3b728f4e741a75a01d699178264db26eacda6b0de1da4177c5ef694"),
@@ -324,6 +324,62 @@ def prepared_composition(repo,run_root,head,bind):
     return dict(report=dict(path=str(run_root/'prepare/REPORT.json'),**identity(bind(run_root/'prepare/REPORT.json'))),profile=COMPOSITION_PINS['profile'],source_index=COMPOSITION_PINS['source_index'],source_relation=COMPOSITION_PINS['source_relation'],original14_limits=inner['proofs']['original14_limits'],native_qualification=None)
 
 
+def bind_committed_input(root, head, path, pin, watched, report):
+    raw, row = read(path, pin)
+    try:
+        relative = plain_path(path).relative_to(root).as_posix()
+    except ValueError:
+        relative = None
+    if relative is not None:
+        command = ["/usr/bin/git", "--no-replace-objects", "-C", str(root),
+                   "cat-file", "blob", head + ":" + relative]
+        original = subprocess.check_output(command, timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        need(original == raw, "committed input differs from working file: " + relative)
+        row["commit_path"] = relative
+        row["whole_commit_blob_equal"] = True
+        row["git_blob_sha1"] = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+    watched.append((path, raw, row))
+    report["input_files"].append(row)
+    return raw
+
+
+def bind_frozen_family_inputs(root, stage, bind):
+    need(stage in ('copy112', 'fixed208', 'original3043-matching', 'original3043-canonical'),
+         'exact original frozen-input family required')
+    if stage.startswith('original3043-'):
+        bind(root / ORIGINAL3043, ORIGINAL3043_PIN)
+        frozen = parse(bind(root / ORIGINAL3043_INPUTS, ORIGINAL3043_INPUTS_PIN))
+        need(frozen["schema"] == "heptatorch.current110.original3043.frozen-inputs.v1"
+             and frozen["population"] == 3043 and frozen["batch_size"] == 128
+             and frozen["batches"] == 24 and frozen["children"] == 48
+             and len(frozen["original"]) == 23,
+             "complete original3043 population and all original input declarations")
+        declared = list(frozen["original"].values()) + [frozen["shared_ci_admission"]]
+        for row in declared:
+            relative = PurePosixPath(row["path"])
+            need(not relative.is_absolute() and ".." not in relative.parts,
+                 "explicit committed original3043 input path")
+            bind(root.joinpath(*relative.parts), (row["bytes"], row["sha256"]))
+    else:
+        bind(root / COPY_FIXED, COPY_FIXED_PIN)
+        frozen = parse(bind(root / COPY_FIXED_INPUTS, COPY_FIXED_INPUTS_PIN))
+        need(frozen["schema"] == "heptatorch.current110.copy-fixed-ci.fixed-inputs.v1",
+             "complete original family fixed input declarations")
+        declared = list(frozen["original"].values()) + [frozen["common_admission"]]
+        declared += [row for item in frozen["historical"].values()
+                     for row in item["files"].values()]
+        need(len(frozen["original"]) == 11
+             and set(frozen["historical"]) == {"copy112", "fixed208"}
+             and all(len(item["files"]) == 10 for item in frozen["historical"].values()),
+             "all eleven original sources and twenty historical actual records")
+        for row in declared:
+            relative = PurePosixPath(row["path"])
+            need(not relative.is_absolute() and ".." not in relative.parts,
+                 "explicit committed probe input path")
+            bind(root.joinpath(*relative.parts), (row["bytes"], row["sha256"]))
+    return frozen
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("stage", choices=("source", "toolchain", "native", "machine", "api112", "copy112", "fixed208", "sgd-lifecycle", "original3043-matching", "original3043-canonical"))
@@ -352,22 +408,7 @@ def main(argv=None):
     save(output / "START.json", dict(report))
     watched = []
     def bind(path, pin=None):
-        raw, row = read(path, pin)
-        try:
-            relative = plain_path(path).relative_to(root).as_posix()
-        except ValueError:
-            relative = None
-        if relative is not None:
-            command = ["/usr/bin/git", "--no-replace-objects", "-C", str(root),
-                       "cat-file", "blob", args.head + ":" + relative]
-            original = subprocess.check_output(command, timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
-            need(original == raw, "committed input differs from working file: " + relative)
-            row["commit_path"] = relative
-            row["whole_commit_blob_equal"] = True
-            row["git_blob_sha1"] = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-        watched.append((path, raw, row))
-        report["input_files"].append(row)
-        return raw
+        return bind_committed_input(root, args.head, path, pin, watched, report)
     failure = None
     try:
         bind(Path(__file__))
@@ -476,41 +517,14 @@ def main(argv=None):
                                "--native-report", str(native_report), "--machine-report", str(machine_report),
                                "--head", args.head, "--output", str(output / "result")]
                 elif args.stage.startswith("original3043-"):
-                    bind(root / ORIGINAL3043, ORIGINAL3043_PIN)
-                    frozen = parse(bind(root / ORIGINAL3043_INPUTS, ORIGINAL3043_INPUTS_PIN))
-                    need(frozen["schema"] == "heptatorch.current110.original3043.frozen-inputs.v1"
-                         and frozen["population"] == 3043 and frozen["batch_size"] == 128
-                         and frozen["batches"] == 24 and frozen["children"] == 48
-                         and len(frozen["original"]) == 23,
-                         "complete original3043 population and all original input declarations")
-                    declared = list(frozen["original"].values()) + [frozen["shared_ci_admission"]]
-                    for row in declared:
-                        relative = PurePosixPath(row["path"])
-                        need(not relative.is_absolute() and ".." not in relative.parts,
-                             "explicit committed original3043 input path")
-                        bind(root.joinpath(*relative.parts), (row["bytes"], row["sha256"]))
+                    frozen = bind_frozen_family_inputs(root, args.stage, bind)
                     command = [sys.executable, "-I", "-S", "-B", str(root / ORIGINAL3043),
                                "--repo", str(root), "--package", str(output.parent / "prepare/result/package"),
                                "--native-report", str(native_report), "--machine-report", str(machine_report),
                                "--client-kind", args.stage.split("-", 1)[1], "--head", args.head,
                                "--output", str(output / "result")]
                 else:
-                    bind(root / COPY_FIXED, COPY_FIXED_PIN)
-                    frozen = parse(bind(root / COPY_FIXED_INPUTS, COPY_FIXED_INPUTS_PIN))
-                    need(frozen["schema"] == "heptatorch.current110.copy-fixed-ci.fixed-inputs.v1",
-                         "complete original family fixed input declarations")
-                    declared = list(frozen["original"].values()) + [frozen["common_admission"]]
-                    declared += [row for item in frozen["historical"].values()
-                                 for row in item["files"].values()]
-                    need(len(frozen["original"]) == 11
-                         and set(frozen["historical"]) == {"copy112", "fixed208"}
-                         and all(len(item["files"]) == 10 for item in frozen["historical"].values()),
-                         "all eleven original sources and twenty historical actual records")
-                    for row in declared:
-                        relative = PurePosixPath(row["path"])
-                        need(not relative.is_absolute() and ".." not in relative.parts,
-                             "explicit committed probe input path")
-                        bind(root.joinpath(*relative.parts), (row["bytes"], row["sha256"]))
+                    frozen = bind_frozen_family_inputs(root, args.stage, bind)
                     command = [sys.executable, "-I", "-S", "-B", str(root / COPY_FIXED),
                                "--repository", str(root), "--package", str(output.parent / "prepare/result/package"),
                                "--native-report", str(native_report), "--machine-report", str(machine_report),
