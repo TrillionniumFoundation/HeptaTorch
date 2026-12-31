@@ -1,0 +1,132 @@
+{
+  "after": {
+    "bytes": 10957,
+    "sha256": "e28005b18502573537b82660012e7473916a6b12b23c02b7ddb145fac3a9c46d",
+    "whole_utf8": "\"\"\"Run bounded pure checks on the complete Core147 sources; no SOURCE/model fork.\"\"\"\nimport ast,copy,hashlib,json,resource,signal,time,types\nfrom pathlib import Path\nP=Path('/workspace/heptatorch-source32-ci-v2/owner147-bridge')\nO=Path('/workspace/heptatorch-source32-ci-v2/core147-prepared-v2')\nQ=Path('/tmp/heptatorch-source32-ci-recovery-v2')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\nresource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));signal.alarm(90)\nclock=time.monotonic();cpu=time.process_time();checks=[]\ndef check(name,value):\n assert value,name\n checks.append(dict(name=name,status='PASS'))\ndef reject(name,f,expected):\n try:f()\n except Exception as e:\n  assert expected in str(e),(name,type(e).__name__,str(e))\n  checks.append(dict(name=name,status='PASS_REJECTED',exception_type=type(e).__name__,message=str(e)))\n else:raise AssertionError(name+' accepted')\ndef replay(name):\n d=json.loads((O/name).read_bytes());a=d['before']['whole_utf8'].encode();b=d['after']['whole_utf8'].encode()\n check(name+' complete before/after pins',pin(a)=={k:d['before'][k]for k in('bytes','sha256')}and pin(b)=={k:d['after'][k]for k in('bytes','sha256')})\n x=a\n for s in d['edits']:\n  check(name+' forward preimage '+str(len(checks)),pin(x)==s['whole_before']and x.count(s['before_utf8'].encode())==1)\n  x=x.replace(s['before_utf8'].encode(),s['after_utf8'].encode(),1)\n  check(name+' forward result '+str(len(checks)),pin(x)==s['whole_after'])\n check(name+' complete forward',x==b)\n for s in reversed(d['edits']):\n  assert pin(x)==s['whole_after']and x.count(s['after_utf8'].encode())==1\n  x=x.replace(s['after_utf8'].encode(),s['before_utf8'].encode(),1);assert pin(x)==s['whole_before']\n check(name+' complete inverse',x==a)\n return a,b,d\nold_core,core,core_relation=replay('CORE_WHOLE_SOURCE_INVERSE.json')\nold_task,task,task_relation=replay('TASK_WHOLE_SOURCE_INVERSE.json')\ncheck('complete unchanged input controller bytes',core==(O/'FULL_SEMANTIC_CORE_CURRENT.py').read_bytes()and task==(O/'CORE_GROUP_TASK_CURRENT.py').read_bytes())\nmd=json.loads((O/'MANIFEST_WHOLE_INVERSE.json').read_bytes());old_manifest=json.loads(md['before']['whole_utf8']);manifest=json.loads(md['after']['whole_utf8']);v=copy.deepcopy(old_manifest)\nfor s in md['edits']:\n assert pin(enc(v))==s['whole_before'];n=v\n for k in s['path'][:-1]:n=n[k]\n assert(s['path'][-1]in n)==s['existed']\n if s['existed']:assert n[s['path'][-1]]==s['before_value']\n n[s['path'][-1]]=s['after_value'];assert pin(enc(v))==s['whole_after']\ncheck('six complete manifest edits forward',v==manifest and enc(v)==(O/'CURRENT_ASSETS.json').read_bytes())\nfor s in reversed(md['edits']):\n assert pin(enc(v))==s['whole_after'];n=v\n for k in s['path'][:-1]:n=n[k]\n assert n[s['path'][-1]]==s['after_value']\n if s['existed']:n[s['path'][-1]]=s['before_value']\n else:del n[s['path'][-1]]\n assert pin(enc(v))==s['whole_before']\ncheck('six complete manifest edits inverse',v==old_manifest and enc(v)==md['before']['whole_utf8'].encode())\nns={'__name__':'_core147_pure_verification_'};exec(compile(core,'FULL_SEMANTIC_CORE_CURRENT.py','exec'),ns)\ntn={'__name__':'_core147_task_pure_verification_'};exec(compile(task,'CORE_GROUP_TASK_CURRENT.py','exec'),tn)\ncheck('original180 CPU and2GiB task resource',tn['RESOURCE']==dict(timeout_seconds=180,memory_max_bytes=2147483648)==manifest['resource'])\ncheck('exact one source unit across core task manifest',tn['UNIT']==ns['CURRENT_UNIT']==manifest['source_unit'])\ncheck('whole manifest pin across both control modules',tn['CURRENT_MANIFEST']==ns['CURRENT_MANIFEST']==pin(enc(manifest)))\nrows=ns['current_asset_rows'](manifest);oldrows=ns['current_asset_rows'](old_manifest)\ncheck('53 exact asset identities and138 roles',len(rows)==53 and sum(r['bytes']for r in rows.values())==149567882 and 85+len(rows)==138)\ncheck('complete original client layer unchanged',manifest['client']==old_manifest['client'])\nfor k in('files','decoded','current_layer','current134_layer'):\n check('entire prior Owner layer '+k+' unchanged',manifest['owner'][k]==old_manifest['owner'][k])\ncheck('old owner population inputs remain in full current set',all(rows[p]==r for p,r in ns['current_asset_rows'](old_manifest['owner']).items()))\nconflict=[next(iter(rows.values()))];conflict.append(dict(conflict[0],sha256='0'*64))\nreject('conflicting identity for one fixed path',lambda:ns['current_asset_rows'](conflict),'one complete current asset identity')\nmapped=json.loads((O/'EXACT_NEW_ASSET_ROWS.json').read_bytes())\nfor r in mapped['rows']:\n b=Path(r['local_path']).read_bytes();check('whole new asset '+r['role'],pin(b)=={k:r['virtual'][k]for k in('bytes','sha256')})\nsemantic=(Q/'semantic147-actual-v2/CURRENT_SEMANTIC_VIEW.hepta').read_bytes()\nunion_raw=(Q/'semantic147-actual-v2/OWNER147_UNION_SPEC.json').read_bytes();union=json.loads(union_raw)\nbaseline=(Q/'original-owner-inputs-v2/OWNER_BASELINE.original.hepta').read_bytes()\nproof=ns['positioned_union_inverse'](semantic,union,baseline)\ncheck('actual147 complete source functions and14 positional helpers',len(proof['steps'])==161 and sum(s['kind']=='function'for s in proof['steps'])==147 and sum(s['kind']=='helper'for s in proof['steps'])==14 and proof['full_forward_inverse']is True)\ncheck('actual exact whole source reconstruction',proof['whole_before']==pin(baseline)and proof['whole_after']==pin(semantic)and proof['helper_positions_not_assumed_to_be_at_tail']is True)\nbad=copy.deepcopy(union);bad['functions'].pop(next(iter(bad['functions'])))\nreject('missing one required Owner function',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'complete current147 functions')\nbad=copy.deepcopy(union);bad['functions'][next(iter(bad['functions']))]['after']['sha256']='0'*64\nreject('whole function identity changed',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'whole current union function endpoints')\nbad=copy.deepcopy(union);bad['new_helpers'][next(iter(bad['new_helpers']))]['sha256']='0'*64\nreject('whole helper identity changed',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'one complete actual helper insertion')\nreject('historical baseline differs by one byte',lambda:ns['positioned_union_inverse'](semantic,union,baseline+b'\\n'),'entire current semantic runtime inverses')\ntree=ast.parse(task);guards={}\nfor n in ast.walk(tree):\n if isinstance(n,ast.Call)and isinstance(n.func,ast.Name)and n.func.id=='need'and len(n.args)==2 and isinstance(n.args[1],ast.Constant):\n  label=n.args[1].value\n  if label in('complete current original-population model contract','complete actual current Core endpoint and population','complete additional current getter population and exact bounded-contract controllers'):\n   guards[label]=n.args[0]\ncheck('both independent child and parent population guards retained',len(guards)==3)\ng=json.loads((P/'GETTER147_COMPONENT_CONTRACT.json').read_bytes())if(P/'GETTER147_COMPONENT_CONTRACT.json').exists()else None\nmodel=(P/'original/GETTER_SEMANTICS.original.py').read_bytes().replace(b'\"scanad3845_chain\":int(m==1)',b'\"gradient_query_state_r53_v1\":int(m==1)',1).replace(b'10360:b,0:e};saved=dict(mem)',b'10360:b,10040:0,0:e};saved=dict(mem)',1)\ngetter=dict(current_states=4640,current_mutations=3,current_helper_bounded_contract_explicit=True,current_copy54_bounded_states=2640,current_copy54_guard_rejections=15,current_checked_intrinsic_rejections=5,whole_getter_readonly_claimed=False,current_contract_controller=pin((P/'CURRENT_GETTER147_CONTRACT.py').read_bytes()),current_derived_verifier=pin(model))\nc=dict(status='PASS_ALL_FIVE_CURRENT_SOURCE_ORIGINAL_POPULATIONS',all_original_populations_retained=True,all_original_population_results_compared=True,all_verifier_callables_original=False,original_owner_adjoint_getter_graph_callables_unchanged=True,owner_function_rows=147,owner_helper_rows=14,current_function_count=4470,physical_runtime=manifest['physical_runtime'],exact32_projected_runtime=pin(semantic),integer_getter=getter)\nself=types.SimpleNamespace(expected_core_physical=manifest['physical_runtime'],expected_semantic=pin(semantic))\ndef accepted(label,obj):return eval(compile(ast.Expression(guards[label]),'<exact original task predicate>','eval'),{'core':obj,'self':self})\nfor label in guards:check('pure terminal predicate accepts complete supplied fields: '+label,accepted(label,c)is True)\nfor label in('complete current original-population model contract','complete actual current Core endpoint and population'):\n for key,badvalue in(('owner_function_rows',134),('owner_function_rows',146),('owner_helper_rows',13),('current_function_count',4469)):\n  bad=copy.deepcopy(c);bad[key]=badvalue;check('pure terminal predicate rejects '+label+' '+key+'='+str(badvalue),accepted(label,bad)is False)\nlabel='complete additional current getter population and exact bounded-contract controllers'\nfor key,badvalue in(('current_states',4639),('current_mutations',2),('current_copy54_bounded_states',2639),('current_copy54_guard_rejections',14),('current_checked_intrinsic_rejections',4),('whole_getter_readonly_claimed',True),('current_contract_controller',dict(bytes=26969,sha256='552c3fe36bd3c98a17e308b5e9b163191030206e1f49df043a719670d5b60d30')),('current_derived_verifier',dict(bytes=3211,sha256='e3dc6ef9f83ae7d8ac09ced0a2595d7951b1f5503f528a26b26b6056351e0060'))):\n bad=copy.deepcopy(c);bad['integer_getter'][key]=badvalue;check('pure terminal predicate rejects getter '+key,accepted(label,bad)is False)\nproof_raw=enc(proof)\nwith(O/'COMPLETE147_POSITIONAL_SOURCE_PROOF.json').open('xb')as f:f.write(proof_raw)\nreport=dict(schema='heptatorch.current110.core147.prepared-validation.v1',status='PASS_PURE_SOURCE_POSITIONAL_INVERSES_AND_EXACT_TASK_PREDICATES_ONLY',checks=checks,check_count=len(checks),core=pin(core),task=pin(task),manifest=pin(enc(manifest)),asset_count=len(rows),asset_bytes=sum(r['bytes']for r in rows.values()),base_roles=85,total_roles=138,complete_positional_proof=pin(proof_raw),original_task_methods_preserved=29,original_core_functions_and_classes_preserved=19,terminal_predicate_fixtures_are_synthetic=True,Core_bind_current_executed=False,full_SOURCE_admission=None,original32_admission=None,H_started=False,native_executed=False,original_model_executed=False,elapsed_seconds=time.monotonic()-clock,cpu_seconds=time.process_time()-cpu,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,local_pure_limits=dict(cpu_seconds=60,alarm_seconds=90,address_space_bytes=2147483648),original_SOURCE_limits=dict(cpu_seconds=180,outer_seconds=420,memory_max_bytes=2147483648))\nwith(O/'ACTUAL_PURE_VALIDATION_REPORT.json').open('xb')as f:f.write(enc(report))\nprint(json.dumps({k:report[k]for k in('status','check_count','asset_count','asset_bytes','total_roles','elapsed_seconds','cpu_seconds','maxrss_kib','full_SOURCE_admission')}))\n"
+  },
+  "before": {
+    "bytes": 10864,
+    "sha256": "9ac21d45b914ef7c2899bdc6866d886ff8f9d1a06b922dc2b8712666c576f218",
+    "whole_utf8": "\"\"\"Run bounded pure checks on the complete Core147 sources; no SOURCE/model fork.\"\"\"\nimport ast,copy,hashlib,json,resource,signal,time,types\nfrom pathlib import Path\nP=Path('/workspace/heptatorch-source32-ci-v2/owner147-bridge')\nO=Path('/workspace/heptatorch-source32-ci-v2/core147-prepared-v2')\nQ=Path('/tmp/heptatorch-source32-ci-recovery-v2')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\nresource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));signal.alarm(90)\nclock=time.monotonic();cpu=time.process_time();checks=[]\ndef check(name,value):\n assert value,name\n checks.append(dict(name=name,status='PASS'))\ndef reject(name,f,expected):\n try:f()\n except Exception as e:\n  assert expected in str(e),(name,type(e).__name__,str(e))\n  checks.append(dict(name=name,status='PASS_REJECTED',exception_type=type(e).__name__,message=str(e)))\n else:raise AssertionError(name+' accepted')\ndef replay(name):\n d=json.loads((O/name).read_bytes());a=d['before']['whole_utf8'].encode();b=d['after']['whole_utf8'].encode()\n check(name+' complete before/after pins',pin(a)=={k:d['before'][k]for k in('bytes','sha256')}and pin(b)=={k:d['after'][k]for k in('bytes','sha256')})\n x=a\n for s in d['edits']:\n  check(name+' forward preimage '+str(len(checks)),pin(x)==s['whole_before']and x.count(s['before_utf8'].encode())==1)\n  x=x.replace(s['before_utf8'].encode(),s['after_utf8'].encode(),1)\n  check(name+' forward result '+str(len(checks)),pin(x)==s['whole_after'])\n check(name+' complete forward',x==b)\n for s in reversed(d['edits']):\n  assert pin(x)==s['whole_after']and x.count(s['after_utf8'].encode())==1\n  x=x.replace(s['after_utf8'].encode(),s['before_utf8'].encode(),1);assert pin(x)==s['whole_before']\n check(name+' complete inverse',x==a)\n return a,b,d\nold_core,core,core_relation=replay('CORE_WHOLE_SOURCE_INVERSE.json')\nold_task,task,task_relation=replay('TASK_WHOLE_SOURCE_INVERSE.json')\ncheck('complete unchanged input controller bytes',core==(O/'FULL_SEMANTIC_CORE_CURRENT.py').read_bytes()and task==(O/'CORE_GROUP_TASK_CURRENT.py').read_bytes())\nmd=json.loads((O/'MANIFEST_WHOLE_INVERSE.json').read_bytes());old_manifest=json.loads(md['before']['whole_utf8']);manifest=json.loads(md['after']['whole_utf8']);v=copy.deepcopy(old_manifest)\nfor s in md['edits']:\n assert pin(enc(v))==s['whole_before'];n=v\n for k in s['path'][:-1]:n=n[k]\n assert(s['path'][-1]in n)==s['existed']\n if s['existed']:assert n[s['path'][-1]]==s['before_value']\n n[s['path'][-1]]=s['after_value'];assert pin(enc(v))==s['whole_after']\ncheck('six complete manifest edits forward',v==manifest and enc(v)==(O/'CURRENT_ASSETS.json').read_bytes())\nfor s in reversed(md['edits']):\n assert pin(enc(v))==s['whole_after'];n=v\n for k in s['path'][:-1]:n=n[k]\n assert n[s['path'][-1]]==s['after_value']\n if s['existed']:n[s['path'][-1]]=s['before_value']\n else:del n[s['path'][-1]]\n assert pin(enc(v))==s['whole_before']\ncheck('six complete manifest edits inverse',v==old_manifest and enc(v)==md['before']['whole_utf8'].encode())\nns={'__name__':'_core147_pure_verification_'};exec(compile(core,'FULL_SEMANTIC_CORE_CURRENT.py','exec'),ns)\ntn={'__name__':'_core147_task_pure_verification_'};exec(compile(task,'CORE_GROUP_TASK_CURRENT.py','exec'),tn)\ncheck('original180 CPU and2GiB task resource',tn['RESOURCE']==dict(timeout_seconds=180,memory_max_bytes=2147483648)==manifest['resource'])\ncheck('exact one source unit across core task manifest',tn['UNIT']==ns['CURRENT_UNIT']==manifest['source_unit'])\ncheck('whole manifest pin across both control modules',tn['CURRENT_MANIFEST']==ns['CURRENT_MANIFEST']==pin(enc(manifest)))\nrows=ns['current_asset_rows'](manifest);oldrows=ns['current_asset_rows'](old_manifest)\ncheck('53 exact asset identities and138 roles',len(rows)==53 and sum(r['bytes']for r in rows.values())==149567882 and 85+len(rows)==138)\ncheck('complete original client layer unchanged',manifest['client']==old_manifest['client'])\nfor k in('files','decoded','current_layer','current134_layer'):\n check('entire prior Owner layer '+k+' unchanged',manifest['owner'][k]==old_manifest['owner'][k])\ncheck('old owner population inputs remain in full current set',all(rows[p]==r for p,r in ns['current_asset_rows'](old_manifest['owner']).items()))\nconflict=[next(iter(rows.values()))];conflict.append(dict(conflict[0],sha256='0'*64))\nreject('conflicting identity for one fixed path',lambda:ns['current_asset_rows'](conflict),'one complete current asset identity')\nmapped=json.loads((O/'EXACT_NEW_ASSET_ROWS.json').read_bytes())\nfor r in mapped['rows']:\n b=Path(r['local_path']).read_bytes();check('whole new asset '+r['role'],pin(b)=={k:r['virtual'][k]for k in('bytes','sha256')})\nsemantic=(Q/'semantic147-actual-v2/CURRENT_SEMANTIC_VIEW.hepta').read_bytes()\nunion_raw=(Q/'semantic147-actual-v2/OWNER147_UNION_SPEC.json').read_bytes();union=json.loads(union_raw)\nbaseline=(Q/'original-owner-inputs-v2/OWNER_BASELINE.original.hepta').read_bytes()\nproof=ns['positioned_union_inverse'](semantic,union,baseline)\ncheck('actual147 complete source functions and14 positional helpers',len(proof['steps'])==161 and sum(s['kind']=='function'for s in proof['steps'])==147 and sum(s['kind']=='helper'for s in proof['steps'])==14 and proof['full_forward_inverse']is True)\ncheck('actual exact whole source reconstruction',proof['whole_before']==pin(baseline)and proof['whole_after']==pin(semantic)and proof['helper_positions_not_assumed_to_be_at_tail']is True)\nbad=copy.deepcopy(union);bad['functions'].pop(next(iter(bad['functions'])))\nreject('missing one required Owner function',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'complete current147 functions')\nbad=copy.deepcopy(union);bad['functions'][next(iter(bad['functions']))]['after']['sha256']='0'*64\nreject('whole function identity changed',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'whole current union function endpoints')\nbad=copy.deepcopy(union);bad['new_helpers'][next(iter(bad['new_helpers']))]['sha256']='0'*64\nreject('whole helper identity changed',lambda:ns['positioned_union_inverse'](semantic,bad,baseline),'one complete actual helper insertion')\nreject('historical baseline differs by one byte',lambda:ns['positioned_union_inverse'](semantic,union,baseline+b'\\n'),'entire current semantic runtime inverses')\ntree=ast.parse(task);guards={}\nfor n in ast.walk(tree):\n if isinstance(n,ast.Call)and isinstance(n.func,ast.Name)and n.func.id=='need'and len(n.args)==2 and isinstance(n.args[1],ast.Constant):\n  label=n.args[1].value\n  if label in('complete current original-population model contract','complete actual current Core endpoint and population','complete additional current getter population and exact bounded-contract controllers'):\n   guards[label]=n.args[0]\ncheck('both independent child and parent population guards retained',len(guards)==3)\ng=json.loads((P/'GETTER147_COMPONENT_CONTRACT.json').read_bytes())if(P/'GETTER147_COMPONENT_CONTRACT.json').exists()else None\nmodel=(P/'original/GETTER_SEMANTICS.original.py').read_bytes().replace(b'\"scanad3845_chain\":int(m==1)',b'\"gradient_query_state_r53_v1\":int(m==1)',1).replace(b'10360:b,0:e};saved=dict(mem)',b'10360:b,10040:0,0:e};saved=dict(mem)',1)\ngetter=dict(current_states=4640,current_mutations=3,current_helper_bounded_contract_explicit=True,current_copy54_bounded_states=2640,current_copy54_guard_rejections=15,current_checked_intrinsic_rejections=5,whole_getter_readonly_claimed=False,current_contract_controller=pin((P/'CURRENT_GETTER147_CONTRACT.py').read_bytes()),current_derived_verifier=pin(model))\nc=dict(status='PASS_ALL_FIVE_CURRENT_SOURCE_ORIGINAL_POPULATIONS',all_original_populations_retained=True,all_original_population_results_compared=True,all_verifier_callables_original=False,original_owner_adjoint_getter_graph_callables_unchanged=True,owner_function_rows=147,owner_helper_rows=14,current_function_count=4470,physical_runtime=manifest['physical_runtime'],exact32_projected_runtime=pin(semantic),integer_getter=getter)\nself=types.SimpleNamespace(expected_core_physical=manifest['physical_runtime'],expected_semantic=pin(semantic))\ndef accepted(label,obj):return eval(compile(ast.Expression(guards[label]),'<exact original task predicate>','eval'),{'core':obj,'self':self})\nfor label in guards:check('pure terminal predicate accepts complete supplied fields: '+label,accepted(label,c)is True)\nfor label in list(guards)[:2]:\n for key,badvalue in(('owner_function_rows',134),('owner_function_rows',146),('owner_helper_rows',13),('current_function_count',4469)):\n  bad=copy.deepcopy(c);bad[key]=badvalue;check('pure terminal predicate rejects '+label+' '+key+'='+str(badvalue),accepted(label,bad)is False)\nlabel='complete additional current getter population and exact bounded-contract controllers'\nfor key,badvalue in(('current_states',4639),('current_mutations',2),('current_copy54_bounded_states',2639),('current_copy54_guard_rejections',14),('current_checked_intrinsic_rejections',4),('whole_getter_readonly_claimed',True),('current_contract_controller',dict(bytes=26969,sha256='552c3fe36bd3c98a17e308b5e9b163191030206e1f49df043a719670d5b60d30')),('current_derived_verifier',dict(bytes=3211,sha256='e3dc6ef9f83ae7d8ac09ced0a2595d7951b1f5503f528a26b26b6056351e0060'))):\n bad=copy.deepcopy(c);bad['integer_getter'][key]=badvalue;check('pure terminal predicate rejects getter '+key,accepted(label,bad)is False)\nproof_raw=enc(proof)\nwith(O/'COMPLETE147_POSITIONAL_SOURCE_PROOF.json').open('xb')as f:f.write(proof_raw)\nreport=dict(schema='heptatorch.current110.core147.prepared-validation.v1',status='PASS_PURE_SOURCE_POSITIONAL_INVERSES_AND_EXACT_TASK_PREDICATES_ONLY',checks=checks,check_count=len(checks),core=pin(core),task=pin(task),manifest=pin(enc(manifest)),asset_count=len(rows),asset_bytes=sum(r['bytes']for r in rows.values()),base_roles=85,total_roles=138,complete_positional_proof=pin(proof_raw),original_task_methods_preserved=29,original_core_functions_and_classes_preserved=19,terminal_predicate_fixtures_are_synthetic=True,Core_bind_current_executed=False,full_SOURCE_admission=None,original32_admission=None,H_started=False,native_executed=False,original_model_executed=False,elapsed_seconds=time.monotonic()-clock,cpu_seconds=time.process_time()-cpu,maxrss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,local_pure_limits=dict(cpu_seconds=60,alarm_seconds=90,address_space_bytes=2147483648),original_SOURCE_limits=dict(cpu_seconds=180,outer_seconds=420,memory_max_bytes=2147483648))\nwith(O/'ACTUAL_PURE_VALIDATION_REPORT.json').open('xb')as f:f.write(enc(report))\nprint(json.dumps({k:report[k]for k in('status','check_count','asset_count','asset_bytes','total_roles','elapsed_seconds','cpu_seconds','maxrss_kib','full_SOURCE_admission')}))\n"
+  },
+  "edits": [
+    {
+      "after_utf8": "('complete",
+      "before_utf8": "",
+      "offset": 8506,
+      "whole_after": {
+        "bytes": 10874,
+        "sha256": "8d87418fb4e148cc5c5dd027395c0652f26ecea7dc76659966a5161e7232bb81"
+      },
+      "whole_before": {
+        "bytes": 10864,
+        "sha256": "9ac21d45b914ef7c2899bdc6866d886ff8f9d1a06b922dc2b8712666c576f218"
+      }
+    },
+    {
+      "after_utf8": "current origina",
+      "before_utf8": "",
+      "offset": 8517,
+      "whole_after": {
+        "bytes": 10889,
+        "sha256": "e08eed485796d3c736fa97aaf8daf635e9efff4a58cd7748a94120b899132ac0"
+      },
+      "whole_before": {
+        "bytes": 10874,
+        "sha256": "8d87418fb4e148cc5c5dd027395c0652f26ecea7dc76659966a5161e7232bb81"
+      }
+    },
+    {
+      "after_utf8": "-populat",
+      "before_utf8": "",
+      "offset": 8533,
+      "whole_after": {
+        "bytes": 10897,
+        "sha256": "de9938054b8301f86219198354e6ec461b6d64527a3b52697245528e1001fc56"
+      },
+      "whole_before": {
+        "bytes": 10889,
+        "sha256": "e08eed485796d3c736fa97aaf8daf635e9efff4a58cd7748a94120b899132ac0"
+      }
+    },
+    {
+      "after_utf8": "on model con",
+      "before_utf8": "s",
+      "offset": 8542,
+      "whole_after": {
+        "bytes": 10908,
+        "sha256": "ad3ec561704d61562e2b569d23b4e28b5b797ebe802cbcd2cdc2a2d32ad194cc"
+      },
+      "whole_before": {
+        "bytes": 10897,
+        "sha256": "de9938054b8301f86219198354e6ec461b6d64527a3b52697245528e1001fc56"
+      }
+    },
+    {
+      "after_utf8": "ract','complete act",
+      "before_utf8": "(g",
+      "offset": 8555,
+      "whole_after": {
+        "bytes": 10925,
+        "sha256": "9aeaeb16f4bc7cd74f8dd49846ebbaca383916e0d81bf6d21e14eaa6b3738d70"
+      },
+      "whole_before": {
+        "bytes": 10908,
+        "sha256": "ad3ec561704d61562e2b569d23b4e28b5b797ebe802cbcd2cdc2a2d32ad194cc"
+      }
+    },
+    {
+      "after_utf8": "l cu",
+      "before_utf8": "",
+      "offset": 8576,
+      "whole_after": {
+        "bytes": 10929,
+        "sha256": "9162ab2ff40e4c5adea97c9cb41c1ba2614b978eb16627c251fabdc772a40852"
+      },
+      "whole_before": {
+        "bytes": 10925,
+        "sha256": "9aeaeb16f4bc7cd74f8dd49846ebbaca383916e0d81bf6d21e14eaa6b3738d70"
+      }
+    },
+    {
+      "after_utf8": "rent Core en",
+      "before_utf8": "",
+      "offset": 8581,
+      "whole_after": {
+        "bytes": 10941,
+        "sha256": "d0eb874c6b3add50d8dd59d0c025a4014877c99b5869a9cdccbd413cf5c84a48"
+      },
+      "whole_before": {
+        "bytes": 10929,
+        "sha256": "9162ab2ff40e4c5adea97c9cb41c1ba2614b978eb16627c251fabdc772a40852"
+      }
+    },
+    {
+      "after_utf8": "point and population'",
+      "before_utf8": "s",
+      "offset": 8594,
+      "whole_after": {
+        "bytes": 10961,
+        "sha256": "c40cc5b662a08d4831c2374155e1315241d1197cc8a5bb934421cc9eae6ed2fc"
+      },
+      "whole_before": {
+        "bytes": 10941,
+        "sha256": "d0eb874c6b3add50d8dd59d0c025a4014877c99b5869a9cdccbd413cf5c84a48"
+      }
+    },
+    {
+      "after_utf8": "",
+      "before_utf8": "[:2]",
+      "offset": 8616,
+      "whole_after": {
+        "bytes": 10957,
+        "sha256": "e28005b18502573537b82660012e7473916a6b12b23c02b7ddb145fac3a9c46d"
+      },
+      "whole_before": {
+        "bytes": 10961,
+        "sha256": "c40cc5b662a08d4831c2374155e1315241d1197cc8a5bb934421cc9eae6ed2fc"
+      }
+    }
+  ],
+  "full_forward_inverse": true
+}

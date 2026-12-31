@@ -32,6 +32,10 @@ An initial test incorrectly expected trailing JSON whitespace to be rejected by 
 
 [getter147/](getter147/README.md) retains the complete current getter, unchanged original controller, all original 4,640-state populations and the separate 2,640-state copy54 branch matrix. Its actual child passed under the original component limits. The complete 64,251,352-byte proof was independently read and every one of the 6,387 trace changes reconstructed both ways. Selected copy54 branches may publish or acquire references; the component records their explicit bounded-contract scope. Core147 and full SOURCE integration remain required.
 
+## Core147 preparation and independent review
+
+[core147/](core147/README.md) now includes the complete Core/Task/manifest integration, all 22/7/6 reversible changes, the actual 114-check preparation and a separate full review of all twenty-nine files. The independent review reproduced all 161 source positions, twenty-one refusal controls and fifteen module interfaces. Both parent and child retain exact 147-function / fourteen-helper checks. This component prepares the fresh full SOURCE execution; the original model and physical qualification remain pending.
+
 ## Complete records and next integration
 
 The two semantic/Owner envelopes preserve all eighteen original files and exact numerical bytes; the root fully decompressed them and checked every member. The larger envelope's direct connector read failed twice, so twelve exact immutable Git segments were read and joined; the whole byte count, SHA-256 and original Git object SHA-1 all matched. No recompression or JSON-number reserialization was used to establish that original object.
