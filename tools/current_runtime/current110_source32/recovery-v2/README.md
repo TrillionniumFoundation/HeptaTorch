@@ -26,7 +26,7 @@ All fifty-two additional observed fields are preserved with exact forward and in
 
 The complete chain check passed with twenty-two component refusals and nine whole-chain refusals. Its positive execution used 4.5278 CPU seconds; the entire check population used 32.6793 CPU seconds. The complete proof is 14,811,258 bytes, SHA-256 `055c2a6e51050e427114f7d6ba963a31606bf8b6a6a5b064b7d1d5a90703aa44`, retained in its original single-zlib envelope.
 
-An initial test incorrectly expected trailing JSON whitespace to be rejected by the original130 parser. That failed fixture and its exact correction are retained; the production relation was unchanged. The Adj adapter's semantic endpoint update is included, but its full model has not executed.
+An initial test incorrectly expected trailing JSON whitespace to be rejected by the original130 parser. That failed fixture and its exact correction are retained; the production relation was unchanged. The Adj adapter's semantic endpoint update is retained. Its complete original model has now executed successfully, as recorded in the Adjoint147 component below.
 
 ## Current Getter147 component
 
@@ -41,6 +41,10 @@ An initial test incorrectly expected trailing JSON whitespace to be rejected by 
 [query147/](query147/README.md) retains the complete original Query SSA model's actual 67-case success, all 65,535 ordered descriptors, 256 page tails, 822 reader and 117 dptr calibrations, and six semantic mutants. Root independently decoded the entire result and every complete Owner input prefix while preserving exact large integers. The original four Query groups remain a separate integrated SOURCE requirement.
 
 [adjoint-original-delta/](adjoint-original-delta/README.md) recovers the exact original 5,134-byte scalar delta from its previously declared host path. One version-pinned binary read reached EOF and both full file-info records were identical. The original SHA-256 is unchanged; the original wrapper and metadata were recovered rather than regenerated. This closes the missing-file blocker and enables fresh Adjoint preparation/model execution.
+
+## Original Adjoint147 actual execution
+
+[adjoint147/](adjoint147/README.md) retains the unchanged original model and VM and the actual 1,115 controls, 745 complete legacy traces, five semantic mutants and seventeen relation refusals. The original execution passed in 10.2602 CPU seconds and 10.3105 elapsed seconds under the original 180-second / 2-GiB bounds. Root independently replayed the entire 32,822,393-byte source relation, all eight original inputs and every current-to-prior-to-historical result field. These are two complete loop-body source controls with explicit synthetic cutpoints; full Owner graph and native qualification remain separate.
 
 ## Complete records and next integration
 
