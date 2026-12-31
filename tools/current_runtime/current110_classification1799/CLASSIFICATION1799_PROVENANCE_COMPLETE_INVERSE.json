@@ -1,0 +1,379 @@
+{
+  "after": {
+    "bytes": 17120,
+    "sha256": "52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d",
+    "whole_utf8": "\"\"\"Whole live reference provenance for the original731/additional1068 three-operation classification gate.\"\"\"\nimport hashlib\nimport json\nfrom pathlib import Path\nimport types\n\nDRIVER_PIN = {'bytes': 33649, 'sha256': '1c1438b5fb7bdb3d8d5fea910af42180f4322f2ea14de87cf127847ab922a3f7'}\nFACTORY_PIN = {'bytes': 48003, 'sha256': 'aeda95f8abc5aa67d85e87a4f999e4f5b810a14f2b4851536fdff0fe500d600c'}\nSCHEMA = \"heptatorch.classification1799.ci-classification1799.reference-producers.v1\"\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef row3(row):\n    need(type(row) is dict and {\"path\", \"bytes\", \"sha256\"} <= set(row),\n         \"whole physical reference row\")\n    return {k: row[k] for k in (\"path\", \"bytes\", \"sha256\")}\n\n\ndef parse(raw):\n    def pairs(items):\n        out = {}\n        for key, value in items:\n            need(key not in out, \"duplicate reference evidence key\")\n            out[key] = value\n        return out\n    def invalid(value):\n        raise ValueError(\"nonfinite reference evidence constant: \" + value)\n    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)\n\n\ndef load(raw, path, name):\n    value = types.ModuleType(name)\n    value.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\n\ndef observer(strict):\n    rows, versions = {}, {}\n    def take(row):\n        row = row3(row)\n        p = Path(row[\"path\"])\n        need(p.is_absolute() and p.resolve(strict=True) == p, \"physical current reference input\")\n        before = strict.identity(p.lstat())\n        raw = strict.read(p, row)\n        after = strict.identity(p.lstat())\n        need(before == after and pin(raw) == {k: row[k] for k in (\"bytes\", \"sha256\")},\n             \"whole stable original reference evidence\")\n        need(row[\"path\"] not in rows or rows[row[\"path\"]] == row, \"one original reference pin per path\")\n        need(row[\"path\"] not in versions or versions[row[\"path\"]] == after,\n             \"whole reference provenance versions remain unchanged\")\n        rows[row[\"path\"]] = dict(row)\n        versions[row[\"path\"]] = after\n        return raw\n    def bind(path, expected=None):\n        p = Path(path)\n        identity = None if expected is None else {\"bytes\": expected[0], \"sha256\": expected[1]}\n        raw = strict.read(p, identity)\n        return take(dict(path=str(p), **pin(raw)))\n    def final():\n        for row in list(rows.values()):\n            take(row)\n    return take, bind, final, rows\n\n\ndef stage_documents(strict, D, stage_row, reference_entry, role, count, head, launch,\n                    preparation, take, bind):\n    stage = parse(take(stage_row))\n    root = Path(stage_row[\"path\"]).parent\n    need(stage_row[\"path\"] == str(root / \"REPORT.json\") and root.name == \"stage-\" + role,\n         \"original independent reference stage result location\")\n    start = parse(bind(root / \"START.json\"))\n    limits = parse(bind(root / \"OBSERVED_LIMITS.json\"))\n    child = parse(bind(root / \"CHILD.json\"))\n    need(stage[\"schema\"] == start[\"schema\"] == \"heptatorch.classification1799.independent-reference-stage.v1\"\n         and stage[\"role\"] == start[\"role\"] == role and stage[\"head\"] == start[\"head\"] == head,\n         \"same new reference stage, complete role and checkout\")\n    need(start[\"status\"] == \"FAIL\" and start[\"input_files\"] == []\n         and stage[\"status\"] == \"PASS_COMPLETE_\" + role.upper() + \"_INDEPENDENT_TORCH_REFERENCE\"\n         and stage[\"cases\"] == count and stage[\"calls\"] == 3 * count and stage[\"error_calls\"] == 0\n         and stage.get(\"error\") is None, \"actual whole original reference completion\")\n    for doc in (stage, start):\n        need(doc[\"H_original_job_completed\"] is False and doc[\"native_executed\"] is False\n             and doc[\"native_qualification\"] is None, \"no historical or native qualification transfer\")\n    need(stage[\"preparation\"] == preparation\n         and bind(root / \"COMPLETE_PREPARATION_REPLAY.json\") == enc(preparation),\n         \"entire current 102-product preparation freshly reconstructed\")\n    need(stage[\"limits\"] == limits and stage[\"process\"] == child\n         and stage[\"actual_execution_args\"] == launch\n         and bind(root / \"EXECUTION_ARGS.json\") == enc(launch),\n         \"all original actual reference stage records are identical\")\n    need(limits[\"aggregate_memory_max_bytes\"] == 4294967296\n         and limits[\"runtime_max_seconds\"] == 610 and limits[\"nice\"] == 19\n         and limits[\"service_CPU_quota\"] is None, \"original reference610s/4GiB/nice19\")\n    props = limits[\"properties\"]\n    need(props[\"MemoryMax\"] == \"4294967296\" and props[\"Nice\"] == \"19\"\n         and props[\"KillMode\"] == \"control-group\" and props[\"CPUQuotaPerSecUSec\"] == \"infinity\"\n         and D.duration_seconds(props[\"RuntimeMaxUSec\"]) == 610\n         and props[\"ControlGroup\"] == limits[\"cgroup\"],\n         \"actual original reference service resource properties\")\n    need(limits[\"systemctl_stderr\"] == \"\"\n         and dict(line.split(\"=\", 1) for line in limits[\"systemctl_stdout\"].splitlines()) == props\n         and limits[\"cgroup_membership\"] == \"0::\" + limits[\"cgroup\"] + \"\\n\"\n         and limits[\"ancestor_CPU_limits\"][0][\"quota\"] == \"max\",\n         \"complete actual systemctl/cgroup observations\")\n    need(type(child[\"exit_code\"]) is int and child[\"exit_code\"] == 0\n         and child[\"child_reaped\"] is True and child[\"stdout_EOF\"] is True\n         and child[\"stderr_EOF\"] is True and child[\"all_child_processes_terminated\"] is True\n         and child[\"child_cgroups\"] == []\n         and child[\"cgroup_members_after_child_exit\"].split() == [props[\"ExecMainPID\"]],\n         \"actual child, both EOFs and complete cgroup cleanup\")\n    need(child[\"argv\"] == [launch[\"command\"], *launch[\"args\"]]\n         and child[\"cwd\"] == launch[\"cwd\"]\n         and child[\"environment\"] == {\"PATH\": \"/usr/bin:/bin\", \"LC_ALL\": \"C\", \"PYTHONDONTWRITEBYTECODE\": \"1\"}\n         and child[\"stdin_consumed_complete\"] is True and child[\"stdin_complete_bytes_unchanged\"] is True,\n         \"entire original actual supervisor command and stdin\")\n    empty = bind(root / \"EMPTY_STDIN\", (0, hashlib.sha256(b\"\").hexdigest()))\n    need(empty == b\"\" and child[\"stdin\"] == child[\"stdin_after\"]\n         and row3(child[\"stdin\"]) == dict(path=str(root / \"EMPTY_STDIN\"), **pin(b\"\")),\n         \"original complete empty stdin consumed without mutation\")\n    stdout, stderr = bind(root / \"child.stdout\"), bind(root / \"child.stderr\")\n    need(row3(child[\"stdout\"]) == dict(path=str(root / \"child.stdout\"), **pin(stdout))\n         and row3(child[\"stderr\"]) == dict(path=str(root / \"child.stderr\"), **pin(stderr))\n         and not stderr, \"both complete original actual supervisor streams\")\n    need(stage[\"complete_original_reader_replayed_twice\"] is True\n         and stage[\"all_complete_input_bytes_and_versions_unchanged\"] is True\n         and stage[\"original_inner_timeout_seconds\"] == 600\n         and stage[\"original_supervisor_timeout_seconds\"] == 610\n         and stage[\"original_output_cap_bytes\"] == 12582912\n         and stage[\"original_free_floor_bytes\"] == 402653184\n         and stage[\"original_MemAvailable_floor_bytes\"] == 2147483648\n         and stage[\"genuine_new_Torch_execution\"] is True\n         and stage[\"historical_H_qualification_inherited\"] is False,\n         \"all original complete populations, reader and resource predicates\")\n    need(stage[\"reference_report\"] == reference_entry[\"reference_report\"]\n         and stage[\"complete_reference_readback\"] == reference_entry[\"complete_reference_readback\"],\n         \"the full current reference pipeline names the actual complete results\")\n    for row in stage[\"input_files\"]:\n        take(row)\n        need(list(D.version(Path(row[\"path\"]).lstat())) == row[\"version\"],\n             \"every actual reference-stage input preserves its entire physical version\")\n    return stage, root, stdout\n\n\ndef verify(strict, fixed, controls):\n    need(type(fixed) is dict and set(fixed) == {\n        \"schema\", \"root\", \"repository\", \"report\", \"files\", \"bundle\", \"transport\", \"ci_authority\"}\n        and fixed[\"schema\"] == SCHEMA, \"closed explicit current CI reference producer declaration\")\n    authority = fixed[\"ci_authority\"]\n    need(type(authority) is dict and set(authority) == {\n        \"head\", \"run_id\", \"attempt\", \"reference_pipeline\", \"reference_driver\", \"reference_factory\"},\n        \"complete independent CI reference authority\")\n    take, bind, final, watched = observer(strict)\n    pipeline = parse(take(authority[\"reference_pipeline\"]))\n    need(pipeline[\"schema\"] == \"heptatorch.classification1799.complete-reference-pipeline.v1\"\n         and pipeline[\"status\"] == \"PASS_COMPLETE1799_GENUINE_INDEPENDENT_TORCH_REFERENCES\"\n         and pipeline[\"head\"] == authority[\"head\"] and pipeline[\"run_id\"] == authority[\"run_id\"]\n         and pipeline[\"attempt\"] == authority[\"attempt\"]\n         and pipeline[\"cases\"] == 1799 and pipeline[\"calls\"] == 5397 and pipeline[\"error_calls\"] == 0\n         and pipeline[\"source_populations\"] == {\"original\": 731, \"additional\": 1068, \"total\": 1799}\n         and pipeline[\"source_calls\"] == {\"original\": 2193, \"additional\": 3204, \"total\": 5397}\n         and pipeline[\"both_genuine_reference_populations_executed\"] is True\n         and pipeline[\"all_complete_inputs_unchanged\"] is True\n         and pipeline[\"complete_native_comparison_still_required\"] is True\n         and pipeline[\"H_original_qualification_inherited\"] is False\n         and pipeline[\"native_executed\"] is False and pipeline[\"native_qualification\"] is None,\n         \"both entire original reference populations completed in this new CI job\")\n    need(set(pipeline[\"actual_references\"]) == {\"original731\", \"additional1068\"}\n         and pipeline[\"reference_binding\"] == fixed[\"report\"],\n         \"same exact current reference input producer and two roles\")\n    driver_raw = take(authority[\"reference_driver\"])\n    need(pin(driver_raw) == DRIVER_PIN and pin(take(authority[\"reference_factory\"])) == FACTORY_PIN,\n         \"entire approved production reference driver and pure binder\")\n    D = load(driver_raw, authority[\"reference_driver\"][\"path\"], \"_classification1799_complete_reference_readback\")\n    factory, ready, plan, products, product_rows, preparation = D.replay_reference_binding(\n        Path(authority[\"reference_factory\"][\"path\"]), Path(fixed[\"report\"][\"path\"]), bind)\n    binding_root = Path(fixed[\"report\"][\"path\"]).parent\n    source_root = binding_root / \"reference-inputs\"\n    need(Path(fixed[\"root\"]) == source_root and fixed[\"repository\"] == str(source_root / \"repository\")\n         and len(fixed[\"files\"]) == 92 and fixed[\"files\"] == plan[\"files\"],\n         \"all92 actual producer files stay at the actual collector paths\")\n    need(fixed[\"bundle\"] == product_rows[\"SOURCE_PLAN.json\"]\n         and fixed[\"transport\"] == product_rows[\"COMPLETE92_SOURCE_RELATION.json\"]\n         and take(fixed[\"bundle\"]) == products[\"SOURCE_PLAN.json\"]\n         and take(fixed[\"transport\"]) == products[\"COMPLETE92_SOURCE_RELATION.json\"],\n         \"complete explicit producer plan and all92 unchanged original source files\")\n    environment_row = product_rows[\"COMPLETE_ENVIRONMENT_BINDING.json\"]\n    declaration_raw = take(environment_row)\n    declaration = parse(declaration_raw)\n    need(declaration_raw == products[\"COMPLETE_ENVIRONMENT_BINDING.json\"]\n         and declaration[\"schema\"] == \"r54.classification1799.independent-environment-to-original1799.v1\"\n         and declaration[\"status\"] == \"PASS_COMPLETE_ENVIRONMENT_AND_SOURCE_RELATIONS_ONLY\"\n         and declaration[\"actual_pipeline\"] == pipeline[\"actual_environment_pipeline\"]\n         and declaration[\"original731\"] == 731 and declaration[\"additional1068\"] == 1068\n         and declaration[\"total_cases\"] == 1799 and declaration[\"total_calls\"] == 5397\n         and declaration[\"source_files\"] == declaration[\"complete_original_files_unchanged\"] == 92\n         and declaration[\"all_original_classification_files_unchanged\"] is True\n         and declaration[\"H_environment_qualification_inherited\"] is False,\n         \"whole same-job genuine environment relation and all92 unchanged producers\")\n    environment = parse(take(declaration[\"actual_pipeline\"]))\n    need(environment[\"head\"] == authority[\"head\"]\n         and environment[\"run_id\"] == authority[\"run_id\"]\n         and environment[\"attempt\"] == authority[\"attempt\"],\n         \"same complete actual independent environment checkout/run/attempt\")\n    observations = {}\n    for role, count in ((\"original731\", 731), (\"additional1068\", 1068)):\n        actual = pipeline[\"actual_references\"][role]\n        need(actual[\"cases\"] == count and actual[\"calls\"] == 3 * count, \"exact original role population\")\n        launch = parse(products[role.upper() + \"_EXECUTION_ARGS.json\"])\n        stage, stage_root, stdout = stage_documents(\n            strict, D, actual[\"stage_report\"], actual, role, count, authority[\"head\"],\n            launch, preparation, take, bind)\n        saved_row = row3(stage[\"complete_reference_readback\"])\n        needed_path = stage_root / \"COMPLETE_REFERENCE_READBACK.json\"\n        need(saved_row[\"path\"] == str(needed_path), \"exact whole original reader proof path\")\n        def existing_save(path, value, saved_row=saved_row, needed_path=needed_path):\n            need(Path(path) == needed_path and take(saved_row) == enc(value),\n                 \"unchanged whole reader output exactly equals the original actual readback\")\n            return pin(enc(value))\n        scope = dict(D.reference_readback.__globals__)\n        scope[\"save\"] = existing_save\n        reader = types.FunctionType(D.reference_readback.__code__, scope,\n                                    D.reference_readback.__name__, D.reference_readback.__defaults__,\n                                    D.reference_readback.__closure__)\n        need(reader.__code__ is D.reference_readback.__code__\n             and all(scope[k] is v for k, v in D.reference_readback.__globals__.items() if k != \"save\"),\n             \"entire original reader code and all non-output globals are identical\")\n        readback, report_row, captures, supervisor = reader(role, launch, plan, stage_root)\n        need(enc(readback) == take(saved_row) and report_row == stage[\"reference_report\"],\n             \"entire actual reference, case words and physical evidence recomputed without writes\")\n        need(parse(stdout) == parse(take(supervisor[\"files\"][\"process.json\"])),\n             \"whole actual supervisor terminal equals its complete process record\")\n        for tree in (captures, supervisor):\n            for row in tree[\"files\"].values():\n                take(row)\n        observations[role] = {\n            \"stage\": actual[\"stage_report\"], \"reference\": row3(report_row),\n            \"readback\": saved_row, \"cases\": count, \"calls\": 3 * count,\n            \"original_reader_code_object_identical\": True,\n            \"only_output_writer_replaced_by_exact_existing_byte_comparison\": True,\n            \"complete_original_input_result_identity\": readback[\"lossless_complete_python_result\"],\n        }\n    for row in fixed[\"files\"].values():\n        take(row)\n    for row in list(factory.WATCH.values()):\n        factory.whole(row)\n        take(row)\n    for row in pipeline[\"complete_input_rows\"]:\n        take(row)\n        need(list(D.version(Path(row[\"path\"]).lstat())) == row[\"version\"],\n             \"all current reference pipeline physical inputs remain unchanged\")\n    final()\n    fact = {\n        \"schema\": \"heptatorch.classification1799.ci-classification1799.complete-live-reference-provenance.v1\",\n        \"reference_pipeline\": authority[\"reference_pipeline\"], \"head\": authority[\"head\"],\n        \"run_id\": authority[\"run_id\"], \"attempt\": authority[\"attempt\"],\n        \"complete_current_preparation_replay\": preparation, \"original_reader_replays\": observations,\n        \"all92_original_producers_fully_read\": True,\n        \"all92_complete_original_sources_unchanged\": True,\n        \"complete_actual_environment_relation_replayed\": True,\n        \"all1799_case_objects_and5397_result_calls_preserved\": True,\n        \"all_original_resource_guards_preserved\": True, \"all_inputs\": watched,\n        \"historical_H_qualification_inherited\": False, \"native_executed\": False,\n        \"native_qualification\": None,\n    }\n    return fact, watched\n\n\ndef producer_inputs(strict, fixed, controls):\n    fact, watched = verify(strict, fixed, controls)\n    before = strict.read(Path(controls) / \"PRODUCER_BINDING.json\")\n    need(parse(before) == fixed, \"entire current producer declaration\")\n    observed = {p: {k: row[k] for k in (\"bytes\", \"sha256\")} for p, row in watched.items()}\n    observed[str(Path(controls) / \"PRODUCER_BINDING.json\")] = pin(before)\n    need(strict.read(Path(controls) / \"PRODUCER_BINDING.json\") == before,\n         \"complete producer declaration unchanged after both original reference readbacks\")\n    return observed\n"
+  },
+  "before": {
+    "bytes": 15990,
+    "sha256": "f33579d74bcb9dcb7926b98ea8ca8611a687b2bfa784076c117fb90a1edcb6ab",
+    "whole_utf8": "\"\"\"Whole live reference provenance for the unchanged 731+244 numerical gate.\"\"\"\nimport hashlib\nimport json\nfrom pathlib import Path\nimport types\n\nDRIVER_PIN = {\"bytes\": 33231, \"sha256\": \"c45a7d8671a74809ca63fd761cf95d1625d5f78f0fc546c0f016a906d7760f23\"}\nFACTORY_PIN = {\"bytes\": 48106, \"sha256\": \"2d099b82d3cd52d3ae76f5d3dea91194358bae675b9012a5348cc081c057cfa1\"}\nSCHEMA = \"heptatorch.logical-not.ci-native975.reference-producers.v1\"\n\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef row3(row):\n    need(type(row) is dict and {\"path\", \"bytes\", \"sha256\"} <= set(row),\n         \"whole physical reference row\")\n    return {k: row[k] for k in (\"path\", \"bytes\", \"sha256\")}\n\n\ndef parse(raw):\n    def pairs(items):\n        out = {}\n        for key, value in items:\n            need(key not in out, \"duplicate reference evidence key\")\n            out[key] = value\n        return out\n    def invalid(value):\n        raise ValueError(\"nonfinite reference evidence constant: \" + value)\n    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)\n\n\ndef load(raw, path, name):\n    value = types.ModuleType(name)\n    value.__file__ = str(path)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\n\ndef observer(strict):\n    rows, versions = {}, {}\n    def take(row):\n        row = row3(row)\n        p = Path(row[\"path\"])\n        need(p.is_absolute() and p.resolve(strict=True) == p, \"physical current reference input\")\n        before = strict.identity(p.lstat())\n        raw = strict.read(p, row)\n        after = strict.identity(p.lstat())\n        need(before == after and pin(raw) == {k: row[k] for k in (\"bytes\", \"sha256\")},\n             \"whole stable original reference evidence\")\n        need(row[\"path\"] not in rows or rows[row[\"path\"]] == row, \"one original reference pin per path\")\n        need(row[\"path\"] not in versions or versions[row[\"path\"]] == after,\n             \"whole reference provenance versions remain unchanged\")\n        rows[row[\"path\"]] = dict(row)\n        versions[row[\"path\"]] = after\n        return raw\n    def bind(path, expected=None):\n        p = Path(path)\n        identity = None if expected is None else {\"bytes\": expected[0], \"sha256\": expected[1]}\n        raw = strict.read(p, identity)\n        return take(dict(path=str(p), **pin(raw)))\n    def final():\n        for row in list(rows.values()):\n            take(row)\n    return take, bind, final, rows\n\n\ndef stage_documents(strict, D, stage_row, reference_entry, role, count, head, launch,\n                    preparation, take, bind):\n    stage = parse(take(stage_row))\n    root = Path(stage_row[\"path\"]).parent\n    need(stage_row[\"path\"] == str(root / \"REPORT.json\") and root.name == \"stage-\" + role,\n         \"original independent reference stage result location\")\n    start = parse(bind(root / \"START.json\"))\n    limits = parse(bind(root / \"OBSERVED_LIMITS.json\"))\n    child = parse(bind(root / \"CHILD.json\"))\n    need(stage[\"schema\"] == start[\"schema\"] == \"heptatorch.logical-not.independent-reference-stage.v1\"\n         and stage[\"role\"] == start[\"role\"] == role and stage[\"head\"] == start[\"head\"] == head,\n         \"same new reference stage, complete role and checkout\")\n    need(start[\"status\"] == \"FAIL\" and start[\"input_files\"] == []\n         and stage[\"status\"] == \"PASS_COMPLETE_\" + role.upper() + \"_INDEPENDENT_TORCH_REFERENCE\"\n         and stage[\"cases\"] == stage[\"calls\"] == count and stage[\"error_calls\"] == 0\n         and stage.get(\"error\") is None, \"actual whole original reference completion\")\n    for doc in (stage, start):\n        need(doc[\"H_original_job_completed\"] is False and doc[\"native_executed\"] is False\n             and doc[\"native_qualification\"] is None, \"no historical or native qualification transfer\")\n    need(stage[\"preparation\"] == preparation\n         and bind(root / \"COMPLETE_PREPARATION_REPLAY.json\") == enc(preparation),\n         \"entire current 100-product preparation freshly reconstructed\")\n    need(stage[\"limits\"] == limits and stage[\"process\"] == child\n         and stage[\"actual_execution_args\"] == launch\n         and bind(root / \"EXECUTION_ARGS.json\") == enc(launch),\n         \"all original actual reference stage records are identical\")\n    need(limits[\"aggregate_memory_max_bytes\"] == 4294967296\n         and limits[\"runtime_max_seconds\"] == 610 and limits[\"nice\"] == 19\n         and limits[\"service_CPU_quota\"] is None, \"original reference610s/4GiB/nice19\")\n    props = limits[\"properties\"]\n    need(props[\"MemoryMax\"] == \"4294967296\" and props[\"Nice\"] == \"19\"\n         and props[\"KillMode\"] == \"control-group\" and props[\"CPUQuotaPerSecUSec\"] == \"infinity\"\n         and D.duration_seconds(props[\"RuntimeMaxUSec\"]) == 610\n         and props[\"ControlGroup\"] == limits[\"cgroup\"],\n         \"actual original reference service resource properties\")\n    need(limits[\"systemctl_stderr\"] == \"\"\n         and dict(line.split(\"=\", 1) for line in limits[\"systemctl_stdout\"].splitlines()) == props\n         and limits[\"cgroup_membership\"] == \"0::\" + limits[\"cgroup\"] + \"\\n\"\n         and limits[\"ancestor_CPU_limits\"][0][\"quota\"] == \"max\",\n         \"complete actual systemctl/cgroup observations\")\n    need(type(child[\"exit_code\"]) is int and child[\"exit_code\"] == 0\n         and child[\"child_reaped\"] is True and child[\"stdout_EOF\"] is True\n         and child[\"stderr_EOF\"] is True and child[\"all_child_processes_terminated\"] is True\n         and child[\"child_cgroups\"] == []\n         and child[\"cgroup_members_after_child_exit\"].split() == [props[\"ExecMainPID\"]],\n         \"actual child, both EOFs and complete cgroup cleanup\")\n    need(child[\"argv\"] == [launch[\"command\"], *launch[\"args\"]]\n         and child[\"cwd\"] == launch[\"cwd\"]\n         and child[\"environment\"] == {\"PATH\": \"/usr/bin:/bin\", \"LC_ALL\": \"C\", \"PYTHONDONTWRITEBYTECODE\": \"1\"}\n         and child[\"stdin_consumed_complete\"] is True and child[\"stdin_complete_bytes_unchanged\"] is True,\n         \"entire original actual supervisor command and stdin\")\n    empty = bind(root / \"EMPTY_STDIN\", (0, hashlib.sha256(b\"\").hexdigest()))\n    need(empty == b\"\" and child[\"stdin\"] == child[\"stdin_after\"]\n         and row3(child[\"stdin\"]) == dict(path=str(root / \"EMPTY_STDIN\"), **pin(b\"\")),\n         \"original complete empty stdin consumed without mutation\")\n    stdout, stderr = bind(root / \"child.stdout\"), bind(root / \"child.stderr\")\n    need(row3(child[\"stdout\"]) == dict(path=str(root / \"child.stdout\"), **pin(stdout))\n         and row3(child[\"stderr\"]) == dict(path=str(root / \"child.stderr\"), **pin(stderr))\n         and not stderr, \"both complete original actual supervisor streams\")\n    need(stage[\"complete_original_reader_replayed_twice\"] is True\n         and stage[\"all_complete_input_bytes_and_versions_unchanged\"] is True\n         and stage[\"original_inner_timeout_seconds\"] == 600\n         and stage[\"original_supervisor_timeout_seconds\"] == 610\n         and stage[\"original_output_cap_bytes\"] == 12582912\n         and stage[\"original_free_floor_bytes\"] == 402653184\n         and stage[\"original_MemAvailable_floor_bytes\"] == 2147483648\n         and stage[\"genuine_new_Torch_execution\"] is True\n         and stage[\"historical_H_qualification_inherited\"] is False,\n         \"all original complete populations, reader and resource predicates\")\n    need(stage[\"reference_report\"] == reference_entry[\"reference_report\"]\n         and stage[\"complete_reference_readback\"] == reference_entry[\"complete_reference_readback\"],\n         \"the full current reference pipeline names the actual complete results\")\n    for row in stage[\"input_files\"]:\n        take(row)\n        need(list(D.version(Path(row[\"path\"]).lstat())) == row[\"version\"],\n             \"every actual reference-stage input preserves its entire physical version\")\n    return stage, root, stdout\n\n\ndef verify(strict, fixed, controls):\n    need(type(fixed) is dict and set(fixed) == {\n        \"schema\", \"root\", \"repository\", \"report\", \"files\", \"bundle\", \"transport\", \"ci_authority\"}\n        and fixed[\"schema\"] == SCHEMA, \"closed explicit current CI reference producer declaration\")\n    authority = fixed[\"ci_authority\"]\n    need(type(authority) is dict and set(authority) == {\n        \"head\", \"run_id\", \"attempt\", \"reference_pipeline\", \"reference_driver\", \"reference_factory\"},\n        \"complete independent CI reference authority\")\n    take, bind, final, watched = observer(strict)\n    pipeline = parse(take(authority[\"reference_pipeline\"]))\n    need(pipeline[\"schema\"] == \"heptatorch.logical-not.complete975-reference-pipeline.v1\"\n         and pipeline[\"status\"] == \"PASS_COMPLETE975_GENUINE_INDEPENDENT_TORCH_REFERENCES\"\n         and pipeline[\"head\"] == authority[\"head\"] and pipeline[\"run_id\"] == authority[\"run_id\"]\n         and pipeline[\"attempt\"] == authority[\"attempt\"]\n         and pipeline[\"cases\"] == pipeline[\"calls\"] == 975 and pipeline[\"error_calls\"] == 0\n         and pipeline[\"source_populations\"] == {\"original\": 731, \"additional\": 244, \"total\": 975}\n         and pipeline[\"both_genuine_reference_populations_executed\"] is True\n         and pipeline[\"all_complete_inputs_unchanged\"] is True\n         and pipeline[\"complete_native_comparison_still_required\"] is True\n         and pipeline[\"H_original_qualification_inherited\"] is False\n         and pipeline[\"native_executed\"] is False and pipeline[\"native_qualification\"] is None,\n         \"both entire original reference populations completed in this new CI job\")\n    need(set(pipeline[\"actual_references\"]) == {\"original731\", \"additional244\"}\n         and pipeline[\"reference_binding\"] == fixed[\"report\"],\n         \"same exact current reference input producer and two roles\")\n    driver_raw = take(authority[\"reference_driver\"])\n    need(pin(driver_raw) == DRIVER_PIN and pin(take(authority[\"reference_factory\"])) == FACTORY_PIN,\n         \"entire approved production reference driver and pure binder\")\n    D = load(driver_raw, authority[\"reference_driver\"][\"path\"], \"_native975_complete_reference_readback\")\n    factory, ready, plan, products, product_rows, preparation = D.replay_reference_binding(\n        Path(authority[\"reference_factory\"][\"path\"]), Path(fixed[\"report\"][\"path\"]), bind)\n    binding_root = Path(fixed[\"report\"][\"path\"]).parent\n    source_root = binding_root / \"reference-inputs\"\n    need(Path(fixed[\"root\"]) == source_root and fixed[\"repository\"] == str(source_root / \"repository\")\n         and len(fixed[\"files\"]) == 92 and fixed[\"files\"] == plan[\"files\"],\n         \"all92 actual producer files stay at the actual collector paths\")\n    need(fixed[\"bundle\"] == product_rows[\"SOURCE_PLAN.json\"]\n         and fixed[\"transport\"] == product_rows[\"COMPLETE92_SOURCE_RELATION.json\"]\n         and take(fixed[\"bundle\"]) == products[\"SOURCE_PLAN.json\"]\n         and take(fixed[\"transport\"]) == products[\"COMPLETE92_SOURCE_RELATION.json\"],\n         \"complete explicit producer plan and all six original environment relations\")\n    declaration = parse(take(plan[\"files\"][\"repository/tests/rankn_logical_not_v2/REFERENCE_ENVIRONMENT.json\"]))\n    need(declaration[\"actual_independent_CI_pipeline\"] == pipeline[\"actual_environment_pipeline\"]\n         and declaration[\"CI_head\"] == authority[\"head\"]\n         and declaration[\"CI_run_id\"] == authority[\"run_id\"]\n         and declaration[\"CI_attempt\"] == authority[\"attempt\"],\n         \"same complete actual independent environment pipeline\")\n    observations = {}\n    for role, count in ((\"original731\", 731), (\"additional244\", 244)):\n        actual = pipeline[\"actual_references\"][role]\n        need(actual[\"cases\"] == actual[\"calls\"] == count, \"exact original role population\")\n        launch = parse(products[role.upper() + \"_EXECUTION_ARGS.json\"])\n        stage, stage_root, stdout = stage_documents(\n            strict, D, actual[\"stage_report\"], actual, role, count, authority[\"head\"],\n            launch, preparation, take, bind)\n        saved_row = row3(stage[\"complete_reference_readback\"])\n        needed_path = stage_root / \"COMPLETE_REFERENCE_READBACK.json\"\n        need(saved_row[\"path\"] == str(needed_path), \"exact whole original reader proof path\")\n        def existing_save(path, value, saved_row=saved_row, needed_path=needed_path):\n            need(Path(path) == needed_path and take(saved_row) == enc(value),\n                 \"unchanged whole reader output exactly equals the original actual readback\")\n            return pin(enc(value))\n        scope = dict(D.reference_readback.__globals__)\n        scope[\"save\"] = existing_save\n        reader = types.FunctionType(D.reference_readback.__code__, scope,\n                                    D.reference_readback.__name__, D.reference_readback.__defaults__,\n                                    D.reference_readback.__closure__)\n        need(reader.__code__ is D.reference_readback.__code__\n             and all(scope[k] is v for k, v in D.reference_readback.__globals__.items() if k != \"save\"),\n             \"entire original reader code and all non-output globals are identical\")\n        readback, report_row, captures, supervisor = reader(role, launch, plan, stage_root)\n        need(enc(readback) == take(saved_row) and report_row == stage[\"reference_report\"],\n             \"entire actual reference, case words and physical evidence recomputed without writes\")\n        need(parse(stdout) == parse(take(supervisor[\"files\"][\"process.json\"])),\n             \"whole actual supervisor terminal equals its complete process record\")\n        for tree in (captures, supervisor):\n            for row in tree[\"files\"].values():\n                take(row)\n        observations[role] = {\n            \"stage\": actual[\"stage_report\"], \"reference\": row3(report_row),\n            \"readback\": saved_row, \"cases\": count, \"calls\": count,\n            \"original_reader_code_object_identical\": True,\n            \"only_output_writer_replaced_by_exact_existing_byte_comparison\": True,\n            \"complete_original_input_result_identity\": readback[\"lossless_complete_python_result\"],\n        }\n    for row in fixed[\"files\"].values():\n        take(row)\n    for row in list(factory.WATCH.values()):\n        factory.whole(row)\n        take(row)\n    for row in pipeline[\"complete_input_rows\"]:\n        take(row)\n        need(list(D.version(Path(row[\"path\"]).lstat())) == row[\"version\"],\n             \"all current reference pipeline physical inputs remain unchanged\")\n    final()\n    fact = {\n        \"schema\": \"heptatorch.logical-not.ci-native975.complete-live-reference-provenance.v1\",\n        \"reference_pipeline\": authority[\"reference_pipeline\"], \"head\": authority[\"head\"],\n        \"run_id\": authority[\"run_id\"], \"attempt\": authority[\"attempt\"],\n        \"complete_current_preparation_replay\": preparation, \"original_reader_replays\": observations,\n        \"all92_original_producers_fully_read\": True,\n        \"all86_non_environment_sources_unchanged\": True, \"all_six_environment_inverses_replayed\": True,\n        \"all975_case_objects_and_result_words_preserved\": True,\n        \"all_original_resource_guards_preserved\": True, \"all_inputs\": watched,\n        \"historical_H_qualification_inherited\": False, \"native_executed\": False,\n        \"native_qualification\": None,\n    }\n    return fact, watched\n\n\ndef producer_inputs(strict, fixed, controls):\n    fact, watched = verify(strict, fixed, controls)\n    before = strict.read(Path(controls) / \"PRODUCER_BINDING.json\")\n    need(parse(before) == fixed, \"entire current producer declaration\")\n    observed = {p: {k: row[k] for k in (\"bytes\", \"sha256\")} for p, row in watched.items()}\n    observed[str(Path(controls) / \"PRODUCER_BINDING.json\")] = pin(before)\n    need(strict.read(Path(controls) / \"PRODUCER_BINDING.json\") == before,\n         \"complete producer declaration unchanged after both original reference readbacks\")\n    return observed\n"
+  },
+  "complete_forward_and_reverse": true,
+  "edits": [
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 14611,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 15997,
+        "sha256": "bed54003df8bcae3062d950f579e8adedbe3352b2d6857b37b7ddef238dea879"
+      },
+      "whole_before": {
+        "bytes": 15990,
+        "sha256": "f33579d74bcb9dcb7926b98ea8ca8611a687b2bfa784076c117fb90a1edcb6ab"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 8712,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16004,
+        "sha256": "fc37d8ee7e803880e7d3e5de2a8bab6d1a368d56dcfd24616ab1a1d5198e7203"
+      },
+      "whole_before": {
+        "bytes": 15997,
+        "sha256": "bed54003df8bcae3062d950f579e8adedbe3352b2d6857b37b7ddef238dea879"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 3235,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16011,
+        "sha256": "e5bde2984e4a73279dc11b010b07ea3bdace0babfaf542402d76a23a04b9214e"
+      },
+      "whole_before": {
+        "bytes": 16004,
+        "sha256": "fc37d8ee7e803880e7d3e5de2a8bab6d1a368d56dcfd24616ab1a1d5198e7203"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 373,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16018,
+        "sha256": "777d9d241503515a348e6b03e72e2d5e7a0afb647bdeeb45d8765262e67d204c"
+      },
+      "whole_before": {
+        "bytes": 16011,
+        "sha256": "e5bde2984e4a73279dc11b010b07ea3bdace0babfaf542402d76a23a04b9214e"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 14665,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16027,
+        "sha256": "bc3bb61ab55daa477036d3a086eb00308197781d5b3ea78a7092121e6232bb5d"
+      },
+      "whole_before": {
+        "bytes": 16018,
+        "sha256": "777d9d241503515a348e6b03e72e2d5e7a0afb647bdeeb45d8765262e67d204c"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 10195,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16036,
+        "sha256": "629ed7b1f6c635c25802199c6a153d390313ca8c94bced8833d571338e5b6025"
+      },
+      "whole_before": {
+        "bytes": 16027,
+        "sha256": "bc3bb61ab55daa477036d3a086eb00308197781d5b3ea78a7092121e6232bb5d"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 406,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 16045,
+        "sha256": "35690b8003e592b7ea23ce7269601d455bf684be64e44059fbe469dca0e1ec2d"
+      },
+      "whole_before": {
+        "bytes": 16036,
+        "sha256": "629ed7b1f6c635c25802199c6a153d390313ca8c94bced8833d571338e5b6025"
+      }
+    },
+    {
+      "after_utf8": "original731/additional1068 three-operation classification gate",
+      "before_utf8": "unchanged 731+244 numerical gate",
+      "offset": 43,
+      "purpose": "explicit reference populations",
+      "whole_after": {
+        "bytes": 16075,
+        "sha256": "d84c7494bd37e2eff50d45aab7171724e22cd1ed8e6eef5a69eedf0b060fd431"
+      },
+      "whole_before": {
+        "bytes": 16045,
+        "sha256": "35690b8003e592b7ea23ce7269601d455bf684be64e44059fbe469dca0e1ec2d"
+      }
+    },
+    {
+      "after_utf8": "DRIVER_PIN = {'bytes': 33649, 'sha256': '1c1438b5fb7bdb3d8d5fea910af42180f4322f2ea14de87cf127847ab922a3f7'}",
+      "before_utf8": "DRIVER_PIN = {\"bytes\": 33231, \"sha256\": \"c45a7d8671a74809ca63fd761cf95d1625d5f78f0fc546c0f016a906d7760f23\"}",
+      "offset": 176,
+      "purpose": "entire exact DRIVER_PIN binding",
+      "whole_after": {
+        "bytes": 16075,
+        "sha256": "8e1599ec8f1578b6bbd53a9ec280a171a141297b56211dac063aa3651894eaf5"
+      },
+      "whole_before": {
+        "bytes": 16075,
+        "sha256": "d84c7494bd37e2eff50d45aab7171724e22cd1ed8e6eef5a69eedf0b060fd431"
+      }
+    },
+    {
+      "after_utf8": "FACTORY_PIN = {'bytes': 48003, 'sha256': 'aeda95f8abc5aa67d85e87a4f999e4f5b810a14f2b4851536fdff0fe500d600c'}",
+      "before_utf8": "FACTORY_PIN = {\"bytes\": 48106, \"sha256\": \"2d099b82d3cd52d3ae76f5d3dea91194358bae675b9012a5348cc081c057cfa1\"}",
+      "offset": 284,
+      "purpose": "entire exact FACTORY_PIN binding",
+      "whole_after": {
+        "bytes": 16075,
+        "sha256": "404a2b0f032d1f2dcdd8e98f8db3a0147bf1feb82606f08adf88a6abf84941df"
+      },
+      "whole_before": {
+        "bytes": 16075,
+        "sha256": "8e1599ec8f1578b6bbd53a9ec280a171a141297b56211dac063aa3651894eaf5"
+      }
+    },
+    {
+      "after_utf8": "stage[\"cases\"] == count and stage[\"calls\"] == 3 * count",
+      "before_utf8": "stage[\"cases\"] == stage[\"calls\"] == count",
+      "offset": 3680,
+      "purpose": "three original operations per reference case",
+      "whole_after": {
+        "bytes": 16089,
+        "sha256": "fb31c3afc47f166ee5a8d106ce63917c70b6334a11d185f3f4f7706ed1ac48fa"
+      },
+      "whole_before": {
+        "bytes": 16075,
+        "sha256": "404a2b0f032d1f2dcdd8e98f8db3a0147bf1feb82606f08adf88a6abf84941df"
+      }
+    },
+    {
+      "after_utf8": "entire current 102-product preparation",
+      "before_utf8": "entire current 100-product preparation",
+      "offset": 4215,
+      "purpose": "complete classifier preparation inventory",
+      "whole_after": {
+        "bytes": 16089,
+        "sha256": "6c5993bc527f1c9fbafc095f544d9c2f6c6ed4c80a4d59a1a52d1b71ae720fad"
+      },
+      "whole_before": {
+        "bytes": 16089,
+        "sha256": "fb31c3afc47f166ee5a8d106ce63917c70b6334a11d185f3f4f7706ed1ac48fa"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799.complete-reference-pipeline.v1",
+      "before_utf8": "heptatorch.classification1799.complete975-reference-pipeline.v1",
+      "offset": 8779,
+      "purpose": "exact current reference pipeline schema",
+      "whole_after": {
+        "bytes": 16086,
+        "sha256": "98b37af0e4e2ddbb3fe90460d5fe37d5476c6cc5d3fd7a399ec9209d4234f842"
+      },
+      "whole_before": {
+        "bytes": 16089,
+        "sha256": "6c5993bc527f1c9fbafc095f544d9c2f6c6ed4c80a4d59a1a52d1b71ae720fad"
+      }
+    },
+    {
+      "after_utf8": "PASS_COMPLETE1799_GENUINE_INDEPENDENT_TORCH_REFERENCES",
+      "before_utf8": "PASS_COMPLETE975_GENUINE_INDEPENDENT_TORCH_REFERENCES",
+      "offset": 8877,
+      "purpose": "actual full reference status",
+      "whole_after": {
+        "bytes": 16087,
+        "sha256": "1a2e7c0ff3574c3aa76208106f412fa1b9b916eeb09d1ac05603acf37752d068"
+      },
+      "whole_before": {
+        "bytes": 16086,
+        "sha256": "98b37af0e4e2ddbb3fe90460d5fe37d5476c6cc5d3fd7a399ec9209d4234f842"
+      }
+    },
+    {
+      "after_utf8": "pipeline[\"cases\"] == 1799 and pipeline[\"calls\"] == 5397",
+      "before_utf8": "pipeline[\"cases\"] == pipeline[\"calls\"] == 975",
+      "offset": 9100,
+      "purpose": "all1799 cases and5397 calls",
+      "whole_after": {
+        "bytes": 16097,
+        "sha256": "13d5c446a4195d438e1d5e73fad8d972c8560cdb939cfa931e5b02a19423501a"
+      },
+      "whole_before": {
+        "bytes": 16087,
+        "sha256": "1a2e7c0ff3574c3aa76208106f412fa1b9b916eeb09d1ac05603acf37752d068"
+      }
+    },
+    {
+      "after_utf8": "\"additional1068\"",
+      "before_utf8": "\"additional244\"",
+      "offset": 11762,
+      "purpose": "explicit additive role",
+      "whole_after": {
+        "bytes": 16098,
+        "sha256": "a29aede0d897cea2c4d56035d11ddde60571e1bc54d2eb7d5f01534e6e9ee8c7"
+      },
+      "whole_before": {
+        "bytes": 16097,
+        "sha256": "13d5c446a4195d438e1d5e73fad8d972c8560cdb939cfa931e5b02a19423501a"
+      }
+    },
+    {
+      "after_utf8": "\"additional1068\"",
+      "before_utf8": "\"additional244\"",
+      "offset": 9814,
+      "purpose": "explicit additive role",
+      "whole_after": {
+        "bytes": 16099,
+        "sha256": "bbdd051ca8f1b02eb465cac51c2c42e8cbed0773be832e0c86551edabcbe88f0"
+      },
+      "whole_before": {
+        "bytes": 16098,
+        "sha256": "a29aede0d897cea2c4d56035d11ddde60571e1bc54d2eb7d5f01534e6e9ee8c7"
+      }
+    },
+    {
+      "after_utf8": "{\"original\": 731, \"additional\": 1068, \"total\": 1799}",
+      "before_utf8": "{\"original\": 731, \"additional\": 244, \"total\": 975}",
+      "offset": 9236,
+      "purpose": "complete original classification population",
+      "whole_after": {
+        "bytes": 16101,
+        "sha256": "568c0b57194bb0c9fa3001225b7a947fd1f133ee833c06d67172f4f787bd0993"
+      },
+      "whole_before": {
+        "bytes": 16099,
+        "sha256": "bbdd051ca8f1b02eb465cac51c2c42e8cbed0773be832e0c86551edabcbe88f0"
+      }
+    },
+    {
+      "after_utf8": "and pipeline[\"source_calls\"] == {\"original\": 2193, \"additional\": 3204, \"total\": 5397}\n         and pipeline[\"both_genuine_reference_populations_executed\"] is True",
+      "before_utf8": "and pipeline[\"both_genuine_reference_populations_executed\"] is True",
+      "offset": 9298,
+      "purpose": "complete operation counts",
+      "whole_after": {
+        "bytes": 16196,
+        "sha256": "ef5148d6812073d8c08873f1dd34fa3405f5f43285d64ed4efd72c73d8a4c8cd"
+      },
+      "whole_before": {
+        "bytes": 16101,
+        "sha256": "568c0b57194bb0c9fa3001225b7a947fd1f133ee833c06d67172f4f787bd0993"
+      }
+    },
+    {
+      "after_utf8": "complete explicit producer plan and all92 unchanged original source files",
+      "before_utf8": "complete explicit producer plan and all six original environment relations",
+      "offset": 11255,
+      "purpose": "accurate preserved-source contract",
+      "whole_after": {
+        "bytes": 16195,
+        "sha256": "d75ac9d0a4e60e5e7048a1e5ee77aa64980810b1e090c06c6f572fa771b476d3"
+      },
+      "whole_before": {
+        "bytes": 16196,
+        "sha256": "ef5148d6812073d8c08873f1dd34fa3405f5f43285d64ed4efd72c73d8a4c8cd"
+      }
+    },
+    {
+      "after_utf8": "    environment_row = product_rows[\"COMPLETE_ENVIRONMENT_BINDING.json\"]\n    declaration_raw = take(environment_row)\n    declaration = parse(declaration_raw)\n    need(declaration_raw == products[\"COMPLETE_ENVIRONMENT_BINDING.json\"]\n         and declaration[\"schema\"] == \"r54.classification1799.independent-environment-to-original1799.v1\"\n         and declaration[\"status\"] == \"PASS_COMPLETE_ENVIRONMENT_AND_SOURCE_RELATIONS_ONLY\"\n         and declaration[\"actual_pipeline\"] == pipeline[\"actual_environment_pipeline\"]\n         and declaration[\"original731\"] == 731 and declaration[\"additional1068\"] == 1068\n         and declaration[\"total_cases\"] == 1799 and declaration[\"total_calls\"] == 5397\n         and declaration[\"source_files\"] == declaration[\"complete_original_files_unchanged\"] == 92\n         and declaration[\"all_original_classification_files_unchanged\"] is True\n         and declaration[\"H_environment_qualification_inherited\"] is False,\n         \"whole same-job genuine environment relation and all92 unchanged producers\")\n    environment = parse(take(declaration[\"actual_pipeline\"]))\n    need(environment[\"head\"] == authority[\"head\"]\n         and environment[\"run_id\"] == authority[\"run_id\"]\n         and environment[\"attempt\"] == authority[\"attempt\"],\n         \"same complete actual independent environment checkout/run/attempt\")",
+      "before_utf8": "    declaration = parse(take(plan[\"files\"][\"repository/tests/rankn_logical_not_v2/REFERENCE_ENVIRONMENT.json\"]))\n    need(declaration[\"actual_independent_CI_pipeline\"] == pipeline[\"actual_environment_pipeline\"]\n         and declaration[\"CI_head\"] == authority[\"head\"]\n         and declaration[\"CI_run_id\"] == authority[\"run_id\"]\n         and declaration[\"CI_attempt\"] == authority[\"attempt\"],\n         \"same complete actual independent environment pipeline\")",
+      "offset": 11331,
+      "purpose": "full genuine environment relationship without rewriting original producer sources",
+      "whole_after": {
+        "bytes": 17078,
+        "sha256": "c94d89b55ceb56846075d062d0e31403ce874c887ba21e2eebd7aed7f8328d4d"
+      },
+      "whole_before": {
+        "bytes": 16195,
+        "sha256": "d75ac9d0a4e60e5e7048a1e5ee77aa64980810b1e090c06c6f572fa771b476d3"
+      }
+    },
+    {
+      "after_utf8": "((\"original731\", 731), (\"additional1068\", 1068))",
+      "before_utf8": "((\"original731\", 731), (\"additional1068\", 244))",
+      "offset": 12718,
+      "purpose": "complete additive population",
+      "whole_after": {
+        "bytes": 17079,
+        "sha256": "52c3a6afbab9251fafb17eea833fd813f72c52ac941d763b61a8b911c0bcf16c"
+      },
+      "whole_before": {
+        "bytes": 17078,
+        "sha256": "c94d89b55ceb56846075d062d0e31403ce874c887ba21e2eebd7aed7f8328d4d"
+      }
+    },
+    {
+      "after_utf8": "actual[\"cases\"] == count and actual[\"calls\"] == 3 * count",
+      "before_utf8": "actual[\"cases\"] == actual[\"calls\"] == count",
+      "offset": 12834,
+      "purpose": "all three actual calls",
+      "whole_after": {
+        "bytes": 17093,
+        "sha256": "c1b7d6b8359912666f4f79e67f2655c0670d6ca7b4fe1e1077b22f1923da481f"
+      },
+      "whole_before": {
+        "bytes": 17079,
+        "sha256": "52c3a6afbab9251fafb17eea833fd813f72c52ac941d763b61a8b911c0bcf16c"
+      }
+    },
+    {
+      "after_utf8": "\"readback\": saved_row, \"cases\": count, \"calls\": 3 * count,",
+      "before_utf8": "\"readback\": saved_row, \"cases\": count, \"calls\": count,",
+      "offset": 14978,
+      "purpose": "record actual complete call count",
+      "whole_after": {
+        "bytes": 17097,
+        "sha256": "0757ca4ec6338c7bb4f7a8e2fc97e0cdf16f223631339325f39582af89470fe0"
+      },
+      "whole_before": {
+        "bytes": 17093,
+        "sha256": "c1b7d6b8359912666f4f79e67f2655c0670d6ca7b4fe1e1077b22f1923da481f"
+      }
+    },
+    {
+      "after_utf8": "\"all92_complete_original_sources_unchanged\": True,\n        \"complete_actual_environment_relation_replayed\": True,",
+      "before_utf8": "\"all86_non_environment_sources_unchanged\": True, \"all_six_environment_inverses_replayed\": True,",
+      "offset": 16118,
+      "purpose": "accurate unchanged original92 source semantics",
+      "whole_after": {
+        "bytes": 17115,
+        "sha256": "c3d1ac43cb615575f6aa4730bd62c95dfb19ca97621f36ebddeaeb18f9c2b9a2"
+      },
+      "whole_before": {
+        "bytes": 17097,
+        "sha256": "0757ca4ec6338c7bb4f7a8e2fc97e0cdf16f223631339325f39582af89470fe0"
+      }
+    },
+    {
+      "after_utf8": "\"all1799_case_objects_and5397_result_calls_preserved\"",
+      "before_utf8": "\"all975_case_objects_and_result_words_preserved\"",
+      "offset": 16240,
+      "purpose": "complete numerical population",
+      "whole_after": {
+        "bytes": 17120,
+        "sha256": "52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d"
+      },
+      "whole_before": {
+        "bytes": 17115,
+        "sha256": "c3d1ac43cb615575f6aa4730bd62c95dfb19ca97621f36ebddeaeb18f9c2b9a2"
+      }
+    }
+  ]
+}

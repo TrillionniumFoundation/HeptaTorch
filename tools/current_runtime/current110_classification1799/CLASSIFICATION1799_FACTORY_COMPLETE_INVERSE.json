@@ -1,0 +1,701 @@
+{
+  "after": {
+    "bytes": 23795,
+    "sha256": "9afaf3938ecefbd20c8f608c21cc34216e9ff1c4ea096ed1d2d4bc02f4e7d2e2",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Materialize a genuine same-job current110/65/64 and original731/additional1068 input binding.\n\nNo Torch or native computation is executed by this factory.  The original\nnumerical comparison remains a separate actual invocation with every case.\n\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport sys\nimport types\n\nCHECKPOINT_PINS = {'adapters.py': {'bytes': 8471, 'sha256': '5e1253d28a1fa9a95e58332b65da8e86ce754440046c6b36fa3bc3a432b1d2b5'}, 'fixtures.py': {'bytes': 8511, 'sha256': '252b3c0db0b562f65da85c7a563174f43f8fb462129adbe5adb8328becf195a4'}, 'runtime_support.py': {'bytes': 1080, 'sha256': 'cffa0c97c31fb2158a1fc108d94f84c0acd08c5ac7c2eea57946ba47eca2d854'}, 'native_compare.py': {'bytes': 17035, 'sha256': '560b8ad40b58bcf23184efa68561996cff3afd7df5413b8957e209d3a2bd53ea'}, 'current_build.py': {'bytes': 5128, 'sha256': '870424825a7c1c6537488729f6f1130dd3dbd9de3733ec6e6997603b3df17c26'}, 'additional_protocol_body.py': {'bytes': 3157, 'sha256': '47f44ae040ff53129ad7317a1c16867ed91513aab34eb668b0dc5922dede91b6'}, 'additional_resources_body.py': {'bytes': 2306, 'sha256': '9592cd6ab11e306cc4d9fc4648b3ee43d8798db62ea9c1fd16eba7591ebca0af'}, 'COMPLETE_ROUTE_RELATIONS.json': {'bytes': 62002, 'sha256': '56e3f8ad31495ca5e81695a9d9e4a2d7427f71cf276e29308d2f2e4ee36d734b'}, 'ORIGINAL_INPUTS.json': {'bytes': 10094, 'sha256': '256c3cb5841ea7b763f8cc7d9af04e3aaf4beaed5a70e071719979e9d98c0c45'}, 'FIXED_PLAN.json': {'bytes': 3809, 'sha256': 'a6a24134688fc2e675360d13fa02e7bd622a4c03632ca252e1838d359076eba3'}}\nBRIDGE_PINS = {'CI_CLASSIFICATION1799_AUTHORITY.py': {'bytes': 23327, 'sha256': '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'}, 'CI_CLASSIFICATION1799_PROVENANCE.py': {'bytes': 17120, 'sha256': '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'}, 'CI_ADMISSION.py': {'bytes': 34307, 'sha256': '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'}, 'CURRENT_NATIVE_AUTHORITY.py': {'bytes': 15940, 'sha256': '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'}, 'CLASSIFICATION_COMPLETE22_BODIES.json': {'bytes': 31608, 'sha256': '6fa3b835426f7b576e10d499b090329dde7a81bfcacd3e5cfe351bf1e8673ca3'}, 'CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json': {'bytes': 62730, 'sha256': 'd23b61204171b92b6d9f8684c0616cb85a8089942a9f9c734202ebffe53f1cde'}}\nREFERENCE_DRIVER = {'bytes': 33649, 'sha256': '1c1438b5fb7bdb3d8d5fea910af42180f4322f2ea14de87cf127847ab922a3f7'}\nREFERENCE_FACTORY = {'bytes': 48003, 'sha256': 'aeda95f8abc5aa67d85e87a4f999e4f5b810a14f2b4851536fdff0fe500d600c'}\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef identity(st):\n    return tuple(getattr(st, field) for field in (\n        \"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_uid\", \"st_gid\"))\n\n\ndef read(path, expected=None):\n    path = Path(path).absolute()\n    need(path.resolve(strict=True) == path, \"physical input without symlink components\")\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"one regular input link\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)\n    try:\n        need(identity(os.fstat(fd)) == identity(before), \"opened exact input\")\n        parts = []\n        while True:\n            part = os.read(fd, 1 << 20)\n            if not part:\n                break\n            parts.append(part)\n        raw = b\"\".join(parts)\n        need(identity(os.fstat(fd)) == identity(before), \"unchanged input during complete read\")\n    finally:\n        os.close(fd)\n    need(identity(path.lstat()) == identity(before) and len(raw) == before.st_size, \"complete stable input EOF\")\n    if expected is not None:\n        need(pin(raw) == {k: expected[k] for k in (\"bytes\", \"sha256\")}, \"full input pin: \" + str(path))\n    return raw\n\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef parse(raw):\n    def pairs(items):\n        out = {}\n        for key, value in items:\n            need(key not in out, \"duplicate native binding field\")\n            out[key] = value\n        return out\n    def invalid(value):\n        raise ValueError(\"nonfinite native binding value: \" + value)\n    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)\n\n\ndef module(raw, path, name, injected=None):\n    ast.parse(raw, filename=str(path))\n    value = types.ModuleType(name)\n    value.__file__ = str(path)\n    if injected:\n        value.__dict__.update(injected)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\n\ndef row3(row):\n    need(type(row) is dict and {\"path\", \"bytes\", \"sha256\"} <= set(row), \"complete physical input row\")\n    return {k: row[k] for k in (\"path\", \"bytes\", \"sha256\")}\n\n\ndef modify(before, old, new, label):\n    need(before.count(old) == 1, \"one whole native binding derivation site: \" + label)\n    at = before.index(old)\n    after = before[:at] + new + before[at + len(old):]\n    need(after[:at] + old + after[at + len(new):] == before, \"whole native binding edit inverse\")\n    relation = {\n        \"label\": label, \"before\": dict(**pin(before), whole_utf8=before.decode()),\n        \"after\": dict(**pin(after), whole_utf8=after.decode()),\n        \"edits\": [dict(offset=at, before=pin(before), after=pin(after),\n                       removed=old.decode(), inserted=new.decode())],\n        \"complete_forward_reverse_equal\": True,\n    }\n    return after, relation\n\n\ndef rewritten_sources(original, bridges):\n    raw = bridges[\"CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json\"]\n    relation = parse(raw)\n    need(relation[\"schema\"] == \"heptatorch.classification1799.whole-checkpoint-source-relations.v1\"\n         and relation[\"original\"] == {n: pin(v) for n, v in original.items()}\n         and relation[\"all_original_numerical_control_functions_unchanged\"] is True,\n         \"complete fixed original classification checkpoint\")\n    output = dict(original)\n    for name, item in relation[\"relations\"].items():\n        before = item[\"before\"][\"whole_utf8\"].encode()\n        need(before == original[name] and pin(before) == {k: item[\"before\"][k] for k in (\"bytes\", \"sha256\")},\n             \"whole unchanged original source before every explicit interface edit\")\n        value = before\n        for step in item[\"edits\"]:\n            at, old, new = step[\"offset\"], step[\"before_utf8\"].encode(), step[\"after_utf8\"].encode()\n            need(pin(value) == step[\"whole_before\"] and value[at:at + len(old)] == old,\n                 \"exact complete original interface derivation input\")\n            value = value[:at] + new + value[at + len(old):]\n            need(pin(value) == step[\"whole_after\"], \"complete interface derivation output\")\n        need(value == item[\"after\"][\"whole_utf8\"].encode()\n             and pin(value) == {k: item[\"after\"][k] for k in (\"bytes\", \"sha256\")},\n             \"whole explicit interface derivative\")\n        output[name] = value\n        for step in reversed(item[\"edits\"]):\n            at, old, new = step[\"offset\"], step[\"before_utf8\"].encode(), step[\"after_utf8\"].encode()\n            need(pin(value) == step[\"whole_after\"] and value[at:at + len(new)] == new,\n                 \"complete interface inverse input\")\n            value = value[:at] + old + value[at + len(new):]\n            need(pin(value) == step[\"whole_before\"], \"complete interface inverse output\")\n        need(value == before, \"entire original source restored\")\n    need(set(relation[\"relations\"]) == {\"current_build.py\", \"runtime_support.py\", \"native_compare.py\"}\n         and relation[\"derived\"] == {n: pin(v) for n, v in output.items()},\n         \"exact three interface derivatives and seven unchanged complete files\")\n    def body(raw, name):\n        text = raw.decode(); lines = text.splitlines(keepends=True)\n        node = next(n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef) and n.name == name)\n        return \"\".join(lines[node.lineno - 1:node.end_lineno]).encode()\n    for name in (\"derived_controls\", \"run_original\", \"execute_added\", \"module\", \"enc\", \"functions\"):\n        need(body(output[\"native_compare.py\"], name) == body(original[\"native_compare.py\"], name),\n             \"entire original numerical/control algorithm: \" + name)\n    return output, relation[\"relations\"]\n\ndef declarations(args):\n    need(all(getattr(args, name, None) is not None for name in (\n        \"repo\", \"head\", \"run_id\", \"attempt\", \"controls\", \"reference_report\",\n        \"reference_bytes\", \"reference_sha256\", \"native_report\", \"machine_report\")),\n        \"true current references, CI65 and all64 proof remain unbound\")\n    need(len(args.head) == 40 and all(c in \"0123456789abcdef\" for c in args.head)\n         and args.run_id.isdecimal() and int(args.run_id) > 0\n         and args.attempt.isdecimal() and int(args.attempt) > 0,\n         \"explicit current checkout/run/attempt\")\n    need(type(args.reference_bytes) is int and args.reference_bytes > 0\n         and len(args.reference_sha256) == 64, \"whole actual reference-pipeline report pin\")\n\n\ndef derive(args, destination):\n    declarations(args)\n    destination = Path(destination)\n    repo, controls = Path(args.repo), Path(args.controls)\n    need(repo.is_absolute() and controls.is_absolute()\n         and repo.resolve(strict=True) == repo and controls.resolve(strict=True) == controls\n         and repo in controls.parents and destination.is_absolute()\n         and destination.parent.resolve(strict=True) == destination.parent\n         and not destination.exists() and repo not in destination.parents and destination not in repo.parents,\n         \"fresh isolated native inputs outside the entire fixed checkout\")\n    watched, versions = {}, {}\n    def take(row):\n        row = row3(row)\n        p = Path(row[\"path\"])\n        before = identity(p.lstat())\n        raw = read(p, row)\n        after = identity(p.lstat())\n        need(before == after and (row[\"path\"] not in watched or watched[row[\"path\"]] == row)\n             and (row[\"path\"] not in versions or versions[row[\"path\"]] == after),\n             \"every complete native input has one stable version and byte identity\")\n        watched[row[\"path\"]], versions[row[\"path\"]] = row, after\n        return raw\n    def observe(path):\n        path = Path(path)\n        raw = read(path)\n        row = dict(path=str(path), **pin(raw))\n        need(take(row) == raw, \"whole actual metadata observed twice\")\n        return row, raw\n    bridges = {n: take(dict(path=str(controls / n), **p)) for n, p in BRIDGE_PINS.items()}\n    B = module(bridges[\"CI_CLASSIFICATION1799_AUTHORITY.py\"], controls / \"CI_CLASSIFICATION1799_AUTHORITY.py\",\n               \"_classification1799_full_ci_binding\")\n    P = module(bridges[\"CI_CLASSIFICATION1799_PROVENANCE.py\"], controls / \"CI_CLASSIFICATION1799_PROVENANCE.py\",\n               \"_classification1799_original_reference_provenance\")\n    A = module(bridges[\"CI_ADMISSION.py\"], controls / \"CI_ADMISSION.py\",\n               \"_classification1799_whole_ci_admission\", {\"need\": need, \"pin\": pin, \"enc\": enc, \"parse\": parse, \"Path\": Path})\n    package = repo / \"runtime/current110\"\n    source_lock, actual_lock = A.ci_locks(observe, package, args.native_report, args.machine_report, args.head)\n    admission = A.api_verify_ci_endpoint(take, source_lock, actual_lock)\n    need(Path(actual_lock[\"cold\"][\"outer_report\"][\"path\"]).parent.parent.name\n         == \"heptatorch-current110-\" + args.run_id + \"-\" + args.attempt,\n         \"the actual native65 and machine stages belong to this live CI run\")\n    reference_row = dict(path=str(args.reference_report), bytes=args.reference_bytes,\n                         sha256=args.reference_sha256)\n    reference = parse(take(reference_row))\n    need(reference[\"head\"] == args.head and reference[\"run_id\"] == args.run_id\n         and reference[\"attempt\"] == args.attempt\n         and reference[\"status\"] == \"PASS_COMPLETE1799_GENUINE_INDEPENDENT_TORCH_REFERENCES\",\n         \"both true references belong to the same actual checkout/run/attempt\")\n    producer_report = parse(take(reference[\"reference_binding\"]))\n    source_plan_row = producer_report[\"files\"][\"SOURCE_PLAN.json\"]\n    source_plan = parse(take(source_plan_row))\n    binding_root = Path(reference[\"reference_binding\"][\"path\"]).parent\n    first_stage = parse(take(reference[\"actual_references\"][\"original731\"][\"stage_report\"]))\n    other_stage = parse(take(reference[\"actual_references\"][\"additional1068\"][\"stage_report\"]))\n    need(first_stage[\"actual_argv\"][1:4] == other_stage[\"actual_argv\"][1:4] == [\"-I\", \"-S\", \"-B\"]\n         and first_stage[\"actual_argv\"][4] == other_stage[\"actual_argv\"][4],\n         \"both complete populations used the same original CI reference controller\")\n    driver_row = dict(path=first_stage[\"actual_argv\"][4], **REFERENCE_DRIVER)\n    factory_row = dict(path=producer_report[\"actual_argv\"][4], **REFERENCE_FACTORY)\n    producer = {\n        \"schema\": P.SCHEMA, \"root\": str(binding_root / \"reference-inputs\"),\n        \"repository\": str(binding_root / \"reference-inputs/repository\"),\n        \"report\": row3(reference[\"reference_binding\"]), \"files\": source_plan[\"files\"],\n        \"bundle\": row3(source_plan_row),\n        \"transport\": row3(producer_report[\"files\"][\"COMPLETE92_SOURCE_RELATION.json\"]),\n        \"ci_authority\": {\n            \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n            \"reference_pipeline\": reference_row, \"reference_driver\": driver_row,\n            \"reference_factory\": factory_row,\n        },\n    }\n    original = {}\n    for name, expected in CHECKPOINT_PINS.items():\n        row = row3(source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/\" + name])\n        need({k: row[k] for k in (\"bytes\", \"sha256\")} == expected,\n             \"entire original classification checkpoint source: \" + name)\n        original[name] = take(row)\n    strict = module(original[\"adapters.py\"],\n                    source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/adapters.py\"][\"path\"],\n                    \"_classification1799_original_strict_adapter\")\n    reference_fact, reference_inputs = P.verify(strict, producer, controls)\n    for row in reference_inputs.values():\n        take(row)\n    output, relations = rewritten_sources(original, bridges)\n    output[\"PRODUCER_BINDING.json\"] = enc(producer)\n    need(output[\"ORIGINAL_INPUTS.json\"] == original[\"ORIGINAL_INPUTS.json\"]\n         and len(parse(output[\"ORIGINAL_INPUTS.json\"])) == 66,\n         \"all66 complete original repository inputs remain byte-for-byte unchanged\")\n    plan_raw = original[\"FIXED_PLAN.json\"]\n    fixtures = module(original[\"fixtures.py\"],\n                      source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/fixtures.py\"][\"path\"],\n                      \"_classification1799_unchanged_full_fixed_fixtures\")\n    cases = fixtures.prepare(Path(producer[\"repository\"]))\n    need(enc(cases.plan) == plan_raw and len(cases.legacy) == 731 and len(cases.added) == 1068\n         and sum(len(r[\"actions\"]) for r in cases.legacy) == 2193\n         and sum(len(r[\"actions\"]) for r in cases.added) == 3204\n         and cases.ACTIONS == {1: \"isnan\", 2: \"isinf\", 3: \"isfinite\"}\n         and enc(cases.legacy) == take(source_plan[\"case_files\"][\"ORIGINAL731_FIXED_INPUT.json\"])\n         and enc(cases.added) == take(source_plan[\"case_files\"][\"ADDITIONAL1068_FIXED_INPUT.json\"]),\n         \"entire original731 and additive1068 ordered cases and all5397 calls\")\n    index = parse(take(actual_lock[\"source_index\"]))\n    classification = B.complete_classification_bodies(controls, index, take)\n    flat, copied = {}, {}\n    for group, prefix in ((\"source82\", \"source82\"), (\"client14\", \"client14\"),\n                          (\"canonical_client14\", \"canonical-client14\")):\n        for name, row in index[group].items():\n            relative = prefix + \"/\" + name\n            raw = take(row)\n            flat[relative] = pin(raw)\n            copied[\"candidate/\" + relative] = raw\n    need(len(copied) == len(flat) == 110, \"all110 complete current physical source copies\")\n    projection = {\n        \"schema\": B.SOURCE_SCHEMA, \"status\": B.SOURCE_STATUS, \"actual_source\": True, \"unit_count\": 64,\n        \"files\": flat, \"limits\": source_lock[\"limits\"], \"canonical_source_index\": actual_lock[\"source_index\"],\n        \"canonical_source_binding\": actual_lock[\"source_report\"], \"canonical_profile\": source_lock[\"canonical_profile\"],\n        \"copied_source_root\": str(destination / \"candidate\"), \"historical_H_source_index_fabricated\": False,\n        \"native_qualification\": None, \"full_SOURCE_admission\": None,\n    }\n    projection_raw = enc(projection)\n    output[\"CI_SOURCE_PROJECTION.json\"] = projection_raw\n    projection_row = dict(path=str(destination / \"comparison/CI_SOURCE_PROJECTION.json\"), **pin(projection_raw))\n    expected = {\n        \"schema\": \"heptatorch.classification1799.ci-classification1799.expected-source.v1\",\n        \"files\": flat, \"limits\": source_lock[\"limits\"], \"counts\": source_lock[\"counts\"],\n        \"runtime\": flat[\"source82/tools/current_runtime/source/runtime.hepta\"],\n        \"required_functions\": source_lock[\"required_functions\"],\n        \"actual_supervised_report\": actual_lock[\"cold_report\"],\n        \"ci_binding\": {\n            \"schema\": B.BINDING_SCHEMA, \"head\": args.head, \"source_lock\": source_lock,\n            \"actual_lock\": actual_lock, \"source_projection\": projection_row,\n            \"copied_source_root\": str(destination / \"candidate\"),\n        },\n    }\n    output[\"EXPECTED_SOURCE.json\"] = enc(expected)\n    output.update(bridges)\n    output[\"COMPLETE_CI_SOURCE_RELATIONS.json\"] = enc({\n        \"schema\": \"heptatorch.classification1799.ci-classification1799.complete-source-adaptation.v1\",\n        \"original_checkpoint_files\": CHECKPOINT_PINS,\n        \"all_three_complete_original_source_interface_inverses\": relations,\n        \"complete_generic_build_verifier_retained\": True,\n        \"original_native_comparison_source\": pin(original[\"native_compare.py\"]),\n        \"derived_native_comparison_source\": pin(output[\"native_compare.py\"]),\n        \"complete_original_numerical_functions_unchanged\": True,\n        \"complete22_current_classification_bodies\": classification,\n        \"original_populations\": {\"original\": 731, \"additional\": 1068, \"total\": 1799},\n        \"original_resource_population_unchanged\": True,\n        \"old_H_qualification_inherited\": False, \"native_execution\": False,\n    })\n    need({n for n in original if output[n] != original[n]} == {\n        \"current_build.py\", \"runtime_support.py\", \"native_compare.py\"},\n        \"exact three interface changes and seven complete unchanged checkpoint files\")\n    source_manifest = {\n        \"schema\": \"heptatorch.r54.smallint-classify.comparison-source-inputs.v1\",\n        \"qualification\": None, \"files\": {n: pin(b) for n, b in sorted(output.items())},\n    }\n    output[\"COMPLETE_SOURCE_INPUTS.json\"] = enc(source_manifest)\n    native_request = {\n        \"schema\": \"heptatorch.r54.smallint-classify.native-request.v1\", \"ready\": True,\n        \"source_manifest\": dict(path=str(destination / \"comparison/COMPLETE_SOURCE_INPUTS.json\"),\n                                **pin(output[\"COMPLETE_SOURCE_INPUTS.json\"])),\n        \"cold\": {\"schema\": B.ENDPOINT_SCHEMA, \"candidate\": str(destination / \"candidate\"),\n                 \"source_index\": projection_row, \"build_report\": actual_lock[\"build\"],\n                 \"native\": actual_lock[\"native\"], \"supervised_report\": actual_lock[\"cold_report\"]},\n        \"legacy_reference\": {\n            \"directory\": str(Path(reference[\"actual_references\"][\"original731\"][\"reference_report\"][\"path\"]).parent),\n            \"report\": row3(reference[\"actual_references\"][\"original731\"][\"reference_report\"])},\n        \"added_reference\": {\n            \"directory\": str(Path(reference[\"actual_references\"][\"additional1068\"][\"reference_report\"][\"path\"]).parent),\n            \"report\": row3(reference[\"actual_references\"][\"additional1068\"][\"reference_report\"])},\n        \"output\": str(destination.parent / \"actual-numerical\"),\n    }\n    need(not Path(native_request[\"output\"]).exists(), \"fresh original aggregate numerical output\")\n    products = {**copied, **{\"comparison/\" + n: raw for n, raw in output.items()}}\n    products[\"NATIVE_REQUEST.json\"] = enc(native_request)\n    products[\"COMPLETE_BINDING.json\"] = enc({\n        \"schema\": \"heptatorch.classification1799.ci-classification1799.actual-input-binding.v1\",\n        \"status\": \"PASS_SOURCE_AND_ACTUAL_REFERENCE_BINDING_ONLY\",\n        \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n        \"complete_reference_provenance\": reference_fact, \"complete_current_source65_machine\": admission,\n        \"all110_physical_copies_identical\": True, \"complete_original_numerical_algorithms_unchanged\": True,\n        \"all_original731_plus1068_cases_and5397_calls_preserved\": True, \"original24MiB_resource_test_preserved\": True,\n        \"original120second_frame_timeout_preserved\": True,\n        \"native_request\": dict(path=str(destination / \"NATIVE_REQUEST.json\"), **pin(products[\"NATIVE_REQUEST.json\"])),\n        \"native_execution\": False, \"native_qualification\": None,\n    })\n    compiled = []\n    for name, raw in products.items():\n        relative = PurePosixPath(name)\n        need(str(relative) == name and not relative.is_absolute() and \"..\" not in relative.parts,\n             \"closed ordinary create-only output path\")\n        if name.endswith(\".py\"):\n            ast.parse(raw, filename=name)\n            compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n            compiled.append(name)\n    for row in list(watched.values()):\n        take(row)\n    fact = {\n        \"schema\": \"heptatorch.classification1799.ci-classification1799.factory-result.v1\",\n        \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n        \"original_cases\": 731, \"additional_cases\": 1068, \"total_cases\": 1799,\n        \"original_calls\": 2193, \"additional_calls\": 3204, \"total_calls\": 5397,\n        \"copied_source_members\": 110, \"checkpoint_source_changes\": 3,\n        \"other_complete_checkpoint_sources_unchanged\": 7,\n        \"Python_AST_files\": compiled, \"complete_reference_provenance\": reference_fact,\n        \"complete_source65_machine\": admission,\n        \"all_inputs\": list(watched.values()), \"all_input_versions\": {p: list(v) for p, v in versions.items()},\n        \"all_whole_source_inverses\": relations,\n        \"native_executed\": False, \"native_qualification\": None,\n    }\n    return products, fact\n\n\ndef emit(root, name, raw):\n    path = root.joinpath(*PurePosixPath(name).parts)\n    need(not any(p.is_symlink() for p in (path, *path.parents)), \"no output symlink\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(read(path, pin(raw)) == raw, \"whole create-only native input readback\")\n    return dict(path=str(path), **pin(raw))\n\n\ndef materialize(args, destination):\n    products, fact = derive(args, destination)\n    destination.mkdir(mode=0o700, exist_ok=False)\n    files = {n: emit(destination, n, raw) for n, raw in sorted(products.items())}\n    need(len(list(destination.rglob(\"*\"))) >= len(files), \"all prepared native inputs exist\")\n    for name, raw in products.items():\n        need(read(destination / name, pin(raw)) == raw, \"all complete prepared inputs survive materialization\")\n    fact[\"files\"] = files\n    fact[\"complete_output_files\"] = len(files)\n    fact[\"whole_output_bytes\"] = sum(row[\"bytes\"] for row in files.values())\n    return fact\n"
+  },
+  "before": {
+    "bytes": 22821,
+    "sha256": "8ebfaff7f777f46b1ae156f47128e2d868f95d62535a3b9a5049de30bad317fa",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Materialize a genuine same-job current110/65/64 and original975 input binding.\n\nNo Torch or native computation is executed by this factory.  The original\nnumerical comparison remains a separate actual invocation with every case.\n\"\"\"\nimport argparse\nimport ast\nimport copy\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport stat\nimport sys\nimport types\n\nCHECKPOINT_PINS = {\"adapters.py\":{\"bytes\":8456,\"sha256\":\"0a0d2fa1481bcb1074c62a1b5e27fd59cdcbd12ef1c8759e18e100e2ef247b7e\"},\"fixtures.py\":{\"bytes\":5869,\"sha256\":\"d1d180040861cae2b71ed565c3d3da88d144c823513a54aea7bc20508df892b3\"},\"runtime_support.py\":{\"bytes\":4386,\"sha256\":\"f3102692ddafbb354f1fe7467270d8dba621e334ace0347a66a94ccd9b5f8d94\"},\"native_compare.py\":{\"bytes\":17640,\"sha256\":\"df74340680692ba3257a5242404f0aa484f2a0d844472a62984eb12b6c6a6db6\"},\"current_build.py\":{\"bytes\":5573,\"sha256\":\"6324378b9dbda73e8faa3b653cab59b0ee3b88e0852a9173b5afb45a6d93dfa0\"},\"NUMERIC_ACTUAL_ADMISSION.py\":{\"bytes\":19560,\"sha256\":\"8dedd359a83d51926dcaae4b12608d922cc1dbdb71c446444bb31ac02b810c65\"},\"CURRENT_NATIVE_AUTHORITY.py\":{\"bytes\":15940,\"sha256\":\"193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168\"},\"additional_protocol_body.py\":{\"bytes\":3197,\"sha256\":\"f532ebf56e8fa07c879d2402dfb1d35084f9b0dc0c5cb5c93a094c70b24c1553\"},\"additional_resources_body.py\":{\"bytes\":2310,\"sha256\":\"8857d2b74801f0975753d41349215a7cd0769caca7b0f7c2db31485da49ad27b\"},\"COMPLETE_ROUTE_RELATIONS.json\":{\"bytes\":37023,\"sha256\":\"6efddba341ec3389f7bf1d18de1811c4690bd90d646a4005ab7b630b9b32d56d\"},\"PRODUCER_BINDING.json\":{\"bytes\":34043,\"sha256\":\"7014298eb5d31647d0f433240af16ae52718c51f1882ea330bf534300c0c390b\"},\"ORIGINAL_INPUTS.json\":{\"bytes\":13220,\"sha256\":\"e5593371a489b34135e630fdeb4a664a6fb1c9eb5fe889121b875421a08e4f9f\"}}\nBRIDGE_PINS = {\n    \"CI_NATIVE975_AUTHORITY.py\": {\"bytes\": 21386, \"sha256\": \"09068d20ccc6e13903a466a568e7a455d6746f5d44016af13ffbef867b8c988a\"},\n    \"CI_REFERENCE975_PROVENANCE.py\": {\"bytes\": 15990, \"sha256\": \"f33579d74bcb9dcb7926b98ea8ca8611a687b2bfa784076c117fb90a1edcb6ab\"},\n    \"CI_ADMISSION.py\": {\"bytes\": 34307, \"sha256\": \"350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0\"},\n}\nREFERENCE_DRIVER = {\"bytes\": 33231, \"sha256\": \"c45a7d8671a74809ca63fd761cf95d1625d5f78f0fc546c0f016a906d7760f23\"}\nREFERENCE_FACTORY = {\"bytes\": 48106, \"sha256\": \"2d099b82d3cd52d3ae76f5d3dea91194358bae675b9012a5348cc081c057cfa1\"}\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\n\ndef pin(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest()}\n\n\ndef identity(st):\n    return tuple(getattr(st, field) for field in (\n        \"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\", \"st_uid\", \"st_gid\"))\n\n\ndef read(path, expected=None):\n    path = Path(path).absolute()\n    need(path.resolve(strict=True) == path, \"physical input without symlink components\")\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1, \"one regular input link\")\n    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)\n    try:\n        need(identity(os.fstat(fd)) == identity(before), \"opened exact input\")\n        parts = []\n        while True:\n            part = os.read(fd, 1 << 20)\n            if not part:\n                break\n            parts.append(part)\n        raw = b\"\".join(parts)\n        need(identity(os.fstat(fd)) == identity(before), \"unchanged input during complete read\")\n    finally:\n        os.close(fd)\n    need(identity(path.lstat()) == identity(before) and len(raw) == before.st_size, \"complete stable input EOF\")\n    if expected is not None:\n        need(pin(raw) == {k: expected[k] for k in (\"bytes\", \"sha256\")}, \"full input pin: \" + str(path))\n    return raw\n\n\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + \"\\n\").encode()\n\n\ndef parse(raw):\n    def pairs(items):\n        out = {}\n        for key, value in items:\n            need(key not in out, \"duplicate native binding field\")\n            out[key] = value\n        return out\n    def invalid(value):\n        raise ValueError(\"nonfinite native binding value: \" + value)\n    return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)\n\n\ndef module(raw, path, name, injected=None):\n    ast.parse(raw, filename=str(path))\n    value = types.ModuleType(name)\n    value.__file__ = str(path)\n    if injected:\n        value.__dict__.update(injected)\n    exec(compile(raw, str(path), \"exec\", dont_inherit=True, optimize=0), value.__dict__)\n    return value\n\n\ndef row3(row):\n    need(type(row) is dict and {\"path\", \"bytes\", \"sha256\"} <= set(row), \"complete physical input row\")\n    return {k: row[k] for k in (\"path\", \"bytes\", \"sha256\")}\n\n\ndef modify(before, old, new, label):\n    need(before.count(old) == 1, \"one whole native binding derivation site: \" + label)\n    at = before.index(old)\n    after = before[:at] + new + before[at + len(old):]\n    need(after[:at] + old + after[at + len(new):] == before, \"whole native binding edit inverse\")\n    relation = {\n        \"label\": label, \"before\": dict(**pin(before), whole_utf8=before.decode()),\n        \"after\": dict(**pin(after), whole_utf8=after.decode()),\n        \"edits\": [dict(offset=at, before=pin(before), after=pin(after),\n                       removed=old.decode(), inserted=new.decode())],\n        \"complete_forward_reverse_equal\": True,\n    }\n    return after, relation\n\n\ndef rewritten_sources(original):\n    output = dict(original)\n    relations = {}\n    before = original[\"current_build.py\"]\n    site = b\"def prepare(repository, controls, request, strict):\\n\"\n    added = site + (\n        '    if type(request) is dict and request.get(\"schema\") == \"heptatorch.logical-not.current-ci-native975-cold-endpoint.v1\":\\n'\n        '        bridge = strict.module(Path(controls) / \"CI_NATIVE975_AUTHORITY.py\", \"_native975_explicit_ci_authority\")\\n'\n        '        return bridge.prepare(repository, controls, request, strict)\\n').encode()\n    output[\"current_build.py\"], relations[\"current_build.py\"] = modify(\n        before, site, added, \"explicit current CI branch; every historical build predicate remains\")\n    before = original[\"runtime_support.py\"]\n    site = b'    fixed = json.loads(fixed_raw)\\n'\n    added = site + (\n        '    if fixed.get(\"schema\") == \"heptatorch.logical-not.ci-native975.reference-producers.v1\":\\n'\n        '        authority = module(HERE / \"CI_REFERENCE975_PROVENANCE.py\", \"_native975_actual_ci_reference_provenance\")\\n'\n        '        return authority.producer_inputs(strict, fixed, HERE)\\n').encode()\n    output[\"runtime_support.py\"], relations[\"runtime_support.py\"] = modify(\n        before, site, added, \"explicit actual CI reference producer branch; complete historical branch retained\")\n    need({n for n in original if output[n] != original[n]} == {\"current_build.py\", \"runtime_support.py\"},\n         \"only two explicit source-interface branches before physical data binding\")\n    need(output[\"native_compare.py\"] == original[\"native_compare.py\"]\n         and output[\"adapters.py\"] == original[\"adapters.py\"]\n         and output[\"fixtures.py\"] == original[\"fixtures.py\"]\n         and output[\"additional_protocol_body.py\"] == original[\"additional_protocol_body.py\"]\n         and output[\"additional_resources_body.py\"] == original[\"additional_resources_body.py\"],\n         \"entire original aggregate, all cases and all numerical/Owner/protocol/resource algorithms\")\n    return output, relations\n\n\ndef declarations(args):\n    need(all(getattr(args, name, None) is not None for name in (\n        \"repo\", \"head\", \"run_id\", \"attempt\", \"controls\", \"reference_report\",\n        \"reference_bytes\", \"reference_sha256\", \"native_report\", \"machine_report\")),\n        \"true current references, CI65 and all64 proof remain unbound\")\n    need(len(args.head) == 40 and all(c in \"0123456789abcdef\" for c in args.head)\n         and args.run_id.isdecimal() and int(args.run_id) > 0\n         and args.attempt.isdecimal() and int(args.attempt) > 0,\n         \"explicit current checkout/run/attempt\")\n    need(type(args.reference_bytes) is int and args.reference_bytes > 0\n         and len(args.reference_sha256) == 64, \"whole actual reference-pipeline report pin\")\n\n\ndef derive(args, destination):\n    declarations(args)\n    destination = Path(destination)\n    repo, controls = Path(args.repo), Path(args.controls)\n    need(repo.is_absolute() and controls.is_absolute()\n         and repo.resolve(strict=True) == repo and controls.resolve(strict=True) == controls\n         and repo in controls.parents and destination.is_absolute()\n         and destination.parent.resolve(strict=True) == destination.parent\n         and not destination.exists() and repo not in destination.parents and destination not in repo.parents,\n         \"fresh isolated native inputs outside the entire fixed checkout\")\n    watched, versions = {}, {}\n    def take(row):\n        row = row3(row)\n        p = Path(row[\"path\"])\n        before = identity(p.lstat())\n        raw = read(p, row)\n        after = identity(p.lstat())\n        need(before == after and (row[\"path\"] not in watched or watched[row[\"path\"]] == row)\n             and (row[\"path\"] not in versions or versions[row[\"path\"]] == after),\n             \"every complete native input has one stable version and byte identity\")\n        watched[row[\"path\"]], versions[row[\"path\"]] = row, after\n        return raw\n    def observe(path):\n        path = Path(path)\n        raw = read(path)\n        row = dict(path=str(path), **pin(raw))\n        need(take(row) == raw, \"whole actual metadata observed twice\")\n        return row, raw\n    bridges = {n: take(dict(path=str(controls / n), **p)) for n, p in BRIDGE_PINS.items()}\n    B = module(bridges[\"CI_NATIVE975_AUTHORITY.py\"], controls / \"CI_NATIVE975_AUTHORITY.py\",\n               \"_native975_full_ci_binding\")\n    P = module(bridges[\"CI_REFERENCE975_PROVENANCE.py\"], controls / \"CI_REFERENCE975_PROVENANCE.py\",\n               \"_native975_original_reference_provenance\")\n    A = module(bridges[\"CI_ADMISSION.py\"], controls / \"CI_ADMISSION.py\",\n               \"_native975_whole_ci_admission\", {\"need\": need, \"pin\": pin, \"enc\": enc, \"parse\": parse, \"Path\": Path})\n    package = repo / \"runtime/current110\"\n    source_lock, actual_lock = A.ci_locks(observe, package, args.native_report, args.machine_report, args.head)\n    admission = A.api_verify_ci_endpoint(take, source_lock, actual_lock)\n    need(Path(actual_lock[\"cold\"][\"outer_report\"][\"path\"]).parent.parent.name\n         == \"heptatorch-current110-\" + args.run_id + \"-\" + args.attempt,\n         \"the actual native65 and machine stages belong to this live CI run\")\n    reference_row = dict(path=str(args.reference_report), bytes=args.reference_bytes,\n                         sha256=args.reference_sha256)\n    reference = parse(take(reference_row))\n    need(reference[\"head\"] == args.head and reference[\"run_id\"] == args.run_id\n         and reference[\"attempt\"] == args.attempt\n         and reference[\"status\"] == \"PASS_COMPLETE975_GENUINE_INDEPENDENT_TORCH_REFERENCES\",\n         \"both true references belong to the same actual checkout/run/attempt\")\n    producer_report = parse(take(reference[\"reference_binding\"]))\n    source_plan_row = producer_report[\"files\"][\"SOURCE_PLAN.json\"]\n    source_plan = parse(take(source_plan_row))\n    binding_root = Path(reference[\"reference_binding\"][\"path\"]).parent\n    first_stage = parse(take(reference[\"actual_references\"][\"original731\"][\"stage_report\"]))\n    other_stage = parse(take(reference[\"actual_references\"][\"additional244\"][\"stage_report\"]))\n    need(first_stage[\"actual_argv\"][1:4] == other_stage[\"actual_argv\"][1:4] == [\"-I\", \"-S\", \"-B\"]\n         and first_stage[\"actual_argv\"][4] == other_stage[\"actual_argv\"][4],\n         \"both complete populations used the same original CI reference controller\")\n    driver_row = dict(path=first_stage[\"actual_argv\"][4], **REFERENCE_DRIVER)\n    factory_row = dict(path=producer_report[\"actual_argv\"][4], **REFERENCE_FACTORY)\n    producer = {\n        \"schema\": P.SCHEMA, \"root\": str(binding_root / \"reference-inputs\"),\n        \"repository\": str(binding_root / \"reference-inputs/repository\"),\n        \"report\": row3(reference[\"reference_binding\"]), \"files\": source_plan[\"files\"],\n        \"bundle\": row3(source_plan_row),\n        \"transport\": row3(producer_report[\"files\"][\"COMPLETE92_SOURCE_RELATION.json\"]),\n        \"ci_authority\": {\n            \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n            \"reference_pipeline\": reference_row, \"reference_driver\": driver_row,\n            \"reference_factory\": factory_row,\n        },\n    }\n    environment = parse(take(reference[\"actual_environment_pipeline\"]))\n    bank = parse(take(environment[\"source_bank\"]))\n    need(bank[\"status\"] == \"PASS_EXACT123_INDEPENDENT_SOURCE_BANK_ONLY\"\n         and bank[\"all_target_files\"] == len(bank[\"files\"]) == 123\n         and bank[\"all_complete_input_versions_unchanged\"] is True,\n         \"complete same-run original92 plus recovered975 source bank\")\n    original = {}\n    for name, expected in CHECKPOINT_PINS.items():\n        row = row3(bank[\"files\"][\"checkpoint/source/\" + name])\n        need({k: row[k] for k in (\"bytes\", \"sha256\")} == expected,\n             \"entire original numerical checkpoint source: \" + name)\n        original[name] = take(row)\n    strict = module(original[\"adapters.py\"], bank[\"files\"][\"checkpoint/source/adapters.py\"][\"path\"],\n                    \"_native975_original_strict_adapter\")\n    reference_fact, reference_inputs = P.verify(strict, producer, controls)\n    for row in reference_inputs.values():\n        take(row)\n    output, relations = rewritten_sources(original)\n    for name, value in ((\"PRODUCER_BINDING.json\", producer),\n                        (\"ORIGINAL_INPUTS.json\", {\n                            n[len(\"repository/\"):]: {k: r[k] for k in (\"bytes\", \"sha256\")}\n                            for n, r in producer[\"files\"].items() if n.startswith(\"repository/\")})):\n        need(name in original, \"whole original declaration exists\")\n        output[name], relations[name] = modify(original[name], original[name], enc(value),\n            \"entire explicitly derived current CI data declaration: \" + name)\n    need(len(parse(output[\"ORIGINAL_INPUTS.json\"])) == 85, \"all85 original complete repository inputs\")\n    namespace = parse(take(environment[\"namespace\"]))\n    plan_raw = take(namespace[\"fixed_plan\"])\n    fixtures = module(original[\"fixtures.py\"], bank[\"files\"][\"checkpoint/source/fixtures.py\"][\"path\"],\n                      \"_native975_unchanged_full_fixed_fixtures\")\n    cases = fixtures.prepare(Path(producer[\"repository\"]))\n    need(enc(cases.plan) == plan_raw and len(cases.legacy) == 731 and len(cases.added) == 244\n         and enc(cases.legacy) == take(producer[\"files\"][\"ORIGINAL731_FIXED_INPUT.json\"])\n         and enc(cases.added) == take(producer[\"files\"][\"ADDITIONAL244_PROJECTED_INPUT.json\"]),\n         \"entire original731 and additive244 ordered case objects and every integer word\")\n    output[\"FIXED_PLAN.json\"] = plan_raw\n    index = parse(take(actual_lock[\"source_index\"]))\n    flat, copied = {}, {}\n    for group, prefix in ((\"source82\", \"source82\"), (\"client14\", \"client14\"),\n                          (\"canonical_client14\", \"canonical-client14\")):\n        for name, row in index[group].items():\n            relative = prefix + \"/\" + name\n            raw = take(row)\n            flat[relative] = pin(raw)\n            copied[\"candidate/\" + relative] = raw\n    need(len(copied) == len(flat) == 110, \"all110 complete current physical source copies\")\n    projection = {\n        \"schema\": B.SOURCE_SCHEMA, \"status\": B.SOURCE_STATUS, \"actual_source\": True, \"unit_count\": 64,\n        \"files\": flat, \"limits\": source_lock[\"limits\"], \"canonical_source_index\": actual_lock[\"source_index\"],\n        \"canonical_source_binding\": actual_lock[\"source_report\"], \"canonical_profile\": source_lock[\"canonical_profile\"],\n        \"copied_source_root\": str(destination / \"candidate\"), \"historical_H_source_index_fabricated\": False,\n        \"native_qualification\": None, \"full_SOURCE_admission\": None,\n    }\n    projection_raw = enc(projection)\n    output[\"CI_SOURCE_PROJECTION.json\"] = projection_raw\n    projection_row = dict(path=str(destination / \"comparison/CI_SOURCE_PROJECTION.json\"), **pin(projection_raw))\n    expected = {\n        \"schema\": \"heptatorch.logical-not.ci-native975.expected-source.v1\",\n        \"files\": flat, \"limits\": source_lock[\"limits\"], \"counts\": source_lock[\"counts\"],\n        \"runtime\": flat[\"source82/tools/current_runtime/source/runtime.hepta\"],\n        \"required_functions\": source_lock[\"required_functions\"],\n        \"actual_supervised_report\": actual_lock[\"cold_report\"],\n        \"ci_binding\": {\n            \"schema\": B.BINDING_SCHEMA, \"head\": args.head, \"source_lock\": source_lock,\n            \"actual_lock\": actual_lock, \"source_projection\": projection_row,\n            \"copied_source_root\": str(destination / \"candidate\"),\n        },\n    }\n    output[\"EXPECTED_SOURCE.json\"] = enc(expected)\n    output.update(bridges)\n    output[\"COMPLETE_CI_SOURCE_RELATIONS.json\"] = enc({\n        \"schema\": \"heptatorch.logical-not.ci-native975.complete-source-adaptation.v1\",\n        \"original_checkpoint_files\": CHECKPOINT_PINS,\n        \"all_four_complete_original_source_data_inverses\": relations,\n        \"complete_generic_build_verifier_retained\": True,\n        \"complete_original_native_comparison_source_unchanged\": pin(original[\"native_compare.py\"]),\n        \"original_populations\": {\"original\": 731, \"additional\": 244, \"total\": 975},\n        \"original_resource_population_unchanged\": True,\n        \"old_H_qualification_inherited\": False, \"native_execution\": False,\n    })\n    need({n for n in original if output[n] != original[n]} == {\n        \"current_build.py\", \"runtime_support.py\", \"PRODUCER_BINDING.json\", \"ORIGINAL_INPUTS.json\"},\n        \"exact four source/data changes, other eight complete checkpoint sources retained\")\n    source_manifest = {\n        \"schema\": \"heptatorch.r54.logical-not.comparison-source-inputs.v1\",\n        \"qualification\": None, \"files\": {n: pin(b) for n, b in sorted(output.items())},\n    }\n    output[\"COMPLETE_SOURCE_INPUTS.json\"] = enc(source_manifest)\n    native_request = {\n        \"schema\": \"heptatorch.r54.logical-not.native-request.v1\", \"ready\": True,\n        \"source_manifest\": dict(path=str(destination / \"comparison/COMPLETE_SOURCE_INPUTS.json\"),\n                                **pin(output[\"COMPLETE_SOURCE_INPUTS.json\"])),\n        \"cold\": {\"schema\": B.ENDPOINT_SCHEMA, \"candidate\": str(destination / \"candidate\"),\n                 \"source_index\": projection_row, \"build_report\": actual_lock[\"build\"],\n                 \"native\": actual_lock[\"native\"], \"supervised_report\": actual_lock[\"cold_report\"]},\n        \"legacy_reference\": {\n            \"directory\": str(Path(reference[\"actual_references\"][\"original731\"][\"reference_report\"][\"path\"]).parent),\n            \"report\": row3(reference[\"actual_references\"][\"original731\"][\"reference_report\"])},\n        \"added_reference\": {\n            \"directory\": str(Path(reference[\"actual_references\"][\"additional244\"][\"reference_report\"][\"path\"]).parent),\n            \"report\": row3(reference[\"actual_references\"][\"additional244\"][\"reference_report\"])},\n        \"output\": str(destination.parent / \"actual-numerical\"),\n    }\n    need(not Path(native_request[\"output\"]).exists(), \"fresh original aggregate numerical output\")\n    products = {**copied, **{\"comparison/\" + n: raw for n, raw in output.items()}}\n    products[\"NATIVE_REQUEST.json\"] = enc(native_request)\n    products[\"COMPLETE_BINDING.json\"] = enc({\n        \"schema\": \"heptatorch.logical-not.ci-native975.actual-input-binding.v1\",\n        \"status\": \"PASS_SOURCE_AND_ACTUAL_REFERENCE_BINDING_ONLY\",\n        \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n        \"complete_reference_provenance\": reference_fact, \"complete_current_source65_machine\": admission,\n        \"all110_physical_copies_identical\": True, \"complete_original_numerical_algorithms_unchanged\": True,\n        \"all_original731_plus244_cases_preserved\": True, \"original24MiB_resource_test_preserved\": True,\n        \"original120second_frame_timeout_preserved\": True,\n        \"native_request\": dict(path=str(destination / \"NATIVE_REQUEST.json\"), **pin(products[\"NATIVE_REQUEST.json\"])),\n        \"native_execution\": False, \"native_qualification\": None,\n    })\n    compiled = []\n    for name, raw in products.items():\n        relative = PurePosixPath(name)\n        need(str(relative) == name and not relative.is_absolute() and \"..\" not in relative.parts,\n             \"closed ordinary create-only output path\")\n        if name.endswith(\".py\"):\n            ast.parse(raw, filename=name)\n            compile(raw, name, \"exec\", dont_inherit=True, optimize=0)\n            compiled.append(name)\n    for row in list(watched.values()):\n        take(row)\n    fact = {\n        \"schema\": \"heptatorch.logical-not.ci-native975.factory-result.v1\",\n        \"head\": args.head, \"run_id\": args.run_id, \"attempt\": args.attempt,\n        \"original_cases\": 731, \"additional_cases\": 244, \"total_cases\": 975,\n        \"copied_source_members\": 110, \"checkpoint_source_changes\": 4,\n        \"other_complete_checkpoint_sources_unchanged\": 8,\n        \"Python_AST_files\": compiled, \"complete_reference_provenance\": reference_fact,\n        \"complete_source65_machine\": admission,\n        \"all_inputs\": list(watched.values()), \"all_input_versions\": {p: list(v) for p, v in versions.items()},\n        \"all_whole_source_inverses\": relations,\n        \"native_executed\": False, \"native_qualification\": None,\n    }\n    return products, fact\n\n\ndef emit(root, name, raw):\n    path = root.joinpath(*PurePosixPath(name).parts)\n    need(not any(p.is_symlink() for p in (path, *path.parents)), \"no output symlink\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n    need(read(path, pin(raw)) == raw, \"whole create-only native input readback\")\n    return dict(path=str(path), **pin(raw))\n\n\ndef materialize(args, destination):\n    products, fact = derive(args, destination)\n    destination.mkdir(mode=0o700, exist_ok=False)\n    files = {n: emit(destination, n, raw) for n, raw in sorted(products.items())}\n    need(len(list(destination.rglob(\"*\"))) >= len(files), \"all prepared native inputs exist\")\n    for name, raw in products.items():\n        need(read(destination / name, pin(raw)) == raw, \"all complete prepared inputs survive materialization\")\n    fact[\"files\"] = files\n    fact[\"complete_output_files\"] = len(files)\n    fact[\"whole_output_bytes\"] = sum(row[\"bytes\"] for row in files.values())\n    return fact\n"
+  },
+  "complete_forward_and_reverse": true,
+  "edits": [
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_AUTHORITY.py",
+      "before_utf8": "CI_NATIVE975_AUTHORITY.py",
+      "offset": 9823,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22830,
+        "sha256": "8d17313342c0343f0208ee8b0053bc2f1b5f67d2b2a87825d76e158fee70a0ac"
+      },
+      "whole_before": {
+        "bytes": 22821,
+        "sha256": "8ebfaff7f777f46b1ae156f47128e2d868f95d62535a3b9a5049de30bad317fa"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_AUTHORITY.py",
+      "before_utf8": "CI_NATIVE975_AUTHORITY.py",
+      "offset": 9782,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22839,
+        "sha256": "9321e5c46c79d3a62cf3e9f06b65ba0ff806418317f148c553ef6001916432dc"
+      },
+      "whole_before": {
+        "bytes": 22830,
+        "sha256": "8d17313342c0343f0208ee8b0053bc2f1b5f67d2b2a87825d76e158fee70a0ac"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_AUTHORITY.py",
+      "before_utf8": "CI_NATIVE975_AUTHORITY.py",
+      "offset": 5873,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22848,
+        "sha256": "33760bcdb3712c91dfcd8da771e9eacaa08f54196488e62a01e760f6de29ffe2"
+      },
+      "whole_before": {
+        "bytes": 22839,
+        "sha256": "9321e5c46c79d3a62cf3e9f06b65ba0ff806418317f148c553ef6001916432dc"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_AUTHORITY.py",
+      "before_utf8": "CI_NATIVE975_AUTHORITY.py",
+      "offset": 1839,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22857,
+        "sha256": "58a77776fad5176ca920bffa5298ae7675ac18c90da12cc04f7845d8fd59df33"
+      },
+      "whole_before": {
+        "bytes": 22848,
+        "sha256": "33760bcdb3712c91dfcd8da771e9eacaa08f54196488e62a01e760f6de29ffe2"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_PROVENANCE.py",
+      "before_utf8": "CI_REFERENCE975_PROVENANCE.py",
+      "offset": 10001,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22863,
+        "sha256": "78b399924966764613ec4bcdaeac9c7d060e905c967351643609fcb2bb15d8d2"
+      },
+      "whole_before": {
+        "bytes": 22857,
+        "sha256": "58a77776fad5176ca920bffa5298ae7675ac18c90da12cc04f7845d8fd59df33"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_PROVENANCE.py",
+      "before_utf8": "CI_REFERENCE975_PROVENANCE.py",
+      "offset": 9956,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22869,
+        "sha256": "6073c06e83e796e90a59f8618ccd3ec9ff0ee258ef245bb6aab4a279ff9b88f1"
+      },
+      "whole_before": {
+        "bytes": 22863,
+        "sha256": "78b399924966764613ec4bcdaeac9c7d060e905c967351643609fcb2bb15d8d2"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_PROVENANCE.py",
+      "before_utf8": "CI_REFERENCE975_PROVENANCE.py",
+      "offset": 6485,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22875,
+        "sha256": "a50d9173506165aa386184a96af559893114d715fe647bfae3873fe7886df20d"
+      },
+      "whole_before": {
+        "bytes": 22869,
+        "sha256": "6073c06e83e796e90a59f8618ccd3ec9ff0ee258ef245bb6aab4a279ff9b88f1"
+      }
+    },
+    {
+      "after_utf8": "CI_CLASSIFICATION1799_PROVENANCE.py",
+      "before_utf8": "CI_REFERENCE975_PROVENANCE.py",
+      "offset": 1977,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22881,
+        "sha256": "4f2bafa113f3e46ec82b19d2a25324eef7b911cdb4c8b5e67367cfe044f9f7c1"
+      },
+      "whole_before": {
+        "bytes": 22875,
+        "sha256": "a50d9173506165aa386184a96af559893114d715fe647bfae3873fe7886df20d"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 21065,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22888,
+        "sha256": "2e538bf77fef2c9643e2ad0bd6cc308d577adcedb108640abd488e02b18a9999"
+      },
+      "whole_before": {
+        "bytes": 22881,
+        "sha256": "4f2bafa113f3e46ec82b19d2a25324eef7b911cdb4c8b5e67367cfe044f9f7c1"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 19776,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22895,
+        "sha256": "b33ce936e6f0d82f4307a2639e87eeb2ecf3b1ea68869951aa2a427ad77d6646"
+      },
+      "whole_before": {
+        "bytes": 22888,
+        "sha256": "2e538bf77fef2c9643e2ad0bd6cc308d577adcedb108640abd488e02b18a9999"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 17264,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22902,
+        "sha256": "ccc19055ee5fc0d8ef6d43d1b671c7c0319b36a37b59e820093eb984424a0041"
+      },
+      "whole_before": {
+        "bytes": 22895,
+        "sha256": "b33ce936e6f0d82f4307a2639e87eeb2ecf3b1ea68869951aa2a427ad77d6646"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 16485,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22909,
+        "sha256": "b59760ddf87f7762a2bf808bf281bbff83b0e50e163c11bfd712a5de55be5f4b"
+      },
+      "whole_before": {
+        "bytes": 22902,
+        "sha256": "ccc19055ee5fc0d8ef6d43d1b671c7c0319b36a37b59e820093eb984424a0041"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 6383,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22916,
+        "sha256": "166c8d212f6ce140be7c3d07a36059385d2b3dc4c31c45aea409ffab95dae49a"
+      },
+      "whole_before": {
+        "bytes": 22909,
+        "sha256": "b59760ddf87f7762a2bf808bf281bbff83b0e50e163c11bfd712a5de55be5f4b"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.classification1799",
+      "before_utf8": "heptatorch.logical-not",
+      "offset": 5764,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22923,
+        "sha256": "1360740f17b1c16bc5de5a7aba42c4314ba81a42932aec2c110577059b6ed830"
+      },
+      "whole_before": {
+        "bytes": 22916,
+        "sha256": "166c8d212f6ce140be7c3d07a36059385d2b3dc4c31c45aea409ffab95dae49a"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 21133,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22932,
+        "sha256": "63c2fe390eca708e29420661592dba949086cdd79ee413258ddc98019bd80de7"
+      },
+      "whole_before": {
+        "bytes": 22923,
+        "sha256": "1360740f17b1c16bc5de5a7aba42c4314ba81a42932aec2c110577059b6ed830"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 19837,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22941,
+        "sha256": "ae4a23cfc536569194e73ca4bd1176b48f2a75130a8dd8655da4c3bdfbe9857d"
+      },
+      "whole_before": {
+        "bytes": 22932,
+        "sha256": "63c2fe390eca708e29420661592dba949086cdd79ee413258ddc98019bd80de7"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 17318,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22950,
+        "sha256": "0a8c5243442b974e13c4e9eda35e32cf07be81df47fc40a8d5d1c22b1c79a106"
+      },
+      "whole_before": {
+        "bytes": 22941,
+        "sha256": "ae4a23cfc536569194e73ca4bd1176b48f2a75130a8dd8655da4c3bdfbe9857d"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 16532,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22959,
+        "sha256": "32e5e466108c41a84e99fe9e5605b14f6c9dd54b3ed87429a82b38ca3b50e8ce"
+      },
+      "whole_before": {
+        "bytes": 22950,
+        "sha256": "0a8c5243442b974e13c4e9eda35e32cf07be81df47fc40a8d5d1c22b1c79a106"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 14677,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22968,
+        "sha256": "1e8345f35aa47a96b3c0e90f0447b57a31562533b4f8db92485bdedf6b0f26b4"
+      },
+      "whole_before": {
+        "bytes": 22959,
+        "sha256": "32e5e466108c41a84e99fe9e5605b14f6c9dd54b3ed87429a82b38ca3b50e8ce"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 13582,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22977,
+        "sha256": "49a653fc65bcda31ba216daddf52e969a0e83400c8c250dc0496df13eee9eca7"
+      },
+      "whole_before": {
+        "bytes": 22968,
+        "sha256": "1e8345f35aa47a96b3c0e90f0447b57a31562533b4f8db92485bdedf6b0f26b4"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 10220,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22986,
+        "sha256": "8f92a5e0195b693911c509743753819d8eea5d66710dac878cff406c2fca7f41"
+      },
+      "whole_before": {
+        "bytes": 22977,
+        "sha256": "49a653fc65bcda31ba216daddf52e969a0e83400c8c250dc0496df13eee9eca7"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 10088,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 22995,
+        "sha256": "47bf41024fe78754e59a16a26b2eeb018cc7f62db5e60dfb9b33806406948264"
+      },
+      "whole_before": {
+        "bytes": 22986,
+        "sha256": "8f92a5e0195b693911c509743753819d8eea5d66710dac878cff406c2fca7f41"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 9930,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 23004,
+        "sha256": "a75fe19839f162b422d7bfd865fc82785d602d8ae6c817e807d50304db9e7d1b"
+      },
+      "whole_before": {
+        "bytes": 22995,
+        "sha256": "47bf41024fe78754e59a16a26b2eeb018cc7f62db5e60dfb9b33806406948264"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 6545,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 23013,
+        "sha256": "fc65a15ffdb02cfe2081715be835638007e6aec37ca9b9de363d41e8e8172d9c"
+      },
+      "whole_before": {
+        "bytes": 23004,
+        "sha256": "a75fe19839f162b422d7bfd865fc82785d602d8ae6c817e807d50304db9e7d1b"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 6423,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 23022,
+        "sha256": "b4be7641ca8d470cd6ebb94b273f633d64ecb3856fa35b7d2aa6f38792b988da"
+      },
+      "whole_before": {
+        "bytes": 23013,
+        "sha256": "fc65a15ffdb02cfe2081715be835638007e6aec37ca9b9de363d41e8e8172d9c"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 5934,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 23031,
+        "sha256": "b0b4c36df1a737013cf0c4de2dd48a78daf329aaf8ce9b4b829d6d569b3daa1d"
+      },
+      "whole_before": {
+        "bytes": 23022,
+        "sha256": "b4be7641ca8d470cd6ebb94b273f633d64ecb3856fa35b7d2aa6f38792b988da"
+      }
+    },
+    {
+      "after_utf8": "classification1799",
+      "before_utf8": "native975",
+      "offset": 5805,
+      "purpose": "explicit distinct classification route identity",
+      "whole_after": {
+        "bytes": 23040,
+        "sha256": "d3056acdb039a883ec58f113199010e94f21ca1a2a775c2fbb8820ff25506d43"
+      },
+      "whole_before": {
+        "bytes": 23031,
+        "sha256": "b0b4c36df1a737013cf0c4de2dd48a78daf329aaf8ce9b4b829d6d569b3daa1d"
+      }
+    },
+    {
+      "after_utf8": "original731/additional1068 input binding",
+      "before_utf8": "original975 input binding",
+      "offset": 78,
+      "purpose": "explicit complete population",
+      "whole_after": {
+        "bytes": 23055,
+        "sha256": "f907756e69434a8b3c70828b8a667c666d5b36e68b4e408492fd93927281f3c1"
+      },
+      "whole_before": {
+        "bytes": 23040,
+        "sha256": "d3056acdb039a883ec58f113199010e94f21ca1a2a775c2fbb8820ff25506d43"
+      }
+    },
+    {
+      "after_utf8": "CHECKPOINT_PINS = {'adapters.py': {'bytes': 8471, 'sha256': '5e1253d28a1fa9a95e58332b65da8e86ce754440046c6b36fa3bc3a432b1d2b5'}, 'fixtures.py': {'bytes': 8511, 'sha256': '252b3c0db0b562f65da85c7a563174f43f8fb462129adbe5adb8328becf195a4'}, 'runtime_support.py': {'bytes': 1080, 'sha256': 'cffa0c97c31fb2158a1fc108d94f84c0acd08c5ac7c2eea57946ba47eca2d854'}, 'native_compare.py': {'bytes': 17035, 'sha256': '560b8ad40b58bcf23184efa68561996cff3afd7df5413b8957e209d3a2bd53ea'}, 'current_build.py': {'bytes': 5128, 'sha256': '870424825a7c1c6537488729f6f1130dd3dbd9de3733ec6e6997603b3df17c26'}, 'additional_protocol_body.py': {'bytes': 3157, 'sha256': '47f44ae040ff53129ad7317a1c16867ed91513aab34eb668b0dc5922dede91b6'}, 'additional_resources_body.py': {'bytes': 2306, 'sha256': '9592cd6ab11e306cc4d9fc4648b3ee43d8798db62ea9c1fd16eba7591ebca0af'}, 'COMPLETE_ROUTE_RELATIONS.json': {'bytes': 62002, 'sha256': '56e3f8ad31495ca5e81695a9d9e4a2d7427f71cf276e29308d2f2e4ee36d734b'}, 'ORIGINAL_INPUTS.json': {'bytes': 10094, 'sha256': '256c3cb5841ea7b763f8cc7d9af04e3aaf4beaed5a70e071719979e9d98c0c45'}, 'FIXED_PLAN.json': {'bytes': 3809, 'sha256': 'a6a24134688fc2e675360d13fa02e7bd622a4c03632ca252e1838d359076eba3'}}",
+      "before_utf8": "CHECKPOINT_PINS = {\"adapters.py\":{\"bytes\":8456,\"sha256\":\"0a0d2fa1481bcb1074c62a1b5e27fd59cdcbd12ef1c8759e18e100e2ef247b7e\"},\"fixtures.py\":{\"bytes\":5869,\"sha256\":\"d1d180040861cae2b71ed565c3d3da88d144c823513a54aea7bc20508df892b3\"},\"runtime_support.py\":{\"bytes\":4386,\"sha256\":\"f3102692ddafbb354f1fe7467270d8dba621e334ace0347a66a94ccd9b5f8d94\"},\"native_compare.py\":{\"bytes\":17640,\"sha256\":\"df74340680692ba3257a5242404f0aa484f2a0d844472a62984eb12b6c6a6db6\"},\"current_build.py\":{\"bytes\":5573,\"sha256\":\"6324378b9dbda73e8faa3b653cab59b0ee3b88e0852a9173b5afb45a6d93dfa0\"},\"NUMERIC_ACTUAL_ADMISSION.py\":{\"bytes\":19560,\"sha256\":\"8dedd359a83d51926dcaae4b12608d922cc1dbdb71c446444bb31ac02b810c65\"},\"CURRENT_NATIVE_AUTHORITY.py\":{\"bytes\":15940,\"sha256\":\"193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168\"},\"additional_protocol_body.py\":{\"bytes\":3197,\"sha256\":\"f532ebf56e8fa07c879d2402dfb1d35084f9b0dc0c5cb5c93a094c70b24c1553\"},\"additional_resources_body.py\":{\"bytes\":2310,\"sha256\":\"8857d2b74801f0975753d41349215a7cd0769caca7b0f7c2db31485da49ad27b\"},\"COMPLETE_ROUTE_RELATIONS.json\":{\"bytes\":37023,\"sha256\":\"6efddba341ec3389f7bf1d18de1811c4690bd90d646a4005ab7b630b9b32d56d\"},\"PRODUCER_BINDING.json\":{\"bytes\":34043,\"sha256\":\"7014298eb5d31647d0f433240af16ae52718c51f1882ea330bf534300c0c390b\"},\"ORIGINAL_INPUTS.json\":{\"bytes\":13220,\"sha256\":\"e5593371a489b34135e630fdeb4a664a6fb1c9eb5fe889121b875421a08e4f9f\"}}",
+      "offset": 427,
+      "purpose": "entire exact CHECKPOINT_PINS binding",
+      "whole_after": {
+        "bytes": 22853,
+        "sha256": "df8ca0e52b197a0d42efe57b8810545c220eeb0275ada690698c516e7941c6b3"
+      },
+      "whole_before": {
+        "bytes": 23055,
+        "sha256": "f907756e69434a8b3c70828b8a667c666d5b36e68b4e408492fd93927281f3c1"
+      }
+    },
+    {
+      "after_utf8": "BRIDGE_PINS = {'CI_CLASSIFICATION1799_AUTHORITY.py': {'bytes': 23327, 'sha256': '2a3c7908d5acb39eeb8cdd0e98e9e3ee625ca111bb3f76c7d0fde2e4f207ecd8'}, 'CI_CLASSIFICATION1799_PROVENANCE.py': {'bytes': 17120, 'sha256': '52b7d0687a4f2b770d7ebaab57b5a8f54aefd12f3bfe09139543a68e69acc80d'}, 'CI_ADMISSION.py': {'bytes': 34307, 'sha256': '350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0'}, 'CURRENT_NATIVE_AUTHORITY.py': {'bytes': 15940, 'sha256': '193e934146d775727adead00866503d836ff595768c609a56dd79811f035e168'}, 'CLASSIFICATION_COMPLETE22_BODIES.json': {'bytes': 31608, 'sha256': '6fa3b835426f7b576e10d499b090329dde7a81bfcacd3e5cfe351bf1e8673ca3'}, 'CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json': {'bytes': 62730, 'sha256': 'd23b61204171b92b6d9f8684c0616cb85a8089942a9f9c734202ebffe53f1cde'}}",
+      "before_utf8": "BRIDGE_PINS = {\n    \"CI_CLASSIFICATION1799_AUTHORITY.py\": {\"bytes\": 21386, \"sha256\": \"09068d20ccc6e13903a466a568e7a455d6746f5d44016af13ffbef867b8c988a\"},\n    \"CI_CLASSIFICATION1799_PROVENANCE.py\": {\"bytes\": 15990, \"sha256\": \"f33579d74bcb9dcb7926b98ea8ca8611a687b2bfa784076c117fb90a1edcb6ab\"},\n    \"CI_ADMISSION.py\": {\"bytes\": 34307, \"sha256\": \"350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0\"},\n}",
+      "offset": 1631,
+      "purpose": "entire exact BRIDGE_PINS binding",
+      "whole_after": {
+        "bytes": 23248,
+        "sha256": "10c16e716425ebbd7e3375b719b55f487146501a855771b774186d48799b7d27"
+      },
+      "whole_before": {
+        "bytes": 22853,
+        "sha256": "df8ca0e52b197a0d42efe57b8810545c220eeb0275ada690698c516e7941c6b3"
+      }
+    },
+    {
+      "after_utf8": "REFERENCE_DRIVER = {'bytes': 33649, 'sha256': '1c1438b5fb7bdb3d8d5fea910af42180f4322f2ea14de87cf127847ab922a3f7'}",
+      "before_utf8": "REFERENCE_DRIVER = {\"bytes\": 33231, \"sha256\": \"c45a7d8671a74809ca63fd761cf95d1625d5f78f0fc546c0f016a906d7760f23\"}",
+      "offset": 2440,
+      "purpose": "entire exact REFERENCE_DRIVER binding",
+      "whole_after": {
+        "bytes": 23248,
+        "sha256": "744a2c46fbacfa8e0028833c126eff68cdcb3a6689d9098db4d7701157a48ec2"
+      },
+      "whole_before": {
+        "bytes": 23248,
+        "sha256": "10c16e716425ebbd7e3375b719b55f487146501a855771b774186d48799b7d27"
+      }
+    },
+    {
+      "after_utf8": "REFERENCE_FACTORY = {'bytes': 48003, 'sha256': 'aeda95f8abc5aa67d85e87a4f999e4f5b810a14f2b4851536fdff0fe500d600c'}",
+      "before_utf8": "REFERENCE_FACTORY = {\"bytes\": 48106, \"sha256\": \"2d099b82d3cd52d3ae76f5d3dea91194358bae675b9012a5348cc081c057cfa1\"}",
+      "offset": 2554,
+      "purpose": "entire exact REFERENCE_FACTORY binding",
+      "whole_after": {
+        "bytes": 23248,
+        "sha256": "fe8c6a0d3245d1c9fb816b9fd4dbb4f9f3fa0414c3ec5f808b2c3b1972538a96"
+      },
+      "whole_before": {
+        "bytes": 23248,
+        "sha256": "744a2c46fbacfa8e0028833c126eff68cdcb3a6689d9098db4d7701157a48ec2"
+      }
+    },
+    {
+      "after_utf8": "def rewritten_sources(original, bridges):\n    raw = bridges[\"CLASSIFICATION_CHECKPOINT_WHOLE_RELATIONS.json\"]\n    relation = parse(raw)\n    need(relation[\"schema\"] == \"heptatorch.classification1799.whole-checkpoint-source-relations.v1\"\n         and relation[\"original\"] == {n: pin(v) for n, v in original.items()}\n         and relation[\"all_original_numerical_control_functions_unchanged\"] is True,\n         \"complete fixed original classification checkpoint\")\n    output = dict(original)\n    for name, item in relation[\"relations\"].items():\n        before = item[\"before\"][\"whole_utf8\"].encode()\n        need(before == original[name] and pin(before) == {k: item[\"before\"][k] for k in (\"bytes\", \"sha256\")},\n             \"whole unchanged original source before every explicit interface edit\")\n        value = before\n        for step in item[\"edits\"]:\n            at, old, new = step[\"offset\"], step[\"before_utf8\"].encode(), step[\"after_utf8\"].encode()\n            need(pin(value) == step[\"whole_before\"] and value[at:at + len(old)] == old,\n                 \"exact complete original interface derivation input\")\n            value = value[:at] + new + value[at + len(old):]\n            need(pin(value) == step[\"whole_after\"], \"complete interface derivation output\")\n        need(value == item[\"after\"][\"whole_utf8\"].encode()\n             and pin(value) == {k: item[\"after\"][k] for k in (\"bytes\", \"sha256\")},\n             \"whole explicit interface derivative\")\n        output[name] = value\n        for step in reversed(item[\"edits\"]):\n            at, old, new = step[\"offset\"], step[\"before_utf8\"].encode(), step[\"after_utf8\"].encode()\n            need(pin(value) == step[\"whole_after\"] and value[at:at + len(new)] == new,\n                 \"complete interface inverse input\")\n            value = value[:at] + old + value[at + len(new):]\n            need(pin(value) == step[\"whole_before\"], \"complete interface inverse output\")\n        need(value == before, \"entire original source restored\")\n    need(set(relation[\"relations\"]) == {\"current_build.py\", \"runtime_support.py\", \"native_compare.py\"}\n         and relation[\"derived\"] == {n: pin(v) for n, v in output.items()},\n         \"exact three interface derivatives and seven unchanged complete files\")\n    def body(raw, name):\n        text = raw.decode(); lines = text.splitlines(keepends=True)\n        node = next(n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef) and n.name == name)\n        return \"\".join(lines[node.lineno - 1:node.end_lineno]).encode()\n    for name in (\"derived_controls\", \"run_original\", \"execute_added\", \"module\", \"enc\", \"functions\"):\n        need(body(output[\"native_compare.py\"], name) == body(original[\"native_compare.py\"], name),\n             \"entire original numerical/control algorithm: \" + name)\n    return output, relation[\"relations\"]",
+      "before_utf8": "def rewritten_sources(original):\n    output = dict(original)\n    relations = {}\n    before = original[\"current_build.py\"]\n    site = b\"def prepare(repository, controls, request, strict):\\n\"\n    added = site + (\n        '    if type(request) is dict and request.get(\"schema\") == \"heptatorch.classification1799.current-ci-classification1799-cold-endpoint.v1\":\\n'\n        '        bridge = strict.module(Path(controls) / \"CI_CLASSIFICATION1799_AUTHORITY.py\", \"_classification1799_explicit_ci_authority\")\\n'\n        '        return bridge.prepare(repository, controls, request, strict)\\n').encode()\n    output[\"current_build.py\"], relations[\"current_build.py\"] = modify(\n        before, site, added, \"explicit current CI branch; every historical build predicate remains\")\n    before = original[\"runtime_support.py\"]\n    site = b'    fixed = json.loads(fixed_raw)\\n'\n    added = site + (\n        '    if fixed.get(\"schema\") == \"heptatorch.classification1799.ci-classification1799.reference-producers.v1\":\\n'\n        '        authority = module(HERE / \"CI_CLASSIFICATION1799_PROVENANCE.py\", \"_classification1799_actual_ci_reference_provenance\")\\n'\n        '        return authority.producer_inputs(strict, fixed, HERE)\\n').encode()\n    output[\"runtime_support.py\"], relations[\"runtime_support.py\"] = modify(\n        before, site, added, \"explicit actual CI reference producer branch; complete historical branch retained\")\n    need({n for n in original if output[n] != original[n]} == {\"current_build.py\", \"runtime_support.py\"},\n         \"only two explicit source-interface branches before physical data binding\")\n    need(output[\"native_compare.py\"] == original[\"native_compare.py\"]\n         and output[\"adapters.py\"] == original[\"adapters.py\"]\n         and output[\"fixtures.py\"] == original[\"fixtures.py\"]\n         and output[\"additional_protocol_body.py\"] == original[\"additional_protocol_body.py\"]\n         and output[\"additional_resources_body.py\"] == original[\"additional_resources_body.py\"],\n         \"entire original aggregate, all cases and all numerical/Owner/protocol/resource algorithms\")\n    return output, relations\n",
+      "offset": 5693,
+      "purpose": "replay all whole original classification interface edits and exact inverses",
+      "whole_after": {
+        "bytes": 23953,
+        "sha256": "67ad8847e5e67d15358deb7b171d3cd852a7d808826a4d0d53132b4dc3f40e83"
+      },
+      "whole_before": {
+        "bytes": 23248,
+        "sha256": "fe8c6a0d3245d1c9fb816b9fd4dbb4f9f3fa0414c3ec5f808b2c3b1972538a96"
+      }
+    },
+    {
+      "after_utf8": "PASS_COMPLETE1799_GENUINE_INDEPENDENT_TORCH_REFERENCES",
+      "before_utf8": "PASS_COMPLETE975_GENUINE_INDEPENDENT_TORCH_REFERENCES",
+      "offset": 12103,
+      "purpose": "same-run whole actual references",
+      "whole_after": {
+        "bytes": 23954,
+        "sha256": "ba8a7aafd06a8777b3548f4a69625d9c52dd34942f80ad4249f2a1c68d66565d"
+      },
+      "whole_before": {
+        "bytes": 23953,
+        "sha256": "67ad8847e5e67d15358deb7b171d3cd852a7d808826a4d0d53132b4dc3f40e83"
+      }
+    },
+    {
+      "after_utf8": "\"additional1068\"",
+      "before_utf8": "\"additional244\"",
+      "offset": 20402,
+      "purpose": "explicit additive reference role",
+      "whole_after": {
+        "bytes": 23955,
+        "sha256": "9a4810f1f3c29e335c0823d96d1b03d858d6dc8d25c5ea0ee88359b8b5747fa4"
+      },
+      "whole_before": {
+        "bytes": 23954,
+        "sha256": "ba8a7aafd06a8777b3548f4a69625d9c52dd34942f80ad4249f2a1c68d66565d"
+      }
+    },
+    {
+      "after_utf8": "\"additional1068\"",
+      "before_utf8": "\"additional244\"",
+      "offset": 20289,
+      "purpose": "explicit additive reference role",
+      "whole_after": {
+        "bytes": 23956,
+        "sha256": "08095003ded1f9ba685d4a68678790e179654102191c8e20a1ce45e90cdf8d1f"
+      },
+      "whole_before": {
+        "bytes": 23955,
+        "sha256": "9a4810f1f3c29e335c0823d96d1b03d858d6dc8d25c5ea0ee88359b8b5747fa4"
+      }
+    },
+    {
+      "after_utf8": "\"additional1068\"",
+      "before_utf8": "\"additional244\"",
+      "offset": 12644,
+      "purpose": "explicit additive reference role",
+      "whole_after": {
+        "bytes": 23957,
+        "sha256": "6e50886c2ded2501172df99473d789f5d9b80282fb4a5487f1102b34b892002d"
+      },
+      "whole_before": {
+        "bytes": 23956,
+        "sha256": "08095003ded1f9ba685d4a68678790e179654102191c8e20a1ce45e90cdf8d1f"
+      }
+    },
+    {
+      "after_utf8": "    original = {}\n    for name, expected in CHECKPOINT_PINS.items():\n        row = row3(source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/\" + name])\n        need({k: row[k] for k in (\"bytes\", \"sha256\")} == expected,\n             \"entire original classification checkpoint source: \" + name)\n        original[name] = take(row)\n    strict = module(original[\"adapters.py\"],\n                    source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/adapters.py\"][\"path\"],\n                    \"_classification1799_original_strict_adapter\")\n",
+      "before_utf8": "    environment = parse(take(reference[\"actual_environment_pipeline\"]))\n    bank = parse(take(environment[\"source_bank\"]))\n    need(bank[\"status\"] == \"PASS_EXACT123_INDEPENDENT_SOURCE_BANK_ONLY\"\n         and bank[\"all_target_files\"] == len(bank[\"files\"]) == 123\n         and bank[\"all_complete_input_versions_unchanged\"] is True,\n         \"complete same-run original92 plus recovered975 source bank\")\n    original = {}\n    for name, expected in CHECKPOINT_PINS.items():\n        row = row3(bank[\"files\"][\"checkpoint/source/\" + name])\n        need({k: row[k] for k in (\"bytes\", \"sha256\")} == expected,\n             \"entire original numerical checkpoint source: \" + name)\n        original[name] = take(row)\n    strict = module(original[\"adapters.py\"], bank[\"files\"][\"checkpoint/source/adapters.py\"][\"path\"],\n                    \"_classification1799_original_strict_adapter\")\n",
+      "offset": 13733,
+      "purpose": "use genuine unchanged classification producer checkpoint instead of logical-not bank",
+      "whole_after": {
+        "bytes": 23643,
+        "sha256": "a4364e8467c939fa9afd3fe9d0701faef9522e743e19e248c0472d495a400d8f"
+      },
+      "whole_before": {
+        "bytes": 23957,
+        "sha256": "6e50886c2ded2501172df99473d789f5d9b80282fb4a5487f1102b34b892002d"
+      }
+    },
+    {
+      "after_utf8": "    output, relations = rewritten_sources(original, bridges)\n    output[\"PRODUCER_BINDING.json\"] = enc(producer)\n    need(output[\"ORIGINAL_INPUTS.json\"] == original[\"ORIGINAL_INPUTS.json\"]\n         and len(parse(output[\"ORIGINAL_INPUTS.json\"])) == 66,\n         \"all66 complete original repository inputs remain byte-for-byte unchanged\")\n    plan_raw = original[\"FIXED_PLAN.json\"]\n    fixtures = module(original[\"fixtures.py\"],\n                      source_plan[\"files\"][\"repository/tests/r54_smallint_classify_v1/fixtures.py\"][\"path\"],\n                      \"_classification1799_unchanged_full_fixed_fixtures\")\n    cases = fixtures.prepare(Path(producer[\"repository\"]))\n    need(enc(cases.plan) == plan_raw and len(cases.legacy) == 731 and len(cases.added) == 1068\n         and sum(len(r[\"actions\"]) for r in cases.legacy) == 2193\n         and sum(len(r[\"actions\"]) for r in cases.added) == 3204\n         and cases.ACTIONS == {1: \"isnan\", 2: \"isinf\", 3: \"isfinite\"}\n         and enc(cases.legacy) == take(source_plan[\"case_files\"][\"ORIGINAL731_FIXED_INPUT.json\"])\n         and enc(cases.added) == take(source_plan[\"case_files\"][\"ADDITIONAL1068_FIXED_INPUT.json\"]),\n         \"entire original731 and additive1068 ordered cases and all5397 calls\")\n",
+      "before_utf8": "    output, relations = rewritten_sources(original)\n    for name, value in ((\"PRODUCER_BINDING.json\", producer),\n                        (\"ORIGINAL_INPUTS.json\", {\n                            n[len(\"repository/\"):]: {k: r[k] for k in (\"bytes\", \"sha256\")}\n                            for n, r in producer[\"files\"].items() if n.startswith(\"repository/\")})):\n        need(name in original, \"whole original declaration exists\")\n        output[name], relations[name] = modify(original[name], original[name], enc(value),\n            \"entire explicitly derived current CI data declaration: \" + name)\n    need(len(parse(output[\"ORIGINAL_INPUTS.json\"])) == 85, \"all85 original complete repository inputs\")\n    namespace = parse(take(environment[\"namespace\"]))\n    plan_raw = take(namespace[\"fixed_plan\"])\n    fixtures = module(original[\"fixtures.py\"], bank[\"files\"][\"checkpoint/source/fixtures.py\"][\"path\"],\n                      \"_classification1799_unchanged_full_fixed_fixtures\")\n    cases = fixtures.prepare(Path(producer[\"repository\"]))\n    need(enc(cases.plan) == plan_raw and len(cases.legacy) == 731 and len(cases.added) == 244\n         and enc(cases.legacy) == take(producer[\"files\"][\"ORIGINAL731_FIXED_INPUT.json\"])\n         and enc(cases.added) == take(producer[\"files\"][\"ADDITIONAL244_PROJECTED_INPUT.json\"]),\n         \"entire original731 and additive244 ordered case objects and every integer word\")\n    output[\"FIXED_PLAN.json\"] = plan_raw\n",
+      "offset": 14427,
+      "purpose": "retain original66 inputs and entire three-operation populations",
+      "whole_after": {
+        "bytes": 23443,
+        "sha256": "e89cf2da5b5394ad877d24400d7545acc7c026da0d24bbf41545c925e198bc16"
+      },
+      "whole_before": {
+        "bytes": 23643,
+        "sha256": "a4364e8467c939fa9afd3fe9d0701faef9522e743e19e248c0472d495a400d8f"
+      }
+    },
+    {
+      "after_utf8": "    classification = B.complete_classification_bodies(controls, index, take)\n    flat, copied = {}, {}\n",
+      "before_utf8": "    flat, copied = {}, {}\n",
+      "offset": 15725,
+      "purpose": "verify complete22 current HIA bodies before output creation",
+      "whole_after": {
+        "bytes": 23520,
+        "sha256": "b7d61a8f512daa154cd7622f5061c04c68001dd8f4c204e1fe9af1c5b6713f89"
+      },
+      "whole_before": {
+        "bytes": 23443,
+        "sha256": "e89cf2da5b5394ad877d24400d7545acc7c026da0d24bbf41545c925e198bc16"
+      }
+    },
+    {
+      "after_utf8": "\"all_three_complete_original_source_interface_inverses\": relations,",
+      "before_utf8": "\"all_four_complete_original_source_data_inverses\": relations,",
+      "offset": 17999,
+      "purpose": "precise explicit interface relation inventory",
+      "whole_after": {
+        "bytes": 23526,
+        "sha256": "f439e8dfc11bf289ad481b31aadc2168423fa2c9bec5ba94a5bdf5782d09c761"
+      },
+      "whole_before": {
+        "bytes": 23520,
+        "sha256": "b7d61a8f512daa154cd7622f5061c04c68001dd8f4c204e1fe9af1c5b6713f89"
+      }
+    },
+    {
+      "after_utf8": "\"original_native_comparison_source\": pin(original[\"native_compare.py\"]),\n        \"derived_native_comparison_source\": pin(output[\"native_compare.py\"]),\n        \"complete_original_numerical_functions_unchanged\": True,\n        \"complete22_current_classification_bodies\": classification,",
+      "before_utf8": "\"complete_original_native_comparison_source_unchanged\": pin(original[\"native_compare.py\"]),",
+      "offset": 18133,
+      "purpose": "state source derivation accurately without implying whole file unchanged",
+      "whole_after": {
+        "bytes": 23718,
+        "sha256": "7081e1a81539c78d66367cb219970d185ef5fba8eac47a990152448b8d47cd94"
+      },
+      "whole_before": {
+        "bytes": 23526,
+        "sha256": "f439e8dfc11bf289ad481b31aadc2168423fa2c9bec5ba94a5bdf5782d09c761"
+      }
+    },
+    {
+      "after_utf8": "{\"original\": 731, \"additional\": 1068, \"total\": 1799}",
+      "before_utf8": "{\"original\": 731, \"additional\": 244, \"total\": 975}",
+      "offset": 18449,
+      "purpose": "complete classification populations",
+      "whole_after": {
+        "bytes": 23720,
+        "sha256": "b645bdff2fdb923e46d1d360cb4778d31b53e10674f42c09f0f68a9cf67baf41"
+      },
+      "whole_before": {
+        "bytes": 23718,
+        "sha256": "7081e1a81539c78d66367cb219970d185ef5fba8eac47a990152448b8d47cd94"
+      }
+    },
+    {
+      "after_utf8": "    need({n for n in original if output[n] != original[n]} == {\n        \"current_build.py\", \"runtime_support.py\", \"native_compare.py\"},\n        \"exact three interface changes and seven complete unchanged checkpoint files\")",
+      "before_utf8": "    need({n for n in original if output[n] != original[n]} == {\n        \"current_build.py\", \"runtime_support.py\", \"PRODUCER_BINDING.json\", \"ORIGINAL_INPUTS.json\"},\n        \"exact four source/data changes, other eight complete checkpoint sources retained\")",
+      "offset": 18641,
+      "purpose": "closed original10 interface inventory",
+      "whole_after": {
+        "bytes": 23687,
+        "sha256": "9c3a70291e0f7a23a81e37dd070a389364dbc6308917679d2bf55108553bc581"
+      },
+      "whole_before": {
+        "bytes": 23720,
+        "sha256": "b645bdff2fdb923e46d1d360cb4778d31b53e10674f42c09f0f68a9cf67baf41"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.r54.smallint-classify",
+      "before_utf8": "heptatorch.r54.logical-not",
+      "offset": 19165,
+      "purpose": "original numerical request and manifest schemas",
+      "whole_after": {
+        "bytes": 23693,
+        "sha256": "c6cf27f45cbccef97cf544228a2dcc7abbde96e55afa6d0969a9dd68d3d92e0a"
+      },
+      "whole_before": {
+        "bytes": 23687,
+        "sha256": "9c3a70291e0f7a23a81e37dd070a389364dbc6308917679d2bf55108553bc581"
+      }
+    },
+    {
+      "after_utf8": "heptatorch.r54.smallint-classify",
+      "before_utf8": "heptatorch.r54.logical-not",
+      "offset": 18907,
+      "purpose": "original numerical request and manifest schemas",
+      "whole_after": {
+        "bytes": 23699,
+        "sha256": "481ac4dc3fb6c015538e6b806ba9c038ea239f630638a4faebb7490a22f3556f"
+      },
+      "whole_before": {
+        "bytes": 23693,
+        "sha256": "c6cf27f45cbccef97cf544228a2dcc7abbde96e55afa6d0969a9dd68d3d92e0a"
+      }
+    },
+    {
+      "after_utf8": "all_original731_plus1068_cases_and5397_calls_preserved",
+      "before_utf8": "all_original731_plus244_cases_preserved",
+      "offset": 21004,
+      "purpose": "complete classification population",
+      "whole_after": {
+        "bytes": 23714,
+        "sha256": "6796b17c758db8dfe85503285ebc90db7bcda6828197cad2c958416c86b727cc"
+      },
+      "whole_before": {
+        "bytes": 23699,
+        "sha256": "481ac4dc3fb6c015538e6b806ba9c038ea239f630638a4faebb7490a22f3556f"
+      }
+    },
+    {
+      "after_utf8": "\"original_cases\": 731, \"additional_cases\": 1068, \"total_cases\": 1799,\n        \"original_calls\": 2193, \"additional_calls\": 3204, \"total_calls\": 5397,",
+      "before_utf8": "\"original_cases\": 731, \"additional_cases\": 244, \"total_cases\": 975,",
+      "offset": 22037,
+      "purpose": "whole classification calls in factory evidence",
+      "whole_after": {
+        "bytes": 23795,
+        "sha256": "b3f92843e66f314252fb3cec6822db4e2ca666a7c4788debd019a032e512cd52"
+      },
+      "whole_before": {
+        "bytes": 23714,
+        "sha256": "6796b17c758db8dfe85503285ebc90db7bcda6828197cad2c958416c86b727cc"
+      }
+    },
+    {
+      "after_utf8": "\"copied_source_members\": 110, \"checkpoint_source_changes\": 3,\n        \"other_complete_checkpoint_sources_unchanged\": 7,",
+      "before_utf8": "\"copied_source_members\": 110, \"checkpoint_source_changes\": 4,\n        \"other_complete_checkpoint_sources_unchanged\": 8,",
+      "offset": 22194,
+      "purpose": "precise source interface counts",
+      "whole_after": {
+        "bytes": 23795,
+        "sha256": "9afaf3938ecefbd20c8f608c21cc34216e9ff1c4ea096ed1d2d4bc02f4e7d2e2"
+      },
+      "whole_before": {
+        "bytes": 23795,
+        "sha256": "b3f92843e66f314252fb3cec6822db4e2ca666a7c4788debd019a032e512cd52"
+      }
+    }
+  ]
+}
