@@ -10,6 +10,25 @@ def load(path,name):
 M=load(ENTRY,'_sgd_lifecycle_test')
 B=load(DATA/'CI_BRIDGE.py','_sgd_lifecycle_bridge_test')
 def read_json(path):return json.loads(path.read_bytes())
+ORIGINAL3043_OUTER_PIN={'bytes':174830,'sha256':'a1ac66caf436c84ff6359fc76ec1a0950329b3b7279fe6265079fc593468eeaa'}
+def complete_extension(before,after,relation):
+    for name,raw in [('before',before),('after',after)]:
+        row=relation[name]
+        M.need(row['whole_utf8'].encode()==raw,'complete extension '+name+' bytes')
+        M.need(M.pin(raw)=={k:row[k]for k in('bytes','sha256')},'complete extension '+name+' identity')
+    value=before
+    for edit in relation['edits']:
+        at=edit['offset'];old=edit['before_utf8'].encode();new=edit['after_utf8'].encode()
+        M.need(type(at)is int and 0<=at<=len(value),'exact extension offset')
+        M.need(value[at:at+len(old)]==old,'exact extension removed bytes')
+        value=value[:at]+new+value[at+len(old):]
+    M.need(value==after,'complete extension forward equality')
+    for edit in reversed(relation['edits']):
+        at=edit['offset'];old=edit['before_utf8'].encode();new=edit['after_utf8'].encode()
+        M.need(value[at:at+len(new)]==new,'exact extension inserted bytes')
+        value=value[:at]+old+value[at+len(new):]
+    M.need(value==before,'complete extension inverse equality')
+    return after
 class Original164Tests(unittest.TestCase):
     def test_01_complete_twentyone_original_assets(self):
         self.assertEqual(len(M.FIXED['original_files']),21)
@@ -118,7 +137,16 @@ class Original164Tests(unittest.TestCase):
     def test_11_complete_driver_and_readback_inverses(self):
         for name,target,steps in [('DRIVER_WHOLE_INVERSE.json',ROOT/'tools/current_runtime/current110_ci.py',8),('READBACK_WHOLE_INVERSE.json',ROOT/'tools/current_runtime/current110_ci_readback.py',1)]:
             p=read_json(DATA/name);a=p['before']['whole_utf8'].encode();b=p['after']['whole_utf8'].encode()
-            self.assertEqual(b,target.read_bytes());self.assertEqual(len(p['steps']),steps)
+            self.assertEqual(len(p['steps']),steps)
+            current=target.read_bytes()
+            if current!=b:
+                raw=(ROOT/'tests/current110_original3043/OUTER_WHOLE_INVERSE.json').read_bytes()
+                self.assertEqual(M.pin(raw),ORIGINAL3043_OUTER_PIN)
+                outer=json.loads(raw)
+                self.assertEqual(outer['schema'],'heptatorch.current110.original3043.outer-whole-inverse.v3')
+                key='driver'if name.startswith('DRIVER')else'readback'
+                self.assertEqual(len(outer[key]['edits']),7 if key=='driver'else 1)
+                self.assertEqual(complete_extension(b,current,outer[key]),current)
             v=a
             for e in p['steps']:
                 f,t=e['removed'].encode(),e['inserted'].encode()
@@ -136,6 +164,24 @@ class Original164Tests(unittest.TestCase):
             for key in before:
                 if name.startswith('DRIVER')and key in('observe_limits','main'):continue
                 self.assertEqual(before[key],after[key],key)
+    def test_13_complete_extension_identity_and_edit_refusals(self):
+        raw=(ROOT/'tests/current110_original3043/OUTER_WHOLE_INVERSE.json').read_bytes()
+        self.assertEqual(M.pin(raw),ORIGINAL3043_OUTER_PIN)
+        outer=json.loads(raw)
+        for key in('driver','readback'):
+            relation=outer[key];before=relation['before']['whole_utf8'].encode();after=relation['after']['whole_utf8'].encode()
+            self.assertEqual(complete_extension(before,after,relation),after)
+            mutations=[]
+            for side in('before','after'):
+                bad=copy.deepcopy(relation);bad[side]['whole_utf8']+='\n';mutations.append(bad)
+                bad=copy.deepcopy(relation);bad[side]['sha256']='0'*64;mutations.append(bad)
+            bad=copy.deepcopy(relation);bad['edits'][0]['offset']+=1;mutations.append(bad)
+            bad=copy.deepcopy(relation);bad['edits'][0]['after_utf8']+='x';mutations.append(bad)
+            bad=copy.deepcopy(relation);bad['edits'].pop();mutations.append(bad)
+            for bad in mutations:
+                with self.assertRaises(ValueError):complete_extension(before,after,bad)
+            with self.assertRaises(ValueError):complete_extension(before+b'x',after,relation)
+            with self.assertRaises(ValueError):complete_extension(before,after+b'x',relation)
     def test_12_all_old_stage_resources_and_new900(self):
         import types
         raw=(ROOT/'tools/current_runtime/current110_ci.py').read_bytes();module=ast.parse(raw)
