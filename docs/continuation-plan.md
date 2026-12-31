@@ -1275,3 +1275,34 @@ candidate admission changes in checked_build. The original canonical gates,
 production registry, two existing ScalarType declarations and full target
 2,590/688/17 denominators remain unchanged. All 17 full subsystem gates remain
 open. Complete checkpoint115 publication receipt is retained.
+
+
+## Checkpoint 117 — SOURCE memory repair and complete failed-run provenance
+
+Published the next 162 history paths from batches 2 and 3, covering 64 new
+complete content blobs. The historical inventory now has 144 of its 631 unique
+blobs frozen; the full 848-path inventory remains incomplete. Every historical
+launch is consumed and none is relabeled as ready for a new run.
+
+Also preserved all 40 v12 controls, its complete original 70 response strings
+and the actual failed SOURCE checkpoint. Root reconstructed all 27 listed output
+files, checked every full hash and paged physical version, and bound the actual
+terminal and complete 977-byte stdout/empty stderr to the original job
+1a2cc17f3d2-13a23-46cb. Query completed. Core failed before model authorization
+when the original 2 GiB cgroup reported oom-kill. Inner REPORT and HANDOFF are
+officially absent; other proposal outputs are outside this 27-file custody claim.
+
+The 43 prepared v13 controls add GC freezing immediately before the two original
+fork constructors and unfreeze during the original cleanup. Root reversed every
+added main statement to the entire original 38,113-byte main, checked the whole
+materializer endpoints and all six unchanged memory-observation calls. The
+original wrapper, automatic GC for new objects, 180/420-second and 2 GiB limits
+remain unchanged. All 64 local fixture checks are preserved. They do not establish
+an actual full SOURCE result; the prepared checkpoint predates installation.
+The original unknown release request retains its exact idempotency key while
+the SOURCE worker reconciles its status and continues the actual sequence.
+
+All source, original32 and full-subsystem qualification remains pending. The
+2,590/688/17 target denominators and the same two explicit ScalarType declarations
+are unchanged. Complete checkpoint116 publication receipt and lossless storage
+records for already-preserved root historical artifacts are retained.
