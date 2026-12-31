@@ -2,6 +2,20 @@
 
 ## Current execution state
 
+### Complete Scalar runtime pipeline ready for actual execution
+
+The [formal runtime pipeline](../tools/current_runtime/scalar_result_contract_v1/runtime-ci-v1/README.md) retains all original source/toolchain/fresh65/machine64 steps and adds one combined neutral-plus-two-live-family observation stage. Root verified the current four production preconditions, the entire original 66,111-byte controller with its single service-selector extension, and all seven unchanged preceding workflow steps. Runtime requires the same-head complete build, every original machine proof, the exact f16 native image, all original observation populations, 1500/1800-second deadlines, aggregate 4 GiB, Nice 19 and complete process/EOF cleanup.
+
+All actual local preparation inputs, nine processes and refusal controls are preserved in the complete 194-member preflight archive, now fully transported and reconstructed from Git. Publication requests an actual workflow run. Its outcome and the independent complete live-frame reader remain pending; qualification and production registry remain unchanged.
+
+### Scalar live-family boundary repair and independent source binding
+
+The [complete actual live-family failure](../reports/scalar_result_contract_v1/live-family-v1/README.md) retains all 135 members and 73,769,129 decoded bytes. Native completed 20,508 frames / 41,016 Owner endpoints and exited zero; the observer exited one at the old unknown-61102 expectation after completing the full 7,398 / 2,304 / 2,304 / 3,696 Scalar/default/refusal populations in family 217. The explicit v3 source keeps all 39 original commands, all 38 original malformed expectations and the two complete original family fixtures, while adding a 61105 unknown refusal at each of three insertion sites.
+
+Root actually re-read every archive member and complete frame, reexecuted the unchanged response parser, and checked all 41,016 Owner endpoint byte links to 60 complete unique contents. All complete source inverses passed. The later post-space-recovery execution lost its terminal during executor reset and remains unknown; the original 1500/1800 runtime deadlines and the formal aggregate 4 GiB gate are retained.
+
+The [independent review](../tools/current_runtime/scalar_result_contract_v1/independent_static_and_dual_source_review_v1/README.md) verifies seven complete C++ files at both distinct fixed commits. It records remaining valid-object and symbolic-payload construction, TypeMeta/dependency and exception semantics, real command-prefix default binding, record bounds, transaction/Owner behavior and runtime admission. No native declaration or subsystem qualification is added.
+
 ### SOURCE v14 scheduling implementation and complete recovery custody
 
 The [v14 prepared implementation](../tools/current_runtime/current110_source147_v14_owned_ready_prepared_v1/README.md) inserts a 572-byte wait for the same owned Core child's existing READY before the original parent physical gate. The complete earlier main function, Core/Query programs, six memory observations and sole model-authority gate are retained. All 73 local checks passed; root verified every prepared payload, the whole main inverse, release and binding derivations, and all seven actual process streams. Root also executed the unchanged eight-case readiness fixture against the two complete derived source files under the original local limits: all eight real-child cases passed, with EOF, reaping and exact input preservation.

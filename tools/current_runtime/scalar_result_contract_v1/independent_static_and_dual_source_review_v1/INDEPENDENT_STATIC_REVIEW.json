@@ -1,0 +1,107 @@
+{
+  "schema": "heptatorch.scalar-result.independent-static-source-review.v1",
+  "status": "NO_COUNTEREXAMPLE_FOUND_IN_REVIEWED_ABSTRACT_RULES_WITH_EXPLICIT_PRECONDITIONS",
+  "method": "Independent complete source inspection. The existing type and wire model runs were not repeated. The separate complete dual-source readback was actually executed.",
+  "reviewed_inputs": [
+    {
+      "name": "reviewed-proof-inputs/TYPE_CHECKER.py",
+      "bytes": 19113,
+      "sha256": "b347ddd4fea0fbd65f012d9acd1c9bd88ba62c73573aef21d3f220ae7942d823",
+      "git_blob_sha": "cba43a7c22fb81ada331f38d8728861db301c1be"
+    },
+    {
+      "name": "reviewed-proof-inputs/WIRE_CHECKER.py",
+      "bytes": 26117,
+      "sha256": "ca20f64c5aab92c1c5cb3aa64bede5b623216ae1fb684e27f39c352e16355190",
+      "git_blob_sha": "22c4cc784b6a81d3fb0f271299aadd7d3f6c961a"
+    },
+    {
+      "name": "reviewed-proof-inputs/ORIGINAL_VM.py",
+      "bytes": 27185,
+      "sha256": "7af35bd187ba36ff09a26ea55b47257ce04c5b2f2502ecdd60a4d5efa15b4045",
+      "git_blob_sha": "3f8925cde57c5c236cfe4401269bc2e3b47f8529"
+    },
+    {
+      "name": "reviewed-proof-inputs/VALUE_CLOSURE.hepta",
+      "bytes": 19512,
+      "sha256": "5f6bc4948c8d6c5eb25f48f48250c98f5d80084cda1ca7e40ee66676b1f51b99",
+      "git_blob_sha": "ef9d80723532c47ac209acbb6d5596a0cbcf42cf"
+    },
+    {
+      "name": "reviewed-proof-inputs/NEW_SCALAR_HELPERS.hepta",
+      "bytes": 11906,
+      "sha256": "e7ab752810e00ca0aeaa862397a42092c9cdd42e4e0c7e68fb2caa74f82c1dd0",
+      "git_blob_sha": "001f9314a15d54a3fddac7329a6a252fb889ac20"
+    },
+    {
+      "name": "reviewed-proof-inputs/TYPE_ACTUAL_REPORT.json",
+      "bytes": 3025,
+      "sha256": "5f3628d22206bf1bf332417b1acfd07ab6c42a9cef3f45582ac17a04d83191fa",
+      "git_blob_sha": "388d492220375abfd21ea8ee945bdcaf82c98378"
+    },
+    {
+      "name": "reviewed-proof-inputs/WIRE_ACTUAL_REPORT.json",
+      "bytes": 1897,
+      "sha256": "33840595e31b8459c2f52b0661505e82a4c1f63ae50072fb44e70d99fef9aed1",
+      "git_blob_sha": "cc0bc59845bf3763daae04603bf5f57860829c1d"
+    }
+  ],
+  "supported_findings": [
+    {
+      "topic": "interval comparisons and selection",
+      "finding": "Inclusive eq/lt/ge tests only return singleton truth when every pair satisfies it; other cases retain both values. Boolean Cartesian products and interval-hull select are conservative. Ambiguous branch or final nonsingleton rejects."
+    },
+    {
+      "topic": "domain coverage",
+      "finding": "Each closed box is a subset of the finite unsigned cube; pairwise disjointness and exact integer volume 2^192 or 2^448 establish total coverage. The UInt64 split at 2^63 is preserved. The tag-7 symbolic Boolean interval does not mean its low word is a valid C++ pointer."
+    },
+    {
+      "topic": "interval OR",
+      "finding": "For nonnegative unsigned words, x OR y is at least x and y. The Whole fallback interval [max(low_x,low_y),2^64-1] therefore contains every possible result; singleton and zero identities are exact."
+    },
+    {
+      "topic": "decoder and addresses",
+      "finding": "The bit-set representation is an exact OR expression for each output bit. Eight byte loads and shifts 0..56 produce the asserted little-endian permutation. Address delta is bounded by 7 or 63, with base <= 2^64-1-last; the theorem is conditional on 64-bit usize and an accessible immutable record."
+    },
+    {
+      "topic": "original parser and block semantics",
+      "finding": "For the fixed source, parser instruction order and register references are retained. Jump/branch argument lists are evaluated before block-parameter rebinding. The reviewed two interpreters reject unsupported operations; no general C++ or arbitrary-HIA parser correctness is claimed."
+    },
+    {
+      "topic": "Scalar_Scalar reduction",
+      "finding": "ResultTypeState initializes all three fields to Undefined. Scalar overload updates only wrappedResult. isComplexType(Undefined) and isFloatingType(Undefined) are false in the added complete c10/core/ScalarType.h; combine_categories(Undefined,x)=x for every resulting ScalarType. Two updates reduce to promote_skip_undefined(normalize(type(a)),normalize(type(b))), with first-error propagation unchanged."
+    },
+    {
+      "topic": "constructor and defaults",
+      "finding": "The complete Scalar.h uint64 constructor selects Long below 2^63 and UInt64 at or above 2^63. The ordinary and symbolic tags map to Double, Long, ComplexDouble or Bool as expected. Default complex mapping is ComplexHalf for Half, ComplexDouble for Double and ComplexFloat otherwise. This does not prove construction or lifetime of an arbitrary symbolic payload."
+    },
+    {
+      "topic": "direct upstream source identities",
+      "finding": "Seven complete direct source files were independently fetched at both fixed commits and are byte-for-byte identical. The added helper includes UInt1..UInt7 in isBarebonesUnsignedType, in addition to UInt16/UInt32/UInt64; the full definitions must remain in any frontend proof."
+    }
+  ],
+  "remaining_obligations": [
+    {
+      "topic": "C++ frontend semantics",
+      "status": "not closed by this review",
+      "requirement": "Bind valid C++ Scalar construction/normalization, symbolic object validity and ownership, TypeMeta conversions, relevant macro/helper dependencies, and exception propagation. The encoded invalid-tag/padding domain is a wire contract, not a set of valid C++ objects."
+    },
+    {
+      "topic": "Owner and framing",
+      "status": "caller review pending",
+      "requirement": "Bind accessible record bounds, fixed opcode and valid current default before calling value helpers. purescalar_reply_matches_v1 only checks the default packed inside the reply for self-consistency; the caller must connect that default to the real command-prefix state, including an earlier setter before rollback. The whole transaction and error-path Owner contract remains separate."
+    },
+    {
+      "topic": "build and runtime identity",
+      "status": "not equated",
+      "requirement": "Target commit and oracle wheel source commit remain distinct. Seven direct equal files do not establish full transitive dependency, build-macro, wheel, binary or runtime identity."
+    }
+  ],
+  "native_executed": false,
+  "Torch_executed": false,
+  "HIA_model_executed": false,
+  "CXX_frontend_semantic_qualification_granted": false,
+  "whole_Owner_or_frame_qualification_granted": false,
+  "runtime_qualified": false,
+  "production_registry_changed": false
+}
