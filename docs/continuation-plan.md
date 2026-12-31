@@ -1424,3 +1424,29 @@ aggregate 4 GiB observation is conferred. Full source, Owner/framing and explici
 production-profile admission obligations remain open. The same two ScalarType
 declarations and 2,590/688/17 target denominators are unchanged. Complete
 checkpoint120 publication receipt is retained.
+
+
+## Checkpoint 122 — complete zero-failure custody and independent streaming reader
+
+Preserved all 341 original transport objects from formal run52961848813. Root
+independently verified all 216,267,958 Git bytes and exact identities. The stable
+160,730,115-byte gzip carries the complete 740,075,520-byte tar and all 18,394
+logical files / 18,388 retained original payloads. The original 18,808-member
+ZIP census is retained; the original ZIP itself is outside this embedded set.
+
+Implemented a separate bounded reader for all 15 wire sessions / 1,515,145
+events, 10,130 whole Owner censuses, 8,974 original index records and 1,156
+unindexed census/content relations. The interrupted session's final index,
+pointers and cleanup remain absent. Original Owner semantics are bound to the
+previously executed complete decoder, source, derivation, report and linkage.
+No native execution or new Owner semantic-decoder run is claimed.
+
+All 31 source edits reverse exactly; five actual strict gzip controls pass.
+The reader retains 90 CPU seconds, 120 wall seconds and 1 GiB address space.
+An executor disconnect interrupted local restoration after 108 verified files;
+that actual boundary is retained. A separate push CI requests the complete
+reader against fixed Git originals and preserves complete streams and both
+input-version inventories. Actual full-reader qualification remains pending.
+Both original numerical workers remain failures with 384 completed matches
+each. Registry and full-target counts are unchanged. Complete checkpoint121
+publication receipt is retained.

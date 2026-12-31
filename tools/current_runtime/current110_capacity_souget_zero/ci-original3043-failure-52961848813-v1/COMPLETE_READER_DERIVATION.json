@@ -1,0 +1,458 @@
+{
+  "schema": "heptatorch.root.complete-zero-custody-reader-derivation.v1",
+  "before": {
+    "bytes": 15262,
+    "sha256": "c9816b54e55b01521a7c0e97f4453594e06a1d0032acf99d0506a5a67a6c6171",
+    "git_blob_sha": "61730f02c4594fd64e526550cdfc34b2673d77ff",
+    "whole_utf8": "\"\"\"Read the complete frozen failure custody, without executing a native product.\n\nAll transport parts, all unique payload bytes, every one of twelve wire sessions,\nand all7692 retained original Owner census records are read again. The original\nZIP has14396 members; non-retained payloads are represented by its complete\npreviously measured census, not asserted to be embedded in this transport.\n\"\"\"\nfrom pathlib import Path\nimport argparse,base64,collections,gzip,hashlib,io,json,resource,signal,tarfile,tempfile,time,zlib\n\ndef need(v,m):\n    if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef alarm(s,f):raise TimeoutError('complete custody reader120second wall bound')\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--custody',type=Path,default=Path(__file__).resolve().parent);ap.add_argument('--report',type=Path);a=ap.parse_args()\n    resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(1<<30,1<<30));resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.signal(signal.SIGALRM,alarm);signal.alarm(120)\n    started=time.monotonic();root=a.custody\n    envelope_raw=(root/'COMPLETE_FAILURE_CUSTODY.envelope.json').read_bytes()\n    need(pin(envelope_raw)==dict(bytes=128474,sha256='423f5c8bf7fc6388abb76ce29a42200fc6fa1001cf2dcdb1604cb201199f12b4'),'entire frozen custody envelope')\n    env=json.loads(envelope_raw);pieces=[];offset=0\n    for i,row in enumerate(env['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole transport part bytes and Git identity')\n        j=json.loads(b);raw=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(raw),'complete ordered part and offset');pieces.append(raw);offset+=len(raw)\n    packed=b''.join(pieces);del pieces\n    need(pin(packed)==env['compressed']==dict(bytes=124887527,sha256='8ebe772ee52755ba047a15f1bcfa41a5d92125e4848706b3a78c3ac2dd5682b6'),'whole compressed custody')\n    decoder=zlib.decompressobj(31);h=hashlib.sha256();total=0\n    for at in range(0,len(packed),65536):\n        b=decoder.decompress(packed[at:at+65536]);h.update(b);total+=len(b)\n    b=decoder.flush();h.update(b);total+=len(b)\n    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'single whole gzip CRC and exact EOF')\n    need(dict(bytes=total,sha256=h.hexdigest())==env['decoded_tar'],'complete decoded tar bytes')\n    manifest_envelope=(root/'COMPLETE_FAILURE_CUSTODY_MANIFEST.envelope.json').read_bytes()\n    need(pin(manifest_envelope)==dict(bytes=1866,sha256='459dab3303db6dc39b8a49b2e2cbc22fa5c566afd48a5fd7a616511a4cfc80fe'),'whole frozen complete-manifest envelope')\n    menv=json.loads(manifest_envelope);mparts=[];offset=0\n    for i,row in enumerate(menv['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole manifest transport part')\n        j=json.loads(b);v=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(v),'ordered complete manifest fragment');mparts.append(v);offset+=len(v)\n    mpacked=b''.join(mparts);del mparts\n    need(pin(mpacked)==menv['compressed']==dict(bytes=1283000,sha256='af4a7ecf63b2d2e12ddd07c5cff5cd717eae13f7e1ff216618cc4e17c59e568b'),'whole separately compressed manifest')\n    md=zlib.decompressobj(31);outside=md.decompress(mpacked,10000001)\n    need(len(outside)<=10000000 and md.eof and not md.unused_data and not md.unconsumed_tail,'one complete bounded manifest gzip')\n    need(md.flush()==b''and pin(outside)==menv['decoded_manifest']==env['complete_manifest'],'entire original manifest restored from all three pieces')\n    del mpacked\n    manifest=json.loads(outside);need(manifest['files_count']==len(manifest['files'])==13983,'all13983 logical files')\n    need(manifest['complete_original_members_preserved']==13977 and manifest['complete_original_ZIP_bytes_in_this_tar']is False,'explicit retained population and whole ZIP boundary')\n    logical={row['logical']:row for row in manifest['files']};need(len(logical)==13983,'unique logical names')\n    wanted={row['member']:{k:row[k]for k in('bytes','sha256')}for row in manifest['files']}\n    auditor=Path(__file__).with_name('AUDIT_COMPLETE_VIEW_RECOVERY.py').read_bytes()\n    need(pin(auditor)==dict(bytes=13957,sha256='71d530adfa1fec85d74b2a8e71fac39de29da4bdc365347d879faf7d6d144e1f'),'whole original completed audit controller')\n    scope={'__name__':'complete_failure_custody_readonly','__file__':str(Path(__file__).with_name('AUDIT_COMPLETE_VIEW_RECOVERY.py'))}\n    exec(compile(auditor,scope['__file__'],'exec'),scope)\n    with tempfile.TemporaryDirectory(prefix='heptatorch-view-failure-readback-',dir='/dev/shm')as td:\n        base=Path(td);seen=set()\n        with tarfile.open(fileobj=io.BytesIO(packed),mode='r|gz')as t:\n            for member in t:\n                need(member.isfile()and not member.sparse and member.name not in seen,'ordinary unique tar member');seen.add(member.name)\n                b=t.extractfile(member).read();need(len(b)==member.size,'entire tar payload')\n                if member.name=='MANIFEST.json':need(b==outside,'whole embedded external manifest equality')\n                else:\n                    need(member.name in wanted and pin(b)==wanted[member.name],'every full unique original payload')\n                    need(member.name=='content/'+wanted[member.name]['sha256'],'fixed content identity path')\n                    (base/wanted[member.name]['sha256']).write_bytes(b)\n        need(seen=={'MANIFEST.json',*wanted},'entire closed tar member set')\n        del packed\n        def get(name):\n            row=logical[name];b=(base/row['sha256']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')},'complete logical payload '+name);return b\n        report=json.loads(get('REPORT.json'))\n        need(report['status']=='PASS_COMPLETE_ORIGINAL_FAILURE_CUSTODY_AUDIT'and report['actual_original3043_pass']is False and report['native_executed_by_this_audit']is False,'observed failure-only original audit')\n        census=json.loads(get('COMPLETE_ZIP_CENSUS.json'));rows={r['name']:r for r in census['members']}\n        need(len(rows)==14396 and sum(r['bytes']for r in rows.values())==1209612066,'complete original ZIP member census')\n        need(census['archive']==report['archive']==manifest['original_complete_ZIP'],'exact original full archive identity')\n        originals=[n for n in logical if n.startswith('retained/')]\n        need(len(originals)==13977,'all13977 retained complete original members')\n        for name in originals:\n            b=get(name);row=rows[name[len('retained/'):]]\n            need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'every retained original matches full ZIP census')\n        class Retained:\n            def open(self,name):\n                row=logical['retained/'+name];return(base/row['sha256']).open('rb')\n            def read(self,name):return get('retained/'+name)\n        sessions=[scope['audit_session'](Retained(),s['prefix'],rows)for s in report['sessions']]\n        need(sessions==report['sessions']and len(sessions)==12 and sum(s['events']for s in sessions)==1269972,'all twelve complete original wire sessions and pending tails independently reproduced')\n        prefixes=scope['replay_prefixes'](Retained(),rows,sessions)\n        need(prefixes==report['all_replay_prefixes_complete_byte_comparison'],'all full and partial original replay streams exactly equal native prefixes')\n        expected=json.loads(get('COMPLETE_OWNER_WATERMARKS.json'));watermarks=collections.defaultdict(list)\n        for name in originals:\n            actual=name[len('retained/'):]\n            if '/owners/census-'not in actual or not actual.endswith('.json'):continue\n            b=get(name);j=json.loads(b);key=actual.split('/owners/')[0]\n            watermarks[key].append(dict(name=actual,frame=j['frame'],label=j['label'],next_node=j['next_node'],live_counts=j['live_counts'],slots=j['slots'],whole_census=pin(b)))\n        for values in watermarks.values():values.sort(key=lambda r:r['name'])\n        prior={k:sorted(v,key=lambda r:r['name'])for k,v in expected['rows'].items()}\n        need(dict(watermarks)==prior and sum(map(len,watermarks.values()))==7692,'all7692 complete original census records and watermarks')\n        owner_report_raw=get('COMPLETE_OWNER_PHYSICAL_AUDIT_REPORT.json');owner_report=json.loads(owner_report_raw)\n        need(pin(owner_report_raw)==dict(bytes=6700,sha256='3c3f6d99e118d831a4a919bf6250884764cdff24c3ed548180696e1cfd6e12be'),'complete previously executed original Owner decoder report')\n        linkage_raw=get('COMPLETE_OWNER_PHYSICAL_LINKAGE.json');linkage=json.loads(linkage_raw)\n        need(pin(linkage_raw)==owner_report['complete_linkage']==dict(bytes=11107610,sha256='8ced9e9998b171d7cb1c5632738e4dc0ffedd58cbe966798f228fe3d80ea4440'),'whole physical Owner linkage')\n        need(owner_report['status']=='PASS_ALL_ORIGINAL_OWNER_BYTES_CENSUSES_AND_INDEX_LINKS'and owner_report['native_processes_executed']==0 and linkage['native_executed']is False and linkage['archive']==report['archive'],'preserved full original Owner semantic audit')\n        original_decoder=Path(__file__).with_name('original-owner-observer.py').read_bytes();decoder_derivation=Path(__file__).with_name('COMPLETE_OWNER_DECODER_DERIVATION.json').read_bytes();normalizer=Path(__file__).with_name('VERIFY_COMPLETE_OWNER_ORIGINALS.py').read_bytes()\n        need(pin(original_decoder)==owner_report['original_decoder']==linkage['original_decoder']and pin(decoder_derivation)==owner_report['decoder_derivation']==linkage['decoder_derivation'],'whole original decoder and complete pure derivation')\n        need(len(normalizer)==9590 and gitsha(normalizer)=='c9d582a918166bca403061f8b8bfcdee3fc4a570'and normalizer.count(b\"core=decoder(raw,0,'')\")==1,'complete previously executed physical decoder and exact core normalization')\n        physical={r['name']:r for r in linkage['physical_members']};unique=linkage['unique_decoded_contents']\n        need(set(physical)=={n[len('retained/'):]for n in originals if n.endswith('.owner.xz')}and len(physical)==6156 and len(unique)==3076,'all physical Owner members and prior decoded contents')\n        for name,row in physical.items():\n            raw=get('retained/'+name);key=row['complete_decoded_content_key']\n            need(pin(raw)==row['compressed']==unique[key]['compressed']and row['decoded']==unique[key]['decoded'],'entire compressed Owner and its recorded full decoder identity')\n            need(name.rsplit('/',1)[1]==row['decoded']['sha256']+'.owner.xz','entire original digest-named Owner')\n        linked=[];replays=0\n        need(linkage['sessions']==owner_report['sessions']and len(linkage['sessions'])==6,'all six complete physical Owner session proofs')\n        for session in linkage['sessions']:\n            prefix=session['prefix'];iname=prefix+'owners/index.json';index_raw=get('retained/'+iname);index=json.loads(index_raw);summary_raw=get('retained/'+prefix+'owners/SUMMARY.json');summary=json.loads(summary_raw)\n            need(pin(index_raw)==session['index']==summary['index']and pin(summary_raw)==session['summary'],'complete original Owner index and summary')\n            need(len(index)==session['physical_records']==summary['full_owner_reads']==1282 and summary['all_eight_tables_checked']and summary['only_descriptor_pages_remain'],'complete original1282 Owner records')\n            for ordinal,row in enumerate(index):\n                name=prefix+'owners/'+row['raw'];item=physical[name];key=item['complete_decoded_content_key'];cname=prefix+'owners/'+row['census']['path'];craw=get('retained/'+cname);census=json.loads(craw)\n                need(row['census']['path']=='census-%04d.json'%ordinal and pin(craw)=={k:row['census'][k]for k in('bytes','sha256')},'each whole original physical census and ordinal')\n                need(item['decoded']==dict(bytes=row['length'],sha256=row['sha256'])and census['frame']==row['frame']and census['label']==row['label'],'entire index-to-decoded-Owner and census binding')\n                core=dict(census,frame=0,label='');need(pin(enc(core))==unique[key]['core_pin'],'all original census fields equal the previously fully decoded Owner core')\n                linked.append(dict(index=iname,ordinal=ordinal,frame=row['frame'],label=row['label'],raw_member=name,original_pointer=row['pointer'],original_live=row['live'],census_member=cname,census=pin(craw),complete_decoded_content_key=key,complete_census_equal=True))\n            replay=session['complete_replay_report']\n            if replay is not None:\n                rr=get('retained/'+replay['name']);r=json.loads(rr);need(pin(rr)==replay['whole']and r['status']=='PASS'and r['reads']==r['expected_reads']==replay['reads']==1282,'whole original complete replay Owner report')\n                need(r['records']==[dict(frame=x['frame'],sha256=x['sha256'],bytes=x['length'],equal=True)for x in index],'every complete original Owner replay record');replays+=1\n            need(session['partial_replay_owner_read_count_inferred']is False,'no inferred Owner reads for either partial replay')\n        need(linked==linkage['all_index_records']and len(linked)==7692 and replays==4,'all physical original Owner linkage records independently restored')\n        for worker in report['workers']:\n            prefix='retained/original3043-'+worker['client']+'/result/'\n            need(json.loads(get(prefix+'WORKER_PROCESS.json'))==worker['worker'],'complete original worker process record')\n            progress=[json.loads(line)for line in get(prefix+'worker.stdout').splitlines()]\n            need(progress==worker['progress']and len(progress)==2 and [x['matched']for x in progress]==[128,256]and all(x['mismatched']==0 for x in progress),'exact original completed population')\n    result=dict(schema='heptatorch.view-formal.complete-independent-custody-reader.v1',status='PASS_COMPLETE_RETAINED_FAILURE_BYTES_EVENTS_AND_CENSUSES',logical_files=13983,complete_original_members=13977,unique_content_members=len(wanted),all_original_ZIP_census_members=14396,all_original_ZIP_uncompressed_bytes=1209612066,whole_original_ZIP_embedded=False,complete_original_wire_sessions=12,complete_original_frame_events=1269972,complete_original_owner_censuses=7692,all_original_pending_tails_equal=True,all_complete_and_partial_replay_prefixes_equal=True,complete_original_compressed_Owner_members=6156,complete_original_index_records=7692,previous_full_original_Owner_decoder_result_bound=True,full_Owner_decoder_reexecuted_by_this_reader=False,actual_original3043_pass=False,native_executed=False,elapsed_seconds=time.monotonic()-started)\n    signal.alarm(0)\n    if a.report is not None:\n        with a.report.open('xb')as f:f.write(enc(result))\n    print(json.dumps(result,sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "after": {
+    "bytes": 22083,
+    "sha256": "37ad9f0bc75667000e469990650d533465b82190e5d9f550f4a4ee9802bfa441",
+    "git_blob_sha": "bacdae5378956f0f039c5e340bcd860d15d4678a",
+    "whole_utf8": "\"\"\"Read all retained bytes of the actual capacity-zero failed formal run.\n\nAll 335 custody parts, three manifest parts, fifteen original wire sessions,\nand 10,130 complete Owner censuses are checked. Seven original indexes and\n1,156 unindexed censuses remain distinct. The original ZIP has 18,808 members;\nits full measured census is retained, while 18,388 original payloads are embedded.\nNo original numerical success, missing index or live pointer is inferred.\n\"\"\"\nfrom pathlib import Path\nimport argparse,ast,base64,collections,gzip,hashlib,json,resource,signal,struct,tarfile,tempfile,time,zlib\n\ndef need(v,m):\n    if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef enc(j):return(json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef alarm(s,f):raise TimeoutError('complete custody reader120second wall bound')\nclass CompleteGzipStream:\n    \"\"\"One bounded gzip stream, including CRC, every tar byte and exact EOF.\"\"\"\n    def __init__(self,source,expected):\n        self.source=source;self.expected=expected;self.decoder=zlib.decompressobj(31)\n        self.pending=b'';self.finished=False;self.total=0;self.hash=hashlib.sha256()\n    def read(self,size):\n        need(type(size)is int and 0<=size<=1<<20,'bounded complete gzip read')\n        out=bytearray()\n        while len(out)<size and not self.finished:\n            if self.decoder.eof:\n                need(not self.decoder.unused_data and not self.decoder.unconsumed_tail\n                     and not self.pending and self.source.read(1)==b'','single gzip and exact compressed EOF')\n                need(self.decoder.flush()==b'','complete gzip flush')\n                self.finished=True;break\n            if not self.pending:\n                self.pending=self.source.read(65536)\n                need(self.pending,'complete gzip must reach its CRC and EOF')\n            chunk=self.decoder.decompress(self.pending,size-len(out))\n            self.pending=self.decoder.unconsumed_tail;out.extend(chunk)\n        raw=bytes(out);self.total+=len(raw);self.hash.update(raw)\n        need(self.total<=self.expected['bytes'],'bounded complete decoded tar')\n        return raw\n    def finish(self):\n        while self.read(1<<20):pass\n        need(self.finished and dict(bytes=self.total,sha256=self.hash.hexdigest())==self.expected,\n             'every decoded tar byte including all padding and exact EOF')\n\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--custody',type=Path,default=Path(__file__).resolve().parent);ap.add_argument('--report',type=Path);a=ap.parse_args()\n    resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(1<<30,1<<30));resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.signal(signal.SIGALRM,alarm);signal.alarm(120)\n    started=time.monotonic();root=a.custody\n    envelope_raw=(root/'COMPLETE_FAILURE_CUSTODY.envelope.json').read_bytes()\n    need(pin(envelope_raw)==dict(bytes=172777,sha256='671abf919bf7dee0992e278b354c925139ed27d93b94de7b5d32b9f051c24bcf'),'entire frozen custody envelope')\n    env=json.loads(envelope_raw);offset=0;packed=tempfile.TemporaryFile(dir='/dev/shm');packed_hash=hashlib.sha256()\n    need(len(env['parts'])==335 and env['logical_files']==18394,'complete fixed custody part population')\n    for i,row in enumerate(env['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole transport part bytes and Git identity')\n        j=json.loads(b);raw=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(raw),'complete ordered part and offset')\n        need(packed.write(raw)==len(raw),'entire compressed part written');packed_hash.update(raw);offset+=len(raw)\n    packed.flush();packed.seek(0)\n    need(dict(bytes=offset,sha256=packed_hash.hexdigest())==env['compressed']==dict(bytes=160730115,sha256='5189e6e4250ce7fc8b488e94df209f8e1fde4faa8f6b4cbc074dd7422250464f'),'whole compressed custody')\n    need(env['decoded_tar']==dict(bytes=740075520,sha256='422fa20f8dfd86acf7a18610b3ea2450e794e7d5a3aef0c4c609c8dac1745e03'),'fixed complete decoded tar')\n    manifest_envelope=(root/'COMPLETE_FAILURE_CUSTODY_MANIFEST.envelope.json').read_bytes()\n    need(pin(manifest_envelope)==dict(bytes=1940,sha256='2f76459640996542ca7a7435fba152a70b1d76aa39fe3b16eb2f57e7a3a1aa77'),'whole frozen complete-manifest envelope')\n    menv=json.loads(manifest_envelope);need(len(menv['parts'])==3,'all three manifest parts');mparts=[];offset=0\n    for i,row in enumerate(menv['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole manifest transport part')\n        j=json.loads(b);v=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(v),'ordered complete manifest fragment');mparts.append(v);offset+=len(v)\n    mpacked=b''.join(mparts);del mparts\n    need(pin(mpacked)==menv['compressed']==dict(bytes=1273028,sha256='f870eb6e5758a41f1832d63496046290de5d78f8729acdb744901f94c3e4efaa'),'whole separately compressed manifest')\n    md=zlib.decompressobj(31);outside=md.decompress(mpacked,10000001)\n    need(len(outside)<=10000000 and md.eof and not md.unused_data and not md.unconsumed_tail,'one complete bounded manifest gzip')\n    need(md.flush()==b''and pin(outside)==menv['decoded_manifest']==env['complete_manifest'],'entire original manifest restored from all three pieces')\n    del mpacked\n    need(pin(outside)==dict(bytes=6332589,sha256='6aea4659da6c0a187a77485686d316801d3c5345d93d46ff5347dad6734e7022'),'whole stable manifest identity')\n    manifest=json.loads(outside);need(manifest['files_count']==len(manifest['files'])==18394,'all18394 logical files')\n    need(manifest['complete_original_members_preserved']==18388 and manifest['complete_original_ZIP_bytes_in_this_tar']is False,'explicit retained population and whole ZIP boundary')\n    logical={row['logical']:row for row in manifest['files']};need(len(logical)==18394,'unique logical names')\n    wanted={row['member']:{k:row[k]for k in('bytes','sha256')}for row in manifest['files']}\n    auditor_path=Path(__file__).with_name('AUDIT_COMPLETE_ZERO_RECOVERY.py');auditor=auditor_path.read_bytes()\n    need(pin(auditor)==dict(bytes=15070,sha256='e234ca90db4b3d1943b6e2ae136b04f90cedbf3f59b15f508f6fcbea5814b582'),'whole original completed audit controller')\n    source=auditor.decode();tree=ast.parse(source);names=('need','pin','Frames','frame_key','wire_status','audit_session','replay_prefixes')\n    definitions={n.name:ast.get_source_segment(source,n)for n in tree.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))and n.name in names}\n    need(set(definitions)==set(names),'all original pure wire definitions')\n    scope=dict(collections=collections,json=json,struct=struct,hashlib=hashlib)\n    for name in names:exec(compile(definitions[name],str(auditor_path),'exec'),scope)\n    with tempfile.TemporaryDirectory(prefix='heptatorch-zero-failure-readback-',dir='/dev/shm')as td:\n        base=Path(td);seen=set()\n        decoded=CompleteGzipStream(packed,env['decoded_tar'])\n        with tarfile.open(fileobj=decoded,mode='r|',bufsize=65536)as t:\n            for member in t:\n                need(member.isfile()and not member.sparse and member.name not in seen,'ordinary unique tar member');seen.add(member.name)\n                b=t.extractfile(member).read();need(len(b)==member.size,'entire tar payload')\n                if member.name=='MANIFEST.json':need(b==outside,'whole embedded external manifest equality')\n                else:\n                    need(member.name in wanted and pin(b)==wanted[member.name],'every full unique original payload')\n                    need(member.name=='content/'+wanted[member.name]['sha256'],'fixed content identity path')\n                    (base/wanted[member.name]['sha256']).write_bytes(b)\n        need(seen=={'MANIFEST.json',*wanted},'entire closed tar member set')\n        decoded.finish();packed.close()\n        def get(name):\n            row=logical[name];b=(base/row['sha256']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')},'complete logical payload '+name);return b\n        report=json.loads(get('REPORT.json'))\n        need(report['status']=='PASS_COMPLETE_ORIGINAL_FAILURE_CUSTODY_AUDIT'and report['actual_original3043_pass']is False and report['native_executed_by_this_audit']is False,'observed failure-only original audit')\n        census=json.loads(get('COMPLETE_ZIP_CENSUS.json'));rows={r['name']:r for r in census['members']}\n        need(len(rows)==len(census['members'])==18808 and sum(r['bytes']for r in rows.values())==1411261276,'complete original ZIP member census')\n        need(census['archive']==report['archive']==manifest['original_complete_ZIP'],'exact original full archive identity')\n        originals=[n for n in logical if n.startswith('retained/')]\n        need(len(originals)==18388,'all18388 retained complete original members')\n        for name in originals:\n            b=get(name);row=rows[name[len('retained/'):]]\n            need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'every retained original matches full ZIP census')\n        class Retained:\n            def open(self,name):\n                row=logical['retained/'+name];return(base/row['sha256']).open('rb')\n            def read(self,name):return get('retained/'+name)\n        sessions=[scope['audit_session'](Retained(),s['prefix'],rows)for s in report['sessions']]\n        need(sessions==report['sessions']and len(sessions)==15 and sum(s['events']for s in sessions)==1515145,'all fifteen complete original wire sessions and pending tails independently reproduced')\n        prefixes=scope['replay_prefixes'](Retained(),rows,sessions)\n        need(prefixes==report['all_replay_prefixes_complete_byte_comparison'],'all full and partial original replay streams exactly equal native prefixes')\n        expected=json.loads(get('COMPLETE_OWNER_WATERMARKS.json'));watermarks=collections.defaultdict(list)\n        for name in originals:\n            actual=name[len('retained/'):]\n            if '/owners/census-'not in actual or not actual.endswith('.json'):continue\n            b=get(name);j=json.loads(b);key=actual.split('/owners/')[0]\n            watermarks[key].append(dict(name=actual,frame=j['frame'],label=j['label'],next_node=j['next_node'],live_counts=j['live_counts'],slots=j['slots'],whole_census=pin(b)))\n        for values in watermarks.values():values.sort(key=lambda r:r['name'])\n        prior={k:sorted(v,key=lambda r:r['name'])for k,v in expected['rows'].items()}\n        need(dict(watermarks)==prior and sum(map(len,watermarks.values()))==10130,'all10130 complete original census records and watermarks')\n        owner_report_raw=get('COMPLETE_OWNER_PHYSICAL_AUDIT_REPORT.json');owner_report=json.loads(owner_report_raw)\n        need(pin(owner_report_raw)==dict(bytes=8659,sha256='054557e7baa8afd3cfcc189f3f2394a4a7f8ad659dcda0cb8c18922ebf2ff809'),'complete previously executed original Owner decoder report')\n        linkage_raw=get('COMPLETE_OWNER_PHYSICAL_LINKAGE.json');linkage=json.loads(linkage_raw)\n        need(pin(linkage_raw)==owner_report['complete_linkage']==dict(bytes=14812386,sha256='b80f907129f1ec057176705dd338d7855e1295c64c5dc5677ec500f17d6b2cba'),'whole physical Owner linkage')\n        need(owner_report['status']=='PASS_ALL_ORIGINAL_OWNER_BYTES_CENSUSES_AND_INDEX_LINKS'and owner_report['native_processes_executed']==0 and linkage['native_executed']is False and linkage['archive']==report['archive'],'preserved full original Owner semantic audit')\n        original_decoder=Path(__file__).with_name('original-owner-observer.py').read_bytes();decoder_derivation=Path(__file__).with_name('COMPLETE_OWNER_DECODER_DERIVATION.json').read_bytes();normalizer=Path(__file__).with_name('VERIFY_COMPLETE_ZERO_OWNER_ORIGINALS.py').read_bytes()\n        need(pin(original_decoder)==owner_report['original_decoder']==linkage['original_decoder']and pin(decoder_derivation)==owner_report['decoder_derivation']==linkage['decoder_derivation'],'whole original decoder and complete pure derivation')\n        need(pin(normalizer)==dict(bytes=14216,sha256='87ecfa5dd56e8d11eb66d9fcd4f058c1828227346037e3e11944a09041c9a320')and normalizer.count(b\"core=decoder(raw,0,'')\")==2,'complete previously executed physical decoder and exact core normalization')\n        physical={r['name']:r for r in linkage['physical_members']};unique=linkage['unique_decoded_contents']\n        need(set(physical)=={n[len('retained/'):]for n in originals if n.endswith('.owner.xz')}and len(physical)==len(linkage['physical_members'])==8107 and len(unique)==4101,'all physical Owner members and prior decoded contents')\n        for name,row in physical.items():\n            raw=get('retained/'+name);key=row['complete_decoded_content_key']\n            need(pin(raw)==row['compressed']==unique[key]['compressed']and row['decoded']==unique[key]['decoded'],'entire compressed Owner and its recorded full decoder identity')\n            need(name.rsplit('/',1)[1]==row['decoded']['sha256']+'.owner.xz','entire original digest-named Owner')\n        linked=[];replays=0;covered_censuses=set()\n        need(linkage['sessions']==owner_report['sessions']and len(linkage['sessions'])==7,'all seven complete physical Owner session proofs')\n        for session in linkage['sessions']:\n            prefix=session['prefix'];iname=prefix+'owners/index.json';index_raw=get('retained/'+iname);index=json.loads(index_raw);summary_raw=get('retained/'+prefix+'owners/SUMMARY.json');summary=json.loads(summary_raw)\n            need(pin(index_raw)==session['index']==summary['index']and pin(summary_raw)==session['summary'],'complete original Owner index and summary')\n            need(len(index)==session['physical_records']==summary['full_owner_reads']==1282 and summary['all_eight_tables_checked']and summary['only_descriptor_pages_remain'],'complete original1282 Owner records')\n            for ordinal,row in enumerate(index):\n                name=prefix+'owners/'+row['raw'];item=physical[name];key=item['complete_decoded_content_key'];cname=prefix+'owners/'+row['census']['path'];craw=get('retained/'+cname);census=json.loads(craw)\n                need(row['census']['path']=='census-%04d.json'%ordinal and pin(craw)=={k:row['census'][k]for k in('bytes','sha256')},'each whole original physical census and ordinal')\n                need(item['decoded']==dict(bytes=row['length'],sha256=row['sha256'])and census['frame']==row['frame']and census['label']==row['label'],'entire index-to-decoded-Owner and census binding')\n                core=dict(census,frame=0,label='');need(pin(enc(core))==unique[key]['core_pin'],'all original census fields equal the previously fully decoded Owner core');covered_censuses.add(cname)\n                linked.append(dict(index=iname,ordinal=ordinal,frame=row['frame'],label=row['label'],raw_member=name,original_pointer=row['pointer'],original_live=row['live'],census_member=cname,census=pin(craw),complete_decoded_content_key=key,complete_census_equal=True))\n            replay=session['complete_replay_report']\n            if replay is not None:\n                rr=get('retained/'+replay['name']);r=json.loads(rr);need(pin(rr)==replay['whole']and r['status']=='PASS'and r['reads']==r['expected_reads']==replay['reads']==1282,'whole original complete replay Owner report')\n                need(r['records']==[dict(frame=x['frame'],sha256=x['sha256'],bytes=x['length'],equal=True)for x in index],'every complete original Owner replay record');replays+=1\n            need(session['partial_replay_owner_read_count_inferred']is False,'no inferred Owner reads for either partial replay')\n        need(linked==linkage['all_index_records']and len(linked)==8974 and replays==6,'all physical original Owner linkage records independently restored')\n        partial_links=[];partial_sessions=[]\n        partial_prefixes=[s['prefix']for s in sessions if s['prefix'].endswith('/native/')and s['transport']is None]\n        need(partial_prefixes==['original3043-canonical/result/actual/batches/0003/native/'],'the exact original unindexed native session')\n        by_session={s['prefix']:s for s in sessions}\n        for prefix in partial_prefixes:\n            owner_prefix=prefix+'owners/'\n            need(owner_prefix+'index.json'not in rows and owner_prefix+'SUMMARY.json'not in rows,\n                 'missing original final index and summary remain missing')\n            raw_names=sorted(n for n in physical if n.startswith(owner_prefix))\n            census_names=sorted(n[len('retained/'):]for n in originals if n.startswith('retained/'+owner_prefix+'census-')and n.endswith('.json'))\n            need(len(raw_names)==925 and len(census_names)==1156,'whole original unindexed physical population')\n            cores=collections.defaultdict(list);covered_raw=set();last_frame=-1;ambiguous=0\n            for name in raw_names:\n                key=physical[name]['complete_decoded_content_key']\n                cores[unique[key]['core_pin']['sha256']].append((name,key))\n            for ordinal,cname in enumerate(census_names):\n                need(cname==owner_prefix+'census-%04d.json'%ordinal,'all unindexed original census ordinals')\n                craw=get('retained/'+cname);census=json.loads(craw)\n                need(type(census['frame'])is int and last_frame<=census['frame']<=by_session[prefix]['events'],'all unindexed original frame bounds')\n                last_frame=census['frame'];core_pin=pin(enc(dict(census,frame=0,label='')))\n                candidates=[]\n                for name,key in cores.get(core_pin['sha256'],[]):\n                    need(core_pin==unique[key]['core_pin'],'all complete original census fields bind the decoded Owner core')\n                    candidates.append(dict(raw_member=name,complete_decoded_content_key=key,decoded=physical[name]['decoded']))\n                    covered_raw.add(name)\n                need(candidates,'each whole unindexed census has complete retained raw content')\n                if len(candidates)>1:ambiguous+=1\n                partial_links.append(dict(census_member=cname,census=pin(craw),frame=census['frame'],label=census['label'],\n                    complete_raw_content_candidates=candidates,complete_census_equal=True,\n                    original_index_record_present=False,original_pointer_inferred=False))\n                need(cname not in covered_censuses,'original indexed and unindexed census populations are disjoint')\n                covered_censuses.add(cname)\n            partial_sessions.append(dict(prefix=prefix,compressed_Owner_members=len(raw_names),complete_censuses=len(census_names),\n                last_capture_frame=last_frame,complete_native_events=by_session[prefix]['events'],\n                census_records_with_multiple_content_candidates=ambiguous,\n                retained_raw_members_without_a_completed_census=sorted(set(raw_names)-covered_raw),\n                original_index_present=False,final_descriptor_only_contract_claimed=False,\n                partial_replay_owner_read_count_inferred=False))\n        need(partial_links==linkage['partial_census_content_links']and len(partial_links)==1156,\n             'every complete unindexed original census-to-content candidate relation reproduced')\n        need(partial_sessions==linkage['partial_native_sessions']==owner_report['partial_native_owner_sessions'],\n             'whole original interrupted-session facts without invented indexes pointers or cleanup')\n        need(covered_censuses=={n[len('retained/'):]for n in originals if '/owners/census-'in n and n.endswith('.json')}\n             and len(covered_censuses)==len(linked)+len(partial_links)==10130,\n             'complete disjoint indexed and unindexed census population')\n        need(set(unique)=={r['complete_decoded_content_key']for r in physical.values()},\n             'all prior decoded Owner contents are bound to retained physical originals')\n        for worker in report['workers']:\n            prefix='retained/original3043-'+worker['client']+'/result/'\n            need(json.loads(get(prefix+'WORKER_PROCESS.json'))==worker['worker'],'complete original worker process record')\n            progress=[json.loads(line)for line in get(prefix+'worker.stdout').splitlines()]\n            need(progress==worker['progress']and len(progress)==3 and [x['matched']for x in progress]==[128,256,384]and all(x['mismatched']==0 for x in progress),'exact original completed population')\n    result=dict(schema='heptatorch.capacity-zero.complete-independent-custody-reader.v1',status='PASS_COMPLETE_RETAINED_FAILURE_BYTES_EVENTS_AND_CENSUSES',\n        logical_files=18394,complete_original_members=18388,unique_content_members=len(wanted),\n        all_original_ZIP_census_members=18808,all_original_ZIP_uncompressed_bytes=1411261276,whole_original_ZIP_embedded=False,\n        complete_original_wire_sessions=15,complete_original_frame_events=1515145,complete_original_owner_censuses=10130,\n        all_original_pending_tails_equal=True,all_complete_and_partial_replay_prefixes_equal=True,\n        complete_original_compressed_Owner_members=8107,complete_original_index_records=8974,\n        complete_unindexed_census_content_relations=1156,complete_original_Owner_replay_reports=6,\n        original_partial_index_present=False,original_partial_pointer_inferred=False,partial_final_cleanup_inferred=False,\n        previous_full_original_Owner_decoder_result_bound=True,full_Owner_decoder_reexecuted_by_this_reader=False,\n        actual_original3043_pass=False,native_executed=False,elapsed_seconds=time.monotonic()-started)\n    signal.alarm(0)\n    if a.report is not None:\n        with a.report.open('xb')as f:f.write(enc(result))\n    print(json.dumps(result,sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "edits": [
+    {
+      "label": "full documented zero failure population",
+      "offset": 0,
+      "before_utf8": "\"\"\"Read the complete frozen failure custody, without executing a native product.\n\nAll transport parts, all unique payload bytes, every one of twelve wire sessions,\nand all7692 retained original Owner census records are read again. The original\nZIP has14396 members; non-retained payloads are represented by its complete\npreviously measured census, not asserted to be embedded in this transport.\n\"\"\"\n",
+      "after_utf8": "\"\"\"Read all retained bytes of the actual capacity-zero failed formal run.\n\nAll 335 custody parts, three manifest parts, fifteen original wire sessions,\nand 10,130 complete Owner censuses are checked. Seven original indexes and\n1,156 unindexed censuses remain distinct. The original ZIP has 18,808 members;\nits full measured census is retained, while 18,388 original payloads are embedded.\nNo original numerical success, missing index or live pointer is inferred.\n\"\"\"\n",
+      "before": {
+        "bytes": 15262,
+        "sha256": "c9816b54e55b01521a7c0e97f4453594e06a1d0032acf99d0506a5a67a6c6171"
+      },
+      "after": {
+        "bytes": 15330,
+        "sha256": "370895f1ce9e53da025a20b9b19d7b5671790c833e696095a92485a10a3ca5de"
+      }
+    },
+    {
+      "label": "imports for exact original pure wire routines",
+      "offset": 492,
+      "before_utf8": "import argparse,base64,collections,gzip,hashlib,io,json,resource,signal,tarfile,tempfile,time,zlib",
+      "after_utf8": "import argparse,ast,base64,collections,gzip,hashlib,json,resource,signal,struct,tarfile,tempfile,time,zlib",
+      "before": {
+        "bytes": 15330,
+        "sha256": "370895f1ce9e53da025a20b9b19d7b5671790c833e696095a92485a10a3ca5de"
+      },
+      "after": {
+        "bytes": 15338,
+        "sha256": "b566addc7dd9eb9c565dace2e9609045621b7f672e9c3c78cd33d0cadba9e5e1"
+      }
+    },
+    {
+      "label": "single-pass bounded complete gzip reader",
+      "offset": 979,
+      "before_utf8": "def main():\n",
+      "after_utf8": "class CompleteGzipStream:\n    \"\"\"One bounded gzip stream, including CRC, every tar byte and exact EOF.\"\"\"\n    def __init__(self,source,expected):\n        self.source=source;self.expected=expected;self.decoder=zlib.decompressobj(31)\n        self.pending=b'';self.finished=False;self.total=0;self.hash=hashlib.sha256()\n    def read(self,size):\n        need(type(size)is int and 0<=size<=1<<20,'bounded complete gzip read')\n        out=bytearray()\n        while len(out)<size and not self.finished:\n            if self.decoder.eof:\n                need(not self.decoder.unused_data and not self.decoder.unconsumed_tail\n                     and not self.pending and self.source.read(1)==b'','single gzip and exact compressed EOF')\n                need(self.decoder.flush()==b'','complete gzip flush')\n                self.finished=True;break\n            if not self.pending:\n                self.pending=self.source.read(65536)\n                need(self.pending,'complete gzip must reach its CRC and EOF')\n            chunk=self.decoder.decompress(self.pending,size-len(out))\n            self.pending=self.decoder.unconsumed_tail;out.extend(chunk)\n        raw=bytes(out);self.total+=len(raw);self.hash.update(raw)\n        need(self.total<=self.expected['bytes'],'bounded complete decoded tar')\n        return raw\n    def finish(self):\n        while self.read(1<<20):pass\n        need(self.finished and dict(bytes=self.total,sha256=self.hash.hexdigest())==self.expected,\n             'every decoded tar byte including all padding and exact EOF')\n\ndef main():\n",
+      "before": {
+        "bytes": 15338,
+        "sha256": "b566addc7dd9eb9c565dace2e9609045621b7f672e9c3c78cd33d0cadba9e5e1"
+      },
+      "after": {
+        "bytes": 16880,
+        "sha256": "955c7f92da9c9dc92dcd30614cdaa0ecb40929058b61d51fc2d341aa46403b3a"
+      }
+    },
+    {
+      "label": "whole zero envelope identity",
+      "offset": 3057,
+      "before_utf8": "dict(bytes=128474,sha256='423f5c8bf7fc6388abb76ce29a42200fc6fa1001cf2dcdb1604cb201199f12b4')",
+      "after_utf8": "dict(bytes=172777,sha256='671abf919bf7dee0992e278b354c925139ed27d93b94de7b5d32b9f051c24bcf')",
+      "before": {
+        "bytes": 16880,
+        "sha256": "955c7f92da9c9dc92dcd30614cdaa0ecb40929058b61d51fc2d341aa46403b3a"
+      },
+      "after": {
+        "bytes": 16880,
+        "sha256": "2b2264e2f75d780ee900bbd3ae22ba253b65c318a23f080df57c6e77e3212dcc"
+      }
+    },
+    {
+      "label": "stream every compressed part without retaining a second 160MB copy",
+      "offset": 3184,
+      "before_utf8": "    env=json.loads(envelope_raw);pieces=[];offset=0\n    for i,row in enumerate(env['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole transport part bytes and Git identity')\n        j=json.loads(b);raw=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(raw),'complete ordered part and offset');pieces.append(raw);offset+=len(raw)\n    packed=b''.join(pieces);del pieces\n    need(pin(packed)==env['compressed']==dict(bytes=124887527,sha256='8ebe772ee52755ba047a15f1bcfa41a5d92125e4848706b3a78c3ac2dd5682b6'),'whole compressed custody')\n    decoder=zlib.decompressobj(31);h=hashlib.sha256();total=0\n    for at in range(0,len(packed),65536):\n        b=decoder.decompress(packed[at:at+65536]);h.update(b);total+=len(b)\n    b=decoder.flush();h.update(b);total+=len(b)\n    need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'single whole gzip CRC and exact EOF')\n    need(dict(bytes=total,sha256=h.hexdigest())==env['decoded_tar'],'complete decoded tar bytes')\n",
+      "after_utf8": "    env=json.loads(envelope_raw);offset=0;packed=tempfile.TemporaryFile(dir='/dev/shm');packed_hash=hashlib.sha256()\n    need(len(env['parts'])==335 and env['logical_files']==18394,'complete fixed custody part population')\n    for i,row in enumerate(env['parts']):\n        b=(root/row['name']).read_bytes();need(pin(b)=={k:row[k]for k in('bytes','sha256')}and gitsha(b)==row['git_blob_sha'],'whole transport part bytes and Git identity')\n        j=json.loads(b);raw=base64.b64decode(j['data_base64'],validate=True)\n        need(j['index']==i and j['offset']==offset and j['raw']==pin(raw),'complete ordered part and offset')\n        need(packed.write(raw)==len(raw),'entire compressed part written');packed_hash.update(raw);offset+=len(raw)\n    packed.flush();packed.seek(0)\n    need(dict(bytes=offset,sha256=packed_hash.hexdigest())==env['compressed']==dict(bytes=160730115,sha256='5189e6e4250ce7fc8b488e94df209f8e1fde4faa8f6b4cbc074dd7422250464f'),'whole compressed custody')\n    need(env['decoded_tar']==dict(bytes=740075520,sha256='422fa20f8dfd86acf7a18610b3ea2450e794e7d5a3aef0c4c609c8dac1745e03'),'fixed complete decoded tar')\n",
+      "before": {
+        "bytes": 16880,
+        "sha256": "2b2264e2f75d780ee900bbd3ae22ba253b65c318a23f080df57c6e77e3212dcc"
+      },
+      "after": {
+        "bytes": 16873,
+        "sha256": "e6ba53a32c69e66b3c2e9541ce9ccef430eada04ec3ea7084d43f166984ba6ae"
+      }
+    },
+    {
+      "label": "whole zero manifest envelope identity",
+      "offset": 4442,
+      "before_utf8": "dict(bytes=1866,sha256='459dab3303db6dc39b8a49b2e2cbc22fa5c566afd48a5fd7a616511a4cfc80fe')",
+      "after_utf8": "dict(bytes=1940,sha256='2f76459640996542ca7a7435fba152a70b1d76aa39fe3b16eb2f57e7a3a1aa77')",
+      "before": {
+        "bytes": 16873,
+        "sha256": "e6ba53a32c69e66b3c2e9541ce9ccef430eada04ec3ea7084d43f166984ba6ae"
+      },
+      "after": {
+        "bytes": 16873,
+        "sha256": "219ab64b62316cc9b6c81535621bbcdbf73a26c9ef08935e50aeb323dc97c537"
+      }
+    },
+    {
+      "label": "three complete manifest fragments",
+      "offset": 4580,
+      "before_utf8": "menv=json.loads(manifest_envelope);mparts=[];offset=0",
+      "after_utf8": "menv=json.loads(manifest_envelope);need(len(menv['parts'])==3,'all three manifest parts');mparts=[];offset=0",
+      "before": {
+        "bytes": 16873,
+        "sha256": "219ab64b62316cc9b6c81535621bbcdbf73a26c9ef08935e50aeb323dc97c537"
+      },
+      "after": {
+        "bytes": 16928,
+        "sha256": "2dd8d076f0975092d154a752ad2c264868af53b3cc416fee6fe26a2cd8570201"
+      }
+    },
+    {
+      "label": "whole stable manifest gzip identity",
+      "offset": 5191,
+      "before_utf8": "dict(bytes=1283000,sha256='af4a7ecf63b2d2e12ddd07c5cff5cd717eae13f7e1ff216618cc4e17c59e568b')",
+      "after_utf8": "dict(bytes=1273028,sha256='f870eb6e5758a41f1832d63496046290de5d78f8729acdb744901f94c3e4efaa')",
+      "before": {
+        "bytes": 16928,
+        "sha256": "2dd8d076f0975092d154a752ad2c264868af53b3cc416fee6fe26a2cd8570201"
+      },
+      "after": {
+        "bytes": 16928,
+        "sha256": "1c7b286223f34a1b679f2ab2d2e3200f2c745c1838deaac75a0f07b1830e5ae0"
+      }
+    },
+    {
+      "label": "exact original stable manifest",
+      "offset": 5698,
+      "before_utf8": "manifest=json.loads(outside);need(manifest['files_count']==len(manifest['files'])==13983,'all13983 logical files')",
+      "after_utf8": "need(pin(outside)==dict(bytes=6332589,sha256='6aea4659da6c0a187a77485686d316801d3c5345d93d46ff5347dad6734e7022'),'whole stable manifest identity')\n    manifest=json.loads(outside);need(manifest['files_count']==len(manifest['files'])==18394,'all18394 logical files')",
+      "before": {
+        "bytes": 16928,
+        "sha256": "1c7b286223f34a1b679f2ab2d2e3200f2c745c1838deaac75a0f07b1830e5ae0"
+      },
+      "after": {
+        "bytes": 17079,
+        "sha256": "29af70e86efdaa7c4c86e723e66b81cfafa912c648159f6ed894e60e3ab045eb"
+      }
+    },
+    {
+      "label": "all original retained members",
+      "offset": 5973,
+      "before_utf8": "manifest['complete_original_members_preserved']==13977",
+      "after_utf8": "manifest['complete_original_members_preserved']==18388",
+      "before": {
+        "bytes": 17079,
+        "sha256": "29af70e86efdaa7c4c86e723e66b81cfafa912c648159f6ed894e60e3ab045eb"
+      },
+      "after": {
+        "bytes": 17079,
+        "sha256": "0f4265e592d48b12217a0b8a5398ef864f1beeb37b43d36b3d7d79c669ec4b11"
+      }
+    },
+    {
+      "label": "all unique logical members",
+      "offset": 6214,
+      "before_utf8": "len(logical)==13983",
+      "after_utf8": "len(logical)==18394",
+      "before": {
+        "bytes": 17079,
+        "sha256": "0f4265e592d48b12217a0b8a5398ef864f1beeb37b43d36b3d7d79c669ec4b11"
+      },
+      "after": {
+        "bytes": 17079,
+        "sha256": "1b6388ce05c046cb128abeb8062192cb19541cf7820eb00b53248941660970b8"
+      }
+    },
+    {
+      "label": "execute only byte-identical original wire definitions from the pinned whole auditor",
+      "offset": 6350,
+      "before_utf8": "    auditor=Path(__file__).with_name('AUDIT_COMPLETE_VIEW_RECOVERY.py').read_bytes()\n    need(pin(auditor)==dict(bytes=13957,sha256='71d530adfa1fec85d74b2a8e71fac39de29da4bdc365347d879faf7d6d144e1f'),'whole original completed audit controller')\n    scope={'__name__':'complete_failure_custody_readonly','__file__':str(Path(__file__).with_name('AUDIT_COMPLETE_VIEW_RECOVERY.py'))}\n    exec(compile(auditor,scope['__file__'],'exec'),scope)\n",
+      "after_utf8": "    auditor_path=Path(__file__).with_name('AUDIT_COMPLETE_ZERO_RECOVERY.py');auditor=auditor_path.read_bytes()\n    need(pin(auditor)==dict(bytes=15070,sha256='e234ca90db4b3d1943b6e2ae136b04f90cedbf3f59b15f508f6fcbea5814b582'),'whole original completed audit controller')\n    source=auditor.decode();tree=ast.parse(source);names=('need','pin','Frames','frame_key','wire_status','audit_session','replay_prefixes')\n    definitions={n.name:ast.get_source_segment(source,n)for n in tree.body if isinstance(n,(ast.FunctionDef,ast.ClassDef))and n.name in names}\n    need(set(definitions)==set(names),'all original pure wire definitions')\n    scope=dict(collections=collections,json=json,struct=struct,hashlib=hashlib)\n    for name in names:exec(compile(definitions[name],str(auditor_path),'exec'),scope)\n",
+      "before": {
+        "bytes": 17079,
+        "sha256": "1b6388ce05c046cb128abeb8062192cb19541cf7820eb00b53248941660970b8"
+      },
+      "after": {
+        "bytes": 17438,
+        "sha256": "7f5a729bcbb2950db3f9fec4e88fd9f962110581ae4d752dda6809a6c88428f9"
+      }
+    },
+    {
+      "label": "isolated zero failure temporary content",
+      "offset": 7184,
+      "before_utf8": "prefix='heptatorch-view-failure-readback-'",
+      "after_utf8": "prefix='heptatorch-zero-failure-readback-'",
+      "before": {
+        "bytes": 17438,
+        "sha256": "7f5a729bcbb2950db3f9fec4e88fd9f962110581ae4d752dda6809a6c88428f9"
+      },
+      "after": {
+        "bytes": 17438,
+        "sha256": "099d26dbac08795f30465acc356f73cf879a21bd92e02a560ecbc1ed6146c2b9"
+      }
+    },
+    {
+      "label": "read each decompressed tar byte once",
+      "offset": 7290,
+      "before_utf8": "with tarfile.open(fileobj=io.BytesIO(packed),mode='r|gz')as t:",
+      "after_utf8": "decoded=CompleteGzipStream(packed,env['decoded_tar'])\n        with tarfile.open(fileobj=decoded,mode='r|',bufsize=65536)as t:",
+      "before": {
+        "bytes": 17438,
+        "sha256": "099d26dbac08795f30465acc356f73cf879a21bd92e02a560ecbc1ed6146c2b9"
+      },
+      "after": {
+        "bytes": 17501,
+        "sha256": "088529c97729f08f77fbe76922500bde254b3713ec8a7f7ae62a4648cebe6632"
+      }
+    },
+    {
+      "label": "finish full tar and gzip EOF before payload use",
+      "offset": 8184,
+      "before_utf8": "        del packed\n",
+      "after_utf8": "        decoded.finish();packed.close()\n",
+      "before": {
+        "bytes": 17501,
+        "sha256": "088529c97729f08f77fbe76922500bde254b3713ec8a7f7ae62a4648cebe6632"
+      },
+      "after": {
+        "bytes": 17522,
+        "sha256": "7cf4c9aedd222857c58c2d2b03e559253c29463d12760a14624b2a9a95a2944b"
+      }
+    },
+    {
+      "label": "closed original zero archive census",
+      "offset": 8786,
+      "before_utf8": "len(rows)==14396 and sum(r['bytes']for r in rows.values())==1209612066",
+      "after_utf8": "len(rows)==len(census['members'])==18808 and sum(r['bytes']for r in rows.values())==1411261276",
+      "before": {
+        "bytes": 17522,
+        "sha256": "7cf4c9aedd222857c58c2d2b03e559253c29463d12760a14624b2a9a95a2944b"
+      },
+      "after": {
+        "bytes": 17546,
+        "sha256": "ecaa595e77b20a31c2d8f93b6ff9aca9b3d9f05321139ffdc07b37771e9b1026"
+      }
+    },
+    {
+      "label": "retained original population independently closed",
+      "offset": 9126,
+      "before_utf8": "len(originals)==13977,'all13977 retained complete original members'",
+      "after_utf8": "len(originals)==18388,'all18388 retained complete original members'",
+      "before": {
+        "bytes": 17546,
+        "sha256": "ecaa595e77b20a31c2d8f93b6ff9aca9b3d9f05321139ffdc07b37771e9b1026"
+      },
+      "after": {
+        "bytes": 17546,
+        "sha256": "2b8fda482a2d441d3feddce00545c5c14697f39ab8157d8f0cf3c785ba9c839e"
+      }
+    },
+    {
+      "label": "all fifteen complete original wire sessions",
+      "offset": 9776,
+      "before_utf8": "len(sessions)==12 and sum(s['events']for s in sessions)==1269972,'all twelve complete original wire sessions and pending tails independently reproduced'",
+      "after_utf8": "len(sessions)==15 and sum(s['events']for s in sessions)==1515145,'all fifteen complete original wire sessions and pending tails independently reproduced'",
+      "before": {
+        "bytes": 17546,
+        "sha256": "2b8fda482a2d441d3feddce00545c5c14697f39ab8157d8f0cf3c785ba9c839e"
+      },
+      "after": {
+        "bytes": 17547,
+        "sha256": "cdea8f5fe3cb5f453566a0581b1ced916ca55763d59f49a4abd7a0a7b2b7820f"
+      }
+    },
+    {
+      "label": "all indexed and unindexed original census watermarks",
+      "offset": 10880,
+      "before_utf8": "sum(map(len,watermarks.values()))==7692,'all7692 complete original census records and watermarks'",
+      "after_utf8": "sum(map(len,watermarks.values()))==10130,'all10130 complete original census records and watermarks'",
+      "before": {
+        "bytes": 17547,
+        "sha256": "cdea8f5fe3cb5f453566a0581b1ced916ca55763d59f49a4abd7a0a7b2b7820f"
+      },
+      "after": {
+        "bytes": 17549,
+        "sha256": "dbaafb909343f1f1e0a9f2f84ab3fda2111c3c3663b192f79158a682e6e06de7"
+      }
+    },
+    {
+      "label": "whole actual zero Owner semantic audit",
+      "offset": 11133,
+      "before_utf8": "dict(bytes=6700,sha256='3c3f6d99e118d831a4a919bf6250884764cdff24c3ed548180696e1cfd6e12be')",
+      "after_utf8": "dict(bytes=8659,sha256='054557e7baa8afd3cfcc189f3f2394a4a7f8ad659dcda0cb8c18922ebf2ff809')",
+      "before": {
+        "bytes": 17549,
+        "sha256": "dbaafb909343f1f1e0a9f2f84ab3fda2111c3c3663b192f79158a682e6e06de7"
+      },
+      "after": {
+        "bytes": 17549,
+        "sha256": "5c5e2fb0e32db7115426a3f8398455a2d77b04bf8d3305d2475e39f5dfd55e57"
+      }
+    },
+    {
+      "label": "whole actual zero Owner physical linkage",
+      "offset": 11447,
+      "before_utf8": "dict(bytes=11107610,sha256='8ced9e9998b171d7cb1c5632738e4dc0ffedd58cbe966798f228fe3d80ea4440')",
+      "after_utf8": "dict(bytes=14812386,sha256='b80f907129f1ec057176705dd338d7855e1295c64c5dc5677ec500f17d6b2cba')",
+      "before": {
+        "bytes": 17549,
+        "sha256": "5c5e2fb0e32db7115426a3f8398455a2d77b04bf8d3305d2475e39f5dfd55e57"
+      },
+      "after": {
+        "bytes": 17549,
+        "sha256": "bfc4f4721b0d9d68b76183a07ec9de9a2f5fa9361e1b2ec21b155d6604c1581e"
+      }
+    },
+    {
+      "label": "exact previously executed zero Owner decoder source",
+      "offset": 12048,
+      "before_utf8": "Path(__file__).with_name('VERIFY_COMPLETE_OWNER_ORIGINALS.py')",
+      "after_utf8": "Path(__file__).with_name('VERIFY_COMPLETE_ZERO_OWNER_ORIGINALS.py')",
+      "before": {
+        "bytes": 17549,
+        "sha256": "bfc4f4721b0d9d68b76183a07ec9de9a2f5fa9361e1b2ec21b155d6604c1581e"
+      },
+      "after": {
+        "bytes": 17554,
+        "sha256": "a4b50ab45d0035e4968b6c972ce879d7d77af5a62ae96c786772066f863d21f7"
+      }
+    },
+    {
+      "label": "whole zero normalizer and both exact indexed/unindexed core operations",
+      "offset": 12389,
+      "before_utf8": "len(normalizer)==9590 and gitsha(normalizer)=='c9d582a918166bca403061f8b8bfcdee3fc4a570'and normalizer.count(b\"core=decoder(raw,0,'')\")==1",
+      "after_utf8": "pin(normalizer)==dict(bytes=14216,sha256='87ecfa5dd56e8d11eb66d9fcd4f058c1828227346037e3e11944a09041c9a320')and normalizer.count(b\"core=decoder(raw,0,'')\")==2",
+      "before": {
+        "bytes": 17554,
+        "sha256": "a4b50ab45d0035e4968b6c972ce879d7d77af5a62ae96c786772066f863d21f7"
+      },
+      "after": {
+        "bytes": 17574,
+        "sha256": "b3f3ec177e91ef9304b77a0d19ee53a5fac26ca9e96b54536ff3abf9ec02b8ab"
+      }
+    },
+    {
+      "label": "all actual compressed and decoded Owner contents",
+      "offset": 12835,
+      "before_utf8": "len(physical)==6156 and len(unique)==3076",
+      "after_utf8": "len(physical)==len(linkage['physical_members'])==8107 and len(unique)==4101",
+      "before": {
+        "bytes": 17574,
+        "sha256": "b3f3ec177e91ef9304b77a0d19ee53a5fac26ca9e96b54536ff3abf9ec02b8ab"
+      },
+      "after": {
+        "bytes": 17608,
+        "sha256": "68f9a4e20d4a87025e7c5ab952977ae06f5168bd6b7af3940da3d40247405704"
+      }
+    },
+    {
+      "label": "seven original indexed sessions and explicit census coverage",
+      "offset": 13383,
+      "before_utf8": "        linked=[];replays=0\n",
+      "after_utf8": "        linked=[];replays=0;covered_censuses=set()\n",
+      "before": {
+        "bytes": 17608,
+        "sha256": "68f9a4e20d4a87025e7c5ab952977ae06f5168bd6b7af3940da3d40247405704"
+      },
+      "after": {
+        "bytes": 17631,
+        "sha256": "8c5c35d3fadcffc2a92df25027ad2f862606a31eed36c5632a6981f850ebd9f2"
+      }
+    },
+    {
+      "label": "all seven indexed native Owner session proofs",
+      "offset": 13496,
+      "before_utf8": "len(linkage['sessions'])==6,'all six complete physical Owner session proofs'",
+      "after_utf8": "len(linkage['sessions'])==7,'all seven complete physical Owner session proofs'",
+      "before": {
+        "bytes": 17631,
+        "sha256": "8c5c35d3fadcffc2a92df25027ad2f862606a31eed36c5632a6981f850ebd9f2"
+      },
+      "after": {
+        "bytes": 17633,
+        "sha256": "2683dc6e8007664da9f97c3fd1275cbb429ae45f4f8a5229cee66c32dfa5d5aa"
+      }
+    },
+    {
+      "label": "every indexed census contributes to exact complete population",
+      "offset": 14851,
+      "before_utf8": "                core=dict(census,frame=0,label='');need(pin(enc(core))==unique[key]['core_pin'],'all original census fields equal the previously fully decoded Owner core')",
+      "after_utf8": "                core=dict(census,frame=0,label='');need(pin(enc(core))==unique[key]['core_pin'],'all original census fields equal the previously fully decoded Owner core');covered_censuses.add(cname)",
+      "before": {
+        "bytes": 17633,
+        "sha256": "2683dc6e8007664da9f97c3fd1275cbb429ae45f4f8a5229cee66c32dfa5d5aa"
+      },
+      "after": {
+        "bytes": 17661,
+        "sha256": "056ba5db0bdd2af139bb7dca7ba44799d4e36544dee601ac17cb69c2780b5b5f"
+      }
+    },
+    {
+      "label": "all seven indexes and six whole replay reports",
+      "offset": 16002,
+      "before_utf8": "len(linked)==7692 and replays==4",
+      "after_utf8": "len(linked)==8974 and replays==6",
+      "before": {
+        "bytes": 17661,
+        "sha256": "056ba5db0bdd2af139bb7dca7ba44799d4e36544dee601ac17cb69c2780b5b5f"
+      },
+      "after": {
+        "bytes": 17661,
+        "sha256": "c147332d4d555b834f44e0fbb3a43b3ef3918198db670d3cd4344cba558fe654"
+      }
+    },
+    {
+      "label": "restore all original unindexed census relations without invented records",
+      "offset": 16105,
+      "before_utf8": "        for worker in report['workers']:\n",
+      "after_utf8": "        partial_links=[];partial_sessions=[]\n        partial_prefixes=[s['prefix']for s in sessions if s['prefix'].endswith('/native/')and s['transport']is None]\n        need(partial_prefixes==['original3043-canonical/result/actual/batches/0003/native/'],'the exact original unindexed native session')\n        by_session={s['prefix']:s for s in sessions}\n        for prefix in partial_prefixes:\n            owner_prefix=prefix+'owners/'\n            need(owner_prefix+'index.json'not in rows and owner_prefix+'SUMMARY.json'not in rows,\n                 'missing original final index and summary remain missing')\n            raw_names=sorted(n for n in physical if n.startswith(owner_prefix))\n            census_names=sorted(n[len('retained/'):]for n in originals if n.startswith('retained/'+owner_prefix+'census-')and n.endswith('.json'))\n            need(len(raw_names)==925 and len(census_names)==1156,'whole original unindexed physical population')\n            cores=collections.defaultdict(list);covered_raw=set();last_frame=-1;ambiguous=0\n            for name in raw_names:\n                key=physical[name]['complete_decoded_content_key']\n                cores[unique[key]['core_pin']['sha256']].append((name,key))\n            for ordinal,cname in enumerate(census_names):\n                need(cname==owner_prefix+'census-%04d.json'%ordinal,'all unindexed original census ordinals')\n                craw=get('retained/'+cname);census=json.loads(craw)\n                need(type(census['frame'])is int and last_frame<=census['frame']<=by_session[prefix]['events'],'all unindexed original frame bounds')\n                last_frame=census['frame'];core_pin=pin(enc(dict(census,frame=0,label='')))\n                candidates=[]\n                for name,key in cores.get(core_pin['sha256'],[]):\n                    need(core_pin==unique[key]['core_pin'],'all complete original census fields bind the decoded Owner core')\n                    candidates.append(dict(raw_member=name,complete_decoded_content_key=key,decoded=physical[name]['decoded']))\n                    covered_raw.add(name)\n                need(candidates,'each whole unindexed census has complete retained raw content')\n                if len(candidates)>1:ambiguous+=1\n                partial_links.append(dict(census_member=cname,census=pin(craw),frame=census['frame'],label=census['label'],\n                    complete_raw_content_candidates=candidates,complete_census_equal=True,\n                    original_index_record_present=False,original_pointer_inferred=False))\n                need(cname not in covered_censuses,'original indexed and unindexed census populations are disjoint')\n                covered_censuses.add(cname)\n            partial_sessions.append(dict(prefix=prefix,compressed_Owner_members=len(raw_names),complete_censuses=len(census_names),\n                last_capture_frame=last_frame,complete_native_events=by_session[prefix]['events'],\n                census_records_with_multiple_content_candidates=ambiguous,\n                retained_raw_members_without_a_completed_census=sorted(set(raw_names)-covered_raw),\n                original_index_present=False,final_descriptor_only_contract_claimed=False,\n                partial_replay_owner_read_count_inferred=False))\n        need(partial_links==linkage['partial_census_content_links']and len(partial_links)==1156,\n             'every complete unindexed original census-to-content candidate relation reproduced')\n        need(partial_sessions==linkage['partial_native_sessions']==owner_report['partial_native_owner_sessions'],\n             'whole original interrupted-session facts without invented indexes pointers or cleanup')\n        need(covered_censuses=={n[len('retained/'):]for n in originals if '/owners/census-'in n and n.endswith('.json')}\n             and len(covered_censuses)==len(linked)+len(partial_links)==10130,\n             'complete disjoint indexed and unindexed census population')\n        need(set(unique)=={r['complete_decoded_content_key']for r in physical.values()},\n             'all prior decoded Owner contents are bound to retained physical originals')\n        for worker in report['workers']:\n",
+      "before": {
+        "bytes": 17661,
+        "sha256": "c147332d4d555b834f44e0fbb3a43b3ef3918198db670d3cd4344cba558fe654"
+      },
+      "after": {
+        "bytes": 21791,
+        "sha256": "6e0b4c9ffebf5d9104df536d7e06df9b189a58dffab82559f21a3024b333c096"
+      }
+    },
+    {
+      "label": "exact three completed original batches",
+      "offset": 20613,
+      "before_utf8": "len(progress)==2 and [x['matched']for x in progress]==[128,256]",
+      "after_utf8": "len(progress)==3 and [x['matched']for x in progress]==[128,256,384]",
+      "before": {
+        "bytes": 21791,
+        "sha256": "6e0b4c9ffebf5d9104df536d7e06df9b189a58dffab82559f21a3024b333c096"
+      },
+      "after": {
+        "bytes": 21795,
+        "sha256": "280f11bb884eccb89632c5e3bbeb072f6a863417b362384f85d1d9afcbeb4110"
+      }
+    },
+    {
+      "label": "accurate bounded complete failure result",
+      "offset": 20765,
+      "before_utf8": "    result=dict(schema='heptatorch.view-formal.complete-independent-custody-reader.v1',status='PASS_COMPLETE_RETAINED_FAILURE_BYTES_EVENTS_AND_CENSUSES',logical_files=13983,complete_original_members=13977,unique_content_members=len(wanted),all_original_ZIP_census_members=14396,all_original_ZIP_uncompressed_bytes=1209612066,whole_original_ZIP_embedded=False,complete_original_wire_sessions=12,complete_original_frame_events=1269972,complete_original_owner_censuses=7692,all_original_pending_tails_equal=True,all_complete_and_partial_replay_prefixes_equal=True,complete_original_compressed_Owner_members=6156,complete_original_index_records=7692,previous_full_original_Owner_decoder_result_bound=True,full_Owner_decoder_reexecuted_by_this_reader=False,actual_original3043_pass=False,native_executed=False,elapsed_seconds=time.monotonic()-started)\n",
+      "after_utf8": "    result=dict(schema='heptatorch.capacity-zero.complete-independent-custody-reader.v1',status='PASS_COMPLETE_RETAINED_FAILURE_BYTES_EVENTS_AND_CENSUSES',\n        logical_files=18394,complete_original_members=18388,unique_content_members=len(wanted),\n        all_original_ZIP_census_members=18808,all_original_ZIP_uncompressed_bytes=1411261276,whole_original_ZIP_embedded=False,\n        complete_original_wire_sessions=15,complete_original_frame_events=1515145,complete_original_owner_censuses=10130,\n        all_original_pending_tails_equal=True,all_complete_and_partial_replay_prefixes_equal=True,\n        complete_original_compressed_Owner_members=8107,complete_original_index_records=8974,\n        complete_unindexed_census_content_relations=1156,complete_original_Owner_replay_reports=6,\n        original_partial_index_present=False,original_partial_pointer_inferred=False,partial_final_cleanup_inferred=False,\n        previous_full_original_Owner_decoder_result_bound=True,full_Owner_decoder_reexecuted_by_this_reader=False,\n        actual_original3043_pass=False,native_executed=False,elapsed_seconds=time.monotonic()-started)\n",
+      "before": {
+        "bytes": 21795,
+        "sha256": "280f11bb884eccb89632c5e3bbeb072f6a863417b362384f85d1d9afcbeb4110"
+      },
+      "after": {
+        "bytes": 22083,
+        "sha256": "37ad9f0bc75667000e469990650d533465b82190e5d9f550f4a4ee9802bfa441"
+      }
+    }
+  ],
+  "original_limits": {
+    "cpu_seconds": 90,
+    "wall_seconds": 120,
+    "address_space_bytes": 1073741824
+  },
+  "native_executed": false,
+  "actual_reader_result": null
+}
