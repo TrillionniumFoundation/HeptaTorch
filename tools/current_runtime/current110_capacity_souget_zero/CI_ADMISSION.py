@@ -1,7 +1,7 @@
 """Read-only source/cold/machine admission, before the unchanged API112 loop."""
 import struct,types,zlib
 
-CI_CONTROLLER_PINS={'cold': {'bytes': 21970, 'sha256': 'de1762f6c1c52b0ccd2c74fa79acabe3b22f184c77130181f777be043ccdc769'}, 'machine': {'bytes': 42288, 'sha256': 'c90c6bcbd9306996954b3cdb43eb3e5641b3f319f94cdbc9584edf93c0a16dd9'}}
+CI_CONTROLLER_PINS = {'cold': {'bytes': 21970, 'sha256': 'de1762f6c1c52b0ccd2c74fa79acabe3b22f184c77130181f777be043ccdc769'}, 'machine': {'bytes': 42288, 'sha256': '925727bf0c231f7710b26e3354e91934ade6a6d497992d439ff65d8735574db3'}}
 CI_PROFILE_PIN={'bytes': 24579, 'sha256': '6734880177b448b322d320ae67a88998bb5b6b540f39340d207a5e0388471cee'}
 
 def api_ident(row):

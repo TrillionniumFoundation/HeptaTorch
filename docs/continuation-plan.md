@@ -1064,3 +1064,33 @@ qualification; no successful source/build/model/native outcome is claimed. The
 already frozen full zero implementation and main remain unchanged. Complete
 checkpoint107 publication receipt is retained. Original full-target accounting
 remains unchanged and all17 subsystem gates remain open.
+
+
+## Checkpoint 109 — correct exact machine64 source-origin binding
+
+The actual zero-composition run 52956927656 passed source110, toolchain4 and
+fresh65. Machine64 rejected the stale 42712-byte source-origin index before
+reading any object; both full original3043 stages were skipped. The complete
+preserved source index and all four actual reports instead bind 23305 bytes /
+SHA256 75e0894da68bb939a41187b8dec61cf6292f7266b4269613c3ba585f04e307fb.
+The repaired machine controller changes only this one exact literal, with every
+other predicate and all14 caps unchanged. All transitive controller and inverse
+bindings are updated; the original110 sources and PROFILE stay byte-identical.
+
+Root completely read all36 delivered files (3733853 bytes), including the full
+binary inverse gzip, and all9 current source preconditions. All7 complete
+controller forward/reverse edits were checked against exact main and candidate
+bytes. Root actually ran the unchanged formal110/14-chain/67-step checker
+(5.247067086 seconds) and the full original-condition regression (2.220020236
+seconds): both passed, including all26 strict condition refusals and the formal
+eight inverse-corruption refusals. The earlier original12 bridge tests/91 checks
+also passed. Full reports and original CI fixtures are preserved under the
+origin-binding-repair-v1 paths.
+
+This workflow change requests a new actual source/toolchain/fresh65/machine64 and
+both original3043 CI runs with the same3043 cases,24 batches,48 children,
+1200-second worker,1300-second outer and4GiB bounds. Their new outcomes remain
+pending. The current explicit ScalarType profiles still qualify the same two
+declarations; default accounting and all17 full subsystem gates are unchanged.
+The complete checkpoint108 publication receipt and verified104-107 receipt
+storage relocation are retained.

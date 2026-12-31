@@ -301,7 +301,7 @@ try:
     profile = context["profile"]
     need(E.EXPECTED_PROFILE == EXPECTED_PROFILE
          and profile["source_counts"] == {"functions": 4470, "blocks": 44442, "instructions": 210408, "units_planned": 64}
-         and profile["source_origin_index"] == {"bytes": 42712, "sha256": "b21a7167aac74c5c2f473ce99fd50464606008bbc4a0f2483db628f913086a7c"}
+         and profile["source_origin_index"] == {"bytes": 23305, "sha256": "75e0894da68bb939a41187b8dec61cf6292f7266b4269613c3ba585f04e307fb"}
          and profile["original14_limits"] == EXPECTED_LIMITS,
          "fixed canonical compact8 source and original14 limits")
     need(profile["original_supervised_gate"] == {"memory_max_bytes": 4294967296, "timeout_seconds": 600}
