@@ -1,0 +1,47 @@
+started=time.monotonic(); results=[]; fatal=None
+try:
+    for case in Q['cases']:
+        observed=dict(case=case,outputs=[]); owned=[]; release_errors=[]
+        trace=ROOT/'traces'/case['id']
+        try:
+            SESSION_SETUP = True
+            try:
+                session = H.TensorSession(Q['native']['path'],expected_sha256=Q['native']['sha256'],timeout=5,trace_directory=str(trace))
+            finally:
+                SESSION_SETUP = False
+            with session:
+                try:
+                    dtype=getattr(H,case['dtype']); raw=bytes.fromhex(case['input_hex'])
+                    base=session.from_bytes(raw,case['shape'],dtype=dtype,requires_grad=case['requires_grad']); owned.append(base); source=base
+                    if case['transpose']:
+                        source=base.transpose(0,1); owned.append(source)
+                    expected=bytes.fromhex(case['expected_hex'])
+                    for entry in ('method','function'):
+                        output=source.logical_not() if entry=='method' else H.logical_not(source,out=None)
+                        owned.append(output); meta=output.metadata(); values=output.to_bytes()
+                        fact=dict(entry=entry,values_hex=values.hex(),shape=list(meta.shape),dtype=meta.dtype.name,requires_grad=meta.requires_grad,is_leaf=meta.is_leaf)
+                        observed['outputs'].append(fact)
+                        need(output is not source and values==expected and list(meta.shape)==case['expected_shape'] and meta.dtype is H.bool and not meta.requires_grad and meta.is_leaf,'default logical_not values, shape, bool dtype and gradient metadata')
+                        inverse=output.logical_not(); owned.append(inverse)
+                        need(inverse.to_bytes()==bytes(1-x for x in expected),'native bool result can be consumed again')
+                        need(base.to_bytes()==raw,'input storage remains unchanged')
+                    observed['status']='PASS_DEFAULT_OUTPUT_CASE'
+                except BaseException as error:
+                    observed.update(status='FAIL_DEFAULT_OUTPUT_CASE',error=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc()))
+                finally:
+                    for tensor in reversed(owned):
+                        if not tensor._released and not session.closed:
+                            try: tensor.release()
+                            except BaseException as error: release_errors.append(dict(type=type(error).__name__,message=str(error)))
+                    if release_errors: observed.update(status='FAIL_RELEASE',release_errors=release_errors)
+            transport=parse((trace/'transport.json').read_bytes()); observed['transport']=transport
+            need(transport['clean_eof'] and transport['exit_code']==0 and transport['process_stopped'] and not transport['cleanup_errors'] and transport['error'] is None,'actual clean native process and EOF')
+        except BaseException as error:
+            observed.update(status='FAIL_NATIVE_SESSION',session_error=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc()))
+        results.append(observed)
+        put('cases/'+case['id']+'.json',enc(observed))
+        if BUDGET_EXPIRED: raise TimeoutError('public API probe deadline expired')
+    for name,raw in clients.items(): need((ROOT/'client14'/name).read_bytes()==raw,'all14 client outputs unchanged')
+    for fact in list(WATCH.values()): read(fact['input'])
+except BaseException as error: fatal=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())
+signal.alarm(0)

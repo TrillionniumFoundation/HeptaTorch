@@ -1,0 +1,121 @@
+{
+  "after": {
+    "bytes": 7627,
+    "sha256": "cd7a5df6584bc190723f7bb2e359390148d40a7b860855f8e6c8c719a8d6b4d0",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Current CI custody for unchanged named-SGD observations and lifecycle cases.\"\"\"\nimport ast,hashlib,json,os,stat,sys,types\nfrom pathlib import Path,PurePosixPath\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef enc(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef unique(rows):\n    result={}\n    for k,v in rows:\n        need(k not in result,'duplicate JSON field');result[k]=v\n    return result\ndef parse(raw):return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError('nonfinite JSON')))\ndef clean(path):\n    p=Path(path)\n    need(p.is_absolute()and '..'not in p.parts and not any(x.is_symlink()for x in (p,*p.parents)),'ordinary absolute path')\n    return p\ndef version(s):return(s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)\n\nWATCH={}\ndef observe(path):\n    path=clean(path)\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)\n    try:\n        first=os.fstat(fd);need(stat.S_ISREG(first.st_mode)and first.st_nlink==1,'regular single-link input')\n        pieces=[]\n        while True:\n            block=os.read(fd,65536)\n            if not block:break\n            pieces.append(block)\n        raw=b''.join(pieces);last=os.fstat(fd)\n        need(version(first)==version(last)==version(path.lstat())and len(raw)==first.st_size,'stable complete physical input')\n    finally:os.close(fd)\n    row=dict(path=str(path),**pin(raw));fact=dict(input=row,version=list(version(first)))\n    need(str(path)not in WATCH or WATCH[str(path)]==fact,'same input identity and version')\n    WATCH[str(path)]=fact\n    return row,raw\ndef read(row):\n    current,raw=observe(Path(row['path']))\n    need(current==row,'whole pinned input')\n    return raw\ndef module(name,raw,path):\n    scope=types.ModuleType(name);scope.__file__=str(path)\n    scope.__dict__.update(need=need,pin=pin,enc=enc,parse=parse,Path=Path)\n    exec(compile(raw,str(path),'exec',dont_inherit=True,optimize=0),scope.__dict__)\n    return scope\ndef put(root,name,raw):\n    path=clean(root/name);need(path.is_relative_to(root),'create-only output under fresh root')\n    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)\n    with path.open('xb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())\n    need(path.read_bytes()==raw,'complete output readback')\n    return dict(path=str(path),**pin(raw))\n\nADMISSION_PIN={'bytes': 37615, 'sha256': '015be29c329201ec805be9883a6aea63ba444a9cb1a4b6a070a8cdb5eee5b7f0'}\nREQUEST_SCHEMA='heptatorch.current110.sgd-lifecycle.actual-endpoint.v1'\ndef request(q):\n    need(type(q)is dict and set(q)=={'schema','source_lock','actual_lock','candidate','bridge','admission'},'closed actual SGD/lifecycle endpoint')\n    need(q['schema']==REQUEST_SCHEMA,'actual CI SGD/lifecycle request schema')\n    need(set(q['bridge'])==set(q['admission'])=={'path','bytes','sha256'},'whole controller rows')\n    package=clean(q['source_lock']['package']);candidate=clean(q['candidate'])\n    need(package==Path(q['source_lock']['capacity_transition']['ci_root'])/'capacity-prepare/result/package'and candidate.name=='candidate110'and candidate!=package and package not in candidate.parents and candidate not in package.parents,'distinct complete current source copy')\n    need(q['admission']==dict(path=str(Path(q['source_lock']['capacity_transition']['repository'])/'tools/current_runtime/current110_capacity_apps/CI_ADMISSION.py'),**ADMISSION_PIN),'fixed current complete65/machine64 admission')\n    need(q['actual_lock']['source_index']==q['source_lock']['source_index']and q['actual_lock']['source_report']==q['source_lock']['source_report'],'same actual source authority')\n    return package,candidate\n\ndef tree(candidate,files):\n    need(len(files)==110,'all110 copied source members')\n    expected=set(files);actual=set()\n    for p in candidate.rglob('*'):\n        need(not p.is_symlink(),'ordinary complete source copy')\n        if p.is_file():actual.add(p.relative_to(candidate).as_posix())\n    need(actual==expected,'complete110 copied source closure')\n    for role,count in [('source82',82),('client14',14),('canonical-client14',14)]:\n        need(sum(n.startswith(role+'/')for n in files)==count,'original full source/client population')\n    for name,identity in files.items():\n        p=PurePosixPath(name);need(not p.is_absolute()and '..'not in p.parts,'closed relative source member')\n        read(dict(path=str(candidate/name),**identity))\n    return files\n\ndef custody(q):\n    package,candidate=request(q)\n    need(read(q['bridge'])==Path(__file__).read_bytes(),'whole actual custody bridge')\n    admission=module('_sgd_lifecycle_shared_current_admission',read(q['admission']),q['admission']['path'])\n    fact=admission.api_verify_ci_endpoint(read,q['source_lock'],q['actual_lock'])\n    profile=parse(read(q['source_lock']['canonical_profile']))\n    files=tree(candidate,profile['files'])\n    index=parse(read(q['actual_lock']['source_index']))\n    for role,prefix in [('source82','source82'),('client14','client14'),('canonical_client14','canonical-client14')]:\n        need({prefix+'/'+n:{k:r[k]for k in('bytes','sha256')}for n,r in index[role].items()}=={n:v for n,v in files.items()if n.startswith(prefix+'/')},'entire copied population equals actual current65 source')\n    build=parse(read(q['actual_lock']['build']))\n    artifacts={}\n    for u in build['units']:\n        for name,identity in [(u['name']+'.o',dict(bytes=u['object_bytes'],sha256=u['object_sha256'])),(u['name']+'.stderr',pin(b''))]:\n            path=str(Path(q['actual_lock']['build']['path']).parent/name)\n            read(dict(path=path,**identity));artifacts[path]=identity\n    need(len(artifacts)==128 and len(build['units'])==64 and len(build['processes'])==65,'complete existing original65 actual products')\n    for f in list(WATCH.values()):read(f['input'])\n    bound={p:{k:f['input'][k]for k in('bytes','sha256')}for p,f in WATCH.items()}\n    return dict(native={k:q['actual_lock']['native'][k]for k in('bytes','sha256')},\n        files=files,bound_inputs=bound,build_artifacts=artifacts,\n        build_report={k:q['actual_lock']['build'][k]for k in('bytes','sha256')},\n        source_index={k:q['actual_lock']['source_index'][k]for k in('bytes','sha256')},\n        limits=q['source_lock']['limits'],compiler_and_linker_processes=build['processes'],\n        complete_cold_build_bound=True,machine_graph_reaudit_performed=True,\n        source65_machine_admission=fact,canonical_package=str(package),copied_candidate=str(candidate),\n        original_candidate_path_changed=True,all110_copy_bytes_equal_actual_build_sources=True,\n        historical_H_job_completion_claimed=False,full_SOURCE_admission=None,original32_qualification=None)\n\ndef bind_native(path,expected,candidate,index,index_sha,binary,image_sha,build,frozen):\n    row,raw=observe(clean(path));need(row['sha256']==expected,'exact complete current CI worker request')\n    q=parse(raw);package,copy=request(q);actual=q['actual_lock']\n    need(Path(candidate)==copy and str(index)==actual['source_index']['path']and index_sha==actual['source_index']['sha256']\n         and str(binary)==actual['native']['path']and image_sha==actual['native']['sha256']\n         and str(build)==actual['build']['path'],'actual whole CI image and source arguments')\n    need(frozen['limits']==q['source_lock']['limits']and frozen['roles']==['client14','canonical-client14'],'unchanged original14 and both client roles')\n    return custody(q)\n"
+  },
+  "before": {
+    "bytes": 7503,
+    "sha256": "62f0b8343bcd5defee23d0b039f3e2e4c23a82f7364d406f10dce2c361234904",
+    "whole_utf8": "#!/usr/bin/env python3\n\"\"\"Current CI custody for unchanged named-SGD observations and lifecycle cases.\"\"\"\nimport ast,hashlib,json,os,stat,sys,types\nfrom pathlib import Path,PurePosixPath\ndef need(ok,message):\n    if not ok:raise ValueError(message)\ndef pin(raw):return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())\ndef enc(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef unique(rows):\n    result={}\n    for k,v in rows:\n        need(k not in result,'duplicate JSON field');result[k]=v\n    return result\ndef parse(raw):return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError('nonfinite JSON')))\ndef clean(path):\n    p=Path(path)\n    need(p.is_absolute()and '..'not in p.parts and not any(x.is_symlink()for x in (p,*p.parents)),'ordinary absolute path')\n    return p\ndef version(s):return(s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)\n\nWATCH={}\ndef observe(path):\n    path=clean(path)\n    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)\n    try:\n        first=os.fstat(fd);need(stat.S_ISREG(first.st_mode)and first.st_nlink==1,'regular single-link input')\n        pieces=[]\n        while True:\n            block=os.read(fd,65536)\n            if not block:break\n            pieces.append(block)\n        raw=b''.join(pieces);last=os.fstat(fd)\n        need(version(first)==version(last)==version(path.lstat())and len(raw)==first.st_size,'stable complete physical input')\n    finally:os.close(fd)\n    row=dict(path=str(path),**pin(raw));fact=dict(input=row,version=list(version(first)))\n    need(str(path)not in WATCH or WATCH[str(path)]==fact,'same input identity and version')\n    WATCH[str(path)]=fact\n    return row,raw\ndef read(row):\n    current,raw=observe(Path(row['path']))\n    need(current==row,'whole pinned input')\n    return raw\ndef module(name,raw,path):\n    scope=types.ModuleType(name);scope.__file__=str(path)\n    scope.__dict__.update(need=need,pin=pin,enc=enc,parse=parse,Path=Path)\n    exec(compile(raw,str(path),'exec',dont_inherit=True,optimize=0),scope.__dict__)\n    return scope\ndef put(root,name,raw):\n    path=clean(root/name);need(path.is_relative_to(root),'create-only output under fresh root')\n    path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)\n    with path.open('xb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())\n    need(path.read_bytes()==raw,'complete output readback')\n    return dict(path=str(path),**pin(raw))\n\nADMISSION_PIN={\"bytes\":34307,\"sha256\":\"350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0\"}\nREQUEST_SCHEMA='heptatorch.current110.sgd-lifecycle.actual-endpoint.v1'\ndef request(q):\n    need(type(q)is dict and set(q)=={'schema','source_lock','actual_lock','candidate','bridge','admission'},'closed actual SGD/lifecycle endpoint')\n    need(q['schema']==REQUEST_SCHEMA,'actual CI SGD/lifecycle request schema')\n    need(set(q['bridge'])==set(q['admission'])=={'path','bytes','sha256'},'whole controller rows')\n    package=clean(q['source_lock']['package']);candidate=clean(q['candidate'])\n    need(package.name=='current110'and candidate.name=='candidate110'and candidate!=package and package not in candidate.parents and candidate not in package.parents,'distinct complete current source copy')\n    need(q['admission']==dict(path=str(package.parents[1]/'tools/current_runtime/current110_api112/CI_ADMISSION.py'),**ADMISSION_PIN),'fixed current complete65/machine64 admission')\n    need(q['actual_lock']['source_index']==q['source_lock']['source_index']and q['actual_lock']['source_report']==q['source_lock']['source_report'],'same actual source authority')\n    return package,candidate\n\ndef tree(candidate,files):\n    need(len(files)==110,'all110 copied source members')\n    expected=set(files);actual=set()\n    for p in candidate.rglob('*'):\n        need(not p.is_symlink(),'ordinary complete source copy')\n        if p.is_file():actual.add(p.relative_to(candidate).as_posix())\n    need(actual==expected,'complete110 copied source closure')\n    for role,count in [('source82',82),('client14',14),('canonical-client14',14)]:\n        need(sum(n.startswith(role+'/')for n in files)==count,'original full source/client population')\n    for name,identity in files.items():\n        p=PurePosixPath(name);need(not p.is_absolute()and '..'not in p.parts,'closed relative source member')\n        read(dict(path=str(candidate/name),**identity))\n    return files\n\ndef custody(q):\n    package,candidate=request(q)\n    need(read(q['bridge'])==Path(__file__).read_bytes(),'whole actual custody bridge')\n    admission=module('_sgd_lifecycle_shared_current_admission',read(q['admission']),q['admission']['path'])\n    fact=admission.api_verify_ci_endpoint(read,q['source_lock'],q['actual_lock'])\n    profile=parse(read(q['source_lock']['canonical_profile']))\n    files=tree(candidate,profile['files'])\n    index=parse(read(q['actual_lock']['source_index']))\n    for role,prefix in [('source82','source82'),('client14','client14'),('canonical_client14','canonical-client14')]:\n        need({prefix+'/'+n:{k:r[k]for k in('bytes','sha256')}for n,r in index[role].items()}=={n:v for n,v in files.items()if n.startswith(prefix+'/')},'entire copied population equals actual current65 source')\n    build=parse(read(q['actual_lock']['build']))\n    artifacts={}\n    for u in build['units']:\n        for name,identity in [(u['name']+'.o',dict(bytes=u['object_bytes'],sha256=u['object_sha256'])),(u['name']+'.stderr',pin(b''))]:\n            path=str(Path(q['actual_lock']['build']['path']).parent/name)\n            read(dict(path=path,**identity));artifacts[path]=identity\n    need(len(artifacts)==128 and len(build['units'])==64 and len(build['processes'])==65,'complete existing original65 actual products')\n    for f in list(WATCH.values()):read(f['input'])\n    bound={p:{k:f['input'][k]for k in('bytes','sha256')}for p,f in WATCH.items()}\n    return dict(native={k:q['actual_lock']['native'][k]for k in('bytes','sha256')},\n        files=files,bound_inputs=bound,build_artifacts=artifacts,\n        build_report={k:q['actual_lock']['build'][k]for k in('bytes','sha256')},\n        source_index={k:q['actual_lock']['source_index'][k]for k in('bytes','sha256')},\n        limits=q['source_lock']['limits'],compiler_and_linker_processes=build['processes'],\n        complete_cold_build_bound=True,machine_graph_reaudit_performed=True,\n        source65_machine_admission=fact,canonical_package=str(package),copied_candidate=str(candidate),\n        original_candidate_path_changed=True,all110_copy_bytes_equal_actual_build_sources=True,\n        historical_H_job_completion_claimed=False,full_SOURCE_admission=None,original32_qualification=None)\n\ndef bind_native(path,expected,candidate,index,index_sha,binary,image_sha,build,frozen):\n    row,raw=observe(clean(path));need(row['sha256']==expected,'exact complete current CI worker request')\n    q=parse(raw);package,copy=request(q);actual=q['actual_lock']\n    need(Path(candidate)==copy and str(index)==actual['source_index']['path']and index_sha==actual['source_index']['sha256']\n         and str(binary)==actual['native']['path']and image_sha==actual['native']['sha256']\n         and str(build)==actual['build']['path'],'actual whole CI image and source arguments')\n    need(frozen['limits']==q['source_lock']['limits']and frozen['roles']==['client14','canonical-client14'],'unchanged original14 and both client roles')\n    return custody(q)\n"
+  },
+  "changed_original_definitions": [
+    "request"
+  ],
+  "new_definitions": {},
+  "schema": "heptatorch.capacity-applications.complete-source-inverse.v2",
+  "steps": [
+    {
+      "after": {
+        "bytes": 7506,
+        "sha256": "197aa9578d046e78f8364178e7eb9d0e3a034809bb765c7a7a64f33317f49271"
+      },
+      "before": {
+        "bytes": 7503,
+        "sha256": "62f0b8343bcd5defee23d0b039f3e2e4c23a82f7364d406f10dce2c361234904"
+      },
+      "inserted": "ADMISSION_PIN={'bytes': 37615, 'sha256': '015be29c329201ec805be9883a6aea63ba444a9cb1a4b6a070a8cdb5eee5b7f0'}\n",
+      "label": "exact ADMISSION_PIN",
+      "offset": 2533,
+      "removed": "ADMISSION_PIN={\"bytes\":34307,\"sha256\":\"350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0\"}\n"
+    },
+    {
+      "after": {
+        "bytes": 7579,
+        "sha256": "95e4be45a675f3c56fae1ada8255c94029345af334447a67edb6cc8c641f1d12"
+      },
+      "before": {
+        "bytes": 7506,
+        "sha256": "197aa9578d046e78f8364178e7eb9d0e3a034809bb765c7a7a64f33317f49271"
+      },
+      "inserted": "package==Path(q['source_lock']['capacity_transition']['ci_root'])/'capacity-prepare/result/package'and candidate.name=='candidate110'",
+      "label": "exact private package and source proof",
+      "offset": 3144,
+      "removed": "package.name=='current110'and candidate.name=='candidate110'"
+    },
+    {
+      "after": {
+        "bytes": 7627,
+        "sha256": "cd7a5df6584bc190723f7bb2e359390148d40a7b860855f8e6c8c719a8d6b4d0"
+      },
+      "before": {
+        "bytes": 7579,
+        "sha256": "95e4be45a675f3c56fae1ada8255c94029345af334447a67edb6cc8c641f1d12"
+      },
+      "inserted": "Path(q['source_lock']['capacity_transition']['repository'])/'tools/current_runtime/current110_capacity_apps/CI_ADMISSION.py'",
+      "label": "explicit checkout admission path",
+      "offset": 3454,
+      "removed": "package.parents[1]/'tools/current_runtime/current110_api112/CI_ADMISSION.py'"
+    }
+  ],
+  "unchanged_original_definitions": {
+    "bind_native": {
+      "bytes": 747,
+      "sha256": "d918ed5922fc4ebfa770318fd1bbe639916670fdc493909ae61dfe7d77dd2bce"
+    },
+    "clean": {
+      "bytes": 171,
+      "sha256": "a95c3bf371455b3da2fb389eef1c80af35e147a9336340e5932143e546f45c14"
+    },
+    "custody": {
+      "bytes": 2258,
+      "sha256": "1c45fa95dcd22a53bfeee498b2d0b71149bd936e18c2d5b02259849a1a9e5c75"
+    },
+    "enc": {
+      "bytes": 95,
+      "sha256": "458cb147908cadfe89208c6696d08539da089a89f606ef17bf1ae7de2795e531"
+    },
+    "module": {
+      "bytes": 261,
+      "sha256": "14b1ee9db02bd5fae4914d070d9273f2bbc46825a3690a11d6796e944b9eba8e"
+    },
+    "need": {
+      "bytes": 62,
+      "sha256": "88a702e4c7c7629f4c6a212862aaf78ae29573333a7044a20260f0039f1cb1ac"
+    },
+    "observe": {
+      "bytes": 797,
+      "sha256": "72ba7bb3784fc696789d8f264e0862b27790418d2a7876230583f193047f6003"
+    },
+    "parse": {
+      "bytes": 139,
+      "sha256": "d45ff6f99e8d092278d1c10f916a20f14d8da65a4762c93ba6858981b09a15ff"
+    },
+    "pin": {
+      "bytes": 80,
+      "sha256": "f480dca99ddad62c16275f8627ce7d316f33bf3c905f0bca5d3db3e7e58ef37e"
+    },
+    "put": {
+      "bytes": 377,
+      "sha256": "2be42913f59e4d49eadee3e6b114f7304d7910643f48e6d4ba703d5009370e74"
+    },
+    "read": {
+      "bytes": 117,
+      "sha256": "ebb68d925a22a449d0c6d9d7881e62f86c56bdf5c66b165aad8f2c2f54d9d131"
+    },
+    "tree": {
+      "bytes": 765,
+      "sha256": "2dabd6b3129bdbd4475e047f57c882cfcddfb34498623fe162d1f2a5ff040b63"
+    },
+    "unique": {
+      "bytes": 136,
+      "sha256": "258e8746e8a4e0fb37fcf7ab1d62880f93fc6e78599bb589774a68ae2700ae6a"
+    },
+    "version": {
+      "bytes": 100,
+      "sha256": "eb32f3a338339c1c0668b0d7cd5e5836e972e3abb7f3205e56858e5c7ad92a8f"
+    }
+  },
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true
+}

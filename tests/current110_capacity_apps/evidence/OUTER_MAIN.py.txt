@@ -1,0 +1,180 @@
+def application_command(family, manifest, root, run_root, output, head):
+    need(family in POLICIES and set(manifest["families"]) == set(POLICIES),
+         "all four original application groups retained")
+    spec = manifest["families"][family]
+    need({k: spec[k] for k in POLICIES[family]} == POLICIES[family],
+         "exact original application population and resource policy")
+    expected = {"api112": "current110_capacity_api112.py",
+                "copy112": "current110_capacity_copy_fixed.py",
+                "fixed208": "current110_capacity_copy_fixed.py",
+                "sgd-lifecycle": "current110_capacity_sgd_lifecycle.py"}[family]
+    need(spec["entry"] == "tools/current_runtime/" + expected,
+         "one explicit candidate application entry")
+    command = [sys.executable, "-I", "-S", "-B", str(root / spec["entry"])]
+    if family in ("copy112", "fixed208"):
+        command += ["--repository", str(root), "--family", family]
+    command += ["--package", str(run_root / "capacity-prepare/result/package"),
+                "--native-report", str(run_root / "capacity-native/result/REPORT.json"),
+                "--machine-report", str(run_root / "capacity-machine/result/REPORT.json"),
+                "--head", head, "--output", str(output / "result")]
+    return command, spec
+
+
+def application_layout(args):
+    need(args.stage.startswith("capacity-") and args.stage[9:] in POLICIES,
+         "one explicit complete application family")
+    family = args.stage[9:]
+    root, output = plain_path(args.repo), plain_path(args.output)
+    run_root = output.parent
+    need(re.fullmatch("[0-9a-f]{40}", args.head)
+         and re.fullmatch("[1-9][0-9]*", args.run_id)
+         and re.fullmatch("[1-9][0-9]*", args.run_attempt) and args.job == "capacity",
+         "actual workflow head and independent run identifiers")
+    need(output.name == args.stage
+         and run_root.name == "heptatorch-current110-capacity-" + args.run_id + "-" + args.run_attempt
+         and args.unit == "heptatorch-current110-" + args.stage + "-" + args.run_id + "-" + args.run_attempt,
+         "same-run private application service and output")
+    need(not output.exists() and root != output and root not in output.parents and output not in root.parents,
+         "fresh application output outside the active checkout")
+    return family, root, run_root, output
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("stage", choices=tuple("capacity-" + name for name in POLICIES))
+    for name in ("unit", "head", "run-id", "run-attempt", "job"):
+        parser.add_argument("--" + name, required=True)
+    for name in ("repo", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args(argv)
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,
+         "isolated assertion-enabled application supervision")
+    family, root, run_root, output = application_layout(args)
+    output.mkdir(parents=True, exist_ok=False)
+    start = time.monotonic()
+    report = {"schema": SCHEMA, "status": "FAIL", "stage": args.stage, "family": family,
+              "head": args.head, "run_id": args.run_id, "run_attempt": args.run_attempt,
+              "job": args.job, "ci_root": str(run_root), "input_files": [],
+              "execution_origin": "new-independent-CI-capacity-application-execution",
+              "H_original_job_completed": False, "historical_native_result_inherited": False,
+              "active_PROFILE_modified": False, "runtime_qualified": False,
+              "full_SOURCE_admission": None, "original32_qualification": None,
+              "full_pytorch_rewrite_complete": False, "qualification": None}
+    save(output / "START.json", dict(report))
+    watched = []
+    failure = None
+
+    def bind(path, expected=None):
+        path = plain_path(path)
+        need(root in path.parents or run_root in path.parents,
+             "application reads restricted to this checkout and the same actual run")
+        raw, row = read(path, expected)
+        if root in path.parents:
+            relative = path.relative_to(root).as_posix()
+            command = ["/usr/bin/git", "--no-replace-objects", "-C", str(root),
+                       "cat-file", "blob", args.head + ":" + relative]
+            committed = subprocess.check_output(command, timeout=10,
+                env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+            need(committed == raw, "complete application input differs from committed bytes: " + relative)
+            row.update(commit_path=relative, whole_commit_blob_equal=True,
+                git_blob_sha1=hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+        watched.append((path, raw, row))
+        report["input_files"].append(row)
+        return raw
+
+    try:
+        bind(Path(__file__))
+        actual_head = subprocess.check_output(["/usr/bin/git", "-C", str(root), "rev-parse", "HEAD"],
+            timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}).decode().strip()
+        need(actual_head == args.head, "real checkout equals requested workflow commit")
+        policy = POLICIES[family]
+        report["limits"] = observe_application_limits(args.unit, policy["nice"],
+            policy["memory_max_bytes"], policy["timeout_seconds"])
+        save(output / "OBSERVED_LIMITS.json", report["limits"])
+        report["python"] = {"executable": sys.executable, "version": sys.version,
+            "platform": platform.platform(), "machine": platform.machine(),
+            "image": read(Path(sys.executable).resolve())[1]}
+        manifest = parse(bind(root / ASSETS, (ASSETS_PIN["bytes"], ASSETS_PIN["sha256"])))
+        need(manifest["schema"] == "heptatorch.capacity-applications.fixed-assets.v2"
+             and manifest["base_driver"] == {"path": BASE_DRIVER,
+                 "bytes": BASE_DRIVER_PIN[0], "sha256": BASE_DRIVER_PIN[1]}
+             and manifest["active_PROFILE_modified"] is False
+             and manifest["candidate_application_results"] is None
+             and manifest["numerical_qualification"] is None,
+             "complete fixed application manifest without inherited results")
+        source = bind(root / BASE_DRIVER, BASE_DRIVER_PIN)
+        driver = types.ModuleType("capacity_application_original_driver")
+        driver.__file__ = str(root / BASE_DRIVER)
+        exec(compile(source, driver.__file__, "exec", dont_inherit=True, optimize=0), driver.__dict__)
+        for relative, row in sorted(manifest["runtime"].items()):
+            path = PurePosixPath(relative)
+            need(not path.is_absolute() and ".." not in path.parts and path.as_posix() == relative,
+                 "explicit committed runtime asset")
+            raw = bind(root.joinpath(*path.parts), (row["bytes"], row["sha256"]))
+            need(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == row["git_blob"],
+                 "whole runtime asset Git object")
+        for relative, row in sorted(manifest["original"][family].items()):
+            path = PurePosixPath(relative)
+            need(not path.is_absolute() and ".." not in path.parts and path.as_posix() == relative,
+                 "explicit complete original application input")
+            bind(root.joinpath(*path.parts), (row["bytes"], row["sha256"]))
+        baseline = driver.cap_baseline(run_root, args.head, args.run_id, args.run_attempt, bind)
+        prerequisites = {stage: driver.cap_previous(run_root, stage, args.head, args.run_id,
+            args.run_attempt, bind) for stage in driver.CAP_STAGES}
+        report["baseline_machine_proof"] = baseline["proof"]
+        report["prerequisites"] = {stage: {"path": str(run_root / stage / "REPORT.json"),
+            **identity(bind(run_root / stage / "REPORT.json"))} for stage in prerequisites}
+        native_report = run_root / "capacity-native/result/REPORT.json"
+        machine_report = run_root / "capacity-machine/result/REPORT.json"
+        native_result, machine_result = parse(bind(native_report)), parse(bind(machine_report))
+        need(prerequisites["capacity-native"]["stage_result"] == native_result
+             and prerequisites["capacity-machine"]["stage_result"] == machine_result,
+             "entire actual candidate result objects in the same invocation")
+        report["machine_prerequisite"] = driver.complete_machine_result(
+            machine_result, native_result, run_root / "capacity-machine", bind)
+        command, spec = application_command(family, manifest, root, run_root, output, args.head)
+        report["command"] = command
+        report["resource_policy"] = dict(policy, cpu_quota=None)
+        save(output / "REQUEST.json", {"schema": "heptatorch.capacity-applications.request.v2",
+            "stage": args.stage, "family": family, "argv": command, "head": args.head,
+            "run_id": args.run_id, "run_attempt": args.run_attempt, "job": args.job,
+            "service": args.unit, "resource_policy": report["resource_policy"],
+            "native_report": {"path": str(native_report), **identity(bind(native_report))},
+            "machine_report": {"path": str(machine_report), **identity(bind(machine_report))},
+            "candidate_native_prebound": False, "historical_H_execution_claimed": False,
+            "qualification": None})
+        code, stdout, stderr, process = child(command, root, output, report["limits"]["cgroup"])
+        report["process"] = process
+        if (output / "result/REPORT.json").is_file():
+            result_raw = bind(output / "result/REPORT.json")
+            report["complete_stage_result"] = {"path": str(output / "result/REPORT.json"),
+                **identity(result_raw)}
+            report["stage_result"] = parse(result_raw)
+        need(code == 0 and not stderr, "application child failed; all original raw results and streams retained")
+        result, original = validate_application(types.SimpleNamespace(stage=family, head=args.head),
+            output, native_result, machine_result, native_report, machine_report, bind)
+        need(report["stage_result"] == result, "full original application result equals the recorded raw report")
+        report["original_validation"] = original
+        for path, before, row in watched:
+            after, current = read(path, (row["bytes"], row["sha256"]))
+            need(after == before and current["version"] == row["version"],
+                 "all full application input versions and bytes unchanged")
+        report["all_watched_inputs_unchanged"] = True
+        cgroup = Path("/sys/fs/cgroup").joinpath(*PurePosixPath(report["limits"]["cgroup"]).parts[1:])
+        report["memory_events_after"] = (cgroup / "memory.events").read_text()
+        report["status"] = "PASS_COMPLETE_CAPACITY_" + family.upper().replace("-", "_") + "_ONLY"
+    except BaseException:
+        failure = traceback.format_exc()
+        report["status"] = "FAIL"
+        report["error"] = failure
+    report["elapsed_seconds"] = time.monotonic() - start
+    result_pin = save(output / "REPORT.json", report)
+    print(json.dumps({"status": report["status"], "stage": args.stage, "report": result_pin,
+        "runtime_qualified": False, "qualification": None}, sort_keys=True))
+    if failure:
+        print(failure, file=sys.stderr)
+    return 1 if failure else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
