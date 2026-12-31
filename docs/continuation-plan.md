@@ -1249,3 +1249,29 @@ The receipt111-114 storage records and historical linker-output/input storage
 records preserve every original byte, while explicitly recording changed local
 physical identities. They change no runtime result. Complete checkpoint114
 publication receipt is retained.
+
+
+## Checkpoint 116 — original formal gates for complete Scalar source
+
+Published the independent Scalar source/toolchain/native/machine workflow and
+all five original controller inputs. Each stage retains the original aggregate
+4 GiB cgroup and 600-second bound. The workflow requests actual four-process
+toolchain reconstruction, all 65 cold-build processes and the complete 64-object
+and stack-path audit, with all outputs uploaded even after a failed stage.
+Actual formal outcomes remain pending until the original reports are read.
+
+The exact 21,792-byte candidate PROFILE contains 4,482 functions, 44,491 blocks,
+210,595 instructions, 64 units and 26,586 imported calls. All 14 limits remain
+unchanged. It explicitly declares source_origin_index null, with the original
+canonical inputs checked by pinned preparation and complete source inverses;
+no canonical source-origin identity is inherited. Both real cross-profile
+refusals and complete derivation/preflight reports are preserved.
+
+Root read all 18 complete payloads (802,714 bytes), verified the current-main
+source preconditions and independently replayed all four full control chains
+and 37 edits forward and backward. All eleven supervised-build functions are
+byte-identical. Nineteen machine-audit functions remain byte-identical; only
+candidate admission changes in checked_build. The original canonical gates,
+production registry, two existing ScalarType declarations and full target
+2,590/688/17 denominators remain unchanged. All 17 full subsystem gates remain
+open. Complete checkpoint115 publication receipt is retained.

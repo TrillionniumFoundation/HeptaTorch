@@ -1,0 +1,131 @@
+{
+  "schema": "heptatorch.scalar-result.actual-formal-workflow-static-and-source-preflight.v1",
+  "workflow": {
+    "bytes": 11619,
+    "sha256": "8ab917902baef1659b04676c54bd6640cbba52b45206b8cc89c22c3d6e94e7bc"
+  },
+  "complete_commands": [
+    {
+      "id": null,
+      "whole_command": "set -euo pipefail\nprintf 'CURRENT110_CI_ROOT=%s/heptatorch-scalar-result-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    },
+    {
+      "id": "restore",
+      "whole_command": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/materialize_current110.py --output \"$CURRENT110_CI_ROOT/restored\" --install-missing\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    },
+    {
+      "id": "scalar-prepare",
+      "whole_command": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport hashlib, os\nfrom pathlib import Path\nroot = Path(os.environ['GITHUB_WORKSPACE']) / 'tools/current_runtime/scalar_result_contract_v1'\nexpected = {\n    'PREPARE.py': (18636, 'af899feede62a8d35027a0786c6773ab4080509899f4fb60ce08805e7bb305a7'),\n    'HIA_EXTENSIONS.hepta': (11906, 'e7ab752810e00ca0aeaa862397a42092c9cdd42e4e0c7e68fb2caa74f82c1dd0'),\n    'DERIVE_SCALAR_FORMAL_CONTROLS.py': (9741, '2e8ee5af298bd4e0c0a8c143933ea68ad4c675059048a6377f5c556f48f3ddf9'),\n}\nfor name, wanted in expected.items():\n    path = root / name\n    if not path.is_file() or path.is_symlink():\n        raise ValueError('ordinary pinned preparation source required: ' + name)\n    raw = path.read_bytes()\n    if (len(raw), hashlib.sha256(raw).hexdigest()) != wanted:\n        raise ValueError('complete preparation source pin mismatch: ' + name)\nprint('PASS all complete fixed Scalar preparation sources')\nPY\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/PREPARE.py\" \\\n  --canonical \"$GITHUB_WORKSPACE/runtime/current110\" \\\n  --extension \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/HIA_EXTENSIONS.hepta\" \\\n  --extension-sha256 e7ab752810e00ca0aeaa862397a42092c9cdd42e4e0c7e68fb2caa74f82c1dd0 \\\n  --output \"$CURRENT110_CI_ROOT/preparation\" \\\n  > \"$CURRENT110_CI_ROOT/preparation.stdout\" 2> \"$CURRENT110_CI_ROOT/preparation.stderr\"\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/DERIVE_SCALAR_FORMAL_CONTROLS.py\" \\\n  --basis \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/formal-basis\" \\\n  --canonical \"$GITHUB_WORKSPACE/runtime/current110\" \\\n  --package \"$CURRENT110_CI_ROOT/preparation/package\" \\\n  --output \"$CURRENT110_CI_ROOT/formal\" \\\n  > \"$CURRENT110_CI_ROOT/formal-preparation.stdout\" 2> \"$CURRENT110_CI_ROOT/formal-preparation.stderr\"\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": [
+        {
+          "bytes": 888,
+          "sha256": "0f8190c7dd622b7442d4e155d102e325c412d3ee94874b4dc24940a83fcad96e"
+        }
+      ]
+    },
+    {
+      "id": "scalar-preflight",
+      "whole_command": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast, json, os, subprocess\nfrom pathlib import Path\nworkspace = Path(os.environ['GITHUB_WORKSPACE'])\nformal = Path(os.environ['CURRENT110_CI_ROOT']) / 'formal'\nfor path in sorted(formal.glob('*.py')):\n    ast.parse(path.read_bytes(), filename=str(path))\nworkflow = json.loads((workspace / '.github/workflows/scalar-result-native.yml').read_bytes())\nfor step in workflow['jobs']['scalar-result-native']['steps']:\n    if 'run' in step:\n        subprocess.run(['/bin/bash', '-n'], input=step['run'].encode(), check=True)\nreport = json.loads((formal / 'PREPARATION_REPORT.json').read_bytes())\nassert report['status'] == 'PASS_COMPLETE_SOURCE_AND_FORMAL_CONTROL_DERIVATION_ONLY'\nassert report['source_summary']['functions'] == report['source_summary']['complete_core_bodies_matched'] == 4482\nassert report['source_summary']['blocks'] == 44491 and report['source_summary']['instructions'] == 210595\nassert report['source_summary']['units_planned'] == 64 and report['all64_imported_call_occurrences'] == 26586\nassert len(report['actual_cross_profile_refusals']) == 2\nassert report['runtime_qualified'] is False and report['machine64_executed'] is False\nprint('PASS complete source preparation, controls syntax, and both real profile refusals')\nPY\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": [
+        {
+          "bytes": 1242,
+          "sha256": "fff6f3a6231428162965205a460ecc8d395b49e74cede1a02b29d82302fb09d1"
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "whole_command": "set -euo pipefail\nunit=\"heptatorch-current110-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$CURRENT110_CI_ROOT/formal/current110_ci.py\" source \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/source\"\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    },
+    {
+      "id": "toolchain",
+      "whole_command": "set -euo pipefail\nunit=\"heptatorch-current110-toolchain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$CURRENT110_CI_ROOT/formal/current110_ci.py\" toolchain \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/toolchain\"\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    },
+    {
+      "id": "native",
+      "whole_command": "set -euo pipefail\nunit=\"heptatorch-current110-native-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$CURRENT110_CI_ROOT/formal/current110_ci.py\" native \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/native\" \\\n  --toolchain \"$CURRENT110_CI_ROOT/toolchain/build\" \\\n  --supervisor \"$CURRENT110_CI_ROOT/formal/current110_supervised65.py\" \\\n  --supervisor-bytes 21949 --supervisor-sha256 af9cd0cfeed26b370224387b9678c8489b4c7f602d81ddf9ece6c900e0c31d34\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    },
+    {
+      "id": "machine",
+      "whole_command": "set -euo pipefail\nunit=\"heptatorch-current110-machine-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$CURRENT110_CI_ROOT/formal/current110_ci.py\" machine \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/machine\" \\\n  --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\"\n",
+      "shell_exit_code": 0,
+      "shell_stdout_bytes": 0,
+      "shell_stderr_bytes": 0,
+      "embedded_python": []
+    }
+  ],
+  "complete_python_controls": [
+    {
+      "path": "/tmp/scalar-result-fixed-reference-location-v1/formal-v2/CHECK_COMPLETE_ORIGINAL_HEADER.py",
+      "bytes": 24974,
+      "sha256": "039ab78d2d91a4da234262192f33374b02ca8627bc4bf72d212ca3821bd5e39c"
+    },
+    {
+      "path": "/tmp/scalar-result-fixed-reference-location-v1/formal-v2/current110.py",
+      "bytes": 11386,
+      "sha256": "cee025aef6c87f49cabd03be8255738f625400de79a921702bf7cffaa4f20c9f"
+    },
+    {
+      "path": "/tmp/scalar-result-fixed-reference-location-v1/formal-v2/current110_ci.py",
+      "bytes": 66798,
+      "sha256": "8bd57f3f7136127d457b7563660033c5749d925685d37b3286021f42c2f8bc55"
+    },
+    {
+      "path": "/tmp/scalar-result-fixed-reference-location-v1/formal-v2/current110_machine64.py",
+      "bytes": 42177,
+      "sha256": "62c4ecb30578c10eb2a93e3a075a81ea06f119d29150985cc9e850016dd59314"
+    },
+    {
+      "path": "/tmp/scalar-result-fixed-reference-location-v1/formal-v2/current110_supervised65.py",
+      "bytes": 21949,
+      "sha256": "af9cd0cfeed26b370224387b9678c8489b4c7f602d81ddf9ece6c900e0c31d34"
+    }
+  ],
+  "actual_preparation_report": {
+    "bytes": 28997,
+    "sha256": "42f1527ea36ad954caad373be22f046ac7d3c338de60e8654b721053a340a3e1"
+  },
+  "actual_source_check_status": "PASS_COMPLETE_SOURCE_AND_FORMAL_CONTROL_DERIVATION_ONLY",
+  "complete_core_bodies_matched": 4482,
+  "all64_imported_call_occurrences": 26586,
+  "actual_cross_profile_refusals": [
+    {
+      "case": "candidate_entry_rejects_original_profile",
+      "error": "regular file with exact size required: /tmp/scalar-result-fixed-reference-location-v1/restored-canonical/PROFILE.json",
+      "type": "ValueError"
+    },
+    {
+      "case": "original_entry_rejects_candidate_profile",
+      "error": "regular file with exact size required: /tmp/scalar-result-fixed-reference-location-v1/restored-prepare-v7/preparation/candidate/package/PROFILE.json",
+      "type": "ValueError"
+    }
+  ],
+  "formal_runtime_stages_executed": false,
+  "runtime_qualified": false
+}

@@ -75,6 +75,28 @@ independent reader's 4,096-byte initialization assumption was corrected to the
 actual complete 305,808-byte neutral Owner, with the complete original controller
 and exact inverse preserved.
 
+## Independent formal source65/machine64 workflow
+
+The separate `scalar-result-native.yml` workflow now runs complete source
+admission, the original four-process toolchain build, all 65 cold-build processes
+and the complete 64-object/stack audit. Each formal stage retains its original
+4 GiB aggregate cgroup and 600-second bound. The workflow preserves every output
+file on success or failure. Its actual execution results are pending.
+
+The exact candidate profile contains all 4,482 functions, 44,491 blocks,
+210,595 instructions, 64 units and 26,586 imported calls. All 14 native limits
+remain unchanged. Complete control inverses retain all original algorithms:
+all eleven supervised-build function bodies are byte-identical, and nineteen
+of the twenty machine-audit functions are byte-identical. The remaining
+machine function changes only candidate admission. Root independently checked
+all 37 edits in both directions and the full workflow stage bindings.
+
+This separate profile explicitly has `source_origin_index: null`; it does not
+inherit the canonical source-origin identity. Pinned preparation checks all
+canonical inputs and records the full candidate transformation. Both actual
+cross-profile admission refusals are retained. See the
+[formal pipeline ledger](../../../reports/scalar_result_contract_v1/formal-source65-machine64/FORMAL_SOURCE65_MACHINE64_DELIVERY.json).
+
 ## Remaining qualification
 
 Formal aggregate 4 GiB admission and full machine64 binding, the remaining live
