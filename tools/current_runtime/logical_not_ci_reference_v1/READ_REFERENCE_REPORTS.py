@@ -172,7 +172,9 @@ def main():
                     "build-dependencies/actual-packages.tsv", "prefix-regression.stdout",
                     "prefix-regression.stderr", "prefix-regression-report.json",
                     "reference-regression.stdout", "reference-regression.stderr",
-                    "reference-regression-report.json", "references.stdout", "references.stderr")
+                    "reference-regression-report.json", "references.stdout", "references.stderr",
+                    "native975-regression.stdout", "native975-regression.stderr",
+                    "native975-regression-report.json", "native975.stdout", "native975.stderr")
     paths.extend(("pipeline-streams/" + name, streams / name, True) for name in stream_names)
     paths.append((SOURCE_ARCHIVE[0], root / SOURCE_ARCHIVE[0], False))
     need(len(paths) <= 2048, "original environment evidence inventory bound")
