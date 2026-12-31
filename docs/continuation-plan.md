@@ -1170,3 +1170,29 @@ subsystem qualification is added. V12 proceeds separately under the unchanged
 180-second inner/420-second outer/2GiB admission; this history batch does not
 qualify it. Complete checkpoint111 publication receipt and verified108-110 receipt
 storage relocation are retained.
+
+
+## Checkpoint 113 — exact Scalar reference environment and all actual observations
+
+Published the complete new R46 restoration and actual Scalar/Scalar C++ reference.
+All eleven fixed wheels and all 20,611 prefix members retain their full integrity
+and physical-version checks. The 13-member restoration evidence archive and all
+three reference attempts are preserved, including their actual failures and exact
+whole-controller/header inverses. No old physical-environment identity is claimed.
+
+Actual job 1a2cc1b8570-13a23-4741 observed all 7,398 C++/ATen rows: 3,888 complete
+48-by-9-by-9 type-class combinations and 3,510 payload-boundary witnesses. It
+retains 1,770 actual complete errors and zero symbolic value evaluations. All
+12 actual process records have zero exits, both EOFs and empty stderr. The
+previous 47-dtype/54-default-attempt/2,592-call Python results are preserved
+without rerunning them. Native C10 defaults and Python setter acceptance remain
+distinct; source-inventory and wheel-build commits remain distinct.
+
+Root read all 30 complete Git payloads (5,232,076 bytes), verified every complete
+byte/SHA256/Git identity and checked the actual process, environment and scope
+records. The full reference archive has 97 original members / 7,859,878 decoded
+bytes. The prior complete archive checks are retained; root's publication review
+does not claim a new reference execution. HIA/Owner parity, machine64 and
+source-owned production admission remain open. All original 2,590/688/17 target
+denominators and the same two existing ScalarType declarations remain unchanged.
+Complete checkpoint112 publication receipt is retained.
