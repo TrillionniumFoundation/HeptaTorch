@@ -1016,3 +1016,29 @@ declarations. They are not additive. Default main accounting remains 0/2590 nati
 0/17. Full SOURCE, original3043 runtime completion and the full PyTorch rewrite
 remain open. The prior checkpoint 105 publication receipt is preserved with this
 commit.
+
+
+## Checkpoint 107 — actual ordered zero HIA and complete capacity composition
+
+Published the isolated zero-test HIA and its entire 279-case model, 58 first-trap
+cases, 152 writing cases, nine rejected actual mutants, all 12220 fixed frames and
+140 complete actual Owner captures. All original 137 model cases are retained;
+142 additions cover every bit and each partial word-read extent. First-attempt
+loss/recovery history remains explicit, with a separate reproduced actual attempt.
+
+The root Owner-v9/capacity-v2/so_uget/zero composition also completed real source,
+two-provider build, 64-object/stack checks, all 12220 fixed frames and 140 raw Owner
+captures. Its actual image is 16777216 bytes, SHA256 ae0a748365284e71d93f7c49d4720d47fcd59c3fed6b8c9063e38e1d883cff9b,
+with zero remaining image headroom. All original 14 caps remain unchanged. All four
+complete output capsules and independently read-back controller/proof files are
+under tools/current_runtime/current110_owner_capacity_souget_zero_v1.
+
+The formal package preserves all 110 files, 67 forward/inverse steps, 14 controller
+inverse chains and eight rejection controls. Original 12 bridge tests / 91 checks
+actually passed. Historical root metadata conflated 51403 aggregate calls with
+imported calls; the formal profile corrects the latter to 26596 (66 Owner imports)
+with a full-profile inverse and identical HIA/build bytes. The new workflow requests
+source110/toolchain4/fresh65/machine64 and both full original3043 clients under
+unchanged 1200/1300 seconds and 4GiB. Those formal outcomes remain pending at
+publication. Default qualification counts and all 17 complete subsystem gates are
+unchanged. Checkpoint106 publication receipt is retained.
