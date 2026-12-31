@@ -2,6 +2,14 @@
 
 ## Current execution state
 
+### HIA u8 cursor implementation and full v13 failure: complete current evidence
+
+The [u8 cursor candidate](../tools/current_runtime/current110_physical_cursor_u8_increments_candidate_v1/README.md) removes 16 pure arithmetic instructions in one complete HIA function, reducing its source from 7,597 to 6,916 bytes. Root verified all 33 whole-source edits forward/backward, the unchanged ordered memory/call lines, the entire mutation suffix, and five complete controller derivations. Actual validation retains all original 289 model cases / 58 first traps / 152 writing cases / ten mutants, all 12,220 fixed native frames and 140 full Owner snapshots, and the independent five-stream / 420-Owner comparison. All four complete source/native/fixed/paired capsules and the entire model proof are preserved.
+
+The actual 110-source package has 4,470 functions / 44,444 blocks / 210,372 instructions. One newly compiled provider plus 63 original objects passes all original 64 stack checks and 14 limits. The actual image is still 16,777,216 bytes with zero headroom. Complete machine reconstruction of 128 object text regions and 53,192 relocations shows the target function shrank by 273 machine bytes and its frame by 256 bytes; another 567 code bytes must be removed to reach the preceding page boundary. This candidate has not closed fresh65, full SOURCE or original3043.
+
+The [complete v13 SOURCE failure](../tools/current_runtime/current110_source147_v13_actual_failure_v1/README.md) now preserves all 27 captured logical files and all 64 delivery paths. Query passed; Core was cancelled during semantic preparation, before model-gate authorization; the parent physical gate did not finish. The official unit records the actual 2 GiB OOM. Only two of the six original memory-observation sites produced files, and those observations do not measure individual PSS/USS. The original 180/420-second limits remain unchanged. The full failed status and missing inner reports remain explicit while the next implementation addresses preparation overlap.
+
 ### Scalar formal source, fresh65 and machine64: complete original success preserved
 
 The [full formal delivery](../reports/scalar_result_contract_v1/formal-run-52972355076/COMPLETE_DELIVERY.json) preserves run 52972355076 at commit `12faa3d153c694a0a2d277a34966b81cbbefbaff`: source110, both rebuilt HIA linkers, all 65 fresh native compilation/link processes and all 64 machine objects with complete stack paths passed. All four stages retained 600 seconds, aggregate 4 GiB, original Nice values 0/19/0/19, and all 14 original source/object/image/stack limits. The actual image is 16,769,024 bytes with 8,192 bytes of remaining image space; source counts are 4,482 functions / 44,491 blocks / 210,595 instructions, and machine counts are 4,510 / 44,638 / 211,289.

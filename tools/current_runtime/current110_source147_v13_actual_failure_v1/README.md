@@ -1,0 +1,9 @@
+# SOURCE v13 complete observed failure
+
+The actual full SOURCE job `1a2cc87c8d3-13a23-4e20` failed at the original 2 GiB limit. Official service observation records `oom-kill`, signal 9, invocation `dc43ad79a575497ea53349cbd889239c`, MainPID 0 and an empty terminal cgroup. The actual inner elapsed time was 54.10069937299704 seconds; the original 180-second inner and 420-second outer limits remain unchanged, and the supervisor did not time out.
+
+[COMPLETE_DELIVERY.json](COMPLETE_DELIVERY.json) retains all 64 payload paths / 58 unique Git bodies, including all 27 explicitly captured logical files: eleven outer files and sixteen child/memory files. Three large originals retain all six complete pages and equal before/after versions. The initial start transport timeout and exact same-key reconciliation are preserved separately; reconciliation reused the original launch and did not start a second job. Official missing-file responses for the inner REPORT/HANDOFF are retained. Other produced proposal outputs are not claimed archived by this delivery.
+
+Query completed. Core stopped during semantic construction with `ParentCancelled`, zero barrier calls and no model-gate authorization. The parent physical gate did not record completion. Two of the six original memory-observation sites produced files; their complete observations are retained. The observations contain cgroup current/peak and self maxrss, without per-process PSS/USS, so they do not uniquely attribute the failure to private COW pages or Query retention.
+
+The unchanged-limit pure failure reader passed in 0.11901085000135936 seconds under 15 CPU / 30 alarm / 35 outer seconds and 256 MiB. [ROOT_REVIEW.json](ROOT_REVIEW.json) binds every whole Git body and the complete eight-edit v12-to-v13 checker inverse, independently verified in JavaScript and Python. SOURCE was not rerun by these readers, and its qualification remains open.
