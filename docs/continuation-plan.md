@@ -1340,3 +1340,29 @@ identities are not claimed continuous.
 Full SOURCE, fresh65, original3043, original32 and all 17 full subsystem gates
 remain open. The existing two ScalarType declarations and 2,590/688/17 full
 target denominators are unchanged. Complete checkpoint117 receipt is retained.
+
+
+## Checkpoint 119 — independent full Scalar protocol population and source execution
+
+Published the separate extended Scalar reader, complete 16-function value call
+closure, original HIA parser/VM, full source relation and original positive run.
+Root verified all 13 whole Git payloads (630,315 bytes), all eight reader edits
+forward and backward and the complete closure union. AST body comparison found
+all ten non-main original functions byte-identical, including every generic
+frame and Owner parser. The existing reader remains installed unchanged.
+
+The actual independent reader passed all 20,411 frames / 40,822 Owner endpoints,
+7,398 reference rows / 1,770 full exceptions and the complete independent 77 by 48
+protocol command, label, default and code population. The original HIA VM executed
+2,977,584 source instructions with 178,560 byte reads. Codes 263/264/265 occur
+336/1,824/1,536 times. The actual process completed in 78.289745124 seconds with
+zero exit, both EOFs and empty stderr. Existing native and Torch observations
+were reused. The complete 15-member archive retains 17,453,672 decoded bytes,
+including every source-execution event.
+
+This positive delivery predates its consistent full-input tamper results and
+does not establish universal source admission. Original formal Scalar workflow
+run 52972355076 reports all steps successful; its complete artifacts are being
+read separately. Registry counts, the existing two ScalarType declarations and
+all 2,590/688/17 full-target denominators remain unchanged. Complete checkpoint118
+publication receipt is retained.
