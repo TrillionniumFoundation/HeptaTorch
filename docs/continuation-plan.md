@@ -2,6 +2,14 @@
 
 ## Current execution state
 
+### SOURCE v13: actual installation and binding passed; full SOURCE hit the original memory limit
+
+The complete v13 installation and binding deliveries preserve 108 payload paths. Installation completed all 7,340 ordered reads, 2,525 unique inputs, 2,510 fixed inputs read twice, 52 closed directories, all 1,046 physical entity observations and their nine POSIX fields. Binding completed 1,902 strict reads, 445 closed controls and all 27 stage files. Both retained the original 15 CPU / 30 alarm / 35 outer seconds and 256 MiB limits. Root independently checked every complete Git body, all 15 installation-checker and six binding-checker inverse edits, and actually ran the unchanged report-transfer checker: all 14 stable remote pages reconstruct the complete 7,294,096-byte report and 853,147-byte compressed report, with exact EOF and hashes.
+
+The later full SOURCE job is a separate failed observation. Its first start request returned a transport error; exact reconciliation reused job `1a2cc87c8d3-13a23-4e20` without launching a second process. The durable terminal is exit 1, no supervisor timeout, complete 977-byte stdout and empty stderr. The original service reports `oom-kill`, signal 9, an empty terminal cgroup and the unchanged 2 GiB / 180-second bounds. The complete initial error, reconciliation, eleven original outer files and official service observation are preserved. The full child and memory delivery follows separately. Installation and binding success do not close the SOURCE gate.
+
+[Complete installation delivery](../tools/current_runtime/current110_source147_v13_actual_install_v1/COMPLETE_DELIVERY.json), [complete binding delivery](../tools/current_runtime/current110_source147_v13_actual_binding_v1/COMPLETE_DELIVERY.json), and [root review](../tools/current_runtime/current110_source147_v13_actual_install_v1/ROOT_REVIEW.json) contain the exact sources, full inverses, original limits and terminal evidence. The original full-target denominator remains 2,590 native declarations, 688 derivatives and 17 subsystems. Default qualification remains zero; the existing explicit profiles qualify the same two declarations and are not additive.
+
 ### Complete classification1799 report-layout repair
 
 The original [run52918443892](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52918443892) passed both731/1068 native classification populations, all5397 comparisons and their original refusal/resource controls. The outer pipeline then rejected the17,761,467-byte worker report at its unchanged16 MiB metadata boundary; its20,896,317-byte complete numerical index would also exceed that boundary. The historical run remains failed.
