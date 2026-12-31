@@ -21,7 +21,7 @@ import zlib
 MEMORY_MAX = 4294967296
 WALL_SECONDS = 600
 ASSETS = "tests/current110_capacity_apps/APPLICATION_ASSETS.json"
-ASSETS_PIN = {'bytes': 18633, 'sha256': 'db2b8297c1c33a19ff65ec410b5684ea494c9c829e3d821bd60a0d215adadd1c'}
+ASSETS_PIN = {'bytes': 19130, 'sha256': 'fbbde1d82821a837c870c0c762896b809e52ccc60b77f6615a8d6a2bb07e6399'}
 BASE_DRIVER = "tools/current_runtime/current110_capacity_ci.py"
 BASE_DRIVER_PIN = (94549, "a2f5975440cd3aee0353f402c3135cd8ecdd9dd0ec616d8a4b551e5e3645cf51")
 SCHEMA = "heptatorch.current110.capacity-applications-ci-stage.v2"

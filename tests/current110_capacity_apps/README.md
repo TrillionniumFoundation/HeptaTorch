@@ -1,5 +1,11 @@
 # Private capacity candidate: original application groups
 
+## Actual run and repair
+
+[Run 52896692923](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52896692923) passed the API112, copy112 and fixed208 steps. Its named SGD workers rejected the old bridge identity before native start; the 52 lifecycle cases passed. The [exact bridge repair](sgd-bridge-repair-v1/README.md) is now installed with 13 local groups / 114 checks / 97 refusals. Complete native application qualification requires the new actual run.
+
+## Workflow and original populations
+
 The independent `current110-capacity-applications.yml` workflow builds and checks the canonical baseline, derives the private candidate, runs a new complete 64-unit build and machine readback, then executes four original application groups: API112, copy112, fixed208, and named-SGD112 plus lifecycle52. The active canonical PROFILE and the existing capacity workflow remain unchanged.
 
 Each application has its own systemd service. Its start condition depends on the complete candidate readback and application boundary controls; a failed application does not suppress another independent group. The original workers, comparisons, Owner cleanup, wire replay, ordered cases, and refusals remain byte-identical. The API group retains 18 complex cases, three original client interface patches, and all 14 original admission refusals. Copy retains all 448 raw-version refusals. SGD retains both matching and canonical clients and all four groups.
