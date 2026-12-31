@@ -1,0 +1,70 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "heptatorch-source147-input-recovery-${{ github.ref }}"
+  },
+  "jobs": {
+    "fixed-inputs": {
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Select a fresh run output",
+          "run": "set -euo pipefail\nprintf 'SOURCE147_RECOVERY_ROOT=%s/heptatorch-source147-input-recovery-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "name": "Read complete immutable recovery controllers",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport base64,hashlib,json,os,urllib.request\nfrom pathlib import Path\nroot=Path(os.environ[\"SOURCE147_RECOVERY_ROOT\"]);root.mkdir(parents=True,exist_ok=False)\nrows=json.loads('[{\"bytes\": 12949, \"git_blob_sha\": \"b11fd85be1c347188190d3ad3d54df70b24050a0\", \"name\": \"CURRENT110_SOURCE147_INPUT_RECOVERY_V2.py\", \"sha256\": \"e24691eea85f32e0ab8bf5f5fb24b66cbf7fd9bf37d88a3f8b410e03eb33bd89\", \"whole_Git_readback_equal\": true}, {\"bytes\": 9984, \"git_blob_sha\": \"e8d9702df10934f9493ebf2d149851ad123fafca\", \"name\": \"ACTION_INPUTS.json\", \"sha256\": \"52107d3859d221f48a5d6ffcc5696defc712d672eabb2c88ecff29cc3d45513e\", \"whole_Git_readback_equal\": true}]')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n def redirect_request(self,*args,**kwargs):raise RuntimeError(\"immutable bootstrap must not redirect\")\nopener=urllib.request.build_opener(NoRedirect)\nfor row in rows:\n url=\"https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/git/blobs/\"+row[\"git_blob_sha\"]\n req=urllib.request.Request(url,headers={\"Authorization\":\"Bearer \"+os.environ[\"GITHUB_TOKEN\"],\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\"User-Agent\":\"HeptaTorch-source147-bootstrap\"})\n with opener.open(req,timeout=45)as response:\n  assert response.status==200 and response.geturl()==url\n  raw=response.read(2*row[\"bytes\"]+1048577);assert len(raw)<=2*row[\"bytes\"]+1048576 and response.read(1)==b\"\"\n obj=json.loads(raw);assert obj[\"sha\"]==row[\"git_blob_sha\"]and obj[\"encoding\"]==\"base64\"and obj[\"size\"]==row[\"bytes\"]\n text=\"\".join(obj[\"content\"].split());b=base64.b64decode(text,validate=True);assert base64.b64encode(b).decode()==text and pin(b)=={k:row[k]for k in(\"bytes\",\"sha256\")}and gitsha(b)==row[\"git_blob_sha\"]\n with(root/row[\"name\"]).open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\n assert(root/row[\"name\"]).read_bytes()==b\n with(root/(row[\"name\"]+\".Git-response.json\")).open(\"xb\")as f:f.write(raw);f.flush();os.fsync(f.fileno())\n(root/\"BOOTSTRAP_EXECUTION.json\").write_text(json.dumps(dict(GitHub_execution=True,run_id=os.environ[\"GITHUB_RUN_ID\"],run_attempt=os.environ[\"GITHUB_RUN_ATTEMPT\"],immutable_files=rows,SOURCE_executed=False,full_SOURCE_admission=None),sort_keys=True,indent=2)+\"\\n\")\nPY\n"
+        },
+        {
+          "env": {
+            "GITHUB_TOKEN": "${{ github.token }}"
+          },
+          "name": "Recover original byte bodies and run the original complete source preflight",
+          "run": "set -euo pipefail\ntimeout --signal=TERM --kill-after=15s 15m python3 -I -S -B \"$SOURCE147_RECOVERY_ROOT/CURRENT110_SOURCE147_INPUT_RECOVERY_V2.py\" --bootstrap \"$SOURCE147_RECOVERY_ROOT/ACTION_INPUTS.json\" --bootstrap-sha256 52107d3859d221f48a5d6ffcc5696defc712d672eabb2c88ecff29cc3d45513e --output \"$SOURCE147_RECOVERY_ROOT/recovery\" > \"$SOURCE147_RECOVERY_ROOT/controller.stdout.log\" 2> \"$SOURCE147_RECOVERY_ROOT/controller.stderr.log\"\n"
+        },
+        {
+          "name": "Require the complete original SOURCE input population",
+          "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport json,os,sys\nfrom pathlib import Path\nj=json.loads((Path(os.environ['SOURCE147_RECOVERY_ROOT'])/'recovery/FINAL_REPORT.json').read_bytes())\nprint(json.dumps({k:j[k]for k in('status','all_fixed_inputs_available','available_unique_bodies','missing_unique_bodies','missing_unique_bytes','SOURCE_executed','full_SOURCE_admission')},sort_keys=True))\nif j['all_fixed_inputs_available']is not True:sys.exit(2)\nPY\n"
+        },
+        {
+          "if": "always()",
+          "name": "Preserve every complete source, transport, process stream and missing input record",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "source147-input-recovery-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.SOURCE147_RECOVERY_ROOT }}",
+            "retention-days": 14
+          }
+        }
+      ],
+      "timeout-minutes": 20
+    }
+  },
+  "name": "current110 SOURCE147 fixed input recovery",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/current110-source147-input-recovery.yml"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  }
+}
