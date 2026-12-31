@@ -30,6 +30,8 @@ The workflow supports manual dispatch and a narrowly scoped main-branch push tri
 
 The original local adapter run passed its first four tests and was killed by SIGKILL during the fifth full-population fixture after 25.553 seconds. Its signal cause was unobserved. The report and both streams are retained in `formal-evidence/actual-local/`; the entire original test remains required in CI.
 
+The [subsequent independent local recovery](bridge-recovery-v1/README.md) has now passed both full-population fixtures and the entire unchanged 12-test / 91-check suite twice. Complete real helper and descendant cleanup records are preserved, and root verified the complete test-source inverse and every process stream. The formal run 52906211096 has independently passed its first ten steps, including complete source110/build65/machine64 and original bridge tests. The matching original3043 route is running; canonical original3043 and complete artifact review remain pending.
+
 ## Evidence
 
 - `formal-evidence/DELIVERY_LEDGER.json`: original isolated package and original execution states.
