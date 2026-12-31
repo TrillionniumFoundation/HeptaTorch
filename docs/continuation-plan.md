@@ -1366,3 +1366,37 @@ run 52972355076 reports all steps successful; its complete artifacts are being
 read separately. Registry counts, the existing two ScalarType declarations and
 all 2,590/688/17 full-target denominators remain unchanged. Complete checkpoint118
 publication receipt is retained.
+
+
+## Checkpoint 120 — independent physical-cursor formal execution pipeline
+
+Installed the separate physical-cursor source, build, machine and original3043
+pipeline. Its 75 delivered files retain the exact root candidate PROFILE, all
+110 source members, 4,470 functions, 44,444 blocks, 210,388 instructions and
+26,596 imported calls. All 14 limits and all original client populations are
+unchanged. Ten new target namespaces and entrypoints were verified absent
+before publication; canonical and older candidate endpoints remain intact.
+
+Root read all 71 unique UTF8 bodies and the complete 1,030,141-byte binary inverse
+from its immutable Git commit, checked all 14 inverse chains / 61 edits in both
+directions and the six original resource-controlled workflow stages. After a
+separately retained ENOSPC capture failure, the unchanged complete preflight
+actually passed in 7.573131674 seconds, reproducing the full 64,161-byte agent
+report exactly. The retained report covers the complete four-part machine entry,
+all 26 strict entry refusals and eight complete inverse corruption refusals.
+Original bridge tests passed all 12 tests / 91 checks in the separate recorded
+agent run; this publication does not substitute them for the numerical clients.
+
+The push workflow requests actual four-process toolchain reconstruction, fresh
+65-process compilation, complete machine64 and both original 3,043-case clients.
+Each numerical client retains 24 batches / 48 children, 1,200 seconds for its
+worker, 1,300 seconds for its outer supervisor and 4 GiB aggregate memory. Actual
+qualification awaits those complete run artifacts. The existing diagnostic
+image is exactly 16 MiB with zero remaining image headroom.
+
+Only root-owned duplicate transport JSON files already verified and committed
+in checkpoint118 were removed locally after every full byte identity was
+rechecked. All five complete original compressed capsules remain present and
+verified; the complete storage record and first failed capture are retained.
+No registry or full-subsystem qualification changes. Complete checkpoint119
+publication receipt is retained.
