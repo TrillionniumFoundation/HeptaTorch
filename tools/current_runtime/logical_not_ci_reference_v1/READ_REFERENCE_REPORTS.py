@@ -150,6 +150,7 @@ def main():
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--streams", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--references", type=Path)
     args = parser.parse_args()
     root, streams, evidence = map(clean, (args.root, args.streams, args.evidence))
     need(not evidence.exists() and evidence.parent.is_dir()
@@ -169,10 +170,29 @@ def main():
                     "build-dependencies/update.stdout", "build-dependencies/update.stderr",
                     "build-dependencies/install.stdout", "build-dependencies/install.stderr",
                     "build-dependencies/actual-packages.tsv", "prefix-regression.stdout",
-                    "prefix-regression.stderr", "prefix-regression-report.json")
+                    "prefix-regression.stderr", "prefix-regression-report.json",
+                    "reference-regression.stdout", "reference-regression.stderr",
+                    "reference-regression-report.json", "references.stdout", "references.stderr")
     paths.extend(("pipeline-streams/" + name, streams / name, True) for name in stream_names)
     paths.append((SOURCE_ARCHIVE[0], root / SOURCE_ARCHIVE[0], False))
-    need(len(paths) <= 2048 and len({name for name, _, _ in paths}) == len(paths),
+    need(len(paths) <= 2048, "original environment evidence inventory bound")
+    reference_count = 0
+    if args.references is not None:
+        references = clean(args.references)
+        need(all(references != other and references not in other.parents and other not in references.parents
+                 for other in (root, streams, evidence)), "separate original reference output tree")
+        if references.exists():
+            need(references.is_dir(), "ordinary complete reference directory")
+            for path in sorted(references.rglob("*")):
+                clean(path)
+                if path.is_dir():
+                    continue
+                paths.append(("references/" + path.relative_to(references).as_posix(), path, True))
+                reference_count += 1
+                need(reference_count <= 8192, "bounded complete reference evidence inventory")
+        else:
+            paths.extend(("references/" + name, references / name, True) for name in ("START.json", "REPORT.json"))
+    need(len(paths) <= 10240 and len({name for name, _, _ in paths}) == len(paths),
          "bounded unique complete evidence inventory")
     complete, missing, total = [], [], 0
     for name, path, emit in paths:
@@ -202,6 +222,10 @@ def main():
     report = {"schema": "heptatorch.reference.complete-ci-readback.v1",
               "complete_files": complete, "missing_files": missing,
               "missing_reports_are_not_passes": True, "complete_bytes_copied": total,
+              "complete_reference_root_requested": args.references is not None,
+              "complete_reference_files_copied": reference_count,
+              "original_environment_inventory_bound": 2048,
+              "additional_reference_inventory_bound": 8192,
               "installed_Python_and_Torch_trees_transferred": False,
               "original_wheel_archives_transferred": False,
               "installation_identity_basis": "actual complete controller reads and preserved proofs",
