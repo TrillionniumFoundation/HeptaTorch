@@ -838,8 +838,8 @@ def main(argv=None):
                          and terminal["cleanup_errors"] == []
                          and terminal["stderr"]["bytes"] == terminal["stdout_after_responses"]["bytes"] == 0,
                          "all48 original native/replay clean EOF and empty diagnostic tails")
-            for child in actual["actual_children"]:
-                need(child == {"executable": native_result["native"]["path"],
+            for native_child in actual["actual_children"]:
+                need(native_child == {"executable": native_result["native"]["path"],
                      "argv": [native_result["native"]["path"]], "cwd": None, "env": {"PATH": ""}},
                      "all48 original native-only argv/cwd/env records")
             worker = parse(whole3043(result["worker_process"], "WORKER_PROCESS.json"))
