@@ -1,0 +1,941 @@
+{
+  "checker": {
+    "after": {
+      "bytes": 13270,
+      "sha256": "5bc71901abbe265d759a13bdd5ff21589b41ed5a0127df3c9aee1204b7b7d8ba",
+      "whole_utf8": "\"\"\"Verify complete isolated source/adapter inverses before the formal CI stages.\"\"\"\nimport argparse,ast,copy,gzip,hashlib,json,re,subprocess,symtable,types\nfrom pathlib import Path\nEXPECTED=__EXPECTED__\nORIGINAL=__ORIGINAL__\nINVERSE=__INVERSE__\nPATHS=__PATHS__\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef parse(b):\n def unique(ps):\n  o={}\n  for k,v in ps:need(k not in o,'unique JSON field');o[k]=v\n  return o\n return json.loads(b,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef hia(b):return {m[1]:m[0]for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef pydefs(b):\n s=b.decode();t=ast.parse(s)\n return {n.name:ast.get_source_segment(s,n)for n in t.body if isinstance(n,ast.FunctionDef)}\ndef check_chains(doc):\n rows=doc['files'];need(len(rows)==len(PATHS) and {x['name']for x in rows}==set(PATHS),'complete all inverse chains')\n result={}\n for x in rows:\n  n=x['name'];before=x['before']['whole_utf8'].encode();after=x['after']['whole_utf8'].encode()\n  need(pin(before)=={k:x['before'][k]for k in('bytes','sha256')}==ORIGINAL[n],'whole canonical original '+n)\n  need(pin(after)=={k:x['after'][k]for k in('bytes','sha256')}==EXPECTED[PATHS[n]],'whole candidate output '+n)\n  value=before\n  for step in x['steps']:\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(type(o)is int and o>=0 and pin(value)==step['before'] and value[o:o+len(a)]==a,'whole forward edit')\n   value=value[:o]+b+value[o+len(a):];need(pin(value)==step['after'],'whole forward digest')\n  need(value==after,'complete chain destination')\n  for step in reversed(x['steps']):\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(pin(value)==step['after']and value[o:o+len(b)]==b,'whole reverse edit')\n   value=value[:o]+a+value[o+len(b):];need(pin(value)==step['before'],'whole reverse digest')\n  need(value==before,'full canonical restoration')\n  result[n]=(before,after)\n return result\ndef check_owner_relation(raw,original,candidate):\n relation=parse(raw)\n need(relation['schema']=='heptatorch.owner-query-journal.canonical-v11-complete-source-relation.v1'\n      and relation['before']['whole_utf8'].encode()==original\n      and relation['after']['whole_utf8'].encode()==candidate,'complete canonical-to-v11 relation endpoints')\n need(pin(original)=={k:relation['before'][k]for k in('bytes','sha256')}\n      and pin(candidate)=={k:relation['after'][k]for k in('bytes','sha256')},'whole v11 source endpoint identities')\n steps=relation['steps'];need(len(steps)==4,'all two prior and two v11 source edits')\n value=original;prior_after=None\n for i,s in enumerate(steps):\n  at=s['offset'];a=s['before_utf8'].encode();b=s['after_utf8'].encode()\n  need(type(at)is int and at>=0 and pin(value)==s['before'] and value[at:at+len(a)]==a,'v11 whole source forward preimage')\n  value=value[:at]+b+value[at+len(a):];need(pin(value)==s['after'],'v11 whole source forward result')\n  if i==1:prior_after=value\n need(value==candidate,'whole v11 source equals the published candidate')\n for s in reversed(steps):\n  at=s['offset'];a=s['before_utf8'].encode();b=s['after_utf8'].encode()\n  need(pin(value)==s['after']and value[at:at+len(b)]==b,'v11 whole reverse preimage')\n  value=value[:at]+a+value[at+len(b):];need(pin(value)==s['before'],'v11 whole reverse result')\n need(value==original,'whole v11 canonical restoration')\n prior=copy.deepcopy(relation)\n expected=prior.pop('prior_complete_relation');word_raw=prior.pop('published_word_copy_inverse_utf8').encode()\n word_pin=prior.pop('published_word_copy_inverse');prior['schema']='heptatorch.owner-query-journal.canonical-v10-complete-source-relation.v1'\n prior['steps']=steps[:2];prior['after']=dict(pin(prior_after),whole_utf8=prior_after.decode())\n need(pin(enc(prior))==expected=={'bytes':155235,'sha256':'ee2ac52e7675e0b67fc63dbf657cd151d99523d7ecc289b5c256fdcd8e078f41'},'complete unchanged original v10 source relation')\n need(pin(word_raw)==word_pin=={'bytes':2803,'sha256':'7a8c72ca7d9ff01976343771a7ed7ce62f5ead635e931f9cbeb86dcb720cc91a'},'exact published two-edit v11 inverse')\n word=parse(word_raw);need(word['before']==pin(prior_after)and word['after']==pin(candidate)and len(word['edits'])==2,'exact published v11 source domain')\n for a,b in zip(word['edits'],steps[2:]):\n  need(dict(before=a['whole_before'],after=a['whole_after'],offset=a['offset'],before_utf8=a['before_utf8'],after_utf8=a['after_utf8'])==b,'both complete original v11 edits retained')\n return dict(steps=4,prior_source_relation=expected,published_word_copy_inverse=word_pin,canonical_restored=True)\n\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--repo',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()\n root=q.repo.resolve();need(not q.output.exists(),'fresh source preflight output')\n raw={}\n for n,p in EXPECTED.items():\n  f=root/n;need(not any(t.is_symlink()for t in(f,*f.parents)),'ordinary prepared path');b=f.read_bytes();need(pin(b)==p,'whole prepared file '+n);raw[n]=b\n compressed=raw['tools/current_runtime/current110_query_journal_word_copy/COMPLETE_OVERLAY_INVERSES.json.gz'];need(pin(compressed)==INVERSE,'complete inverse envelope')\n decoder=__import__('zlib').decompressobj(16+15);d=decoder.decompress(compressed,16000001);d+=decoder.flush()\n need(len(d)<=16000000 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'one whole bounded inverse gzip')\n doc=parse(d);pairs=check_chains(doc)\n before=json.loads(pairs['profile'][0]);after=json.loads(pairs['profile'][1]);pp=root/'runtime/current110_query_journal_word_copy'\n need(len(before['files'])==len(after['files'])==110 and set(before['files'])==set(after['files']),'complete110 closed population')\n changed=[n for n in after['files']if after['files'][n]!=before['files'][n]]\n need(set(changed)=={'source82/tools/current_runtime/source/units/owners.hepta','source82/tools/current_runtime/source/manifest.json','source82/tools/current_runtime/build.py'},'exact three source files')\n need(after['original14_limits']==before['original14_limits']and len(after['original14_limits'])==14,'all14 immutable limits')\n need(after['source_counts']==before['source_counts']and after['expected_native_sha256']is None and not after['runtime_qualified'],'complete source counts and unbound image')\n need(all(after['files'][n]==before['files'][n]for n in after['files']if n.startswith(('client14/','canonical-client14/'))),'all28 clients unchanged')\n # Exact canonical20509 -> v11 direct edit is contained in the complete transplant.\n oldplan=json.loads(pairs['transplant'][0]);plan=json.loads(pairs['transplant'][1])\n need(plan['operations'][:58]==oldplan['operations']and len(plan['operations'])==61,'all original58 plus exact3 whole source edits')\n ownerstep=plan['operations'][58];ob=ownerstep['old_utf8'].encode();nb=ownerstep['new_utf8'].encode()\n need(ownerstep['path']=='source82/tools/current_runtime/source/units/owners.hepta'and ownerstep['offset']==0 and pin(ob)=={'bytes':20509,'sha256':'7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806'}and pin(nb)=={'bytes': 48153, 'sha256': 'a005f8b06b61c724f46a468469d77eee67e03c94968c28ef021f9396ecee2f8c'},'direct canonical whole owner source inverse')\n O,N=hia(ob),hia(nb);need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'}and set(O)<=set(N),'exact two new helpers')\n need(all(N[n]==O[n]for n in O if n!=b'step_impl'),'all other original owner callable bodies unchanged')\n need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n owner_relation=check_owner_relation(raw['tools/current_runtime/current110_query_journal_word_copy/OWNERS_V11_COMPLETE_RELATION.json'],ob,nb)\n for n in('entry','supervisor','machine','gate'):\n  need(pydefs(pairs[n][0])==pydefs(pairs[n][1]),'all full original algorithms '+n)\n for n,allowed in [('ci',{'main'}),('restorer',{'main'}),('original3043',{'load_frozen'})]:\n  b,a=map(pydefs,pairs[n]);need(set(b)==set(a)and all(b[k]==a[k]for k in b if k not in allowed),'exact source-only binding sites '+n)\n tree=symtable.symtable(pairs['ci'][1].decode(),'<driver>','exec');main=next(x for x in tree.get_children()if x.get_name()=='main')\n need(main.lookup('child').is_global()and not main.lookup('child').is_assigned(),'real global child callable remains unshadowed')\n frozen=parse(pairs['frozen'][1]);oldf=parse(pairs['frozen'][0]);reverted=copy.deepcopy(frozen);reverted['shared_ci_admission']=oldf['shared_ci_admission']\n need(reverted==oldf and frozen['population']==3043 and frozen['batches']==24 and frozen['children']==48 and frozen['resources']['worker_timeout_seconds']==1200 and frozen['resources']['outer_timeout_seconds']==1300,'all original3043 data and limits unchanged')\n def literal(raw,name):\n  tree=ast.parse(raw);node=next(n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id==name for t in n.targets));return ast.literal_eval(node.value)\n need(literal(pairs['gate'][1],'CI_CONTROLLER_PINS')=={'cold':EXPECTED[PATHS['supervisor']],'machine':EXPECTED[PATHS['machine']]},'exact new65 and machine64 controller admission')\n wf=parse(raw['.github/workflows/current110-query-journal-word-copy.yml']);steps=wf['jobs']['cold-build']['steps']\n checkout=next(x for x in steps if x.get('uses','').startswith('actions/checkout@'))\n patterns=checkout['with']['sparse-checkout'].splitlines()\n need('/tools/current_runtime/materialize_current110_query_journal_word_copy.py'in patterns and '/runtime/current110_query_journal_word_copy/'in patterns,'exact isolated restorer and source checkout coverage')\n for step in steps:\n  if step.get('id')in ('source','toolchain','native','machine','original3043-matching','original3043-canonical'):\n   stage=step['id'];need(('unit=\\\"heptatorch-current110-'+stage+'-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\\\"')in step['run'],'unchanged strict supervisor unit syntax '+stage)\n   need('current110_query_journal_word_copy_ci.py'in step['run'],'explicit isolated driver '+stage)\n for label,row in frozen['original'].items():\n  need(pin((root/row['path']).read_bytes())=={k:row[k]for k in ('bytes','sha256')},'all23 complete original3043 inputs '+label)\n source=[];total=0\n for n,expected in sorted(after['files'].items()):\n  b=(pp/n).read_bytes();need(pin(b)==expected,'actual whole source member '+n);source.append({'path':n,**pin(b)});total+=len(b)\n E=types.ModuleType('isolated_original_entry');E.__file__=str(root/PATHS['entry']);exec(compile(pairs['entry'][1],E.__file__,'exec'),E.__dict__)\n checked=E.check(E.load(pp));need(checked['status']=='PASS_COMPLETE110_SOURCE_ONLY'and not checked['native_tools_executed'],'actual complete source gate')\n workflow=parse(raw['.github/workflows/current110-query-journal-word-copy.yml']);commands=0\n for s in workflow['jobs']['cold-build']['steps']:\n  if 'run'in s:subprocess.run(['/usr/bin/bash','-n'],input=s['run'].encode(),check=True);commands+=1\n negatives=[]\n for label,mut in [\n  ('omit inverse chain',lambda x:x['files'].pop()),\n  ('change whole canonical source',lambda x:x['files'][0]['before'].__setitem__('whole_utf8',x['files'][0]['before']['whole_utf8']+'x')),\n  ('change whole candidate source',lambda x:x['files'][0]['after'].__setitem__('whole_utf8',x['files'][0]['after']['whole_utf8']+'x')),\n  ('change exact offset',lambda x:x['files'][0]['steps'][0].__setitem__('offset',0)),\n  ('change full old edit',lambda x:x['files'][0]['steps'][0].__setitem__('before_utf8','wrong')),\n  ('change full new edit',lambda x:x['files'][0]['steps'][0].__setitem__('after_utf8','wrong')),\n  ('drop one source step',lambda x:x['files'][0]['steps'].pop()),\n  ('duplicate chain',lambda x:x['files'].__setitem__(0,copy.deepcopy(x['files'][1])))]:\n  bad=copy.deepcopy(doc);mut(bad)\n  try:check_chains(bad)\n  except (AssertionError,ValueError,KeyError,TypeError,IndexError):negatives.append(label)\n  else:raise AssertionError('accepted changed inverse: '+label)\n for n,b in raw.items():need((root/n).read_bytes()==b,'all complete control final reads')\n need(all(pin((pp/n).read_bytes())==p for n,p in after['files'].items()),'all110 complete final reads')\n report=dict(schema='heptatorch.query-journal.formal-source-preflight.v1',status='PASS_SOURCE_AND_BINDINGS_ONLY',complete110=source,complete110_bytes=total,changed3=changed,unchanged107=107,source_check=checked,complete_inverse_chains=len(pairs),full_inverse_steps=sum(len(x['steps'])for x in doc['files']),canonical_owner_direct_inverse=True,complete_owner_relation=owner_relation,all14limits=after['original14_limits'],Bash_commands=commands,negative_controls=negatives,original3043_population=3043,full_native_or_original3043_qualification=None)\n q.output.parent.mkdir(parents=True,exist_ok=True)\n with q.output.open('xb')as f:f.write(enc(report))\n need(q.output.read_bytes()==enc(report),'whole preflight output')\n print(json.dumps({'status':report['status'],'report':pin(enc(report)),'negative_controls':len(negatives)},sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "before": {
+      "bytes": 10439,
+      "sha256": "f72eb156f9ed7bb6cbe5e950560fda324b8740c5f3578b59735aaa6284ddee07",
+      "whole_utf8": "\"\"\"Verify complete isolated source/adapter inverses before the formal CI stages.\"\"\"\nimport argparse,ast,copy,gzip,hashlib,json,re,subprocess,symtable,types\nfrom pathlib import Path\nEXPECTED=__EXPECTED__\nORIGINAL=__ORIGINAL__\nINVERSE=__INVERSE__\nPATHS=__PATHS__\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef parse(b):\n def unique(ps):\n  o={}\n  for k,v in ps:need(k not in o,'unique JSON field');o[k]=v\n  return o\n return json.loads(b,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef hia(b):return {m[1]:m[0]for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef pydefs(b):\n s=b.decode();t=ast.parse(s)\n return {n.name:ast.get_source_segment(s,n)for n in t.body if isinstance(n,ast.FunctionDef)}\ndef check_chains(doc):\n rows=doc['files'];need(len(rows)==len(PATHS) and {x['name']for x in rows}==set(PATHS),'complete all inverse chains')\n result={}\n for x in rows:\n  n=x['name'];before=x['before']['whole_utf8'].encode();after=x['after']['whole_utf8'].encode()\n  need(pin(before)=={k:x['before'][k]for k in('bytes','sha256')}==ORIGINAL[n],'whole canonical original '+n)\n  need(pin(after)=={k:x['after'][k]for k in('bytes','sha256')}==EXPECTED[PATHS[n]],'whole candidate output '+n)\n  value=before\n  for step in x['steps']:\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(type(o)is int and o>=0 and pin(value)==step['before'] and value[o:o+len(a)]==a,'whole forward edit')\n   value=value[:o]+b+value[o+len(a):];need(pin(value)==step['after'],'whole forward digest')\n  need(value==after,'complete chain destination')\n  for step in reversed(x['steps']):\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(pin(value)==step['after']and value[o:o+len(b)]==b,'whole reverse edit')\n   value=value[:o]+a+value[o+len(b):];need(pin(value)==step['before'],'whole reverse digest')\n  need(value==before,'full canonical restoration')\n  result[n]=(before,after)\n return result\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--repo',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()\n root=q.repo.resolve();need(not q.output.exists(),'fresh source preflight output')\n raw={}\n for n,p in EXPECTED.items():\n  f=root/n;need(not any(t.is_symlink()for t in(f,*f.parents)),'ordinary prepared path');b=f.read_bytes();need(pin(b)==p,'whole prepared file '+n);raw[n]=b\n compressed=raw['tools/current_runtime/current110_query_journal_bulk_io/COMPLETE_OVERLAY_INVERSES.json.gz'];need(pin(compressed)==INVERSE,'complete inverse envelope')\n decoder=__import__('zlib').decompressobj(16+15);d=decoder.decompress(compressed,16000001);d+=decoder.flush()\n need(len(d)<=16000000 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'one whole bounded inverse gzip')\n doc=parse(d);pairs=check_chains(doc)\n before=json.loads(pairs['profile'][0]);after=json.loads(pairs['profile'][1]);pp=root/'runtime/current110_query_journal_bulk_io'\n need(len(before['files'])==len(after['files'])==110 and set(before['files'])==set(after['files']),'complete110 closed population')\n changed=[n for n in after['files']if after['files'][n]!=before['files'][n]]\n need(set(changed)=={'source82/tools/current_runtime/source/units/owners.hepta','source82/tools/current_runtime/source/manifest.json','source82/tools/current_runtime/build.py'},'exact three source files')\n need(after['original14_limits']==before['original14_limits']and len(after['original14_limits'])==14,'all14 immutable limits')\n need(after['source_counts']==before['source_counts']and after['expected_native_sha256']is None and not after['runtime_qualified'],'complete source counts and unbound image')\n need(all(after['files'][n]==before['files'][n]for n in after['files']if n.startswith(('client14/','canonical-client14/'))),'all28 clients unchanged')\n # Exact canonical20509 -> v10 direct edit is contained in the complete transplant.\n oldplan=json.loads(pairs['transplant'][0]);plan=json.loads(pairs['transplant'][1])\n need(plan['operations'][:58]==oldplan['operations']and len(plan['operations'])==61,'all original58 plus exact3 whole source edits')\n ownerstep=plan['operations'][58];ob=ownerstep['old_utf8'].encode();nb=ownerstep['new_utf8'].encode()\n need(ownerstep['path']=='source82/tools/current_runtime/source/units/owners.hepta'and ownerstep['offset']==0 and pin(ob)=={'bytes':20509,'sha256':'7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806'}and pin(nb)=={'bytes': 47552, 'sha256': 'fa5a4ec0f4f5912ed5957544bc0ca0e3a4c2761458a5fce9ef0f61253327e3cb'},'direct canonical whole owner source inverse')\n O,N=hia(ob),hia(nb);need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'}and set(O)<=set(N),'exact two new helpers')\n need(all(N[n]==O[n]for n in O if n!=b'step_impl'),'all other original owner callable bodies unchanged')\n need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n for n in('entry','supervisor','machine','gate'):\n  need(pydefs(pairs[n][0])==pydefs(pairs[n][1]),'all full original algorithms '+n)\n for n,allowed in [('ci',{'main'}),('restorer',{'main'}),('original3043',{'load_frozen'})]:\n  b,a=map(pydefs,pairs[n]);need(set(b)==set(a)and all(b[k]==a[k]for k in b if k not in allowed),'exact source-only binding sites '+n)\n tree=symtable.symtable(pairs['ci'][1].decode(),'<driver>','exec');main=next(x for x in tree.get_children()if x.get_name()=='main')\n need(main.lookup('child').is_global()and not main.lookup('child').is_assigned(),'real global child callable remains unshadowed')\n frozen=parse(pairs['frozen'][1]);oldf=parse(pairs['frozen'][0]);reverted=copy.deepcopy(frozen);reverted['shared_ci_admission']=oldf['shared_ci_admission']\n need(reverted==oldf and frozen['population']==3043 and frozen['batches']==24 and frozen['children']==48 and frozen['resources']['worker_timeout_seconds']==1200 and frozen['resources']['outer_timeout_seconds']==1300,'all original3043 data and limits unchanged')\n def literal(raw,name):\n  tree=ast.parse(raw);node=next(n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id==name for t in n.targets));return ast.literal_eval(node.value)\n need(literal(pairs['gate'][1],'CI_CONTROLLER_PINS')=={'cold':EXPECTED[PATHS['supervisor']],'machine':EXPECTED[PATHS['machine']]},'exact new65 and machine64 controller admission')\n wf=parse(raw['.github/workflows/current110-query-journal-bulk-io.yml']);steps=wf['jobs']['cold-build']['steps']\n checkout=next(x for x in steps if x.get('uses','').startswith('actions/checkout@'))\n patterns=checkout['with']['sparse-checkout'].splitlines()\n need('/tools/current_runtime/materialize_current110_query_journal_bulk_io.py'in patterns and '/runtime/current110_query_journal_bulk_io/'in patterns,'exact isolated restorer and source checkout coverage')\n for step in steps:\n  if step.get('id')in ('source','toolchain','native','machine','original3043-matching','original3043-canonical'):\n   stage=step['id'];need(('unit=\\\"heptatorch-current110-'+stage+'-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\\\"')in step['run'],'unchanged strict supervisor unit syntax '+stage)\n   need('current110_query_journal_bulk_io_ci.py'in step['run'],'explicit isolated driver '+stage)\n for label,row in frozen['original'].items():\n  need(pin((root/row['path']).read_bytes())=={k:row[k]for k in ('bytes','sha256')},'all23 complete original3043 inputs '+label)\n source=[];total=0\n for n,expected in sorted(after['files'].items()):\n  b=(pp/n).read_bytes();need(pin(b)==expected,'actual whole source member '+n);source.append({'path':n,**pin(b)});total+=len(b)\n E=types.ModuleType('isolated_original_entry');E.__file__=str(root/PATHS['entry']);exec(compile(pairs['entry'][1],E.__file__,'exec'),E.__dict__)\n checked=E.check(E.load(pp));need(checked['status']=='PASS_COMPLETE110_SOURCE_ONLY'and not checked['native_tools_executed'],'actual complete source gate')\n workflow=parse(raw['.github/workflows/current110-query-journal-bulk-io.yml']);commands=0\n for s in workflow['jobs']['cold-build']['steps']:\n  if 'run'in s:subprocess.run(['/usr/bin/bash','-n'],input=s['run'].encode(),check=True);commands+=1\n negatives=[]\n for label,mut in [\n  ('omit inverse chain',lambda x:x['files'].pop()),\n  ('change whole canonical source',lambda x:x['files'][0]['before'].__setitem__('whole_utf8',x['files'][0]['before']['whole_utf8']+'x')),\n  ('change whole candidate source',lambda x:x['files'][0]['after'].__setitem__('whole_utf8',x['files'][0]['after']['whole_utf8']+'x')),\n  ('change exact offset',lambda x:x['files'][0]['steps'][0].__setitem__('offset',0)),\n  ('change full old edit',lambda x:x['files'][0]['steps'][0].__setitem__('before_utf8','wrong')),\n  ('change full new edit',lambda x:x['files'][0]['steps'][0].__setitem__('after_utf8','wrong')),\n  ('drop one source step',lambda x:x['files'][0]['steps'].pop()),\n  ('duplicate chain',lambda x:x['files'].__setitem__(0,copy.deepcopy(x['files'][1])))]:\n  bad=copy.deepcopy(doc);mut(bad)\n  try:check_chains(bad)\n  except (AssertionError,ValueError,KeyError,TypeError,IndexError):negatives.append(label)\n  else:raise AssertionError('accepted changed inverse: '+label)\n for n,b in raw.items():need((root/n).read_bytes()==b,'all complete control final reads')\n need(all(pin((pp/n).read_bytes())==p for n,p in after['files'].items()),'all110 complete final reads')\n report=dict(schema='heptatorch.query-journal.formal-source-preflight.v1',status='PASS_SOURCE_AND_BINDINGS_ONLY',complete110=source,complete110_bytes=total,changed3=changed,unchanged107=107,source_check=checked,complete_inverse_chains=len(pairs),full_inverse_steps=sum(len(x['steps'])for x in doc['files']),canonical_owner_direct_inverse=True,all14limits=after['original14_limits'],Bash_commands=commands,negative_controls=negatives,original3043_population=3043,full_native_or_original3043_qualification=None)\n q.output.parent.mkdir(parents=True,exist_ok=True)\n with q.output.open('xb')as f:f.write(enc(report))\n need(q.output.read_bytes()==enc(report),'whole preflight output')\n print(json.dumps({'status':report['status'],'report':pin(enc(report)),'negative_controls':len(negatives)},sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "steps": [
+      {
+        "after": {
+          "bytes": 10441,
+          "sha256": "fadedbdddaeb063735bc3fad9a0bfea3aa7c25c747a37e22428a9bef40a6c56d"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 10439,
+          "sha256": "f72eb156f9ed7bb6cbe5e950560fda324b8740c5f3578b59735aaa6284ddee07"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 2662
+      },
+      {
+        "after": {
+          "bytes": 10443,
+          "sha256": "02f5a62cd49c71a68891b8a3f2fdaa19bb698b7b573b6ed823f76928496e539e"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 10441,
+          "sha256": "fadedbdddaeb063735bc3fad9a0bfea3aa7c25c747a37e22428a9bef40a6c56d"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 3168
+      },
+      {
+        "after": {
+          "bytes": 10445,
+          "sha256": "99d8ceefc573f9df2e9990c5a0850165efcf6c1f06f3abe8ee00efbf20a58c72"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 10443,
+          "sha256": "02f5a62cd49c71a68891b8a3f2fdaa19bb698b7b573b6ed823f76928496e539e"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 6924
+      },
+      {
+        "after": {
+          "bytes": 10447,
+          "sha256": "ca079b7d82872d89932f660cf26a1649daa41d58973d4ccb0b2ebfb868ea1114"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 10445,
+          "sha256": "99d8ceefc573f9df2e9990c5a0850165efcf6c1f06f3abe8ee00efbf20a58c72"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 6988
+      },
+      {
+        "after": {
+          "bytes": 10449,
+          "sha256": "cf42064b831a84268c0046fba20cfbbff63001ac5b996d84eebbbf10a20f997d"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 10447,
+          "sha256": "ca079b7d82872d89932f660cf26a1649daa41d58973d4ccb0b2ebfb868ea1114"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 7408
+      },
+      {
+        "after": {
+          "bytes": 10449,
+          "sha256": "b33ccbbe897f22fd1d5fe7c62ec436794e48d0bd2057abbca2004ca528ffef45"
+        },
+        "after_utf8": "{'bytes': 48153, 'sha256': 'a005f8b06b61c724f46a468469d77eee67e03c94968c28ef021f9396ecee2f8c'}",
+        "before": {
+          "bytes": 10449,
+          "sha256": "cf42064b831a84268c0046fba20cfbbff63001ac5b996d84eebbbf10a20f997d"
+        },
+        "before_utf8": "{'bytes': 47552, 'sha256': 'fa5a4ec0f4f5912ed5957544bc0ca0e3a4c2761458a5fce9ef0f61253327e3cb'}",
+        "offset": 4701
+      },
+      {
+        "after": {
+          "bytes": 10451,
+          "sha256": "ed5dd78882d87264a97e21bfa75165d3ac7bb06cb5f02ca1083d139938de7239"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 10449,
+          "sha256": "b33ccbbe897f22fd1d5fe7c62ec436794e48d0bd2057abbca2004ca528ffef45"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 6669
+      },
+      {
+        "after": {
+          "bytes": 10453,
+          "sha256": "20defb1be397d9feff8aecc1291df36cdb382f5c33a1b3a38ea80c1c107939bc"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 10451,
+          "sha256": "ed5dd78882d87264a97e21bfa75165d3ac7bb06cb5f02ca1083d139938de7239"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 8223
+      },
+      {
+        "after": {
+          "bytes": 10453,
+          "sha256": "731ebef62ea83f92aa674c7684f9121d18137eec050a0ecd25107c5a2a9f643e"
+        },
+        "after_utf8": "canonical20509 -> v11",
+        "before": {
+          "bytes": 10453,
+          "sha256": "20defb1be397d9feff8aecc1291df36cdb382f5c33a1b3a38ea80c1c107939bc"
+        },
+        "before_utf8": "canonical20509 -> v10",
+        "offset": 4080
+      },
+      {
+        "after": {
+          "bytes": 13089,
+          "sha256": "78df5c403f4bb91255b63c9b0e393020499e0b924d64334792c5bb0b03a02f7f"
+        },
+        "after_utf8": "def check_owner_relation(raw,original,candidate):\n relation=parse(raw)\n need(relation['schema']=='heptatorch.owner-query-journal.canonical-v11-complete-source-relation.v1'\n      and relation['before']['whole_utf8'].encode()==original\n      and relation['after']['whole_utf8'].encode()==candidate,'complete canonical-to-v11 relation endpoints')\n need(pin(original)=={k:relation['before'][k]for k in('bytes','sha256')}\n      and pin(candidate)=={k:relation['after'][k]for k in('bytes','sha256')},'whole v11 source endpoint identities')\n steps=relation['steps'];need(len(steps)==4,'all two prior and two v11 source edits')\n value=original;prior_after=None\n for i,s in enumerate(steps):\n  at=s['offset'];a=s['before_utf8'].encode();b=s['after_utf8'].encode()\n  need(type(at)is int and at>=0 and pin(value)==s['before'] and value[at:at+len(a)]==a,'v11 whole source forward preimage')\n  value=value[:at]+b+value[at+len(a):];need(pin(value)==s['after'],'v11 whole source forward result')\n  if i==1:prior_after=value\n need(value==candidate,'whole v11 source equals the published candidate')\n for s in reversed(steps):\n  at=s['offset'];a=s['before_utf8'].encode();b=s['after_utf8'].encode()\n  need(pin(value)==s['after']and value[at:at+len(b)]==b,'v11 whole reverse preimage')\n  value=value[:at]+a+value[at+len(b):];need(pin(value)==s['before'],'v11 whole reverse result')\n need(value==original,'whole v11 canonical restoration')\n prior=copy.deepcopy(relation)\n expected=prior.pop('prior_complete_relation');word_raw=prior.pop('published_word_copy_inverse_utf8').encode()\n word_pin=prior.pop('published_word_copy_inverse');prior['schema']='heptatorch.owner-query-journal.canonical-v10-complete-source-relation.v1'\n prior['steps']=steps[:2];prior['after']=dict(pin(prior_after),whole_utf8=prior_after.decode())\n need(pin(enc(prior))==expected=={'bytes':155235,'sha256':'ee2ac52e7675e0b67fc63dbf657cd151d99523d7ecc289b5c256fdcd8e078f41'},'complete unchanged original v10 source relation')\n need(pin(word_raw)==word_pin=={'bytes':2803,'sha256':'7a8c72ca7d9ff01976343771a7ed7ce62f5ead635e931f9cbeb86dcb720cc91a'},'exact published two-edit v11 inverse')\n word=parse(word_raw);need(word['before']==pin(prior_after)and word['after']==pin(candidate)and len(word['edits'])==2,'exact published v11 source domain')\n for a,b in zip(word['edits'],steps[2:]):\n  need(dict(before=a['whole_before'],after=a['whole_after'],offset=a['offset'],before_utf8=a['before_utf8'],after_utf8=a['after_utf8'])==b,'both complete original v11 edits retained')\n return dict(steps=4,prior_source_relation=expected,published_word_copy_inverse=word_pin,canonical_restored=True)\n\ndef main():\n",
+        "before": {
+          "bytes": 10453,
+          "sha256": "731ebef62ea83f92aa674c7684f9121d18137eec050a0ecd25107c5a2a9f643e"
+        },
+        "before_utf8": "def main():\n",
+        "offset": 2171
+      },
+      {
+        "after": {
+          "bytes": 13231,
+          "sha256": "0ad09550d59e5483598f5326da81bdae27c7c83e43dace0a06e7777dd4727248"
+        },
+        "after_utf8": " need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n owner_relation=check_owner_relation(raw['tools/current_runtime/current110_query_journal_word_copy/OWNERS_V11_COMPLETE_RELATION.json'],ob,nb)\n",
+        "before": {
+          "bytes": 13089,
+          "sha256": "78df5c403f4bb91255b63c9b0e393020499e0b924d64334792c5bb0b03a02f7f"
+        },
+        "before_utf8": " need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n",
+        "offset": 7732
+      },
+      {
+        "after": {
+          "bytes": 13270,
+          "sha256": "5bc71901abbe265d759a13bdd5ff21589b41ed5a0127df3c9aee1204b7b7d8ba"
+        },
+        "after_utf8": "canonical_owner_direct_inverse=True,complete_owner_relation=owner_relation,all14limits=",
+        "before": {
+          "bytes": 13231,
+          "sha256": "0ad09550d59e5483598f5326da81bdae27c7c83e43dace0a06e7777dd4727248"
+        },
+        "before_utf8": "canonical_owner_direct_inverse=True,all14limits=",
+        "offset": 12704
+      }
+    ]
+  },
+  "factory": {
+    "after": {
+      "bytes": 18695,
+      "sha256": "f9123368b7cb7a0315f82b3a0a401f783339640e0fe201e8b4afa956e3367e65",
+      "whole_utf8": "\"\"\"Prepare an isolated Owner-query journal source/CI overlay from full fixed inputs.\n\nNo canonical file is edited. Native qualifications remain unbound until the\nisolated workflow executes the complete original65 and machine64 gates.\n\"\"\"\nimport ast,copy,gzip,hashlib,json,re,sys\nfrom pathlib import Path\nROOT=Path('/workspace/heptatorch-owner-word-copy-formal-v1')\nWORK=Path('/tmp/heptatorch-owner-word-copy-formal-v1')\nPREFIX='runtime/current110_query_journal_word_copy'\nENTRY='tools/current_runtime/current110_query_journal_word_copy.py'\nSUP='tools/current_runtime/current110_query_journal_word_copy_supervised65.py'\nMACHINE='tools/current_runtime/current110_query_journal_word_copy_machine64.py'\nDRIVER='tools/current_runtime/current110_query_journal_word_copy_ci.py'\nBRIDGE='tools/current_runtime/current110_query_journal_word_copy_original3043.py'\nGATE='tools/current_runtime/current110_query_journal_word_copy/CI_ADMISSION.py'\nFROZEN='tests/current110_query_journal_word_copy/FROZEN_INPUTS.json'\nRESTORER='tools/current_runtime/materialize_current110_query_journal_word_copy.py'\nTEST='tests/current110_query_journal_word_copy/test_adapter.py'\nWF='.github/workflows/current110-query-journal-word-copy.yml'\nOWNER={'bytes': 48153, 'sha256': 'a005f8b06b61c724f46a468469d77eee67e03c94968c28ef021f9396ecee2f8c'}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef defs(b):\n t=b.decode();a=ast.parse(t)\n return {n.name:ast.get_source_segment(t,n) for n in a.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\ndef funcs(b):return {m[1]:m[0] for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef value_source(b,name):\n t=b.decode();a=ast.parse(t)\n n=next(n for n in a.body if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id==name for x in n.targets))\n return ast.get_source_segment(t,n.value)\ndef main():\n out=WORK/'formal-v11';need(not out.exists(),'fresh formal preparation')\n baseline=Path('/tmp/heptatorch-owner-bulk-formal-v3/baseline');inputs=json.loads((ROOT/'original/INPUTS.json').read_bytes());old={}\n for row in inputs:\n  b=(ROOT/'original'/(row['name']+'.txt')).read_bytes()\n  need(pin(b)=={k:row[k]for k in ('bytes','sha256')} and gitsha(b)==row['git_sha'],'complete original input '+row['name']);old[row['name']]=b\n owner=(ROOT/'checkpoint/05-owners.hepta').read_bytes();need(pin(owner)==OWNER,'exact v11 descriptor-word-copy owner')\n relation=(ROOT/'checkpoint/06-COMPLETE_SOURCE_RELATION.json').read_bytes();R=json.loads(relation)\n need(R['after']['whole_utf8'].encode()==owner,'entire source inverse destination')\n current={};chains={}\n def begin(name,raw):current[name]=raw;chains[name]=[]\n def edit(name,before,after,count=1):\n  b=before.encode() if isinstance(before,str) else before;a=after.encode() if isinstance(after,str)else after\n  need(current[name].count(b)==count,'exact edit count '+name+': '+repr(b[:80]))\n  for _ in range(count):\n   prior=current[name];at=prior.index(b);n=prior[:at]+a+prior[at+len(b):]\n   need(n[:at]+b+n[at+len(a):]==prior,'whole immediate inverse')\n   chains[name].append(dict(before=pin(prior),after=pin(n),offset=at,before_utf8=b.decode(),after_utf8=a.decode()));current[name]=n\n def assign(name,var,value):edit(name,value_source(current[name],var),repr(value))\n payload={};origin={}\n def publish(path,name):payload[path]=current[name];origin[path]=name\n p=json.loads(old['profile']);need(len(p['files'])==110,'whole parent110')\n source={n:(baseline/n).read_bytes() for n in p['files']}\n need(all(pin(b)==p['files'][n]for n,b in source.items()),'all parent110 bytes')\n ownpath='source82/tools/current_runtime/source/units/owners.hepta';mp='source82/tools/current_runtime/source/manifest.json';bp='source82/tools/current_runtime/build.py'\n need(source[ownpath]==old['owners'] and source[mp]==old['manifest']and source[bp]==old['builder'],'all original source identity')\n for key in ('builder','activebuilder','manifest'):begin(key,old[key]);edit(key,pin(old['owners'])['sha256'],OWNER['sha256'])\n source[ownpath]=owner;source[mp]=current['manifest'];source[bp]=current['builder']\n changed=[n for n in source if source[n]!=(baseline/n).read_bytes()]\n need(set(changed)=={ownpath,mp,bp},'only exact three physical source members')\n O=funcs(old['owners']);N=funcs(owner)\n need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'} and set(O)<=set(N),'exact two new private helpers')\n need(all(O[n]==N[n] for n in O if n!=b'step_impl'),'all other original owner functions whole unchanged')\n need(N[b'step_impl']!=O[b'step_impl'],'single explicit dispatch change')\n imports=set(re.findall(rb'^fn (\\w+)\\([^\\n]* external\\(\\)',owner,re.M))\n calls=re.findall(rb'\"function\":\"(\\w+)\"',owner)\n need(sum(n in imports for n in calls)==56,'exact owners external56')\n # Execute the complete original64 checker after only the fixed support identity change.\n ns={'__name__':'formal_source_builder','__file__':str(baseline/p['builder']['path'])}\n exec(compile(current['activebuilder'],ns['__file__'],'exec'),ns)\n manifest=json.loads(current['manifest']);sroot=baseline/'source82/tools/current_runtime/source';seen=[]\n def bound(path,sha):\n  name='source82/tools/current_runtime/source/'+str(path.relative_to(sroot));raw=source[name]\n  need(pin(raw)['sha256']==sha,'whole source reader '+name);seen.append(name);return raw\n runtime,units,summary=ns['check_sources'](manifest,sroot,bound)\n need(len(units)==64 and summary['complete_core_bodies_matched']==4470,'entire original64')\n external=sum(sum(c.decode()in u['imports'] for c in ns['CALL'].findall(body))for row,raw,u in units for body in u['definitions'].values())\n need(external==26584,'complete64 external26584 not inherited')\n need(all(summary[k]==v for k,v in p['source_counts'].items()),'all original runtime counts')\n np=copy.deepcopy(p);np['name']='isolated-owner-query-journal-v11-word-copy-source110';np['files']={n:pin(b)for n,b in source.items()};np['builder'].update(pin(current['activebuilder']))\n np['source_derivation']=dict(schema='heptatorch.owner-query-journal.isolated-source.v1',parent_profile=pin(old['profile']),original_runtime=pin(runtime),changed_files=changed,unchanged_files=107,source_relation=pin(relation),owners_external_calls_before=34,owners_external_calls_after=56,all64_external_calls_before=26562,all64_external_calls_after=26584,private_helpers=2,canonical_profile_modified=False,native_qualification=None)\n begin('profile',old['profile']);edit('profile',old['profile'],enc(np));publish(PREFIX+'/PROFILE.json','profile')\n plan=json.loads(old['transplant']);need(plan['final_files']==p['files'] and len(plan['operations'])==58,'all original58 operations retained')\n for n in (ownpath,mp,bp):\n  a=(baseline/n).read_bytes();b=source[n]\n  plan['operations'].append(dict(path=n,offset=0,before=pin(a),after=pin(b),old_utf8=a.decode(),new_utf8=b.decode()))\n plan['target_profile']={'path':PREFIX+'/PROFILE.json',**pin(current['profile'])};plan['final_files']=np['files']\n changed_base={n for n in plan['base_files']if plan['base_files'][n]!=plan['final_files'][n]}\n need(len(changed_base)==15,'exact15 changed vs original base archive')\n plan['changed_files']=15;plan['unchanged_files']=95\n begin('transplant',old['transplant']);edit('transplant',old['transplant'],enc(plan));publish(PREFIX+'/SOURCE_TRANSPLANT.json','transplant')\n # Final source members are materialized create-only by the original restorer;\n # only the three changed members are additionally frozen as ordinary overlay.\n for n in (ownpath,mp,bp):payload[PREFIX+'/'+n]=source[n]\n publish(PREFIX+'/tools/current_runtime/build.py','activebuilder')\n inspector=(baseline/p['stack_inspector']['path']).read_bytes();need(pin(inspector)=={k:p['stack_inspector'][k]for k in ('bytes','sha256')},'entire inspector unchanged')\n payload[PREFIX+'/'+p['stack_inspector']['path']]=inspector\n begin('entry',old['entry']);assign('entry','EXPECTED_PROFILE',pin(current['profile']))\n need(defs(current['entry'])==defs(old['entry']),'original entry entire functions preserved');publish(ENTRY,'entry')\n begin('supervisor',old['supervisor']);assign('supervisor','EXPECTED_ENTRY',pin(current['entry']))\n edit('supervisor','with_name(\"current110.py\")','with_name(\"current110_query_journal_word_copy.py\")')\n edit('supervisor','dict(bytes=18797,sha256=\"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\")','dict(bytes='+str(len(current['builder']))+',sha256=\"'+pin(current['builder'])['sha256']+'\")')\n edit('supervisor','dict(bytes=18797,sha256=\"1c3f8d451bd862dc852b48d68e7bce8694ab462c5eb9e4209f5e1fff9395d717\")','dict(bytes='+str(len(current['activebuilder']))+',sha256=\"'+pin(current['activebuilder'])['sha256']+'\")')\n edit('supervisor','assert imported_calls==26562','assert imported_calls==26584')\n need(defs(current['supervisor'])==defs(old['supervisor']),'all original supervisor functions retained');publish(SUP,'supervisor')\n begin('machine',old['machine']);assign('machine','EXPECTED_ENTRY',pin(current['entry']));assign('machine','EXPECTED_SUPERVISOR',pin(current['supervisor']));assign('machine','EXPECTED_PROFILE',pin(current['profile']))\n ec=ast.literal_eval(value_source(current['machine'],'EXPECTED_COUNTS'));ec['external_calls']=26584;assign('machine','EXPECTED_COUNTS',ec)\n edit('machine','with_name(\"current110.py\")','with_name(\"current110_query_journal_word_copy.py\")')\n edit('machine','7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46',pin(current['builder'])['sha256'])\n\n need(defs(current['machine'])==defs(old['machine']),'all machine calculation functions retained');publish(MACHINE,'machine')\n begin('gate',old['gate']);assign('gate','CI_PROFILE_PIN',pin(current['profile']))\n assign('gate','CI_CONTROLLER_PINS',dict(cold=pin(current['supervisor']),machine=pin(current['machine'])))\n common=ast.literal_eval(value_source(current['gate'],'CI_FIXED_COMMON'));common['counts']['external_calls']=26584;assign('gate','CI_FIXED_COMMON',common)\n need(defs(current['gate'])==defs(old['gate']),'all complete admission functions unchanged');publish(GATE,'gate')\n begin('frozen',old['frozen']);f=json.loads(old['frozen']);f['shared_ci_admission']={'path':GATE,**pin(current['gate'])};edit('frozen',old['frozen'],enc(f));publish(FROZEN,'frozen')\n begin('original3043',old['original3043']);assign('original3043','FROZEN_IDENTITY',pin(current['frozen']))\n edit('original3043','tests/current110_original3043/FROZEN_INPUTS.json',FROZEN)\n before_defs=defs(old['original3043']);after_defs=defs(current['original3043'])\n need(set(before_defs)==set(after_defs)and all(before_defs[n]==after_defs[n]for n in before_defs if n!='load_frozen'),'all numerical/controller functions unchanged except exact frozen locator')\n publish(BRIDGE,'original3043')\n begin('ci',old['ci'])\n for name,value in [('ENTRY',ENTRY),('ENTRY_PIN',(len(current['entry']),pin(current['entry'])['sha256'])),('PROFILE',PREFIX+'/PROFILE.json'),('PROFILE_PIN',(len(current['profile']),pin(current['profile'])['sha256'])),('MACHINE',MACHINE),('MACHINE_PIN',(len(current['machine']),pin(current['machine'])['sha256'])),('ORIGINAL3043',BRIDGE),('ORIGINAL3043_PIN',(len(current['original3043']),pin(current['original3043'])['sha256'])),('ORIGINAL3043_INPUTS',FROZEN),('ORIGINAL3043_INPUTS_PIN',(len(current['frozen']),pin(current['frozen'])['sha256']))]:assign('ci',name,value)\n edit('ci','root / \"runtime/current110\"','root / \"'+PREFIX+'\"',7)\n cd=defs(current['ci']);od=defs(old['ci']);need(all(cd[n]==od[n]for n in od if n!='main'),'all driver non-main functions unchanged')\n need('child' not in {n.id for n in ast.walk(next(n for n in ast.parse(current['ci']).body if isinstance(n,ast.FunctionDef)and n.name=='main'))if isinstance(n,ast.Name)and isinstance(n.ctx,ast.Store)},'global child not shadowed')\n publish(DRIVER,'ci')\n begin('restorer',old['restorer']);assign('restorer','ENTRY_PIN',pin(current['entry']));assign('restorer','PLAN_PIN',pin(current['transplant']))\n edit('restorer','entry_path = \"tools/current_runtime/current110.py\"','entry_path = \"'+ENTRY+'\"')\n edit('restorer','consume(\"runtime/current110/SOURCE_TRANSPLANT.json\", PLAN_PIN)','consume(\"'+PREFIX+'/SOURCE_TRANSPLANT.json\", PLAN_PIN)')\n edit('restorer','consume(\"runtime/current110/\" + row[\"path\"], row)','consume(\"'+PREFIX+'/\" + row[\"path\"], row)')\n edit('restorer','destination = repository / \"runtime/current110\"','destination = repository / \"'+PREFIX+'\"')\n edit('restorer','\"path\": \"runtime/current110/\" + name','\"path\": \"'+PREFIX+'/\" + name')\n edit('restorer','== plan[\"changed_files\"] == 13','== plan[\"changed_files\"] == 15')\n edit('restorer','== plan[\"unchanged_files\"] == 97','== plan[\"unchanged_files\"] == 95')\n edit('restorer','\"unchanged_source_files\": 97','\"unchanged_source_files\": 95')\n edit('restorer','\"exact13 changed and97 unchanged members required\"','\"exact15 changed and95 unchanged members required\"')\n need(all(defs(current['restorer'])[n]==defs(old['restorer'])[n]for n in defs(old['restorer'])if n!='main'),'all strict original restorer helpers unchanged');publish(RESTORER,'restorer')\n begin('test3043',old['test3043']);edit('test3043','ENTRY=ROOT/\"tools/current_runtime/current110_original3043.py\"','ENTRY=ROOT/'+repr(BRIDGE))\n need(defs(current['test3043'])==defs(old['test3043']),'all original test functions preserved');publish(TEST,'test3043')\n # The workflow generator is independently reviewed and keeps all stage budgets.\n wf=make_workflow(json.loads(old['workflow']),current)\n payload[WF]=enc(wf)\n full=[]\n for name,steps in chains.items():\n  before=old[name];after=current[name];rev=after\n  for e in reversed(steps):\n   a=e['before_utf8'].encode();b=e['after_utf8'].encode();at=e['offset']\n   need(pin(rev)==e['after']and rev[at:at+len(b)]==b,'whole inverse input '+name);rev=rev[:at]+a+rev[at+len(b):];need(pin(rev)==e['before'],'whole reverse output '+name)\n  need(rev==before,'complete original restoration '+name)\n  full.append(dict(name=name,before=dict(pin(before),whole_utf8=before.decode()),after=dict(pin(after),whole_utf8=after.decode()),steps=steps))\n payload['tools/current_runtime/current110_query_journal_word_copy/COMPLETE_OVERLAY_INVERSES.json.gz']=gzip.compress(enc(dict(schema='heptatorch.query-journal.complete-overlay-inverses.v1',files=full,qualification=None)),mtime=0)\n payload['tools/current_runtime/current110_query_journal_word_copy/OWNERS_V11_COMPLETE_RELATION.json']=relation\n rows=[];out.mkdir()\n for name,b in sorted(payload.items()):\n  if name.endswith('.py'):ast.parse(b);compile(b,name,'exec')\n  dest=out/'package'/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b);need(dest.read_bytes()==b,'complete prepared output')\n  rows.append(dict(path=name,bytes=len(b),sha256=pin(b)['sha256'],git_sha=gitsha(b)))\n report=dict(schema='heptatorch.query-journal.formal-preparation.v1',status='PREPARED_NATIVE_UNBOUND',files=rows,original_inputs=inputs,source_files=110,changed_source_files=changed,unchanged_source_files=107,original_runtime_unchanged=True,all28_clients_unchanged=True,complete64_source_summary=summary,all14_limits=ns['LIMITS'],all64_imported_calls=external,source110_forward_and_reverse_steps=len(plan['operations']),cumulative_base_changed_files=15,original3043_cases_per_client=3043,batches_per_client=24,processes_per_client=48,worker_seconds=1200,outer_seconds=1300,source_qualification=None,fresh65_qualification=None,machine64_qualification=None,original3043_qualification=None)\n (out/'REPORT.json').write_bytes(enc(report));print(json.dumps(dict(status=report['status'],files=len(rows),report=pin(enc(report)),external_calls=external),sort_keys=True))\n\ndef make_workflow(original,current):\n wf=copy.deepcopy(original);wf['name']='Isolated Owner journal descriptor word copy full65 machine64 original3043'\n wf['on']={'workflow_dispatch':{},'push':{'branches':['main'],'paths':['.github/workflows/current110-query-journal-word-copy.yml']}}\n wf['permissions']={'contents':'read','actions':'read'}\n wf['concurrency']={'group':'heptatorch-query-journal-word-copy-${{ github.ref }}','cancel-in-progress':False}\n job=wf['jobs']['cold-build'];job['permissions']={'contents':'read','actions':'read'}\n steps=job['steps'];keep=[0,1,2,3,11,12,13,14,19,20,21,23,24];selected=[]\n for i in keep:\n  s=copy.deepcopy(steps[i])\n  if i==0:\n   s['name']='Set isolated fresh output without changing canonical roots'\n   s['run']=s['run'].replace('heptatorch-current110-%s-%s','heptatorch-query-journal-word-copy-%s-%s')\n  elif i==1:\n   sparse=s['with']['sparse-checkout']\n   sparse+='\\n/'+PREFIX+'/\\n/'+GATE.rsplit('/',1)[0]+'/\\n/tests/current110_query_journal_word_copy/\\n/'+RESTORER+'\\n/'+WF+'\\n'\n   s['with']['sparse-checkout']=sparse\n  elif i==2:\n   s['name']='Restore isolated110 with all canonical-to-v11-word-copy whole inverses'\n   s['run']=s['run'].replace('tools/current_runtime/materialize_current110.py',RESTORER)\n  elif i==3:\n   s['name']='Check complete isolated source bindings and full inverse composition'\n   s['run']=\"\"\"set -euo pipefail\npython3 -I -S -B tests/current110_query_journal_word_copy/CHECK_FORMAL.py --repo \"$GITHUB_WORKSPACE\" --output \"$CURRENT110_CI_ROOT/formal-preflight.json\"\n\"\"\"\n  elif i==19:\n   s['run']=s['run'].replace('tests/current110_original3043/test_adapter.py',TEST)\n  elif i in(11,12,13,14,20,21):\n   s['run']=s['run'].replace('tools/current_runtime/current110_ci.py',DRIVER)\n   if i==13:\n    s['run']=s['run'].replace('tools/current_runtime/current110_supervised65.py',SUP)\n    needle='--supervisor-bytes 21946 --supervisor-sha256 45ce70d185cc288d6c6b36d8c1afd7974f6787b35f2dcb88504f96f857d88ca7'\n    need(s['run'].count(needle)==1,'exact workflow supervisor pin')\n    s['run']=s['run'].replace(needle,'--supervisor-bytes '+str(len(current['supervisor']))+' --supervisor-sha256 '+pin(current['supervisor'])['sha256'])\n  elif i==24:\n   s['with']['name']='query-journal-word-copy-complete-original3043-${{ github.run_id }}-${{ github.run_attempt }}'\n  selected.append(s)\n job['steps']=selected\n need(job['timeout-minutes']==150,'original aggregate workflow bound')\n for s in selected:\n  if s.get('id')in('source','toolchain','native','machine'):\n   need('RuntimeMaxSec=600s'in s['run'] and 'MemoryMax=4294967296'in s['run'],'original600/4GiB')\n  if s.get('id','').startswith('original3043-')and s.get('id')!='original3043-tests':\n   need('RuntimeMaxSec=1300s'in s['run']and 'MemoryMax=4294967296'in s['run']and '--property=Nice=0'in s['run'],'original1300/4GiB/Nice0')\n return wf\n\nif __name__=='__main__':main()\n"
+    },
+    "before": {
+      "bytes": 18575,
+      "sha256": "d18cba21f455047724a5d33db74e3f1348836349a529370db9d2c6d25845deb5",
+      "whole_utf8": "\"\"\"Prepare an isolated Owner-query journal source/CI overlay from full fixed inputs.\n\nNo canonical file is edited. Native qualifications remain unbound until the\nisolated workflow executes the complete original65 and machine64 gates.\n\"\"\"\nimport ast,copy,gzip,hashlib,json,re,sys\nfrom pathlib import Path\nROOT=Path('/workspace/heptatorch-owner-bulk-formal-v3')\nWORK=Path('/tmp/heptatorch-owner-bulk-formal-v3')\nPREFIX='runtime/current110_query_journal_bulk_io'\nENTRY='tools/current_runtime/current110_query_journal_bulk_io.py'\nSUP='tools/current_runtime/current110_query_journal_bulk_io_supervised65.py'\nMACHINE='tools/current_runtime/current110_query_journal_bulk_io_machine64.py'\nDRIVER='tools/current_runtime/current110_query_journal_bulk_io_ci.py'\nBRIDGE='tools/current_runtime/current110_query_journal_bulk_io_original3043.py'\nGATE='tools/current_runtime/current110_query_journal_bulk_io/CI_ADMISSION.py'\nFROZEN='tests/current110_query_journal_bulk_io/FROZEN_INPUTS.json'\nRESTORER='tools/current_runtime/materialize_current110_query_journal_bulk_io.py'\nTEST='tests/current110_query_journal_bulk_io/test_adapter.py'\nWF='.github/workflows/current110-query-journal-bulk-io.yml'\nOWNER={'bytes': 47552, 'sha256': 'fa5a4ec0f4f5912ed5957544bc0ca0e3a4c2761458a5fce9ef0f61253327e3cb'}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef gitsha(b):return hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()\ndef enc(v):return (json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef defs(b):\n t=b.decode();a=ast.parse(t)\n return {n.name:ast.get_source_segment(t,n) for n in a.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}\ndef funcs(b):return {m[1]:m[0] for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef value_source(b,name):\n t=b.decode();a=ast.parse(t)\n n=next(n for n in a.body if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id==name for x in n.targets))\n return ast.get_source_segment(t,n.value)\ndef main():\n out=WORK/'formal-v10';need(not out.exists(),'fresh formal preparation')\n baseline=WORK/'baseline';inputs=json.loads((ROOT/'original/INPUTS.json').read_bytes());old={}\n for row in inputs:\n  b=(ROOT/'original'/(row['name']+'.txt')).read_bytes()\n  need(pin(b)=={k:row[k]for k in ('bytes','sha256')} and gitsha(b)==row['git_sha'],'complete original input '+row['name']);old[row['name']]=b\n owner=(ROOT/'checkpoint/05-owners.hepta').read_bytes();need(pin(owner)==OWNER,'exact v10 bulk IO owner')\n relation=(ROOT/'checkpoint/06-COMPLETE_SOURCE_RELATION.json').read_bytes();R=json.loads(relation)\n need(R['after']['whole_utf8'].encode()==owner,'entire source inverse destination')\n current={};chains={}\n def begin(name,raw):current[name]=raw;chains[name]=[]\n def edit(name,before,after,count=1):\n  b=before.encode() if isinstance(before,str) else before;a=after.encode() if isinstance(after,str)else after\n  need(current[name].count(b)==count,'exact edit count '+name+': '+repr(b[:80]))\n  for _ in range(count):\n   prior=current[name];at=prior.index(b);n=prior[:at]+a+prior[at+len(b):]\n   need(n[:at]+b+n[at+len(a):]==prior,'whole immediate inverse')\n   chains[name].append(dict(before=pin(prior),after=pin(n),offset=at,before_utf8=b.decode(),after_utf8=a.decode()));current[name]=n\n def assign(name,var,value):edit(name,value_source(current[name],var),repr(value))\n payload={};origin={}\n def publish(path,name):payload[path]=current[name];origin[path]=name\n p=json.loads(old['profile']);need(len(p['files'])==110,'whole parent110')\n source={n:(baseline/n).read_bytes() for n in p['files']}\n need(all(pin(b)==p['files'][n]for n,b in source.items()),'all parent110 bytes')\n ownpath='source82/tools/current_runtime/source/units/owners.hepta';mp='source82/tools/current_runtime/source/manifest.json';bp='source82/tools/current_runtime/build.py'\n need(source[ownpath]==old['owners'] and source[mp]==old['manifest']and source[bp]==old['builder'],'all original source identity')\n for key in ('builder','activebuilder','manifest'):begin(key,old[key]);edit(key,pin(old['owners'])['sha256'],OWNER['sha256'])\n source[ownpath]=owner;source[mp]=current['manifest'];source[bp]=current['builder']\n changed=[n for n in source if source[n]!=(baseline/n).read_bytes()]\n need(set(changed)=={ownpath,mp,bp},'only exact three physical source members')\n O=funcs(old['owners']);N=funcs(owner)\n need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'} and set(O)<=set(N),'exact two new private helpers')\n need(all(O[n]==N[n] for n in O if n!=b'step_impl'),'all other original owner functions whole unchanged')\n need(N[b'step_impl']!=O[b'step_impl'],'single explicit dispatch change')\n imports=set(re.findall(rb'^fn (\\w+)\\([^\\n]* external\\(\\)',owner,re.M))\n calls=re.findall(rb'\"function\":\"(\\w+)\"',owner)\n need(sum(n in imports for n in calls)==58,'exact owners external58')\n # Execute the complete original64 checker after only the fixed support identity change.\n ns={'__name__':'formal_source_builder','__file__':str(baseline/p['builder']['path'])}\n exec(compile(current['activebuilder'],ns['__file__'],'exec'),ns)\n manifest=json.loads(current['manifest']);sroot=baseline/'source82/tools/current_runtime/source';seen=[]\n def bound(path,sha):\n  name='source82/tools/current_runtime/source/'+str(path.relative_to(sroot));raw=source[name]\n  need(pin(raw)['sha256']==sha,'whole source reader '+name);seen.append(name);return raw\n runtime,units,summary=ns['check_sources'](manifest,sroot,bound)\n need(len(units)==64 and summary['complete_core_bodies_matched']==4470,'entire original64')\n external=sum(sum(c.decode()in u['imports'] for c in ns['CALL'].findall(body))for row,raw,u in units for body in u['definitions'].values())\n need(external==26586,'complete64 external26586 not inherited')\n need(all(summary[k]==v for k,v in p['source_counts'].items()),'all original runtime counts')\n np=copy.deepcopy(p);np['name']='isolated-owner-query-journal-v10-bulk-io-source110';np['files']={n:pin(b)for n,b in source.items()};np['builder'].update(pin(current['activebuilder']))\n np['source_derivation']=dict(schema='heptatorch.owner-query-journal.isolated-source.v1',parent_profile=pin(old['profile']),original_runtime=pin(runtime),changed_files=changed,unchanged_files=107,source_relation=pin(relation),owners_external_calls_before=34,owners_external_calls_after=58,all64_external_calls_before=26562,all64_external_calls_after=26586,private_helpers=2,canonical_profile_modified=False,native_qualification=None)\n begin('profile',old['profile']);edit('profile',old['profile'],enc(np));publish(PREFIX+'/PROFILE.json','profile')\n plan=json.loads(old['transplant']);need(plan['final_files']==p['files'] and len(plan['operations'])==58,'all original58 operations retained')\n for n in (ownpath,mp,bp):\n  a=(baseline/n).read_bytes();b=source[n]\n  plan['operations'].append(dict(path=n,offset=0,before=pin(a),after=pin(b),old_utf8=a.decode(),new_utf8=b.decode()))\n plan['target_profile']={'path':PREFIX+'/PROFILE.json',**pin(current['profile'])};plan['final_files']=np['files']\n changed_base={n for n in plan['base_files']if plan['base_files'][n]!=plan['final_files'][n]}\n need(len(changed_base)==15,'exact15 changed vs original base archive')\n plan['changed_files']=15;plan['unchanged_files']=95\n begin('transplant',old['transplant']);edit('transplant',old['transplant'],enc(plan));publish(PREFIX+'/SOURCE_TRANSPLANT.json','transplant')\n # Final source members are materialized create-only by the original restorer;\n # only the three changed members are additionally frozen as ordinary overlay.\n for n in (ownpath,mp,bp):payload[PREFIX+'/'+n]=source[n]\n publish(PREFIX+'/tools/current_runtime/build.py','activebuilder')\n inspector=(baseline/p['stack_inspector']['path']).read_bytes();need(pin(inspector)=={k:p['stack_inspector'][k]for k in ('bytes','sha256')},'entire inspector unchanged')\n payload[PREFIX+'/'+p['stack_inspector']['path']]=inspector\n begin('entry',old['entry']);assign('entry','EXPECTED_PROFILE',pin(current['profile']))\n need(defs(current['entry'])==defs(old['entry']),'original entry entire functions preserved');publish(ENTRY,'entry')\n begin('supervisor',old['supervisor']);assign('supervisor','EXPECTED_ENTRY',pin(current['entry']))\n edit('supervisor','with_name(\"current110.py\")','with_name(\"current110_query_journal_bulk_io.py\")')\n edit('supervisor','dict(bytes=18797,sha256=\"7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46\")','dict(bytes='+str(len(current['builder']))+',sha256=\"'+pin(current['builder'])['sha256']+'\")')\n edit('supervisor','dict(bytes=18797,sha256=\"1c3f8d451bd862dc852b48d68e7bce8694ab462c5eb9e4209f5e1fff9395d717\")','dict(bytes='+str(len(current['activebuilder']))+',sha256=\"'+pin(current['activebuilder'])['sha256']+'\")')\n edit('supervisor','assert imported_calls==26562','assert imported_calls==26586')\n need(defs(current['supervisor'])==defs(old['supervisor']),'all original supervisor functions retained');publish(SUP,'supervisor')\n begin('machine',old['machine']);assign('machine','EXPECTED_ENTRY',pin(current['entry']));assign('machine','EXPECTED_SUPERVISOR',pin(current['supervisor']));assign('machine','EXPECTED_PROFILE',pin(current['profile']))\n ec=ast.literal_eval(value_source(current['machine'],'EXPECTED_COUNTS'));ec['external_calls']=26586;assign('machine','EXPECTED_COUNTS',ec)\n edit('machine','with_name(\"current110.py\")','with_name(\"current110_query_journal_bulk_io.py\")')\n edit('machine','7cf056553670ee4c179e449dcfd91cea7c69f8e90ca5ded85a67c6f9c776cd46',pin(current['builder'])['sha256'])\n\n need(defs(current['machine'])==defs(old['machine']),'all machine calculation functions retained');publish(MACHINE,'machine')\n begin('gate',old['gate']);assign('gate','CI_PROFILE_PIN',pin(current['profile']))\n assign('gate','CI_CONTROLLER_PINS',dict(cold=pin(current['supervisor']),machine=pin(current['machine'])))\n common=ast.literal_eval(value_source(current['gate'],'CI_FIXED_COMMON'));common['counts']['external_calls']=26586;assign('gate','CI_FIXED_COMMON',common)\n need(defs(current['gate'])==defs(old['gate']),'all complete admission functions unchanged');publish(GATE,'gate')\n begin('frozen',old['frozen']);f=json.loads(old['frozen']);f['shared_ci_admission']={'path':GATE,**pin(current['gate'])};edit('frozen',old['frozen'],enc(f));publish(FROZEN,'frozen')\n begin('original3043',old['original3043']);assign('original3043','FROZEN_IDENTITY',pin(current['frozen']))\n edit('original3043','tests/current110_original3043/FROZEN_INPUTS.json',FROZEN)\n before_defs=defs(old['original3043']);after_defs=defs(current['original3043'])\n need(set(before_defs)==set(after_defs)and all(before_defs[n]==after_defs[n]for n in before_defs if n!='load_frozen'),'all numerical/controller functions unchanged except exact frozen locator')\n publish(BRIDGE,'original3043')\n begin('ci',old['ci'])\n for name,value in [('ENTRY',ENTRY),('ENTRY_PIN',(len(current['entry']),pin(current['entry'])['sha256'])),('PROFILE',PREFIX+'/PROFILE.json'),('PROFILE_PIN',(len(current['profile']),pin(current['profile'])['sha256'])),('MACHINE',MACHINE),('MACHINE_PIN',(len(current['machine']),pin(current['machine'])['sha256'])),('ORIGINAL3043',BRIDGE),('ORIGINAL3043_PIN',(len(current['original3043']),pin(current['original3043'])['sha256'])),('ORIGINAL3043_INPUTS',FROZEN),('ORIGINAL3043_INPUTS_PIN',(len(current['frozen']),pin(current['frozen'])['sha256']))]:assign('ci',name,value)\n edit('ci','root / \"runtime/current110\"','root / \"'+PREFIX+'\"',7)\n cd=defs(current['ci']);od=defs(old['ci']);need(all(cd[n]==od[n]for n in od if n!='main'),'all driver non-main functions unchanged')\n need('child' not in {n.id for n in ast.walk(next(n for n in ast.parse(current['ci']).body if isinstance(n,ast.FunctionDef)and n.name=='main'))if isinstance(n,ast.Name)and isinstance(n.ctx,ast.Store)},'global child not shadowed')\n publish(DRIVER,'ci')\n begin('restorer',old['restorer']);assign('restorer','ENTRY_PIN',pin(current['entry']));assign('restorer','PLAN_PIN',pin(current['transplant']))\n edit('restorer','entry_path = \"tools/current_runtime/current110.py\"','entry_path = \"'+ENTRY+'\"')\n edit('restorer','consume(\"runtime/current110/SOURCE_TRANSPLANT.json\", PLAN_PIN)','consume(\"'+PREFIX+'/SOURCE_TRANSPLANT.json\", PLAN_PIN)')\n edit('restorer','consume(\"runtime/current110/\" + row[\"path\"], row)','consume(\"'+PREFIX+'/\" + row[\"path\"], row)')\n edit('restorer','destination = repository / \"runtime/current110\"','destination = repository / \"'+PREFIX+'\"')\n edit('restorer','\"path\": \"runtime/current110/\" + name','\"path\": \"'+PREFIX+'/\" + name')\n edit('restorer','== plan[\"changed_files\"] == 13','== plan[\"changed_files\"] == 15')\n edit('restorer','== plan[\"unchanged_files\"] == 97','== plan[\"unchanged_files\"] == 95')\n edit('restorer','\"unchanged_source_files\": 97','\"unchanged_source_files\": 95')\n edit('restorer','\"exact13 changed and97 unchanged members required\"','\"exact15 changed and95 unchanged members required\"')\n need(all(defs(current['restorer'])[n]==defs(old['restorer'])[n]for n in defs(old['restorer'])if n!='main'),'all strict original restorer helpers unchanged');publish(RESTORER,'restorer')\n begin('test3043',old['test3043']);edit('test3043','ENTRY=ROOT/\"tools/current_runtime/current110_original3043.py\"','ENTRY=ROOT/'+repr(BRIDGE))\n need(defs(current['test3043'])==defs(old['test3043']),'all original test functions preserved');publish(TEST,'test3043')\n # The workflow generator is independently reviewed and keeps all stage budgets.\n wf=make_workflow(json.loads(old['workflow']),current)\n payload[WF]=enc(wf)\n full=[]\n for name,steps in chains.items():\n  before=old[name];after=current[name];rev=after\n  for e in reversed(steps):\n   a=e['before_utf8'].encode();b=e['after_utf8'].encode();at=e['offset']\n   need(pin(rev)==e['after']and rev[at:at+len(b)]==b,'whole inverse input '+name);rev=rev[:at]+a+rev[at+len(b):];need(pin(rev)==e['before'],'whole reverse output '+name)\n  need(rev==before,'complete original restoration '+name)\n  full.append(dict(name=name,before=dict(pin(before),whole_utf8=before.decode()),after=dict(pin(after),whole_utf8=after.decode()),steps=steps))\n payload['tools/current_runtime/current110_query_journal_bulk_io/COMPLETE_OVERLAY_INVERSES.json.gz']=gzip.compress(enc(dict(schema='heptatorch.query-journal.complete-overlay-inverses.v1',files=full,qualification=None)),mtime=0)\n payload['tools/current_runtime/current110_query_journal_bulk_io/OWNERS_V10_COMPLETE_RELATION.json']=relation\n rows=[];out.mkdir()\n for name,b in sorted(payload.items()):\n  if name.endswith('.py'):ast.parse(b);compile(b,name,'exec')\n  dest=out/'package'/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b);need(dest.read_bytes()==b,'complete prepared output')\n  rows.append(dict(path=name,bytes=len(b),sha256=pin(b)['sha256'],git_sha=gitsha(b)))\n report=dict(schema='heptatorch.query-journal.formal-preparation.v1',status='PREPARED_NATIVE_UNBOUND',files=rows,original_inputs=inputs,source_files=110,changed_source_files=changed,unchanged_source_files=107,original_runtime_unchanged=True,all28_clients_unchanged=True,complete64_source_summary=summary,all14_limits=ns['LIMITS'],all64_imported_calls=external,source110_forward_and_reverse_steps=len(plan['operations']),cumulative_base_changed_files=15,original3043_cases_per_client=3043,batches_per_client=24,processes_per_client=48,worker_seconds=1200,outer_seconds=1300,source_qualification=None,fresh65_qualification=None,machine64_qualification=None,original3043_qualification=None)\n (out/'REPORT.json').write_bytes(enc(report));print(json.dumps(dict(status=report['status'],files=len(rows),report=pin(enc(report)),external_calls=external),sort_keys=True))\n\ndef make_workflow(original,current):\n wf=copy.deepcopy(original);wf['name']='Isolated Owner journal bulk IO full65 machine64 original3043'\n wf['on']={'workflow_dispatch':{},'push':{'branches':['main'],'paths':['.github/workflows/current110-query-journal-bulk-io.yml']}}\n wf['permissions']={'contents':'read','actions':'read'}\n wf['concurrency']={'group':'heptatorch-query-journal-bulk-io-${{ github.ref }}','cancel-in-progress':False}\n job=wf['jobs']['cold-build'];job['permissions']={'contents':'read','actions':'read'}\n steps=job['steps'];keep=[0,1,2,3,11,12,13,14,19,20,21,23,24];selected=[]\n for i in keep:\n  s=copy.deepcopy(steps[i])\n  if i==0:\n   s['name']='Set isolated fresh output without changing canonical roots'\n   s['run']=s['run'].replace('heptatorch-current110-%s-%s','heptatorch-query-journal-bulk-io-%s-%s')\n  elif i==1:\n   sparse=s['with']['sparse-checkout']\n   sparse+='\\n/'+PREFIX+'/\\n/'+GATE.rsplit('/',1)[0]+'/\\n/tests/current110_query_journal_bulk_io/\\n/'+RESTORER+'\\n/'+WF+'\\n'\n   s['with']['sparse-checkout']=sparse\n  elif i==2:\n   s['name']='Restore isolated110 with all canonical-to-v10-bulk-io whole inverses'\n   s['run']=s['run'].replace('tools/current_runtime/materialize_current110.py',RESTORER)\n  elif i==3:\n   s['name']='Check complete isolated source bindings and full inverse composition'\n   s['run']=\"\"\"set -euo pipefail\npython3 -I -S -B tests/current110_query_journal_bulk_io/CHECK_FORMAL.py --repo \"$GITHUB_WORKSPACE\" --output \"$CURRENT110_CI_ROOT/formal-preflight.json\"\n\"\"\"\n  elif i==19:\n   s['run']=s['run'].replace('tests/current110_original3043/test_adapter.py',TEST)\n  elif i in(11,12,13,14,20,21):\n   s['run']=s['run'].replace('tools/current_runtime/current110_ci.py',DRIVER)\n   if i==13:\n    s['run']=s['run'].replace('tools/current_runtime/current110_supervised65.py',SUP)\n    needle='--supervisor-bytes 21946 --supervisor-sha256 45ce70d185cc288d6c6b36d8c1afd7974f6787b35f2dcb88504f96f857d88ca7'\n    need(s['run'].count(needle)==1,'exact workflow supervisor pin')\n    s['run']=s['run'].replace(needle,'--supervisor-bytes '+str(len(current['supervisor']))+' --supervisor-sha256 '+pin(current['supervisor'])['sha256'])\n  elif i==24:\n   s['with']['name']='query-journal-bulk-io-complete-original3043-${{ github.run_id }}-${{ github.run_attempt }}'\n  selected.append(s)\n job['steps']=selected\n need(job['timeout-minutes']==150,'original aggregate workflow bound')\n for s in selected:\n  if s.get('id')in('source','toolchain','native','machine'):\n   need('RuntimeMaxSec=600s'in s['run'] and 'MemoryMax=4294967296'in s['run'],'original600/4GiB')\n  if s.get('id','').startswith('original3043-')and s.get('id')!='original3043-tests':\n   need('RuntimeMaxSec=1300s'in s['run']and 'MemoryMax=4294967296'in s['run']and '--property=Nice=0'in s['run'],'original1300/4GiB/Nice0')\n return wf\n\nif __name__=='__main__':main()\n"
+    },
+    "steps": [
+      {
+        "after": {
+          "bytes": 18577,
+          "sha256": "e106e7ab5177ed75ab9e02fa5f63ba663aa90d0af2b7c10d680833238e5db654"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18575,
+          "sha256": "d18cba21f455047724a5d33db74e3f1348836349a529370db9d2c6d25845deb5"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 426
+      },
+      {
+        "after": {
+          "bytes": 18579,
+          "sha256": "457764995e208fc92d337a07c91800b0c1c523e621d88a03dfba8bb8eac6a63c"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18577,
+          "sha256": "e106e7ab5177ed75ab9e02fa5f63ba663aa90d0af2b7c10d680833238e5db654"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 491
+      },
+      {
+        "after": {
+          "bytes": 18581,
+          "sha256": "e28ee7045bf93e41e2701c45a46a6c938de7b1e99eb8da9c85c2bcdfc41f063c"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18579,
+          "sha256": "457764995e208fc92d337a07c91800b0c1c523e621d88a03dfba8bb8eac6a63c"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 557
+      },
+      {
+        "after": {
+          "bytes": 18583,
+          "sha256": "8177603372e21c3105081e616a2b13681c64086b5ba9a8b7f07865d75d1221bf"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18581,
+          "sha256": "e28ee7045bf93e41e2701c45a46a6c938de7b1e99eb8da9c85c2bcdfc41f063c"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 640
+      },
+      {
+        "after": {
+          "bytes": 18585,
+          "sha256": "6e000e4dfbd4eaf70de5e46a3c77dae6d5b2f8a633efa8a0253935c4faec2ad9"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18583,
+          "sha256": "8177603372e21c3105081e616a2b13681c64086b5ba9a8b7f07865d75d1221bf"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 719
+      },
+      {
+        "after": {
+          "bytes": 18587,
+          "sha256": "243f9d45418e86431acff1196f7539633f1f1d627910e5b3b1c4c872a2db8e42"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18585,
+          "sha256": "6e000e4dfbd4eaf70de5e46a3c77dae6d5b2f8a633efa8a0253935c4faec2ad9"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 791
+      },
+      {
+        "after": {
+          "bytes": 18589,
+          "sha256": "25ad22900dcc92b5f74c09cfc100dcfacf0831a885bd7998984da2578bd75d76"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18587,
+          "sha256": "243f9d45418e86431acff1196f7539633f1f1d627910e5b3b1c4c872a2db8e42"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 871
+      },
+      {
+        "after": {
+          "bytes": 18591,
+          "sha256": "3555c99ad80ae8d76fa53708cbe221d9d0d089f7ee276be0029f6b5d5f71e922"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18589,
+          "sha256": "25ad22900dcc92b5f74c09cfc100dcfacf0831a885bd7998984da2578bd75d76"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 937
+      },
+      {
+        "after": {
+          "bytes": 18593,
+          "sha256": "9c231c01baf22f64e321693fbe4aaf091baf1ec055fe25b8b5b4471592db5bc6"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18591,
+          "sha256": "3555c99ad80ae8d76fa53708cbe221d9d0d089f7ee276be0029f6b5d5f71e922"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1036
+      },
+      {
+        "after": {
+          "bytes": 18595,
+          "sha256": "3317d9000ecc0ad2e725de0398202ae2301dfa166a1c88919b17c34270f48081"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18593,
+          "sha256": "9c231c01baf22f64e321693fbe4aaf091baf1ec055fe25b8b5b4471592db5bc6"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1087
+      },
+      {
+        "after": {
+          "bytes": 18597,
+          "sha256": "8aa731b077416fd3a941a9561dd07fceaab4918429c0cea2bd3c272833e247a0"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18595,
+          "sha256": "3317d9000ecc0ad2e725de0398202ae2301dfa166a1c88919b17c34270f48081"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 8383
+      },
+      {
+        "after": {
+          "bytes": 18599,
+          "sha256": "8318b3e8ee148f278c1c6be9609512c250e0a2b7f84a59a18f18336775a56f17"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18597,
+          "sha256": "8aa731b077416fd3a941a9561dd07fceaab4918429c0cea2bd3c272833e247a0"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 9480
+      },
+      {
+        "after": {
+          "bytes": 18601,
+          "sha256": "4f97160486b62def3a009a7c429050896d394e003cf2e30ad779dd22893fba5b"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18599,
+          "sha256": "8318b3e8ee148f278c1c6be9609512c250e0a2b7f84a59a18f18336775a56f17"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 14222
+      },
+      {
+        "after": {
+          "bytes": 18603,
+          "sha256": "d720eb5565c8cdddc7b5200d47eb651565f6218f8485e8bf350c3e6f223987a4"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18601,
+          "sha256": "4f97160486b62def3a009a7c429050896d394e003cf2e30ad779dd22893fba5b"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 14452
+      },
+      {
+        "after": {
+          "bytes": 18605,
+          "sha256": "ccbe5599577c3791f774b55eedf4c0dd76b822c9bf9dd4c642ee9db83f1664f7"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18603,
+          "sha256": "d720eb5565c8cdddc7b5200d47eb651565f6218f8485e8bf350c3e6f223987a4"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 16691
+      },
+      {
+        "after": {
+          "bytes": 18607,
+          "sha256": "8e1656f1221ed603c7ec17d7feee9f3c1e6f01f270194a87cc7b1d9c7555a265"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 18605,
+          "sha256": "ccbe5599577c3791f774b55eedf4c0dd76b822c9bf9dd4c642ee9db83f1664f7"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 17132
+      },
+      {
+        "after": {
+          "bytes": 18607,
+          "sha256": "6b5b9b94527a757890a3507c25c1b662596ea757d6bfdca406a3e79f3ea39bc0"
+        },
+        "after_utf8": "{'bytes': 48153, 'sha256': 'a005f8b06b61c724f46a468469d77eee67e03c94968c28ef021f9396ecee2f8c'}",
+        "before": {
+          "bytes": 18607,
+          "sha256": "8e1656f1221ed603c7ec17d7feee9f3c1e6f01f270194a87cc7b1d9c7555a265"
+        },
+        "before_utf8": "{'bytes': 47552, 'sha256': 'fa5a4ec0f4f5912ed5957544bc0ca0e3a4c2761458a5fce9ef0f61253327e3cb'}",
+        "offset": 1205
+      },
+      {
+        "after": {
+          "bytes": 18612,
+          "sha256": "1e2f6ad6c5125b73aa025c42bfe093fbe18a51b3c4a650114aa5ac7dc12731dd"
+        },
+        "after_utf8": "ROOT=Path('/workspace/heptatorch-owner-word-copy-formal-v1')",
+        "before": {
+          "bytes": 18607,
+          "sha256": "6b5b9b94527a757890a3507c25c1b662596ea757d6bfdca406a3e79f3ea39bc0"
+        },
+        "before_utf8": "ROOT=Path('/workspace/heptatorch-owner-bulk-formal-v3')",
+        "offset": 304
+      },
+      {
+        "after": {
+          "bytes": 18617,
+          "sha256": "faaca6e5c37e76c9e8d550e9a8b07aaac39e3e399a903dc0dfd54726dad30cb8"
+        },
+        "after_utf8": "WORK=Path('/tmp/heptatorch-owner-word-copy-formal-v1')",
+        "before": {
+          "bytes": 18612,
+          "sha256": "1e2f6ad6c5125b73aa025c42bfe093fbe18a51b3c4a650114aa5ac7dc12731dd"
+        },
+        "before_utf8": "WORK=Path('/tmp/heptatorch-owner-bulk-formal-v3')",
+        "offset": 365
+      },
+      {
+        "after": {
+          "bytes": 18655,
+          "sha256": "79ff1f6e1e1249b36d517a0e6074f86c127d8f8f1a3d329f0d149e4a84a3abe1"
+        },
+        "after_utf8": "baseline=Path('/tmp/heptatorch-owner-bulk-formal-v3/baseline')",
+        "before": {
+          "bytes": 18617,
+          "sha256": "faaca6e5c37e76c9e8d550e9a8b07aaac39e3e399a903dc0dfd54726dad30cb8"
+        },
+        "before_utf8": "baseline=WORK/'baseline'",
+        "offset": 2174
+      },
+      {
+        "after": {
+          "bytes": 18655,
+          "sha256": "feea6b9b47671df985dae7963bfd7218102679e63740fd1d470f1dd5aac9d218"
+        },
+        "after_utf8": "formal-v11",
+        "before": {
+          "bytes": 18655,
+          "sha256": "79ff1f6e1e1249b36d517a0e6074f86c127d8f8f1a3d329f0d149e4a84a3abe1"
+        },
+        "before_utf8": "formal-v10",
+        "offset": 2111
+      },
+      {
+        "after": {
+          "bytes": 18657,
+          "sha256": "eca06dae513523e2ac1c42d3603a6e0c37ffd1355e14df608d55d97348347c82"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 18655,
+          "sha256": "feea6b9b47671df985dae7963bfd7218102679e63740fd1d470f1dd5aac9d218"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 1182
+      },
+      {
+        "after": {
+          "bytes": 18659,
+          "sha256": "d71018eaff682b6790f4945c973ce2ada358c6198517c26081891d4b2e998ff6"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 18657,
+          "sha256": "eca06dae513523e2ac1c42d3603a6e0c37ffd1355e14df608d55d97348347c82"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 16040
+      },
+      {
+        "after": {
+          "bytes": 18661,
+          "sha256": "a1d19550638d7b1fb18b6f25e1988b94ec93f84612b28e0cc388b6c1a6e8fa3f"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 18659,
+          "sha256": "d71018eaff682b6790f4945c973ce2ada358c6198517c26081891d4b2e998ff6"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 16168
+      },
+      {
+        "after": {
+          "bytes": 18663,
+          "sha256": "a502e65cd9a5e65a2cd977437b67e61b60d7e4089265333062aa16de1381d43c"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 18661,
+          "sha256": "a1d19550638d7b1fb18b6f25e1988b94ec93f84612b28e0cc388b6c1a6e8fa3f"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 16599
+      },
+      {
+        "after": {
+          "bytes": 18665,
+          "sha256": "da5addc4c2c5f4af8202ada7204384b83566c190d87041ec293c1dedc060c786"
+        },
+        "after_utf8": "query-journal-word-copy",
+        "before": {
+          "bytes": 18663,
+          "sha256": "a502e65cd9a5e65a2cd977437b67e61b60d7e4089265333062aa16de1381d43c"
+        },
+        "before_utf8": "query-journal-bulk-io",
+        "offset": 18009
+      },
+      {
+        "after": {
+          "bytes": 18665,
+          "sha256": "c11a49530fc46ac5e89d5ef1cc439b1e71d5b572c4e37b64750c0e2acef755e7"
+        },
+        "after_utf8": "OWNERS_V11_COMPLETE_RELATION.json",
+        "before": {
+          "bytes": 18665,
+          "sha256": "da5addc4c2c5f4af8202ada7204384b83566c190d87041ec293c1dedc060c786"
+        },
+        "before_utf8": "OWNERS_V10_COMPLETE_RELATION.json",
+        "offset": 14537
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "5fb5e174380e0ed6ea5ac6a3a4f3048e77ffd4def4f6bf8b042549029c6f5a82"
+        },
+        "after_utf8": "exact v11 descriptor-word-copy owner",
+        "before": {
+          "bytes": 18665,
+          "sha256": "c11a49530fc46ac5e89d5ef1cc439b1e71d5b572c4e37b64750c0e2acef755e7"
+        },
+        "before_utf8": "exact v10 bulk IO owner",
+        "offset": 2606
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "dfcf147b4eda2078891830e7f3cec314f52100362885f147fb0fcb8686dd645f"
+        },
+        "after_utf8": "sum(n in imports for n in calls)==56",
+        "before": {
+          "bytes": 18678,
+          "sha256": "5fb5e174380e0ed6ea5ac6a3a4f3048e77ffd4def4f6bf8b042549029c6f5a82"
+        },
+        "before_utf8": "sum(n in imports for n in calls)==58",
+        "offset": 4961
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "393d7c9b5d6261d480f5f7507869cc9119214784267f2ec226c4792669aabcb6"
+        },
+        "after_utf8": "exact owners external56",
+        "before": {
+          "bytes": 18678,
+          "sha256": "dfcf147b4eda2078891830e7f3cec314f52100362885f147fb0fcb8686dd645f"
+        },
+        "before_utf8": "exact owners external58",
+        "offset": 4999
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "de50c04a497616573186ba60cc3697278add1dab5eeea5f77063774e7486e0f1"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "393d7c9b5d6261d480f5f7507869cc9119214784267f2ec226c4792669aabcb6"
+        },
+        "before_utf8": "26586",
+        "offset": 5890
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "717bf104d7189edd13d5437038f4106e98947fcf3621a4fc6b6159c9e4c06199"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "de50c04a497616573186ba60cc3697278add1dab5eeea5f77063774e7486e0f1"
+        },
+        "before_utf8": "26586",
+        "offset": 5916
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "a83e0e59a17ee3ac1278245ed472e3b1fd5ffc2a3efd4f93c17fd99a8f5c5722"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "717bf104d7189edd13d5437038f4106e98947fcf3621a4fc6b6159c9e4c06199"
+        },
+        "before_utf8": "26586",
+        "offset": 6567
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "449f72bea337ba6cfa8168ec5a8637cb0bee34a89b5f40c50253e73fcecc983b"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "a83e0e59a17ee3ac1278245ed472e3b1fd5ffc2a3efd4f93c17fd99a8f5c5722"
+        },
+        "before_utf8": "26586",
+        "offset": 8990
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "2c45e8cece542b091dfbadad5a6806d7c134187e7fff69224a2fdc99fc070f14"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "449f72bea337ba6cfa8168ec5a8637cb0bee34a89b5f40c50253e73fcecc983b"
+        },
+        "before_utf8": "26586",
+        "offset": 9441
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "be349edac4b1ddb96b686a41161815de296229bda22ee3c93bf44b458c3c30df"
+        },
+        "after_utf8": "26584",
+        "before": {
+          "bytes": 18678,
+          "sha256": "2c45e8cece542b091dfbadad5a6806d7c134187e7fff69224a2fdc99fc070f14"
+        },
+        "before_utf8": "26586",
+        "offset": 10129
+      },
+      {
+        "after": {
+          "bytes": 18678,
+          "sha256": "a314786f2bef75a88e2798dd0bab6fde4b90011b474fa1973d8d52f14b5ef1b7"
+        },
+        "after_utf8": "owners_external_calls_after=56",
+        "before": {
+          "bytes": 18678,
+          "sha256": "be349edac4b1ddb96b686a41161815de296229bda22ee3c93bf44b458c3c30df"
+        },
+        "before_utf8": "owners_external_calls_after=58",
+        "offset": 6475
+      },
+      {
+        "after": {
+          "bytes": 18680,
+          "sha256": "630c225a558d04e301c1108e954893e7bcb6e70ce21343eadb47074575b6b904"
+        },
+        "after_utf8": "isolated-owner-query-journal-v11-word-copy-source110",
+        "before": {
+          "bytes": 18678,
+          "sha256": "a314786f2bef75a88e2798dd0bab6fde4b90011b474fa1973d8d52f14b5ef1b7"
+        },
+        "before_utf8": "isolated-owner-query-journal-v10-bulk-io-source110",
+        "offset": 6065
+      },
+      {
+        "after": {
+          "bytes": 18693,
+          "sha256": "b6936c14c920585bb973c4f643da8ee94db46365c9e079cbfeeda824876e31fd"
+        },
+        "after_utf8": "Isolated Owner journal descriptor word copy full65 machine64 original3043",
+        "before": {
+          "bytes": 18680,
+          "sha256": "630c225a558d04e301c1108e954893e7bcb6e70ce21343eadb47074575b6b904"
+        },
+        "before_utf8": "Isolated Owner journal bulk IO full65 machine64 original3043",
+        "offset": 15892
+      },
+      {
+        "after": {
+          "bytes": 18695,
+          "sha256": "f9123368b7cb7a0315f82b3a0a401f783339640e0fe201e8b4afa956e3367e65"
+        },
+        "after_utf8": "canonical-to-v11-word-copy whole inverses",
+        "before": {
+          "bytes": 18693,
+          "sha256": "b6936c14c920585bb973c4f643da8ee94db46365c9e079cbfeeda824876e31fd"
+        },
+        "before_utf8": "canonical-to-v10-bulk-io whole inverses",
+        "offset": 16933
+      }
+    ]
+  },
+  "finalizer": {
+    "after": {
+      "bytes": 3448,
+      "sha256": "f3b7a5aee0436bb38a829f7b7b7c926b2885f9532776f712f307f8e879581764",
+      "whole_utf8": "\"\"\"Bind a complete preparation report to the isolated preflight; local copy is optional.\"\"\"\nimport argparse,ast,hashlib,json\nfrom pathlib import Path\n\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--prepared',type=Path,required=True);a.add_argument('--originals',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--local-baseline',type=Path);q=a.parse_args()\n report=json.loads((q.prepared/'REPORT.json').read_bytes());rows=report['files'];need(len(rows)==19,'complete19 prepared overlay')\n expected={x['path']:{k:x[k]for k in ('bytes','sha256')}for x in rows};root=q.prepared/'package'\n for n,p in expected.items():need(pin((root/n).read_bytes())==p,'whole prepared input '+n)\n paths={'builder':'runtime/current110_query_journal_word_copy/source82/tools/current_runtime/build.py','activebuilder':'runtime/current110_query_journal_word_copy/tools/current_runtime/build.py','manifest':'runtime/current110_query_journal_word_copy/source82/tools/current_runtime/source/manifest.json','profile':'runtime/current110_query_journal_word_copy/PROFILE.json','transplant':'runtime/current110_query_journal_word_copy/SOURCE_TRANSPLANT.json','entry':'tools/current_runtime/current110_query_journal_word_copy.py','supervisor':'tools/current_runtime/current110_query_journal_word_copy_supervised65.py','machine':'tools/current_runtime/current110_query_journal_word_copy_machine64.py','gate':'tools/current_runtime/current110_query_journal_word_copy/CI_ADMISSION.py','frozen':'tests/current110_query_journal_word_copy/FROZEN_INPUTS.json','original3043':'tools/current_runtime/current110_query_journal_word_copy_original3043.py','ci':'tools/current_runtime/current110_query_journal_word_copy_ci.py','restorer':'tools/current_runtime/materialize_current110_query_journal_word_copy.py','test3043':'tests/current110_query_journal_word_copy/test_adapter.py'}\n orig=json.loads((q.originals/'INPUTS.json').read_bytes());original={x['name']:{k:x[k]for k in ('bytes','sha256')}for x in orig if x['name']in paths}\n for n,p in original.items():need(pin((q.originals/(n+'.txt')).read_bytes())==p,'whole canonical input '+n)\n src=q.template.read_text();values={'__EXPECTED__':expected,'__ORIGINAL__':original,'__INVERSE__':expected['tools/current_runtime/current110_query_journal_word_copy/COMPLETE_OVERLAY_INVERSES.json.gz'],'__PATHS__':paths}\n for token,value in values.items():need(src.count(token)==1,'one exact template marker');src=src.replace(token,repr(value))\n raw=src.encode();ast.parse(raw);compile(raw,'CHECK_FORMAL.py','exec');dst=root/'tests/current110_query_journal_word_copy/CHECK_FORMAL.py';need(not dst.exists(),'create-only checker');dst.write_bytes(raw)\n if q.local_baseline:\n  profile=json.loads((root/paths['profile']).read_bytes());dest=root/'runtime/current110_query_journal_word_copy'\n  for n,p in profile['files'].items():\n   target=dest/n\n   if not target.exists():\n    b=(q.local_baseline/n).read_bytes();need(pin(b)==p,'only exact unchanged local source member');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b)\n   need(pin(target.read_bytes())==p,'all local candidate110 bytes')\n print(json.dumps(dict(checker=pin(raw),path=str(dst),local_source_copy=q.local_baseline is not None),sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "before": {
+      "bytes": 3414,
+      "sha256": "a9099d03d0fa13ade98978a624ba91ed6f770e2a3c6fa2ac7fc93ed146a72d1b",
+      "whole_utf8": "\"\"\"Bind a complete preparation report to the isolated preflight; local copy is optional.\"\"\"\nimport argparse,ast,hashlib,json\nfrom pathlib import Path\n\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--prepared',type=Path,required=True);a.add_argument('--originals',type=Path,required=True);a.add_argument('--template',type=Path,required=True);a.add_argument('--local-baseline',type=Path);q=a.parse_args()\n report=json.loads((q.prepared/'REPORT.json').read_bytes());rows=report['files'];need(len(rows)==19,'complete19 prepared overlay')\n expected={x['path']:{k:x[k]for k in ('bytes','sha256')}for x in rows};root=q.prepared/'package'\n for n,p in expected.items():need(pin((root/n).read_bytes())==p,'whole prepared input '+n)\n paths={'builder':'runtime/current110_query_journal_bulk_io/source82/tools/current_runtime/build.py','activebuilder':'runtime/current110_query_journal_bulk_io/tools/current_runtime/build.py','manifest':'runtime/current110_query_journal_bulk_io/source82/tools/current_runtime/source/manifest.json','profile':'runtime/current110_query_journal_bulk_io/PROFILE.json','transplant':'runtime/current110_query_journal_bulk_io/SOURCE_TRANSPLANT.json','entry':'tools/current_runtime/current110_query_journal_bulk_io.py','supervisor':'tools/current_runtime/current110_query_journal_bulk_io_supervised65.py','machine':'tools/current_runtime/current110_query_journal_bulk_io_machine64.py','gate':'tools/current_runtime/current110_query_journal_bulk_io/CI_ADMISSION.py','frozen':'tests/current110_query_journal_bulk_io/FROZEN_INPUTS.json','original3043':'tools/current_runtime/current110_query_journal_bulk_io_original3043.py','ci':'tools/current_runtime/current110_query_journal_bulk_io_ci.py','restorer':'tools/current_runtime/materialize_current110_query_journal_bulk_io.py','test3043':'tests/current110_query_journal_bulk_io/test_adapter.py'}\n orig=json.loads((q.originals/'INPUTS.json').read_bytes());original={x['name']:{k:x[k]for k in ('bytes','sha256')}for x in orig if x['name']in paths}\n for n,p in original.items():need(pin((q.originals/(n+'.txt')).read_bytes())==p,'whole canonical input '+n)\n src=q.template.read_text();values={'__EXPECTED__':expected,'__ORIGINAL__':original,'__INVERSE__':expected['tools/current_runtime/current110_query_journal_bulk_io/COMPLETE_OVERLAY_INVERSES.json.gz'],'__PATHS__':paths}\n for token,value in values.items():need(src.count(token)==1,'one exact template marker');src=src.replace(token,repr(value))\n raw=src.encode();ast.parse(raw);compile(raw,'CHECK_FORMAL.py','exec');dst=root/'tests/current110_query_journal_bulk_io/CHECK_FORMAL.py';need(not dst.exists(),'create-only checker');dst.write_bytes(raw)\n if q.local_baseline:\n  profile=json.loads((root/paths['profile']).read_bytes());dest=root/'runtime/current110_query_journal_bulk_io'\n  for n,p in profile['files'].items():\n   target=dest/n\n   if not target.exists():\n    b=(q.local_baseline/n).read_bytes();need(pin(b)==p,'only exact unchanged local source member');target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(b)\n   need(pin(target.read_bytes())==p,'all local candidate110 bytes')\n print(json.dumps(dict(checker=pin(raw),path=str(dst),local_source_copy=q.local_baseline is not None),sort_keys=True))\nif __name__=='__main__':main()\n"
+    },
+    "steps": [
+      {
+        "after": {
+          "bytes": 3416,
+          "sha256": "ac04ad6b0fda9ce5bd44106c62b0eef4e1c6cfc3d03dc46116f4ca3979ca97ac"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3414,
+          "sha256": "a9099d03d0fa13ade98978a624ba91ed6f770e2a3c6fa2ac7fc93ed146a72d1b"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 901
+      },
+      {
+        "after": {
+          "bytes": 3418,
+          "sha256": "00f65818770e819c65dd27918eb2334e02db3a2384ba24403a2acdf29aeaa6da"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3416,
+          "sha256": "ac04ad6b0fda9ce5bd44106c62b0eef4e1c6cfc3d03dc46116f4ca3979ca97ac"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1002
+      },
+      {
+        "after": {
+          "bytes": 3420,
+          "sha256": "2c374bb87eb85c5eef107cea37d9b46a6c807bb869371785e49763306194a0dc"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3418,
+          "sha256": "00f65818770e819c65dd27918eb2334e02db3a2384ba24403a2acdf29aeaa6da"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1089
+      },
+      {
+        "after": {
+          "bytes": 3422,
+          "sha256": "7aaa4299811b31647bf6ba15b959ca53ca6b2be20fc7844de1247a79e2e89c9f"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3420,
+          "sha256": "2c374bb87eb85c5eef107cea37d9b46a6c807bb869371785e49763306194a0dc"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1196
+      },
+      {
+        "after": {
+          "bytes": 3424,
+          "sha256": "5c50fa6c6ea7b1ecebf802128b967dd0e5c2887840f8dbcfc0b4ae40e37c107b"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3422,
+          "sha256": "7aaa4299811b31647bf6ba15b959ca53ca6b2be20fc7844de1247a79e2e89c9f"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1267
+      },
+      {
+        "after": {
+          "bytes": 3426,
+          "sha256": "0aa9378d8711b3b204c8aea19d5010714954f45622b2a1e43ffb3db3b9fdc673"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3424,
+          "sha256": "5c50fa6c6ea7b1ecebf802128b967dd0e5c2887840f8dbcfc0b4ae40e37c107b"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1357
+      },
+      {
+        "after": {
+          "bytes": 3428,
+          "sha256": "41c12bc315bbe9f0a653a4f5f9a1d37e95b963d7dbab1d7880a58b875fd2f2a3"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3426,
+          "sha256": "0aa9378d8711b3b204c8aea19d5010714954f45622b2a1e43ffb3db3b9fdc673"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1432
+      },
+      {
+        "after": {
+          "bytes": 3430,
+          "sha256": "760826758c9b909f0962e76e192f4c91339802091ed53d7e37af508034dbc5d0"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3428,
+          "sha256": "41c12bc315bbe9f0a653a4f5f9a1d37e95b963d7dbab1d7880a58b875fd2f2a3"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1517
+      },
+      {
+        "after": {
+          "bytes": 3432,
+          "sha256": "fd7dc1f045845a0a6b1a42d92b96d32efc19667bff83a73e86692fefaf322969"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3430,
+          "sha256": "760826758c9b909f0962e76e192f4c91339802091ed53d7e37af508034dbc5d0"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1596
+      },
+      {
+        "after": {
+          "bytes": 3434,
+          "sha256": "fae48042c335c7aaf0d0dce45f63317234f8cd0295cc5bdb618cc83d06fcc8ac"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3432,
+          "sha256": "fd7dc1f045845a0a6b1a42d92b96d32efc19667bff83a73e86692fefaf322969"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1664
+      },
+      {
+        "after": {
+          "bytes": 3436,
+          "sha256": "01e78d0c62b02b1d8a12eac81e0b060d6886bc6e4483f6b832389d534d673a14"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3434,
+          "sha256": "fae48042c335c7aaf0d0dce45f63317234f8cd0295cc5bdb618cc83d06fcc8ac"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1757
+      },
+      {
+        "after": {
+          "bytes": 3438,
+          "sha256": "b7202069f1448a11060802f402a03d068613fb7ec5bf83ee9e846252d2bde840"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3436,
+          "sha256": "01e78d0c62b02b1d8a12eac81e0b060d6886bc6e4483f6b832389d534d673a14"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1837
+      },
+      {
+        "after": {
+          "bytes": 3440,
+          "sha256": "fdff3da9f30874deff9e2fc378c82e5eea64a565fde0ec83ee0716ee37ee7c0d"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3438,
+          "sha256": "b7202069f1448a11060802f402a03d068613fb7ec5bf83ee9e846252d2bde840"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1925
+      },
+      {
+        "after": {
+          "bytes": 3442,
+          "sha256": "a67569c705ee5f983c21405841caeff02e361893e59368827898fc386522a5db"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3440,
+          "sha256": "fdff3da9f30874deff9e2fc378c82e5eea64a565fde0ec83ee0716ee37ee7c0d"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 1982
+      },
+      {
+        "after": {
+          "bytes": 3444,
+          "sha256": "60c71ece047d8b36305f89621848efbab419ac28195ee94d20b87a2ce09e0756"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3442,
+          "sha256": "a67569c705ee5f983c21405841caeff02e361893e59368827898fc386522a5db"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 2423
+      },
+      {
+        "after": {
+          "bytes": 3446,
+          "sha256": "a6d830e9e6213eaaa5869e11edb303c13cffeb7e6a2eaa8b9bcbd930b6b5e189"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3444,
+          "sha256": "60c71ece047d8b36305f89621848efbab419ac28195ee94d20b87a2ce09e0756"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 2724
+      },
+      {
+        "after": {
+          "bytes": 3448,
+          "sha256": "f3b7a5aee0436bb38a829f7b7b7c926b2885f9532776f712f307f8e879581764"
+        },
+        "after_utf8": "current110_query_journal_word_copy",
+        "before": {
+          "bytes": 3446,
+          "sha256": "a6d830e9e6213eaaa5869e11edb303c13cffeb7e6a2eaa8b9bcbd930b6b5e189"
+        },
+        "before_utf8": "current110_query_journal_bulk_io",
+        "offset": 2942
+      }
+    ]
+  }
+}
