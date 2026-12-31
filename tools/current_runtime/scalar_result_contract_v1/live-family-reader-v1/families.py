@@ -59,9 +59,17 @@ def new_mixed(F,insertion,M,functions):
     need(d['status']==7 and d['count']==2 and len(d['records'])==3 and d['records'][0]=={'opcode':F.family,'error':0,'value':1,'payload':''}and d['before']==d['after'],'whole actual gradient-clear/default prefix acknowledgement and rollback')
   F.post_ends[label]=max(F.post_ends.get(label,frame),rows[at-1]['frame'])
  need(at==146,'all ordered mixed cases consumed')
+def base_at_anchor(F,label):
+ need(label in LABELS[1:],'one source-defined selected fixture insertion')
+ allocation='unselected-create-base'if label==LABELS[1]else'selected-empty-session-reused-create-base';created=F.original_calls[allocation];anchor=F.original_calls[label];d=F.decoded[created]
+ need(created<anchor and d['status']==0 and d['count']==1 and len(d['commands'])==len(d['records'])==1,'whole successful actual base allocation before this original insertion')
+ record=d['records'][0];need(record['error']==0 and record['value']>0 and record['payload']=='','actual complete original base allocation response')
+ F.proof.add('actual-base-at-original-insertion',{'family':F.family,'label':label,'allocation_label':allocation,'allocation_frame':created,'anchor_frame':anchor,'base_handle':record['value'],'whole_original_allocation_request':pin(d['request']),'whole_original_allocation_response':pin(d['response'])})
+ return record['value']
 def new_foreign_framing(F,insertion):
  _,base=anchors(F);foreign=220 if F.family==217 else 217;rows=insertion['foreign_preflight'];boundaries=insertion['frame_boundaries'];need(len(rows)==12 and len(boundaries)==24,'entire new foreign/framing populations');at=0;bt=0
  for label in LABELS[1:]:
+  base=base_at_anchor(F,label)
   for command in NEW_COMMANDS:
    for reverse in(False,True):
     other=[foreign,1,2,base,0,0,0,0];commands=[other,command]if reverse else[command,other];row=rows[at];at+=1

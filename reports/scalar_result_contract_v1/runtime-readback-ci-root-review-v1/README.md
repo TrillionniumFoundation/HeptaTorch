@@ -1,0 +1,7 @@
+# Root review of complete Scalar readback CI
+
+Root read all 32 complete Git payloads (735,020 bytes) and checked the single existing reader precondition and all 31 absent paths against parent `7188f2c0d53bbf4f0e9e0ebfca21b40c2e33f991`.
+
+The independent local review decoded the full 128,600-byte XZ stream, checked its terminal EOF and every one of the 131 original members / 2,279,587 bytes against complete SHA-256 and Git body identities. It replayed and reversed the two family edits, both archived one-edit resource-controller relations and both archived eight-edit original source/machine-reader relations. The original source110/toolchain4/fresh65/machine64 algorithm region is byte-identical. The run completed in 0.307585399 seconds; its full report and review source are adjacent.
+
+The installed workflow has read-only repository permissions. It downloads only fixed source run `52999943024`, head `4778fa6cf7824f590f6e408d95bbc434dc0d2be6`, artifact `18348091979`; the stage requires the entire artifact byte count and SHA-256. It retains one combined 1500-second child budget, a systemd 1800-second outer limit, aggregate 4 GiB and Nice 19. Inspection of the unchanged original child waiter confirms that it does not introduce a separate 600-second limit. This root review did not execute the formal outer service or another native image. The workflow's actual outcome must be observed separately.
