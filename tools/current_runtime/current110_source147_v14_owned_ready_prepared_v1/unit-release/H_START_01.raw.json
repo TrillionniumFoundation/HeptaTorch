@@ -1,0 +1,40 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "\"\"\"Release only the exact dead transient unit after preserving its terminal state.\n\nThis does not start, signal, restart, or re-execute any SOURCE process.\nAll original SOURCE files and durable H jobs remain unchanged.\n\"\"\"\nimport json,os,subprocess\nUNIT='heptatorch-r47-c188-r56-current110-source147-ci-v1-followupv2.service'\nH='/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1'\nEXPECTED_DESCRIPTION='[systemd-run] /usr/bin/python3 -I -S -B '+H+'/r56-current110-source147-controls-v13/LOCAL_STAGE_ENTRY.py '+H+'/r56-current110-source147-actual-v13/receipts/r56-current110-source147-ci-v1/REQUEST.json '+H+'/r56-current110-source147-actual-v13/receipts/r56-current110-source147-ci-v1/OBSERVED_CGROUP.json'\nenv=dict(os.environ,XDG_RUNTIME_DIR='/run/user/'+str(os.getuid()),DBUS_SESSION_BUS_ADDRESS='unix:path=/run/user/'+str(os.getuid())+'/bus')\ndef query():\n argv=['/usr/bin/systemctl','--user','show',UNIT,'--property=Id,Description,LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus,MainPID,ControlGroup,MemoryMax,RuntimeMaxUSec,InvocationID']\n r=subprocess.run(argv,env=env,capture_output=True,timeout=5)\n result=dict(argv=argv,exit_code=r.returncode,stdout=r.stdout.decode(),stderr=r.stderr.decode())\n result['properties']=dict(line.split('=',1)for line in result['stdout'].splitlines()if '='in line)\n return result\nbefore=query();p=before['properties']\nassert before['exit_code']==0 and not before['stderr']\nassert p['Id']==UNIT and p['Description']==EXPECTED_DESCRIPTION\nassert p['LoadState']=='loaded'and p['ActiveState']==p['SubState']=='failed'\nassert p['Result']=='oom-kill'and p['ExecMainCode']=='2'and p['ExecMainStatus']=='9'and p['MainPID']=='0'and p['ControlGroup']==''\nassert p['InvocationID']=='dc43ad79a575497ea53349cbd889239c'\nassert p['MemoryMax']=='2147483648'and p['RuntimeMaxUSec']=='3min'\nprint(json.dumps(dict(phase='exact_dead_original_v13_unit_verified',before=before),sort_keys=True),flush=True)\nargv=['/usr/bin/systemctl','--user','reset-failed',UNIT]\nr=subprocess.run(argv,env=env,capture_output=True,timeout=5)\nreset=dict(argv=argv,exit_code=r.returncode,stdout=r.stdout.decode(),stderr=r.stderr.decode())\nassert r.returncode==0\nafter=query();a=after['properties']\nassert after['exit_code']in(0,1,4)and a['LoadState']=='not-found'and a['MainPID']=='0'and a['ControlGroup']==''\nprint(json.dumps(dict(schema='heptatorch.exact-terminated-source-unit-release.v1',status='PASS_EXACT_TERMINATED_V13_UNIT_NAME_RELEASED',before=before,reset=reset,after=after,source_process_started=False,source_process_signalled=False,original_failure_files_modified=False,old_H_job_replayed=False),sort_keys=True),flush=True)\n"
+    ],
+    "created_unix_ms": 1798731060647,
+    "cwd": "/home/qq/HeptaTorch-work/r47-highcomplex196-forward9-combined47-controls-v1",
+    "env_keys": [
+      "PYTHONHASHSEED"
+    ],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2ccb9d5a7-13a23-4f5d",
+    "idempotency_key": "heptatorch-r56-source147-release-exact-terminated-v13-oom-unit",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2ccb9d5a7-13a23-4f5d",
+    "request_digest": "04883750c9423e37ef07f237f4a48f704ec1ab6901dc2ddead5ca4884c477410",
+    "request_fingerprint": 326571793097834039,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2ccb9d5a7-13a23-4f5d"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a2ccb9d5a7-13a23-4f5d",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}

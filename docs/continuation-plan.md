@@ -2,6 +2,14 @@
 
 ## Current execution state
 
+### SOURCE v14 scheduling implementation and complete recovery custody
+
+The [v14 prepared implementation](../tools/current_runtime/current110_source147_v14_owned_ready_prepared_v1/README.md) inserts a 572-byte wait for the same owned Core child's existing READY before the original parent physical gate. The complete earlier main function, Core/Query programs, six memory observations and sole model-authority gate are retained. All 73 local checks passed; root verified every prepared payload, the whole main inverse, release and binding derivations, and all seven actual process streams. Root also executed the unchanged eight-case readiness fixture against the two complete derived source files under the original local limits: all eight real-child cases passed, with EOF, reaping and exact input preservation.
+
+The exact preceding-unit release job remains `launch_unknown`; later status and host-health failures are preserved. No v14 remote installation, binding or SOURCE launch is inferred. Full SOURCE under the original 180/420-second and aggregate 2 GiB limits remains open. A separate GitHub execution route is being prepared with complete input and physical-identity binding.
+
+The [storage recovery record](../artifacts/storage/root-verified-duplicates-v1/README.md) preserves all 41 complete canonical payloads before releasing 15,716,490 bytes of local duplicates. The original native-image hardlinks were restored; their changed ctime is explicit. This release preserves the original 16 MiB archive-space precondition for subsequent live Owner execution.
+
 ### Scalar complete type and wire-value domains; all thirteen exact rejection cases
 
 The [type-domain proof](../reports/scalar_result_contract_v1/type-domain-proof-v2/COMPLETE_DELIVERY.json) covers all 192 input bits for each of 48 native default states through 18 disjoint regions / 864 full source executions. It joins every original 7,398 C++ observation and full error text to the unchanged HIA promotion closure. Root reran the exact actual 19,112-byte controller and recovered the identical full 9,736,418-byte proof, with 6,075 additional interval-comparison checks. Exact actual/published source identities and the initial LF-identity refusal are retained.
