@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build one fresh official CPython prefix for independent numerical references."""
 import argparse
+import ast
 import hashlib
 import importlib.util
 import io
@@ -11,6 +12,7 @@ from pathlib import Path, PurePosixPath
 import re
 import resource
 import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -215,6 +217,122 @@ def run_process(label, argv, cwd, output, environment, seconds, D, limits, recor
 def fail_alarm(signum, frame):
     raise TimeoutError("official CPython source build exceeded its 600 second alarm")
 
+
+def create_short_temporary_root(output):
+    parent = Path("/tmp")
+    need(parent.resolve(strict=True) == parent and parent.is_dir(), "physical independent short temporary parent")
+    root = parent / ("htpy-" + hashlib.sha256(str(output).encode("utf-8")).hexdigest()[:16])
+    need(not root.exists() and not root.is_symlink(), "create-only short temporary root")
+    root.mkdir(mode=0o700, exist_ok=False)
+    before = root.lstat()
+    need(stat.S_ISDIR(before.st_mode) and stat.S_IMODE(before.st_mode) == 0o700
+         and before.st_uid == os.geteuid(), "private fresh short temporary directory")
+    probe_root = root / "pymp-abcdefgh"
+    probe_root.mkdir(mode=0o700, exist_ok=False)
+    address = probe_root / "listener-abcdefgh"
+    need(len(os.fsencode(address)) < 100, "bounded actual Unix socket address with margin")
+    socket_identity = None
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+            listener.bind(str(address))
+            listener.listen(1)
+            info = address.lstat()
+            need(stat.S_ISSOCK(info.st_mode) and info.st_uid == os.geteuid(),
+                 "actual short local listener bound successfully")
+            socket_identity = (info.st_dev, info.st_ino)
+    finally:
+        if socket_identity is not None:
+            info = address.lstat()
+            need((info.st_dev, info.st_ino) == socket_identity and stat.S_ISSOCK(info.st_mode),
+                 "remove only the exact locally created probe socket")
+            address.unlink()
+        probe_root.rmdir()
+    final = root.lstat()
+    need((final.st_dev, final.st_ino, final.st_uid, stat.S_IMODE(final.st_mode)) ==
+         (before.st_dev, before.st_ino, before.st_uid, 0o700) and not list(root.iterdir()),
+         "the fresh private temporary root remains empty after the listener probe")
+    return root, {"path": str(root), "derived_from_output": str(output),
+                  "mode": 0o700, "owner_uid": before.st_uid,
+                  "device": before.st_dev, "inode": before.st_ino,
+                  "probe_address_bytes": len(os.fsencode(address)),
+                  "actual_AF_UNIX_bind_listen_close": True,
+                  "probe_removed_and_private_root_empty": True}
+
+
+def configured_original_modules(smoke_raw, stdout):
+    tree = ast.parse(smoke_raw.decode("utf-8", "strict"))
+    assignments = [node for node in tree.body if isinstance(node, ast.Assign)
+                   and any(isinstance(t, ast.Name) and t.id == "names" for t in node.targets)]
+    need(len(assignments) == 1, "one unchanged original full37 module declaration")
+    names = ast.literal_eval(assignments[0].value)
+    need(type(names) is tuple and len(names) == len(set(names)) == 37, "all original37 smoke modules")
+    text = stdout.decode("utf-8", "strict")
+    records = {}
+    for name in names:
+        matches = re.findall(r"^checking for stdlib extension module " + re.escape(name) +
+                             r"\.\.\. ([^\r\n]+)$", text, re.MULTILINE)
+        need(len(matches) <= 1, "unique actual configure result for original module: " + name)
+        if matches:
+            need(matches[0] == "yes", "actual configure missed original required module: " + name)
+        records[name] = matches[0] if matches else None
+    for name in ("_ctypes", "_ssl", "_hashlib", "_bz2", "_lzma", "zlib"):
+        need(records[name] == "yes", "actual configure must find required external library: " + name)
+    return {"original_modules": list(names), "actual_configure_results": records,
+            "reported_modules": sum(value is not None for value in records.values()),
+            "unreported_modules_require_original_actual_import": [n for n in names if records[n] is None],
+            "all_original37_actual_imports_still_required": True}
+
+
+def check_install_stderr(raw):
+    text = raw.decode("utf-8", "strict")
+    need("Traceback (most recent call last):" not in text
+         and "AF_UNIX path too long" not in text
+         and re.search(r"(?mi)^make(?:\[[0-9]+\])?:[^\r\n]*Error[^\r\n]*\(ignored\)", text) is None,
+         "complete make-install stream contains no ignored failure or Python traceback")
+    return {"complete_stderr": pin(raw), "no_ignored_make_errors": True,
+            "no_Python_traceback": True, "no_AF_UNIX_path_overflow": True}
+
+
+
+def bind_required_build_dependencies(bind):
+    status_raw = bind(Path("/var/lib/dpkg/status"), committed=False)
+    records = {}
+    for paragraph in status_raw.decode("utf-8", "strict").split("\n\n"):
+        fields = {}
+        for line in paragraph.splitlines():
+            if line and not line[0].isspace() and ": " in line:
+                key, value = line.split(": ", 1)
+                need(key not in fields, "unique package status field")
+                fields[key] = value
+        name = fields.get("Package")
+        if name in ("libbz2-dev", "liblzma-dev"):
+            need(name not in records and fields.get("Status") == "install ok installed"
+                 and fields.get("Architecture") == "amd64" and fields.get("Version"),
+                 "actual installed development package: " + str(name))
+            records[name] = fields
+    need(set(records) == {"libbz2-dev", "liblzma-dev"}, "both original37 compression build dependencies")
+    lzma_directory = Path("/usr/include/lzma")
+    need(lzma_directory.resolve(strict=True) == lzma_directory and lzma_directory.is_dir(),
+         "physical complete liblzma include directory")
+    headers = [Path("/usr/include/bzlib.h"), Path("/usr/include/lzma.h")]
+    nested_headers = sorted(lzma_directory.iterdir())
+    need(0 < len(nested_headers) <= 128 and all(p.suffix == ".h" and p.is_file()
+         and not p.is_symlink() for p in nested_headers), "bounded complete installed liblzma headers")
+    headers += nested_headers
+    files = []
+    for path in headers:
+        content = bind(path, committed=False)
+        files.append({"path": str(path), **pin(content)})
+    libraries = []
+    for path in (Path("/usr/lib/x86_64-linux-gnu/libbz2.so"),
+                 Path("/usr/lib/x86_64-linux-gnu/liblzma.so")):
+        target = path.resolve(strict=True)
+        content = bind(target, committed=False)
+        libraries.append({"declared_link": str(path), "physical_target": str(target), **pin(content)})
+    return {"packages": records, "complete_package_status": pin(status_raw),
+            "headers": files, "libraries": libraries,
+            "all_dependency_bytes_in_final_readback": True}
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--repo", type=Path, required=True)
@@ -284,6 +402,9 @@ def main(argv=None):
             bind(path, committed=False)
             tools[name] = {"path": str(path), **pin(raw_file(path))}
         report["actual_build_tools"] = tools
+        report["actual_build_dependencies"] = bind_required_build_dependencies(bind)
+        temporary_root, temporary_proof = create_short_temporary_root(output)
+        report["temporary_directory"] = temporary_proof
         archive_raw, source_download = download(output)
         report["source_download"] = source_download
         source, originals, source_proof = extract_source(archive_raw, output, D)
@@ -291,7 +412,7 @@ def main(argv=None):
         prefix, build = output / "prefix", output / "build"
         build.mkdir(mode=0o700, exist_ok=False)
         environment = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "CC": tools["cc"]["path"],
-            "CFLAGS": "-O2 -g0", "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(output / "tmp"),
+            "CFLAGS": "-O2 -g0", "PYTHONDONTWRITEBYTECODE": "1", "TMPDIR": str(temporary_root),
             "PIP_CONFIG_FILE": "/dev/null", "PIP_NO_CACHE_DIR": "1",
             "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
         configure = [str(source / "configure"), "--prefix=" + str(prefix),
@@ -307,6 +428,12 @@ def main(argv=None):
         ]
         for label, command, seconds in commands:
             record = run_process(label, command, build, output, environment, seconds, D, limits, report["processes"])
+            if label == "configure":
+                report["original37_configure"] = configured_original_modules(
+                    raw_file(args.original_smoke, SMOKE_PIN), raw_file(output / "processes/configure/stdout"))
+            if label == "install":
+                report["complete_install_stream_check"] = check_install_stderr(
+                    raw_file(output / "processes/install/stderr"))
             if label == "observe":
                 need(record["streams"]["stderr"]["bytes"] == 0,
                      "actual original37 and complete prefix observer has empty stderr")

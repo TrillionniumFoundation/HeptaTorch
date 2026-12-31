@@ -53,9 +53,21 @@
           "run": "set -euo pipefail\npython3 -I -S -B - <<'PY'\nimport ast, json, subprocess\nfrom pathlib import Path\ncontrols = Path(\"tools/current_runtime/logical_not_ci_reference_v1\")\nfiles = sorted(controls.rglob(\"*.py\"))\nfor path in files:\n    raw = path.read_bytes()\n    ast.parse(raw, filename=str(path))\n    compile(raw, str(path), \"exec\", dont_inherit=True)\nworkflow = json.loads(Path(\".github/workflows/current110-reference.yml\").read_bytes())\ncommands = [step[\"run\"] for step in workflow[\"jobs\"][\"reference-environment\"][\"steps\"] if \"run\" in step]\nfor command in commands:\n    subprocess.run([\"/bin/bash\", \"-n\"], input=command.encode(), check=True)\nprint(json.dumps({\"status\": \"PASS_COMPLETE_REFERENCE_CONTROL_SYNTAX_ONLY\", \"python_files\": len(files), \"shell_commands\": len(commands), \"reference_or_native_executed\": False}, sort_keys=True))\nPY\n"
         },
         {
+          "name": "Install both required CPython compression build dependencies",
+          "id": "python-build-dependencies",
+          "timeout-minutes": 8,
+          "run": "set -euo pipefail\nmkdir \"$HT_REFERENCE_STREAMS\"\nbash \"tools/current_runtime/logical_not_ci_reference_v1/prefix-build-fix-v2/INSTALL_CPYTHON_COMPRESSION_BUILD_DEPENDENCIES.sh\" \\\n  \"$HT_REFERENCE_STREAMS/build-dependencies\" \\\n  > \"$HT_REFERENCE_STREAMS/build-dependencies.stdout\" 2> \"$HT_REFERENCE_STREAMS/build-dependencies.stderr\"\n"
+        },
+        {
+          "name": "Verify the original dependency failure and real short socket regression",
+          "id": "prefix-regression",
+          "timeout-minutes": 2,
+          "run": "set -euo pipefail\npython3 -I -S -B \"tools/current_runtime/logical_not_ci_reference_v1/prefix-build-fix-v2/CHECK_PREFIX_BUILD_DEPENDENCIES_AND_TMP.py\" \\\n  > \"$HT_REFERENCE_STREAMS/prefix-regression.stdout\" 2> \"$HT_REFERENCE_STREAMS/prefix-regression.stderr\"\ncp -- \"tools/current_runtime/logical_not_ci_reference_v1/prefix-build-fix-v2/LOCAL_REGRESSION_REPORT.json\" \"$HT_REFERENCE_STREAMS/prefix-regression-report.json\"\n"
+        },
+        {
           "name": "Build an independent Python prefix and install the fixed complete reference environment",
           "id": "pipeline",
-          "run": "set -euo pipefail\nmkdir \"$HT_REFERENCE_STREAMS\"\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/RUN_REFERENCE_ENVIRONMENT_PIPELINE.py\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --controls \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1\" \\\n  --checkpoint \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/checkpoint\" \\\n  --output \"$HT_REFERENCE_ROOT\" --run-id \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\" \\\n  > \"$HT_REFERENCE_STREAMS/stdout\" 2> \"$HT_REFERENCE_STREAMS/stderr\"\n"
+          "run": "set -euo pipefail\ntest -d \"$HT_REFERENCE_STREAMS\"\npython3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/RUN_REFERENCE_ENVIRONMENT_PIPELINE.py\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --controls \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1\" \\\n  --checkpoint \"$GITHUB_WORKSPACE/tools/current_runtime/logical_not_ci_reference_v1/checkpoint\" \\\n  --output \"$HT_REFERENCE_ROOT\" --run-id \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\" \\\n  > \"$HT_REFERENCE_STREAMS/stdout\" 2> \"$HT_REFERENCE_STREAMS/stderr\"\n"
         },
         {
           "name": "Read back complete original reference reports streams and proofs",

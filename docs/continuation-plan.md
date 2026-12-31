@@ -2,6 +2,29 @@
 
 ## Current execution state
 
+The active production endpoint is the complete current110 compact8 source. Its 110 ordinary files are committed under `runtime/current110`; its source-origin index is `b21a7167…`, aggregate HIA source is `38eeb5ad…`, and the actual new native image is `8f898d43…`. The frozen upstream target and all full-contract requirements remain unchanged.
+
+| Current110 component | Actual result | Remaining work |
+| --- | --- | --- |
+| Source integration | All 110 files / 32,967,803 bytes, all 58 forward and reverse recovery steps, original 15 entry tests and both complete cache/extra-source recovery regressions passed | Complete original SOURCE acceptance for this exact source/client endpoint |
+| Cold build | Independent runs [52856782527](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52856782527) and [52858865631](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52858865631) each rebuilt 64 objects and one linked image without object reuse; identical 16,756,736-byte native output | Numerical, public-API and ownership acceptance on that image |
+| Machine and stack | All 64 objects, all 65 original processes and all 8,371 function paths checked; full startup model recomputed; longest path 463,760 bytes and stack requirement 467,856 bytes | Application semantics remain separate |
+| Image capacity | The image is 20,480 bytes below the retained 16-MiB limit; all fourteen limits are unchanged | General capacity for further native expansion |
+| Independent reference environment | [Run 52862028386](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52862028386) passed all 123 source-bank files and all 975 namespace cases; the official Python observation failed at `_lzma`. Configure also lacked `_bz2`; `make install` recorded a too-long Unix socket path. Complete original failure reports are retained. | Install both build dependencies, use a fresh short temporary path, complete all 37 imports and the fixed11 installation; then run both full logical-not 731+244 Torch populations and native comparison |
+| Public API and copies | New CI adapters are being connected to the same actual native65/machine64 endpoint | Original public API112, copy112, fixed208, all refusal/Owner/wire predicates |
+
+The [production build guide](current110-production-build.md) and [complete CI3 evidence](../tools/current_runtime/current110_ci_evidence/run52858865631/) retain the exact source/tool/image identities and original reports. The complete machine proof is 4,035,414 bytes and is retained as its original zlib stream encoded for Git readback. Build and machine success do not transfer the earlier R54 application results to this endpoint.
+
+## Immediate execution order
+
+1. Execute the unchanged public API112 and copy112/fixed208 populations on a fresh current110 build, with the actual complete native65 and machine64 records. Retain the original complex cases, refusals, wire checks and Owner cleanup.
+2. Complete the independent official CPython/fixed11 environment execution. Run both complete logical-not reference populations, 731+244, then the complete native/error/Owner comparison. The earlier classification populations, 731 cases with 2,193 calls and 1,068 cases with 3,204 calls, remain distinct mandatory work.
+3. Run the full original SOURCE and all required exact-client acceptance stages, including original32, SGD/lifecycle and both complete original3043 client populations. Preserve their original populations and budgets; earlier finite or partial results do not qualify this source.
+4. Preserve complete failures and actual reports as each execution finishes. The disconnected historical H launch and incomplete archive transports remain unknown or partial until their own complete evidence is recovered.
+5. Continue full upstream subsystem implementation and general image/module capacity. The acceptance ledger remains HOLD with all 17 full contracts open or in progress; the 2,590 native declarations and 688 derivative declarations remain the target.
+
+## Earlier R54 execution state
+
 The active work keeps three source/client/image endpoints distinct. The frozen upstream target and all full-contract requirements remain unchanged.
 
 | Endpoint | Actual completed work | Remaining execution |
@@ -18,7 +41,7 @@ The [small-integer HIA patch](../tools/current_runtime/r54_smallint_classify_can
 
 The [reference environment v3 actual result](../tools/current_runtime/r54_smallint_reference_environment_v3/README.md) completes the real installation with all eleven fixed wheels, full RECORD checks, 12,567 immutable Torch files and 37 standard-library checks. Its complete compressed environment proof is being transferred and strictly decoded. Both original numerical populations remain intact; environment preparation and local fixtures are not numerical executions.
 
-## Immediate execution order
+## Earlier R54 execution order
 
 1. Complete the exact matching SOURCE installation, retaining all observed native write-tool lock files as explicit fixed inputs; run the full original SOURCE and repair any actual semantic failure without reducing its population.
 2. Bind the genuine fixed reference environment to the unchanged 731-case and 1,068-case runners; execute both complete Torch references, then their exact native comparisons on the smallint image.

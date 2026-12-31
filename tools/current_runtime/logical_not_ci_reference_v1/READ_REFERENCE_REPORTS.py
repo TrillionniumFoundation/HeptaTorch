@@ -165,7 +165,12 @@ def main():
                 if path.is_dir():
                     continue
                 paths.append((path.relative_to(root).as_posix(), path, True))
-    paths.extend(("pipeline-streams/" + name, streams / name, True) for name in ("stdout", "stderr"))
+    stream_names = ("stdout", "stderr", "build-dependencies.stdout", "build-dependencies.stderr",
+                    "build-dependencies/update.stdout", "build-dependencies/update.stderr",
+                    "build-dependencies/install.stdout", "build-dependencies/install.stderr",
+                    "build-dependencies/actual-packages.tsv", "prefix-regression.stdout",
+                    "prefix-regression.stderr", "prefix-regression-report.json")
+    paths.extend(("pipeline-streams/" + name, streams / name, True) for name in stream_names)
     paths.append((SOURCE_ARCHIVE[0], root / SOURCE_ARCHIVE[0], False))
     need(len(paths) <= 2048 and len({name for name, _, _ in paths}) == len(paths),
          "bounded unique complete evidence inventory")
