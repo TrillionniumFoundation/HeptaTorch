@@ -1,0 +1,145 @@
+{
+  "concurrency": {
+    "cancel-in-progress": false,
+    "group": "heptatorch-owner-v9-capacity-v2-${{ github.ref }}"
+  },
+  "jobs": {
+    "owner_capacity": {
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "runs-on": "ubuntu-24.04",
+      "steps": [
+        {
+          "name": "Check out fixed production reconstruction and original toolchain inputs",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": "/runtime/current110/\n/runtime/current110_r54/SOURCE_INDEX.json\n/runtime/current110_r54/SOURCE.tar.xz.base64.*\n/tools/current_runtime/current110*.py\n/tools/current_runtime/current110_toolchain/\n/tools/current_runtime/materialize_current110.py\n/tools/current_runtime/CHECK_COMPLETE_ORIGINAL_HEADER.py\n/tests/current110_entry/\n/tests/current110_supervisor/\n/Makefile\n/.github/workflows/current110-native.yml\n/tools/current_runtime/optimizer_scalar66_powcompat3811_v1/Makefile.inc\n/tools/current_runtime/combined_scalar67_ad3836_v1/portable/Makefile.inc\n/tools/current_runtime/combined_scalar67_ad3836_v1/portable-retain800/Makefile.inc\n/tools/current_runtime/joint3837_fill_reshape_v1/Makefile.inc\n/tools/current_runtime/f32_saved_fill_incoming3838_v1/Makefile.inc\n/tools/current_runtime/float_cumprod3844_v1/Makefile.inc\n/tools/current_runtime/scan3924_portable_entry_v1/Makefile.inc\n/tools/current_runtime/detached_leaf3924_v1/Makefile.inc\n/tools/current_runtime/scan_view_integration_v1/Makefile.inc\n/tools/current_runtime/grad_owned_f64_dag_r39_v1/Makefile.inc\n/tests/current110_machine64/\n/tools/current_runtime/current110_api112/\n/tests/current110_copy_fixed/\n/tools/current_runtime/r54_page_stack_probe_chain_v1/actual_complete/copy112_torch/\n/tools/current_runtime/r54_page_stack_probe_chain_v1/actual_complete/fixed208_torch/\n/tools/current_runtime/current110_sgd_lifecycle/\n/tests/current110_original3043/\n/runtime/current110_query_journal/\n/tools/current_runtime/current110_query_journal/\n/tests/current110_query_journal/\n/tools/current_runtime/materialize_current110_query_journal.py\n/.github/workflows/current110-query-journal.yml\n/tools/current_runtime/current110_owner_capacity/\n/tests/current110_owner_capacity/\n/.github/workflows/current110-owner-capacity.yml\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Create fresh independent run and launch-record directories",
+          "run": "set -euo pipefail\nroot=\"$RUNNER_TEMP/heptatorch-current110-owner-capacity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\"\ntest ! -e \"$root\"\nmkdir \"$root\"\nmkdir \"$root/service-launch-records\"\nprintf 'CURRENT110_CI_ROOT=%s\\n' \"$root\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "id": "restore",
+          "name": "Restore and verify all canonical110 baseline bytes",
+          "run": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/materialize_current110.py --output \"$CURRENT110_CI_ROOT/restored\" --install-missing\n",
+          "timeout-minutes": 5
+        },
+        {
+          "id": "preflight",
+          "name": "Verify all complete source relations, original controls and CI boundaries",
+          "run": "set -euo pipefail\npython3 -I -S -B tests/current110_owner_capacity/test_integration.py --repo \"$GITHUB_WORKSPACE\" --output \"$CURRENT110_CI_ROOT/integration-tests.json\" 2>&1 | tee \"$CURRENT110_CI_ROOT/integration-tests.log\"\n",
+          "timeout-minutes": 5
+        },
+        {
+          "id": "prepare",
+          "name": "Prepare both exact source transformations in a private package",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-prepare-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/prepare\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=2147483648 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=90s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_prepare_ci.py\" --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/prepare\" --run-id \"$GITHUB_RUN_ID\" --run-attempt \"$GITHUB_RUN_ATTEMPT\" --job \"$GITHUB_JOB\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "source",
+          "name": "Run the original complete110 source gate",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/source\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" source --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/source\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "toolchain",
+          "name": "Rebuild the exact toolchain in all four original processes",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-toolchain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/toolchain\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" toolchain --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/toolchain\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "native",
+          "name": "Cold compile all64 units and link a fresh image under16MiB",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-native-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/native\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" native --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/native\" --toolchain \"$CURRENT110_CI_ROOT/toolchain/build\" --supervisor \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_supervised65.py\" --supervisor-bytes 21966 --supervisor-sha256 fb80ce128a50aad245aee33d713d4c4fd480ed2c566c7726b166a307d3698c72 >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "machine",
+          "name": "Recompute all64 machine objects and every stack path",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-machine-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/machine\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" machine --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/machine\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "api112",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run all112 original public logical-not API cases",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-api112-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/api112\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=536870912 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=130s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" api112 --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/api112\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "copy112",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run all112 original copy cases and448 refusal checks",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-copy112-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/copy112\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=420s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" copy112 --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/copy112\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "fixed208",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run all208 original fixed-operation cases",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-fixed208-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/fixed208\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=420s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" fixed208 --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/fixed208\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "sgd-lifecycle",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run original112 named SGD and52 lifecycle cases",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-sgd-lifecycle-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/sgd-lifecycle\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=900s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" sgd-lifecycle --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/sgd-lifecycle\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "original3043-matching",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run the complete original3043 matching population",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-original3043-matching-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/original3043-matching\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=1300s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" original3043-matching --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/original3043-matching\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "id": "original3043-canonical",
+          "if": "${{ !cancelled() && steps.machine.outcome == 'success' }}",
+          "name": "Run the complete original3043 canonical population",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-owner-capacity-original3043-canonical-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nrecord=\"$CURRENT110_CI_ROOT/service-launch-records/original3043-canonical\"\nmkdir \"$record\"\nset +e\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=1300s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_owner_capacity_ci.py\" original3043-canonical --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --output \"$CURRENT110_CI_ROOT/original3043-canonical\" --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\" >\"$record/stdout.log\" 2>\"$record/stderr.log\"\nstatus=$?\nset -e\nprintf '%s\\n' \"$status\" >\"$record/exit_code.txt\"\ncat \"$record/stdout.log\"\ncat \"$record/stderr.log\" >&2\nexit \"$status\"\n"
+        },
+        {
+          "if": "${{ always() && steps.restore.outcome == 'success' }}",
+          "name": "Verify canonical PROFILE and all110 committed inputs remain unchanged",
+          "run": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/current110.py --package \"$GITHUB_WORKSPACE/runtime/current110\" check 2>&1 | tee \"$CURRENT110_CI_ROOT/canonical-final-check.log\"\ngit diff --exit-code -- runtime/current110\n"
+        },
+        {
+          "if": "${{ always() }}",
+          "name": "Collect every complete original file, final version and service state",
+          "run": "set -euo pipefail\npython3 -I -S -B tools/current_runtime/current110_owner_capacity_collect.py --root \"$CURRENT110_CI_ROOT\" --head \"$GITHUB_SHA\" --run-id \"$GITHUB_RUN_ID\" --run-attempt \"$GITHUB_RUN_ATTEMPT\" --job \"$GITHUB_JOB\"\n"
+        },
+        {
+          "if": "${{ always() }}",
+          "name": "Preserve all complete outputs including failed stages",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "current110-owner-v9-capacity-v2-complete-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.CURRENT110_CI_ROOT }}",
+            "retention-days": 90
+          }
+        }
+      ],
+      "timeout-minutes": 150
+    }
+  },
+  "name": "Isolated Owner-v9 plus capacity-v2 complete original applications",
+  "on": {
+    "push": {
+      "paths": [
+        ".github/workflows/current110-owner-capacity.yml",
+        "tools/current_runtime/current110_owner_capacity*.py",
+        "tools/current_runtime/current110_owner_capacity/**",
+        "tests/current110_owner_capacity/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "actions": "read",
+    "contents": "read"
+  }
+}
