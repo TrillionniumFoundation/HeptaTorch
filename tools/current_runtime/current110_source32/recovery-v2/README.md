@@ -48,7 +48,7 @@ An initial test incorrectly expected trailing JSON whitespace to be rejected by 
 
 ## Complete Query147 integration payload
 
-[query147-binding/](query147-binding/README.md) supplies the complete original four-group integration and supervisor, all 27 payload files and a create-only bounded materializer. All 46/22/3/14/9 source transformations are preserved and independently replayed. The actual local construction checked all 110 files and 4,470 functions, twelve factory, six metadata and four prewrite refusals. The original four groups and full SOURCE must still execute on the new shared physical context.
+[query147-binding/](query147-binding/README.md) supplies the complete original four-group integration and supervisor, all 27 payload files and a create-only bounded materializer. All 46/22/3/14/9 source transformations are preserved and independently replayed. The actual local construction checked all 110 files and 4,470 functions, twelve factory, six metadata and four prewrite refusals. The [actual Query147 materialization](query147-materialization/README.md) has now passed with all 27 outputs, 31 exact versioned inputs and the original 15/30/35-second bounds. Root replayed the entire immutable execution record. The original four groups and full SOURCE must still execute on the new shared physical context.
 
 ## Complete records and next integration
 
