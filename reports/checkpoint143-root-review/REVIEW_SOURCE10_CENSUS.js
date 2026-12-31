@@ -1,0 +1,13 @@
+function reviewSource10(get,B,rows){
+ const need=(v,m)=>{if(!v)throw Error(m);},J=s=>JSON.parse(get(s)),spec=J("09be5082637612411e6461d6d2c94d5802f18652"),old=new Set(J("0c6eb1390149b1d056dd771467f44aed9058fe41")),known=J("0a7c379eec4d38fe4b264c0ad194c6f6fbb30fe9"),now=new Set(known),all=new Map();
+ for(const r of spec.fixed_inputs){if(!all.has(r.sha256))all.set(r.sha256,{bytes:r.bytes,paths:[]});const a=all.get(r.sha256);need(a.bytes===r.bytes,"original size");a.paths.push(r.path);}
+ need(all.size===1215&&spec.fixed_inputs.length===2564&&old.size===744&&known.length===751&&now.size===751&&[...old].every(k=>now.has(k)),"complete old and new population");need([...now].every(k=>all.has(k)),"original fixed identities");
+ const added=[...now].filter(k=>!old.has(k)),actual=[];
+ for(const r of rows){const raw=get(r.git_blob_sha),p=B.pin(raw),a=all.get(p.sha256);need(B.gitsha(raw)===r.git_blob_sha&&p.bytes===r.bytes&&p.sha256===r.sha256&&a&&a.bytes===p.bytes&&added.includes(p.sha256),"whole fixed original unit");need(r.name==="recovered/units/"+p.sha256+".hepta","identity-named unit");actual.push({git_blob_sha:r.git_blob_sha,...p,all_original_paths:a.paths});}
+ need(actual.length===7&&added.length===7&&new Set(actual.map(r=>r.sha256)).size===7&&actual.reduce((n,r)=>n+r.bytes,0)===3121284,"exact seven-body delta");
+ const remaining=J("e0dd333d9441e4bf41adde46fd5e610380535518"),seen=new Set();need(remaining.schema==="heptatorch.source147.complete-remaining-original-byte-identities.v10"&&remaining.files.length===464,"remaining schema");
+ for(const r of remaining.files){const a=all.get(r.sha256);need(a&&!now.has(r.sha256)&&!seen.has(r.sha256)&&a.bytes===r.bytes&&JSON.stringify([...a.paths].sort())===JSON.stringify([...r.paths].sort()),"every exact missing original row");seen.add(r.sha256);}
+ const bytes=[...now].reduce((n,k)=>n+all.get(k).bytes,0),missing=[...seen].reduce((n,k)=>n+all.get(k).bytes,0),paths=[...seen].reduce((n,k)=>n+all.get(k).paths.length,0);
+ need(now.size+seen.size===1215&&bytes===304406659&&missing===124959219&&paths===606&&remaining.unique_bodies===464&&remaining.total_bytes===missing&&remaining.logical_paths===paths,"complete original census");
+ return {schema:"heptatorch.checkpoint143.root-source10-complete-census.v1",status:"PASS",fixed_original_bodies:1215,fixed_original_paths:2564,all744_previous_identities_retained:true,new_original_complete_units:actual,new_bodies:7,new_bytes:3121284,recovered_bodies:751,recovered_bytes:bytes,remaining_bodies:464,remaining_bytes:missing,remaining_paths:paths,historical_creation_events_inferred:false,original_SOURCE_executed:false};
+}
