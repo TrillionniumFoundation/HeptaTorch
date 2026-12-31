@@ -1306,3 +1306,37 @@ All source, original32 and full-subsystem qualification remains pending. The
 2,590/688/17 target denominators and the same two explicit ScalarType declarations
 are unchanged. Complete checkpoint116 publication receipt and lossless storage
 records for already-preserved root historical artifacts are retained.
+
+
+## Checkpoint 118 — complete HIA physical address cursor and actual evidence
+
+Published the full to_view_sync_requires physical-cursor implementation, complete
+original-function inverses, all 33 initial controls/reports and all 137 recovered
+files. Its read-only same-region cursor carries translated addresses by the
+original stride, falls back on tag changes, refreshes at page boundaries and
+after every write, and retains all sixteen ordered byte loads and the entire
+original mutation/refusal suffix.
+
+Complete source preparation passed all 110 files and 4,470 functions. The actual
+one-provider/63-original-object diagnostic build passed both native processes
+and produced the exact 16 MiB image 8992ede2a71c390e582773548f406d3feaa490eaf3ec8d8b7d9842acf986d241.
+All 14 limits hold; image headroom is zero. This does not qualify a fresh65 build.
+
+The new model passed all 289 cases and ten mutants under the original 60 CPU
+seconds, 90 wall seconds and 1 GiB address-space bound. Its full proof preserves
+431 Owner payloads and 720 event streams. Root reversed the one schema change
+and matched the entire old v3 proof. At high water 2,048, modeled instructions
+decreased from 410,695 to 115,049; no full-worker wall-time speedup is claimed.
+Actual native replay passed 12,220 frames; independent complete readback passed
+all 140 raw Owners, five streams and 24 boundaries.
+
+Root read all 154 unique Git bodies covering 170 paths (42,453,817 installed
+bytes), decoded every one of the 64 transport parts and reconstructed the exact
+five complete compressed capsules. They bind all 766 original logical files /
+144,197,172 bytes. Initial capsule loss remains separately recorded. The new
+runs were captured before the subsequent reset; deleted temporary object
+identities are not claimed continuous.
+
+Full SOURCE, fresh65, original3043, original32 and all 17 full subsystem gates
+remain open. The existing two ScalarType declarations and 2,590/688/17 full
+target denominators are unchanged. Complete checkpoint117 receipt is retained.
