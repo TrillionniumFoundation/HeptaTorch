@@ -39,6 +39,34 @@ API112_INPUT_PINS = {
     "CI_ADMISSION.py": (34307, "350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0"),
     "FACTORY.py": (12157, "31a27d7f48d44c45b3e3a16b0d77e926e21ae865082a2dc89a1363bee55d1258"),
 }
+SGD_LIFECYCLE = "tools/current_runtime/current110_sgd_lifecycle.py"
+SGD_LIFECYCLE_PIN = (24328, "e4118c421f13cf06f4bc980d8bdc812b137c33b5d10656dfee9b64501a728ea2")
+SGD_LIFECYCLE_INPUT_PINS = {
+    "CI_BRIDGE.py": (7503, "62f0b8343bcd5defee23d0b039f3e2e4c23a82f7364d406f10dce2c361234904"),
+    "SGD_RUN.py": (9449, "f7ddfe517900fa177e43f28e1350e026260b4f189734752e13a3f48df09c0a94"),
+    "SGD_RUN_WHOLE_INVERSE.json": (22566, "2ad6e89f67c4c85263b80a8000b5a0910c6db90d2909c2b7812c0e00ac73b2ec"),
+    "original/tests/integrated_compat_r53_v1/common.py": (7829, "2898490c9c252f2311f504ed287255f018418349e72898fac61c4c7c5ddad392"),
+    "original/tests/integrated_compat_r53_v1/verify.py": (15075, "cd767a69e8642248ed84c65fb18d67445b5b6890670aa170f11e47570d24379f"),
+    "original/tests/integrated_compat_r53_v1/FROZEN_INPUTS.json": (4465, "035fa90fb485d4301b05b3492f0e06288a0ff46b28758ad9a7dfa3cc2f4a396e"),
+    "original/tests/integrated_compat_r53_v1/FIXED_PLANS.json": (52729, "2db1b68d1d2a1721bd0163475d140b1f6eee1181cb1c21d51bc2766e0b04048c"),
+    "original/tests/integrated_sgd_names_r54_v1/run.py": (8362, "f08d5f81c6ef57686ba82b4ec5dbf23fd12f96c4b1e14be29b11d847b33a2f64"),
+    "original/tests/integrated_sgd_names_r54_v1/qualify_current_c8fd.py": (9669, "88e70ff46067aa064a7a18ed347d79a15df5bcc6f17dfc8a0a379f67891850fe"),
+    "original/tests/integrated_sgd_names_r54_v1/cases.py": (7869, "bd7b7d865a1cabbe7040f18c5bb52467235d99c95fabb9ff23f25eb6d78f0ad2"),
+    "original/tests/integrated_sgd_names_r54_v1/oracle.py": (2572, "ae442ae215e38f0a608ed8eed7a1d2ca27fe15588f5c98704fc4e8b8f315c5be"),
+    "original/tests/integrated_sgd_names_r54_v1/EXPECTED.json": (66197, "0300d063db4d4288b3b32238ec4256d2da1669e8e331e06f8484ba98e2754630"),
+    "original/tests/integrated_sgd_names_r54_v1/FROZEN_INPUTS.json": (4204, "e6e19ad9e7aba9761ef589e71d105fd62c91dd4a801e0fd6b0cd94d6733ccc49"),
+    "original/tests/python_sgd_lifecycle_r52_v1/run.py": (15035, "ce6602739995aa0b6bacfc411d6eb0a71523b8e1c5fba1ddfb1991ed98cbbcae"),
+    "original/tests/page_cursor_native_r53_v1/run.py": (18870, "a42abb0ead7f798b184256648e7d25f405ea5c2166143b533d1af58188a26f3d"),
+    "original/tests/f32_multiaxis_sum_r53_v1/run.py": (14283, "fb3e3f9124eef048730542e6f5d5998dc1dae3a9e236431f56bed374e90f92a7"),
+    "original/tests/integrated_sgd_names_r54_v1/qualify.py": (8126, "14d60e57bda8935fe03dc33132847bfd0e4fc14e9900c51b28c4bbc319a7d97f"),
+    "original/tests/python_adam_gradient_lifecycle_r53_v1/run.py": (17619, "3a444924f59e17e6bab830917736d7fc4b3b1f5eff256dd0e73eeea80da306b6"),
+    "original/tests/python_adam_gradient_lifecycle_r53_v1/truthiness.py": (7973, "acd7e8c426492fe7c7c88f2d6ea5895161dc990a615dd1312017f36c51a56bc5"),
+    "original/tests/python_requires_grad_attribute_r53_v2/run.py": (13442, "838e4527aa913eb7ea45e63a9e2333f1879b2ba604f4435107653affbc34f813"),
+    "original/tools/current_runtime/integrated_sgd_names_r54_v1/ci.py": (4729, "1642e5215dbfab6ce6547497e6c5d1feed1643acafde729aeff71bc86284898e"),
+    "original/tools/current_runtime/integrated_sgd_names_r54_v1/upstream/LICENSE": (3464, "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43"),
+    "original/tools/current_runtime/integrated_sgd_names_r54_v1/upstream/optimizer.py": (52695, "4b0ecf48fa034f60e6ac1e5055846bbc907ec63c2f174b1bb81472354593075b"),
+    "original/tools/current_runtime/integrated_sgd_names_r54_v1/upstream/sgd.py": (20307, "a187e9eded4e5b6ac269b8000fe18688b84a8bad53be9daa670f73ab5456fd08"),
+}
 COPY_FIXED = "tools/current_runtime/current110_copy_fixed.py"
 COPY_FIXED_PIN = (34466, "14c373cb9d75b518cf8c27a7650a690742f56e9cc5140058814dd92cd28a4015")
 COPY_FIXED_INPUTS = "tests/current110_copy_fixed/FROZEN_INPUTS.json"
@@ -138,7 +166,7 @@ def duration_seconds(value):
     return total
 
 def observe_limits(unit, expected_nice, memory_max=MEMORY_MAX, wall_seconds=WALL_SECONDS):
-    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source|machine|api112|copy112|fixed208)-[0-9]+-[0-9]+", unit),
+    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source|machine|api112|copy112|fixed208|sgd-lifecycle)-[0-9]+-[0-9]+", unit),
          "explicit CI stage service name required")
     cgroup_text = Path("/proc/self/cgroup").read_text()
     rows = [line[3:] for line in cgroup_text.splitlines() if line.startswith("0::")]
@@ -304,7 +332,7 @@ def complete_machine_result(result, native_result, output, bind):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("stage", choices=("source", "toolchain", "native", "machine", "api112", "copy112", "fixed208"))
+    parser.add_argument("stage", choices=("source", "toolchain", "native", "machine", "api112", "copy112", "fixed208", "sgd-lifecycle"))
     parser.add_argument("--unit", required=True)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--head", required=True)
@@ -352,9 +380,9 @@ def main(argv=None):
         actual_head = subprocess.check_output(["/usr/bin/git", "-C", str(root), "rev-parse", "HEAD"],
                                               timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}).decode().strip()
         need(actual_head == args.head, "checkout differs from requested commit")
-        report["limits"] = observe_limits(args.unit, 19 if args.stage in ("toolchain", "machine", "api112", "copy112", "fixed208") else 0,
+        report["limits"] = observe_limits(args.unit, 19 if args.stage in ("toolchain", "machine", "api112", "copy112", "fixed208", "sgd-lifecycle") else 0,
                                          536870912 if args.stage == "api112" else MEMORY_MAX,
-                                         130 if args.stage == "api112" else 420 if args.stage in ("copy112", "fixed208") else WALL_SECONDS)
+                                         130 if args.stage == "api112" else 900 if args.stage == "sgd-lifecycle" else 420 if args.stage in ("copy112", "fixed208") else WALL_SECONDS)
         save(output / "OBSERVED_LIMITS.json", report["limits"])
         report["python"] = {"executable": sys.executable, "version": sys.version,
                             "platform": platform.platform(), "machine": platform.machine()}
@@ -400,7 +428,7 @@ def main(argv=None):
                 command = [sys.executable, "-I", "-S", "-B", str(root / MACHINE),
                            "--package", str(root / "runtime/current110"), "--report", str(native_report),
                            "--output", str(output / "result")]
-            elif args.stage in ("api112", "copy112", "fixed208"):
+            elif args.stage in ("api112", "copy112", "fixed208", "sgd-lifecycle"):
                 need(args.native_report is not None and args.machine_report is not None,
                      "actual complete new CI65 and machine64 reports required")
                 native_report = plain_path(args.native_report)
@@ -439,6 +467,16 @@ def main(argv=None):
                     for name, identity in API112_INPUT_PINS.items():
                         bind(root / "tools/current_runtime/current110_api112" / name, identity)
                     command = [sys.executable, "-I", "-S", "-B", str(root / API112),
+                               "--package", str(root / "runtime/current110"),
+                               "--native-report", str(native_report), "--machine-report", str(machine_report),
+                               "--head", args.head, "--output", str(output / "result")]
+                elif args.stage == "sgd-lifecycle":
+                    bind(root / SGD_LIFECYCLE, SGD_LIFECYCLE_PIN)
+                    bind(root / "tools/current_runtime/current110_api112/CI_ADMISSION.py",
+                         API112_INPUT_PINS["CI_ADMISSION.py"])
+                    for name, pin in SGD_LIFECYCLE_INPUT_PINS.items():
+                        bind(root / "tools/current_runtime/current110_sgd_lifecycle" / name, pin)
+                    command = [sys.executable, "-I", "-S", "-B", str(root / SGD_LIFECYCLE),
                                "--package", str(root / "runtime/current110"),
                                "--native-report", str(native_report), "--machine-report", str(machine_report),
                                "--head", args.head, "--output", str(output / "result")]
@@ -539,6 +577,85 @@ def main(argv=None):
                 bind(Path(row["path"]), (row["bytes"], row["sha256"]))
             report["api112_result"] = result
             report["status"] = "PASS_INDEPENDENT_ORIGINAL112_DEFAULT_OUTPUT_API_ONLY"
+        elif args.stage == "sgd-lifecycle":
+            result_root = output / "result"
+            result = parse(bind(result_root / "REPORT.json"))
+            need(result["schema"] == "heptatorch.current110.sgd112-lifecycle52.ci-result.v1"
+                 and result["status"] == "PASS_CURRENT110_SGD112_AND_LIFECYCLE52"
+                 and result["execution_origin"] == "new-independent-CI-execution"
+                 and result["head"] == args.head and result["all_inputs_unchanged"] is True
+                 and result["error"] is None and result["native_execution"] is True
+                 and result["native"] == native_result["native"]
+                 and result["source_index"] == machine_result["source_index"],
+                 "this actual current CI image complete original SGD and lifecycle results")
+            need(result["planned_named_cases"] == result["named_passed"] == 112
+                 and result["planned_lifecycle_cases"] == result["lifecycle_passed"] == 52
+                 and result["planned_native_processes"] == result["actual_native_processes"] == 164,
+                 "all112 named-SGD and all52 lifetime cases and native captures")
+            need(result["original_resources"] == dict(qualifier_seconds=900, group_seconds=600,
+                 native_session_seconds=120, child_cleanup_seconds=10, new_cpu_limit=None,
+                 new_memory_limit=None, new_outer_timeout=None)
+                 and result["ci_outer_policy"] == dict(timeout_seconds=900,
+                 memory_max_bytes=4294967296, nice=19, cpu_quota=None),
+                 "original group and native limits with explicit bounded CI envelope")
+            need(result["historical_H_job_completion_claimed"] is False
+                 and result["historical_baseline112_not_rerun"] is True
+                 and result["original276_qualification"] is False
+                 and result["full_SOURCE_admission"] is result["original32_qualification"] is None
+                 and result["full_optimizer_contract_qualified"] is False
+                 and result["full_pytorch_rewrite_complete"] is False,
+                 "finite new164 results cannot transfer old276 or full SOURCE/32")
+            expected_groups = [(kind, role, count) for kind, count in (("named", 56), ("lifecycle", 26))
+                               for role in ("client14", "canonical-client14")]
+            need([(g["kind"], g["role"], g["total"]) for g in result["groups"]] == expected_groups,
+                 "all four current groups executed in original order")
+            for g, (kind, role, count) in zip(result["groups"], expected_groups):
+                need(g["status"] == "PASS" and g["passed"] == g["native_processes"] == count
+                     and len(g["whole_original_transports"]) == count and not g["failures"],
+                     "complete original numerical and ownership comparison")
+                p = g["process"]
+                need(p["status"] == "PASS" and p["exit_code"] == 0 and p["started"] is True
+                     and p["stdout_EOF"] is True and p["stderr_EOF"] is True
+                     and p["timed_out"] is False and p["timeout_seconds"] == 600
+                     and p["stderr"]["bytes"] == 0, "original600 group termination and both EOFs")
+                for key in ("stdout", "stderr", "process_original"):
+                    row = g[key]
+                    need(set(row) == {"path", "bytes", "sha256"}
+                         and Path(row["path"]).parent == result_root, "complete group receipt locator")
+                    bind(Path(row["path"]), (row["bytes"], row["sha256"]))
+                name = kind + "-" + role
+                raw = bind(result_root / name / ("REPORT.json" if kind == "named" else "report.json"),
+                           (g["report"]["bytes"], g["report"]["sha256"]))
+                complete = parse(raw)
+                need(len(complete["cases"]) == complete["passed"] == complete["total"] == count
+                     and all(case["status"] == "PASS" for case in complete["cases"]),
+                     "entire original per-case result population")
+            row = result["complete_admission"]
+            admission = parse(bind(Path(row["path"]), (row["bytes"], row["sha256"])))
+            need(admission["native"] == native_result["native"]
+                 and admission["source_index"] == machine_result["source_index"]
+                 and admission["units_decoded"] == 64 and admission["processes"] == 65
+                 and admission["all64_views_and_whole_stack_recomputed"] is True
+                 and admission["whole_link_request_equal"] is True,
+                 "complete fresh shared current65/object/stack/link gate")
+            row = result["complete_output_inventory"]
+            need(row["path"] == str(result_root / "COMPLETE_OUTPUT_INVENTORY.json"),
+                 "exact complete output inventory locator")
+            inventory = parse(bind(Path(row["path"]), (row["bytes"], row["sha256"])))
+            actual_names = set()
+            for path in result_root.rglob("*"):
+                need(not path.is_symlink(), "ordinary complete application result tree")
+                if path.is_file():
+                    actual_names.add(path.relative_to(result_root).as_posix())
+            need(actual_names == set(inventory) | {"COMPLETE_OUTPUT_INVENTORY.json", "REPORT.json"},
+                 "complete source, control, case and raw trace output inventory")
+            for name, row in inventory.items():
+                part = PurePosixPath(name)
+                need(not part.is_absolute() and ".." not in part.parts
+                     and row["path"] == str(result_root.joinpath(*part.parts)), "fixed whole output path")
+                bind(Path(row["path"]), (row["bytes"], row["sha256"]))
+            report["sgd_lifecycle_result"] = result
+            report["status"] = "PASS_INDEPENDENT_ORIGINAL_SGD112_AND_LIFECYCLE52_ONLY"
         elif args.stage in ("copy112", "fixed208"):
             result_root = output / "result"
             result = parse(bind(result_root / "REPORT.json"))
