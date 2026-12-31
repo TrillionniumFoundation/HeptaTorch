@@ -1,0 +1,137 @@
+
+# Current canonical147 layer. Every byte of the original24110-byte
+# 134->132->130->70 relation above is preserved and remains mandatory.
+CI_ORIGINAL_OWNER134_VERIFY=verify
+CI_OWNER147_PINS={
+ "original_relation":dict(bytes=24110,sha256="8ca850b8e124feab6034f915ba29e62677f5e62a863971691b9a490236affcfc"),
+ "current147":dict(bytes=3024844,sha256="4aa57ce2667134d1d0265d9474e6fc9b038d320a0de9b142bc318fcf76c83448"),
+ "prior134":dict(bytes=3033625,sha256="c1fd7a73457beba787b04168f19328284cf111f95b7e8c127076d1d1536899d4"),
+ "union147":dict(bytes=5745332,sha256="e910dcfc2ca990b5c4b10da2e6f5c5731f76874e1787368501eb0524164e0181"),
+ "union134":dict(bytes=4894889,sha256="d88a7f347054cc752fa92323960d557cc57266cb5adcc9c4fe6e45797006201d"),
+ "semantic147":dict(bytes=15713632,sha256="45d72545811e3a850ae3d8e8280059e287b38debbd00e7a96f1de0b2adbf890c"),
+ "semantic134":dict(bytes=15727498,sha256="d69640eab3b96bce0aa8ccb3cf5982c297485d90b451de8384590b298fcf4f12"),
+ "source_relation":dict(bytes=5854320,sha256="9e9343ad024be2db2105ccaef2f1b25040852469e2e059dca33c47801babdc5f"),
+ "observed_difference":dict(bytes=184034,sha256="da42717f53b2b27d77bc4d1b37cfa00eedb72ce89a6e08ff1572c431c2abe4b6")
+}
+CI_OWNER147_CHANGED=(
+ "gradient_get_public","normalization_cast_capture_r46_v1","owned_rankn_adam_geometry",
+ "r45_leaf_view_route","rankn_cast_ad_view_backward_r46_v1",
+ "rankn_logical_not_common_tensor","rankn_logical_not_fill","rankn_logical_not_value",
+ "rankn_views_geometry_valid","ranknf64suffix_geometry","retained_enable","retainedlayout_leaf_valid",
+ "scanad3845_basic","tb220_grad_layout","tosgd_momentum_layout","typed_autograd217_gradient_structure",
+ "u1524_rankn_leaf_geometry_valid","u1555_rankn_descriptor_valid")
+CI_OWNER147_EXECUTED_CHANGED=("rankn_views_geometry_valid","ranknf64suffix_geometry","scanad3845_basic","typed_autograd217_gradient_structure")
+
+def ci_owner147_document(raw,name):
+ need(type(raw)is bytes and pin(raw)==CI_OWNER147_PINS[name],"entire actual Owner147 input "+name)
+ value=json.loads(raw);need(enc(value)==raw,"complete canonical Owner147 input "+name);return value
+
+def ci_owner147_definitions(raw,expected,name):
+ need(type(raw)is bytes and pin(raw)==CI_OWNER147_PINS[name],"complete fixed semantic source "+name)
+ matches=list(re.finditer(rb"^fn (\w+)\([^\n]*\) -> \([^\n]*\) effects\([^\n]*\) entry\([^\n]*\)\n.*?^end\n",raw,re.M|re.S))
+ value={m[1].decode("ascii"):m[0]for m in matches}
+ need(len(matches)==len(value)==4470 and value==expected,"all4470 complete parameter definitions equal the entire fixed semantic source")
+ return value
+
+def ci_owner147_source_relation(union_raw,prior_union_raw,prior_semantic_raw,current_semantic_raw,source_relation_raw,prior_definitions,current_definitions):
+ union=ci_owner147_document(union_raw,"union147");old=ci_owner147_document(prior_union_raw,"union134")
+ proof=ci_owner147_document(source_relation_raw,"source_relation")
+ a=ci_owner147_definitions(prior_semantic_raw,prior_definitions,"semantic134")
+ b=ci_owner147_definitions(current_semantic_raw,current_definitions,"semantic147")
+ changed=sorted(n for n in a if a[n]!=b[n]);need(changed==list(CI_OWNER147_CHANGED),"exact eighteen complete semantic source changes")
+ need(set(a)==set(b)and len(a)==4470,"complete old/new semantic name population")
+ need(proof["current_semantic"]==pin(current_semantic_raw)and proof["previous_semantic"]==pin(prior_semantic_raw)and proof["current147_union"]==pin(union_raw)and proof["previous134_union"]==pin(prior_union_raw),"all complete actual semantic construction endpoints")
+ source_rows=proof["complete18_physical_and_semantic_rows"]
+ need(len(source_rows)==18 and [r["function"]for r in source_rows]==changed,"all eighteen actual full source rows")
+ for row in source_rows:
+  n=row["function"];need(row["prior"]["text"].encode()==a[n]and row["current"]["text"].encode()==b[n]and ident(row["prior"])==pin(a[n])and ident(row["current"])==pin(b[n]),"complete changed semantic source row "+n)
+ need(len(old["functions"])==134 and len(union["functions"])==147 and old["new_helpers"]==union["new_helpers"]and len(union["new_helpers"])==14,"every original134 and current147/14 source row")
+ need(old["parent_runtime"]==union["parent_runtime"]and old["current_semantic"]==pin(prior_semantic_raw)and union["current_semantic"]==pin(current_semantic_raw),"whole one original4456 parent and both current semantic endpoints")
+ prefixes=[];new_names=sorted(set(union["functions"])-set(old["functions"]))
+ need(len(new_names)==13 and set(old["functions"])<=set(union["functions"]),"all original134 rows plus exactly thirteen additions")
+ for n,row in union["functions"].items():
+  start=row["before"]["text"].encode();end=row["after"]["text"].encode()
+  need(pin(start)==ident(row["before"])and pin(end)==ident(row["after"])and end==b[n],"complete current147 function row")
+  v=start
+  for edit in row["exact_edits"]:
+   x,y=edit["before"].encode(),edit["after"].encode();need(v.count(x)==1,"unique full edit");v=v.replace(x,y,1)
+  need(v==end,"complete147 forward chain")
+  for edit in reversed(row["exact_edits"]):
+   x,y=edit["before"].encode(),edit["after"].encode();need(v.count(y)==1,"unique full inverse");v=v.replace(y,x,1)
+  need(v==start,"complete147 inverse chain")
+  if n in old["functions"]:
+   previous=old["functions"][n];need(row["before"]==previous["before"]and row["exact_edits"][:len(previous["exact_edits"])]==previous["exact_edits"]and previous["after"]["text"].encode()==a[n],"every complete old134 edit prefix")
+   prefixes.append(dict(function=n,prior=pin(enc(previous)),current=pin(enc(row)),full_prefix_preserved=True))
+  else:need(n in changed and start==a[n]and len(row["exact_edits"])==1,"each added row starts at its actual original134 semantic body")
+ for n,row in union["new_helpers"].items():need(row["text"].encode()==a[n]==b[n]and ident(row)==pin(a[n]),"all fourteen complete helper bodies identical")
+ value=prior_semantic_raw;stages=[]
+ for row in source_rows:
+  n=row["function"];need(value.count(a[n])==1,"exact complete semantic forward body")
+  next_value=value.replace(a[n],b[n],1);stages.append(dict(function=n,before=pin(value),after=pin(next_value)));value=next_value
+ need(value==current_semantic_raw,"whole eighteen-function semantic construction")
+ for row in reversed(source_rows):
+  n=row["function"];need(value.count(b[n])==1,"exact complete semantic inverse body");value=value.replace(b[n],a[n],1)
+ need(value==prior_semantic_raw,"whole current147-to-original134 semantic inverse")
+ return dict(schema="heptatorch.current110.owner147-complete-source-bridge.v1",prior_union=pin(prior_union_raw),current_union=pin(union_raw),prior_semantic=pin(prior_semantic_raw),current_semantic=pin(current_semantic_raw),complete_actual_source_relation=pin(source_relation_raw),all134_full_prefixes=prefixes,new_functions=new_names,whole_semantic_forward_inverse=stages,all14_helpers_identical=True,all4452_other_functions_identical=True,all147_source_chains_verified=True)
+
+def ci_owner147_current_to134(current,expected_current_raw,prior134_raw,difference_raw,union_raw,prior_union_raw,prior_semantic_raw,current_semantic_raw,source_relation_raw,prior_definitions,current_definitions):
+ expected=ci_owner147_document(expected_current_raw,"current147");old=ci_owner147_document(prior134_raw,"prior134");observed=ci_owner147_document(difference_raw,"observed_difference")
+ current_raw=enc(current);need(current_raw==expected_current_raw,"entire fresh original Owner147 result equals the independent complete same-source observation")
+ need(expected["status"]==old["status"]=="PASS_TRACKED_COMPLEX_OWNER_MODEL_DRAFT","both complete original model populations actually passed")
+ source=ci_owner147_source_relation(union_raw,prior_union_raw,prior_semantic_raw,current_semantic_raw,source_relation_raw,prior_definitions,current_definitions)
+ union=json.loads(union_raw);prior=json.loads(prior_union_raw)
+ need(expected["runtime"]==old["runtime"]==union["parent_runtime"]==prior["parent_runtime"],"whole original4456 model baseline retained")
+ need(expected["spec"]==pin(union_raw)and old["spec"]==pin(prior_union_raw),"complete actual model specs")
+ for result,spec,defs in((old,prior,prior_definitions),(expected,union,current_definitions)):
+  table={n:dict(before=ident(row["before"]),after=ident(row["after"]),whole_inverse=True)for n,row in spec["functions"].items()}
+  need(result["full_function_inverses"]==table and result["new_helpers"]=={n:ident(row)for n,row in spec["new_helpers"].items()},"entire source and helper inverse tables")
+  for n,row in result["complete_real_helpers"].items():need(row["whole_utf8"].encode()==defs[n]and ident(row)==pin(defs[n]),"every entire actually executed helper body")
+ need(set(old["complete_real_helpers"])==set(expected["complete_real_helpers"])and len(expected["complete_real_helpers"])==328,"all328 original actual helpers retained")
+ actual_changed=sorted(n for n in old["complete_real_helpers"]if old["complete_real_helpers"][n]!=expected["complete_real_helpers"][n])
+ need(actual_changed==list(CI_OWNER147_EXECUTED_CHANGED),"exact four actual executed changed helper bodies")
+ rows=differences(old,expected);converted=[]
+ for r in observed:
+  p=r["path"]
+  if r.get("before_absent")is True:need(set(r)=={"path","before_absent","after"},"exact absent-before record");converted.append(dict(path=p,kind="added",after=r["after"]))
+  elif r.get("after_absent")is True:need(set(r)=={"path","after_absent","before"},"exact absent-after record");converted.append(dict(path=p,kind="removed",before=r["before"]))
+  else:need(set(r)=={"path","before","after"},"entire observed difference record");converted.append(dict(path=p,kind="changed",before=r["before"],after=r["after"]))
+ need(rows==converted and len(rows)==52,"all fifty-two complete observed differences retained")
+ old_edges=called_edges(prior_definitions);new_edges=called_edges(current_definitions)
+ source_rows=[];counter_rows=[];counts=dict(source=0,calls=0,steps=0)
+ for row in rows:
+  path=row["path"]
+  if "/calls/"in path:
+   counts["calls"]+=1
+   need(re.fullmatch(r"/graph_lifecycles/[0-4]/calls/(dptr|r43_local_getw_alpha_f64_partition_r39_v1)",path)is not None,"exact ten original graph call-counter changes")
+   parent=path.rsplit("/calls/",1)[0];name=path.rsplit("/",1)[1];before=pointer(old,parent)["calls"];after=pointer(expected,parent)["calls"]
+   need(all(type(n)is int and n>0 for n in before.values())and all(type(n)is int and n>0 for n in after.values()),"all complete positive actual call tables")
+   delta=16 if name=="dptr"else 96;need(row["after"]==row["before"]+delta,"exact observed graph call increment")
+   starts=set(actual_changed)&(set(before)|set(after));old_path=path_to(starts&set(before),name,old_edges,set(before));new_path=path_to(starts&set(after),name,new_edges,set(after))
+   need(starts and(old_path is not None or new_path is not None),"actual changed-source path to every changed call counter")
+   counter_rows.append(dict(**row,category="calls",delta=delta,prior_complete_calls=before,current_complete_calls=after,prior_source_call_path=old_path,current_source_call_path=new_path,actual_executed_changed_source={n:dict(before=pin(prior_definitions[n]),after=pin(current_definitions[n]))for n in sorted(starts)},counter_retained=True))
+  elif path.endswith("/steps"):
+   counts["steps"]+=1
+   need(re.fullmatch(r"/graph_lifecycles/[0-4]/steps",path)is not None and row["after"]==row["before"]+32,"exact five observed complete graph step increments")
+   parent=path.rsplit("/",1)[0];before=pointer(old,parent);after=pointer(expected,parent)
+   starts=set(actual_changed)&(set(before["calls"])|set(after["calls"]))
+   need(starts and type(before["steps"])is int and type(after["steps"])is int,"complete actual step-bearing records execute changed source")
+   counter_rows.append(dict(**row,category="steps",delta=32,prior_complete_calls=before["calls"],current_complete_calls=after["calls"],actual_executed_changed_source={n:dict(before=pin(prior_definitions[n]),after=pin(current_definitions[n]))for n in sorted(starts)},counter_retained=True))
+  else:
+   counts["source"]+=1;need(path.startswith(("/spec/","/full_function_inverses/","/complete_real_helpers/")),"all non-source/call/step fields exactly identical");source_rows.append(row)
+ need(counts==dict(source=37,calls=10,steps=5),"complete precise fifty-two source/call/step categories")
+ forward=copy.deepcopy(old)
+ for row in rows:replace_at(forward,row)
+ need(enc(forward)==expected_current_raw,"whole original134-to147 result forward")
+ inverse=copy.deepcopy(expected)
+ for row in reversed(rows):replace_at(inverse,row,True)
+ need(enc(inverse)==prior134_raw,"whole actual147-to134 result inverse")
+ return inverse,dict(schema="heptatorch.current110.complete-original-owner147-to134-relation.v1",actual_current_fresh_model=pin(current_raw),current147=pin(expected_current_raw),prior134=pin(prior134_raw),source=source,all52_differences=rows,counts=counts,all_individual_call_step_relations=counter_rows,source_metadata_relations=source_rows,all_other_complete_return_error_memory_lifetime_fields_identical=True,all_original_counter_fields_retained=True,all328_current_executed_helper_bodies_source_bound=True,whole_forward_inverse=True,original_complete_model_reexecution_required=True,full_SOURCE_admission=None,native_qualification=None)
+
+def verify(current,expected_current_raw,old_raw,difference_raw,union_raw,old_spec_raw,old_definitions,current_definitions,bridge):
+ required={"prior134_bridge","prior134_current_raw","prior134_difference_raw","prior134_union_raw","prior134_semantic_raw","prior134_definitions","current_semantic_raw","current_source_relation_raw","original_owner134_relation_raw"}
+ need(type(bridge)is dict and set(bridge)==required,"all exact current147 and original134 bridge inputs")
+ need(pin(bridge["original_owner134_relation_raw"])==CI_OWNER147_PINS["original_relation"],"entire unchanged original134 chain module")
+ previous134,current_proof=ci_owner147_current_to134(current,expected_current_raw,bridge["prior134_current_raw"],difference_raw,union_raw,bridge["prior134_union_raw"],bridge["prior134_semantic_raw"],bridge["current_semantic_raw"],bridge["current_source_relation_raw"],bridge["prior134_definitions"],current_definitions)
+ previous70,original_proof=CI_ORIGINAL_OWNER134_VERIFY(previous134,bridge["prior134_current_raw"],old_raw,bridge["prior134_difference_raw"],bridge["prior134_union_raw"],old_spec_raw,old_definitions,bridge["prior134_definitions"],bridge["prior134_bridge"])
+ need(original_proof["original633_relation_callable_unchanged"]is True and original_proof["all_original_counter_fields_retained"]is True,"entire original134/132/130 and633 relation executed")
+ return previous70,dict(schema="heptatorch.current110.complete-original-owner147-134-132-130-70-relation.v1",current147_to134=current_proof,complete_original134_to70=original_proof,all_original_relation_callables_unchanged=True,all_original_counter_and_observational_fields_retained=True,full_SOURCE_admission=None,native_qualification=None)

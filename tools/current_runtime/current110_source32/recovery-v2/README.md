@@ -1,0 +1,35 @@
+# Complete current110 SOURCE recovery components
+
+This package preserves the complete semantic147 constructor, original Owner execution record, exact wrapper repair and the new Owner147-to134-to132-to130-to70 relation. These components prepare the exact current110 endpoint for the original SOURCE and original32 gates. The full original gates remain unexecuted and unqualified.
+
+## Actual semantic construction
+
+The exact 49,728,384-byte original Owner134 archive was recovered through all 59 original pages. The original semantic factory's entire 54,235-byte prefix remains unchanged in the 69,653-byte constructor. All original function/helper transformations are retained, including the complete 148 and 161 inverse populations, all 134 prior rows, 147 current rows and fourteen helper bodies.
+
+Actual semantic preparation passed in 26.115 CPU seconds and 26.176 elapsed seconds under the original 60-CPU/90-wall-second and 2-GiB bounds. Seventeen construction negatives and twelve immutable-cache controls passed. The complete semantic output is 15,713,632 bytes, SHA-256 `45d72545811e3a850ae3d8e8280059e287b38debbd00e7a96f1de0b2adbf890c`; its complete construction proof is 5,854,320 bytes, SHA-256 `9e9343ad024be2db2105ccaef2f1b25040852469e2e059dca33c47801babdc5f`.
+
+The physical-v3 gate changes only the semantic-proof binding relative to the earlier full physical gate. Its complete original prefix and twenty-four definitions remain retained; all twenty-three original refusal controls were rerun successfully. This component result does not establish that the full historical SOURCE model ran through the physical adapter.
+
+## Original Owner execution and exact failure
+
+The original model returned its complete 3,024,844-byte result, SHA-256 `4aa57ce2667134d1d0265d9474e6fc9b038d320a0de9b142bc318fcf76c83448`. The complete result includes 328 helpers, 147 inverses, 29 readonly cases, four named cases, two lifetime cases and five graph cases.
+
+The enclosing child **exited 1** after the model return: the JSON serialization boundary compared mixed integer and string keys. Its original request, complete output, stdout, stderr and wait4 record are retained. The observed 87.641 CPU seconds and 87.801 elapsed seconds remain under the original 115-CPU/120-wall-second and 2-GiB limits; successful model return does not change the child's failure status.
+
+The repair changes one JSON-boundary line. Complete forward and inverse source relations, eight serialization regressions and twelve input-version postreads are retained. Later record recovery validates the original output; it does not reclassify the failed execution.
+
+## Complete Owner relation chain
+
+`owner147-chain/` retains the new full relation and every unchanged original layer. The entire 24,110-byte original134 module and nested 10,812-byte original130 module remain mandatory. The original 633 comparisons are retained: 134 source fields, 474 call fields and twenty-five step fields.
+
+All fifty-two additional observed fields are preserved with exact forward and inverse relations: 37 source/spec identities, ten call counters and five step counters. Each of the five graph records has the actual +16 dptr calls, +96 getter calls and +32 steps; these counters are neither discarded nor normalized away.
+
+The complete chain check passed with twenty-two component refusals and nine whole-chain refusals. Its positive execution used 4.5278 CPU seconds; the entire check population used 32.6793 CPU seconds. The complete proof is 14,811,258 bytes, SHA-256 `055c2a6e51050e427114f7d6ba963a31606bf8b6a6a5b064b7d1d5a90703aa44`, retained in its original single-zlib envelope.
+
+An initial test incorrectly expected trailing JSON whitespace to be rejected by the original130 parser. That failed fixture and its exact correction are retained; the production relation was unchanged. The Adj adapter's semantic endpoint update is included, but its full model has not executed.
+
+## Complete records and next integration
+
+The two semantic/Owner envelopes preserve all eighteen original files and exact numerical bytes; the root fully decompressed them and checked every member. The larger envelope's direct connector read failed twice, so twelve exact immutable Git segments were read and joined; the whole byte count, SHA-256 and original Git object SHA-1 all matched. No recompression or JSON-number reserialization was used to establish that original object.
+
+`INTERFACE.json`, the two delivery ledgers and root reviews describe actual input bindings. The future full SOURCE run must freshly execute the original Owner model, Core147, all current Getter branches, Adj and Query, followed by original32. Full SOURCE, original32, native qualification and all seventeen complete subsystem contracts remain separate open gates.
