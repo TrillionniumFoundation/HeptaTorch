@@ -24,7 +24,7 @@ The complete build custody includes all eleven original members, 55,858,847 byte
 
 ## Native comparison and formal status
 
-The first local full copy112 / two-round comparison started, but its completion was not retrieved before executor replacement. Its exact state is retained in `WIRE_EXECUTION_STATE.json`; it is not counted as a pass. A separately identified comparison of all original 112 inputs, two rounds and both images is now executing against the exactly restored image. Its result will be recorded separately. The original worker and outer limits remain 330 and 420 seconds, with 4 GiB address space and Nice 19.
+The first local full copy112 / two-round comparison started, but its completion was not retrieved before executor replacement. Its exact state is retained in `WIRE_EXECUTION_STATE.json`; it is not counted as a pass. The separately identified recovered comparison has now actually passed all original112 inputs, two rounds and both images:448 native processes and215,640 frames, all complete outputs equal to their original captures, exit0 and empty stderr. It finished in233.4155 outer seconds (233.0898 worker seconds) under the original330/420-second and4 GiB/Nice19 bounds. The entire1,464-file /57,434,106-byte actual input/output record is preserved losslessly; root independently decoded every immutable Git byte and all SHA-256/Git hashes. See `WIRE_RECOVERED_PROCESS.json`, `wire-recovered-actual-v1/` and `wire-custody-recovered-v1/`. The original interrupted attempt remains outcome-unknown.
 
 The distinct v9 formal [run 52906211096](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52906211096), at `cb1fbf9d133d26a8be25eed025079cf3f4a76a60`, has completed with failure in both original3043 steps. All first ten stages, including complete source110, fresh65, machine64 and original bridge controls, passed. Complete report readback and artifact preservation also passed. The full original failure artifact is being audited separately; this v10 candidate has not acquired either original3043 qualification.
 
@@ -37,3 +37,7 @@ Canonical current110, the global default, all original resource bounds and all s
 - `native-build/REPORT.json` and `build-custody/`: full diagnostic build and lossless original bytes.
 - `BENCHMARK_WIRE.py` and its complete inverse: all original copy112 inputs and comparator preserved.
 - `ROOT_REVIEW.json` and `DELIVERY_LEDGER.json`: exact published source and observed scope.
+
+## Observed wire replay cost
+
+The baseline used113.480162 summed process CPU seconds and117.878783400 summed wall seconds; the bulk-IO candidate used109.350541 CPU seconds and113.144272778 wall seconds. All per-case/two-round values remain in `WIRE_COST_ANALYSIS.json`. 22 cases exceed a1.10 CPU ratio in both rounds. These sequential observations do not establish a causal speedup or exclude local regressions. All wait4 RSS records share a57,744 KiB accounting floor and are not interpreted as independently measured native peak memory. Original3043 and complete application qualification remain required.
