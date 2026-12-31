@@ -2,6 +2,16 @@
 
 ## Current execution state
 
+### Scalar complete type and wire-value domains; all thirteen exact rejection cases
+
+The [type-domain proof](../reports/scalar_result_contract_v1/type-domain-proof-v2/COMPLETE_DELIVERY.json) covers all 192 input bits for each of 48 native default states through 18 disjoint regions / 864 full source executions. It joins every original 7,398 C++ observation and full error text to the unchanged HIA promotion closure. Root reran the exact actual 19,112-byte controller and recovered the identical full 9,736,418-byte proof, with 6,075 additional interval-comparison checks. Exact actual/published source identities and the initial LF-identity refusal are retained.
+
+The [wire-value proof](../reports/scalar_result_contract_v1/wire-domain-proof-v2/COMPLETE_DELIVERY.json) covers every 448-bit free record for opcodes 61102/61103/61104 and every current default. The full 326/56/9 disjoint partitions produce 18,768 complete abstract regions, 2,723,100 original source instructions and 129,168 applications of the proved eight-byte decoder. The entire 239,059,958-byte / 26,169-record proof is preserved by 14 complete compressed parts. Root verified the entire 5,413,957-byte compressed identity and independently checked all partition volumes, exact bit decoding and 6,075 extended comparisons. All 16 functions remain present; the one untaken invalid-promotion block is excluded by the complete caller guards, not removed.
+
+Seven additional complete negative archives now extend the six published cases to all thirteen: same-code kind, padding and opcode changes; a wrong packed default; and changes to HIA, original-model and admission-source roles. Each retains all 66 members, the exact final exception, exit 1, complete streams and reaping. Root reconstructed every complete ZIP and checked all actual terminal records. The original 1500/1800-second bounds remain; these diagnostic mutations make no aggregate 4 GiB claim. The two interrupted historical attempts remain unknown.
+
+These close the scoped HIA value-domain and rejection-evidence gaps. C++ frontend semantics, complete outer-frame and live Owner behavior, the formal runtime gate and production admission remain open. Default qualification and the existing same-two explicit-profile declarations are unchanged.
+
 ### HIA u8 cursor implementation and full v13 failure: complete current evidence
 
 The [u8 cursor candidate](../tools/current_runtime/current110_physical_cursor_u8_increments_candidate_v1/README.md) removes 16 pure arithmetic instructions in one complete HIA function, reducing its source from 7,597 to 6,916 bytes. Root verified all 33 whole-source edits forward/backward, the unchanged ordered memory/call lines, the entire mutation suffix, and five complete controller derivations. Actual validation retains all original 289 model cases / 58 first traps / 152 writing cases / ten mutants, all 12,220 fixed native frames and 140 full Owner snapshots, and the independent five-stream / 420-Owner comparison. All four complete source/native/fixed/paired capsules and the entire model proof are preserved.

@@ -1,5 +1,17 @@
 # Scalar/Scalar result type HIA candidate
 
+## Latest complete contract evidence
+
+The formal source/toolchain/fresh65/machine64 run passed under all original 600-second, aggregate 4 GiB, Nice and 14 machine limits; its full 536-member archive is preserved in [the formal delivery](../../../reports/scalar_result_contract_v1/formal-run-52972355076/COMPLETE_DELIVERY.json). The actual image retains 8,192 bytes of image space. Exact actual reader copies are separately preserved from published files that had one extra terminal LF.
+
+The [complete type-domain proof](../../../reports/scalar_result_contract_v1/type-domain-proof-v2/COMPLETE_DELIVERY.json) covers every 192-bit `(kind, low, high)` combination under each of 48 native defaults using 18 disjoint closed regions and 864 complete abstract executions. All 7,398 original C++ observations, all 3,888 normalized type-class pairs and all 1,770 full error texts are joined to the exact HIA source. Root executed the actual 19,112-byte controller, obtained the identical complete 9,736,418-byte proof, and independently checked 6,075 interval comparisons. The [actual-source supplement](../../../reports/scalar_result_contract_v1/type-domain-proof-v2/ACTUAL_SOURCE_SUPPLEMENT_DELIVERY.json) preserves both execution identities and the preceding strict refusal.
+
+The [wire-value proof](../../../reports/scalar_result_contract_v1/wire-domain-proof-v2/COMPLETE_DELIVERY.json) covers all 448 remaining record bits for each of opcodes 61102, 61103 and 61104 and each of 48 current defaults. Its 326/56/9 partitions are disjoint and complete; all 18,768 region executions, 2,723,100 original HIA instructions and 129,168 byte-decoder applications are retained in the entire 239,059,958-byte JSONL proof. Root reassembled the exact 5,413,957-byte compressed proof and independently executed the complete symbolic eight-byte decoder, checked all partitions, and checked 6,075 extended interval comparisons. Outer framing and Owner state are separate obligations.
+
+All [13 complete rejection cases](../../../reports/scalar_result_contract_v1/protocol-admission/mutations/ALL_THIRTEEN_COMPLETE_DECISIONS.json) are now retained. The additional seven cover same-code kind/padding/opcode changes, packed-default changes and changes to each of the HIA, model and admission source roles. Every actual reader exited 1 with the exact expected final exception, complete EOF and child reaping. Two interrupted historical attempts retain unknown terminals; later actual runs have separate identities.
+
+The C++ frontend contract, full outer-frame and live Owner behavior, formal 1500/1800 runtime gate and production admission remain open. The current explicit profiles still qualify the same two declarations; these source proofs do not add qualifications.
+
 This candidate implements the frozen `result_type.Scalar_Scalar` declaration at
 index 1298. Its 12 added HIA functions cover eight argument tags, the uint64
 constructor boundary, native C10 default dtype state, promotion and explicit
