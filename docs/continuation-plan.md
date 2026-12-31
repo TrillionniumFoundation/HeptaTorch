@@ -1120,3 +1120,29 @@ restoration, machine64/Owner/rollback observations and the source-owned verifier
 remain open. No additional qualified declaration, derivative or subsystem is
 claimed. The earlier two ScalarType contracts and all17 full subsystem gates
 remain unchanged. Complete checkpoint109 publication receipt is retained.
+
+
+## Checkpoint 111 — complete compact ordered-zero implementation and actual replay
+
+The compact HIA body removes28 pure conversion/address instructions while keeping
+all16 ordered loads and the exact mutation/refusal suffix. Complete preparation
+passed for4470 functions,44442 blocks,210380 instructions and64 units. The first
+native attempt was stopped by a stale two-compiler audit expectation after its
+provider compiled; its entire failed output is retained. The corrected exact
+one-compiler/one-linker attempt passed with63 original objects reused and all64
+whole object/stack checks. The image is16773120 bytes / SHA256
+f8098b82879f2259edb98a256c5ba598a12a5d63d93fa8ca2e66b697290babcd,
+with4096 bytes headroom under the unchanged16MiB limit.
+
+All279 model cases passed, with58 first traps,152 writing cases and9 rejected
+mutants. All279 complete input/output Owner bytes and ordered memory-event bytes
+match the original frozen proof. Modeled instructions at2048 nodes decrease from
+439423 to410695. The actual fixed native replay passed all12220 frames and140
+raw Owner captures; independent full readback passed all5 streams, all140 new,
+older and original expected Owners, all150 older files and24 boundaries.
+
+All130 components and six complete source/build/model/trace/readback capsules are
+published under tools/current_runtime/current110_compact_zero_candidate_v2/.
+Original65/formal3043/fullSOURCE qualification remains open. The ongoing formal
+zero CI, existing source profiles and all17 subsystem gates remain unchanged.
+The complete checkpoint110 publication receipt is retained.
