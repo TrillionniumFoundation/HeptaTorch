@@ -28,6 +28,10 @@ The complete chain check passed with twenty-two component refusals and nine whol
 
 An initial test incorrectly expected trailing JSON whitespace to be rejected by the original130 parser. That failed fixture and its exact correction are retained; the production relation was unchanged. The Adj adapter's semantic endpoint update is included, but its full model has not executed.
 
+## Current Getter147 component
+
+[getter147/](getter147/README.md) retains the complete current getter, unchanged original controller, all original 4,640-state populations and the separate 2,640-state copy54 branch matrix. Its actual child passed under the original component limits. The complete 64,251,352-byte proof was independently read and every one of the 6,387 trace changes reconstructed both ways. Selected copy54 branches may publish or acquire references; the component records their explicit bounded-contract scope. Core147 and full SOURCE integration remain required.
+
 ## Complete records and next integration
 
 The two semantic/Owner envelopes preserve all eighteen original files and exact numerical bytes; the root fully decompressed them and checked every member. The larger envelope's direct connector read failed twice, so twelve exact immutable Git segments were read and joined; the whole byte count, SHA-256 and original Git object SHA-1 all matched. No recompression or JSON-number reserialization was used to establish that original object.

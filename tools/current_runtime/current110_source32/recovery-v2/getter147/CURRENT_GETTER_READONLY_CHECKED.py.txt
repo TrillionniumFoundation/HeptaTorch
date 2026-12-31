@@ -1,0 +1,80 @@
+def ci_readonly_closure(definitions,roots):
+ found={};todo=list(roots)
+ while todo:
+  n=todo.pop()
+  if n in found:continue
+  need(n in definitions,"all additional validator callees defined "+n)
+  r=parse_body(definitions[n]);need(r["name"]==n,"one named complete definition");found[n]=r
+  for b in r["blocks"].values():
+   for line in b["lines"]:
+    a=re.fullmatch(r"\w+:\w+ = call\([^)]*\) (\{.*\})",line)
+    if a:
+     attrs=json.loads(a[1]);need(set(attrs)=={"function"}and type(attrs["function"])is str,"one direct call")
+     todo.append(attrs["function"])
+ rows=[];graph={};buffer_loads=[];global_ops={}
+ integer={"u8","u64","usize"}
+ for name,d in found.items():
+  calls=[];edges=[];ops={};assignments=0;max_params=0;all_names=set(d["all_names"])
+  for block,q in d["blocks"].items():
+   scope=dict(q["params"]);ended=False;max_params=max(max_params,len(q["params"]))
+   def args(s):
+    ns=s.split(",")if s else[]
+    need(all(n in scope for n in ns),"all values locally declared")
+    return[scope[n]for n in ns]
+   def edge(n,s):
+    need(n in d["blocks"]and args(s)==[t for k,t in d["blocks"][n]["params"]],"whole typed CFG edge")
+    edges.append([block,n])
+   for line in q["lines"]:
+    need(not ended,"no instruction after terminator")
+    a=re.fullmatch(r"(\w+):(\w+) = ([\w.]+)\(([^)]*)\)(?: (.*))?",line)
+    if a:
+     n,t,op,av,attrs=a.groups();ts=args(av)
+     need(t in integer|{"bool"}and n not in all_names,"unique typed assignment")
+     if op=="call":
+      attr=json.loads(attrs);need(set(attr)=={"function"}and attr["function"]in found,"complete recursive callee")
+      c=found[attr["function"]];need(ts==[ct for cn,ct in c["formal"]]and set(c["effects"])<=set(d["effects"]),"complete direct callee ABI")
+      rt=c["returns"][0];calls.append(dict(block=block,function=attr["function"],argument_types=ts,result_type=rt))
+     elif op=="const":
+      need(not ts and t in("u64","bool")and re.fullmatch(r'\{"value":(?:0|[1-9]\d*|true|false)\}',attrs or""),"pure typed u64 or bool literal")
+      v=json.loads(attrs)["value"];need((t=="u64"and type(v)is int and 0<=v<(1<<64))or(t=="bool"and type(v)is bool),"exact typed constant domain");rt=t
+     elif op=="int.cast":
+      need(attrs=='{"mode":"wrap"}'and len(ts)==1 and ts[0]in integer and t in integer,"pure integer cast");rt=t
+     else:
+      need(attrs is None,"no hidden pure operation attributes")
+      if re.fullmatch(r"compare\.(eq|ne|lt|le|gt|ge)",op):
+       need(len(ts)==2 and ts[0]==ts[1]and(ts[0]in integer or op in("compare.eq","compare.ne")and ts[0]=="bool"),"pure comparison");rt="bool"
+      elif op in("bool.and","bool.or"):need(ts==["bool","bool"],"pure Boolean operation");rt="bool"
+      elif op in("bit.and","bit.or","int.add.wrap","int.sub.wrap","int.mul.wrap","int.add.checked","int.mul.checked","int.div.checked","int.rem.checked","int.shl.checked","int.shr.checked"):
+       need(ts==["u64","u64"],"pure integer operation");rt="u64"
+      elif op=="select":need(len(ts)==3 and ts[0]=="bool"and ts[1]==ts[2],"pure select");rt=ts[1]
+      elif op=="buffer.load":
+       need(ts==["mutbuf","usize"]and t=="u8","read byte intrinsic only");rt="u8"
+       buffer_loads.append(dict(function=name,block=block,instruction=line))
+      else:raise AssertionError("write or unreviewed intrinsic "+op)
+     need(t==rt,"exact assignment type")
+     scope[n]=t;all_names.add(n);assignments+=1;ops[op]=ops.get(op,0)+1;global_ops[op]=global_ops.get(op,0)+1;continue
+    a=re.fullmatch(r"branch (\w+) (\w+)\(([^)]*)\) (\w+)\(([^)]*)\)",line)
+    if a:
+     need(scope.get(a[1])=="bool","typed branch");edge(a[2],a[3]);edge(a[4],a[5]);ended=True;continue
+    a=re.fullmatch(r"jump (\w+)\(([^)]*)\)",line)
+    if a:edge(a[1],a[2]);ended=True;continue
+    a=re.fullmatch(r"ret\(([^)]*)\)",line)
+    need(a is not None and args(a[1])==d["returns"],"complete typed return");ended=True
+   need(ended,"every block ends")
+  graph[name]=sorted({c["function"]for c in calls})
+  rows.append(dict(function=name,**pin(d["raw"]),whole_utf8=d["raw"].decode(),parameters=[t for n,t in d["formal"]],
+    returns=d["returns"],declared_effects=d["effects"],blocks=len(d["blocks"]),assignments=assignments,
+    ssa=len(all_names),max_parameters=max_params,operations=ops,complete_calls=calls,complete_typed_edges=edges))
+ seen=set();active=set()
+ def visit(n):
+  need(n not in active,"acyclic added-call graph")
+  if n in seen:return
+  active.add(n)
+  for c in graph[n]:visit(c)
+  active.remove(n);seen.add(n)
+ for n in roots:visit(n)
+ need(seen==set(found),"entire added closure")
+ return dict(roots=list(roots),function_count=len(found),total_function_bytes=sum(len(r["raw"])for r in found.values()),
+   functions=sorted(rows,key=lambda r:r["function"]),all_operations=global_ops,only_buffer_accesses=buffer_loads,
+   complete_recursive_calls_closed=True,function_callgraph_acyclic=True,unknown_intrinsics=0,write_intrinsics=0,
+   declared_write_effect_not_used_as_proof=True)
