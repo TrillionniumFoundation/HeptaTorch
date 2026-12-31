@@ -26,6 +26,23 @@ PROFILE = "runtime/current110/PROFILE.json"
 PROFILE_PIN = (21724, "f7066be330237dbb7270c1acfca4f1d15fed6d295e01c46bbba353532d986431")
 MACHINE = "tools/current_runtime/current110_machine64.py"
 MACHINE_PIN = (42267, "0301168f3872e660b241867c6f79d4e309f122bd44947ebe9a696e10d61bdb97")
+API112 = "tools/current_runtime/current110_api112.py"
+API112_PIN = (14359, "517d29c3e6612f39812aaa63f4e718b4e76885b78eb317a497eba1bef55d414c")
+API112_INPUT_PINS = {
+    "ADMISSION.py": (19478, "fc25f27055fabe67e4d329f2c27fd99f687f6191159dddc3847ff375fa585a17"),
+    "ORIGINAL_CONTROLLER.py": (12176, "5794d5bad47d7fd4bec16a89c33b663b452401166f7c554748d3eefe0f1be4b2"),
+    "ORIGINAL_LAUNCH.json": (543750, "23dbc1d592cea19bd7ae43c7c4a3a51bdb2702c584f9e07be7b0f77e5ca81fd8"),
+    "ORIGINAL_PATCH.json": (427867, "aa9d8eb38543eed596dfadc931af74affba0a752e944dacc4c671bd0c5af32a3"),
+    "ORIGINAL_PLAN.json": (58357, "432a394960e1523a9c09c3d53d7396eec71360fa3efc9ebeb2234f9af5d1c3d4"),
+    "ORIGINAL_REQUEST.json": (503290, "87bddbaf86d871853defb0747c3ae3929202997f67adc443b2f40c93a2ea0d53"),
+    "REQUIRED_TEN_FUNCTIONS.json": (103547, "45f891d288a03aa98d02d6a7d288b78ad0b014803499c1df272da34d2888a3be"),
+    "CI_ADMISSION.py": (34307, "350e251a7856b08263b61aac5f04041e13a06dae4ee6ee518976f3ce448c76f0"),
+    "FACTORY.py": (12157, "31a27d7f48d44c45b3e3a16b0d77e926e21ae865082a2dc89a1363bee55d1258"),
+}
+COPY_FIXED = "tools/current_runtime/current110_copy_fixed.py"
+COPY_FIXED_PIN = (34466, "14c373cb9d75b518cf8c27a7650a690742f56e9cc5140058814dd92cd28a4015")
+COPY_FIXED_INPUTS = "tests/current110_copy_fixed/FROZEN_INPUTS.json"
+COPY_FIXED_INPUTS_PIN = (13569, "a5a4985e4e7d87a6036e35c74958e1fb14b1ae526f640da1fe16f2124bad61ed")
 SOURCE_PINS = {
     "BUILD.py": (10159, "d19ba230eb0d3975add4b67086cfce5251a9322e1f24ee0c1a4ae3688b32a4f4"),
     "audit.py": (6906, "348d654ea3b728f4e741a75a01d699178264db26eacda6b0de1da4177c5ef694"),
@@ -120,8 +137,8 @@ def duration_seconds(value):
     need(position and not value[position:].strip(), "incomplete systemd duration")
     return total
 
-def observe_limits(unit, expected_nice):
-    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source|machine)-[0-9]+-[0-9]+", unit),
+def observe_limits(unit, expected_nice, memory_max=MEMORY_MAX, wall_seconds=WALL_SECONDS):
+    need(re.fullmatch(r"heptatorch-current110-(?:toolchain|native|source|machine|api112|copy112|fixed208)-[0-9]+-[0-9]+", unit),
          "explicit CI stage service name required")
     cgroup_text = Path("/proc/self/cgroup").read_text()
     rows = [line[3:] for line in cgroup_text.splitlines() if line.startswith("0::")]
@@ -131,7 +148,7 @@ def observe_limits(unit, expected_nice):
          "canonical cgroup required")
     cgroup = Path("/sys/fs/cgroup").joinpath(*relative.parts[1:])
     memory = (cgroup / "memory.max").read_text().strip()
-    need(memory == str(MEMORY_MAX), "observed aggregate memory.max must be 4 GiB")
+    need(memory == str(memory_max), "observed aggregate memory.max must equal the exact stage budget")
     nice = os.getpriority(os.PRIO_PROCESS, 0)
     need(nice == expected_nice, "observed process nice differs from the stage policy")
     names = ("MemoryMax", "RuntimeMaxUSec", "Nice", "KillMode", "User", "ControlGroup",
@@ -146,7 +163,7 @@ def observe_limits(unit, expected_nice):
         properties[key] = value
     need(set(properties) == set(names), "complete service property response required")
     need(properties["MemoryMax"] == memory and properties["Nice"] == str(expected_nice)
-         and duration_seconds(properties["RuntimeMaxUSec"]) == WALL_SECONDS
+         and duration_seconds(properties["RuntimeMaxUSec"]) == wall_seconds
          and properties["KillMode"] == "control-group"
          and properties["ControlGroup"] == rows[0]
          and properties["ExecMainPID"] == str(os.getpid())
@@ -168,7 +185,7 @@ def observe_limits(unit, expected_nice):
             cpu_limits.append({"cgroup": str(parent), "cpu_max": raw, "quota": quota, "period": int(period)})
     need(cpu_limits and cpu_limits[0]["cgroup"] == str(cgroup) and cpu_limits[0]["quota"] == "max",
          "the stage must not impose a CPU quota")
-    return {"aggregate_memory_max_bytes": MEMORY_MAX, "runtime_max_seconds": WALL_SECONDS,
+    return {"aggregate_memory_max_bytes": memory_max, "runtime_max_seconds": wall_seconds,
             "nice": nice, "service_CPU_quota": None, "ancestor_CPU_limits": cpu_limits,
             "service": unit, "properties": properties,
             "systemctl_argv": command, "systemctl_stdout": result.stdout.decode(),
@@ -287,7 +304,7 @@ def complete_machine_result(result, native_result, output, bind):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("stage", choices=("source", "toolchain", "native", "machine"))
+    parser.add_argument("stage", choices=("source", "toolchain", "native", "machine", "api112", "copy112", "fixed208"))
     parser.add_argument("--unit", required=True)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--head", required=True)
@@ -297,6 +314,7 @@ def main(argv=None):
     parser.add_argument("--supervisor-bytes", type=int)
     parser.add_argument("--supervisor-sha256")
     parser.add_argument("--native-report", type=Path)
+    parser.add_argument("--machine-report", type=Path)
     args = parser.parse_args(argv)
     need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,
          "isolated assertion-enabled standard-library execution required")
@@ -334,7 +352,9 @@ def main(argv=None):
         actual_head = subprocess.check_output(["/usr/bin/git", "-C", str(root), "rev-parse", "HEAD"],
                                               timeout=10, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"}).decode().strip()
         need(actual_head == args.head, "checkout differs from requested commit")
-        report["limits"] = observe_limits(args.unit, 19 if args.stage in ("toolchain", "machine") else 0)
+        report["limits"] = observe_limits(args.unit, 19 if args.stage in ("toolchain", "machine", "api112", "copy112", "fixed208") else 0,
+                                         536870912 if args.stage == "api112" else MEMORY_MAX,
+                                         130 if args.stage == "api112" else 420 if args.stage in ("copy112", "fixed208") else WALL_SECONDS)
         save(output / "OBSERVED_LIMITS.json", report["limits"])
         report["python"] = {"executable": sys.executable, "version": sys.version,
                             "platform": platform.platform(), "machine": platform.machine()}
@@ -380,6 +400,70 @@ def main(argv=None):
                 command = [sys.executable, "-I", "-S", "-B", str(root / MACHINE),
                            "--package", str(root / "runtime/current110"), "--report", str(native_report),
                            "--output", str(output / "result")]
+            elif args.stage in ("api112", "copy112", "fixed208"):
+                need(args.native_report is not None and args.machine_report is not None,
+                     "actual complete new CI65 and machine64 reports required")
+                native_report = plain_path(args.native_report)
+                machine_report = plain_path(args.machine_report)
+                native_root, machine_root = native_report.parent.parent, machine_report.parent.parent
+                need(native_report.name == machine_report.name == "REPORT.json"
+                     and native_report.parent.name == machine_report.parent.name == "result"
+                     and native_root.name == "native" and machine_root.name == "machine"
+                     and native_root.parent == machine_root.parent == output.parent
+                     and output.name == args.stage, "one explicit CI run and new family output")
+                native_outer = parse(bind(native_root / "REPORT.json"))
+                native_result = parse(bind(native_report))
+                machine_outer = parse(bind(machine_root / "REPORT.json"))
+                machine_result = parse(bind(machine_report))
+                for previous, stage_name, expected, child_result in (
+                    (native_outer, "native", "PASS_INDEPENDENT_NATIVE_BUILD_ONLY", native_result),
+                    (machine_outer, "machine", "PASS_INDEPENDENT_COMPLETE64_MACHINE_READBACK_ONLY", machine_result)):
+                    need(previous["schema"] == report["schema"] and previous["stage"] == stage_name
+                         and previous["head"] == args.head and previous["status"] == expected
+                         and previous["all_watched_inputs_unchanged"] is True
+                         and previous["native_result" if stage_name == "native" else "machine_result"] == child_result,
+                         "whole previous genuine CI stage")
+                    need(previous["limits"]["aggregate_memory_max_bytes"] == MEMORY_MAX
+                         and previous["limits"]["runtime_max_seconds"] == WALL_SECONDS
+                         and previous["limits"]["nice"] == (0 if stage_name == "native" else 19)
+                         and previous["limits"]["service_CPU_quota"] is None,
+                         "both original prerequisite resource budgets")
+                    p = previous["process"]
+                    need(p["exit_code"] == 0 and p["stdout_EOF"] is True and p["stderr_EOF"] is True
+                         and p["all_child_processes_terminated"] is True and p["stderr"]["bytes"] == 0,
+                         "complete prerequisite terminal and streams")
+                report["machine_prerequisite"] = complete_machine_result(
+                    machine_result, native_result, machine_root, bind)
+                if args.stage == "api112":
+                    bind(root / API112, API112_PIN)
+                    for name, identity in API112_INPUT_PINS.items():
+                        bind(root / "tools/current_runtime/current110_api112" / name, identity)
+                    command = [sys.executable, "-I", "-S", "-B", str(root / API112),
+                               "--package", str(root / "runtime/current110"),
+                               "--native-report", str(native_report), "--machine-report", str(machine_report),
+                               "--head", args.head, "--output", str(output / "result")]
+                else:
+                    bind(root / COPY_FIXED, COPY_FIXED_PIN)
+                    frozen = parse(bind(root / COPY_FIXED_INPUTS, COPY_FIXED_INPUTS_PIN))
+                    need(frozen["schema"] == "heptatorch.current110.copy-fixed-ci.fixed-inputs.v1",
+                         "complete original family fixed input declarations")
+                    declared = list(frozen["original"].values()) + [frozen["common_admission"]]
+                    declared += [row for item in frozen["historical"].values()
+                                 for row in item["files"].values()]
+                    need(len(frozen["original"]) == 11
+                         and set(frozen["historical"]) == {"copy112", "fixed208"}
+                         and all(len(item["files"]) == 10 for item in frozen["historical"].values()),
+                         "all eleven original sources and twenty historical actual records")
+                    for row in declared:
+                        relative = PurePosixPath(row["path"])
+                        need(not relative.is_absolute() and ".." not in relative.parts,
+                             "explicit committed probe input path")
+                        bind(root.joinpath(*relative.parts), (row["bytes"], row["sha256"]))
+                    command = [sys.executable, "-I", "-S", "-B", str(root / COPY_FIXED),
+                               "--repository", str(root), "--package", str(root / "runtime/current110"),
+                               "--native-report", str(native_report), "--machine-report", str(machine_report),
+                               "--family", args.stage, "--head", args.head,
+                               "--output", str(output / "result")]
             else:
                 need(args.toolchain is not None and args.supervisor is not None
                      and args.supervisor_bytes is not None and args.supervisor_bytes > 0
@@ -420,6 +504,132 @@ def main(argv=None):
             report["machine_proof_readback"] = complete_machine_result(result, native_result, output, bind)
             report["machine_result"] = result
             report["status"] = "PASS_INDEPENDENT_COMPLETE64_MACHINE_READBACK_ONLY"
+        elif args.stage == "api112":
+            result = parse(bind(output / "result/REPORT.json"))
+            need(result["schema"] == "heptatorch.current110.api112.ci-result.v1"
+                 and result["status"] == "PASS_CURRENT110_ORIGINAL112_DEFAULT_OUTPUT_API_CASES"
+                 and result["execution_origin"] == "new-independent-CI-execution"
+                 and result["head"] == args.head and result["all_inputs_unchanged"] is True
+                 and result["historical_H_job_completion_claimed"] is False
+                 and result["native"] == native_result["native"]
+                 and result["source_index"] == machine_result["source_index"],
+                 "this same actual current CI65/machine API execution")
+            need(result["planned_cases"] == result["passed"] == result["actual_native_children"] == 112
+                 and result["original18_complex_cases_passed"] == 18 and result["native_execution"] is True
+                 and result["runtime_qualified"] is False and result["full_SOURCE_admission"] is None
+                 and result["resources"] == {"cpu_seconds": 90, "alarm_seconds": 120,
+                     "timeout_seconds": 130, "memory_max_bytes": 536870912, "nice": 19},
+                 "all original112 cases,18 complex cases and original API resources")
+            api = result["api_result"]
+            need(api["status"] == "PASS_112_DEFAULT_OUTPUT_API_CASES"
+                 and len(api["cases"]) == len(api["actual_children"]) == api["passed"] == 112
+                 and api["fatal"] is None and api["native"] == result["native"]
+                 and all(case["status"] == "PASS_DEFAULT_OUTPUT_CASE" for case in api["cases"]),
+                 "complete original numerical/API result retained")
+            for key in ("report", "handoff"):
+                row = result["complete_actual_validation"][key]
+                bind(Path(row["path"]), (row["bytes"], row["sha256"]))
+            row = result["worker_process"]
+            worker = parse(bind(Path(row["path"]), (row["bytes"], row["sha256"])))
+            need(worker["exit_code"] == 0 and worker["child_reaped"] is True
+                 and worker["env"] == {} and worker["stderr"]["bytes"] == 0,
+                 "complete original worker process")
+            for key in ("stdout", "stderr"):
+                row = worker[key]
+                bind(Path(row["path"]), (row["bytes"], row["sha256"]))
+            report["api112_result"] = result
+            report["status"] = "PASS_INDEPENDENT_ORIGINAL112_DEFAULT_OUTPUT_API_ONLY"
+        elif args.stage in ("copy112", "fixed208"):
+            result_root = output / "result"
+            result = parse(bind(result_root / "REPORT.json"))
+            count = 112 if args.stage == "copy112" else 208
+            need(result["schema"] == "heptatorch.current110.copy-fixed-ci.actual.v1"
+                 and result["status"] == "PASS_COMPLETE_ORIGINAL_NATIVE_COMPARISON"
+                 and result["family"] == args.stage and result["head"] == args.head
+                 and result["execution_origin"] == "new-independent-CI-execution"
+                 and result["historical_H_job_completion_claimed"] is False
+                 and result["native"] == native_result["native"]
+                 and result["case_count"] == result["comparison_passed"] == count
+                 and result["error"] is None and result["all_inputs_unchanged"] is True
+                 and result["native_execution"] is True and result["Torch_execution"] is False
+                 and result["qualification"] is None and result["full_SOURCE_admission"] is None
+                 and result["full_pytorch_rewrite_complete"] is False,
+                 "whole actual original comparison, never observation-only success")
+            need(result["resources"] == {"worker_timeout_seconds": 330, "comparator_timeout_seconds": 30,
+                 "native_and_replay_timeout_seconds": 10, "outer_timeout_seconds": 420,
+                 "memory_max_bytes": 4294967296, "nice": 19, "cpu_quota": None},
+                 "all original native and comparison resource bounds")
+            def whole_probe(row, name):
+                need(set(row) == {"path", "bytes", "sha256"}
+                     and row["path"] == str(result_root / name), "exact complete family output row")
+                return bind(result_root / name, (row["bytes"], row["sha256"]))
+            comparison = parse(whole_probe(result["comparison"], "COMPARISON.json"))
+            actual = parse(whole_probe(result["actual"], "actual/REPORT.json"))
+            plan = parse(whole_probe(result["plan"], "EXECUTED_PLAN.json"))
+            whole_probe(result["plan_relation"], "COMPLETE_PLAN_WHOLE_INVERSE.json")
+            admission = parse(whole_probe(result["complete_admission"], "COMPLETE_ADMISSION.json"))
+            source_lock = parse(whole_probe(result["source_lock"], "SOURCE_LOCK.json"))
+            actual_lock = parse(whole_probe(result["actual_lock"], "ACTUAL_LOCK.json"))
+            need(admission["units_decoded"] == 64 and admission["processes"] == 65
+                 and admission["all64_views_and_whole_stack_recomputed"] is True
+                 and admission["whole_link_request_equal"] is True
+                 and admission["native"] == native_result["native"]
+                 and source_lock["source_index"] == machine_result["source_index"]
+                 and actual_lock["cold_report"]["path"] == str(native_report)
+                 and actual_lock["machine_report"]["path"] == str(machine_report),
+                 "full same-run source/object/stack/link admission before original worker")
+            need(comparison["status"] == "PASS"
+                 and comparison["count"] == comparison["passed"] == count
+                 and comparison["actual"] == result["actual"] and comparison["plan"] == result["plan"]
+                 and len(plan["cases"]) == len(actual["cases"]) == len(comparison["cases"]) == count
+                 and actual["observed"] == actual["native_sessions"] == count
+                 and actual["backend"] == "native" and actual["native_imported_oracle_modules"] == []
+                 and actual["immutable_installation"] is None
+                 and [r["id"] for r in plan["cases"]] == [r["id"] for r in actual["cases"]]
+                     == [r["id"] for r in comparison["cases"]]
+                 and all(r["pass"] is True and r["differences"] == [] for r in comparison["cases"]),
+                 "every original case and every compared field actually passes")
+            for key in ("exact_all_integer_words_including_NaN_signed_zero_and_infinity",
+                        "exact_metadata_identity_error_type_message_warnings", "original_cpu_profile_unchanged"):
+                need(comparison[key] is True, "whole original comparison predicate: " + key)
+            need(all(r["status"] == "PASS_OBSERVATION"
+                     and r["ownership"]["only_descriptor_pages_remain"] is True
+                     and r["ownership"]["all_eight_tables_checked"] is True
+                     and r["replay"]["all_wire_bytes_equal"] is True for r in actual["cases"]),
+                 "all original Owner cleanups and fresh complete wire replays")
+            if args.stage == "copy112":
+                need(actual["entry_policy"] == "current" and actual["raw_refusals"] == 448
+                     and all(len(r["raw_version_refusals"]) == 4
+                             and r["public_copy_wire"]["actual_copy_call_verified"] is True
+                             for r in actual["cases"]), "all112 public copies and448 original raw refusals")
+            need(len(result["processes"]) == 2 and result["worker"] == result["processes"][0],
+                 "one original worker and one unchanged comparator")
+            for row, stem, timeout in zip(result["processes"],
+                    ("WORKER", "COMPARISON_PROCESS"), (330, 30)):
+                p = parse(whole_probe(row, stem + ".json"))
+                need(p["exit_code"] == 0 and p["timed_out"] is False
+                     and p["timeout_seconds"] == timeout and p["child_reaped"] is True
+                     and p["stdout_EOF"] is True and p["stderr_EOF"] is True
+                     and p["stderr"]["bytes"] == 0
+                     and p["execution_origin"] == "new-independent-CI-execution"
+                     and p["original_H_job_completion_claimed"] is False,
+                     "actual original worker/comparator terminal and EOF")
+                whole_probe(p["stdout"], stem + ".stdout.bin")
+                whole_probe(p["stderr"], stem + ".stderr.bin")
+            for key, name in (("request", "REQUEST.json"),
+                              ("historical_reference", "COMPLETE_HISTORICAL_REFERENCE_BINDING.json"),
+                              ("complete_inputs", "COMPLETE_INPUT_READBACK.json"),
+                              ("output_inventory", "COMPLETE_OUTPUT_INVENTORY.json")):
+                whole_probe(result[key], name)
+            handoff = parse(bind(result_root / "HANDOFF.json"))
+            whole_probe(handoff["report"], "REPORT.json")
+            need(handoff["status"] == result["status"] and handoff["comparison"] == result["comparison"]
+                 and handoff["actual"] == result["actual"] and handoff["case_count"] == count
+                 and handoff["execution_origin"] == "new-independent-CI-execution"
+                 and handoff["historical_H_job_completion_claimed"] is False
+                 and handoff["full_runtime_qualification"] is None, "whole original family handoff")
+            report["copy_fixed_result"] = result
+            report["status"] = "PASS_INDEPENDENT_ORIGINAL_" + args.stage.upper() + "_NATIVE_ONLY"
         else:
             result = parse(bind(output / "result/REPORT.json"))
             need(result["status"] == "PASS_CI_FRESH_ORIGINAL65_BUILD"

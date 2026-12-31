@@ -94,8 +94,16 @@ completed, and the original 14 limits remained unchanged.
 
 The portable input profile keeps `expected_native_sha256` null. The actual
 supervised build records supply the executable identity for subsequent machine,
-API and numerical gates. Machine64 is connected to CI in this change; its first
-run, API112 and numerical975 remain separate acceptance steps.
+API and numerical gates. Independent CI run
+[52858865631](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52858865631)
+reproduced the same image, checked all 64 machine objects and all 8,371 function
+paths, and verified the complete original 65-process trace. The longest path is
+463,760 bytes and the stack requirement is 467,856 bytes, including the original
+4,096-byte reserve. Complete original reports and the original compressed proof
+are retained in `tools/current_runtime/current110_ci_evidence/run52858865631`.
+The original API112, copy112, fixed208 and numerical975 populations are separate
+application acceptance steps; their current CI adapters use a fresh same-run
+build and machine result.
 
 Default promotion requires the original compile, source, numerical, ownership
 and source-owned acceptance gates at the same endpoint. Existing `all`,

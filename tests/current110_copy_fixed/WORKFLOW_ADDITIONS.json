@@ -1,0 +1,42 @@
+{
+  "schema": "heptatorch.current110.copy-fixed-ci.workflow-additions.v1",
+  "basis_driver": "48d9909f1ec8e749819e089ca3bfa7da12c3b276",
+  "do_not_replace_existing_workflow": true,
+  "insert_after": "machine; independent of API112 numerical outcome",
+  "checkout_paths_add": [
+    "tools/current_runtime/current110_copy_fixed.py",
+    "tests/current110_copy_fixed",
+    "tools/current_runtime/current110_api112",
+    "tools/current_runtime/r54_page_stack_probe_chain_v1/actual_complete/copy112_torch",
+    "tools/current_runtime/r54_page_stack_probe_chain_v1/actual_complete/fixed208_torch"
+  ],
+  "trigger_paths_add": [
+    "tools/current_runtime/current110_copy_fixed.py",
+    "tests/current110_copy_fixed/**"
+  ],
+  "syntax_check_paths_add": [
+    "tools/current_runtime/current110_copy_fixed.py",
+    "tests/current110_copy_fixed"
+  ],
+  "steps": [
+    {
+      "name": "Check unchanged original copy112/fixed208 comparators and adapter controls",
+      "id": "copy_fixed_controls",
+      "if": "${{ !cancelled() }}",
+      "run": "set -euo pipefail\npython3 -I -S -B tests/current110_copy_fixed/test_adapter.py 2>&1 | tee \"$CURRENT110_CI_ROOT/copy-fixed-tests.log\"\n"
+    },
+    {
+      "name": "Run complete original copy112 native comparison and Owner/wire replay",
+      "id": "copy112",
+      "if": "${{ !cancelled() && steps.native.outcome == 'success' && steps.machine.outcome == 'success' && steps.copy_fixed_controls.outcome == 'success' }}",
+      "run": "set -euo pipefail\nunit=\"heptatorch-current110-copy112-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=420s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_ci.py\" copy112 \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/copy112\" \\\n  --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" \\\n  --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\"\n"
+    },
+    {
+      "name": "Run complete original fixed208 native comparison and Owner/wire replay",
+      "id": "fixed208",
+      "if": "${{ !cancelled() && steps.native.outcome == 'success' && steps.machine.outcome == 'success' && steps.copy_fixed_controls.outcome == 'success' }}",
+      "run": "set -euo pipefail\nunit=\"heptatorch-current110-fixed208-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=420s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current110_ci.py\" fixed208 \\\n  --unit \"$unit\" --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$CURRENT110_CI_ROOT/fixed208\" \\\n  --native-report \"$CURRENT110_CI_ROOT/native/result/REPORT.json\" \\\n  --machine-report \"$CURRENT110_CI_ROOT/machine/result/REPORT.json\"\n"
+    }
+  ],
+  "artifact_policy": "Retain the existing complete CI_ROOT artifact upload; both family result/actual trees contain original cases, wire and Owner captures."
+}
