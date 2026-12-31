@@ -1,0 +1,280 @@
+{
+  "after": {
+    "bytes": 5309,
+    "sha256": "afead584f6381bb11fd103d24878809b49f28d2ef0928ae37e1a75561a9d2537",
+    "whole_utf8": "\"\"\"Read the existing root diagnostic bytes and bind identical formal source110.\"\"\"\nimport hashlib,json\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent\nSOURCE=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/source-v5/package')\nRECORDED_SOURCE=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/source-v5/package')\nNATIVE_ROOT=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/native-build-v2')\nCONTROL=Path('/workspace/heptatorch-physical-cursor-u8-bulk-io-v1')\nFORMAL=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-formal-v1/formal-combined/package/runtime/current110_capacity_souget_physical_u8_bulk_io')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return (json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef main():\n old_raw=(SOURCE/'PROFILE.json').read_bytes();new_raw=(FORMAL/'PROFILE.json').read_bytes();old=json.loads(old_raw);new=json.loads(new_raw)\n assert pin(old_raw)==dict(bytes=28635,sha256='1ad8afb0c5d8c41fd9d8b4b39b6d671ff8e4158aa641a393c78fc4692571b263')\n assert pin(new_raw)==dict(bytes=28635,sha256='1ad8afb0c5d8c41fd9d8b4b39b6d671ff8e4158aa641a393c78fc4692571b263')\n assert old_raw==new_raw and old['files']==new['files']and old['builder']==new['builder']and old['original14_limits']==new['original14_limits']and len(old['files'])==110\n report_raw=(CONTROL/'NATIVE_BUILD_REPORT_V2.json').read_bytes();r=json.loads(report_raw)\n assert pin(report_raw)==dict(bytes=388885,sha256='9dcd160bccdd6345ebcddc57f0349b4046423d3dadd4299b55a70b60df0ffcba')\n prep_raw=(CONTROL/'SOURCE_PREPARATION_REPORT_V5.json').read_bytes();assert pin(prep_raw)==r['source_preparation']\n assert r['status']=='PASS_DIAGNOSTIC_BUILD_ONLY'and r['all_inputs_unchanged']and r['all14_original_limits']==new['original14_limits']\n assert len(r['processes'])==2 and all(x['exit_code']==0 and x['stdout_EOF']and x['stderr_EOF']and x['stderr']['bytes']==0 for x in r['processes'])\n watched={x['path']:x for x in r['watched_inputs']};rows=[]\n for n,expected in sorted(old['files'].items()):\n  a=(SOURCE/n).read_bytes();b=(FORMAL/n).read_bytes();assert a==b and pin(a)==expected\n  row=watched[str(RECORDED_SOURCE/n)];assert {k:row[k]for k in('bytes','sha256')}==expected\n  rows.append(dict(path=n,**expected))\n assert len(r['parent64_objects'])==len(r['complete64_objects'])==64 and r['reused_original_objects']==63\n assert sum(x['fresh_compilation']is True for x in r['complete64_objects'])==1\n original_objects={x['name']:x for x in r['parent64_objects']}\n for x in r['complete64_objects']:\n  assert pin((NATIVE_ROOT/'objects'/(x['name']+'.o')).read_bytes())==x['object']\n  assert x['source']==old['files']['source82/tools/current_runtime/source/units/'+x['name']+'.hepta']\n  if x['fresh_compilation']:\n   assert x['name']=='owners'and x['source']==r['processes'][0]['input']and x['object']==r['processes'][0]['stdout']\n  else:assert x['source']==original_objects[x['name']]['source']and x['object']==original_objects[x['name']]['object']\n assert len(r['complete_source_reads'])==65\n for row in r['complete_source_reads']:assert {k:row[k]for k in('bytes','sha256')}==old['files']['source82/tools/current_runtime/source/'+row['logical']]\n for item in(old['builder'],old['stack_inspector']):\n  a=(SOURCE/item['path']).read_bytes();b=(FORMAL/item['path']).read_bytes();assert a==b and pin(a)=={k:item[k]for k in('bytes','sha256')}\n native=(NATIVE_ROOT/'heptatorch').read_bytes();np=pin(native)\n assert pin((NATIVE_ROOT/'linker.input').read_bytes())==r['processes'][1]['input'] and (NATIVE_ROOT/'linker.stdout').read_bytes()==native\n assert np==dict(bytes=16773120,sha256='951c2c4c36cd2530b650d775b24971465854ce72ba43639ace2a623ac8422a69')=={k:r['native'][k]for k in('bytes','sha256')}\n assert len(native)+4096==new['original14_limits']['image_bytes']and r['image_headroom_bytes']==4096 and r['complete64_stack']['maximum_path_bytes']==468608\n output=dict(schema='heptatorch.capacity-souget-physical-u8-bulk-io.root-diagnostic-source-binding.v1',status='PASS_EXISTING_DIAGNOSTIC_BYTES_AND_IDENTICAL_FORMAL_SOURCE',root_build_report=pin(report_raw),root_source_preparation_report=pin(prep_raw),root_original_profile=pin(old_raw),formal_identical_profile=pin(new_raw),source110=rows,source_files=110,root_actual_source_reads=65,native=np,image_headroom_bytes=4096,complete64_actual_object_bytes_read=True,complete_link_input_read=True,recorded_native_path=r['native']['path'],restored_native_path=str(NATIVE_ROOT/'heptatorch'),original_temporary_entity_continuity_claimed=False,all14_limits=new['original14_limits'],original_actual_native_processes=2,reused_original_objects=63,fresh_original_provider_objects=1,native_processes_executed_by_this_reader=0,maximum_stack_path_bytes=468608,root_full65_qualification=r['fresh65_qualification'],root_original3043_qualification=r['original3043_qualification'],formal_source_qualification='PASS_SOURCE_AND_BINDINGS_ONLY',formal_fresh65_qualification=None,formal_machine64_qualification=None,formal_original3043_qualification=None)\n dest=ROOT/'ACTUAL_EXISTING_ROOT_DIAGNOSTIC_BINDING.json'\n with dest.open('xb')as f:f.write(enc(output))\n assert dest.read_bytes()==enc(output);print(json.dumps(dict(status=output['status'],report=pin(enc(output))),sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "before": {
+    "bytes": 5336,
+    "sha256": "db9fd082af9904288fc1659b8fa695fff93d34a874fbfe679a320edacc6a8803",
+    "whole_utf8": "\"\"\"Read the existing root diagnostic bytes and bind identical formal source110.\"\"\"\nimport hashlib,json\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent\nSOURCE=Path('/dev/shm/heptatorch-physical-cursor-formal-v1/root-fixed-inputs/source/package')\nRECORDED_SOURCE=Path('/dev/shm/heptatorch-root-capacity-souget-physical-cache-recovery-v2/source/package')\nNATIVE_ROOT=Path('/dev/shm/heptatorch-physical-cursor-formal-v1/root-fixed-inputs/native')\nCONTROL=Path('/workspace/heptatorch-root-capacity-souget-physical-cache-recovery-v2')\nFORMAL=Path('/dev/shm/heptatorch-physical-cursor-formal-v1/formal-combined/package/runtime/current110_capacity_souget_physical_cursor')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(j):return (json.dumps(j,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef main():\n old_raw=(SOURCE/'PROFILE.json').read_bytes();new_raw=(FORMAL/'PROFILE.json').read_bytes();old=json.loads(old_raw);new=json.loads(new_raw)\n assert pin(old_raw)==dict(bytes=25886,sha256='3af3ba7a0103b74dba3efdab9e8b9fc7f9c581f4f4ed6944aba8246df8b45da8')\n assert pin(new_raw)==dict(bytes=25886,sha256='3af3ba7a0103b74dba3efdab9e8b9fc7f9c581f4f4ed6944aba8246df8b45da8')\n assert old_raw==new_raw and old['files']==new['files']and old['builder']==new['builder']and old['original14_limits']==new['original14_limits']and len(old['files'])==110\n report_raw=(CONTROL/'NATIVE_BUILD_REPORT.json').read_bytes();r=json.loads(report_raw)\n assert pin(report_raw)==dict(bytes=430999,sha256='1ac388f3659c84c1e4cb4b3fdcac0419485da640fdfffca22920f62e8aeb30df')\n prep_raw=(CONTROL/'SOURCE_PREPARATION_REPORT.json').read_bytes();assert pin(prep_raw)==r['source_preparation']\n assert r['status']=='PASS_DIAGNOSTIC_BUILD_ONLY'and r['all_inputs_unchanged']and r['all14_original_limits']==new['original14_limits']\n assert len(r['processes'])==2 and all(x['exit_code']==0 and x['stdout_EOF']and x['stderr_EOF']and x['stderr']['bytes']==0 for x in r['processes'])\n watched={x['path']:x for x in r['watched_inputs']};rows=[]\n for n,expected in sorted(old['files'].items()):\n  a=(SOURCE/n).read_bytes();b=(FORMAL/n).read_bytes();assert a==b and pin(a)==expected\n  row=watched[str(RECORDED_SOURCE/n)];assert {k:row[k]for k in('bytes','sha256')}==expected\n  rows.append(dict(path=n,**expected))\n assert len(r['original64_objects'])==len(r['complete64_objects'])==64 and r['reused_original_objects']==63\n assert sum(x['fresh_compilation']is True for x in r['complete64_objects'])==1\n original_objects={x['name']:x for x in r['original64_objects']}\n for x in r['complete64_objects']:\n  assert pin((NATIVE_ROOT/'objects'/(x['name']+'.o')).read_bytes())==x['object']\n  assert x['source']==old['files']['source82/tools/current_runtime/source/units/'+x['name']+'.hepta']\n  if x['fresh_compilation']:\n   assert x['name']=='scan3920v1_25'and x['source']==r['processes'][0]['input']and x['object']==r['processes'][0]['stdout']\n  else:assert x['source']==original_objects[x['name']]['source']and x['object']==original_objects[x['name']]['object']\n assert len(r['complete_source_reads'])==65\n for row in r['complete_source_reads']:assert {k:row[k]for k in('bytes','sha256')}==old['files']['source82/tools/current_runtime/source/'+row['logical']]\n for item in(old['builder'],old['stack_inspector']):\n  a=(SOURCE/item['path']).read_bytes();b=(FORMAL/item['path']).read_bytes();assert a==b and pin(a)=={k:item[k]for k in('bytes','sha256')}\n native=(NATIVE_ROOT/'heptatorch').read_bytes();np=pin(native)\n assert pin((NATIVE_ROOT/'linker.input').read_bytes())==r['processes'][1]['input'] and (NATIVE_ROOT/'linker.stdout').read_bytes()==native\n assert np==dict(bytes=16777216,sha256='8992ede2a71c390e582773548f406d3feaa490eaf3ec8d8b7d9842acf986d241')=={k:r['native'][k]for k in('bytes','sha256')}\n assert len(native)==new['original14_limits']['image_bytes']and r['image_headroom_bytes']==0 and r['complete64_stack']['maximum_path_bytes']==468608\n output=dict(schema='heptatorch.capacity-souget-physical-cursor.root-diagnostic-source-binding.v1',status='PASS_EXISTING_DIAGNOSTIC_BYTES_AND_IDENTICAL_FORMAL_SOURCE',root_build_report=pin(report_raw),root_source_preparation_report=pin(prep_raw),root_original_profile=pin(old_raw),formal_identical_profile=pin(new_raw),source110=rows,source_files=110,root_actual_source_reads=65,native=np,image_headroom_bytes=0,complete64_actual_object_bytes_read=True,complete_link_input_read=True,recorded_native_path=r['native']['path'],restored_native_path=str(NATIVE_ROOT/'heptatorch'),original_temporary_entity_continuity_claimed=False,all14_limits=new['original14_limits'],original_actual_native_processes=2,reused_original_objects=63,fresh_original_provider_objects=1,native_processes_executed_by_this_reader=0,maximum_stack_path_bytes=468608,root_full65_qualification=r['fresh65_qualification'],root_original3043_qualification=r['original3043_qualification'],formal_source_qualification='PASS_SOURCE_AND_BINDINGS_ONLY',formal_fresh65_qualification=None,formal_machine64_qualification=None,formal_original3043_qualification=None)\n dest=ROOT/'ACTUAL_EXISTING_ROOT_DIAGNOSTIC_BINDING.json'\n with dest.open('xb')as f:f.write(enc(output))\n assert dest.read_bytes()==enc(output);print(json.dumps(dict(status=output['status'],report=pin(enc(output))),sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "complete_forward_and_reverse": true,
+  "limits_changed": false,
+  "native_executed": false,
+  "output": "BIND_EXISTING_BULK_DIAGNOSTIC.py",
+  "parent": "/workspace/heptatorch-physical-cursor-formal-v1/BIND_EXISTING_ROOT_DIAGNOSTIC.py",
+  "schema": "heptatorch.bulk-io.formal-controller-full-derivation.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 5344,
+        "sha256": "f61686292296274d15348959b058649876f04e9b30917df79cf0eadc8520f9c1"
+      },
+      "before": {
+        "bytes": 5336,
+        "sha256": "db9fd082af9904288fc1659b8fa695fff93d34a874fbfe679a320edacc6a8803"
+      },
+      "new_utf8": "heptatorch-physical-cursor-u8-bulk-formal-v1",
+      "offset": 187,
+      "old_utf8": "heptatorch-physical-cursor-formal-v1"
+    },
+    {
+      "after": {
+        "bytes": 5352,
+        "sha256": "25515368b0479bf75b31f2651d8e53bec1a33c5d1a5b058afc97e839b0c3f6f1"
+      },
+      "before": {
+        "bytes": 5344,
+        "sha256": "f61686292296274d15348959b058649876f04e9b30917df79cf0eadc8520f9c1"
+      },
+      "new_utf8": "heptatorch-physical-cursor-u8-bulk-formal-v1",
+      "offset": 401,
+      "old_utf8": "heptatorch-physical-cursor-formal-v1"
+    },
+    {
+      "after": {
+        "bytes": 5360,
+        "sha256": "8c9727094e6dcb7c51c3ebe60e4a18b9377c40546efd01022f048370fede35b7"
+      },
+      "before": {
+        "bytes": 5352,
+        "sha256": "25515368b0479bf75b31f2651d8e53bec1a33c5d1a5b058afc97e839b0c3f6f1"
+      },
+      "new_utf8": "heptatorch-physical-cursor-u8-bulk-formal-v1",
+      "offset": 581,
+      "old_utf8": "heptatorch-physical-cursor-formal-v1"
+    },
+    {
+      "after": {
+        "bytes": 5364,
+        "sha256": "8704454459051810618b5fef3ad18a4a842266f57ff09474272eab714bf8941b"
+      },
+      "before": {
+        "bytes": 5360,
+        "sha256": "8c9727094e6dcb7c51c3ebe60e4a18b9377c40546efd01022f048370fede35b7"
+      },
+      "new_utf8": "current110_capacity_souget_physical_u8_bulk_io",
+      "offset": 658,
+      "old_utf8": "current110_capacity_souget_physical_cursor"
+    },
+    {
+      "after": {
+        "bytes": 5368,
+        "sha256": "dc1d7cec5a2c9a731d9123efbfed5e85cc5a9a8f3c8bc4966eba68ff6940e822"
+      },
+      "before": {
+        "bytes": 5364,
+        "sha256": "8704454459051810618b5fef3ad18a4a842266f57ff09474272eab714bf8941b"
+      },
+      "new_utf8": "capacity-souget-physical-u8-bulk-io",
+      "offset": 4011,
+      "old_utf8": "capacity-souget-physical-cursor"
+    },
+    {
+      "after": {
+        "bytes": 5349,
+        "sha256": "bb00b8fe5f27d146107f64112b5bd4406dd5f9a4ea7ea59b213ec6db9dd86faa"
+      },
+      "before": {
+        "bytes": 5368,
+        "sha256": "dc1d7cec5a2c9a731d9123efbfed5e85cc5a9a8f3c8bc4966eba68ff6940e822"
+      },
+      "new_utf8": "SOURCE=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/source-v5/package')",
+      "offset": 165,
+      "old_utf8": "SOURCE=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-formal-v1/root-fixed-inputs/source/package')"
+    },
+    {
+      "after": {
+        "bytes": 5334,
+        "sha256": "8ac2129f209669948bf6278fe2c4c9da2db89b8754e988905e607964a8a20fc1"
+      },
+      "before": {
+        "bytes": 5349,
+        "sha256": "bb00b8fe5f27d146107f64112b5bd4406dd5f9a4ea7ea59b213ec6db9dd86faa"
+      },
+      "new_utf8": "RECORDED_SOURCE=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/source-v5/package')",
+      "offset": 248,
+      "old_utf8": "RECORDED_SOURCE=Path('/dev/shm/heptatorch-root-capacity-souget-physical-cache-recovery-v2/source/package')"
+    },
+    {
+      "after": {
+        "bytes": 5321,
+        "sha256": "fb5c528db74ef36489e8d74fbf45bc5b04c80241fb854a6c0360c2a1d8b6804c"
+      },
+      "before": {
+        "bytes": 5334,
+        "sha256": "8ac2129f209669948bf6278fe2c4c9da2db89b8754e988905e607964a8a20fc1"
+      },
+      "new_utf8": "NATIVE_ROOT=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-io-v1/native-build-v2')",
+      "offset": 340,
+      "old_utf8": "NATIVE_ROOT=Path('/dev/shm/heptatorch-physical-cursor-u8-bulk-formal-v1/root-fixed-inputs/native')"
+    },
+    {
+      "after": {
+        "bytes": 5303,
+        "sha256": "5a9318e3625440c1c60d0b2baf3912d39f91cfa35a8b75558161098596c2d409"
+      },
+      "before": {
+        "bytes": 5321,
+        "sha256": "fb5c528db74ef36489e8d74fbf45bc5b04c80241fb854a6c0360c2a1d8b6804c"
+      },
+      "new_utf8": "CONTROL=Path('/workspace/heptatorch-physical-cursor-u8-bulk-io-v1')",
+      "offset": 426,
+      "old_utf8": "CONTROL=Path('/workspace/heptatorch-root-capacity-souget-physical-cache-recovery-v2')"
+    },
+    {
+      "after": {
+        "bytes": 5303,
+        "sha256": "55147a964dc684d3faa3b34a598b640d366ce997a4bf6504b97e16e6e6aa39b7"
+      },
+      "before": {
+        "bytes": 5303,
+        "sha256": "5a9318e3625440c1c60d0b2baf3912d39f91cfa35a8b75558161098596c2d409"
+      },
+      "new_utf8": "dict(bytes=28635,sha256='1ad8afb0c5d8c41fd9d8b4b39b6d671ff8e4158aa641a393c78fc4692571b263')",
+      "offset": 977,
+      "old_utf8": "dict(bytes=25886,sha256='3af3ba7a0103b74dba3efdab9e8b9fc7f9c581f4f4ed6944aba8246df8b45da8')"
+    },
+    {
+      "after": {
+        "bytes": 5303,
+        "sha256": "fc167994f1ce39a368553a588ec6090e2836e3765bfbbc63e8d23040eaed1988"
+      },
+      "before": {
+        "bytes": 5303,
+        "sha256": "55147a964dc684d3faa3b34a598b640d366ce997a4bf6504b97e16e6e6aa39b7"
+      },
+      "new_utf8": "dict(bytes=28635,sha256='1ad8afb0c5d8c41fd9d8b4b39b6d671ff8e4158aa641a393c78fc4692571b263')",
+      "offset": 1091,
+      "old_utf8": "dict(bytes=25886,sha256='3af3ba7a0103b74dba3efdab9e8b9fc7f9c581f4f4ed6944aba8246df8b45da8')"
+    },
+    {
+      "after": {
+        "bytes": 5306,
+        "sha256": "0287b7c0e4b8401c71c6244d7142419364d12b5d1518913fa202382b9b248b9c"
+      },
+      "before": {
+        "bytes": 5303,
+        "sha256": "fc167994f1ce39a368553a588ec6090e2836e3765bfbbc63e8d23040eaed1988"
+      },
+      "new_utf8": "'NATIVE_BUILD_REPORT_V2.json'",
+      "offset": 1374,
+      "old_utf8": "'NATIVE_BUILD_REPORT.json'"
+    },
+    {
+      "after": {
+        "bytes": 5306,
+        "sha256": "fb6f7e2bb7277e946b1b66674a0d178988e86da697eaa8b1997da1aba1c38740"
+      },
+      "before": {
+        "bytes": 5306,
+        "sha256": "0287b7c0e4b8401c71c6244d7142419364d12b5d1518913fa202382b9b248b9c"
+      },
+      "new_utf8": "dict(bytes=388885,sha256='9dcd160bccdd6345ebcddc57f0349b4046423d3dadd4299b55a70b60df0ffcba')",
+      "offset": 1468,
+      "old_utf8": "dict(bytes=430999,sha256='1ac388f3659c84c1e4cb4b3fdcac0419485da640fdfffca22920f62e8aeb30df')"
+    },
+    {
+      "after": {
+        "bytes": 5309,
+        "sha256": "94ed2f44f603b85a8851a7852c142174808f59151b96d8ad3883592e5ca888e9"
+      },
+      "before": {
+        "bytes": 5306,
+        "sha256": "fb6f7e2bb7277e946b1b66674a0d178988e86da697eaa8b1997da1aba1c38740"
+      },
+      "new_utf8": "'SOURCE_PREPARATION_REPORT_V5.json'",
+      "offset": 1580,
+      "old_utf8": "'SOURCE_PREPARATION_REPORT.json'"
+    },
+    {
+      "after": {
+        "bytes": 5307,
+        "sha256": "49f6f3b0698f22bb500eb03f883558c41c0c2650f9405b6d7fadcb5692cd0bde"
+      },
+      "before": {
+        "bytes": 5309,
+        "sha256": "94ed2f44f603b85a8851a7852c142174808f59151b96d8ad3883592e5ca888e9"
+      },
+      "new_utf8": "r['parent64_objects']",
+      "offset": 2298,
+      "old_utf8": "r['original64_objects']"
+    },
+    {
+      "after": {
+        "bytes": 5305,
+        "sha256": "1f548b5fbf71f4fc857a7090e747d986cb55a5eb4602f40a1077d5b0df40556c"
+      },
+      "before": {
+        "bytes": 5307,
+        "sha256": "49f6f3b0698f22bb500eb03f883558c41c0c2650f9405b6d7fadcb5692cd0bde"
+      },
+      "new_utf8": "r['parent64_objects']",
+      "offset": 2511,
+      "old_utf8": "r['original64_objects']"
+    },
+    {
+      "after": {
+        "bytes": 5298,
+        "sha256": "edd51158d345acd7850d6687c6984872273d8be68b4b178f1659215897ed6480"
+      },
+      "before": {
+        "bytes": 5305,
+        "sha256": "1f548b5fbf71f4fc857a7090e747d986cb55a5eb4602f40a1077d5b0df40556c"
+      },
+      "new_utf8": "x['name']=='owners'",
+      "offset": 2791,
+      "old_utf8": "x['name']=='scan3920v1_25'"
+    },
+    {
+      "after": {
+        "bytes": 5298,
+        "sha256": "545d72be177a3136749f498922ac32193c0f7038c1f6b8d4b4b4656629d06f30"
+      },
+      "before": {
+        "bytes": 5298,
+        "sha256": "edd51158d345acd7850d6687c6984872273d8be68b4b178f1659215897ed6480"
+      },
+      "new_utf8": "dict(bytes=16773120,sha256='951c2c4c36cd2530b650d775b24971465854ce72ba43639ace2a623ac8422a69')",
+      "offset": 3619,
+      "old_utf8": "dict(bytes=16777216,sha256='8992ede2a71c390e582773548f406d3feaa490eaf3ec8d8b7d9842acf986d241')"
+    },
+    {
+      "after": {
+        "bytes": 5306,
+        "sha256": "17f596567d9e6f474ef894a46ae2e64e49befd179ac34ef9cead41a4dbf2f052"
+      },
+      "before": {
+        "bytes": 5298,
+        "sha256": "545d72be177a3136749f498922ac32193c0f7038c1f6b8d4b4b4656629d06f30"
+      },
+      "new_utf8": "len(native)+4096==new['original14_limits']['image_bytes']and r['image_headroom_bytes']==4096",
+      "offset": 3768,
+      "old_utf8": "len(native)==new['original14_limits']['image_bytes']and r['image_headroom_bytes']==0"
+    },
+    {
+      "after": {
+        "bytes": 5309,
+        "sha256": "afead584f6381bb11fd103d24878809b49f28d2ef0928ae37e1a75561a9d2537"
+      },
+      "before": {
+        "bytes": 5306,
+        "sha256": "17f596567d9e6f474ef894a46ae2e64e49befd179ac34ef9cead41a4dbf2f052"
+      },
+      "new_utf8": "image_headroom_bytes=4096",
+      "offset": 4310,
+      "old_utf8": "image_headroom_bytes=0"
+    }
+  ]
+}
