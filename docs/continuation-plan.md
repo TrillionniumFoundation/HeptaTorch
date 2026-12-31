@@ -1400,3 +1400,27 @@ rechecked. All five complete original compressed capsules remain present and
 verified; the complete storage record and first failed capture are retained.
 No registry or full-subsystem qualification changes. Complete checkpoint119
 publication receipt is retained.
+
+
+## Checkpoint 121 — six complete Scalar protocol rejection executions
+
+Published all six actual complete-input negative controls, including two original
+processes recovered from persistent archives after the executor reset. The cases
+cover all three protocol error-code families, an unknown label, a missing witness
+replaced by a duplicate and a wrong default-state label. Every reader process
+exited exactly 1 with the required final ValueError, both complete EOFs, zero
+stdout, no timeout and a reaped child. All 66 members of each original input
+archive are retained, totaling 319,410,558 decoded bytes.
+
+Root read all 56 delivered Git bodies (16,899,995 bytes), decoded all 36 fragments
+and reconstructed all six original ZIP identities. Complete member CRC/SHA/EOF
+audits and actual terminal records are preserved from the implementation worker.
+Root verified the complete strict-terminal source inverse; no new native,
+Torch, reader or ZIP-decompression execution is claimed by root's publication
+review. The first archive physical-restoration record remains distinct.
+
+The independent reader retains 1,500/1,800-second limits and nice19; no formal
+aggregate 4 GiB observation is conferred. Full source, Owner/framing and explicit
+production-profile admission obligations remain open. The same two ScalarType
+declarations and 2,590/688/17 target denominators are unchanged. Complete
+checkpoint120 publication receipt is retained.
