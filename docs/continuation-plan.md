@@ -2,6 +2,14 @@
 
 ## Current execution state
 
+### Scalar formal source, fresh65 and machine64: complete original success preserved
+
+The [full formal delivery](../reports/scalar_result_contract_v1/formal-run-52972355076/COMPLETE_DELIVERY.json) preserves run 52972355076 at commit `12faa3d153c694a0a2d277a34966b81cbbefbaff`: source110, both rebuilt HIA linkers, all 65 fresh native compilation/link processes and all 64 machine objects with complete stack paths passed. All four stages retained 600 seconds, aggregate 4 GiB, original Nice values 0/19/0/19, and all 14 original source/object/image/stack limits. The actual image is 16,769,024 bytes with 8,192 bytes of remaining image space; source counts are 4,482 functions / 44,491 blocks / 210,595 instructions, and machine counts are 4,510 / 44,638 / 211,289.
+
+All 536 original ZIP members and 173,128,857 decoded bytes are preserved. Root read all 80 payload files, reconstructed the entire 31,513,520-byte ZIP from 41 parts, checked every original stage and native-child terminal, and verified the complete reader inverse. The independent reader reexecuted the original 49 AST nodes / 9,315-byte four-block algorithm and matched all object decodes, stack paths and 44-function startup/header checks. The exact actual reader sources are separately preserved: prior published copies each had one additional terminal LF, without an algorithm change. Complete original bytes and the correction remain auditable.
+
+This closes the formal source/cold-build/machine evidence for this Scalar profile. Its separate 1500/1800-second runtime observation, C++/wire/Owner contract and production admission remain open; the qualified declaration counts are unchanged.
+
 ### Complete retained zero-failure reader: original-limit CI passed
 
 [Run 52984847857](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/52984847857), job 164052696882 at commit `1c6bb43893f608ea8d67c713838218b83225bc01`, completed the full reader successfully. The actual child used 17.918600014 wall seconds and 17.905041 CPU seconds, with 170,316 KiB maximum RSS, exit 0, both complete stream EOFs and child reaping. The original 90 CPU / 120 alarm seconds / 1 GiB and 130-second outer capture limits were retained.
