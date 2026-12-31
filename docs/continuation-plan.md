@@ -2,11 +2,17 @@
 
 ## Current execution state
 
+### Composed physical-cursor bulk Owner I/O implementation
+
+The [new complete candidate](../tools/current_runtime/current110_physical_cursor_u8_bulk_io_candidate_v1/README.md) composes the current u8 physical cursor with the two-copy reply/scratch journal tail. Root checked the sole complete Owner-function replacement, all 34 unchanged declarations, the full header/descriptor prefix and six complete controller inverses. The actual model passed its full original populations and both mutants. The actual two-process native build passed all 64 objects and 14 original limits, producing the exact 16,773,120-byte `951c2c4c` image with 4,096 bytes of image headroom.
+
+The mirrored strict builder digest is being synchronized before formal fresh65 and both original3043 clients. Diagnostic build evidence and model results do not substitute for those original gates. The complete model capsule and all three prior source-only refusals are retained.
+
 ### Complete Scalar runtime pipeline ready for actual execution
 
 The [formal runtime pipeline](../tools/current_runtime/scalar_result_contract_v1/runtime-ci-v1/README.md) retains all original source/toolchain/fresh65/machine64 steps and adds one combined neutral-plus-two-live-family observation stage. Root verified the current four production preconditions, the entire original 66,111-byte controller with its single service-selector extension, and all seven unchanged preceding workflow steps. Runtime requires the same-head complete build, every original machine proof, the exact f16 native image, all original observation populations, 1500/1800-second deadlines, aggregate 4 GiB, Nice 19 and complete process/EOF cleanup.
 
-All actual local preparation inputs, nine processes and refusal controls are preserved in the complete 194-member preflight archive, now fully transported and reconstructed from Git. Publication requests an actual workflow run. Its outcome and the independent complete live-frame reader remain pending; qualification and production registry remain unchanged.
+All actual local preparation inputs, nine processes and refusal controls are preserved in the complete 194-member preflight archive, now fully transported and reconstructed from Git. Publication `4778fa6cf7824f590f6e408d95bbc434dc0d2be6` triggered the actual push workflow run `52999943024`, job `164103345183`. Its observed state is queued; its outcome and the independent complete live-frame reader remain pending. Qualification and production registry remain unchanged.
 
 ### Scalar live-family boundary repair and independent source binding
 
