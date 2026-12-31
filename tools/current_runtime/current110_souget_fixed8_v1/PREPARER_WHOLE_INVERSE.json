@@ -1,0 +1,120 @@
+{
+  "after": {
+    "bytes": 6692,
+    "sha256": "25c9294dad003901ef2bbe21bb7b978d188ac6d2a8bf8d33bbf8eb92cec3794c",
+    "whole_utf8": "\"\"\"One exact HIA word-reader expansion; no canonical or native qualification.\"\"\"\nfrom pathlib import Path\nimport argparse, gzip, hashlib, json, re, time\n\nEXPECTED_RUNTIME = {'bytes': 15697409, 'sha256': '38eeb5ad2ae2a38e942e52687a5caaee75e911f4b69321bc1a0e6baa2ca3a0e6'}\nEXPECTED_GETW = {'bytes': 813, 'sha256': 'a8edf70b7ac20e2aff3d29f13c7a39859df14a2a640863ee302afc8feda1e1c4'}\n\ndef need(v,m):\n    if not v: raise AssertionError(m)\ndef pin(b): return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x): return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef put(root,name,b):\n    p=root/name;p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open('xb') as f:f.write(b)\n    need(p.read_bytes()==b,'whole created file '+name)\n    return {'name':name,**pin(b)}\n\ndef expanded():\n    lines=['fn so_uget(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)',\n           'block b0(v0:mutbuf,v1:u64)',\n           '  storage_base:u64 = const() {\"value\":139264}',\n           '  v2:u64 = int.add.wrap(storage_base,v1)',\n           '  accumulator_0:u64 = const() {\"value\":0}']\n    for i in range(8):\n        lines.extend([\n          '  offset_%d:u64 = const() {\"value\":%d}'%(i,i),\n          '  address_%d:u64 = int.add.wrap(v2,offset_%d)'%(i,i),\n          '  index_%d:usize = int.cast(address_%d) {\"mode\":\"wrap\"}'%(i,i),\n          '  byte_%d:u8 = buffer.load(v0,index_%d)'%(i,i),\n          '  word_%d:u64 = int.cast(byte_%d) {\"mode\":\"wrap\"}'%(i,i),\n          '  shift_%d:u64 = const() {\"value\":%d}'%(i,8*i),\n          '  shifted_%d:u64 = int.shl.checked(word_%d,shift_%d)'%(i,i,i),\n          '  accumulator_%d:u64 = bit.or(accumulator_%d,shifted_%d)'%(i+1,i,i)])\n    lines.extend(['  ret(accumulator_8)','end',''])\n    return '\\n'.join(lines).encode()\n\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--canonical',type=Path,required=True);p.add_argument('--output',type=Path,required=True);q=p.parse_args()\n    need(not q.output.exists(),'fresh overlay output');q.output.mkdir(parents=True)\n    start=time.monotonic();source=q.canonical/'source82/tools/current_runtime/source'\n    r=(source/'runtime.hepta').read_bytes();need(pin(r)==EXPECTED_RUNTIME,'exact canonical aggregate')\n    old=re.search(rb'^fn so_uget\\([^\\n]*\\n.*?^end\\n',r,re.M|re.S).group(0)\n    need(pin(old)==EXPECTED_GETW,'exact old complete getw')\n    new=expanded();need(r.count(old)==1,'unique aggregate definition');nr=r.replace(old,new)\n    unit=(source/'units/scan3920v1_00.hepta').read_bytes();need(unit.count(old)==1,'same complete provider body');nu=unit.replace(old,new)\n    mr=(source/'manifest.json').read_bytes();m=json.loads(mr)\n    builder_raw=(source.parent/'build.py').read_bytes();B={'__name__':'frozen_build','__file__':str(source.parent/'build.py')};exec(compile(builder_raw,B['__file__'],'exec'),B)\n    parsed=B['parse_source'](nr)\n    nm=json.loads(mr);nm['name']='heptatorch-current110-souget-fixed8-independent-v1';nm['runtime'].update({k:parsed[k] for k in ('functions','blocks','instructions')});nm['runtime']['sha256']=pin(nr)['sha256']\n    for row in nm['units']:\n        if row['name']=='scan3920v1_00':row['sha256']=pin(nu)['sha256']\n    nmr=enc(nm);over={'runtime.hepta':nr,'units/scan3920v1_00.hepta':nu,'manifest.json':nmr};reads=[]\n    def bind(path,expected):\n        rel=path.relative_to(source).as_posix();b=over.get(rel)\n        if b is None:b=path.read_bytes()\n        need(pin(b)['sha256']==expected,'complete source read '+rel);reads.append({'path':str(path),'logical':rel,**pin(b)});return b\n    _,units,summary=B['check_sources'](nm,source,bind)\n    prior=B['parse_source'](r)\n    need(parsed['signatures']==prior['signatures'],'all4470 ABI/effects unchanged')\n    need(set(parsed['definitions'])==set(prior['definitions']),'all4470 names unchanged')\n    changed=[n for n in prior['definitions'] if prior['definitions'][n]!=parsed['definitions'][n]]\n    need(changed==['so_uget'],'one exact changed body')\n    need(parsed['calls']==prior['calls'],'all original call targets unchanged')\n    files=[];inverse=[]\n    for name,before,after in [('runtime.hepta',r,nr),('units/scan3920v1_00.hepta',unit,nu),('manifest.json',mr,nmr)]:\n        files.append(put(q.output,'candidate/'+name,after))\n        inverse.append({'name':name,'before':{**pin(before),'whole_utf8':before.decode()},'after':{**pin(after),'whole_utf8':after.decode()}})\n    whole=enc({'schema':'heptatorch.getw-fixed8.three-whole-file-inverses.v1','files':inverse})\n    packed=gzip.compress(whole,compresslevel=6,mtime=0);need(gzip.decompress(packed)==whole,'whole inverse lossless roundtrip')\n    files.append(put(q.output,'COMPLETE_THREE_FILE_INVERSES.json.gz',packed))\n    relation={'schema':'heptatorch.souget-fixed8.complete-function-inverse.v1','before':{**pin(old),'whole_utf8':old.decode()},'after':{**pin(new),'whole_utf8':new.decode()},'ordered_byte_offsets':list(range(8)),'storage_base':139264,'all_other_bodies_unchanged':True,'body_replacement_count':2,'no_state_write':True}\n    files.append(put(q.output,'COMPLETE_FUNCTION_INVERSE.json',enc(relation)))\n    allfiles=[]\n    source_members=[f for family in ('source82','client14','canonical-client14') for f in (q.canonical/family).rglob('*') if f.is_file()]\n    for f in sorted(source_members):\n        if not f.is_file():continue\n        logical=f.relative_to(q.canonical).as_posix();before=f.read_bytes();k=logical.removeprefix('source82/tools/current_runtime/source/');after=over.get(k,before) if logical.startswith('source82/tools/current_runtime/source/') else before\n        allfiles.append({'logical':logical,'before':pin(before),'after':pin(after),'unchanged':before==after})\n    need(len(allfiles)==110 and sum(not x['unchanged'] for x in allfiles)==3,'whole110 exact three changes')\n    files.append(put(q.output,'COMPLETE110_SOURCE_RELATION.json',enc({'files':allfiles,'changed_files':3,'unchanged_files':107,'native_qualification':None})))\n    report={'schema':'heptatorch.getw-fixed8.preparation.v1','status':'PASS_COMPLETE_SOURCE_STRUCTURE_ONLY','runtime_before':pin(r),'runtime_after':pin(nr),'getw_before':pin(old),'getw_after':pin(new),'changed_functions':changed,'all4470_abi_and_calls_preserved':True,'summary':summary,'all14_limits':B['LIMITS'],'complete_reads':reads,'whole_inverse':{'compressed':pin(packed),'decoded':pin(whole)},'files':files,'elapsed_seconds':time.monotonic()-start,'native_executed':False,'fresh65_qualification':None,'original3043_qualification':None}\n    put(q.output,'REPORT.json',enc(report));print(json.dumps({'status':report['status'],'getw':pin(new),'summary':summary,'inverse':report['whole_inverse']},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "before": {
+    "bytes": 6612,
+    "sha256": "a6c3750925e19cb5dd1a7e9ddbadc74764800176e7e8f978b33a436235be8221",
+    "whole_utf8": "\"\"\"One exact HIA word-reader expansion; no canonical or native qualification.\"\"\"\nfrom pathlib import Path\nimport argparse, gzip, hashlib, json, re, time\n\nEXPECTED_RUNTIME = {'bytes': 15697409, 'sha256': '38eeb5ad2ae2a38e942e52687a5caaee75e911f4b69321bc1a0e6baa2ca3a0e6'}\nEXPECTED_GETW = {'bytes': 795, 'sha256': '2f6a7b7f74b8c36a49e439d4760e03c9bdae8cd0e150471bb8a2bea945a4c317'}\n\ndef need(v,m):\n    if not v: raise AssertionError(m)\ndef pin(b): return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x): return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef put(root,name,b):\n    p=root/name;p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open('xb') as f:f.write(b)\n    need(p.read_bytes()==b,'whole created file '+name)\n    return {'name':name,**pin(b)}\n\ndef expanded():\n    lines=['fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)',\n           'block b0(v0:mutbuf,v1:u64)',\n           '  v2:u64 = call(v0,v1) {\"function\":\"object_address\"}',\n           '  accumulator_0:u64 = const() {\"value\":0}']\n    for i in range(8):\n        lines.extend([\n          '  offset_%d:u64 = const() {\"value\":%d}'%(i,i),\n          '  address_%d:u64 = int.add.wrap(v2,offset_%d)'%(i,i),\n          '  index_%d:usize = int.cast(address_%d) {\"mode\":\"wrap\"}'%(i,i),\n          '  byte_%d:u8 = buffer.load(v0,index_%d)'%(i,i),\n          '  word_%d:u64 = int.cast(byte_%d) {\"mode\":\"wrap\"}'%(i,i),\n          '  shift_%d:u64 = const() {\"value\":%d}'%(i,8*i),\n          '  shifted_%d:u64 = int.shl.checked(word_%d,shift_%d)'%(i,i,i),\n          '  accumulator_%d:u64 = bit.or(accumulator_%d,shifted_%d)'%(i+1,i,i)])\n    lines.extend(['  ret(accumulator_8)','end',''])\n    return '\\n'.join(lines).encode()\n\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--canonical',type=Path,required=True);p.add_argument('--output',type=Path,required=True);q=p.parse_args()\n    need(not q.output.exists(),'fresh overlay output');q.output.mkdir(parents=True)\n    start=time.monotonic();source=q.canonical/'source82/tools/current_runtime/source'\n    r=(source/'runtime.hepta').read_bytes();need(pin(r)==EXPECTED_RUNTIME,'exact canonical aggregate')\n    old=re.search(rb'^fn getw\\([^\\n]*\\n.*?^end\\n',r,re.M|re.S).group(0)\n    need(pin(old)==EXPECTED_GETW,'exact old complete getw')\n    new=expanded();need(r.count(old)==1,'unique aggregate definition');nr=r.replace(old,new)\n    unit=(source/'units/scan3920v1_00.hepta').read_bytes();need(unit.count(old)==1,'same complete provider body');nu=unit.replace(old,new)\n    mr=(source/'manifest.json').read_bytes();m=json.loads(mr)\n    builder_raw=(source.parent/'build.py').read_bytes();B={'__name__':'frozen_build','__file__':str(source.parent/'build.py')};exec(compile(builder_raw,B['__file__'],'exec'),B)\n    parsed=B['parse_source'](nr)\n    nm=json.loads(mr);nm['name']='heptatorch-current110-getw-fixed8-independent-v1';nm['runtime'].update({k:parsed[k] for k in ('functions','blocks','instructions')});nm['runtime']['sha256']=pin(nr)['sha256']\n    for row in nm['units']:\n        if row['name']=='scan3920v1_00':row['sha256']=pin(nu)['sha256']\n    nmr=enc(nm);over={'runtime.hepta':nr,'units/scan3920v1_00.hepta':nu,'manifest.json':nmr};reads=[]\n    def bind(path,expected):\n        rel=path.relative_to(source).as_posix();b=over.get(rel)\n        if b is None:b=path.read_bytes()\n        need(pin(b)['sha256']==expected,'complete source read '+rel);reads.append({'path':str(path),'logical':rel,**pin(b)});return b\n    _,units,summary=B['check_sources'](nm,source,bind)\n    prior=B['parse_source'](r)\n    need(parsed['signatures']==prior['signatures'],'all4470 ABI/effects unchanged')\n    need(set(parsed['definitions'])==set(prior['definitions']),'all4470 names unchanged')\n    changed=[n for n in prior['definitions'] if prior['definitions'][n]!=parsed['definitions'][n]]\n    need(changed==['getw'],'one exact changed body')\n    need(parsed['calls']==prior['calls'],'all original call targets unchanged')\n    files=[];inverse=[]\n    for name,before,after in [('runtime.hepta',r,nr),('units/scan3920v1_00.hepta',unit,nu),('manifest.json',mr,nmr)]:\n        files.append(put(q.output,'candidate/'+name,after))\n        inverse.append({'name':name,'before':{**pin(before),'whole_utf8':before.decode()},'after':{**pin(after),'whole_utf8':after.decode()}})\n    whole=enc({'schema':'heptatorch.getw-fixed8.three-whole-file-inverses.v1','files':inverse})\n    packed=gzip.compress(whole,compresslevel=6,mtime=0);need(gzip.decompress(packed)==whole,'whole inverse lossless roundtrip')\n    files.append(put(q.output,'COMPLETE_THREE_FILE_INVERSES.json.gz',packed))\n    relation={'schema':'heptatorch.getw-fixed8.complete-function-inverse.v1','before':{**pin(old),'whole_utf8':old.decode()},'after':{**pin(new),'whole_utf8':new.decode()},'ordered_byte_offsets':list(range(8)),'object_address_call_unchanged':True,'body_replacement_count':2,'no_state_write':True}\n    files.append(put(q.output,'COMPLETE_FUNCTION_INVERSE.json',enc(relation)))\n    allfiles=[]\n    source_members=[f for family in ('source82','client14','canonical-client14') for f in (q.canonical/family).rglob('*') if f.is_file()]\n    for f in sorted(source_members):\n        if not f.is_file():continue\n        logical=f.relative_to(q.canonical).as_posix();before=f.read_bytes();k=logical.removeprefix('source82/tools/current_runtime/source/');after=over.get(k,before) if logical.startswith('source82/tools/current_runtime/source/') else before\n        allfiles.append({'logical':logical,'before':pin(before),'after':pin(after),'unchanged':before==after})\n    need(len(allfiles)==110 and sum(not x['unchanged'] for x in allfiles)==3,'whole110 exact three changes')\n    files.append(put(q.output,'COMPLETE110_SOURCE_RELATION.json',enc({'files':allfiles,'changed_files':3,'unchanged_files':107,'native_qualification':None})))\n    report={'schema':'heptatorch.getw-fixed8.preparation.v1','status':'PASS_COMPLETE_SOURCE_STRUCTURE_ONLY','runtime_before':pin(r),'runtime_after':pin(nr),'getw_before':pin(old),'getw_after':pin(new),'changed_functions':changed,'all4470_abi_and_calls_preserved':True,'summary':summary,'all14_limits':B['LIMITS'],'complete_reads':reads,'whole_inverse':{'compressed':pin(packed),'decoded':pin(whole)},'files':files,'elapsed_seconds':time.monotonic()-start,'native_executed':False,'fresh65_qualification':None,'original3043_qualification':None}\n    put(q.output,'REPORT.json',enc(report));print(json.dumps({'status':report['status'],'getw':pin(new),'summary':summary,'inverse':report['whole_inverse']},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "full_forward_reverse_verified": true,
+  "schema": "heptatorch.souget-fixed8.original-preparer-whole-inverse.v1",
+  "steps": [
+    {
+      "after": "EXPECTED_GETW = {'bytes': 813, 'sha256': 'a8edf70b7ac20e2aff3d29f13c7a39859df14a2a640863ee302afc8feda1e1c4'}",
+      "before": "EXPECTED_GETW = {'bytes': 795, 'sha256': '2f6a7b7f74b8c36a49e439d4760e03c9bdae8cd0e150471bb8a2bea945a4c317'}",
+      "name": "exact original storage word body",
+      "whole_after": {
+        "bytes": 6612,
+        "sha256": "83dbb6d6f07f9908b3fb4177c0a10620b655c8d04aa929207126d628c3e1c14e"
+      },
+      "whole_before": {
+        "bytes": 6612,
+        "sha256": "a6c3750925e19cb5dd1a7e9ddbadc74764800176e7e8f978b33a436235be8221"
+      }
+    },
+    {
+      "after": "'fn so_uget(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)'",
+      "before": "'fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) entry(b0)'",
+      "name": "same complete storage ABI",
+      "whole_after": {
+        "bytes": 6615,
+        "sha256": "7715e3cdb00b14e9c16007758ef1717036e082fcc3a38c0648a9ba092fc87171"
+      },
+      "whole_before": {
+        "bytes": 6612,
+        "sha256": "83dbb6d6f07f9908b3fb4177c0a10620b655c8d04aa929207126d628c3e1c14e"
+      }
+    },
+    {
+      "after": "'  storage_base:u64 = const() {\"value\":139264}',\n           '  v2:u64 = int.add.wrap(storage_base,v1)',",
+      "before": "'  v2:u64 = call(v0,v1) {\"function\":\"object_address\"}',",
+      "name": "same wrapping storage base",
+      "whole_after": {
+        "bytes": 6663,
+        "sha256": "640dccb24bd2587719c8b8b4ae5d91bf5eb511936bdbc451d698803e1a437860"
+      },
+      "whole_before": {
+        "bytes": 6615,
+        "sha256": "7715e3cdb00b14e9c16007758ef1717036e082fcc3a38c0648a9ba092fc87171"
+      }
+    },
+    {
+      "after": "rb'^fn so_uget\\([^\\n]*\\n.*?^end\\n'",
+      "before": "rb'^fn getw\\([^\\n]*\\n.*?^end\\n'",
+      "name": "one original complete storage definition",
+      "whole_after": {
+        "bytes": 6666,
+        "sha256": "823cb46819ff074a1ba96128c0c046f81d3c1f5560d627089575a8c8b7876a44"
+      },
+      "whole_before": {
+        "bytes": 6663,
+        "sha256": "640dccb24bd2587719c8b8b4ae5d91bf5eb511936bdbc451d698803e1a437860"
+      }
+    },
+    {
+      "after": "'heptatorch-current110-souget-fixed8-independent-v1'",
+      "before": "'heptatorch-current110-getw-fixed8-independent-v1'",
+      "name": "independent candidate name",
+      "whole_after": {
+        "bytes": 6668,
+        "sha256": "f3ef4bd7a33dca1525d457dc3f8a55267d7550d8de84c86dadc959606d2cd90f"
+      },
+      "whole_before": {
+        "bytes": 6666,
+        "sha256": "823cb46819ff074a1ba96128c0c046f81d3c1f5560d627089575a8c8b7876a44"
+      }
+    },
+    {
+      "after": "changed==['so_uget']",
+      "before": "changed==['getw']",
+      "name": "one allowed complete changed function",
+      "whole_after": {
+        "bytes": 6671,
+        "sha256": "a53f30046551d02fb594b0c56989c3b862b33fcf3b69bae0c9a31c80e649b163"
+      },
+      "whole_before": {
+        "bytes": 6668,
+        "sha256": "f3ef4bd7a33dca1525d457dc3f8a55267d7550d8de84c86dadc959606d2cd90f"
+      }
+    },
+    {
+      "after": "'heptatorch.souget-fixed8.complete-function-inverse.v1'",
+      "before": "'heptatorch.getw-fixed8.complete-function-inverse.v1'",
+      "name": "storage relation schema",
+      "whole_after": {
+        "bytes": 6673,
+        "sha256": "f58e4e77336b44a59fe6511dbc76b8505894367a02a906be81a72aa87839556b"
+      },
+      "whole_before": {
+        "bytes": 6671,
+        "sha256": "a53f30046551d02fb594b0c56989c3b862b33fcf3b69bae0c9a31c80e649b163"
+      }
+    },
+    {
+      "after": "'storage_base':139264,'all_other_bodies_unchanged':True",
+      "before": "'object_address_call_unchanged':True",
+      "name": "literal storage base relation",
+      "whole_after": {
+        "bytes": 6692,
+        "sha256": "25c9294dad003901ef2bbe21bb7b978d188ac6d2a8bf8d33bbf8eb92cec3794c"
+      },
+      "whole_before": {
+        "bytes": 6673,
+        "sha256": "f58e4e77336b44a59fe6511dbc76b8505894367a02a906be81a72aa87839556b"
+      }
+    }
+  ]
+}
