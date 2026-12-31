@@ -1220,3 +1220,32 @@ are read. The retained root1-provider/63-reuse diagnostic image f8098b… has409
 bytes headroom; formal publication does not turn it into a fresh65 or3043 result.
 Canonical/zero endpoints and full-target qualification counts remain unchanged.
 Complete checkpoint113 publication receipt is retained.
+
+
+## Checkpoint 115 — complete actual Scalar HIA and Owner replay
+
+Preserved the new native run and independent replay after the executor reset.
+All7398 actual reference rows agree, including5628 successful results and1770
+complete C10 exception texts. The retained observation covers20411 frames,
+40822 Owner endpoints,2304 default transitions,2304 whole-state rollbacks and3696
+protocol refusal frames. The observer enforces the exact77-by-48 protocol fault
+population; additional independent membership controls remain part of universal
+source-owned admission.
+
+The complete2233438-byte ZIP contains94 original members /56889194 decoded bytes,
+all49 complete Owner archives /14678784 raw Owner bytes, every original raw frame,
+the complete reference join and all25 original Owner inputs. Native observation
+took94.384156259 seconds; independent replay took12.893251101 seconds. Both actual
+processes exited zero, were reaped and had full stdout/stderr EOF with empty
+stderr. Existing fixed Torch observations were reused, not rerun.
+
+Root read all17 delivered Git blobs completely (3144933 bytes), checked the actual
+terminal records and preserved the earlier reset gap, full305808-byte neutral
+Owner correction and disk-preflight refusal. Formal aggregate4GiB, complete
+machine64, remaining Owner/framing families and universal production admission
+remain open. No registry/count/subsystem qualification changes.
+
+The receipt111-114 storage records and historical linker-output/input storage
+records preserve every original byte, while explicitly recording changed local
+physical identities. They change no runtime result. Complete checkpoint114
+publication receipt is retained.

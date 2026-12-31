@@ -53,10 +53,34 @@ original process output, frozen requests and whole repair inverses. See the
 [reference ledger](../../../reports/scalar_result_contract_v1/actual-reference-v3/ACTUAL_REFERENCE_COMPLETE_DELIVERY.json)
 and [restoration ledger](../../../reports/scalar_result_contract_v1/oracle-restoration-v2/R46_FIXED_ENVIRONMENT_DELIVERY.json).
 
+## Actual HIA and complete Owner observations
+
+A new independent execution after the executor reset preserved all 20,411 frames
+and 40,822 Owner endpoints. Its independent reader matched all 7,398 actual ATen
+rows: 5,628 successful results and all 1,770 complete C10 errors. It also checked
+the 2,304 ordered default transitions, 2,304 transaction rollbacks and all recorded
+3,696 protocol refusal frames. The observer independently asserted each exact
+protocol diagnostic while capturing the original bytes.
+
+All 49 complete Owner archives (14,678,784 raw bytes), every original request and
+response, the full reference join and the 25 original Owner input files are
+preserved in the 94-member archive. The actual observer took 94.384156259 seconds
+and the independent replay 12.893251101 seconds. Both exited zero with complete
+EOF and empty stderr. Existing actual Torch observations were reused.
+See the [complete native ledger](../../../reports/scalar_result_contract_v1/owner-native-v2/OWNER_NATIVE_V2_COMPLETE_DELIVERY.json).
+
+The earlier reset lost the first native capture before it was frozen. Its
+observed terminal result and missing-archive scope remain separate. The first
+independent reader's 4,096-byte initialization assumption was corrected to the
+actual complete 305,808-byte neutral Owner, with the complete original controller
+and exact inverse preserved.
+
 ## Remaining qualification
 
-Full machine64 binding, HIA/reference parity, complete Owner transaction/rollback
-acceptance and the source-owned production verifier remain pending. The cold
-build is a local diagnostic and claims no formal aggregate-memory admission.
-These actual reference observations do not add a qualified declaration. The
-existing default and explicit ScalarType profiles are unchanged.
+Formal aggregate 4 GiB admission and full machine64 binding, the remaining live
+Owner families and framing refusals, and the complete source-owned universal
+Scalar/default/error contract remain open. Independent protocol-population and
+fault-code membership controls are being added to that admission layer.
+The cold build and native observations are local diagnostics. They add no
+qualified declaration; the existing default and explicit ScalarType profiles
+are unchanged.
