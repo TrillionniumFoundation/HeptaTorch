@@ -1,0 +1,346 @@
+
+# Independent capacity stages. The entire original ten-stage implementation above is retained.
+CAP_PREFIX = "tools/current_runtime/current110_capacity_v2"
+CAP_META = "tests/current110_capacity"
+CAP_ASSETS_PIN = (12397, "16b4e130f26d8da7bb073e2396da103edfefbd4ec3c3abfab0c1813ee181d6ca")
+CAP_CONTRACT_PIN = (12119, "4d79360089969779e9d261125460baf813842d05457b71cfb0978ad2fde05089")
+CAP_STAGES = ("capacity-semantics", "capacity-prepare", "capacity-native", "capacity-machine", "capacity-readback")
+CAP_COUNTS = {"functions":4470,"blocks":44443,"instructions":210257,"units_planned":64}
+CAP_PROFILE = (21730, "40d0d5457f756fedeae1348da60aaf5a3ad358efbe83f51657c5e11eef5a743e")
+CAP_INDEX = (24070, "964bb10c77d6c30b1b391fd673ed21b06e613b25c8ba284ac9af0764fe2abe94")
+CAP_SCHEMA = "heptatorch.current110.capacity-ci-stage.v2"
+CAP_PASS = {
+    "capacity-semantics":"PASS_COMPLETE_NEW_CAPACITY_SEMANTICS_ONLY",
+    "capacity-prepare":"PASS_PRIVATE110_AND_COMPLETE_BASELINE64_ONLY",
+    "capacity-native":"PASS_FRESH_CAPACITY_NATIVE65_BUILD_ONLY",
+    "capacity-machine":"PASS_COMPLETE_CAPACITY_MACHINE64_ONLY",
+    "capacity-readback":"PASS_COMPLETE_DIAGNOSTIC_CAPACITY_READBACK_ONLY",
+}
+
+def cap_identity(row):
+    return {key:row[key] for key in ("bytes","sha256")}
+
+def cap_exact_row(row, path, bind, expected=None):
+    need(set(row)=={"path","bytes","sha256"} and row["path"]==str(path)
+         and type(row["bytes"])is int and row["bytes"]>=0, "exact capacity artifact row")
+    if expected is not None:
+        need((row["bytes"],row["sha256"])==expected,"fixed capacity artifact identity")
+    return bind(path,(row["bytes"],row["sha256"]))
+
+def cap_fixed_assets(root, bind):
+    manifest=parse(bind(root/CAP_META/"ASSETS.json",CAP_ASSETS_PIN))
+    need(manifest["schema"]=="heptatorch.capacity-ci.installed57.v2"
+         and manifest["prefix"]==CAP_PREFIX and manifest["file_count"]==57
+         and len(manifest["files"])==57 and manifest["total_bytes"]==2274823,
+         "complete exact installed57 declaration")
+    assets=root/CAP_PREFIX;actual=set();directories=set()
+    need(assets.is_dir()and not assets.is_symlink(),"ordinary installed asset root")
+    for path in assets.rglob("*"):
+        need(not path.is_symlink(),"no symlink in frozen candidate assets")
+        if path.is_dir():
+            directories.add(path.relative_to(assets).as_posix());continue
+        need(path.is_file()and path.stat().st_nlink==1,"ordinary single-link installed asset")
+        actual.add(path.relative_to(assets).as_posix())
+    need(actual==set(manifest["files"]),"closed complete57 asset tree")
+    expected_directories={str(parent)for name in manifest["files"]for parent in PurePosixPath(name).parents if str(parent)!="."}
+    need(directories==expected_directories,"exact complete57 directory membership")
+    total=0
+    for name,row in manifest["files"].items():
+        rel=PurePosixPath(name)
+        need(not rel.is_absolute()and ".."not in rel.parts and str(rel)==name,"canonical asset relative path")
+        raw=bind(assets.joinpath(*rel.parts),(row["bytes"],row["sha256"]))
+        need(hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==row["git_blob"],
+             "complete original immutable asset blob")
+        total+=len(raw)
+    need(total==2274823,"complete installed57 total bytes")
+    contract=parse(bind(root/CAP_META/"CI_INTEGRATION_CONTRACT.json",CAP_CONTRACT_PIN))
+    need(tuple(s["name"]for s in contract["stages"])==CAP_STAGES
+         and contract["candidate_native"]is None and contract["candidate_machine"]is None
+         and contract["qualification"]is None and contract["runtime_qualified"]is False,
+         "complete unbound five-stage contract")
+    return manifest,contract
+
+def cap_command(stage, root, run_root, contract):
+    need(stage in CAP_STAGES,"explicit capacity stage")
+    spec=next(s for s in contract["stages"]if s["name"]==stage)
+    nice=0 if stage=="capacity-native" else 19
+    need(spec["resource_policy"]=={
+        "authority":"existing external systemd driver with observed cgroup limits",
+        "memory_max_bytes":4294967296,"timeout_seconds":600,"nice":nice,
+        "cpu_quota":None,"rlimit_as_is_not_memorymax":True},"unchanged capacity stage resources")
+    substitutions={"$"+"{CAPACITY_ASSETS}":str(root/CAP_PREFIX),
+                   "$"+"{CURRENT110_CI_ROOT}":str(run_root),
+                   "$"+"{GITHUB_WORKSPACE}":str(root)}
+    command=[]
+    for value in spec["argv_template"]:
+        need(type(value)is str,"literal argv string")
+        for key,replacement in substitutions.items():value=value.replace(key,replacement)
+        need("$"+"{"not in value,"fully bound argv")
+        command.append(value)
+    need(command[:4]==["python3","-I","-S","-B"],"original isolated child flags")
+    command[0]=sys.executable
+    need(command[-2:]==["--output",str(run_root/stage/"result")],"fresh stage-specific result")
+    return command,spec
+
+def cap_process_complete(report, outer, bind):
+    p=report["process"]
+    need(p==parse(bind(outer/"CHILD.json"))and p["exit_code"]==0
+         and p["child_reaped"]is True and p["stdout_EOF"]is True and p["stderr_EOF"]is True
+         and p["all_child_processes_terminated"]is True and p["child_cgroups"]==[]
+         and p["stderr"]["bytes"]==0,"entire prior child exit and EOF")
+    for key,name in(("stdout","child.stdout"),("stderr","child.stderr")):
+        row=p[key];need(row["path"]==str(outer/name),"original child stream path")
+        raw=bind(outer/name,(row["bytes"],row["sha256"]))
+        if key=="stderr":need(raw==b"","empty successful child stderr")
+    observed=parse(bind(outer/"OBSERVED_LIMITS.json"))
+    need(observed==report["limits"],"complete original observed limits record")
+    need(observed["aggregate_memory_max_bytes"]==4294967296
+         and observed["runtime_max_seconds"]==600 and observed["service_CPU_quota"]is None,
+         "original aggregate memory/wall/no-quota limits")
+    return p
+
+def cap_previous(run_root, stage, head, run_id, attempt, bind):
+    outer=run_root/stage;report=parse(bind(outer/"REPORT.json"))
+    baseline={"source":"PASS_COMPLETE110_SOURCE_ONLY","toolchain":"PASS_NEW_EXACT_TOOLCHAIN_BUILD",
+              "native":"PASS_INDEPENDENT_NATIVE_BUILD_ONLY","machine":"PASS_INDEPENDENT_COMPLETE64_MACHINE_READBACK_ONLY"}
+    expected=baseline[stage]if stage in baseline else CAP_PASS[stage]
+    schema="heptatorch.current110.independent-ci-stage.v1"if stage in baseline else CAP_SCHEMA
+    need(report["schema"]==schema and report["stage"]==stage and report["head"]==head
+         and report["status"]==expected and report["all_watched_inputs_unchanged"]is True
+         and report["H_original_job_completed"]is False and report["runtime_qualified"]is False,
+         "genuine same-head successful predecessor")
+    cap_process_complete(report,outer,bind)
+    nice=0 if stage in("source","native","capacity-native") else 19
+    need(report["limits"]["nice"]==nice and report["limits"]["service"]==
+         "heptatorch-current110-"+stage+"-"+run_id+"-"+attempt,"exact prior same-run service")
+    if stage not in baseline:
+        need(report["run_id"]==run_id and report["run_attempt"]==attempt
+             and report["job"]=="capacity"and report["ci_root"]==str(run_root),"exact independent capacity run context")
+        name="RUNNER_REPORT.json"if stage=="capacity-semantics"else"REPORT.json"
+        inner=parse(cap_exact_row(report["complete_stage_result"],outer/"result"/name,bind))
+        need(inner==report["stage_result"],"entire preceding capacity producer result remains bound")
+    return report
+
+def cap_baseline(run_root, head, run_id, attempt, bind):
+    rows={stage:cap_previous(run_root,stage,head,run_id,attempt,bind)
+          for stage in("source","toolchain","native","machine")}
+    native=parse(bind(run_root/"native/result/REPORT.json"))
+    machine_result=parse(bind(run_root/"machine/result/REPORT.json"))
+    need(rows["native"]["native_result"]==native and rows["machine"]["machine_result"]==machine_result,
+         "entire same-run original native and machine reports")
+    proof=complete_machine_result(machine_result,native,run_root/"machine",bind)
+    need((native["native"]["bytes"],native["native"]["sha256"])==
+         (16756736,"8f898d43946becbf2f8b0627621cc6d36c3e29645ff16cca84411cf52e0f263d"),
+         "complete canonical baseline image identity")
+    for name,pin in TOOLS.items():bind(run_root/"toolchain/build"/name,pin)
+    return {"native":native,"machine":machine_result,"proof":proof}
+
+def cap_whole_proof(row, bind):
+    need(set(row)=={"compressed","decoded"},"whole compressed proof envelope")
+    c=row["compressed"];raw=bind(Path(c["path"]),(c["bytes"],c["sha256"]))
+    d=row["decoded"];need(set(d)=={"bytes","sha256"}and type(d["bytes"])is int
+                         and 0<d["bytes"]<=16777216,"bounded complete proof")
+    dec=zlib.decompressobj();decoded=dec.decompress(raw,d["bytes"]+1)
+    need(dec.eof and not dec.unused_data and not dec.unconsumed_tail and identity(decoded)==d,
+         "single exact proof stream and decoded bytes")
+    return parse(decoded)
+
+def cap_validate_result(stage, output, run_root, manifest, baseline, bind, stdout):
+    result_root=output/"result"
+    name="RUNNER_REPORT.json"if stage=="capacity-semantics"else"REPORT.json"
+    raw=bind(result_root/name);result=parse(raw);result_row={"path":str(result_root/name),**identity(raw)}
+    summaries=[parse(line)for line in stdout.splitlines()]
+    need(summaries and all(type(x)is dict for x in summaries),"whole structured capacity stdout")
+    if stage=="capacity-semantics":
+        need(result["status"]=="PASS_FULL_NEW_V2_SEMANTIC_CHECKER"and result["native_execution"]is False
+             and result["qualification"]is None,"complete new semantic checker result")
+        actual=parse(cap_exact_row(result["actual_report"],result_root/"checked-v2/REPORT.json",bind))
+        need(actual["status"]=="PASS_NEW_V2_FULL_TYPED_BOUNDARY_CHECK"and actual["concrete_cases"]==4271
+             and actual["whole_function_trap_prefixes"]==68 and actual["symbolic_read_trap_prefixes"]==61
+             and actual["typed_mutants_rejected"]==13 and actual["native_executed"]is False
+             and actual["old_v1_checks_inherited"]is False,"full new semantic controls and scope")
+        for proof_name,row in actual["complete_evidence"].items():
+            cap_whole_proof({"compressed":{"path":str(result_root/"checked-v2"/(proof_name+".json.zlib")),**row["compressed"]},
+                             "decoded":row["decoded"]},bind)
+        need(summaries==[actual,{"status":result["status"],"report":result["actual_report"]}],
+             "entire two semantic stdout objects")
+    elif stage=="capacity-prepare":
+        need(result["status"]=="PASS_PRIVATE110_PREPARATION_AND_BASELINE64_READBACK_ONLY"
+             and result["candidate_package"]==str(result_root/"package")
+             and result["candidate_cold_report"]is None and result["candidate_machine_report"]is None
+             and result["native_execution"]is False and result["runtime_qualified"]is False
+             and result["old_v1_diagnostic_result_inherited"]is False,
+             "private110 preparation has no inherited native qualification")
+        cap_exact_row(result["candidate_profile"],result_root/"package/PROFILE.json",bind,CAP_PROFILE)
+        cap_exact_row(result["candidate_source_index"],result_root/"relations/SOURCE_CANDIDATE_INDEX.json",bind,CAP_INDEX)
+        profile=parse(bind(result_root/"package/PROFILE.json",CAP_PROFILE))
+        need(profile["source_counts"]==CAP_COUNTS and len(profile["files"])==110
+             and profile["original14_limits"]==result["source_relation"]["all_original_14_limits"],
+             "private full source and original14 limits")
+        for name,row in result["controls"].items():
+            expected_name="CHECK_COMPLETE_ORIGINAL_HEADER.py"if name=="CHECK_COMPLETE_ORIGINAL_HEADER.py"else"derived/"+name
+            e=manifest["files"][expected_name]
+            cap_exact_row(row,result_root/"controls"/name,bind,(e["bytes"],e["sha256"]))
+        base=parse(cap_exact_row(result["baseline"]["report"],result_root/"baseline-machine/REPORT.json",bind))
+        need(base["status"]=="PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY"and base["units_decoded"]==64
+             and base["native"]==baseline["native"]["native"]
+             and base["actual_ci65_report"]["path"]==str(run_root/"native/result/REPORT.json")
+             and base["error"]is None and result["baseline"]["proof"]==base["complete_machine_proof"],
+             "original unchanged complete baseline machine was actually re-executed")
+        cap_whole_proof(base["complete_machine_proof"],bind)
+        cap_exact_row(result["complete_input_readback"],result_root/"COMPLETE_INPUT_READBACK.json",bind)
+        need(summaries[-1]=={"status":result["status"],"report":result_row},"whole private preparation stdout")
+    elif stage=="capacity-native":
+        need(result["status"]=="PASS_CI_FRESH_ORIGINAL65_BUILD"and result["error"]is None
+             and result["source_counts"]==CAP_COUNTS
+             and result["source_origin_index"]=={"bytes":CAP_INDEX[0],"sha256":CAP_INDEX[1]}
+             and len(result["children"])==65 and result["all65_children_completed"]is True
+             and result["all65_products_fully_read"]is True
+             and result["all_canonical_input_versions_unchanged"]is True
+             and result["runtime_qualified"]is False and result["qualification"]is None
+             and result["native_execution"]is False and result["historical_H_job_completion_claimed"]is False,
+             "all fresh candidate65 and exact new source only")
+        build=parse(cap_exact_row(result["build"],result_root/"cold/build.json",bind))
+        need(build["status"]=="PASS_NATIVE_BUILD_ONLY"and build["objects_reused"]is False
+             and len(build["processes"])==65 and len(build["units"])==64
+             and all(build[k]==v for k,v in CAP_COUNTS.items())
+             and build["limits"]["image_bytes"]==16777216 and len(build["limits"])==14,
+             "fresh full64 plus link with unchanged image cap")
+        image=cap_exact_row(result["native"],result_root/"cold/heptatorch",bind)
+        need(len(image)<=16777216 and identity(image)=={"bytes":build["native_bytes"],"sha256":build["native_sha256"]},
+             "entire new native image")
+        cap_exact_row(result["product_readback"],result_root/"ORIGINAL65_PRODUCT_READBACK.json",bind)
+        cap_exact_row(result["complete_input_readback"],result_root/"COMPLETE_INPUT_READBACK.json",bind)
+        handoff=parse(bind(result_root/"HANDOFF.json"))
+        need(handoff["report"]==result_row and handoff["native"]==result["native"]and handoff["error"]is None
+             and summaries[-1]=={"status":result["status"],"report":result_row,
+                 "handoff":{"path":str(result_root/"HANDOFF.json"),**identity(bind(result_root/"HANDOFF.json"))},
+                 "native":result["native"],"error":None,"elapsed_seconds":result["elapsed_seconds"]},
+             "whole fresh native stdout and handoff")
+    elif stage=="capacity-machine":
+        native=parse(bind(run_root/"capacity-native/result/REPORT.json"))
+        complete_machine_result(result,native,output,bind)
+        need(result["expected_source_counts"]=={"functions":4470,"blocks":44443,"instructions":210257,
+             "external_calls":26562,"unit_count":64},"all candidate machine population")
+        need(summaries[-1]["status"]==result["status"]and summaries[-1]["report"]==result_row
+             and summaries[-1]["units_decoded"]==64 and summaries[-1]["error"]is None,
+             "whole candidate machine stdout")
+    else:
+        need(stage=="capacity-readback"and result["status"]=="PASS_FRESH65_AND_COMPLETE64_DIAGNOSTIC_CAPACITY_CHECK"
+             and result["units"]==64 and result["fresh_compiler_children"]==64
+             and result["fresh_linker_children"]==1 and result["objects_reused"]is False
+             and result["unchanged_fresh_objects"]==63 and result["active_PROFILE_modified"]is False
+             and result["old_v1_compilation_result_inherited"]is False
+             and result["native_execution"]is False and result["native_numerical_regression"]is None
+             and result["full_SOURCE_admission"]is None and result["runtime_qualified"]is False
+             and result["qualification"]is None and result["same_run_stage_root"]==str(run_root),
+             "complete fresh diagnostic capacity readback only")
+        for row in result["complete_inputs"]:
+            path=plain_path(row["path"]);need(run_root in path.parents or path==run_root,"closed actual run input")
+            bind(path,(row["bytes"],row["sha256"]))
+        need(summaries==[{"status":result["status"],"report":result_row,
+             "image_bytes_saved":result["image_bytes_saved"],"qualification":None}],
+             "complete final diagnostic stdout")
+    return result,result_row
+
+def capacity_main(argv=None):
+    parser=argparse.ArgumentParser(description="Isolated private capacity candidate; original ten stages remain unchanged.",allow_abbrev=False)
+    parser.add_argument("stage",choices=CAP_STAGES)
+    for name in("unit","head","run-id","run-attempt","job"):parser.add_argument("--"+name,required=True)
+    for name in("repo","output"):parser.add_argument("--"+name,type=Path,required=True)
+    args=parser.parse_args(argv)
+    need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,
+         "isolated assertion-enabled capacity controller")
+    root,output=plain_path(args.repo),plain_path(args.output);run_root=output.parent
+    need(re.fullmatch("[0-9a-f]{40}",args.head)and re.fullmatch("[1-9][0-9]*",args.run_id)
+         and re.fullmatch("[1-9][0-9]*",args.run_attempt)and args.job=="capacity","complete actual workflow context")
+    need(output.name==args.stage and run_root.name=="heptatorch-current110-capacity-"+args.run_id+"-"+args.run_attempt
+         and args.unit=="heptatorch-current110-"+args.stage+"-"+args.run_id+"-"+args.run_attempt,
+         "one exact fresh capacity run namespace and service")
+    need(not output.exists()and root!=output and root not in output.parents and output not in root.parents,
+         "fresh capacity output outside checkout")
+    output.mkdir(parents=True,exist_ok=False)
+    report={"schema":CAP_SCHEMA,"status":"FAIL","stage":args.stage,"head":args.head,
+            "run_id":args.run_id,"run_attempt":args.run_attempt,"job":args.job,"ci_root":str(run_root),
+            "execution_origin":"new-independent-CI-capacity-execution","H_original_job_completed":False,
+            "runtime_qualified":False,"full_pytorch_rewrite_complete":False,"full_SOURCE_admission":None,
+            "numerical_qualification":None,"qualification":None,"input_files":[],
+            "active_PROFILE_modified":False,"previous_candidate_native_inherited":False}
+    save(output/"START.json",dict(report));watched=[];failure=None
+    def bind(path,expected=None):
+        path=plain_path(path)
+        need(root in path.parents or run_root in path.parents,"capacity inputs restricted to checkout and same run")
+        raw,row=read(path,expected)
+        if root in path.parents:
+            relative=path.relative_to(root).as_posix()
+            command=["/usr/bin/git","--no-replace-objects","-C",str(root),"cat-file","blob",args.head+":"+relative]
+            original=subprocess.check_output(command,timeout=10,env={"PATH":"/usr/bin:/bin","LC_ALL":"C"})
+            need(original==raw,"complete committed capacity input differs: "+relative)
+            row.update(commit_path=relative,whole_commit_blob_equal=True,
+                       git_blob_sha1=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+        watched.append((path,raw,row));report["input_files"].append(row);return raw
+    try:
+        bind(Path(__file__))
+        actual_head=subprocess.check_output(["/usr/bin/git","-C",str(root),"rev-parse","HEAD"],
+            timeout=10,env={"PATH":"/usr/bin:/bin","LC_ALL":"C"}).decode().strip()
+        need(actual_head==args.head,"actual checkout commit equals workflow head")
+        report["limits"]=observe_capacity_limits(args.unit,0 if args.stage=="capacity-native"else 19)
+        save(output/"OBSERVED_LIMITS.json",report["limits"])
+        report["python"]={"executable":sys.executable,"version":sys.version,"platform":platform.platform(),
+                          "machine":platform.machine(),"image":read(Path(sys.executable).resolve())[1]}
+        manifest,contract=cap_fixed_assets(root,bind)
+        baseline=cap_baseline(run_root,args.head,args.run_id,args.run_attempt,bind)
+        report["baseline_machine_proof"]=baseline["proof"]
+        dependencies={
+            "capacity-semantics":(),
+            "capacity-prepare":("capacity-semantics",),
+            "capacity-native":("capacity-prepare",),
+            "capacity-machine":("capacity-native",),
+            "capacity-readback":("capacity-semantics","capacity-prepare","capacity-native","capacity-machine"),
+        }
+        prerequisites={}
+        for stage in dependencies[args.stage]:
+            prerequisites[stage]=cap_previous(run_root,stage,args.head,args.run_id,args.run_attempt,bind)
+        report["prerequisites"]={stage:{"path":str(run_root/stage/"REPORT.json"),
+            **identity(bind(run_root/stage/"REPORT.json"))}for stage in prerequisites}
+        command,spec=cap_command(args.stage,root,run_root,contract)
+        expected_program={
+            "capacity-semantics":"RUN_SEMANTICS.py","capacity-prepare":"PREPARE_CAPACITY.py",
+            "capacity-native":"derived/current110_supervised65.py","capacity-machine":"derived/current110_machine64.py",
+            "capacity-readback":"VERIFY_CAPACITY_RESULT.py",
+        }[args.stage]
+        e=manifest["files"][expected_program];bind(Path(command[4]),(e["bytes"],e["sha256"]))
+        if args.stage in("capacity-native","capacity-machine","capacity-readback"):
+            prepared=parse(bind(run_root/"capacity-prepare/result/REPORT.json"))
+            for name,row in prepared["controls"].items():
+                key=name if name=="CHECK_COMPLETE_ORIGINAL_HEADER.py"else"derived/"+name
+                e=manifest["files"][key]
+                cap_exact_row(row,run_root/"capacity-prepare/result/controls"/name,bind,(e["bytes"],e["sha256"]))
+            bind(run_root/"capacity-prepare/result/package/PROFILE.json",CAP_PROFILE)
+            bind(run_root/"capacity-prepare/result/relations/SOURCE_CANDIDATE_INDEX.json",CAP_INDEX)
+        report["command"]=command;report["resource_policy"]=spec["resource_policy"]
+        save(output/"REQUEST.json",{"schema":"heptatorch.current110.capacity-ci-request.v2",
+            "stage":args.stage,"argv":command,"head":args.head,"run_id":args.run_id,
+            "run_attempt":args.run_attempt,"job":args.job,"service":args.unit,
+            "original14_limits":contract["original14_limits"],"resource_policy":spec["resource_policy"],
+            "asset_prefix":str(root/CAP_PREFIX),"candidate_native_prebound":False,
+            "historical_H_execution_claimed":False,"qualification":None})
+        code,stdout,stderr,process=child(command,root,output,report["limits"]["cgroup"])
+        report["process"]=process
+        need(code==0 and not stderr,"capacity child completed with exact exit0 and empty stderr")
+        stage_result,stage_row=cap_validate_result(args.stage,output,run_root,manifest,baseline,bind,stdout)
+        report["stage_result"]=stage_result;report["complete_stage_result"]=stage_row
+        for path,before,row in watched:
+            after,current=read(path,(row["bytes"],row["sha256"]))
+            need(after==before and current["version"]==row["version"],"whole capacity input unchanged after execution")
+        report["all_watched_inputs_unchanged"]=True
+        cgroup=Path("/sys/fs/cgroup").joinpath(*PurePosixPath(report["limits"]["cgroup"]).parts[1:])
+        report["memory_events_after"]=(cgroup/"memory.events").read_text()
+        report["status"]=CAP_PASS[args.stage]
+    except BaseException:
+        failure=traceback.format_exc();report["status"]="FAIL";report["error"]=failure
+    report_pin=save(output/"REPORT.json",report)
+    print(json.dumps({"status":report["status"],"stage":args.stage,"report":report_pin,
+                      "runtime_qualified":False,"qualification":None},sort_keys=True))
+    if failure:print(failure,file=sys.stderr)
+    return 1 if failure else 0
