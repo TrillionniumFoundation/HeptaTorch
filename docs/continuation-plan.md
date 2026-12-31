@@ -1042,3 +1042,25 @@ source110/toolchain4/fresh65/machine64 and both full original3043 clients under
 unchanged 1200/1300 seconds and 4GiB. Those formal outcomes remain pending at
 publication. Default qualification counts and all 17 complete subsystem gates are
 unchanged. Checkpoint106 publication receipt is retained.
+
+
+## Checkpoint 108 — complete earlier capacity/cache outputs and reset-safe compact candidate
+
+Preserved all four complete earlier capacity/so_uget/view-cache diagnostic stages
+and their exact controllers. Its actual native image is 16773120 bytes with4096
+bytes image headroom; all original14 source/object/link/stack caps hold. The actual
+12220-frame run and independent whole-stream/Owner-reference readback passed.
+This older driver did not retain fresh candidate raw Owner files; the140 original
+expected and140 older-baseline actual raw files are correctly identified. Its
+historical aggregate/external-call metadata distinction is explicitly corrected
+without rewriting actual source or observed reports. No original3043 pass follows.
+
+A separate HIA compact-zero candidate removes28 pure conversion/address operations
+and retains all16 ordered byte loads plus the unchanged mutation/refusal suffix.
+Its first source preparation returned executor137 with no completed report, before
+an observed execution-environment disconnection and temporary-filesystem reset.
+The source, exact inverses and incomplete actual attempt are published as pending
+qualification; no successful source/build/model/native outcome is claimed. The
+already frozen full zero implementation and main remain unchanged. Complete
+checkpoint107 publication receipt is retained. Original full-target accounting
+remains unchanged and all17 subsystem gates remain open.
