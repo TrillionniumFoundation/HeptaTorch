@@ -1,0 +1,73 @@
+fn typemeta_scalar_project_type_v1(kind:u64,lo:u64,hi:u64,default_index:u64,complex_index:u64) -> (u64,u64) effects(read,write,trap) entry(start)
+block start(kind:u64,lo:u64,hi:u64,default_index:u64,complex_index:u64)
+  tm_type_complex_kind:u64 = const() {"value":3}
+  tm_type_complex:bool = compare.eq(kind,tm_type_complex_kind)
+  branch tm_type_complex convert(complex_index) ordinary(kind,lo,hi,default_index)
+block ordinary(tm_ordinary_kind:u64,tm_ordinary_lo:u64,tm_ordinary_hi:u64,tm_ordinary_default:u64)
+  tm_ordinary_zero:u64 = const() {"value":0}
+  tm_ordinary_raw:u64 = call(tm_ordinary_kind,tm_ordinary_lo,tm_ordinary_hi,tm_ordinary_zero) {"function":"purescalar_type_v1"}
+  tm_ordinary_invalid:u64 = const() {"value":264}
+  tm_ordinary_bad:bool = compare.eq(tm_ordinary_raw,tm_ordinary_invalid)
+  branch tm_ordinary_bad invalid() select_default(tm_ordinary_raw,tm_ordinary_default)
+block select_default(tm_select_type:u64,tm_select_default:u64)
+  tm_select_zero:u64 = const() {"value":0}
+  tm_select_floating:bool = compare.eq(tm_select_type,tm_select_zero)
+  branch tm_select_floating convert(tm_select_default) accepted(tm_select_type)
+block convert(tm_convert_index:u64)
+  tm_convert_status:u64,tm_convert_type:u64 = call(tm_convert_index) {"function":"typemeta_default_project_to_scalar_v1"}
+  tm_convert_zero:u64 = const() {"value":0}
+  tm_convert_ok:bool = compare.eq(tm_convert_status,tm_convert_zero)
+  tm_convert_value:u64 = select(tm_convert_ok,tm_convert_type,tm_convert_index)
+  ret(tm_convert_status,tm_convert_value)
+block accepted(tm_accepted_type:u64)
+  tm_accepted_ok:u64 = const() {"value":0}
+  ret(tm_accepted_ok,tm_accepted_type)
+block invalid()
+  tm_invalid_status:u64 = const() {"value":3}
+  tm_invalid_wire_code:u64 = const() {"value":264}
+  ret(tm_invalid_status,tm_invalid_wire_code)
+end
+fn typemeta_scalar_project_pair_v1(default_index:u64,complex_index:u64,ak:u64,al:u64,ah:u64,bk:u64,bl:u64,bh:u64) -> (u64,u64,u64) effects(read,write,trap) entry(start)
+block start(default_index:u64,complex_index:u64,ak:u64,al:u64,ah:u64,bk:u64,bl:u64,bh:u64)
+  tm_pair_left_status:u64,tm_pair_left_value:u64 = call(ak,al,ah,default_index,complex_index) {"function":"typemeta_scalar_project_type_v1"}
+  tm_pair_zero:u64 = const() {"value":0}
+  tm_pair_left_ok:bool = compare.eq(tm_pair_left_status,tm_pair_zero)
+  branch tm_pair_left_ok right(default_index,complex_index,tm_pair_left_value,bk,bl,bh) left_failure(tm_pair_left_status,tm_pair_left_value)
+block left_failure(tm_left_status:u64,tm_left_value:u64)
+  tm_left_position:u64 = const() {"value":1}
+  ret(tm_left_status,tm_left_value,tm_left_position)
+block right(tm_right_default:u64,tm_right_complex:u64,tm_right_left:u64,tm_right_kind:u64,tm_right_lo:u64,tm_right_hi:u64)
+  tm_right_status:u64,tm_right_value:u64 = call(tm_right_kind,tm_right_lo,tm_right_hi,tm_right_default,tm_right_complex) {"function":"typemeta_scalar_project_type_v1"}
+  tm_right_zero:u64 = const() {"value":0}
+  tm_right_ok:bool = compare.eq(tm_right_status,tm_right_zero)
+  branch tm_right_ok promote(tm_right_left,tm_right_value) right_failure(tm_right_status,tm_right_value)
+block right_failure(tm_failure_status:u64,tm_failure_value:u64)
+  tm_failure_position:u64 = const() {"value":2}
+  ret(tm_failure_status,tm_failure_value,tm_failure_position)
+block promote(tm_promote_a:u64,tm_promote_b:u64)
+  tm_promote_value:u64 = call(tm_promote_a,tm_promote_b) {"function":"purescalar_promote_skip_undefined_v1"}
+  tm_promote_limit:u64 = const() {"value":48}
+  tm_promote_ok:bool = compare.lt(tm_promote_value,tm_promote_limit)
+  tm_promote_zero:u64 = const() {"value":0}
+  tm_promote_error:u64 = const() {"value":4}
+  tm_promote_status:u64 = select(tm_promote_ok,tm_promote_zero,tm_promote_error)
+  ret(tm_promote_status,tm_promote_value,tm_promote_zero)
+end
+fn typemeta_scalar_project_pair_state_v1(state:readbuf,ak:u64,al:u64,ah:u64,bk:u64,bl:u64,bh:u64) -> (u64,u64,u64) effects(read,write,trap) entry(start)
+block start(state:readbuf,ak:u64,al:u64,ah:u64,bk:u64,bl:u64,bh:u64)
+  tm_state_bytes:u64 = buffer.len(state)
+  tm_state_required:u64 = const() {"value":24}
+  tm_state_accessible:bool = compare.ge(tm_state_bytes,tm_state_required)
+  branch tm_state_accessible read(state,ak,al,ah,bk,bl,bh) short_state(tm_state_bytes)
+block read(tm_read_state:readbuf,tm_read_ak:u64,tm_read_al:u64,tm_read_ah:u64,tm_read_bk:u64,tm_read_bl:u64,tm_read_bh:u64)
+  tm_read_zero:u64 = const() {"value":0}
+  tm_read_sixteen:u64 = const() {"value":16}
+  tm_read_default:u64 = call(tm_read_state,tm_read_zero) {"function":"getr"}
+  tm_read_complex:u64 = call(tm_read_state,tm_read_sixteen) {"function":"getr"}
+  tm_read_status:u64,tm_read_value:u64,tm_read_detail:u64 = call(tm_read_default,tm_read_complex,tm_read_ak,tm_read_al,tm_read_ah,tm_read_bk,tm_read_bl,tm_read_bh) {"function":"typemeta_scalar_project_pair_v1"}
+  ret(tm_read_status,tm_read_value,tm_read_detail)
+block short_state(tm_short_bytes:u64)
+  tm_short_status:u64 = const() {"value":5}
+  tm_short_required:u64 = const() {"value":24}
+  ret(tm_short_status,tm_short_required,tm_short_bytes)
+end
