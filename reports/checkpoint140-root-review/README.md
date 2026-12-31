@@ -1,0 +1,17 @@
+# Checkpoint140 complete integration review
+
+This increment installs the compact Scalar HIA bodies, the shared word getter, the complete shared Adam candidate, and their complete source relations and observed outputs. Every installed Git payload is read in full and verified against its whole byte length, SHA-256 and Git identity before the single-parent non-forced main update.
+
+Root actually reran the complete Scalar symbolic checker in 292 ms. All 450 type-domain and 288 default-domain partition rows, all four mutation refusals, and every byte of the 2,463,008-byte original proof match. The first root comparison used a different JSON indentation and refused literal equality; the comparison then retained the original compact serialization without changing source or proof values.
+
+The shared getter's complete symbolic check and original289-case VM execution were performed by root. Its new pure helper frames are preserved in the raw traces and explicitly expanded for the original call-tree comparison. All 112 extra cases and three valid HIA mutations were run. The original compiler actually removed 664 executable bytes from unit00. Independently, the complete Scalar unit24 compile removed 996 bytes. This review decodes both entire native objects, checks all original ELF sections, and verifies the actual executable text sizes against their complete transported bytes.
+
+The source-recovery review checks the fixed 1,215-body / 2,564-path population, all cumulative membership, all five new fixed identities, and every one of the remaining 480 rows and their original paths. It compares the original nine-output readback metadata losslessly, including every integer-valued physical field. The original whole reports and reconstruction programs are preserved. This root census does not claim another local read of the large reconstructed outputs.
+
+The Adam candidate retains the original three public entries and adds one shared Core export. Its peer checker specializes all three fixed modes back to all 156 original blocks and exact whole original SSA bodies. The complete31-file delivery is preserved. The independently written typed-SSA checker and its whole old/new unit inputs are prepared separately; its Python execution and the new native28 compilation remain pending at this publication boundary.
+
+The exact prior three-object link layout still exceeds the original 16 MiB cap by 4,072 bytes. That diagnostic predates the newest shared getter and Adam candidate. Its complete original44-function source model and full trace are preserved. No successful new combined link is inferred by subtracting individual object-size reductions.
+
+Official bulk run53010261956 observation008 reports source, toolchain4, fresh65 and machine64 success, matching3043 failure and canonical3043 still running. The cause of matching failure awaits the complete result. Official SOURCE run53011151353 completed its original byte recovery but refused the complete original input population and did not execute SOURCE. Its original651 recovered bodies are separate from the later735-body checkpoint. The original job log and artifact metadata are retained; an independent full ZIP read is still pending.
+
+The original 2,590 / 688 / 17 targets, fourteen native limits, full subsystem gates and default qualification counts are unchanged. Full combined construction, stack analysis, complete runtime tests and final admission remain required.

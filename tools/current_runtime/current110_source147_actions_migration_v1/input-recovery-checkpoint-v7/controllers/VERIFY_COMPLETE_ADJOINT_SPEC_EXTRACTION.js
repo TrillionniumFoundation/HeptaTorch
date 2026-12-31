@@ -1,0 +1,14 @@
+function(codec,sha256,sha1,manifestRaw,parts){
+ const need=codec.need;
+ function pin(raw){const b=codec.bytes(raw),p=sha256(b),head=codec.bytes("blob "+b.length+"\0"),all=new Uint8Array(head.length+b.length);all.set(head);all.set(b,head.length);return{...p,git_blob_sha:sha1(all)};}
+ const manifestPin=pin(manifestRaw);need(manifestPin.git_blob_sha==="3e045129e78967b5fee6033efb1dcd3c81fe21e0","whole immutable original Adjoint manifest");
+ const m=JSON.parse(manifestRaw);need(m.chunks.length===15&&parts.length===15,"all original15 complete transport parts");
+ const observed=[];let at=0;const texts=[];
+ for(let i=0;i<15;i++){const row=m.chunks[i],raw=parts[i],p=pin(raw);need(row.index===i&&row.offset===at&&p.bytes===row.bytes&&p.sha256===row.sha256&&p.git_blob_sha===row.git_blob,"complete original part position and identity");at+=p.bytes;texts.push(raw);observed.push({index:i,...p});}
+ const joined=texts.join(""),bp=sha256(codec.bytes(joined));need(bp.bytes===m.base64.bytes&&bp.sha256===m.base64.sha256,"complete original canonical base64");
+ const compressed=codec.b64(joined),cp=sha256(compressed);need(cp.bytes===5449627&&cp.sha256==="bf2397c5c1e8a76b71eff04aebe8ed607304ec08b810cf99fc785b8b1b5c21bc"&&cp.bytes===m.complete_original_compressed.bytes&&cp.sha256===m.complete_original_compressed.sha256,"whole original compressed archive");
+ const decoded=codec.inflate(compressed,32822393),dp=sha256(decoded);need(dp.bytes===m.complete_original_decoded.bytes&&dp.sha256===m.complete_original_decoded.sha256&&dp.sha256==="88f8e2dbfa114f52059940c52b710eea4e3dd9a6728093d90702ee641a03c92d","whole strict single zlib stream");
+ const text=codec.utf8(decoded),o=JSON.parse(text),out={};
+ for(const[key,expected]of [["prior_spec","aafa9e42ef96715ef63bf733fbbdbb7b653481fe1eb5158210adc9d267698b25"],["original_spec","fc0530a61fe218a288e0bc1979781a4b54047f59c053016d69b51117bb6f6ed6"]]){const r=o[key];need(r&&typeof r.whole_utf8==="string","original complete spec text field");const p=pin(r.whole_utf8);need(p.bytes===24829&&p.bytes===r.bytes&&p.sha256===r.sha256&&p.sha256===expected,"independent complete original specification");out[key]={identity:p,whole_utf8:r.whole_utf8,exact_JSON_string_field:key+"/whole_utf8"};}
+ return{report:{schema:"heptatorch.source147.complete-original-adjoint-spec-extraction.v1",status:"PASS",surface:"functions V8",manifest:manifestPin,parts:observed,whole_base64:bp,compressed:cp,decoded:dp,strict_single_zlib_stream:true,whole_UTF8_checked:true,JSON_original_reserialized:false,outputs:Object.fromEntries(Object.entries(out).map(([k,v])=>[k,{...v.identity,exact_JSON_string_field:v.exact_JSON_string_field}])),SOURCE_executed:false,models_executed:false,native_executed:false,Python_resource_gate_executed:false,historical_entities_recreated:false},outputs:out};
+}
