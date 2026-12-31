@@ -33,7 +33,24 @@ The first two local application readers and first local machine reader failed on
 
 An executor replacement removed temporary detailed peer reports after their original processes had completed. Their original process records and complete stdout/stderr survived and are included in the 69-file durable ledger; missing temporary reports are explicitly identified there. Root's independent complete original-archive report and full census were already frozen before replacement and are included here.
 
-The exact original ZIP has subsequently been recovered from Actions. The peer's successful lossless packaging and strict verification records cover all 12,075 members, deduplicated to 5,953 exact byte objects, with a 25,636,288-byte compressed payload in 49 parts. Publication of the recovered complete payload and newly repeated read-only audit details follows separately; this checkpoint does not claim those missing temporary bytes are already committed.
+The exact original ZIP has subsequently been recovered from Actions. The complete 212-file delivery is now published: all 49 compressed transport parts, all original member mappings, all recovered detailed application/machine/Owner results, and their separately named actual recovery processes. The 69 previous audit files retain their original bytes and existing `original-audit/` paths. `ROOT_COMPLETE_REVIEW.json` records every original-to-published path mapping; the supplied original README is preserved as `COMPLETE_DELIVERY.original.md`.
+
+## Complete lossless transport verification
+
+The transport represents all 12,075 original members / 520,661,228 bytes as 5,953 unique byte objects plus every original alias. Its complete container is 286,918,044 bytes / `24d66c43cdb1f0a73528c1ba5acc7fe724785ac92268e4c4b1c87fb16fb36325`. Its single CRC64 XZ payload is 25,636,288 bytes / `1154c32ea1bd7c3f1d60f2bb0e0d6be2abd15f3bc9ae75eb15c4ea48c7b52db9`.
+
+Root read all 212 delivery files / 44,293,230 bytes from immutable Git objects and independently executed the original strict verifier. It passed in 3.250 seconds, with zero stderr. Every original name, length, SHA256 and Git blob SHA1 matched the independent original-ZIP census already preserved under `root/`. Every strict result field equals the peer's original result except the actual elapsed time. The entire 52-file physical transport was checked before and after execution; this started no native or Torch process.
+
+From this directory, restore the exact manifest and verify the complete transport using a fresh report path:
+
+```sh
+python3 -I -S -B RESTORE_EXACT_ENVELOPE.py --envelope complete_artifact/COMPLETE_ZIP_READBACK.json.zlib-base64.json --output complete_artifact/COMPLETE_ZIP_READBACK.json
+python3 -I -S -B original-audit/COMPLETE_MEMBER_CUSTODY.py verify --root complete_artifact --report RECHECK.new.json
+```
+
+The original decoder checks all parts, exact ordering and offsets, CRC64 and single-stream EOF, bounded decode chunks, all original bytes and aliases. The original Actions ZIP is not required for this verification. Its compressed ZIP representation is not reconstructed; the preserved original member bytes are exact. The root's actual process and result are under `root-complete/`.
+
+The repeated recovery replays are recorded under `recovery_processes/` and `verification/`. They retain the original comparators and populations, and remain distinct from the lost temporary detailed reports and their surviving first-pass process records.
 
 ## Scope and next implementation
 
