@@ -1196,3 +1196,27 @@ does not claim a new reference execution. HIA/Owner parity, machine64 and
 source-owned production admission remain open. All original 2,590/688/17 target
 denominators and the same two existing ScalarType declarations remain unchanged.
 Complete checkpoint112 publication receipt is retained.
+
+
+## Checkpoint 114 — independent compact-zero formal execution pipeline
+
+Installed a separate complete formal pipeline for the compact ordered-zero HIA
+endpoint. Its PROFILE and all110 source files exactly match the published root
+candidate:4470 functions,44442 blocks,210380 instructions,64 units,26596 imported
+calls and51403 aggregate calls. All14 limits and28 client files remain unchanged.
+
+Root read all61 whole Git payloads (7358400 bytes), including the1029944-byte
+binary inverse from its immutable verification commit. Root verified the four
+new namespaces and six entrypoints were absent before installation. The unchanged
+full preflight was actually executed and reproduced the entire64161-byte agent
+report byte for byte:14 inverse chains/61 edits,8 corruption refusals, the complete
+4-conjunct machine entry acceptance and all26 strict rejections. Original12 bridge
+tests/91 checks previously passed in49.002842454 seconds.
+
+The new push workflow requests actual source110/toolchain4/fresh65/machine64 and
+both complete original3043 clients under their original24 batches,48 children,
+1200/1300-second and4GiB bounds. Its outcomes remain pending until actual reports
+are read. The retained root1-provider/63-reuse diagnostic image f8098b… has4096
+bytes headroom; formal publication does not turn it into a fresh65 or3043 result.
+Canonical/zero endpoints and full-target qualification counts remain unchanged.
+Complete checkpoint113 publication receipt is retained.

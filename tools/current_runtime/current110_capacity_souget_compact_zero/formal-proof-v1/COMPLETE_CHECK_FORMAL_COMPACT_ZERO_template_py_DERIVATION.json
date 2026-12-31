@@ -1,0 +1,249 @@
+{
+  "after": {
+    "bytes": 17036,
+    "sha256": "80047776866e7e1a1b41d55d2887fe328e31d3ea60698f651bcb8a0e223989e2",
+    "whole_utf8": "\"\"\"Verify complete isolated source/adapter inverses before the formal CI stages.\"\"\"\nimport argparse,ast,copy,gzip,hashlib,json,re,subprocess,symtable,types\nfrom pathlib import Path\nEXPECTED=__EXPECTED__\nORIGINAL=__ORIGINAL__\nINVERSE=__INVERSE__\nPATHS=__PATHS__\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef parse(b):\n def unique(ps):\n  o={}\n  for k,v in ps:need(k not in o,'unique JSON field');o[k]=v\n  return o\n return json.loads(b,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef hia(b):return {m[1]:m[0]for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef pydefs(b):\n s=b.decode();t=ast.parse(s)\n return {n.name:ast.get_source_segment(s,n)for n in t.body if isinstance(n,ast.FunctionDef)}\ndef check_chains(doc):\n rows=doc['files'];need(len(rows)==len(PATHS) and {x['name']for x in rows}==set(PATHS),'complete all inverse chains')\n result={}\n for x in rows:\n  n=x['name'];before=x['before']['whole_utf8'].encode();after=x['after']['whole_utf8'].encode()\n  need(pin(before)=={k:x['before'][k]for k in('bytes','sha256')}==ORIGINAL[n],'whole canonical original '+n)\n  need(pin(after)=={k:x['after'][k]for k in('bytes','sha256')}==EXPECTED[PATHS[n]],'whole candidate output '+n)\n  value=before\n  for step in x['steps']:\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(type(o)is int and o>=0 and pin(value)==step['before'] and value[o:o+len(a)]==a,'whole forward edit')\n   value=value[:o]+b+value[o+len(a):];need(pin(value)==step['after'],'whole forward digest')\n  need(value==after,'complete chain destination')\n  for step in reversed(x['steps']):\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(pin(value)==step['after']and value[o:o+len(b)]==b,'whole reverse edit')\n   value=value[:o]+a+value[o+len(b):];need(pin(value)==step['before'],'whole reverse digest')\n  need(value==before,'full canonical restoration')\n  result[n]=(before,after)\n return result\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--repo',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()\n root=q.repo.resolve();need(not q.output.exists(),'fresh source preflight output')\n raw={}\n for n,p in EXPECTED.items():\n  f=root/n;need(not any(t.is_symlink()for t in(f,*f.parents)),'ordinary prepared path');b=f.read_bytes();need(pin(b)==p,'whole prepared file '+n);raw[n]=b\n compressed=raw['tools/current_runtime/current110_capacity_souget_compact_zero/COMPLETE_OVERLAY_INVERSES.json.gz'];need(pin(compressed)==INVERSE,'complete inverse envelope')\n decoder=__import__('zlib').decompressobj(16+15);d=decoder.decompress(compressed,16000001);d+=decoder.flush()\n need(len(d)<=16000000 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'one whole bounded inverse gzip')\n doc=parse(d);pairs=check_chains(doc)\n before=json.loads(pairs['profile'][0]);after=json.loads(pairs['profile'][1]);pp=root/'runtime/current110_capacity_souget_compact_zero'\n need(len(before['files'])==len(after['files'])==110 and set(before['files'])==set(after['files']),'complete110 closed population')\n changed=[n for n in after['files']if after['files'][n]!=before['files'][n]]\n need(set(changed)=={'source82/tools/current_runtime/source/units/owners.hepta','source82/tools/current_runtime/source/manifest.json','source82/tools/current_runtime/build.py','source82/tools/current_runtime/source/runtime.hepta','source82/tools/current_runtime/source/units/scan3920v1_00.hepta','source82/tools/current_runtime/source/units/scan3920v1_25.hepta'},'exact six source files')\n need(after['original14_limits']==before['original14_limits']and len(after['original14_limits'])==14,'all14 immutable limits')\n need(before['source_counts']==dict(functions=4470,blocks=44441,instructions=210404,units_planned=64)and after['source_counts']==dict(functions=4470,blocks=44442,instructions=210380,units_planned=64)and after['expected_native_sha256']is None and not after['runtime_qualified'],'complete source counts and unbound image')\n need(all(after['files'][n]==before['files'][n]for n in after['files']if n.startswith(('client14/','canonical-client14/'))),'all28 clients unchanged')\n # Exact canonical20509 -> Owner-v9 direct edit is contained in the complete transplant.\n oldplan=json.loads(pairs['transplant'][0]);plan=json.loads(pairs['transplant'][1])\n need(plan['operations'][:58]==oldplan['operations']and len(plan['operations'])==67,'all original58 plus exact9 full source edits')\n ownerstep=plan['operations'][58];ob=ownerstep['old_utf8'].encode();nb=ownerstep['new_utf8'].encode()\n need(ownerstep['path']=='source82/tools/current_runtime/source/units/owners.hepta'and ownerstep['offset']==0 and pin(ob)=={'bytes':20509,'sha256':'7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806'}and pin(nb)=={'bytes': 52179, 'sha256': '91f22118959724176c6fef534b6b2e933e272df09c55d362bd33a4618af1f58c'},'direct canonical whole owner source inverse')\n O,N=hia(ob),hia(nb);need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'}and set(O)<=set(N),'exact two new helpers')\n need(all(N[n]==O[n]for n in O if n!=b'step_impl'),'all other original owner callable bodies unchanged')\n need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n # Reconstruct each complete aggregate/provider parent from the actual endpoint.\n relation=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/SOUGET_COMPLETE_FUNCTION_INVERSE.json'])\n obody,nbody=(relation[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(obody)=={'bytes':813,'sha256':'a8edf70b7ac20e2aff3d29f13c7a39859df14a2a640863ee302afc8feda1e1c4'}and pin(nbody)=={'bytes':3148,'sha256':'105cfe28855064e4aa5bcb9b93ef0067901f9a5cf338831822612dff1064d8a1'},'exact modeled so_uget replacement')\n view=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/VIEW_COMPLETE_FUNCTION_INVERSE.json'])\n ov,nv=(view[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(ov)==dict(bytes=2793,sha256='07bd436c18f9a559c0060aeb8637793692e4ce7144ca3223a12cb53c9d754a5c')and pin(nv)==dict(bytes=6510,sha256='1361659cbf3b600921ced4abc9f31cbf2ebe5aab54b84c911cfce49a5cad37d9'),'exact modeled view replacement')\n # Preserve the complete already-correct root profile without altering its metadata.\n meta=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/ROOT_PROFILE_METADATA_RELATION.json'])\n root_raw=meta['before']['whole_utf8'].encode();formal_raw=meta['after']['whole_utf8'].encode()\n need(pin(root_raw)==dict(bytes=25880,sha256='1feeb8993cebc2bef0603185d6b9ed93085c4f3320ab0dcb958a4955291bffee')and root_raw==formal_raw==pairs['profile'][1]and meta['changed_fields']=={},'whole root and formal profile byte identity')\n root_profile=parse(root_raw)\n need(root_profile['source_derivation']['current_external_calls']==26596 and root_profile['source_derivation']['aggregate_call_instructions']==51403 and root_profile['source_derivation']['owners_external_calls']==66,'all original correct root call metadata')\n owner_relation=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/OWNERS_V9_COMPLETE_RELATION.json'])\n need(owner_relation['before']['whole_utf8'].encode()==ob and owner_relation['after']['whole_utf8'].encode()==nb,'full direct Owner-v9 relation')\n imports=set(re.findall(rb'^fn (\\w+)\\([^\\n]* external\\(\\)',nb,re.M))\n need(sum(x in imports for x in re.findall(rb'\"function\":\"(\\w+)\"',nb))==66,'actual Owner66 imported calls')\n capacity=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/CAPACITY_COMPLETE_FUNCTION_INVERSE.json'])\n oc,nc=(capacity[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(oc)==dict(bytes=12384,sha256='22e2b2a6b5ad88bfd55003669817103c005b2a20e75f3568331020846480d929')and pin(nc)==dict(bytes=6586,sha256='0d8f60eab66d580a8d8173295ef08f333ee6123252171353238398b9ecd2fbf4'),'complete actual capacity function relation')\n combined_relations=[]\n for n,indices,changed_functions in[\n  ('source82/tools/current_runtime/source/runtime.hepta',[61,63,65],{b'u1524_rankn_leaf_state_valid',b'so_uget',b'to_view_sync_requires'}),\n  ('source82/tools/current_runtime/source/units/scan3920v1_00.hepta',[62,64],{b'u1524_rankn_leaf_state_valid',b'so_uget'}),\n  ('source82/tools/current_runtime/source/units/scan3920v1_25.hepta',[66],{b'to_view_sync_requires'})]:\n  final=(pp/n).read_bytes();value=final;need(pin(final)==after['files'][n],'whole combined source endpoint');steps=[]\n  for i in reversed(indices):\n   step=plan['operations'][i];a,b=(oc,nc)if i in(61,62)else((obody,nbody)if i in(63,64)else(ov,nv));at=step['offset']\n   need(step['path']==n and pin(value)==step['after']and step['old_utf8'].encode()==a and step['new_utf8'].encode()==b and value[at:at+len(b)]==b,'exact sequential function step')\n   original=value[:at]+a+value[at+len(b):]\n   need(pin(original)==step['before']and original[:at]+b+original[at+len(a):]==value,'whole immediate function inverse');value=original;steps.append(i)\n  need(pin(value)==before['files'][n],'entire canonical aggregate/provider restored')\n  a,b=hia(value),hia(final);need(set(a)==set(b)and{name for name in a if a[name]!=b[name]}==changed_functions,'all other complete HIA bodies unchanged')\n  need(all(a[name].splitlines()[0]==b[name].splitlines()[0]for name in a),'all original function signatures/effects')\n  if n.endswith('/runtime.hepta'):need(len(a)==4470,'entire4470 aggregate')\n  combined_relations.append(dict(path=n,before=pin(value),after=pin(final),whole_reverse_and_forward=True,reverse_operation_indices=steps,changed_functions=sorted(x.decode()for x in changed_functions)))\n for n in('entry','supervisor','machine','gate'):\n  candidate=pairs[n][1]\n  if n in('machine','gate'):candidate=candidate.replace(b'44442',b'44441').replace(b'210380',b'210404')\n  if n=='machine':\n   old_origin=b'profile[\"source_origin_index\"] == {\"bytes\": 42712, \"sha256\": \"b21a7167aac74c5c2f473ce99fd50464606008bbc4a0f2483db628f913086a7c\"}'\n   new_origin=b'profile[\"source_origin_index\"] == {\"bytes\": 23305, \"sha256\": \"75e0894da68bb939a41187b8dec61cf6292f7266b4269613c3ba585f04e307fb\"}'\n   need(candidate.count(new_origin)==1 and pairs[n][0].count(old_origin)==1,'one proved entire source-origin identity')\n   candidate=candidate.replace(new_origin,old_origin)\n  need(pydefs(pairs[n][0])==pydefs(candidate),'all full original algorithms with only exact derived count literals and proven source-origin identity '+n)\n for n,allowed in [('ci',{'main'}),('restorer',{'main'}),('original3043',{'load_frozen'})]:\n  b,a=map(pydefs,pairs[n]);need(set(b)==set(a)and all(b[k]==a[k]for k in b if k not in allowed),'exact source-only binding sites '+n)\n tree=symtable.symtable(pairs['ci'][1].decode(),'<driver>','exec');main=next(x for x in tree.get_children()if x.get_name()=='main')\n need(main.lookup('child').is_global()and not main.lookup('child').is_assigned(),'real global child callable remains unshadowed')\n frozen=parse(pairs['frozen'][1]);oldf=parse(pairs['frozen'][0]);reverted=copy.deepcopy(frozen);reverted['shared_ci_admission']=oldf['shared_ci_admission']\n need(reverted==oldf and frozen['population']==3043 and frozen['batches']==24 and frozen['children']==48 and frozen['resources']['worker_timeout_seconds']==1200 and frozen['resources']['outer_timeout_seconds']==1300,'all original3043 data and limits unchanged')\n def literal(raw,name):\n  tree=ast.parse(raw);node=next(n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id==name for t in n.targets));return ast.literal_eval(node.value)\n need(literal(pairs['gate'][1],'CI_CONTROLLER_PINS')=={'cold':EXPECTED[PATHS['supervisor']],'machine':EXPECTED[PATHS['machine']]},'exact new65 and machine64 controller admission')\n wf=parse(raw['.github/workflows/current110-capacity-souget-compact-zero.yml']);steps=wf['jobs']['cold-build']['steps']\n checkout=next(x for x in steps if x.get('uses','').startswith('actions/checkout@'))\n patterns=checkout['with']['sparse-checkout'].splitlines()\n need('/tools/current_runtime/materialize_current110_capacity_souget_compact_zero.py'in patterns and '/runtime/current110_capacity_souget_compact_zero/'in patterns,'exact isolated restorer and source checkout coverage')\n for step in steps:\n  if step.get('id')in ('source','toolchain','native','machine','original3043-matching','original3043-canonical'):\n   stage=step['id'];need(('unit=\\\"heptatorch-current110-'+stage+'-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\\\"')in step['run'],'unchanged strict supervisor unit syntax '+stage)\n   need('current110_capacity_souget_compact_zero_ci.py'in step['run'],'explicit isolated driver '+stage)\n for label,row in frozen['original'].items():\n  need(pin((root/row['path']).read_bytes())=={k:row[k]for k in ('bytes','sha256')},'all23 complete original3043 inputs '+label)\n source=[];total=0\n for n,expected in sorted(after['files'].items()):\n  b=(pp/n).read_bytes();need(pin(b)==expected,'actual whole source member '+n);source.append({'path':n,**pin(b)});total+=len(b)\n need(plan['whole110_final_bytes']==total,'exact complete110 byte total')\n E=types.ModuleType('isolated_original_entry');E.__file__=str(root/PATHS['entry']);exec(compile(pairs['entry'][1],E.__file__,'exec'),E.__dict__)\n checked=E.check(E.load(pp));need(checked['status']=='PASS_COMPLETE110_SOURCE_ONLY'and not checked['native_tools_executed'],'actual complete source gate')\n B=types.ModuleType('formal_actual_source_builder');B.__file__=str(root/PATHS['activebuilder']);exec(compile(pairs['activebuilder'][1],B.__file__,'exec'),B.__dict__)\n sroot=pp/'source82/tools/current_runtime/source'\n def actual_source_read(path,sha):\n  b=path.read_bytes();need(pin(b)['sha256']==sha,'entire actual source import-count input');return b\n runtime,units,summary=B.check_sources(parse(pairs['manifest'][1]),sroot,actual_source_read)\n external=sum(sum(c.decode()in u['imports']for c in B.CALL.findall(body))for row,raw_unit,u in units for body in u['definitions'].values())\n aggregate_calls=len(re.findall(rb'\"function\":\"(\\w+)\"',runtime))\n need(external==26596 and aggregate_calls==51403 and len(units)==64 and summary['complete_core_bodies_matched']==4470,'independently recomputed complete64 imported and aggregate call counts')\n workflow=parse(raw['.github/workflows/current110-capacity-souget-compact-zero.yml']);commands=0\n for s in workflow['jobs']['cold-build']['steps']:\n  if 'run'in s:subprocess.run(['/usr/bin/bash','-n'],input=s['run'].encode(),check=True);commands+=1\n negatives=[]\n for label,mut in [\n  ('omit inverse chain',lambda x:x['files'].pop()),\n  ('change whole canonical source',lambda x:x['files'][0]['before'].__setitem__('whole_utf8',x['files'][0]['before']['whole_utf8']+'x')),\n  ('change whole candidate source',lambda x:x['files'][0]['after'].__setitem__('whole_utf8',x['files'][0]['after']['whole_utf8']+'x')),\n  ('change exact offset',lambda x:x['files'][0]['steps'][0].__setitem__('offset',0)),\n  ('change full old edit',lambda x:x['files'][0]['steps'][0].__setitem__('before_utf8','wrong')),\n  ('change full new edit',lambda x:x['files'][0]['steps'][0].__setitem__('after_utf8','wrong')),\n  ('drop one source step',lambda x:x['files'][0]['steps'].pop()),\n  ('duplicate chain',lambda x:x['files'].__setitem__(0,copy.deepcopy(x['files'][1])))]:\n  bad=copy.deepcopy(doc);mut(bad)\n  try:check_chains(bad)\n  except (AssertionError,ValueError,KeyError,TypeError,IndexError):negatives.append(label)\n  else:raise AssertionError('accepted changed inverse: '+label)\n for n,b in raw.items():need((root/n).read_bytes()==b,'all complete control final reads')\n need(all(pin((pp/n).read_bytes())==p for n,p in after['files'].items()),'all110 complete final reads')\n report=dict(schema='heptatorch.query-journal.formal-source-preflight.v1',status='PASS_SOURCE_AND_BINDINGS_ONLY',complete110=source,complete110_bytes=total,changed6=changed,unchanged104=104,combined_complete_source_relations=combined_relations,source_check=checked,complete_inverse_chains=len(pairs),full_inverse_steps=sum(len(x['steps'])for x in doc['files']),canonical_owner_direct_inverse=True,all14limits=after['original14_limits'],Bash_commands=commands,negative_controls=negatives,original3043_population=3043,measured_external_calls=external,aggregate_call_instructions=aggregate_calls,owners_external_calls=66,root_profile_metadata_corrected=False,root_profile_byte_identical=True,full_native_or_original3043_qualification=None)\n q.output.parent.mkdir(parents=True,exist_ok=True)\n with q.output.open('xb')as f:f.write(enc(report))\n need(q.output.read_bytes()==enc(report),'whole preflight output')\n print(json.dumps({'status':report['status'],'report':pin(enc(report)),'negative_controls':len(negatives)},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "before": {
+    "bytes": 16552,
+    "sha256": "b3efae7373f497d5a2c487906b2686ac62fdeee896493140318059fe10e88730",
+    "whole_utf8": "\"\"\"Verify complete isolated source/adapter inverses before the formal CI stages.\"\"\"\nimport argparse,ast,copy,gzip,hashlib,json,re,subprocess,symtable,types\nfrom pathlib import Path\nEXPECTED=__EXPECTED__\nORIGINAL=__ORIGINAL__\nINVERSE=__INVERSE__\nPATHS=__PATHS__\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\\n').encode()\ndef parse(b):\n def unique(ps):\n  o={}\n  for k,v in ps:need(k not in o,'unique JSON field');o[k]=v\n  return o\n return json.loads(b,object_pairs_hook=unique,parse_constant=lambda x:(_ for _ in ()).throw(ValueError(x)))\ndef hia(b):return {m[1]:m[0]for m in re.finditer(rb'^fn (\\w+)\\([^\\n]*\\nblock [\\s\\S]*?^end\\n',b,re.M)}\ndef pydefs(b):\n s=b.decode();t=ast.parse(s)\n return {n.name:ast.get_source_segment(s,n)for n in t.body if isinstance(n,ast.FunctionDef)}\ndef check_chains(doc):\n rows=doc['files'];need(len(rows)==len(PATHS) and {x['name']for x in rows}==set(PATHS),'complete all inverse chains')\n result={}\n for x in rows:\n  n=x['name'];before=x['before']['whole_utf8'].encode();after=x['after']['whole_utf8'].encode()\n  need(pin(before)=={k:x['before'][k]for k in('bytes','sha256')}==ORIGINAL[n],'whole canonical original '+n)\n  need(pin(after)=={k:x['after'][k]for k in('bytes','sha256')}==EXPECTED[PATHS[n]],'whole candidate output '+n)\n  value=before\n  for step in x['steps']:\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(type(o)is int and o>=0 and pin(value)==step['before'] and value[o:o+len(a)]==a,'whole forward edit')\n   value=value[:o]+b+value[o+len(a):];need(pin(value)==step['after'],'whole forward digest')\n  need(value==after,'complete chain destination')\n  for step in reversed(x['steps']):\n   a=step['before_utf8'].encode();b=step['after_utf8'].encode();o=step['offset']\n   need(pin(value)==step['after']and value[o:o+len(b)]==b,'whole reverse edit')\n   value=value[:o]+a+value[o+len(b):];need(pin(value)==step['before'],'whole reverse digest')\n  need(value==before,'full canonical restoration')\n  result[n]=(before,after)\n return result\ndef main():\n a=argparse.ArgumentParser(allow_abbrev=False);a.add_argument('--repo',type=Path,required=True);a.add_argument('--output',type=Path,required=True);q=a.parse_args()\n root=q.repo.resolve();need(not q.output.exists(),'fresh source preflight output')\n raw={}\n for n,p in EXPECTED.items():\n  f=root/n;need(not any(t.is_symlink()for t in(f,*f.parents)),'ordinary prepared path');b=f.read_bytes();need(pin(b)==p,'whole prepared file '+n);raw[n]=b\n compressed=raw['tools/current_runtime/current110_capacity_souget_zero/COMPLETE_OVERLAY_INVERSES.json.gz'];need(pin(compressed)==INVERSE,'complete inverse envelope')\n decoder=__import__('zlib').decompressobj(16+15);d=decoder.decompress(compressed,16000001);d+=decoder.flush()\n need(len(d)<=16000000 and decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail,'one whole bounded inverse gzip')\n doc=parse(d);pairs=check_chains(doc)\n before=json.loads(pairs['profile'][0]);after=json.loads(pairs['profile'][1]);pp=root/'runtime/current110_capacity_souget_zero'\n need(len(before['files'])==len(after['files'])==110 and set(before['files'])==set(after['files']),'complete110 closed population')\n changed=[n for n in after['files']if after['files'][n]!=before['files'][n]]\n need(set(changed)=={'source82/tools/current_runtime/source/units/owners.hepta','source82/tools/current_runtime/source/manifest.json','source82/tools/current_runtime/build.py','source82/tools/current_runtime/source/runtime.hepta','source82/tools/current_runtime/source/units/scan3920v1_00.hepta','source82/tools/current_runtime/source/units/scan3920v1_25.hepta'},'exact six source files')\n need(after['original14_limits']==before['original14_limits']and len(after['original14_limits'])==14,'all14 immutable limits')\n need(before['source_counts']==dict(functions=4470,blocks=44441,instructions=210404,units_planned=64)and after['source_counts']==dict(functions=4470,blocks=44442,instructions=210408,units_planned=64)and after['expected_native_sha256']is None and not after['runtime_qualified'],'complete source counts and unbound image')\n need(all(after['files'][n]==before['files'][n]for n in after['files']if n.startswith(('client14/','canonical-client14/'))),'all28 clients unchanged')\n # Exact canonical20509 -> Owner-v9 direct edit is contained in the complete transplant.\n oldplan=json.loads(pairs['transplant'][0]);plan=json.loads(pairs['transplant'][1])\n need(plan['operations'][:58]==oldplan['operations']and len(plan['operations'])==67,'all original58 plus exact9 full source edits')\n ownerstep=plan['operations'][58];ob=ownerstep['old_utf8'].encode();nb=ownerstep['new_utf8'].encode()\n need(ownerstep['path']=='source82/tools/current_runtime/source/units/owners.hepta'and ownerstep['offset']==0 and pin(ob)=={'bytes':20509,'sha256':'7270186475f7cabcf7ebd35d70b7a17f47e1d7335cc50fb9e5d72da04ece3806'}and pin(nb)=={'bytes': 52179, 'sha256': '91f22118959724176c6fef534b6b2e933e272df09c55d362bd33a4618af1f58c'},'direct canonical whole owner source inverse')\n O,N=hia(ob),hia(nb);need(set(N)-set(O)=={b'owner_inspect_journal_transfer',b'owner_inspect_fast_query'}and set(O)<=set(N),'exact two new helpers')\n need(all(N[n]==O[n]for n in O if n!=b'step_impl'),'all other original owner callable bodies unchanged')\n need(re.findall(rb'^export .*$',ob,re.M)==re.findall(rb'^export .*$',nb,re.M),'full original exports')\n # Reconstruct each complete aggregate/provider parent from the actual endpoint.\n relation=parse(raw['tools/current_runtime/current110_capacity_souget_zero/SOUGET_COMPLETE_FUNCTION_INVERSE.json'])\n obody,nbody=(relation[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(obody)=={'bytes':813,'sha256':'a8edf70b7ac20e2aff3d29f13c7a39859df14a2a640863ee302afc8feda1e1c4'}and pin(nbody)=={'bytes':3148,'sha256':'105cfe28855064e4aa5bcb9b93ef0067901f9a5cf338831822612dff1064d8a1'},'exact modeled so_uget replacement')\n view=parse(raw['tools/current_runtime/current110_capacity_souget_zero/VIEW_COMPLETE_FUNCTION_INVERSE.json'])\n ov,nv=(view[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(ov)==dict(bytes=2793,sha256='07bd436c18f9a559c0060aeb8637793692e4ce7144ca3223a12cb53c9d754a5c')and pin(nv)==dict(bytes=8064,sha256='94ab20e781827fc7f50fc5636f15d73a033134764c0b3489e9a5e54321eec2d0'),'exact modeled view replacement')\n # Preserve the root's original misnamed call counter and expose its exact correction.\n meta=parse(raw['tools/current_runtime/current110_capacity_souget_zero/ROOT_PROFILE_METADATA_RELATION.json'])\n root_raw=meta['before']['whole_utf8'].encode();formal_raw=meta['after']['whole_utf8'].encode()\n need(pin(root_raw)==dict(bytes=24537,sha256='4c8afe84c23298b3c329158a2b0e9f57e6587125be3b2ff4bf96a6140bd25f95')and formal_raw==pairs['profile'][1],'whole root-to-formal profile relation')\n root_profile=parse(root_raw);corrected=copy.deepcopy(root_profile)\n need(root_profile['source_derivation']['current_external_calls']==51403,'original root full-call count retained')\n corrected['source_derivation']['current_external_calls']=26596;corrected['source_derivation']['aggregate_call_instructions']=51403\n need(corrected==after and enc(corrected)==formal_raw and root_profile['files']==after['files']and root_profile['builder']==after['builder'],'only two explicit metadata corrections')\n owner_relation=parse(raw['tools/current_runtime/current110_capacity_souget_zero/OWNERS_V9_COMPLETE_RELATION.json'])\n need(owner_relation['before']['whole_utf8'].encode()==ob and owner_relation['after']['whole_utf8'].encode()==nb,'full direct Owner-v9 relation')\n imports=set(re.findall(rb'^fn (\\w+)\\([^\\n]* external\\(\\)',nb,re.M))\n need(sum(x in imports for x in re.findall(rb'\"function\":\"(\\w+)\"',nb))==66,'actual Owner66 imported calls')\n capacity=parse(raw['tools/current_runtime/current110_capacity_souget_zero/CAPACITY_COMPLETE_FUNCTION_INVERSE.json'])\n oc,nc=(capacity[k]['whole_utf8'].encode()for k in('before','after'))\n need(pin(oc)==dict(bytes=12384,sha256='22e2b2a6b5ad88bfd55003669817103c005b2a20e75f3568331020846480d929')and pin(nc)==dict(bytes=6586,sha256='0d8f60eab66d580a8d8173295ef08f333ee6123252171353238398b9ecd2fbf4'),'complete actual capacity function relation')\n combined_relations=[]\n for n,indices,changed_functions in[\n  ('source82/tools/current_runtime/source/runtime.hepta',[61,63,65],{b'u1524_rankn_leaf_state_valid',b'so_uget',b'to_view_sync_requires'}),\n  ('source82/tools/current_runtime/source/units/scan3920v1_00.hepta',[62,64],{b'u1524_rankn_leaf_state_valid',b'so_uget'}),\n  ('source82/tools/current_runtime/source/units/scan3920v1_25.hepta',[66],{b'to_view_sync_requires'})]:\n  final=(pp/n).read_bytes();value=final;need(pin(final)==after['files'][n],'whole combined source endpoint');steps=[]\n  for i in reversed(indices):\n   step=plan['operations'][i];a,b=(oc,nc)if i in(61,62)else((obody,nbody)if i in(63,64)else(ov,nv));at=step['offset']\n   need(step['path']==n and pin(value)==step['after']and step['old_utf8'].encode()==a and step['new_utf8'].encode()==b and value[at:at+len(b)]==b,'exact sequential function step')\n   original=value[:at]+a+value[at+len(b):]\n   need(pin(original)==step['before']and original[:at]+b+original[at+len(a):]==value,'whole immediate function inverse');value=original;steps.append(i)\n  need(pin(value)==before['files'][n],'entire canonical aggregate/provider restored')\n  a,b=hia(value),hia(final);need(set(a)==set(b)and{name for name in a if a[name]!=b[name]}==changed_functions,'all other complete HIA bodies unchanged')\n  need(all(a[name].splitlines()[0]==b[name].splitlines()[0]for name in a),'all original function signatures/effects')\n  if n.endswith('/runtime.hepta'):need(len(a)==4470,'entire4470 aggregate')\n  combined_relations.append(dict(path=n,before=pin(value),after=pin(final),whole_reverse_and_forward=True,reverse_operation_indices=steps,changed_functions=sorted(x.decode()for x in changed_functions)))\n for n in('entry','supervisor','machine','gate'):\n  candidate=pairs[n][1]\n  if n in('machine','gate'):candidate=candidate.replace(b'44442',b'44441').replace(b'210408',b'210404')\n  need(pydefs(pairs[n][0])==pydefs(candidate),'all full original algorithms with only exact derived count literals '+n)\n for n,allowed in [('ci',{'main'}),('restorer',{'main'}),('original3043',{'load_frozen'})]:\n  b,a=map(pydefs,pairs[n]);need(set(b)==set(a)and all(b[k]==a[k]for k in b if k not in allowed),'exact source-only binding sites '+n)\n tree=symtable.symtable(pairs['ci'][1].decode(),'<driver>','exec');main=next(x for x in tree.get_children()if x.get_name()=='main')\n need(main.lookup('child').is_global()and not main.lookup('child').is_assigned(),'real global child callable remains unshadowed')\n frozen=parse(pairs['frozen'][1]);oldf=parse(pairs['frozen'][0]);reverted=copy.deepcopy(frozen);reverted['shared_ci_admission']=oldf['shared_ci_admission']\n need(reverted==oldf and frozen['population']==3043 and frozen['batches']==24 and frozen['children']==48 and frozen['resources']['worker_timeout_seconds']==1200 and frozen['resources']['outer_timeout_seconds']==1300,'all original3043 data and limits unchanged')\n def literal(raw,name):\n  tree=ast.parse(raw);node=next(n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id==name for t in n.targets));return ast.literal_eval(node.value)\n need(literal(pairs['gate'][1],'CI_CONTROLLER_PINS')=={'cold':EXPECTED[PATHS['supervisor']],'machine':EXPECTED[PATHS['machine']]},'exact new65 and machine64 controller admission')\n wf=parse(raw['.github/workflows/current110-capacity-souget-zero.yml']);steps=wf['jobs']['cold-build']['steps']\n checkout=next(x for x in steps if x.get('uses','').startswith('actions/checkout@'))\n patterns=checkout['with']['sparse-checkout'].splitlines()\n need('/tools/current_runtime/materialize_current110_capacity_souget_zero.py'in patterns and '/runtime/current110_capacity_souget_zero/'in patterns,'exact isolated restorer and source checkout coverage')\n for step in steps:\n  if step.get('id')in ('source','toolchain','native','machine','original3043-matching','original3043-canonical'):\n   stage=step['id'];need(('unit=\\\"heptatorch-current110-'+stage+'-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\\\"')in step['run'],'unchanged strict supervisor unit syntax '+stage)\n   need('current110_capacity_souget_zero_ci.py'in step['run'],'explicit isolated driver '+stage)\n for label,row in frozen['original'].items():\n  need(pin((root/row['path']).read_bytes())=={k:row[k]for k in ('bytes','sha256')},'all23 complete original3043 inputs '+label)\n source=[];total=0\n for n,expected in sorted(after['files'].items()):\n  b=(pp/n).read_bytes();need(pin(b)==expected,'actual whole source member '+n);source.append({'path':n,**pin(b)});total+=len(b)\n need(plan['whole110_final_bytes']==total,'exact complete110 byte total')\n E=types.ModuleType('isolated_original_entry');E.__file__=str(root/PATHS['entry']);exec(compile(pairs['entry'][1],E.__file__,'exec'),E.__dict__)\n checked=E.check(E.load(pp));need(checked['status']=='PASS_COMPLETE110_SOURCE_ONLY'and not checked['native_tools_executed'],'actual complete source gate')\n B=types.ModuleType('formal_actual_source_builder');B.__file__=str(root/PATHS['activebuilder']);exec(compile(pairs['activebuilder'][1],B.__file__,'exec'),B.__dict__)\n sroot=pp/'source82/tools/current_runtime/source'\n def actual_source_read(path,sha):\n  b=path.read_bytes();need(pin(b)['sha256']==sha,'entire actual source import-count input');return b\n runtime,units,summary=B.check_sources(parse(pairs['manifest'][1]),sroot,actual_source_read)\n external=sum(sum(c.decode()in u['imports']for c in B.CALL.findall(body))for row,raw_unit,u in units for body in u['definitions'].values())\n aggregate_calls=len(re.findall(rb'\"function\":\"(\\w+)\"',runtime))\n need(external==26596 and aggregate_calls==51403 and len(units)==64 and summary['complete_core_bodies_matched']==4470,'independently recomputed complete64 imported and aggregate call counts')\n workflow=parse(raw['.github/workflows/current110-capacity-souget-zero.yml']);commands=0\n for s in workflow['jobs']['cold-build']['steps']:\n  if 'run'in s:subprocess.run(['/usr/bin/bash','-n'],input=s['run'].encode(),check=True);commands+=1\n negatives=[]\n for label,mut in [\n  ('omit inverse chain',lambda x:x['files'].pop()),\n  ('change whole canonical source',lambda x:x['files'][0]['before'].__setitem__('whole_utf8',x['files'][0]['before']['whole_utf8']+'x')),\n  ('change whole candidate source',lambda x:x['files'][0]['after'].__setitem__('whole_utf8',x['files'][0]['after']['whole_utf8']+'x')),\n  ('change exact offset',lambda x:x['files'][0]['steps'][0].__setitem__('offset',0)),\n  ('change full old edit',lambda x:x['files'][0]['steps'][0].__setitem__('before_utf8','wrong')),\n  ('change full new edit',lambda x:x['files'][0]['steps'][0].__setitem__('after_utf8','wrong')),\n  ('drop one source step',lambda x:x['files'][0]['steps'].pop()),\n  ('duplicate chain',lambda x:x['files'].__setitem__(0,copy.deepcopy(x['files'][1])))]:\n  bad=copy.deepcopy(doc);mut(bad)\n  try:check_chains(bad)\n  except (AssertionError,ValueError,KeyError,TypeError,IndexError):negatives.append(label)\n  else:raise AssertionError('accepted changed inverse: '+label)\n for n,b in raw.items():need((root/n).read_bytes()==b,'all complete control final reads')\n need(all(pin((pp/n).read_bytes())==p for n,p in after['files'].items()),'all110 complete final reads')\n report=dict(schema='heptatorch.query-journal.formal-source-preflight.v1',status='PASS_SOURCE_AND_BINDINGS_ONLY',complete110=source,complete110_bytes=total,changed6=changed,unchanged104=104,combined_complete_source_relations=combined_relations,source_check=checked,complete_inverse_chains=len(pairs),full_inverse_steps=sum(len(x['steps'])for x in doc['files']),canonical_owner_direct_inverse=True,all14limits=after['original14_limits'],Bash_commands=commands,negative_controls=negatives,original3043_population=3043,measured_external_calls=external,aggregate_call_instructions=aggregate_calls,owners_external_calls=66,root_profile_metadata_corrected=True,full_native_or_original3043_qualification=None)\n q.output.parent.mkdir(parents=True,exist_ok=True)\n with q.output.open('xb')as f:f.write(enc(report))\n need(q.output.read_bytes()==enc(report),'whole preflight output')\n print(json.dumps({'status':report['status'],'report':pin(enc(report)),'negative_controls':len(negatives)},sort_keys=True))\nif __name__=='__main__':main()\n"
+  },
+  "schema": "heptatorch.compact-zero.formal-controller-full-derivation.v1",
+  "steps": [
+    {
+      "after": {
+        "bytes": 16560,
+        "sha256": "6a2f98022d8777e03f5759a91cd5f2a9b3d484ad8b59698ea89e3c4f22677d96"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16552,
+        "sha256": "b3efae7373f497d5a2c487906b2686ac62fdeee896493140318059fe10e88730"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 2662
+    },
+    {
+      "after": {
+        "bytes": 16568,
+        "sha256": "6c9b03790a2a0570a54becbe0b7438c8c60a3097ca8a176b906ddcde3c5afb48"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16560,
+        "sha256": "6a2f98022d8777e03f5759a91cd5f2a9b3d484ad8b59698ea89e3c4f22677d96"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 3173
+    },
+    {
+      "after": {
+        "bytes": 16576,
+        "sha256": "2eba7a5c423d3cbe3808a8e80facbf064fe632cf412059256cffa1aceb0d19dc"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16568,
+        "sha256": "6c9b03790a2a0570a54becbe0b7438c8c60a3097ca8a176b906ddcde3c5afb48"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 5668
+    },
+    {
+      "after": {
+        "bytes": 16584,
+        "sha256": "a4418c3d9e5572003ff4b59e4d34dc97bc8af9ae4380ca25bec82ae18fd1957c"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16576,
+        "sha256": "2eba7a5c423d3cbe3808a8e80facbf064fe632cf412059256cffa1aceb0d19dc"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 6115
+    },
+    {
+      "after": {
+        "bytes": 16592,
+        "sha256": "f4930143cf6dcca6623d739d936342c7c3afa7e14b071ec4114387f91a313b26"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16584,
+        "sha256": "a4418c3d9e5572003ff4b59e4d34dc97bc8af9ae4380ca25bec82ae18fd1957c"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 6629
+    },
+    {
+      "after": {
+        "bytes": 16600,
+        "sha256": "f4da255e8ff1ebf75b6c8340e7103399b6adfd046d293864537c529fd2b5a1f0"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16592,
+        "sha256": "f4930143cf6dcca6623d739d936342c7c3afa7e14b071ec4114387f91a313b26"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 7540
+    },
+    {
+      "after": {
+        "bytes": 16608,
+        "sha256": "001ca881cfa5f332e5ae9a45768d8a4989d9cb961694d0cf09b0b333bc887d7b"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16600,
+        "sha256": "f4da255e8ff1ebf75b6c8340e7103399b6adfd046d293864537c529fd2b5a1f0"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 7982
+    },
+    {
+      "after": {
+        "bytes": 16616,
+        "sha256": "e0ad6efce946741fcfa58cc1daf9f6aa8e0c4b19ec6e43c181740747c3315236"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16608,
+        "sha256": "001ca881cfa5f332e5ae9a45768d8a4989d9cb961694d0cf09b0b333bc887d7b"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 11984
+    },
+    {
+      "after": {
+        "bytes": 16624,
+        "sha256": "bc1c88f9dce44672c2e9c7cac1df99e9a26cb809fc7d1847dd5d841b5f8921db"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16616,
+        "sha256": "e0ad6efce946741fcfa58cc1daf9f6aa8e0c4b19ec6e43c181740747c3315236"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 12053
+    },
+    {
+      "after": {
+        "bytes": 16632,
+        "sha256": "02b98608f5286e20aa1752673510fa37f5b76381e3aaea7a3aa9eef9cc829229"
+      },
+      "after_utf8": "current110_capacity_souget_compact_zero",
+      "before": {
+        "bytes": 16624,
+        "sha256": "bc1c88f9dce44672c2e9c7cac1df99e9a26cb809fc7d1847dd5d841b5f8921db"
+      },
+      "before_utf8": "current110_capacity_souget_zero",
+      "offset": 12478
+    },
+    {
+      "after": {
+        "bytes": 16640,
+        "sha256": "eae323bf374b5c2fe968ef14cb2d1d9d8c3dccda8f56c4bd3f025423e87b8140"
+      },
+      "after_utf8": "current110-capacity-souget-compact-zero",
+      "before": {
+        "bytes": 16632,
+        "sha256": "02b98608f5286e20aa1752673510fa37f5b76381e3aaea7a3aa9eef9cc829229"
+      },
+      "before_utf8": "current110-capacity-souget-zero",
+      "offset": 11719
+    },
+    {
+      "after": {
+        "bytes": 16648,
+        "sha256": "7514f03da6ed9b1ed1c7e9f4b18e3b04eccedb07daad77b62b4025a20a25f89d"
+      },
+      "after_utf8": "current110-capacity-souget-compact-zero",
+      "before": {
+        "bytes": 16640,
+        "sha256": "eae323bf374b5c2fe968ef14cb2d1d9d8c3dccda8f56c4bd3f025423e87b8140"
+      },
+      "before_utf8": "current110-capacity-souget-zero",
+      "offset": 14209
+    },
+    {
+      "after": {
+        "bytes": 16648,
+        "sha256": "e44ce0f6ec4935ded0dd7d6e7627e1e198dbee95ac5f8e4cb08fa6f210215c9d"
+      },
+      "after_utf8": "210380",
+      "before": {
+        "bytes": 16648,
+        "sha256": "7514f03da6ed9b1ed1c7e9f4b18e3b04eccedb07daad77b62b4025a20a25f89d"
+      },
+      "before_utf8": "210408",
+      "offset": 4114
+    },
+    {
+      "after": {
+        "bytes": 16648,
+        "sha256": "b70f4ca89423547ebf8f2f50fe21168f432859235f04a81f64b3beaf2e67d8e8"
+      },
+      "after_utf8": "210380",
+      "before": {
+        "bytes": 16648,
+        "sha256": "e44ce0f6ec4935ded0dd7d6e7627e1e198dbee95ac5f8e4cb08fa6f210215c9d"
+      },
+      "before_utf8": "210408",
+      "offset": 10255
+    },
+    {
+      "after": {
+        "bytes": 16648,
+        "sha256": "dd372e854e541ebce1a5f1e582605dddad9f05c9ebe5e6148891024353d5ed24"
+      },
+      "after_utf8": "dict(bytes=6510,sha256='1361659cbf3b600921ced4abc9f31cbf2ebe5aab54b84c911cfce49a5cad37d9')",
+      "before": {
+        "bytes": 16648,
+        "sha256": "b70f4ca89423547ebf8f2f50fe21168f432859235f04a81f64b3beaf2e67d8e8"
+      },
+      "before_utf8": "dict(bytes=8064,sha256='94ab20e781827fc7f50fc5636f15d73a033134764c0b3489e9a5e54321eec2d0')",
+      "offset": 6378
+    },
+    {
+      "after": {
+        "bytes": 16483,
+        "sha256": "f4d4a01adb92e0aa337223aa5c8e913f09fc5055277383fafa16e8b82efa7175"
+      },
+      "after_utf8": " # Preserve the complete already-correct root profile without altering its metadata.\n meta=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/ROOT_PROFILE_METADATA_RELATION.json'])\n root_raw=meta['before']['whole_utf8'].encode();formal_raw=meta['after']['whole_utf8'].encode()\n need(pin(root_raw)==dict(bytes=25880,sha256='1feeb8993cebc2bef0603185d6b9ed93085c4f3320ab0dcb958a4955291bffee')and root_raw==formal_raw==pairs['profile'][1]and meta['changed_fields']=={},'whole root and formal profile byte identity')\n root_profile=parse(root_raw)\n need(root_profile['source_derivation']['current_external_calls']==26596 and root_profile['source_derivation']['aggregate_call_instructions']==51403 and root_profile['source_derivation']['owners_external_calls']==66,'all original correct root call metadata')\n",
+      "before": {
+        "bytes": 16648,
+        "sha256": "dd372e854e541ebce1a5f1e582605dddad9f05c9ebe5e6148891024353d5ed24"
+      },
+      "before_utf8": " # Preserve the root's original misnamed call counter and expose its exact correction.\n meta=parse(raw['tools/current_runtime/current110_capacity_souget_compact_zero/ROOT_PROFILE_METADATA_RELATION.json'])\n root_raw=meta['before']['whole_utf8'].encode();formal_raw=meta['after']['whole_utf8'].encode()\n need(pin(root_raw)==dict(bytes=24537,sha256='4c8afe84c23298b3c329158a2b0e9f57e6587125be3b2ff4bf96a6140bd25f95')and formal_raw==pairs['profile'][1],'whole root-to-formal profile relation')\n root_profile=parse(root_raw);corrected=copy.deepcopy(root_profile)\n need(root_profile['source_derivation']['current_external_calls']==51403,'original root full-call count retained')\n corrected['source_derivation']['current_external_calls']=26596;corrected['source_derivation']['aggregate_call_instructions']=51403\n need(corrected==after and enc(corrected)==formal_raw and root_profile['files']==after['files']and root_profile['builder']==after['builder'],'only two explicit metadata corrections')\n",
+      "offset": 6503
+    },
+    {
+      "after": {
+        "bytes": 17002,
+        "sha256": "73d03199a46543067010ea30b58b33618a5deb451598eb4d5301ccab456b4cce"
+      },
+      "after_utf8": "  if n=='machine':\n   old_origin=b'profile[\"source_origin_index\"] == {\"bytes\": 42712, \"sha256\": \"b21a7167aac74c5c2f473ce99fd50464606008bbc4a0f2483db628f913086a7c\"}'\n   new_origin=b'profile[\"source_origin_index\"] == {\"bytes\": 23305, \"sha256\": \"75e0894da68bb939a41187b8dec61cf6292f7266b4269613c3ba585f04e307fb\"}'\n   need(candidate.count(new_origin)==1 and pairs[n][0].count(old_origin)==1,'one proved entire source-origin identity')\n   candidate=candidate.replace(new_origin,old_origin)\n  need(pydefs(pairs[n][0])==pydefs(candidate),'all full original algorithms with only exact derived count literals and proven source-origin identity '+n)",
+      "before": {
+        "bytes": 16483,
+        "sha256": "f4d4a01adb92e0aa337223aa5c8e913f09fc5055277383fafa16e8b82efa7175"
+      },
+      "before_utf8": "  need(pydefs(pairs[n][0])==pydefs(candidate),'all full original algorithms with only exact derived count literals '+n)",
+      "offset": 10109
+    },
+    {
+      "after": {
+        "bytes": 17036,
+        "sha256": "80047776866e7e1a1b41d55d2887fe328e31d3ea60698f651bcb8a0e223989e2"
+      },
+      "after_utf8": "root_profile_metadata_corrected=False,root_profile_byte_identical=True",
+      "before": {
+        "bytes": 17002,
+        "sha256": "73d03199a46543067010ea30b58b33618a5deb451598eb4d5301ccab456b4cce"
+      },
+      "before_utf8": "root_profile_metadata_corrected=True",
+      "offset": 16593
+    }
+  ]
+}
