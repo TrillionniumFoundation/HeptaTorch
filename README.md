@@ -4,6 +4,10 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
+[Checkpoint 232](reports/checkpoint232-root-review/ROOT_REVIEW.json) merges the high-rank low-precision implementation with the held-release repair into a complete **4,626-function /64-unit** source package. All113 files restore exactly and the original source gate passes; unit04 and unit18 remain at256 declarations. It also retains the complete original Adagrad20 execution, all90 original files from the failing low-precision cohort and all67 original composed-runtime CI result files.
+
+The completed composed-runtime CI is now bound to its exact **16,560,128-byte** image and whole machine proof. Its native and machine stages stayed within their actual4GiB service cgroups, with peaks of327,995,392 and298,455,040 bytes. The overall log-print timeout remains recorded. The separate low-precision planner repair is undergoing its own new native build and application checks.
+
 [Checkpoint 231](reports/checkpoint231-root-review/ROOT_REVIEW.json) adds the complete **4,626-function high-rank low-precision Adam/AdamW source**, its exact client change and independently restored full source relation. Its actual local native build compiles all64 units and links a **16,650,240-byte** image. Independent MACHINE readback checks all64 objects and **27,227 imported calls** under the unchanged compiler/linker limits.
 
 The same image passes **20 Adagrad cases /180 fixed-reference lifecycle stages**, including public state and ordinary cleanup. The existing low-precision Adam cohort exposes a remaining defect: **8 cases pass completely; 4 rank5 cases return status9 on their first update**. A scoped plan-generation repair is in progress. The newly fixed rank5/17/64 layout reference passes **12 cases /108 stages** in PyTorch; its HIA execution is pending that repair.

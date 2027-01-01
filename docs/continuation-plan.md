@@ -2366,3 +2366,13 @@ The exact image passes all20 Adagrad cases and180 fixed-reference lifecycle stag
 The d752 held-release source resolves the original257-declaration structural blocker by relocating an unchanged helper: unit04 and unit18 each remain at256 declarations. Full113 restoration and the original source gate pass. Native validation follows the high-rank composition and plan repair. The original36796 and11116 identities remain UNKNOWN.
 
 For composed source0b78, actual CI53202693692 completes native65, MACHINE64 and final joins. Its one-minute log-print step fails after those stages; complete artifact and original log payloads have been recovered without replay. Future log transport must preserve all original bytes while reducing output volume. Installed release8b83 and full-target qualification0/2590,0/688,0/17 remain unchanged.
+
+## Checkpoint 232 — compose held-release source and preserve complete actual executions
+
+[The complete root review](../reports/checkpoint232-root-review/ROOT_REVIEW.json) installs the exact03f1578b composition: 4,626 functions /44,974 blocks /212,878 operations /64 units. The complete113-file source gate passes in7.431962 CPU /7.930033 wall seconds under the original10 CPU /15 inner /20 outer /256MiB limits. All typed ABIs and the64-unit DAG remain unchanged; unit04 and unit18 each have256 declarations. Full original source relations and independent reconstruction are retained.
+
+The exact Adagrad native20 execution now has complete421-original-file custody and an independently restored422-member archive. Its actual20/180 result and13,482 frame pairs are unchanged from checkpoint231. The prior low-precision12 failure likewise retains all90 original files and its original8 fully passing /4 rank5 failing case result. The scoped planner repair and both new-image cohorts remain separately identified.
+
+For CI53202693692, all67 original log-carried files, complete log and machine-proof carriers and all926 archive member identities are retained. Root independently joins the final report to native/MACHINE reports, all65 process records and the complete4,106,213-byte machine proof. The actual native cgroup peak is327,995,392 bytes; the machine peak is298,455,040 bytes, both under the unchanged4GiB limit. The run's overall log-print timeout is preserved. The entire78,923,455-byte original artifact is retained separately; its binary members are not all copied into Git in this checkpoint.
+
+A fixed preparer for the new rank5/17/64 layout12 native execution preserves every original numerical, lifecycle and comparison function body. It awaits the repaired source's exact completed native binding. Installed8b83 and full-target qualification0/2590,0/688,0/17 remain unchanged.
