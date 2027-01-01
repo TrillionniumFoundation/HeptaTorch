@@ -1,0 +1,7 @@
+Actual unique502e99cd native65 PASS: session38644, all64 fresh compiles plus linker, double EOF, 78.383891813s, original600/120s and4GiB per-process AS, all14caps. Image16777216/b9842e903c33b11ee2b4fc15c51e087de2d17a0bd9727449939083d383ff27e1 has zero allocated-page headroom. Complete source ledger174557de54de35c734cd702c50c67bf659881ddc.
+
+All204 actual outputs and2 controls plus manifest are preserved in the207-member ZIP:16068819/6466096eaedae081989c3a1f3441650f37a9d103651325facbd4b14fd3f8b692, decoded92462834B,82 complete parts. All CRC/fullSHA and original physical rereads passed. Capture totalCPU47.619254/wall47.958736825 within60/90/512MiB. Every delivery body received whole Git readback. Intrinsic binary Git hashes do not claim separate raw binary blobs were uploaded.
+
+Unchanged placement reader verified every64 object/request/ELF: text_end16775912, RW0, image16777216, final padding1304. Reaching the previous page requires raw end reduction2792B; keeping final16-aligned owners unchanged requires preceding cursor reduction2800B. Actual layoutCPU0.575195/wall0.581456758 under10/15/256MiB.
+
+This original build diagnostic grants no aggregate-cgroup, application, universalOwner, MACHINE64, Core or fullSOURCE qualification. Root/owner independently track later applications and new MACHINE64, including the subsequently observed BF16 scalar-tail NaN mismatch. No historical or current successful native identity was rerun. Further compression preserves unit11 and unit24.

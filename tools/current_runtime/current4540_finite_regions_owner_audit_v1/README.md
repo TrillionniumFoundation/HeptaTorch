@@ -1,0 +1,15 @@
+# Complete finite-region and fixed public53 audit source
+
+The final runtime is 15,869,326 bytes / 502e99cd1a3ae0675d701e2a5adf21e74aba6fd5ce69b6e5201c1307ed91da5b. PROFILE is 89,872 bytes / 0601daf27e3c3fc8b126e4f7e11c022d2605eff3a2d711605b8965d55e2f7d03. Population: 4,540 functions, 44,565 blocks, 210,290 instructions, 64 units and 113 files. All14 original caps remain.
+
+The exact d26 parent is independently preserved in ledger 55f0b7cf1f349848dda6e9b9e9d84dfb2f91e3c3. Finite-region compression changes 98 functions in 37 units, removing 147 control blocks and 944 parameter boundaries while retaining every ordinary operation. The separate checker imports no proposer. It validates a complete finite disjoint block partition, unconditional single predecessors, typed value correspondence, every ordered opaque operation and raw attribute, and all outgoing controls. Dynamic calls, memory order and first traps are preserved. Source debug/block identities and VM step-count/step-limit instrumentation are explicitly excluded.
+
+Actual controls passed 8 positive relations, 27 updated-pin semantic mutants and 40 original-VM comparisons (0.241642 total CPU; 10 CPU/15 wall/256 MiB). Complete census passed (15.060505 CPU/18.235125144 wall); full113 construction passed (10.160865/10.426999338); independent whole113 restoration and proof replay passed (11.218853/11.449584001). Each source phase retained 60 CPU/90 wall/2 GiB. The intermediate06b6545a source had no native execution.
+
+The exact fixed audit relation 71bfa26c9eed05a7491c19ef594bb0f4048984cd is separately bound to all113 original reference files and source64. Only half_dtype_audit, the helper r57_rankn_half_bound_leaf_audit_v1, one exact import and one export are composed into unit11. The entire unit11 was not replaced. All other63 units, including d964 unit24 and all111 functions, remain byte-identical. All4539 old function ABI headers remain.
+
+The audit composition passed at total CPU9.254066/wall11.391073434; its independent whole113 restore passed at CPU4.855188/wall4.877174775, under the same source budget. This audit acceptance change is intentional; it does not claim universal Owner qualification or a complete negative-domain execution.
+
+All proof/census bytes, complete function inverses, full manifest/profile inverses, process requests/stdout/stderr/terminal records, and independent restoration reports are preserved. Exact compressed parts validate full decoded hashes/caps and single-stream EOF. All delivery bodies have whole Git readback. Aborted-before-dispatch preparation calls started no process or output.
+
+The native controller is PREPARED ONLY at this source checkpoint. Only candidate bindings/counts/identity change; its full old/new controller inverse preserves 600 seconds total, 120 per tool, 4 GiB per-process AS, 64 fresh compiler calls, one linker and all14 limits. Local per-process address-space limits do not grant aggregate-cgroup qualification. Native/MACHINE64/application/Core/fullSOURCE qualification remain pending; no older native identity is rerun.

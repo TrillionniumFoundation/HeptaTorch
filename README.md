@@ -1,5 +1,19 @@
 # HeptaTorch
 
+## Checkpoint 192 — link the complete low-precision candidate and verify its native lifecycles
+
+[The complete source, executable and verification records](reports/checkpoint192-root-review/ROOT_REVIEW.json) install **502e99cd**: 4,540 HIA functions across 64 units, combining the compact control flow and the bound-gradient Owner audit repair. All 113 package files and the independent full source inverse pass. The dedicated low-precision SGD unit remains byte-identical to the minimally repaired d964 source.
+
+A distinct fresh **64-compilation plus one-link** run now passes under the original 14 limits in **78.383892 seconds**. The complete executable is **16,777,216 bytes**. Its code ends at 16,775,912, with 1,304 bytes of page padding and zero allocated headroom under the unchanged 16 MiB cap. The full 207-member original native capture is installed in 82 lossless transport parts. Further compaction is needed to leave growth space.
+
+The original whole-machine reader passes on all **64 objects and 26,763 imported call occurrences**, preserving its five full computation blocks, helpers and startup checker. Required stack is **470,624 bytes = 466,528 + 4,096**. The complete 4,073,543-byte proof and all original records are installed.
+
+Two actual native cohorts pass on this exact image. The **48 F32/F64 cases** produce **5,640 frame pairs and 88 version-4 updates**; all 288 complete data fields match the preserved fixed Torch reference. The **12 Half/BFloat16 overlap cases** produce **2,104 frame pairs, 24 version-5 semantic errors and 36 successful public Owner audits**. Both consecutive errors preserve the exact parameter, gradient, existing momentum, optimizer state, object identities, versions and complete backing storage required by the fixed reference. Both cohorts retain the original 90 CPU /120 alarm /150 outer seconds and 2 GiB bounds.
+
+The separate normal low-precision 20-case cohort remains **FAIL**. It records 139 states and exposes one concrete BFloat16 broadcast-tail difference: at momentum index 64 during `decay-maximize-first`, native bits are **0xffff** while fixed Torch bits are **0x7fc0**. The seventh state of that case was not executed. The original failure, complete case and precise difference are preserved here; the remaining full cohort capture and independent trace-reader correction follow separately. A stage-specific numerical repair and additional code compaction are in progress.
+
+Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job **11116 remains UNKNOWN**. The successful candidate build, finite application cohorts and local machine check do not change those full-contract counts.
+
 ## Checkpoint 191 — repair the low-precision compiler path and validate native public fixtures
 
 [The complete source, native and review records](reports/checkpoint191-root-review/ROOT_REVIEW.json) preserve the original **015469e5** compiler refusal and install the minimal **d9640966** repair: remove the sole unreachable **134-byte `old` block**, with all reachable body bytes and typed edges unchanged. All 113 files pass the original 64-unit source gate. A fresh build now completes **64 of 64 compilations**, then fails at the unchanged linker limit. The complete 865-member original capture and a tested portable 113-file source restorer are installed; the linker failure remains a failure.
