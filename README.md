@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 183 — combined HIA runtime and 48 real native SGD API cases
+
+[The combined implementation and complete execution records](reports/checkpoint183-root-review/ROOT_REVIEW.json) install the exact **49ca21e7** runtime. It applies 89 independently proved scalar-function transformations to the guarded metadata-cache source while keeping both guard-related function bodies byte-identical. The full **113-file /64-unit** source gate and a separate complete reconstruction pass. A distinct run compiles all 64 objects and links a new image, **c6a7f142**, under the unchanged 14 caps. Its size is exactly **16,777,216 bytes**, so additional image headroom remains active work.
+
+The current Python client now connects rank-0..64 Float32/Float64 SGD to the version-4 HIA command. High-rank updates use one parameter per native frame, new momentum tensors retain rank-N metadata, and gradient-presence references are released with the corresponding rank-N lifetime. Only the optimizer file changes; the other 13 current-client sources and the complete Adam implementation remain unchanged.
+
+The new frontend has executed **48 cases in real HIA native processes**, completing **5,464 frames**, including **88 single-command version-4 updates**. The fixed cases cover scalar, rank-4, rank-5 and rank-64 tensors, empty tensors, momentum, dampening, Nesterov, weight decay, maximization, closure calls, state restoration and both zero-gradient modes. All parameter, gradient and momentum bytes match an independent exact dyadic oracle. Total waited child CPU is **7.760285 seconds**, with exit 0, complete EOF, no request retries and all 17 input identities unchanged. Complete code and all 335 original result/control files are preserved.
+
+An additional independent audit of strict af72 CI run 53130452329 rechecks every original artifact body, all 64 machine units, **26,682 call bindings**, the **472,512-byte** stack requirement, all 22 native cases and every one of **1,284 Owner endpoints /620 consecutive endpoint joins**. It replays the captured evidence without running a new model or native application. That result remains bound to af72.
+
+The current-client delivery is at [python-current-client-v1](tools/current_runtime/sgd_rankn_public_v4/python-current-client-v1/README.md). The earlier `bindings/python` tree belongs to its separate ABI baseline and is not silently substituted. Ongoing work includes Half/BFloat16 stateful SGD, further image compaction, the new combination's full machine/public-call checks, mixed-group error boundaries and a fresh Torch comparison. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**.
+
 ## Checkpoint 182 — total scalar compaction creates measured native headroom
 
 [The complete source and native delivery](reports/checkpoint182-root-review/ROOT_REVIEW.json) installs two HIA transformations and every original output from their distinct native builds. The first folds **110 total integer operations** and removes **71 dead constants** across 69 functions. The second shares **66 equal total operations** within basic blocks across 28 functions. All **4,524 function ABIs**, the call/memory/trap order, and the original 14 resource caps are retained. The independent checkers reconstruct typed values and verify complete before/after bodies; they do not import the producers.
