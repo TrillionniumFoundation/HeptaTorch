@@ -1,0 +1,13 @@
+# Current4483 word primitive source equivalence
+
+This package contains the actual source-owned proof for the two exact current word readers used by the unchanged original Owner model. The four complete input bodies are included. The checker reads the whole fixed 15,674,964-byte physical runtime and 15,691,187-byte existing 33-projection semantic source, and matches both current primitive definitions to those actual entities before and after the proof.
+
+The checker derives addresses as affine polynomials modulo 2^64, executes every reachable block of each complete fixed HIA body, and derives all 64 result bits from eight independent symbolic u8 reads. For getw, both executions first invoke the same opaque object_address with the same buffer and logical offset. Its return, possible trap and buffer effects are coupled. The subsequent byte-load addresses and order are identical. For so_uget, all eight wrapping addresses match directly. Every stop prefix is recorded, including the next operation that could be the first trap.
+
+The actual Mac job 1a2cedfb5fc-13a23-6129 exited 0, timed_out=false, with durable complete stdout 1,059 bytes and stderr 0 bytes. The source checker took 0.45481016603298485 seconds and 0.399164 CPU seconds; the complete wrapper took 0.4777838329318911 seconds. Peak process RSS was 122,716,160 bytes. All 14 real source mutants were rejected by the symbolic checker before the fixed-source pin gate. A changed, unpinned but semantically equivalent control was also accepted by the semantic algorithm; it receives no fixed production-source qualification.
+
+The 230,857-byte complete proof, 2,317-byte original report, full original process replies, exact binary responses and limits are all included as whole Git bodies. Raw JSON retains exact nanosecond timestamps and 64-bit rlimit values.
+
+The proof assumes the existing 64-bit usize HIA buffer semantics. It does not claim equal internal instruction counts, stack/resource exhaustion or allocation failures. Those remain the responsibility of the original physical/runtime gate. The original VM, primitive-cut fixture pins and Owner model were not edited or executed. A separate explicit two-body source projection and the original Core execution are still required.
+
+The Mac wrapper enforced CPU 15 seconds, alarm 30 seconds and outer 35 seconds. Its request for a 2 GiB address-space limit was actually rejected by macOS and is preserved in the original limits and wrapper report. This diagnostic grants no Linux aggregate-cgroup, same-UID user-bus, Core or full SOURCE qualification. The original SOURCE limits remain 180/420 seconds and 2 GiB.
