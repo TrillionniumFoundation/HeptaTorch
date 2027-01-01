@@ -4,6 +4,10 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
+[Checkpoint 240](reports/checkpoint240-root-review/ROOT_REVIEW.json) adds the recoverable **native StepLR HIA source**: seven functions, a separate versioned command and a passing complete source gate. The candidate has **4,641 functions across 64 units**. Integer-gamma and return-type semantics, numerical conformance and installed scheduler behavior are still under implementation. The original reference process exited with `-9`; its complete existing files are retained and the cause remains unknown.
+
+The compact compiler now has all **17 original process records** and its complete producer available in Git. The preceding e157 image also has complete local build and machine custody: **208 delivery files, 123 archive parts and all 385 archive members**, with an independent full restoration. These records supplement the already successful formal CI below.
+
 [Checkpoint 239](reports/checkpoint239-root-review/ROOT_REVIEW.json) qualifies the exact **e157e693 / 18640706** source and image with **five passing fixed application cohorts** and a complete remote native build. The **4,634-function / 64-unit** runtime passes both Adam/AdamW cohorts (12 cases / 108 stages each), Adagrad (20 / 180), low-precision SGD (20 / 140 states), and RMSprop (20 / 180). All 84 cases retain the original comparison rules, 90 CPU / 120 worker-wall / 150 outer seconds and 2 GiB limits, normal exits, complete EOF and cleanup.
 
 [The new formal CI](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53215639530) passes every step: full source restoration, 64 compilations and one link, whole machine inspection, actual cgroup/process joins, lossless log output and artifact retention. The original **4 GiB aggregate memory limit** is observed; native peak memory is **330,665,984 bytes**, and machine inspection peaks at **299,790,336 bytes**. Independent readback covers **all 768 archive members and all 62 original log files**. The CI image exactly equals the application-tested image. The previous workflow's log-output failure remains preserved under its original identity.
@@ -12,7 +16,7 @@ The high-rank transposed Adam repair now has complete original application custo
 
 The next compiler increment implements compact RBP displacement encoding in one HIA emitter function. The other **127 function bodies** and all 128 ABIs remain unchanged; its independent source checks cover **39,456 actual phase cases**. All **17 native bootstrap processes** pass, and the two self-hosted generations are byte-identical. A fresh 64-object build of the unchanged e157 runtime produces **16,252,928 bytes**, an observed **413,696-byte reduction**, leaving **524,288 bytes** under the original 16 MiB limit. Complete new machine, control-flow and relocation checks and applications are still in progress for that separate compact image.
 
-An offline installer for the verified optimizer image and a native **StepLR** implementation are being prepared. The installed release remains **8b83e0a1** while those release checks run. Full-target qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
+The verified optimizer image has now passed offline package construction, installation, both installed SGD smoke cases and the fixed transposed Half Adam installation case. Its complete release delivery is being prepared for default promotion. The installed release remains **8b83e0a1** until that publication; the new StepLR source is tracked separately. Full-target qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
 
 ## Install and run the current release
 
