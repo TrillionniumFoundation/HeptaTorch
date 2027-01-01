@@ -1,0 +1,52 @@
+fn half_mul_result_dtype(s:mutbuf,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64)
+  lp:u64 = call(s,left) {"function":"dptr"}
+  rp:u64 = call(s,right) {"function":"dptr"}
+  lr:u64 = call(s,lp) {"function":"getw"}
+  rr:u64 = call(s,rp) {"function":"getw"}
+  ld:u64 = call(s,left) {"function":"tensor_dtype"}
+  rd:u64 = call(s,right) {"function":"tensor_dtype"}
+  zero:u64 = const() {"value":0}
+  four:u64 = const() {"value":4}
+  lf0:bool = compare.eq(ld,zero)
+  lfwide:bool = compare.ge(ld,four)
+  lf:bool = bool.or(lf0,lfwide)
+  rf0:bool = compare.eq(rd,zero)
+  rfwide:bool = compare.ge(rd,four)
+  rf:bool = bool.or(rf0,rfwide)
+  ldim:bool = compare.ne(lr,zero)
+  rscalar:bool = compare.eq(rr,zero)
+  lone:bool = bool.and(ldim,rscalar)
+  lpriority:bool = bool.and(lone,lf)
+  branch lpriority selected(ld) right_priority(ld,rd,lr,rr,rf)
+block selected(d1:u64)
+  ret(d1)
+block right_priority(l2:u64,r2:u64,lr2:u64,rr2:u64,rf2:bool)
+  zero2:u64 = const() {"value":0}
+  lscalar2:bool = compare.eq(lr2,zero2)
+  rdim2:bool = compare.ne(rr2,zero2)
+  rone2:bool = bool.and(lscalar2,rdim2)
+  priority2:bool = bool.and(rone2,rf2)
+  branch priority2 selected(r2) normal(l2,r2)
+block normal(l3:u64,r3:u64)
+  four3:u64 = const() {"value":4}
+  ld3:bool = compare.eq(l3,four3)
+  rd3:bool = compare.eq(r3,four3)
+  double3:bool = bool.or(ld3,rd3)
+  branch double3 selected(four3) not_double(l3,r3)
+block not_double(l4:u64,r4:u64)
+  zero4:u64 = const() {"value":0}
+  lf4:bool = compare.eq(l4,zero4)
+  rf4:bool = compare.eq(r4,zero4)
+  f4:bool = bool.or(lf4,rf4)
+  five4:u64 = const() {"value":5}
+  lh4:bool = compare.ge(l4,five4)
+  rh4:bool = compare.ge(r4,five4)
+  both4:bool = bool.and(lh4,rh4)
+  different4:bool = compare.ne(l4,r4)
+  mixed4:bool = bool.and(both4,different4)
+  float4:bool = bool.or(f4,mixed4)
+  half4:u64 = select(lh4,l4,r4)
+  result4:u64 = select(float4,zero4,half4)
+  ret(result4)
+end

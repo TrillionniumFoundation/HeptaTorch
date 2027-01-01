@@ -1,5 +1,15 @@
 # HeptaTorch continuation plan
 
+## Current continuation: public where cohort and complete SOURCE inputs
+
+[Checkpoint 171](../reports/checkpoint171-root-review/ROOT_REVIEW.json) installs the complete Bool/Float and Half/Float `where` candidate and its actual **22-case** fixed cohort: **20 successful observations match the pinned PyTorch reference**, and both original error categories remain intact. It also preserves **13 guards, 512 cast observations and two semantic mutants**. Root independently reruns the immutable-record reader across **158 complete inputs /36,980 assertions**. [Candidate, complete HIA change and original records](../tools/current_runtime/where_bool_half_float_candidate_v1/README.md).
+
+All **25 original execution archives /1,482 members /48,945,985 member bytes** remain reconstructible. The additional Half-tensor/Float-scalar boundary retains the original missing-provider failure and the separate successful profile that binds the exact original call-free `round_f16` body. Its scope remains distinct from the newly composed native image.
+
+The SOURCE input-byte gap is now **zero on the observed host**: all **2,564 declared roles /632,795,795 bytes** were fully read; **1,215 unique files /429,365,878 bytes** were freshly copied and checked byte-for-byte. The unchanged original relocation reader separately passes all **300 physical destinations and 276 predicates**. Root independently reconstructs all **10 complete original proof bodies /9,864,353 bytes**, preserving exact large timestamp text. [Full recovery records](../tools/current_runtime/source_current4483_actual_original_input_recovery_v1/README.md).
+
+Actual full SOURCE execution, new composed-source regressions and SGD image compaction continue. The independently checked combined native image is recorded in checkpoint170 below. Global qualifications remain **zero** with unchanged **2,590 schemas /688 derivatives /17 subsystems** and two nonadditive explicit component declarations.
+
 ## Current continuation: complete independent machine readback
 
 [Checkpoint 170](../reports/checkpoint170-root-review/ROOT_REVIEW.json) independently reads the combined `where` and empty leaf-gradient image. All **64 objects**, the complete **16,723,968-byte** image, **26,553 imported calls**, machine frames, linker payload and startup proof pass the original reader. The complete longest-path calculation requires **472,848 stack bytes**, including the original 4,096-byte reserve. Image headroom is **53,248 bytes** under the unchanged 16 MiB cap.

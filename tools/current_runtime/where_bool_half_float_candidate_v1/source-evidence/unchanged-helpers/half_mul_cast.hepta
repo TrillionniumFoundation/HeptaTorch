@@ -1,0 +1,39 @@
+fn half_mul_cast(x:u64,source:u64,target:u64,nan_word:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(x:u64,source:u64,target:u64,nan_word:u64)
+  same:bool = compare.eq(source,target)
+  branch same unchanged(x) direct_wide_route(x,source,target,nan_word)
+block unchanged(x1:u64)
+  ret(x1)
+block convert(x2:u64,s2:u64,t2:u64,n2:u64)
+  f2:u64 = call(x2,s2) {"function":"half_mul_to_f32"}
+  half2:u64 = const() {"value":5}
+  ishalf2:bool = compare.eq(t2,half2)
+  branch ishalf2 to_half(f2) not_half(f2,t2,n2)
+block to_half(x3:u64)
+  y3:u64 = call(x3) {"function":"round_f16"}
+  ret(y3)
+block not_half(x4:u64,t4:u64,n4:u64)
+  bf4:u64 = const() {"value":6}
+  isbf4:bool = compare.eq(t4,bf4)
+  branch isbf4 to_bf(x4,n4) not_bf(x4,t4)
+block to_bf(x5:u64,n5:u64)
+  y5:u64 = call(x5,n5) {"function":"half_narrow_bf16"}
+  ret(y5)
+block not_bf(x6:u64,t6:u64)
+  double6:u64 = const() {"value":4}
+  isdouble6:bool = compare.eq(t6,double6)
+  branch isdouble6 to_double(x6) unchanged(x6)
+block to_double(x7:u64)
+  y7:u64 = call(x7) {"function":"widen32"}
+  ret(y7)
+block direct_wide_route(xw:u64,sw:u64,tw:u64,nw:u64)
+  integerw:u64 = const() {"value":2}
+  doublew:u64 = const() {"value":4}
+  from_integerw:bool = compare.eq(sw,integerw)
+  to_doublew:bool = compare.eq(tw,doublew)
+  directw:bool = bool.and(from_integerw,to_doublew)
+  branch directw direct_integer(xw) convert(xw,sw,tw,nw)
+block direct_integer(xi:u64)
+  valuei:u64 = call(xi) {"function":"integer_i64_to_f64"}
+  ret(valuei)
+end
