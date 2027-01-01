@@ -1,0 +1,74 @@
+{
+  "name": "Preserve fixed CI53183514932 artifact in immutable Git blobs once",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "tools/current_runtime/ci_artifact_git_custody_v1/TRIGGER53183514932.json"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "heptatorch-ci53183514932-immutable-artifact-custody-once-v1",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "preserve-archive": {
+      "if": "${{ github.repository == 'TrillionniumFoundation/HeptaTorch' && github.event_name == 'push' && github.run_attempt == 1 }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 8,
+      "permissions": {
+        "contents": "write",
+        "actions": "read"
+      },
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Read fixed transport code and original wrapper",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": "/tools/current_runtime/ci_artifact_git_custody_v1/\n/tools/current_runtime/current8b83_mov32_f64_rank64_release_ci_v1/frozen/RUN_BOUNDED_SOURCE_PROCESS.py\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "name": "Check every complete input and Python syntax",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B - <<'PY'\nimport ast,hashlib,os\nfrom pathlib import Path\nroot=Path(os.environ['GITHUB_WORKSPACE'])\ninputs=[{\"path\":\"tools/current_runtime/ci_artifact_git_custody_v1/PRESERVE_FIXED_ARTIFACT.py\",\"bytes\":11061,\"sha256\":\"7e24224f2c8186064c66534f8aaade673a15092ff64236c5f994cbd8c4ddb692\"},{\"path\":\"tools/current_runtime/ci_artifact_git_custody_v1/TRIGGER53183514932.json\",\"bytes\":539,\"sha256\":\"49ea30dfe96b608151110f996d2fd8cd8fd5de16c966faa1b0f3b035acf99cd2\"},{\"path\":\"tools/current_runtime/current8b83_mov32_f64_rank64_release_ci_v1/frozen/RUN_BOUNDED_SOURCE_PROCESS.py\",\"bytes\":3914,\"sha256\":\"20d35dfb27f469c468512c0fdbd0479da9f86a771221fd6863ca221682d756f8\"}]\nfor row in inputs:\n    raw=(root/row['path']).read_bytes()\n    assert len(raw)==row['bytes'] and hashlib.sha256(raw).hexdigest()==row['sha256']\n    if row['path'].endswith('.py'): ast.parse(raw)\nprint('PASS_COMPLETE_PINNED_INPUTS_AND_PYTHON_SYNTAX')\nPY\n",
+          "timeout-minutes": 1
+        },
+        {
+          "name": "Retain only the fixed original ZIP and read every immutable Git body",
+          "env": {
+            "GH_CUSTODY_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\ncustody_root=\"$RUNNER_TEMP/heptatorch-custody-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nset +e\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current8b83_mov32_f64_rank64_release_ci_v1/frozen/RUN_BOUNDED_SOURCE_PROCESS.py\" --cpu 60 --wall 180 --as-bytes 536870912 --output \"$custody_root/process\" -- /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/ci_artifact_git_custody_v1/PRESERVE_FIXED_ARTIFACT.py\" --config \"$GITHUB_WORKSPACE/tools/current_runtime/ci_artifact_git_custody_v1/TRIGGER53183514932.json\" --config-sha256 49ea30dfe96b608151110f996d2fd8cd8fd5de16c966faa1b0f3b035acf99cd2 --output \"$custody_root/result\"\nrc=$?\nset -e\n/usr/bin/python3 -I -S -B - \"$custody_root\" <<'PY'\nimport base64,hashlib,json,sys\nfrom pathlib import Path\nroot=Path(sys.argv[1])\nfor name in ('process/TERMINAL.json','result/REPORT.json'):\n    p=root/name\n    if p.is_file():\n        raw=p.read_bytes()\n        assert len(raw)<=262144\n        print('HEPTATORCH_CUSTODY_ORIGINAL '+json.dumps(dict(path=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),encoding='base64',data=base64.b64encode(raw).decode()),sort_keys=True))\nPY\nexit \"$rc\"\n",
+          "timeout-minutes": 4
+        },
+        {
+          "if": "${{ always() }}",
+          "name": "Preserve original transfer observations",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "fixed-ci53183514932-custody-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ runner.temp }}/heptatorch-custody-${{ github.run_id }}-${{ github.run_attempt }}",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2251,3 +2251,12 @@ The complete v2 controls replace the two stale26,768 literals with the measured2
 The distinct v2 trigger schedules the original four real stages and exact fresh-versus-installed image comparison. New preflight cases execute both actual AST predicates with two accepted values and ten rejected values,while retaining the original26/6/9 rejection groups. Python execution and the new CI result are pending;no earlier result is transferred. Source,image,client,all14 caps and all stage budgets are unchanged. The original failed run53180933313 remains retained and is not rerun. Its separate immutable-artifact transport run53183174994 was queued at publication.
 
 [RMSprop and lowprecision Adam work](../runtime/current-release.json) remain active. Full acceptance stays0/2590 schemas,0/688 derivatives and0/17 complete subsystems;SOURCE11116 remains UNKNOWN.
+
+
+## Checkpoint 222 — actual formal8b83 success and prepared native lowprecision Adam
+
+The distinct formal run53183514932/attempt1 atb2ea589a completed SUCCESS. All original source,toolchain,native64-plus-link,machine and final image-equality stages succeeded. Its complete log and reports are being retained,with the35,467,589-byte original artifact fixed for independent immutable Git transport. The old failed run53180933313 is preserved separately:transport53183174994 completed within4.827757 child CPU /17.893378 wall seconds. Root independently reread all48 complete parts,reconstructed the exact18,544,719-byte ZIP and matched its full SHA256/Git identity and all361 member headers. The original failure is unchanged.
+
+The new prepared lowprecision Adam package contains10 changed original bodies,22 new HIA helpers and an isolated14-file client. Root replayed all three complete unit inverses and the five-edit client inverse. The expected source population is4562/44584/210715/64. A distinct once CI restores the unchanged130-member parent bundle and schedules the original complete113 source,SSA and64-unit dependency gate under60 CPU/90 wall/2GiB. Its frozen PATCH path aliases the exact already-verified source patch. This execution has no native or numerical admission;the known non-dense materialization and scalar/vector rounding obligations remain active engineering work.
+
+The current installed4540-function release is unchanged. Full target acceptance remains0/2590 schemas,0/688 derivatives and0/17 complete subsystems. Source11116 remains UNKNOWN.
