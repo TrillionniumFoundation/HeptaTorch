@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 197 — close the observed BFloat16 gap in actual public native execution
+
+[The complete public native records](reports/checkpoint197-root-review/ROOT_REVIEW.json) install two distinct successful cohorts on the exact **88f4da16** image. The original **20-case low-precision cohort now passes all 140 states**, including all seven states of the formerly failing BFloat16 broadcast case. It records **14,816 complete frame pairs, 120 version-5 updates and 300 successful public Owner audits**, with **47.397685 CPU seconds /53.352705 wall seconds**.
+
+A separate **42-case materialized-layout cohort** also passes every first update. It records **6,048 complete frame pairs, 42 version-5 updates and 126 successful public Owner audits**, with **20.503825 CPU seconds /24.430345 wall seconds**. It covers both low-precision dtypes, materialization widths and row/column/broadcast layouts against the preserved exact reference. Two original fixtures overlap the 20-case cohort, so these are 62 observed case executions rather than 62 distinct fixture definitions.
+
+Both cohorts retain their separate original **90 CPU /120 worker /150 outer seconds and 2 GiB** bounds, with actual exit zero, both EOFs and completed descendant cleanup. Together they observe **182 states and 20,864 frame pairs**. No new Torch execution or numerical bit normalization is used.
+
+The independent read-only join passes **5,382 assertions** over all **454 original files /20,662,677 bytes**, checking every case, complete reference field, raw frame, event and transport record. The complete carrier restores **466 files /21,061,323 bytes**, including the original 502e99cd failure and the reader's earlier metadata-type error. Neither historical failure is reclassified. The new native success closes the concrete numerical gap for these fixed cohorts.
+
+The self-contained installation path and compiler-density extension continue separately. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**, and original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 196 — build the repaired native runtime and retain complete machine and application results
 
 [The complete native and root records](reports/checkpoint196-root-review/ROOT_REVIEW.json) install the distinct **88f4da16** build: **64 fresh compilations and one link pass in 81.042117 seconds** under the original 14 limits. The executable is **16,769,024 bytes**, leaving **8,192 bytes** within the unchanged 16 MiB limit. Complete section placement records a code end of **16,767,240**, an **8,672-byte reduction** from 502e99cd. All 204 original outputs and their controls are preserved in the complete 207-member native capsule.
