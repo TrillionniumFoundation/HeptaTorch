@@ -2220,3 +2220,14 @@ Parent: `afc87232d5b238e4447fe38427809d12644b255c`. [Root review](../reports/che
 The new plan fixes8 cases /72 stages,4F32+4F64,Adam/AdamW with2or3 occurrences of the same parameter and both AMSGrad settings. Reference session10382 completed with exit0,61.093897 childCPU,91.000497wall,dualEOF and cleanup under original90/120/150/2GiB. Its whole1,237,672-byte REPORT was pinned before the executor went offline;full original REPORT/streams remain on that volume and have not been replaced by a synthesized report. The actual returned terminal observation and all9 originally frozen controls are retained.
 
 A cloud-derived native8 worker retains exact image/source/client identities,all9 observations,the original parser/helpers and eight unchanged complete function bodies. The whole old/new text inverse passes. The failed local preparer write did not start native,Python AST validation has not run,and no executable request was issued. Native8 remains unexecuted. New8b83 formalCI continues through the Git connection while the local volume is unavailable. Full target counters and original11116UNKNOWN remain.
+
+
+## Checkpoint219 — exact8b83 formal once CI and canonical release paths
+
+Parent: `dcda92ed4548e4b1ea701f46b55938262653e0f6`. [Root review](../reports/checkpoint219-root-review/ROOT_REVIEW.json).
+
+The new source8b83/image66380775/clientc6e85cb5 workflow fixes all88 execution inputs,original four computational stages,complete header and both builder constant substitutions. The original600-second/4GiB stage budgets,120-second tool bounds and14 caps remain. Only its distinct TRIGGER main push at attempt1 can start it;there is no schedule,dispatch fallback or cancellation of another run. The final checker compares the entire fresh image to the installed130-member release.
+
+Root independently reads49 control payloads /2,376,283 bytes and replays all17 driver,5 preflight and5 workflow substitutions forward and backward. A complete current-main tree lookup finds8 existing dependency paths and50 absent canonical runtime paths. Those50 paths now point to the exact already verified CP217 release bodies,closing the checkout gap without changing the validated controller,manifest or workflow. All88 fixed paths resolve in this publication;literal sparse checkout covers all88. A machine-readable current release identity is added separately from the historical800-function acceptance record.
+
+The original local preflight and preparation exits are retained as observed. Four additional original local REPORT bodies remain untransported because the executor went offline;three known pins and one unknown pin remain explicit. They are not formal execution inputs and have not been reconstructed. The actual new formalCI result will be recorded after this publication. Full counters0/2590,0/688,0/17 and original11116UNKNOWN remain.

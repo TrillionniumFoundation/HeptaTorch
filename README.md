@@ -7,12 +7,14 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 The **8b83e0a1 + MOV32 + F64 rank64 Adam/AdamW + repeated-parameter SGD** bundle contains the complete HIA source package, validated client and native image. Installation requires Python 3 on Linux x86-64 and reads the checked-in files without a network request.
 
 ```sh
-python3 -I -S -B tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/release-v1/INSTALL.py --output "$PWD/.heptatorch-8b83"
-python3 -I -S -B tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/release-v1/ENTRY.py --package "$PWD/.heptatorch-8b83/package" check
-python3 -I -S -B tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/CHECK_INSTALL.py --installed "$PWD/.heptatorch-8b83" --entry "$PWD/tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/release-v1/ENTRY.py" --output "$PWD/.heptatorch-8b83-smoke"
+python3 -I -S -B runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/INSTALL.py --output "$PWD/.heptatorch-8b83"
+python3 -I -S -B runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/ENTRY.py --package "$PWD/.heptatorch-8b83/package" check
+python3 -I -S -B tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/CHECK_INSTALL.py --installed "$PWD/.heptatorch-8b83" --entry "$PWD/runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/ENTRY.py" --output "$PWD/.heptatorch-8b83-smoke"
 ```
 
 Use new output directories. The installer verifies all **130 files /50,392,025 payload bytes**. The final command checks the installed source and runs actual F32 and BF16 SGD updates through the installed executable. The [installation guide](tools/current_runtime/current8b83_mov32_f64_rank64_sgd_duplicates_release_v1/README.md) describes the complete47-part archive and its checks. [Checkpoint217](reports/checkpoint217-root-review/ROOT_REVIEW.json) records the new installed executions and the complete135-file delivery.
+
+The [machine-readable release identity](runtime/current-release.json) fixes the exact source,image,client,installation and verification scope. The canonical runtime directory references the same50 Git bodies as the original release delivery.
 
 A small F32 example uses the installed client:
 
@@ -66,7 +68,7 @@ Earlier F32 Adam28 and Half/BF16 SGD20 cohorts retain their original source/clie
 
 [Checkpoint215](reports/checkpoint215-root-review/ROOT_REVIEW.json) retains complete F64 client and application records. The low-rank archive preserves861 original files;its original compression process exceeded its declared CPU limit,and that failure remains recorded. Independent byte restoration passed its original limits.
 
-[Checkpoint216](reports/checkpoint216-root-review/ROOT_REVIEW.json) retains all324 original files /126,097,341 bytes for the newer8b83 native65 build,including113 source files,all64 objects,both tools and all116 input roles. It also retains all588 original files /192,385,639 decoded bytes and the complete log from the successful [exact38b5 formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53174234280),head`0cca47e6`,attempt1. That preceding formal CI identity remains separate from the new8b83 release. A new exact8b83 four-stage workflow is being prepared.
+[Checkpoint216](reports/checkpoint216-root-review/ROOT_REVIEW.json) retains all324 original files /126,097,341 bytes for the newer8b83 native65 build,including113 source files,all64 objects,both tools and all116 input roles. It also retains all588 original files /192,385,639 decoded bytes and the complete log from the successful [exact38b5 formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53174234280),head`0cca47e6`,attempt1. That preceding formal CI identity remains separate from the new8b83 release. The [new exact8b83 four-stage workflow](.github/workflows/heptatorch-current8b83-mov32-f64-rank64-release-four-stage-once-v1.yml) has complete fixed inputs and a distinct once trigger. [Checkpoint219](reports/checkpoint219-root-review/ROOT_REVIEW.json) records its prepublication review;the actual run result remains to be observed.
 
 The [earlier88f4 formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53158700951) and [compact compiler formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53162950886) retain their complete original archives in Checkpoints208–209. A separate reader compared all2,545,769 old/new instructions,65,894 MOV32 replacements,80,816 branches,51,823 direct calls and both complete images.
 
