@@ -4,13 +4,13 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
-[Checkpoint 234](reports/checkpoint234-root-review/ROOT_REVIEW.json) records **20/20 RMSprop cases /180 lifecycle stages passing** on source fb49ad9f and image992e1294, including public state, checkpoint loading and ordinary cleanup. All original comparisons and resource limits are unchanged. The same source passes the original **12 low-precision Adam/AdamW cases /108 stages** after the scoped planner repair.
+[Checkpoint 235](reports/checkpoint235-root-review/ROOT_REVIEW.json) preserves the complete native build and RMSprop lifecycle results for the **4,627-function / 64-unit** candidate. All **20 RMSprop cases / 180 lifecycle stages** and the original **12 low-precision Adam/AdamW cases / 108 stages** pass their fixed comparisons. The candidate's **16,654,336-byte** image leaves **122,880 bytes** within the original 16 MiB limit.
 
-The **4,627-function /64-unit** candidate passes fresh native64+link and complete MACHINE64 inspection, with27,230 imported calls and470,704 bytes of required stack. Its16,654,336-byte image remains within the original16MiB cap. The new rank5/17/64 layout cohort passes8 complete cases and exposes4 transposed-state metadata failures. Complete original records are preserved and the descriptor-read path is under repair.
+The full [native build delivery](tools/current_runtime/adam_lowp_rankn_fb49ad9f_native65_machine64_v1/COMPLETE_DELIVERY.json) retains all source inputs, 64 object compilations, link, original terminals and complete machine inspection. The [RMSprop delivery](tools/current_runtime/rmsprop_fb49_public20_v1/COMPLETE_DELIVERY.json) retains all 406 original files and independently rechecks all 14,198 frame pairs and 180 public state observations.
 
-The [new lossless CI log transport](tools/current_runtime/composed_public_optimizers_alpha_log_pack_v2/COMPLETE_DELIVERY.json) reduces the observed3,138,396-byte output to1,176,715 bytes and restores all67 original files byte for byte under30 CPU /45 wall /256MiB. Future workflow integration remains pending; the earlier CI53202693692 log-print timeout is preserved.
+The [lossless log emitter's complete command-line path](tools/current_runtime/composed_public_optimizers_alpha_log_pack_v2/actual-main-local-v1/COMPLETE_DELIVERY.json) now passes actual file admission, compression, independent decoding and whole-file comparison. Its offline fixture reconstructs all 66 original result files exactly, together with a new fixture census, from **1,176,346 bytes** of packed output. Each stage retains 30 CPU / 45 wall seconds and 256 MiB. Integration into a fresh CI run is pending; the original CI53202693692 log-print timeout remains recorded.
 
-The complete earlier bcf native/MACHINE archive, all53 planner diagnostic records, all90 successful original Adam lifecycle records, and all102 new layout files and controls are retained. The installed release below remains **8b83e0a1**, and full-target qualification remains **0/2,590 schemas,0/688 derivatives and0/17 complete subsystems**.
+The new rank 5/17/64 layout cohort still has **8 passing cases and 4 transposed-state failures** on this image. The typed-state repair is being checked through metadata, layout, owner audit and ordinary cleanup before its next native build. The installed release remains **8b83e0a1**. Full-target qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
 
 ## Install and run the current release
 

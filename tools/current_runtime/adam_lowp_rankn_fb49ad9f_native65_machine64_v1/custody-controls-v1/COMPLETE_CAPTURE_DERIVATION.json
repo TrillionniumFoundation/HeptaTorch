@@ -1,0 +1,300 @@
+{
+  "after": {
+    "bytes": 15775,
+    "git_blob_sha": "3e9854289f964e7713313f0941d5196718cf21b7",
+    "sha256": "edcc2b14b034a8aeabe089c9c99c09c00cfc427c899417b9ff41dbd53cd9cc14"
+  },
+  "after_utf8": "#!/usr/bin/env python3\n\"\"\"Complete read-only custody of fixed high-rank low-precision Adam fb49ad9f native65 and MACHINE64 originals.\"\"\"\nimport argparse,base64,hashlib,io,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nSNAPSHOT=Path('/workspace/library-files/heptatorch-execution-cp175/source/adam-lowp-rankn-fb49ad9f-native65-machine64-v1/custody-controls-v1/FIXED_SNAPSHOT.json')\nSNAPSHOT_PIN={\"bytes\":592295,\"sha256\":\"9b74c5675a3f2f9fbb334dd9d21d4151f2a5dbcd916d3342c916ddcd749f3a25\"}\nSOURCE={\"bytes\":16095469,\"sha256\":\"fb49ad9f63ffeb5a35e047e003044fc8d0c695bca2dee4d1e5910cda1c4d4e80\"}\nPROFILE={\"bytes\":33807,\"sha256\":\"b091ce37e32e48298bd6f0b3e92cdfaf766dfd2328bbe8d191d12951eb33bfa0\"}\nIMAGE={\"bytes\":16654336,\"sha256\":\"992e129465962384731726e0115fcdc585540f5a457e0f79ba4c7368717e77fb\"}\nNR={\"bytes\":228963,\"sha256\":\"8bcaf0a8f5f833b0996d841a4a495b5f64a718df54c383fb9799b2c4172e637f\"}\nMR={\"bytes\":193493,\"sha256\":\"95a6af39c1ed9e39b362033a4094112ea939ed277ebbdcd097b27a40e1afe116\"}\nCOUNTS={\"blocks\":44985,\"functions\":4627,\"instructions\":212917,\"units_planned\":64}\nCAPS={'blocks':2560,'blocks_per_function':256,'functions':256,'image_bytes':16777216,'instructions':8192,'link_bytes':33554432,'object_bytes':1048576,'objects':64,'parameters':16,'results':3,'source_bytes':1048576,'stack_bytes':8388608,'stack_path_bytes':8384512,'stack_reserve_bytes':4096}\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef short(p):return {k:p[k]for k in(\"bytes\",\"sha256\")}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef equal(a,b,m):need(enc(a)==enc(b),m)\ndef parse(b):\n    def pairs(xs):\n        d={}\n        for k,v in xs:need(k not in d,\"duplicate JSON key\");d[k]=v\n        return d\n    def bad(x):raise ValueError(\"nonfinite:\"+x)\n    return json.loads(b,object_pairs_hook=pairs,parse_constant=bad)\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef ordinary(p):\n    p=Path(os.path.abspath(p));need(not any(q.is_symlink()for q in(p,*p.parents)),\"no symlink path\");return p\ndef read(p,want=None):\n    p=ordinary(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n    try:\n        a=os.fstat(fd);need(stat.S_ISREG(a.st_mode),\"ordinary file\")\n        with os.fdopen(os.dup(fd),\"rb\")as f:b=f.read()\n        need(fields(a)==fields(os.fstat(fd))==fields(p.lstat())and len(b)==a.st_size,\"whole stable EOF\")\n        row={\"path\":str(p),**pin(b),\"physical_fields\":fields(a)}\n        if want:\n            for k in(\"bytes\",\"sha256\",\"git_blob_sha\"):\n                if k in want:equal(row[k],want[k],\"whole fixed \"+k+\" \"+str(p))\n        return b,row\n    finally:os.close(fd)\ndef put(p,b,mode=0o644):\n    p=ordinary(p);p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open(\"xb\")as f:need(f.write(b)==len(b),\"whole create-only write\")\n    p.chmod(mode);raw,row=read(p);need(raw==b and stat.S_IMODE(row[\"physical_fields\"][2])==mode,\"whole created bytes/mode\")\n    return row\ndef rel(n):\n    q=PurePosixPath(n);need(type(n)is str and n and q.as_posix()==n and not q.is_absolute()and \"..\"not in q.parts and \".\"not in q.parts and \"\\\\\"not in n and \"\\0\"not in n,\"safe relative member\");return q\ndef bounded():\n    need(resource.getrlimit(resource.RLIMIT_CPU)==(60,60)and resource.getrlimit(resource.RLIMIT_AS)==(536870912,536870912)and os.getpriority(os.PRIO_PROCESS,0)==19,\"actual60CPU90wall512MiB nice19\")\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.alarm(90)\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);a=p.parse_args();bounded()\n    start,cpu=time.monotonic(),time.process_time();out=ordinary(a.output);out.mkdir(parents=True,exist_ok=False)\n    manifest,sm=read(SNAPSHOT,SNAPSHOT_PIN);s=parse(manifest);rows=s['files']\n    need(s['status']=='PASS_FIXED_NATIVE_MACHINE_AND_COMPLETE_INPUT_SCOPE' and len(rows)==385 and sum(r['bytes'] for r in rows)==130129864,'fixed complete scope')\n    need(len({r['name'] for r in rows})==385 and len({r['original_path'] for r in rows})==385,'unique names and physical paths')\n    byname={r['name']:r for r in rows};bypath={r['original_path']:r for r in rows}\n    def body(name,want=None):\n        row=byname[name];rel(name);b,pr=read(Path(row['original_path']),row)\n        need(pr['physical_fields']==row['original_nine_fields'] and stat.S_IMODE(pr['physical_fields'][2])==row['mode'],'whole unchanged original entity and mode')\n        if want:equal(short(pin(b)),want,'whole exact role '+name)\n        return b\n    for row in rows:body(row['name'])\n    n='actual/nativefb49ad9f-lowp-adam-rankn-local-v1/';c=n+'cold/';m='actual/machine-v1/controls/result/'\n    native=parse(body(n+'REPORT.json',NR));machine=parse(body(m+'REPORT.json',MR));profile=parse(body('input/package/PROFILE.json',PROFILE))\n    need(native['status']=='PASS_NEW_LOCAL_FRESH65_BUILD_DIAGNOSTIC_ONLY' and native['exit_code']==0 and native['stdout_EOF']is True and native['stderr_EOF']is True and native['whole_inputs_after_equal']is True and not native['cleanup_actions'],'native actual terminal')\n    need(native['original_wall_seconds']==600 and native['elapsed_seconds']==84.45170335099829 and native['elapsed_seconds']<=600 and native['original_per_tool_wall_seconds']==120 and native['requested_memory_bytes']==4294967296,'original native limits')\n    for k in ('aggregate_cgroup_enforced','hard_resource_qualification','runtime_qualified','native_application_executed','whole_machine_readback','historical_H_job_completion_claimed'):need(native[k]is False,'native qualification scope')\n    need(machine['status']=='PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY' and machine['all_inputs_unchanged']is True and machine['imported_call_occurrences']==27230 and machine['all14_limits_unchanged']is True,'machine actual terminal')\n    need(machine['stack']['required_stack_bytes']==470704 and machine['stack']['maximum_path_bytes']==466608 and machine['image_headroom_bytes']==122880,'actual stack/image')\n    for v in (native['original14_limits'],machine['original_limits'],profile['original14_limits']):equal(v,CAPS,'complete original14')\n    equal(profile['source_counts'],COUNTS,'complete source counts')\n    need(len(profile['files'])==110 and sum(r['name'].startswith('input/package/') for r in rows)==113,'all113')\n    for path,w in profile['files'].items():body('input/package/'+str(rel(path)),short(w))\n    for k in ('builder','stack_inspector'):body('input/package/'+profile[k]['path'],short(profile[k]))\n    body('input/package/source82/tools/current_runtime/source/runtime.hepta',SOURCE)\n    build=parse(body(c+'build.json',{'bytes':110171,'sha256':'75d1073f80ddce11869cbe52dd297862d84a8f72c6a07ffaf7dfa9356d0317cc'}))\n    need(build['status']=='PASS_NATIVE_BUILD_ONLY' and build['objects_reused']is False and build['all_inputs_unchanged']is True and build['link_exit']==0 and build['complete_core_bodies_matched']==4627,'actual original fresh build')\n    equal({k:build[k] for k in COUNTS},COUNTS,'actual full source population');equal(build['limits'],CAPS,'build original14')\n    need(len(build['units'])==64 and len(build['processes'])==65,'all64/all65');equal(build['processes'],native['products']['actual_tool_processes'],'whole65 terminal join')\n    body(c+'runtime.hepta',SOURCE);body(c+'heptatorch',IMAGE);objects=[]\n    for u,t in zip(build['units'],build['processes'][:64]):\n        name=u['name'];need(name==t['name'],'ordered process role')\n        src=body(c+name+'.hepta',{'bytes':t['input_bytes'],'sha256':t['input_sha256']})\n        need(src==body('input/package/source82/tools/current_runtime/source/units/'+name+'.hepta') and hashlib.sha256(src).hexdigest()==u['source_sha256'],'entire compiled source')\n        obj=body(c+name+'.o',{'bytes':t['stdout_bytes'],'sha256':t['stdout_sha256']});objects.append(obj)\n        need(short(pin(obj))=={'bytes':u['object_bytes'],'sha256':u['object_sha256']} and len(obj)<=CAPS['object_bytes'] and len(src)<=CAPS['source_bytes'],'whole object and original caps')\n        need(not body(c+name+'.stderr',{'bytes':t['stderr_bytes'],'sha256':t['stderr_sha256']}),'actual stderr')\n    for t in build['processes']:need(t['started']is True and type(t['exit_code'])is int and t['exit_code']==0 and t['stdout_EOF']is True and t['stderr_EOF']is True and not t.get('timed_out',False) and 0<=t['elapsed_seconds']<=120,'all original65 actual bounds')\n    link=b'HIACGS01'+struct.pack('<3Q',64,4,0)+b'step'+b''.join(struct.pack('<Q',len(b))+b for b in objects)\n    need(link==body(c+'link.request.bin') and len(link)<=CAPS['link_bytes'] and not body(c+'link.stderr'),'complete ordered link inverse')\n    last=build['processes'][-1];need(last['name']=='link' and short(pin(link))=={'bytes':last['input_bytes'],'sha256':last['input_sha256']} and IMAGE=={'bytes':last['stdout_bytes'],'sha256':last['stdout_sha256']},'whole final link role');del objects,link\n    for name,role in [('stack-module-compiler','compiler'),('stack-linker-session','linker')]:\n        tool=body('input/toolchain/'+name,profile['toolchain'][role]);need(tool==body(c+'toolchain/'+name) and pin(tool)['sha256']==build[role+'_sha256'],'complete same fixed tools')\n    for path,w in build['inputs'].items():body(bypath[path]['name'],short(w))\n    need(len(s['native116_original_inputs'])==116 and len(s['machine326_original_inputs'])==326,'full input populations')\n    for row in s['native116_original_inputs']:\n        body(row['member'],short(row['original']));need(bypath[row['original_path']]['original_nine_fields']==row['original']['physical_fields'],'native original nine fields')\n    for row in s['machine326_original_inputs']:body(row['member'],short(row['original']))\n    equal(parse(body(n+'PRE_BUILD_INPUT_BINDING.json'))['whole_inputs_before'],native['whole_inputs_before'],'whole before/final native join')\n    cp=machine['complete_machine_proof'];packed=body(m+'COMPLETE64_MACHINE_STACK_PROOF.json.zlib',short(cp['compressed']))\n    d=zlib.decompressobj();decoded=d.decompress(packed,cp['decoded']['bytes']+1)\n    need(d.eof and not d.unused_data and not d.unconsumed_tail and short(pin(decoded))==short(cp['decoded']),'whole proof Adler32 and EOF')\n    proof=parse(decoded);need(len(proof['units'])==64 and len(proof['original_processes'])==65,'full machine proof')\n    equal(proof['original_processes'],build['processes'],'full machine original65')\n    for k,v in machine['stack'].items():equal(proof['complete_stack'][k],v,'whole stack '+k)\n    terminal=parse(body('actual/machine-process-v1/TERMINAL.json'))\n    need(terminal['status']=='PASS' and terminal['exit_code']==0 and terminal['wait_returned']is True and terminal['stdout_EOF']is True and terminal['stderr_EOF']is True and terminal['actual_resources_pass']is True,'actual machine wrapper')\n    for role in ('stdout','stderr'):body('actual/machine-process-v1/'+role,terminal[role])\n    bindings={'schema':'heptatorch.adam-lowp-rankn-fb49ad9f.complete-custody-bindings.v1','snapshot':short(sm),'native116':s['native116_original_inputs'],'machine326':s['machine326_original_inputs'],'complete65_terminals':True,'complete64_sources_objects':True,'complete_link_request_inverse':True,'complete_proof_zlib_inverse':cp,'original_resource_scope_preserved':True,'raw64bit_JSON_and_modes_preserved':True,'native_or_model_reexecuted':False}\n    br=put(out/'COMPLETE_INPUT_BINDINGS.json',enc(bindings));mr=put(out/'MANIFEST.json',manifest);zp=out/'COMPLETE_ORIGINALS.zip'\n    with zipfile.ZipFile(zp,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=False) as zf:\n        for name,b,mode in [('MANIFEST.json',manifest,0o644),('COMPLETE_INPUT_BINDINGS.json',enc(bindings),0o644)]:\n            i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=(stat.S_IFREG|mode)<<16;zf.writestr(i,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n        for row in rows:\n            b=body(row['name']);i=zipfile.ZipInfo(row['name'],(1980,1,1,0,0,0));i.create_system=3;i.external_attr=(stat.S_IFREG|row['mode'])<<16\n            zf.writestr(i,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n    zipraw,zrow=read(zp);total=0\n    with zipfile.ZipFile(io.BytesIO(zipraw)) as zf:\n        need(zf.namelist()==['MANIFEST.json','COMPLETE_INPUT_BINDINGS.json']+[r['name'] for r in rows],'full exact ordered ZIP')\n        need(zf.read('MANIFEST.json')==manifest and zf.read('COMPLETE_INPUT_BINDINGS.json')==enc(bindings),'whole manifest/bindings')\n        for row in rows:\n            i=zf.getinfo(row['name']);h=struct.unpack_from('<IHHHHHIIIHH',zipraw,i.header_offset);offset=i.header_offset+30+h[-2]+h[-1]\n            need(h[0]==0x04034b50 and h[3]==8 and h[2]==0 and h[6]==i.CRC and h[7]==i.compress_size and h[8]==i.file_size,'all local ZIP headers')\n            d=zlib.decompressobj(-15);b=d.decompress(zipraw[offset:offset+i.compress_size],row['bytes']+1)\n            need(d.eof and not d.unused_data and not d.unconsumed_tail and b==zf.read(i) and zlib.crc32(b)==i.CRC and pin(b)=={k:row[k] for k in ('bytes','sha256','git_blob_sha')} and stat.S_IMODE(i.external_attr>>16)==row['mode'],'whole CRC/SHA/Git/DEFLATE EOF/mode')\n            total+=len(b)\n    parts=[]\n    for index,offset in enumerate(range(0,len(zipraw),196608)):\n        part=zipraw[offset:offset+196608];name='part-'+str(index).zfill(4)+'.json'\n        pr=put(out/name,enc({'schema':'heptatorch.adam-lowp-rankn-fb49ad9f.complete-originals.part.v1','index':index,'offset':offset,'decoded':pin(part),'base64':base64.b64encode(part).decode()}))\n        parts.append({'name':name,'index':index,'offset':offset,'decoded':pin(part),'encoded':short(pr),'encoded_git_blob_sha':pr['git_blob_sha']})\n    for row in rows:body(row['name'])\n    transport={'schema':'heptatorch.adam-lowp-rankn-fb49ad9f.complete-originals.transport.v1','archive':pin(zipraw),'manifest':short(mr),'bindings':short(br),'parts':parts,'part_bytes':196608,'part_count':len(parts),'members':len(rows)+2,'payload_files':len(rows),'payload_bytes':total,'decoded_bytes':total+len(manifest)+len(enc(bindings)),'source':SOURCE,'profile':PROFILE,'image':IMAGE,'source_counts':COUNTS,'imported_calls':27230,'required_stack_bytes':470704,'native_session':83016,'machine_session':37865,'native_or_model_reexecuted':False,'runtime_qualified':False,'full_SOURCE_admission':None}\n    tr=put(out/'TRANSPORT.json',enc(transport))\n    report={'schema':'heptatorch.adam-lowp-rankn-fb49ad9f.complete-originals.capture.v1','status':'PASS_COMPLETE_SOURCE_NATIVE65_MACHINE64_AND_INPUT_CUSTODY','archive':zrow,'manifest':mr,'bindings':br,'transport':tr,'payload_files':len(rows),'payload_bytes':total,'part_count':len(parts),'all_CRC_SHA_GitSHA_DEFLATE_EOF_modes':True,'all116_native_and326_machine_inputs':True,'all_original_raw_JSON_and64bit_ns_preserved':True,'native_session':83016,'machine_session':37865,'source':SOURCE,'profile':PROFILE,'image':IMAGE,'original14_limits':CAPS,'limits':{'CPU_seconds':60,'wall_seconds':90,'AS_bytes':536870912,'nice':19},'CPU_seconds':time.process_time()-cpu,'wall_seconds':time.monotonic()-start,'native_or_model_reexecuted':False,'aggregate_cgroup_qualification':False,'runtime_qualified':False,'full_SOURCE_admission':None}\n    need(report['CPU_seconds']<=60 and report['wall_seconds']<=90,'actual complete custody budgets')\n    rr=put(out/'REPORT.json',enc(report));signal.alarm(0)\n    print(json.dumps({'status':report['status'],'report':rr,'archive':pin(zipraw),'members':len(rows)+2,'parts':len(parts),'CPU_seconds':report['CPU_seconds'],'wall_seconds':report['wall_seconds']},sort_keys=True),flush=True)\nif __name__=='__main__':main()\n\n",
+  "archived_programs_executed": false,
+  "before": {
+    "bytes": 15766,
+    "git_blob_sha": "6636208722748bb4d9924906a4759ef6411f6228",
+    "sha256": "8832ad75ff838960adea2a68594feef2e13e8a9d5febb8c9a2d768fb61a269f2"
+  },
+  "before_utf8": "#!/usr/bin/env python3\n\"\"\"Complete read-only custody of fixed high-rank low-precision Adam bcf7293 native65 and MACHINE64 originals.\"\"\"\nimport argparse,base64,hashlib,io,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nSNAPSHOT=Path('/workspace/library-files/heptatorch-execution-cp175/source/adam-lowp-rankn-bcf7293-native65-machine64-v1/custody-controls-v1/FIXED_SNAPSHOT.json')\nSNAPSHOT_PIN={\"bytes\":587259,\"sha256\":\"a716b0c279b74b6038abc33f7081902bd6f3294e6ced07fe354325248ad116ec\"}\nSOURCE={\"bytes\":16091283,\"sha256\":\"bcf7293f6aacc85c64f73a0128e363c8b17679540fa14c3b5ec9b233823b920b\"}\nPROFILE={\"bytes\":29401,\"sha256\":\"9def2c9ccb7bd1168838ba5f293fcdd3da7ad76b583aa791c84cd313b2ad452d\"}\nIMAGE={\"bytes\":16650240,\"sha256\":\"5dc99a474065ced265ad861fff6f8201c23cce618569a467e86e1e0d809fafa9\"}\nNR={\"bytes\":226864,\"sha256\":\"4730bc3476340271eef9cbcad2cfb4694e39fe30cc42c5bf42388983d183dbbc\"}\nMR={\"bytes\":190857,\"sha256\":\"4ebf160c557a9f10d28e32b22dc3fd1c6b1352db5e1cac5a8798b57e1d3e6ad4\"}\nCOUNTS={\"functions\":4626,\"blocks\":44972,\"instructions\":212856,\"units_planned\":64}\nCAPS={'blocks':2560,'blocks_per_function':256,'functions':256,'image_bytes':16777216,'instructions':8192,'link_bytes':33554432,'object_bytes':1048576,'objects':64,'parameters':16,'results':3,'source_bytes':1048576,'stack_bytes':8388608,'stack_path_bytes':8384512,'stack_reserve_bytes':4096}\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef short(p):return {k:p[k]for k in(\"bytes\",\"sha256\")}\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef equal(a,b,m):need(enc(a)==enc(b),m)\ndef parse(b):\n    def pairs(xs):\n        d={}\n        for k,v in xs:need(k not in d,\"duplicate JSON key\");d[k]=v\n        return d\n    def bad(x):raise ValueError(\"nonfinite:\"+x)\n    return json.loads(b,object_pairs_hook=pairs,parse_constant=bad)\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef ordinary(p):\n    p=Path(os.path.abspath(p));need(not any(q.is_symlink()for q in(p,*p.parents)),\"no symlink path\");return p\ndef read(p,want=None):\n    p=ordinary(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n    try:\n        a=os.fstat(fd);need(stat.S_ISREG(a.st_mode),\"ordinary file\")\n        with os.fdopen(os.dup(fd),\"rb\")as f:b=f.read()\n        need(fields(a)==fields(os.fstat(fd))==fields(p.lstat())and len(b)==a.st_size,\"whole stable EOF\")\n        row={\"path\":str(p),**pin(b),\"physical_fields\":fields(a)}\n        if want:\n            for k in(\"bytes\",\"sha256\",\"git_blob_sha\"):\n                if k in want:equal(row[k],want[k],\"whole fixed \"+k+\" \"+str(p))\n        return b,row\n    finally:os.close(fd)\ndef put(p,b,mode=0o644):\n    p=ordinary(p);p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open(\"xb\")as f:need(f.write(b)==len(b),\"whole create-only write\")\n    p.chmod(mode);raw,row=read(p);need(raw==b and stat.S_IMODE(row[\"physical_fields\"][2])==mode,\"whole created bytes/mode\")\n    return row\ndef rel(n):\n    q=PurePosixPath(n);need(type(n)is str and n and q.as_posix()==n and not q.is_absolute()and \"..\"not in q.parts and \".\"not in q.parts and \"\\\\\"not in n and \"\\0\"not in n,\"safe relative member\");return q\ndef bounded():\n    need(resource.getrlimit(resource.RLIMIT_CPU)==(60,60)and resource.getrlimit(resource.RLIMIT_AS)==(536870912,536870912)and os.getpriority(os.PRIO_PROCESS,0)==19,\"actual60CPU90wall512MiB nice19\")\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.alarm(90)\ndef main():\n    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);a=p.parse_args();bounded()\n    start,cpu=time.monotonic(),time.process_time();out=ordinary(a.output);out.mkdir(parents=True,exist_ok=False)\n    manifest,sm=read(SNAPSHOT,SNAPSHOT_PIN);s=parse(manifest);rows=s['files']\n    need(s['status']=='PASS_FIXED_NATIVE_MACHINE_AND_COMPLETE_INPUT_SCOPE' and len(rows)==387 and sum(r['bytes'] for r in rows)==130846428,'fixed complete scope')\n    need(len({r['name'] for r in rows})==387 and len({r['original_path'] for r in rows})==387,'unique names and physical paths')\n    byname={r['name']:r for r in rows};bypath={r['original_path']:r for r in rows}\n    def body(name,want=None):\n        row=byname[name];rel(name);b,pr=read(Path(row['original_path']),row)\n        need(pr['physical_fields']==row['original_nine_fields'] and stat.S_IMODE(pr['physical_fields'][2])==row['mode'],'whole unchanged original entity and mode')\n        if want:equal(short(pin(b)),want,'whole exact role '+name)\n        return b\n    for row in rows:body(row['name'])\n    n='actual/nativebcf7293-lowp-adam-rankn-local-v1/';c=n+'cold/';m='actual/machine-v1/controls/result/'\n    native=parse(body(n+'REPORT.json',NR));machine=parse(body(m+'REPORT.json',MR));profile=parse(body('input/package/PROFILE.json',PROFILE))\n    need(native['status']=='PASS_NEW_LOCAL_FRESH65_BUILD_DIAGNOSTIC_ONLY' and native['exit_code']==0 and native['stdout_EOF']is True and native['stderr_EOF']is True and native['whole_inputs_after_equal']is True and not native['cleanup_actions'],'native actual terminal')\n    need(native['original_wall_seconds']==600 and native['elapsed_seconds']==68.50389010999788 and native['elapsed_seconds']<=600 and native['original_per_tool_wall_seconds']==120 and native['requested_memory_bytes']==4294967296,'original native limits')\n    for k in ('aggregate_cgroup_enforced','hard_resource_qualification','runtime_qualified','native_application_executed','whole_machine_readback','historical_H_job_completion_claimed'):need(native[k]is False,'native qualification scope')\n    need(machine['status']=='PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY' and machine['all_inputs_unchanged']is True and machine['imported_call_occurrences']==27227 and machine['all14_limits_unchanged']is True,'machine actual terminal')\n    need(machine['stack']['required_stack_bytes']==470272 and machine['stack']['maximum_path_bytes']==466176 and machine['image_headroom_bytes']==126976,'actual stack/image')\n    for v in (native['original14_limits'],machine['original_limits'],profile['original14_limits']):equal(v,CAPS,'complete original14')\n    equal(profile['source_counts'],COUNTS,'complete source counts')\n    need(len(profile['files'])==110 and sum(r['name'].startswith('input/package/') for r in rows)==113,'all113')\n    for path,w in profile['files'].items():body('input/package/'+str(rel(path)),short(w))\n    for k in ('builder','stack_inspector'):body('input/package/'+profile[k]['path'],short(profile[k]))\n    body('input/package/source82/tools/current_runtime/source/runtime.hepta',SOURCE)\n    build=parse(body(c+'build.json',{'bytes':109628,'sha256':'2ad2cba601fcee5b7ccd32e9a7f074c14d204975c1e1d714bbe4e6d1178837cd'}))\n    need(build['status']=='PASS_NATIVE_BUILD_ONLY' and build['objects_reused']is False and build['all_inputs_unchanged']is True and build['link_exit']==0 and build['complete_core_bodies_matched']==4626,'actual original fresh build')\n    equal({k:build[k] for k in COUNTS},COUNTS,'actual full source population');equal(build['limits'],CAPS,'build original14')\n    need(len(build['units'])==64 and len(build['processes'])==65,'all64/all65');equal(build['processes'],native['products']['actual_tool_processes'],'whole65 terminal join')\n    body(c+'runtime.hepta',SOURCE);body(c+'heptatorch',IMAGE);objects=[]\n    for u,t in zip(build['units'],build['processes'][:64]):\n        name=u['name'];need(name==t['name'],'ordered process role')\n        src=body(c+name+'.hepta',{'bytes':t['input_bytes'],'sha256':t['input_sha256']})\n        need(src==body('input/package/source82/tools/current_runtime/source/units/'+name+'.hepta') and hashlib.sha256(src).hexdigest()==u['source_sha256'],'entire compiled source')\n        obj=body(c+name+'.o',{'bytes':t['stdout_bytes'],'sha256':t['stdout_sha256']});objects.append(obj)\n        need(short(pin(obj))=={'bytes':u['object_bytes'],'sha256':u['object_sha256']} and len(obj)<=CAPS['object_bytes'] and len(src)<=CAPS['source_bytes'],'whole object and original caps')\n        need(not body(c+name+'.stderr',{'bytes':t['stderr_bytes'],'sha256':t['stderr_sha256']}),'actual stderr')\n    for t in build['processes']:need(t['started']is True and type(t['exit_code'])is int and t['exit_code']==0 and t['stdout_EOF']is True and t['stderr_EOF']is True and not t.get('timed_out',False) and 0<=t['elapsed_seconds']<=120,'all original65 actual bounds')\n    link=b'HIACGS01'+struct.pack('<3Q',64,4,0)+b'step'+b''.join(struct.pack('<Q',len(b))+b for b in objects)\n    need(link==body(c+'link.request.bin') and len(link)<=CAPS['link_bytes'] and not body(c+'link.stderr'),'complete ordered link inverse')\n    last=build['processes'][-1];need(last['name']=='link' and short(pin(link))=={'bytes':last['input_bytes'],'sha256':last['input_sha256']} and IMAGE=={'bytes':last['stdout_bytes'],'sha256':last['stdout_sha256']},'whole final link role');del objects,link\n    for name,role in [('stack-module-compiler','compiler'),('stack-linker-session','linker')]:\n        tool=body('input/toolchain/'+name,profile['toolchain'][role]);need(tool==body(c+'toolchain/'+name) and pin(tool)['sha256']==build[role+'_sha256'],'complete same fixed tools')\n    for path,w in build['inputs'].items():body(bypath[path]['name'],short(w))\n    need(len(s['native116_original_inputs'])==116 and len(s['machine326_original_inputs'])==326,'full input populations')\n    for row in s['native116_original_inputs']:\n        body(row['member'],short(row['original']));need(bypath[row['original_path']]['original_nine_fields']==row['original']['physical_fields'],'native original nine fields')\n    for row in s['machine326_original_inputs']:body(row['member'],short(row['original']))\n    equal(parse(body(n+'PRE_BUILD_INPUT_BINDING.json'))['whole_inputs_before'],native['whole_inputs_before'],'whole before/final native join')\n    cp=machine['complete_machine_proof'];packed=body(m+'COMPLETE64_MACHINE_STACK_PROOF.json.zlib',short(cp['compressed']))\n    d=zlib.decompressobj();decoded=d.decompress(packed,cp['decoded']['bytes']+1)\n    need(d.eof and not d.unused_data and not d.unconsumed_tail and short(pin(decoded))==short(cp['decoded']),'whole proof Adler32 and EOF')\n    proof=parse(decoded);need(len(proof['units'])==64 and len(proof['original_processes'])==65,'full machine proof')\n    equal(proof['original_processes'],build['processes'],'full machine original65')\n    for k,v in machine['stack'].items():equal(proof['complete_stack'][k],v,'whole stack '+k)\n    terminal=parse(body('actual/machine-process-v1/TERMINAL.json'))\n    need(terminal['status']=='PASS' and terminal['exit_code']==0 and terminal['wait_returned']is True and terminal['stdout_EOF']is True and terminal['stderr_EOF']is True and terminal['actual_resources_pass']is True,'actual machine wrapper')\n    for role in ('stdout','stderr'):body('actual/machine-process-v1/'+role,terminal[role])\n    bindings={'schema':'heptatorch.adam-lowp-rankn-bcf7293.complete-custody-bindings.v1','snapshot':short(sm),'native116':s['native116_original_inputs'],'machine326':s['machine326_original_inputs'],'complete65_terminals':True,'complete64_sources_objects':True,'complete_link_request_inverse':True,'complete_proof_zlib_inverse':cp,'original_resource_scope_preserved':True,'raw64bit_JSON_and_modes_preserved':True,'native_or_model_reexecuted':False}\n    br=put(out/'COMPLETE_INPUT_BINDINGS.json',enc(bindings));mr=put(out/'MANIFEST.json',manifest);zp=out/'COMPLETE_ORIGINALS.zip'\n    with zipfile.ZipFile(zp,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=False) as zf:\n        for name,b,mode in [('MANIFEST.json',manifest,0o644),('COMPLETE_INPUT_BINDINGS.json',enc(bindings),0o644)]:\n            i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.create_system=3;i.external_attr=(stat.S_IFREG|mode)<<16;zf.writestr(i,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n        for row in rows:\n            b=body(row['name']);i=zipfile.ZipInfo(row['name'],(1980,1,1,0,0,0));i.create_system=3;i.external_attr=(stat.S_IFREG|row['mode'])<<16\n            zf.writestr(i,b,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n    zipraw,zrow=read(zp);total=0\n    with zipfile.ZipFile(io.BytesIO(zipraw)) as zf:\n        need(zf.namelist()==['MANIFEST.json','COMPLETE_INPUT_BINDINGS.json']+[r['name'] for r in rows],'full exact ordered ZIP')\n        need(zf.read('MANIFEST.json')==manifest and zf.read('COMPLETE_INPUT_BINDINGS.json')==enc(bindings),'whole manifest/bindings')\n        for row in rows:\n            i=zf.getinfo(row['name']);h=struct.unpack_from('<IHHHHHIIIHH',zipraw,i.header_offset);offset=i.header_offset+30+h[-2]+h[-1]\n            need(h[0]==0x04034b50 and h[3]==8 and h[2]==0 and h[6]==i.CRC and h[7]==i.compress_size and h[8]==i.file_size,'all local ZIP headers')\n            d=zlib.decompressobj(-15);b=d.decompress(zipraw[offset:offset+i.compress_size],row['bytes']+1)\n            need(d.eof and not d.unused_data and not d.unconsumed_tail and b==zf.read(i) and zlib.crc32(b)==i.CRC and pin(b)=={k:row[k] for k in ('bytes','sha256','git_blob_sha')} and stat.S_IMODE(i.external_attr>>16)==row['mode'],'whole CRC/SHA/Git/DEFLATE EOF/mode')\n            total+=len(b)\n    parts=[]\n    for index,offset in enumerate(range(0,len(zipraw),196608)):\n        part=zipraw[offset:offset+196608];name='part-'+str(index).zfill(4)+'.json'\n        pr=put(out/name,enc({'schema':'heptatorch.adam-lowp-rankn-bcf7293.complete-originals.part.v1','index':index,'offset':offset,'decoded':pin(part),'base64':base64.b64encode(part).decode()}))\n        parts.append({'name':name,'index':index,'offset':offset,'decoded':pin(part),'encoded':short(pr),'encoded_git_blob_sha':pr['git_blob_sha']})\n    for row in rows:body(row['name'])\n    transport={'schema':'heptatorch.adam-lowp-rankn-bcf7293.complete-originals.transport.v1','archive':pin(zipraw),'manifest':short(mr),'bindings':short(br),'parts':parts,'part_bytes':196608,'part_count':len(parts),'members':len(rows)+2,'payload_files':len(rows),'payload_bytes':total,'decoded_bytes':total+len(manifest)+len(enc(bindings)),'source':SOURCE,'profile':PROFILE,'image':IMAGE,'source_counts':COUNTS,'imported_calls':27227,'required_stack_bytes':470272,'native_session':71300,'machine_session':2127,'native_or_model_reexecuted':False,'runtime_qualified':False,'full_SOURCE_admission':None}\n    tr=put(out/'TRANSPORT.json',enc(transport))\n    report={'schema':'heptatorch.adam-lowp-rankn-bcf7293.complete-originals.capture.v1','status':'PASS_COMPLETE_SOURCE_NATIVE65_MACHINE64_AND_INPUT_CUSTODY','archive':zrow,'manifest':mr,'bindings':br,'transport':tr,'payload_files':len(rows),'payload_bytes':total,'part_count':len(parts),'all_CRC_SHA_GitSHA_DEFLATE_EOF_modes':True,'all116_native_and326_machine_inputs':True,'all_original_raw_JSON_and64bit_ns_preserved':True,'native_session':71300,'machine_session':2127,'source':SOURCE,'profile':PROFILE,'image':IMAGE,'original14_limits':CAPS,'limits':{'CPU_seconds':60,'wall_seconds':90,'AS_bytes':536870912,'nice':19},'CPU_seconds':time.process_time()-cpu,'wall_seconds':time.monotonic()-start,'native_or_model_reexecuted':False,'aggregate_cgroup_qualification':False,'runtime_qualified':False,'full_SOURCE_admission':None}\n    need(report['CPU_seconds']<=60 and report['wall_seconds']<=90,'actual complete custody budgets')\n    rr=put(out/'REPORT.json',enc(report));signal.alarm(0)\n    print(json.dumps({'status':report['status'],'report':rr,'archive':pin(zipraw),'members':len(rows)+2,'parts':len(parts),'CPU_seconds':report['CPU_seconds'],'wall_seconds':report['wall_seconds']},sort_keys=True),flush=True)\nif __name__=='__main__':main()\n\n",
+  "ordered_exact_edits": [
+    {
+      "new": "Adam fb49ad9f",
+      "new_positions": [
+        86
+      ],
+      "old": "Adam bcf7293",
+      "old_positions": [
+        86
+      ]
+    },
+    {
+      "new": "rankn-fb49ad9f",
+      "new_positions": [
+        348,
+        11091,
+        13554,
+        13923,
+        14570
+      ],
+      "old": "rankn-bcf7293",
+      "old_positions": [
+        348,
+        11090,
+        13552,
+        13920,
+        14566
+      ]
+    },
+    {
+      "new": "nativefb49ad9f-",
+      "new_positions": [
+        4762
+      ],
+      "old": "nativebcf7293-",
+      "old_positions": [
+        4762
+      ]
+    },
+    {
+      "new": "83016",
+      "new_positions": [
+        14971
+      ],
+      "old": "71300",
+      "old_positions": [
+        14971
+      ]
+    },
+    {
+      "new": "83016",
+      "new_positions": [
+        14360
+      ],
+      "old": "71300",
+      "old_positions": [
+        14360
+      ]
+    },
+    {
+      "new": "37865",
+      "new_positions": [
+        14995
+      ],
+      "old": "2127",
+      "old_positions": [
+        14995
+      ]
+    },
+    {
+      "new": "37865",
+      "new_positions": [
+        14384
+      ],
+      "old": "2127",
+      "old_positions": [
+        14384
+      ]
+    },
+    {
+      "new": "SNAPSHOT_PIN={\"bytes\":592295,\"sha256\":\"9b74c5675a3f2f9fbb334dd9d21d4151f2a5dbcd916d3342c916ddcd749f3a25\"}",
+      "new_positions": [
+        427
+      ],
+      "old": "SNAPSHOT_PIN={\"bytes\":587259,\"sha256\":\"a716b0c279b74b6038abc33f7081902bd6f3294e6ced07fe354325248ad116ec\"}",
+      "old_positions": [
+        427
+      ]
+    },
+    {
+      "new": "SOURCE={\"bytes\":16095469,\"sha256\":\"fb49ad9f63ffeb5a35e047e003044fc8d0c695bca2dee4d1e5910cda1c4d4e80\"}",
+      "new_positions": [
+        533
+      ],
+      "old": "SOURCE={\"bytes\":16091283,\"sha256\":\"bcf7293f6aacc85c64f73a0128e363c8b17679540fa14c3b5ec9b233823b920b\"}",
+      "old_positions": [
+        533
+      ]
+    },
+    {
+      "new": "PROFILE={\"bytes\":33807,\"sha256\":\"b091ce37e32e48298bd6f0b3e92cdfaf766dfd2328bbe8d191d12951eb33bfa0\"}",
+      "new_positions": [
+        635
+      ],
+      "old": "PROFILE={\"bytes\":29401,\"sha256\":\"9def2c9ccb7bd1168838ba5f293fcdd3da7ad76b583aa791c84cd313b2ad452d\"}",
+      "old_positions": [
+        635
+      ]
+    },
+    {
+      "new": "IMAGE={\"bytes\":16654336,\"sha256\":\"992e129465962384731726e0115fcdc585540f5a457e0f79ba4c7368717e77fb\"}",
+      "new_positions": [
+        735
+      ],
+      "old": "IMAGE={\"bytes\":16650240,\"sha256\":\"5dc99a474065ced265ad861fff6f8201c23cce618569a467e86e1e0d809fafa9\"}",
+      "old_positions": [
+        735
+      ]
+    },
+    {
+      "new": "NR={\"bytes\":228963,\"sha256\":\"8bcaf0a8f5f833b0996d841a4a495b5f64a718df54c383fb9799b2c4172e637f\"}",
+      "new_positions": [
+        836
+      ],
+      "old": "NR={\"bytes\":226864,\"sha256\":\"4730bc3476340271eef9cbcad2cfb4694e39fe30cc42c5bf42388983d183dbbc\"}",
+      "old_positions": [
+        836
+      ]
+    },
+    {
+      "new": "MR={\"bytes\":193493,\"sha256\":\"95a6af39c1ed9e39b362033a4094112ea939ed277ebbdcd097b27a40e1afe116\"}",
+      "new_positions": [
+        932
+      ],
+      "old": "MR={\"bytes\":190857,\"sha256\":\"4ebf160c557a9f10d28e32b22dc3fd1c6b1352db5e1cac5a8798b57e1d3e6ad4\"}",
+      "old_positions": [
+        932
+      ]
+    },
+    {
+      "new": "COUNTS={\"blocks\":44985,\"functions\":4627,\"instructions\":212917,\"units_planned\":64}",
+      "new_positions": [
+        1028
+      ],
+      "old": "COUNTS={\"functions\":4626,\"blocks\":44972,\"instructions\":212856,\"units_planned\":64}",
+      "old_positions": [
+        1028
+      ]
+    },
+    {
+      "new": "385",
+      "new_positions": [
+        4233
+      ],
+      "old": "387",
+      "old_positions": [
+        4233
+      ]
+    },
+    {
+      "new": "385",
+      "new_positions": [
+        4184
+      ],
+      "old": "387",
+      "old_positions": [
+        4184
+      ]
+    },
+    {
+      "new": "385",
+      "new_positions": [
+        4070
+      ],
+      "old": "387",
+      "old_positions": [
+        4070
+      ]
+    },
+    {
+      "new": "130129864",
+      "new_positions": [
+        4109
+      ],
+      "old": "130846428",
+      "old_positions": [
+        4109
+      ]
+    },
+    {
+      "new": "84.45170335099829",
+      "new_positions": [
+        5344
+      ],
+      "old": "68.50389010999788",
+      "old_positions": [
+        5344
+      ]
+    },
+    {
+      "new": "27230",
+      "new_positions": [
+        14307
+      ],
+      "old": "27227",
+      "old_positions": [
+        14307
+      ]
+    },
+    {
+      "new": "27230",
+      "new_positions": [
+        5920
+      ],
+      "old": "27227",
+      "old_positions": [
+        5920
+      ]
+    },
+    {
+      "new": "470704",
+      "new_positions": [
+        14336
+      ],
+      "old": "470272",
+      "old_positions": [
+        14336
+      ]
+    },
+    {
+      "new": "470704",
+      "new_positions": [
+        6049
+      ],
+      "old": "470272",
+      "old_positions": [
+        6049
+      ]
+    },
+    {
+      "new": "466608",
+      "new_positions": [
+        6100
+      ],
+      "old": "466176",
+      "old_positions": [
+        6100
+      ]
+    },
+    {
+      "new": "122880",
+      "new_positions": [
+        6144
+      ],
+      "old": "126976",
+      "old_positions": [
+        6144
+      ]
+    },
+    {
+      "new": "4627",
+      "new_positions": [
+        7095
+      ],
+      "old": "4626",
+      "old_positions": [
+        7095
+      ]
+    },
+    {
+      "new": "{'bytes':110171,'sha256':'75d1073f80ddce11869cbe52dd297862d84a8f72c6a07ffaf7dfa9356d0317cc'}",
+      "new_positions": [
+        6803
+      ],
+      "old": "{'bytes':109628,'sha256':'2ad2cba601fcee5b7ccd32e9a7f074c14d204975c1e1d714bbe4e6d1178837cd'}",
+      "old_positions": [
+        6803
+      ]
+    }
+  ],
+  "original_algorithms_and_budgets_preserved": true,
+  "schema": "heptatorch.fb49.complete-custody-control-inverse.v1",
+  "source_gate_complete_body_relations_added": false,
+  "stage": "capture",
+  "whole_forward_inverse_equal": true
+}
