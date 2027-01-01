@@ -1,0 +1,95 @@
+{
+  "name": "Current HIA release cold build",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "runtime/current88f4_release_v1/**",
+        "tools/current_runtime/current88f4_release_ci_v1/**",
+        ".github/workflows/current-hia-release.yml"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "heptatorch-current-hia-release-${{ github.ref }}",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "release-cold-build": {
+      "if": "${{ github.repository == 'TrillionniumFoundation/HeptaTorch' && github.event_name == 'push' && github.run_attempt == 1 }}",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 150,
+      "defaults": {
+        "run": {
+          "shell": "bash"
+        }
+      },
+      "steps": [
+        {
+          "name": "Set an isolated output root for this release run",
+          "run": "set -euo pipefail\nprintf 'HIA_RELEASE_CI_ROOT=%s/heptatorch-current-release-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\"\n"
+        },
+        {
+          "name": "Check out the complete release and exact original toolchain controls",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "sparse-checkout": "/runtime/current88f4_release_v1/\n/tools/current_runtime/current88f4_release_ci_v1/\n/tools/current_runtime/current110_toolchain/\n/.github/workflows/current-hia-release.yml\n",
+            "sparse-checkout-cone-mode": false
+          }
+        },
+        {
+          "id": "preparation",
+          "name": "Install all 130 current release files under the observed original preparation limits",
+          "run": "set -euo pipefail\nunit=\"heptatorch-af72-source-prepare-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=2147483648 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=180s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=120 --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/PREPARE_CI.py\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" --unit \"$unit\" \\\n  --output \"$HIA_RELEASE_CI_ROOT/prepared\"\n",
+          "timeout-minutes": 4
+        },
+        {
+          "id": "source",
+          "name": "Verify the complete installed HIA source and exact 4540-function population",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/LAUNCH_CI.py\" source \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" --unit \"$unit\" \\\n  --prepared \"$HIA_RELEASE_CI_ROOT/prepared\" --ci-root \"$HIA_RELEASE_CI_ROOT\"\n"
+        },
+        {
+          "id": "toolchain",
+          "name": "Rebuild the original toolchain in four fresh native processes",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-toolchain-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/LAUNCH_CI.py\" toolchain \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" --unit \"$unit\" \\\n  --prepared \"$HIA_RELEASE_CI_ROOT/prepared\" --ci-root \"$HIA_RELEASE_CI_ROOT\"\n"
+        },
+        {
+          "id": "native",
+          "name": "Cold compile all 64 objects and link within the original 16 MiB cap",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-native-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=0 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/LAUNCH_CI.py\" native \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" --unit \"$unit\" \\\n  --prepared \"$HIA_RELEASE_CI_ROOT/prepared\" --ci-root \"$HIA_RELEASE_CI_ROOT\"\n"
+        },
+        {
+          "id": "machine",
+          "name": "Read every whole machine function, call edge and stack path",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-machine-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect --quiet \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=600s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n  --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=\"User=$(id -un)\" --property=\"Group=$(id -gn)\" \\\n  --property=\"WorkingDirectory=$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/LAUNCH_CI.py\" machine \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" --unit \"$unit\" \\\n  --prepared \"$HIA_RELEASE_CI_ROOT/prepared\" --ci-root \"$HIA_RELEASE_CI_ROOT\"\n"
+        },
+        {
+          "id": "complete-result",
+          "name": "Verify all four original results and the entire fresh image against the release",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/current88f4_release_ci_v1/CHECK_CI_RESULT.py\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" --suffix \"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\" \\\n  --prepared \"$HIA_RELEASE_CI_ROOT/prepared\" --ci-root \"$HIA_RELEASE_CI_ROOT\" --output \"$HIA_RELEASE_CI_ROOT/final\"\n",
+          "timeout-minutes": 3
+        },
+        {
+          "if": "${{ always() }}",
+          "name": "Preserve all complete inputs, outputs, proofs, streams and failure prefixes",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "compression-level": 6,
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "name": "current88f4-release-complete-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.HIA_RELEASE_CI_ROOT }}",
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}

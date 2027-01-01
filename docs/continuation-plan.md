@@ -1,3 +1,13 @@
+## Checkpoint 201 — connect the current release to the original formal cold-build stages
+
+[The new workflow and complete root review](../reports/checkpoint201-root-review/ROOT_REVIEW.json) connect the self-contained **88f4da16** source to the original source, four-process toolchain, 64-compilation plus one-link, and complete machine-readback stages. Each stage retains its original **4 GiB /600-second systemd envelope**, original nice policy and absence of a CPU quota. All **14 compiler/linker limits** and the **120-second individual tool bounds** remain unchanged.
+
+The source, supervisor, machine and admission controls retain their complete original computation algorithms. Exact population, content identities and installed paths are derived with complete forward/inverse checks. Each launcher verifies the entire derivation before replacing itself under the same observed service PID. The final reader checks all original stage bodies, streams, objects and the full machine proof, then compares every byte of the fresh executable with the installed release. No historical artifact download is required.
+
+A distinct local binding preflight **33162** passes with actual exit zero: **1.847954 CPU /2.107606 wall seconds**. It checks all 130 installed payloads, all six derived controls and complete workflow shell syntax. This local check does not execute the formal systemd stages. The earlier interrupted identity **2957** still has no observed terminal result. All **139 complete available local records /1,232,019 bytes** are preserved losslessly.
+
+This commit triggers the new first-attempt Actions run. Its actual runner result is not yet observed at publication. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job 11116 remains UNKNOWN.
+
 ## Checkpoint 200 — retain the compact compiler source and high-rank Adam client/reference
 
 [The complete root review](../reports/checkpoint200-root-review/ROOT_REVIEW.json) installs two independent implementation increments. The compiler candidate changes only the original constant-emission branch: unsigned values through `0xffffffff` use `B8+imm32`, and larger u64 bit patterns retain the existing 64-bit form. All other **127 function bodies** and all **128 ABIs** remain identical. The complete **491,392-byte HIA compiler source** passes the original source checks. An independent complete-domain check passes, including **14 negative controls and one positive control**. Both earlier failed attempts remain preserved.
