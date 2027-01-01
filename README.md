@@ -1,6 +1,18 @@
 # HeptaTorch
 
-## Current continuation: complete SOURCE entry and original native blocker
+## Current continuation: composed public fixes and successful native build
+
+[Checkpoint 169](reports/checkpoint169-root-review/ROOT_REVIEW.json) combines the public `where` promotion fix and empty leaf-gradient fix in one **4,483-function /113-file** HIA source package. The final source passes the original complete 64-unit checks. Each construction step changes exactly four package files and preserves the other 109 byte-for-byte. [Combined source and complete records](tools/current_runtime/empty_leaf_where_composition_v1/README.md).
+
+Actual native testing found and repaired repeated SSA variable names in two newly added empty-leaf blocks. Renaming those variables leaves all operations, calls, types, constants and branch argument positions intact. The original function failed native compilation; the renamed function and complete unit both compiled and passed the original object inspector. The combined package then passed **all 64 compilations and linking**, with 65 successful child terminals, in **18.053 seconds** under the original 600-second /4 GiB policy. Its **16,723,968-byte** image leaves **53,248 bytes** below the original 16 MiB cap. Independent full-image readback and application execution remain separate checks.
+
+The separate **4,512-function SGD candidate** now passes all 64 native compilations after aligning five dispatcher formal names with its actual entry block. Its linker still refuses the package: complete object layout requires **16,818,176 bytes**, exceeding the unchanged cap by **40,960 bytes**. The same calculation exactly reproduces the original successful image. The full function-size census identifies **67,454 bytes** across five repeated step/command bodies; source sharing is being checked against actual machine-code size. [Original native result and layout](reports/current4512-original-native-failure-v1/header-fixed-v1/original-layout/REPORT.json).
+
+This checkpoint also retains all **204 original files** from 32 native diagnostic fixtures and the complete **1,062 original files /96 frames** for six successful Float32 source cases. Root reconstructed both complete ZIP carriers and checked every local/central member record. The original failures retain their exact source and process identities.
+
+Full SOURCE execution, cached-query Owner admission, the final combined SGD image and full public API/autograd/subsystem coverage remain open. Global default qualifications remain **zero**, with unchanged **2,590 schemas /688 derivatives /17 subsystems** and the same two explicit component declarations counted nonadditively.
+
+## Checkpoint 168: complete SOURCE entry and original native blocker
 
 [Checkpoint 168](reports/checkpoint168-root-review/ROOT_REVIEW.json) installs the complete **SOURCE main v2**, its runtime helper and the parent Query/Core adapters. The main now binds the fixed reference inputs, materializes the current package, runs Query, waits for the actual Core READY state, invokes the physical 64-unit source gate, and grants execution once before the original five Core populations and finalizer. The original 17 helper ASTs, 566 initial /587 final reference reads, six memory observations and 180 /420-second /2 GiB limits remain intact. Root replayed every declared main and runtime edit forward and backward against the complete files. Actual AST validation passed; fresh physical materialization and the same-UID user-bus SOURCE execution remain open. [Complete main](tools/current_runtime/source_current4483_complete_main_v1/SOURCE_CURRENT4483.v2.py) · [Query/Core integration](tools/current_runtime/source_current4483_parent_query_integration_v1/README.md).
 
