@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 _COMMON=Path(__file__).with_name("COMMON.py")
 _RAW=_COMMON.read_bytes()
-assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="fd8bc6a5c931d08ddf13921226f3d4e1c38726bdae4d7c1a65c54e2e88b46ef9"
+assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="d91a163c78196b708f5d7240392ec19b14d06d6ab02f8a3739bbe7a19adc4887"
 exec(compile(_RAW,str(_COMMON),"exec",dont_inherit=True,optimize=0),globals())
 
 def edit_all(before,changes):
@@ -36,10 +36,10 @@ def main():
   if a.mode=="native":
    before=f["ORIGINAL_NATIVE65.py"].decode()
    changes=[assignment(before,"PACKAGE","Path("+repr(str(package_path))+")"),assignment(before,"TOOLS","Path("+repr(str(toolroot))+")"),assignment(before,"OUT","Path("+repr(str(native))+")"),assignment(before,"EXPECTED_PROFILE",json.dumps(PROFILE,separators=(",",":"))),assignment(before,"SOURCE",json.dumps(SOURCE,separators=(",",":"))),
-    ('{"blocks":44684,"functions":4580,"instructions":211154,"units_planned":64}','{"blocks":45024,"functions":4633,"instructions":213059,"units_planned":64}',2),
-    ('build["complete_core_bodies_matched"]==4580','build["complete_core_bodies_matched"]==4633',1),
-    ('exact96c6d961 low-precision Adam v6 runtime','exactd42bfcd2 typed low-precision optimizer runtime',1),
-    ('heptatorch.current96c6d961-lowprecision-adam-v6.new-local-original65-diagnostic.v1','heptatorch.typedd42bfcd2.new-ci-original65-observer.v1',1),
+    ('{"blocks":44684,"functions":4580,"instructions":211154,"units_planned":64}','{"blocks":45030,"functions":4634,"instructions":213070,"units_planned":64}',2),
+    ('build["complete_core_bodies_matched"]==4580','build["complete_core_bodies_matched"]==4634',1),
+    ('exact96c6d961 low-precision Adam v6 runtime','exacte157e693 typed low-precision optimizer runtime',1),
+    ('heptatorch.current96c6d961-lowprecision-adam-v6.new-local-original65-diagnostic.v1','heptatorch.typede157e693.new-ci-original65-observer.v1',1),
     ('RLIMIT_AS per-process; actual cgroup unavailable','RLIMIT_AS per-process; separate CI_STAGE_REPORT records actual aggregate cgroup',1)]
    after,edits=edit_all(before,changes);controller_name="RUN_ORIGINAL65.py"
    computational_blocks_unchanged=True;expected_counts=None
@@ -48,9 +48,9 @@ def main():
    stage_raw,_=read(a.root/"native/CI_STAGE_REPORT.json");stage=parse(stage_raw)
    need(stage["status"]=="PASS_ORIGINAL_STAGE_WITH_ACTUAL_CGROUP"and stage["stage"]=="native"and stage["exit_code"]==0 and stage["all_final_inputs_unchanged"]is True and stage["head"]==a.head,"actual successful native aggregate stage")
    need(stage["original_report"]==pin(nr),"same actual whole native report")
-   need(s["schema"]=="heptatorch.typedd42bfcd2.new-ci-original65-observer.v1"and s["status"]=="PASS_NEW_LOCAL_FRESH65_BUILD_DIAGNOSTIC_ONLY"and s["exit_code"]==0 and s["stdout_EOF"]is True and s["stderr_EOF"]is True and s["whole_inputs_after_equal"]is True and not s["cleanup_actions"],"complete original native success")
+   need(s["schema"]=="heptatorch.typede157e693.new-ci-original65-observer.v1"and s["status"]=="PASS_NEW_LOCAL_FRESH65_BUILD_DIAGNOSTIC_ONLY"and s["exit_code"]==0 and s["stdout_EOF"]is True and s["stderr_EOF"]is True and s["whole_inputs_after_equal"]is True and not s["cleanup_actions"],"complete original native success")
    br,_=read(native/"cold/build.json");build=parse(br);image,_=read(native/"cold/heptatorch")
-   need(build["status"]=="PASS_NATIVE_BUILD_ONLY"and build["objects_reused"]is False and build["all_inputs_unchanged"]is True and build["complete_core_bodies_matched"]==4633 and len(build["units"])==64 and len(build["processes"])==65,"fresh complete64/65 counts")
+   need(build["status"]=="PASS_NATIVE_BUILD_ONLY"and build["objects_reused"]is False and build["all_inputs_unchanged"]is True and build["complete_core_bodies_matched"]==4634 and len(build["units"])==64 and len(build["processes"])==65,"fresh complete64/65 counts")
    need(short(pin(br))==short(s["build"])and short(pin(image))==short(s["products"]["image"])and len(image)<=LIMITS["image_bytes"],"actual full native/build identities")
    same(build["limits"],LIMITS,"all original14 limits")
    need(all(build[k]==v for k,v in COUNTS.items()),"exact source aggregate population")
@@ -64,19 +64,19 @@ def main():
     count=sum(target.decode()in parsed["imports"]for b in parsed["definitions"].values()for target in M.CALL.findall(b))
     need(count==sum(target.decode()in parsed["imports"]for target in M.CALL.findall(source)),"entire source and full-body imported call census agree")
     census.append({"name":u["name"],"source":pin(source),"counts":{k:parsed[k]for k in("functions","blocks","instructions")},"imported_call_occurrences":count});imported+=count
-   need(imported==27261,"fixed independently read whole64 imported-call population")
-   expected_counts={"functions":4633,"blocks":45024,"instructions":213059,"external_calls":imported,"unit_count":64}
+   need(imported==27263,"fixed independently read whole64 imported-call population")
+   expected_counts={"functions":4634,"blocks":45030,"instructions":213070,"external_calls":imported,"unit_count":64}
    put(out/"COMPLETE_IMPORTED_CALL_CENSUS.json",{"schema":"heptatorch.composed-alpha.full65-ci.actual-fixed-source-import-census.v1","counts":expected_counts,"all64":census,"source":SOURCE,"profile":PROFILE,"original_parser":pin(oldbuilder_raw),"native_executed":False})
    before=f["ORIGINAL_LOCAL_MACHINE64.py"].decode()
    changes=[assignment(before,"PACKAGE","Path("+repr(str(package_path))+")"),assignment(before,"BUILD_ROOT","Path("+repr(str(native))+")"),assignment(before,"ARTIFACT","Path("+repr(str(base))+")"),assignment(before,"EXPECTED_COUNTS",json.dumps(expected_counts,separators=(",",":"))),assignment(before,"EXPECTED_ENTRY",json.dumps(short(FIXED["ENTRY.py"]),separators=(",",":"))),assignment(before,"EXPECTED_PROFILE",json.dumps(PROFILE,separators=(",",":"))),assignment(before,"EXPECTED_REPORT",json.dumps(short(pin(nr)),separators=(",",":"))),assignment(before,"EXPECTED_BUILD",json.dumps(short(pin(br)),separators=(",",":"))),assignment(before,"EXPECTED_IMAGE",json.dumps(short(pin(image)),separators=(",",":"))),
-    ('profile["source_counts"]=={"functions":4580,"blocks":44684,"instructions":211154,"units_planned":64}','profile["source_counts"]=={"functions":4633,"blocks":45024,"instructions":213059,"units_planned":64}',1),
-    ('J["complete_core_bodies_matched"]==4580','J["complete_core_bodies_matched"]==4633',1),
-    ('heptatorch.current96c6d961-lowprecision-adam-v6.new-local-original65-diagnostic.v1','heptatorch.typedd42bfcd2.new-ci-original65-observer.v1',1),
+    ('profile["source_counts"]=={"functions":4580,"blocks":44684,"instructions":211154,"units_planned":64}','profile["source_counts"]=={"functions":4634,"blocks":45030,"instructions":213070,"units_planned":64}',1),
+    ('J["complete_core_bodies_matched"]==4580','J["complete_core_bodies_matched"]==4634',1),
+    ('heptatorch.current96c6d961-lowprecision-adam-v6.new-local-original65-diagnostic.v1','heptatorch.typede157e693.new-ci-original65-observer.v1',1),
     ('Path("/workspace/library-files/heptatorch-execution-cp175/integration38b5-mov32-v1/toolchain")','Path('+repr(str(toolroot))+')',1),
     ('toolchain/build/sources/parent-linker.hepta','input/machine-extra/0002/parent-linker.hepta',1),
     ('toolchain/build/sources/candidate-linker.hepta','input/machine-extra/0000/candidate-linker.hepta',1),
     ('toolchain/build/sources/page_stack_source.py','input/machine-extra/0001/page_stack_source.py',1),
-    ('new96c6d961lowpadam','typedlowpd42bfcd2',5),
+    ('new96c6d961lowpadam','typedlowpe157e693',5),
     ('"aggregate_cgroup_unavailable":True','"aggregate_cgroup_verified_by_this_observer":False',1)]
    after,edits=edit_all(before,changes);controller_name="RUN_MACHINE64.py"
    # These five complete blocks and all17 selected original helpers are never rewritten.

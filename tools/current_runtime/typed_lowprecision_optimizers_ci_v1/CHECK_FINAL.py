@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 _COMMON=Path(__file__).with_name("COMMON.py")
 _RAW=_COMMON.read_bytes()
-assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="fd8bc6a5c931d08ddf13921226f3d4e1c38726bdae4d7c1a65c54e2e88b46ef9"
+assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="d91a163c78196b708f5d7240392ec19b14d06d6ab02f8a3739bbe7a19adc4887"
 exec(compile(_RAW,str(_COMMON),"exec",dont_inherit=True,optimize=0),globals())
 
 import zlib
@@ -56,7 +56,7 @@ def main():
   cold=a.root/"native/result/cold";br,_=read(cold/"build.json",no["build"]);b=parse(br);ib,ip=read(cold/"heptatorch",no["products"]["image"])
   need(len(ib)<=LIMITS["image_bytes"]and b["objects_reused"]is False and b["all_inputs_unchanged"]is True and len(b["units"])==64 and len(b["processes"])==65,"fresh complete64 plus one link and image cap")
   same(b["limits"],LIMITS,"unchanged original build limits")
-  need(all(b[k]==v for k,v in COUNTS.items())and b["complete_core_bodies_matched"]==4633 and b["source_sha256"]==SOURCE["sha256"],"all exact original source population")
+  need(all(b[k]==v for k,v in COUNTS.items())and b["complete_core_bodies_matched"]==4634 and b["source_sha256"]==SOURCE["sha256"],"all exact original source population")
   same(b["processes"],no["products"]["actual_tool_processes"],"every original compiler/linker process record")
   for process in b["processes"]:need(process["started"]is True and process["exit_code"]==0 and process["stdout_EOF"]is True and process["stderr_EOF"]is True and not process.get("timed_out",False)and process["elapsed_seconds"]<=120 and process["stderr_bytes"]==0,"every actual original120second process terminal")
   need(short(mo["native"])==short(ip)and short(mo["original65"])==short(pin(br))and short(mo["actual_local65_report"])==short(nop),"native entire machine original role join")

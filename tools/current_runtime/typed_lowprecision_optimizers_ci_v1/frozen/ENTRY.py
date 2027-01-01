@@ -10,7 +10,7 @@ import stat
 import sys
 import types
 
-EXPECTED_PROFILE = {"bytes":36380,"sha256":"b415729c28f54fa75e26812672b8bb45d9ebd56d94d22e40dc860915b47ffc34"}
+EXPECTED_PROFILE = {"bytes":38681,"sha256":"7cfec40d8195a44bb20b4e6ce79153356b0dfc19cbc7ca2415f43fd4e1973ae8"}
 
 
 def need(value, message):

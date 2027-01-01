@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 _COMMON=Path(__file__).with_name("COMMON.py")
 _RAW=_COMMON.read_bytes()
-assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="fd8bc6a5c931d08ddf13921226f3d4e1c38726bdae4d7c1a65c54e2e88b46ef9"
+assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="d91a163c78196b708f5d7240392ec19b14d06d6ab02f8a3739bbe7a19adc4887"
 exec(compile(_RAW,str(_COMMON),"exec",dont_inherit=True,optimize=0),globals())
 
 def transform_review(a,f):
@@ -18,7 +18,7 @@ def transform_review(a,f):
  n1=next(i for i,n in enumerate(branch.orelse[n0:],n0)if isinstance(n,ast.For)and isinstance(n.target,ast.Name)and n.target.id=="n")
  # These explicit placeholder metadata pins test only the complete string/AST transformations.
  # No native report, source gate, or identity admission is executed using them.
- namespace.update(base=Path("/fixed-ci-restored-v6"),expected_counts={"functions":4633,"blocks":45024,"instructions":213059,"external_calls":1,"unit_count":64},nr=b"unexecuted-report-binding",br=b"unexecuted-build-binding",image=b"unexecuted-image-binding")
+ namespace.update(base=Path("/fixed-ci-restored-v6"),expected_counts={"functions":4634,"blocks":45030,"instructions":213070,"external_calls":1,"unit_count":64},nr=b"unexecuted-report-binding",br=b"unexecuted-build-binding",image=b"unexecuted-image-binding")
  exec(compile(ast.Module(body=branch.orelse[n0:n1],type_ignores=[]),"exact-machine-bindings","exec",dont_inherit=True,optimize=0),namespace)
  machine_after=namespace["after"];machine_edits=namespace["edits"]
  return{"native":{"before":pin(f["ORIGINAL_NATIVE65.py"]),"derived_template":pin(native_after.encode()),"complete_edits":native_edits},"machine":{"before":pin(f["ORIGINAL_LOCAL_MACHINE64.py"]),"derived_template":pin(machine_after.encode()),"complete_edits":machine_edits},"all_original_control_inverses_executed":True,"native_metadata_placeholder_used_only_for_pure_template_syntax":True,"native_or_machine_or_source_gate_executed":False}

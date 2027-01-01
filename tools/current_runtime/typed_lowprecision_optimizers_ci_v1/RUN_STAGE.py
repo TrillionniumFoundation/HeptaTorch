@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 _COMMON=Path(__file__).with_name("COMMON.py")
 _RAW=_COMMON.read_bytes()
-assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="fd8bc6a5c931d08ddf13921226f3d4e1c38726bdae4d7c1a65c54e2e88b46ef9"
+assert len(_RAW)==8926 and hashlib.sha256(_RAW).hexdigest()=="d91a163c78196b708f5d7240392ec19b14d06d6ab02f8a3739bbe7a19adc4887"
 exec(compile(_RAW,str(_COMMON),"exec",dont_inherit=True,optimize=0),globals())
 
 import runpy,traceback
