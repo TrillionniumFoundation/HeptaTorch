@@ -1,0 +1,11 @@
+# Complete empty leaf-gradient source fixture cohort
+
+The source remains the exact 15,675,715-byte `8762b923` candidate from checkpoint 160. Four new executions cover Float16 rank 64 and BFloat16 ranks 5, 17 and 64. Each passed all seven public HIA frames and all 66 comparisons with the preserved actual PyTorch metadata. Together with checkpoint 160's Float16 rank 5 and rank 17 results, the fixed six-case source fixture cohort has complete successful observations.
+
+The new executions use the same 90 CPU seconds, 120-second worker alarm, 150-second parent timeout, 2 GiB address-space limit, nice 19 and 20,000,000 VM-step cap. Worker CPU times were 13.071, 7.090, 8.373 and 12.918 seconds for cases 2–5. Every actual resource predicate passed. The original case 2 SIGKILL and the old offline case 3 without an available terminal remain preserved under their original identities.
+
+Each new case retains all 75 original output files, including all seven full traces, before/after buffers, requests, streams, report and terminal. The original ZIP is recoverable from the exact JSON parts and INDEX. Root independently fetched each complete ZIP, matched its SHA and Git identity, checked every central/local member binding, recreated byte-identical original transport parts and read those parts back from Git. All 300 original files are retained. An SSH session-open refusal during one read was resolved with two concurrent chunks; no model was rerun for this transport step.
+
+The remote recovery restored the complete 113-file `a9d1d18f` package, applied exact full inverses to its runtime, unit 24, manifest and profile, and verified the complete original 113-file `6e6f5e92` package. The unchanged source constructor then reproduced the exact empty-gradient candidate in 1.240 CPU seconds and passed both complete source checks and the cross-profile refusals. The observer changes only the fixed VM locator from the unavailable old absolute path to its own directory, plus the parent's matching whole-worker pin. The original 7,092-byte HIA VM and all comparisons remain unchanged.
+
+These records establish this finite source cohort. Full SOURCE, Owner, Core, native execution and whole-PyTorch qualification still require their separate complete gates. The stored actual PyTorch result is the comparison oracle; these executions did not reinstall or rerun Torch.
