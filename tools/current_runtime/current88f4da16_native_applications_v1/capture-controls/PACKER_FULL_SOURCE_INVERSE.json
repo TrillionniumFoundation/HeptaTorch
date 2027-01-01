@@ -1,0 +1,141 @@
+{
+  "schema": "heptatorch.current88f4da16.native60-packer.full-inverse.v1",
+  "before": {
+    "bytes": 11693,
+    "sha256": "81e2baa1fe9b0cb376e7657673de8e7a9de57a1ccc28ef9629c1ccccbe43165c"
+  },
+  "after": {
+    "bytes": 11799,
+    "sha256": "9cd79537296cdb444096d67a9c259e6e623ebc9ba3d659fafde5aa067d8cd238"
+  },
+  "before_utf8": "#!/usr/bin/env python3\n\"\"\"Preserve all original native 48-case and low-precision 12-case records.\"\"\"\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport stat\nimport struct\nimport time\nimport zipfile\nimport zlib\n\nWORK = Path('/workspace/library-files/heptatorch-execution-cp175')\nROOT = Path(__file__).resolve().parent\nDEST = ROOT / 'complete-delivery-v1'\nPREFIX = 'tools/current_runtime/current502e99cd_native_applications_v1/'\nIMAGE_SHA = 'b9842e903c33b11ee2b4fc15c51e087de2d17a0bd9727449939083d383ff27e1'\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), git_blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest())\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\ndef physical(path):\n    s = path.lstat()\n    need(stat.S_ISREG(s.st_mode) and not path.is_symlink(), 'ordinary original file')\n    return tuple(getattr(s, k) for k in ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as stream:\n        need(stream.write(raw) == len(raw), 'full output write')\n        stream.flush()\n    need(path.read_bytes() == raw, 'whole output readback')\n\ndef main():\n    started, cpu = time.monotonic(), time.process_time()\n    resource.setrlimit(resource.RLIMIT_CPU, (30, 30))\n    resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))\n    signal.alarm(60)\n    need(not DEST.exists() and not (ROOT / 'LOCAL_PAYLOADS.json').exists(), 'new complete application capture')\n    sources = {}\n    for relative in ('native502-post-build-v1', 'native-lowprecision-overlap12-v1'):\n        directory = WORK / relative\n        need(all(not p.is_symlink() for p in directory.rglob('*')), 'no original symlinks')\n        for path in sorted(p for p in directory.rglob('*') if p.is_file()):\n            name = relative + '/' + path.relative_to(directory).as_posix()\n            need(name not in sources, 'unique original member')\n            sources[name] = path\n    basis = [\n        ('frontend-lowprecision-public20-v1/CHECK_PUBLIC_FIXTURES.py', 'basis/FIXED_PUBLIC_FIXTURE_HELPERS.py'),\n        ('frontend-lowprecision-sgd-v5/CHECK_NATIVE_API48.py', 'basis/ORIGINAL_NATIVE48_WORKER.py'),\n        ('frontend-rankn-sgd-v1/CASES.json', 'basis/ORIGINAL_CASES48.json'),\n        ('frontend-rankn-sgd-v1/actual-torch48-v1/result/REPORT.json', 'basis/FIXED_TORCH48_REPORT.json'),\n        ('precision/lowprecision-rankn-sgd-v5/overlap-plan-v1/PREDECLARED_CASES.json', 'basis/ORIGINAL_LOWP_OVERLAP12_CASES.json'),\n        ('precision/lowprecision-rankn-sgd-v5/actual-overlap-reference-v1/result/REPORT.json', 'basis/FIXED_TORCH_LOWP_OVERLAP12_REPORT.json'),\n        ('source/native502e99cd-finite-regions-audit-local-v1/REPORT.json', 'basis/ORIGINAL_NATIVE65_REPORT.json'),\n        ('source/native502e99cd-finite-regions-audit-local-v1/cold/build.json', 'basis/ORIGINAL_NATIVE65_BUILD.json'),\n        ('source/finite-regions-owner-audit-v1/actual-v1/package/PROFILE.json', 'basis/ORIGINAL_COMPLETE_SOURCE_PROFILE.json'),\n    ]\n    clients = sorted((WORK / 'frontend-lowprecision-sgd-v5/client/heptatorch').glob('*.py'))\n    need(len(clients) == 14, 'all fourteen original client files')\n    basis += [(str(p.relative_to(WORK)), 'basis/client/heptatorch/' + p.name) for p in clients]\n    for path, name in basis:\n        need(name not in sources, 'unique full basis member')\n        sources[name] = WORK / path\n    for path in sorted(p for p in ROOT.iterdir() if p.is_file()):\n        name = 'capture-controls/' + path.name\n        need(name not in sources, 'unique capture control')\n        sources[name] = path\n    report48_raw = (WORK / 'native502-post-build-v1/actual-native48-v1/result/REPORT.json').read_bytes()\n    report12_raw = (WORK / 'native-lowprecision-overlap12-v1/actual-v1/result/REPORT.json').read_bytes()\n    need(pin(report48_raw)['sha256'] == 'ca502feb2e8b176ea9c3161208f0f03b1f429f3983f850143e625f3e8de1af8e', 'complete actual48 report')\n    need(pin(report12_raw)['sha256'] == '0958d6c585faa25463a570acede8989f8365905eb147dcd0d59afcc6f299c84b', 'complete actual12 report')\n    report48, report12 = json.loads(report48_raw), json.loads(report12_raw)\n    need(report48['status'] == 'PASS_ALL48_REAL_NATIVE_RANKN_SGD_API_CASES' and report48['completed_cases'] == 48 and report48['frames'] == 5640 and report48['version4_frames'] == 88, 'actual original-type regression population')\n    need(report12['status'] == 'PASS_ALL12_REAL_NATIVE_LOWP_OVERLAP_LIFECYCLES' and report12['completed_cases'] == report12['passed_cases'] == 12 and report12['frames'] == 2104 and report12['version5_semantic_errors'] == 24, 'actual low-precision overlap population')\n    oracle_raw = (WORK / 'frontend-rankn-sgd-v1/actual-torch48-v1/result/REPORT.json').read_bytes()\n    need((len(oracle_raw), pin(oracle_raw)['sha256']) == (52664, 'adbb11129b676ac0a9f20889ac7e22ad28612fd7dc9e7bcbf2f4512a545ddb27'), 'complete preserved actual Torch48')\n    oracle = json.loads(oracle_raw)\n    need(oracle['Torch_executed'] and oracle['completed_cases'] == 48 and len(oracle['rows']) == len(report48['cases']) == 48, 'independent original reference population')\n    comparisons = []\n    for actual, expected in zip(report48['cases'], oracle['rows']):\n        need(actual['case'] == expected['case'] and actual['input'] == expected['input'] and actual['status'] == expected['status'] == 'PASS', 'entire exact case and status')\n        need(len(actual['snapshots']) == len(expected['snapshots']) == 2, 'both complete observed steps')\n        for got, wanted in zip(actual['snapshots'], expected['snapshots']):\n            need(got['step'] == wanted['step'], 'same fixed step')\n            for field in ('parameter_bytes_hex', 'gradient_bytes_hex', 'momentum_bytes_hex'):\n                need(type(got[field]) is type(wanted[field]) and got[field] == wanted[field], 'complete fixed Torch data field')\n                comparisons.append(dict(case=actual['case'], step=got['step'], field=field, exact=True))\n    need(len(comparisons) == 288, 'all 288 whole original reference fields')\n    reference_join = dict(schema='heptatorch.current502e99cd.actual48-fixed-Torch48.readback.v1', status='PASS_ALL288_COMPLETE_FIELDS', native_capture=pin(report48_raw), fixed_original_Torch_capture=pin(oracle_raw), comparisons=comparisons, native_or_Torch_reexecuted=False)\n    join_raw = enc(reference_join)\n    put(ROOT / 'FIXED_TORCH48_COMPLETE_COMPARISON.json', join_raw)\n    sources['capture-controls/FIXED_TORCH48_COMPLETE_COMPARISON.json'] = ROOT / 'FIXED_TORCH48_COMPLETE_COMPARISON.json'\n    DEST.mkdir()\n    archive = DEST / 'HeptaTorch_502e99cd_Native60_Complete.zip'\n    rows = []\n    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as target:\n        for name, path in sorted(sources.items()):\n            before = physical(path)\n            raw = path.read_bytes()\n            need(physical(path) == before and len(raw) == before[3], 'whole stable original')\n            target.writestr(name, raw)\n            rows.append(dict(path=name, original_path=str(path), physical=before, **pin(raw)))\n    body = archive.read_bytes()\n    with zipfile.ZipFile(archive) as target:\n        need(len(target.infolist()) == len(rows) and {x.filename for x in target.infolist()} == {x['path'] for x in rows}, 'exact full member set')\n        for row in rows:\n            info = target.getinfo(row['path'])\n            offset = info.header_offset\n            need(body[offset:offset + 4] == b'PK\\x03\\x04', 'complete ZIP local header')\n            name_size, extra_size = struct.unpack_from('<2H', body, offset + 26)\n            data_offset = offset + 30 + name_size + extra_size\n            need(info.compress_type == zipfile.ZIP_DEFLATED, 'fixed raw DEFLATE method')\n            decoder = zlib.decompressobj(-15)\n            raw = decoder.decompress(body[data_offset:data_offset + info.compress_size]) + decoder.flush()\n            need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail, 'full DEFLATE EOF')\n            need(raw == target.read(row['path']) and pin(raw) == {k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha')}, 'complete CRC and content identity')\n            original = Path(row['original_path'])\n            need(physical(original) == tuple(row['physical']) and original.read_bytes() == raw and physical(original) == tuple(row['physical']), 'whole original physical identity retained')\n            row['zip_CRC32'] = info.CRC\n    archive_pin = pin(body)\n    index = dict(schema='heptatorch.current502e99cd.native60.complete-capture.v1', archive=archive_pin, file_count=len(rows), decoded_bytes=sum(row['bytes'] for row in rows), all_original_CRC_SHA1_SHA256_EOF_and_physical_reads=True, native_or_Torch_executed_by_packer=False, files=rows)\n    index_raw = enc(index)\n    put(DEST / 'COMPLETE_CAPTURE_INDEX.json', index_raw)\n    parts = []\n    for offset in range(0, len(body), 196608):\n        chunk = body[offset:offset + 196608]\n        name = 'ARCHIVE_PART_%03d.json' % len(parts)\n        raw = enc(dict(schema='heptatorch.complete-archive-part.v1', archive=archive_pin, offset=offset, decoded=pin(chunk), base64=base64.b64encode(chunk).decode()))\n        put(DEST / name, raw)\n        parts.append(dict(path=name, offset=offset, decoded=pin(chunk), **pin(raw)))\n    need(b''.join(base64.b64decode(json.loads((DEST / p['path']).read_bytes())['base64'], validate=True) for p in parts) == body, 'all carrier bytes recover the original complete archive')\n    capsule = dict(schema='heptatorch.current502e99cd.native60.complete-capsule.v1', archive=archive_pin, complete_index=pin(index_raw), parts=parts, file_count=len(rows), decoded_bytes=index['decoded_bytes'], actual_native_sessions=60, actual_native_frames=7744, original_type_cases=48, original_type_version4_updates=88, fixed_Torch48_complete_fields=288, lowprecision_overlap_cases=12, lowprecision_version5_semantic_errors=24, lowprecision_public53_commands=36, image=dict(bytes=16777216, sha256=IMAGE_SHA), image_and_native64_objects_preserved_by_separate_original_native65_capsule=True, client14_and_both_cases_and_fixed_references_preserved_here=True, full_PyTorch=False, aggregate_cgroup_qualification=False)\n    put(DEST / 'CAPSULE.json', enc(capsule))\n    payloads = []\n    for row in rows:\n        if Path(row['path']).suffix in ('.py', '.json') and '/result/case-' not in row['path']:\n            payloads.append(dict(path=PREFIX + row['path'], local_path=row['original_path'], **{k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha')}))\n    for path in sorted(p for p in DEST.iterdir() if p.suffix == '.json'):\n        payloads.append(dict(path=PREFIX + 'complete-delivery-v1/' + path.name, local_path=str(path), **pin(path.read_bytes())))\n    need(len({x['path'] for x in payloads}) == len(payloads), 'unique complete installation paths')\n    plan = dict(schema='heptatorch.installable-local-payloads.v1', files=payloads, file_count=len(payloads), file_bytes=sum(row['bytes'] for row in payloads))\n    put(ROOT / 'LOCAL_PAYLOADS.json', enc(plan))\n    print(json.dumps(dict(status='PASS_COMPLETE_NATIVE60_CAPTURE', members=len(rows), decoded_bytes=index['decoded_bytes'], archive=archive_pin, parts=len(parts), payloads=len(payloads), payload_bytes=plan['file_bytes'], CPU_seconds=time.process_time() - cpu, wall_seconds=time.monotonic() - started), sort_keys=True), flush=True)\n\nif __name__ == '__main__':\n    main()\n",
+  "after_utf8": "#!/usr/bin/env python3\n\"\"\"Preserve all original native 48-case and low-precision 12-case records.\"\"\"\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport resource\nimport signal\nimport stat\nimport struct\nimport time\nimport zipfile\nimport zlib\n\nWORK = Path('/workspace/library-files/heptatorch-execution-cp175')\nROOT = Path(__file__).resolve().parent\nDEST = ROOT / 'complete-delivery-v1'\nPREFIX = 'tools/current_runtime/current88f4da16_native_applications_v1/'\nIMAGE_SHA = 'f221ad192bc40b4372f731dad5306c2da67ff8ae4a36e8b14a7226d83dc87665'\n\ndef need(value, message):\n    if not value:\n        raise ValueError(message)\n\ndef pin(raw):\n    return dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest(), git_blob_sha=hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\\0' + raw).hexdigest())\n\ndef enc(value):\n    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\\n').encode()\n\ndef physical(path):\n    s = path.lstat()\n    need(stat.S_ISREG(s.st_mode) and not path.is_symlink(), 'ordinary original file')\n    return tuple(getattr(s, k) for k in ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))\n\ndef put(path, raw):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open('xb') as stream:\n        need(stream.write(raw) == len(raw), 'full output write')\n        stream.flush()\n    need(path.read_bytes() == raw, 'whole output readback')\n\ndef main():\n    started, cpu = time.monotonic(), time.process_time()\n    resource.setrlimit(resource.RLIMIT_CPU, (30, 30))\n    resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))\n    signal.alarm(60)\n    need(not DEST.exists() and not (ROOT / 'LOCAL_PAYLOADS.json').exists(), 'new complete application capture')\n    sources = {}\n    for relative in ('native88f4-post-build-v1', 'native88f4-overlap12-v1'):\n        directory = WORK / relative\n        need(all(not p.is_symlink() for p in directory.rglob('*')), 'no original symlinks')\n        for path in sorted(p for p in directory.rglob('*') if p.is_file()):\n            name = relative + '/' + path.relative_to(directory).as_posix()\n            need(name not in sources, 'unique original member')\n            sources[name] = path\n    basis = [\n        ('native-lowprecision-overlap12-v1/CHECK_NATIVE_OVERLAP12.py', 'basis/ORIGINAL_LOWP_OVERLAP12_WORKER.py'),\n        ('frontend-lowprecision-public20-v1/CHECK_PUBLIC_FIXTURES.py', 'basis/FIXED_PUBLIC_FIXTURE_HELPERS.py'),\n        ('frontend-lowprecision-sgd-v5/CHECK_NATIVE_API48.py', 'basis/ORIGINAL_NATIVE48_WORKER.py'),\n        ('frontend-rankn-sgd-v1/CASES.json', 'basis/ORIGINAL_CASES48.json'),\n        ('frontend-rankn-sgd-v1/actual-torch48-v1/result/REPORT.json', 'basis/FIXED_TORCH48_REPORT.json'),\n        ('precision/lowprecision-rankn-sgd-v5/overlap-plan-v1/PREDECLARED_CASES.json', 'basis/ORIGINAL_LOWP_OVERLAP12_CASES.json'),\n        ('precision/lowprecision-rankn-sgd-v5/actual-overlap-reference-v1/result/REPORT.json', 'basis/FIXED_TORCH_LOWP_OVERLAP12_REPORT.json'),\n        ('source/native88f4da16-materialized-layout-local-v1/REPORT.json', 'basis/ORIGINAL_NATIVE65_REPORT.json'),\n        ('source/native88f4da16-materialized-layout-local-v1/cold/build.json', 'basis/ORIGINAL_NATIVE65_BUILD.json'),\n        ('source/materialized-layout-on-control-flow-v1/actual-v1/package/PROFILE.json', 'basis/ORIGINAL_COMPLETE_SOURCE_PROFILE.json'),\n    ]\n    clients = sorted((WORK / 'frontend-lowprecision-sgd-v5/client/heptatorch').glob('*.py'))\n    need(len(clients) == 14, 'all fourteen original client files')\n    basis += [(str(p.relative_to(WORK)), 'basis/client/heptatorch/' + p.name) for p in clients]\n    for path, name in basis:\n        need(name not in sources, 'unique full basis member')\n        sources[name] = WORK / path\n    for path in sorted(p for p in ROOT.iterdir() if p.is_file()):\n        name = 'capture-controls/' + path.name\n        need(name not in sources, 'unique capture control')\n        sources[name] = path\n    report48_raw = (WORK / 'native88f4-post-build-v1/actual-native48-v1/result/REPORT.json').read_bytes()\n    report12_raw = (WORK / 'native88f4-overlap12-v1/actual-v1/result/REPORT.json').read_bytes()\n    need(pin(report48_raw)['sha256'] == '56036797661646ca718492f7ed1d1a184f2c5596c787b2b1463c89c755456d60', 'complete actual48 report')\n    need(pin(report12_raw)['sha256'] == 'c79b62060e1578ab96f72b48bed1eda7a2a79f053ee29f1c989d5c2dffe365a6', 'complete actual12 report')\n    report48, report12 = json.loads(report48_raw), json.loads(report12_raw)\n    need(report48['status'] == 'PASS_ALL48_REAL_NATIVE_RANKN_SGD_API_CASES' and report48['completed_cases'] == 48 and report48['frames'] == 5640 and report48['version4_frames'] == 88, 'actual original-type regression population')\n    need(report12['status'] == 'PASS_ALL12_REAL_NATIVE_LOWP_OVERLAP_LIFECYCLES' and report12['completed_cases'] == report12['passed_cases'] == 12 and report12['frames'] == 2104 and report12['version5_semantic_errors'] == 24, 'actual low-precision overlap population')\n    oracle_raw = (WORK / 'frontend-rankn-sgd-v1/actual-torch48-v1/result/REPORT.json').read_bytes()\n    need((len(oracle_raw), pin(oracle_raw)['sha256']) == (52664, 'adbb11129b676ac0a9f20889ac7e22ad28612fd7dc9e7bcbf2f4512a545ddb27'), 'complete preserved actual Torch48')\n    oracle = json.loads(oracle_raw)\n    need(oracle['Torch_executed'] and oracle['completed_cases'] == 48 and len(oracle['rows']) == len(report48['cases']) == 48, 'independent original reference population')\n    comparisons = []\n    for actual, expected in zip(report48['cases'], oracle['rows']):\n        need(actual['case'] == expected['case'] and actual['input'] == expected['input'] and actual['status'] == expected['status'] == 'PASS', 'entire exact case and status')\n        need(len(actual['snapshots']) == len(expected['snapshots']) == 2, 'both complete observed steps')\n        for got, wanted in zip(actual['snapshots'], expected['snapshots']):\n            need(got['step'] == wanted['step'], 'same fixed step')\n            for field in ('parameter_bytes_hex', 'gradient_bytes_hex', 'momentum_bytes_hex'):\n                need(type(got[field]) is type(wanted[field]) and got[field] == wanted[field], 'complete fixed Torch data field')\n                comparisons.append(dict(case=actual['case'], step=got['step'], field=field, exact=True))\n    need(len(comparisons) == 288, 'all 288 whole original reference fields')\n    reference_join = dict(schema='heptatorch.current88f4da16.actual48-fixed-Torch48.readback.v1', status='PASS_ALL288_COMPLETE_FIELDS', native_capture=pin(report48_raw), fixed_original_Torch_capture=pin(oracle_raw), comparisons=comparisons, native_or_Torch_reexecuted=False)\n    join_raw = enc(reference_join)\n    put(ROOT / 'FIXED_TORCH48_COMPLETE_COMPARISON.json', join_raw)\n    sources['capture-controls/FIXED_TORCH48_COMPLETE_COMPARISON.json'] = ROOT / 'FIXED_TORCH48_COMPLETE_COMPARISON.json'\n    DEST.mkdir()\n    archive = DEST / 'HeptaTorch_88f4da16_Native60_Complete.zip'\n    rows = []\n    with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as target:\n        for name, path in sorted(sources.items()):\n            before = physical(path)\n            raw = path.read_bytes()\n            need(physical(path) == before and len(raw) == before[3], 'whole stable original')\n            target.writestr(name, raw)\n            rows.append(dict(path=name, original_path=str(path), physical=before, **pin(raw)))\n    body = archive.read_bytes()\n    with zipfile.ZipFile(archive) as target:\n        need(len(target.infolist()) == len(rows) and {x.filename for x in target.infolist()} == {x['path'] for x in rows}, 'exact full member set')\n        for row in rows:\n            info = target.getinfo(row['path'])\n            offset = info.header_offset\n            need(body[offset:offset + 4] == b'PK\\x03\\x04', 'complete ZIP local header')\n            name_size, extra_size = struct.unpack_from('<2H', body, offset + 26)\n            data_offset = offset + 30 + name_size + extra_size\n            need(info.compress_type == zipfile.ZIP_DEFLATED, 'fixed raw DEFLATE method')\n            decoder = zlib.decompressobj(-15)\n            raw = decoder.decompress(body[data_offset:data_offset + info.compress_size]) + decoder.flush()\n            need(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail, 'full DEFLATE EOF')\n            need(raw == target.read(row['path']) and pin(raw) == {k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha')}, 'complete CRC and content identity')\n            original = Path(row['original_path'])\n            need(physical(original) == tuple(row['physical']) and original.read_bytes() == raw and physical(original) == tuple(row['physical']), 'whole original physical identity retained')\n            row['zip_CRC32'] = info.CRC\n    archive_pin = pin(body)\n    index = dict(schema='heptatorch.current88f4da16.native60.complete-capture.v1', archive=archive_pin, file_count=len(rows), decoded_bytes=sum(row['bytes'] for row in rows), all_original_CRC_SHA1_SHA256_EOF_and_physical_reads=True, native_or_Torch_executed_by_packer=False, files=rows)\n    index_raw = enc(index)\n    put(DEST / 'COMPLETE_CAPTURE_INDEX.json', index_raw)\n    parts = []\n    for offset in range(0, len(body), 196608):\n        chunk = body[offset:offset + 196608]\n        name = 'ARCHIVE_PART_%03d.json' % len(parts)\n        raw = enc(dict(schema='heptatorch.complete-archive-part.v1', archive=archive_pin, offset=offset, decoded=pin(chunk), base64=base64.b64encode(chunk).decode()))\n        put(DEST / name, raw)\n        parts.append(dict(path=name, offset=offset, decoded=pin(chunk), **pin(raw)))\n    need(b''.join(base64.b64decode(json.loads((DEST / p['path']).read_bytes())['base64'], validate=True) for p in parts) == body, 'all carrier bytes recover the original complete archive')\n    capsule = dict(schema='heptatorch.current88f4da16.native60.complete-capsule.v1', archive=archive_pin, complete_index=pin(index_raw), parts=parts, file_count=len(rows), decoded_bytes=index['decoded_bytes'], actual_native_sessions=60, actual_native_frames=7744, original_type_cases=48, original_type_version4_updates=88, fixed_Torch48_complete_fields=288, lowprecision_overlap_cases=12, lowprecision_version5_semantic_errors=24, lowprecision_public53_commands=36, image=dict(bytes=16769024, sha256=IMAGE_SHA), image_and_native64_objects_preserved_by_separate_original_native65_capsule=True, client14_and_both_cases_and_fixed_references_preserved_here=True, full_PyTorch=False, aggregate_cgroup_qualification=False)\n    put(DEST / 'CAPSULE.json', enc(capsule))\n    payloads = []\n    for row in rows:\n        if Path(row['path']).suffix in ('.py', '.json') and '/result/case-' not in row['path']:\n            payloads.append(dict(path=PREFIX + row['path'], local_path=row['original_path'], **{k: row[k] for k in ('bytes', 'sha256', 'git_blob_sha')}))\n    for path in sorted(p for p in DEST.iterdir() if p.suffix == '.json'):\n        payloads.append(dict(path=PREFIX + 'complete-delivery-v1/' + path.name, local_path=str(path), **pin(path.read_bytes())))\n    need(len({x['path'] for x in payloads}) == len(payloads), 'unique complete installation paths')\n    plan = dict(schema='heptatorch.installable-local-payloads.v1', files=payloads, file_count=len(payloads), file_bytes=sum(row['bytes'] for row in payloads))\n    put(ROOT / 'LOCAL_PAYLOADS.json', enc(plan))\n    print(json.dumps(dict(status='PASS_COMPLETE_NATIVE60_CAPTURE', members=len(rows), decoded_bytes=index['decoded_bytes'], archive=archive_pin, parts=len(parts), payloads=len(payloads), payload_bytes=plan['file_bytes'], CPU_seconds=time.process_time() - cpu, wall_seconds=time.monotonic() - started), sort_keys=True), flush=True)\n\nif __name__ == '__main__':\n    main()\n",
+  "edits": [
+    {
+      "before": "source/native502e99cd-finite-regions-audit-local-v1",
+      "after": "source/native88f4da16-materialized-layout-local-v1",
+      "count": 2,
+      "offsets_before": [
+        2927,
+        3043
+      ],
+      "offsets_after": [
+        2927,
+        3042
+      ]
+    },
+    {
+      "before": "source/finite-regions-owner-audit-v1/actual-v1/package",
+      "after": "source/materialized-layout-on-control-flow-v1/actual-v1/package",
+      "count": 1,
+      "offsets_before": [
+        3160
+      ],
+      "offsets_after": [
+        3160
+      ]
+    },
+    {
+      "before": "native502-post-build-v1",
+      "after": "native88f4-post-build-v1",
+      "count": 2,
+      "offsets_before": [
+        1790,
+        3906
+      ],
+      "offsets_after": [
+        1790,
+        3907
+      ]
+    },
+    {
+      "before": "native-lowprecision-overlap12-v1",
+      "after": "native88f4-overlap12-v1",
+      "count": 2,
+      "offsets_before": [
+        1818,
+        4013
+      ],
+      "offsets_after": [
+        1818,
+        4004
+      ]
+    },
+    {
+      "before": "502e99cd",
+      "after": "88f4da16",
+      "count": 5,
+      "offsets_before": [
+        455,
+        6367,
+        6863,
+        8793,
+        9797
+      ],
+      "offsets_after": [
+        455,
+        6367,
+        6863,
+        8793,
+        9797
+      ]
+    },
+    {
+      "before": "b9842e903c33b11ee2b4fc15c51e087de2d17a0bd9727449939083d383ff27e1",
+      "after": "f221ad192bc40b4372f731dad5306c2da67ff8ae4a36e8b14a7226d83dc87665",
+      "count": 1,
+      "offsets_before": [
+        502
+      ],
+      "offsets_after": [
+        502
+      ]
+    },
+    {
+      "before": "ca502feb2e8b176ea9c3161208f0f03b1f429f3983f850143e625f3e8de1af8e",
+      "after": "56036797661646ca718492f7ed1d1a184f2c5596c787b2b1463c89c755456d60",
+      "count": 1,
+      "offsets_before": [
+        4113
+      ],
+      "offsets_after": [
+        4113
+      ]
+    },
+    {
+      "before": "0958d6c585faa25463a570acede8989f8365905eb147dcd0d59afcc6f299c84b",
+      "after": "c79b62060e1578ab96f72b48bed1eda7a2a79f053ee29f1c989d5c2dffe365a6",
+      "count": 1,
+      "offsets_before": [
+        4249
+      ],
+      "offsets_after": [
+        4249
+      ]
+    },
+    {
+      "before": "image=dict(bytes=16777216",
+      "after": "image=dict(bytes=16769024",
+      "count": 1,
+      "offsets_before": [
+        10218
+      ],
+      "offsets_after": [
+        10218
+      ]
+    },
+    {
+      "before": "    basis = [\n",
+      "after": "    basis = [\n        ('native-lowprecision-overlap12-v1/CHECK_NATIVE_OVERLAP12.py', 'basis/ORIGINAL_LOWP_OVERLAP12_WORKER.py'),\n",
+      "count": 1,
+      "offsets_before": [
+        2221
+      ],
+      "offsets_after": [
+        2221
+      ]
+    }
+  ],
+  "whole_forward_inverse": true,
+  "whole_reverse_inverse": true
+}

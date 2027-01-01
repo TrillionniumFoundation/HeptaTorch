@@ -1,0 +1,71 @@
+fn r57_sgd_lowp_loop_v5(lp_write_start_a0:mutbuf,lp_write_start_a1:u64,lp_write_start_a2:u64,lp_write_start_a3:u64,lp_write_start_a4:u64,lp_write_start_a5:u64,lp_write_start_a6:u64,lp_write_start_a7:u64) -> (u64) effects(read,write,trap) entry(lp_write_start)
+block lp_write_start(lp_write_start_a0:mutbuf,lp_write_start_a1:u64,lp_write_start_a2:u64,lp_write_start_a3:u64,lp_write_start_a4:u64,lp_write_start_a5:u64,lp_write_start_a6:u64,lp_write_start_a7:u64)
+  lp_write_one:u64 = const() {"value":1}
+  lp_write_scale:bool = compare.eq(lp_write_start_a7,lp_write_one)
+  branch lp_write_scale lp_write_check(lp_write_start_a0,lp_write_start_a1,lp_write_start_a2,lp_write_start_a3,lp_write_start_a4,lp_write_start_a5,lp_write_start_a6,lp_write_start_a7) start(lp_write_start_a0,lp_write_start_a1,lp_write_start_a2,lp_write_start_a3,lp_write_start_a4,lp_write_start_a5,lp_write_start_a6,lp_write_start_a7)
+block lp_write_check(lp_write_check_a0:mutbuf,lp_write_check_a1:u64,lp_write_check_a2:u64,lp_write_check_a3:u64,lp_write_check_a4:u64,lp_write_check_a5:u64,lp_write_check_a6:u64,lp_write_check_a7:u64)
+  lp_write_overlap:u64 = call(lp_write_check_a0,lp_write_check_a1) {"function":"r67_sgd_zero_stride_overlap_v4"}
+  lp_write_zero:u64 = const() {"value":0}
+  lp_write_clear:bool = compare.eq(lp_write_overlap,lp_write_zero)
+  branch lp_write_clear start(lp_write_check_a0,lp_write_check_a1,lp_write_check_a2,lp_write_check_a3,lp_write_check_a4,lp_write_check_a5,lp_write_check_a6,lp_write_check_a7) lp_write_error(lp_write_check_a0)
+block lp_write_error(lp_write_error_s:mutbuf)
+  lp_write_error_code:u64 = const() {"value":611304}
+  lp_write_error_result:u64 = call(lp_write_error_s,lp_write_error_code) {"function":"terror"}
+  ret(lp_write_error_result)
+block start(start_s:mutbuf,start_target:u64,start_left:u64,start_right:u64,start_dtype:u64,start_alpha:u64,start_flags:u64,start_op:u64)
+  start_left_shape:u64 = call(start_s,start_target,start_left) {"function":"u1555_rankn_typed_view_vjp_same_shape"}
+  start_right_shape:u64 = call(start_s,start_target,start_right) {"function":"u1555_rankn_typed_view_vjp_same_shape"}
+  start_one:u64 = const() {"value":1}
+  start_left_equal:bool = compare.eq(start_left_shape,start_one)
+  start_right_equal:bool = compare.eq(start_right_shape,start_one)
+  start_equal:bool = bool.and(start_left_equal,start_right_equal)
+  branch start_equal initialize(start_s,start_target,start_left,start_right,start_dtype,start_alpha,start_flags,start_op) shape_error(start_s)
+block initialize(initialize_s:mutbuf,initialize_target:u64,initialize_left:u64,initialize_right:u64,initialize_dtype:u64,initialize_alpha:u64,initialize_flags:u64,initialize_op:u64)
+  initialize_descriptor:u64 = call(initialize_s,initialize_target) {"function":"dptr"}
+  initialize_eight:u64 = const() {"value":8}
+  initialize_count_at:u64 = int.add.wrap(initialize_descriptor,initialize_eight)
+  initialize_count:u64 = call(initialize_s,initialize_count_at) {"function":"getw"}
+  initialize_active_rank:u64 = call(initialize_s,initialize_target) {"function":"r56_sgd_rankn_active_rank_v4"}
+  initialize_one:u64 = const() {"value":1}
+  initialize_zero:u64 = const() {"value":0}
+  initialize_scale:bool = compare.eq(initialize_op,initialize_one)
+  initialize_unary:u64 = select(initialize_scale,initialize_one,initialize_zero)
+  initialize_inner:u64,initialize_mask:u64 = call(initialize_s,initialize_target,initialize_left,initialize_right,initialize_unary) {"function":"r57_sgd_lowp_inner_v5"}
+  initialize_neg_inner:u64,initialize_neg_mask:u64 = call(initialize_s,initialize_left,initialize_left,initialize_left,initialize_one) {"function":"r57_sgd_lowp_inner_v5"}
+  jump loop(initialize_s,initialize_target,initialize_left,initialize_right,initialize_dtype,initialize_alpha,initialize_flags,initialize_op,initialize_count,initialize_zero,initialize_active_rank,initialize_inner,initialize_mask,initialize_neg_inner,initialize_neg_mask)
+block loop(loop_s:mutbuf,loop_target:u64,loop_left:u64,loop_right:u64,loop_dtype:u64,loop_alpha:u64,loop_flags:u64,loop_op:u64,loop_count:u64,loop_index:u64,loop_rank:u64,loop_inner:u64,loop_mask:u64,loop_neg_inner:u64,loop_neg_mask:u64)
+  loop_more:bool = compare.lt(loop_index,loop_count)
+  branch loop_more element(loop_s,loop_target,loop_left,loop_right,loop_dtype,loop_alpha,loop_flags,loop_op,loop_count,loop_index,loop_rank,loop_inner,loop_mask,loop_neg_inner,loop_neg_mask) done(loop_s,loop_target,loop_op)
+block element(element_s:mutbuf,element_target:u64,element_left:u64,element_right:u64,element_dtype:u64,element_alpha:u64,element_flags:u64,element_op:u64,element_count:u64,element_index:u64,element_rank:u64,element_inner:u64,element_mask:u64,element_neg_inner:u64,element_neg_mask:u64)
+  element_left_word:u64 = call(element_s,element_left,element_index,element_rank) {"function":"r57_sgd_lowp_checked_load_v5"}
+  element_right_word:u64 = call(element_s,element_right,element_index,element_rank) {"function":"r57_sgd_lowp_checked_load_v5"}
+  element_lane:u64 = call(element_s,element_target,element_index,element_mask) {"function":"r57_sgd_lowp_lane_v5"}
+  element_neg_lane:u64 = call(element_s,element_left,element_index,element_neg_mask) {"function":"r57_sgd_lowp_lane_v5"}
+  element_value:u64 = call(element_dtype,element_left_word,element_right_word,element_alpha,element_flags,element_op,element_lane,element_inner,element_neg_lane,element_neg_inner) {"function":"r57_sgd_lowp_element_v5"}
+  element_target_address:u64 = call(element_s,element_target,element_index,element_rank) {"function":"r56_sgd_rankn_cached_address_v4"}
+  element_stored:u64 = call(element_s,element_target_address,element_value) {"function":"r57_sgd_lowp_checked_store_v5"}
+  element_one:u64 = const() {"value":1}
+  element_okay:bool = compare.eq(element_stored,element_one)
+  element_following:u64 = int.add.wrap(element_index,element_one)
+  branch element_okay loop(element_s,element_target,element_left,element_right,element_dtype,element_alpha,element_flags,element_op,element_count,element_following,element_rank,element_inner,element_mask,element_neg_inner,element_neg_mask) zero()
+block done(done_s:mutbuf,done_target:u64,done_op:u64)
+  done_one:u64 = const() {"value":1}
+  done_two:u64 = const() {"value":2}
+  done_scale:bool = compare.eq(done_op,done_one)
+  done_add:bool = compare.eq(done_op,done_two)
+  done_mutation:bool = bool.or(done_scale,done_add)
+  branch done_mutation bump(done_s,done_target) yes()
+block bump(bump_s:mutbuf,bump_target:u64)
+  bump_result:u64 = call(bump_s,bump_target) {"function":"bump_version"}
+  ret(bump_result)
+block shape_error(shape_error_s:mutbuf)
+  shape_error_error:u64 = const() {"value":2}
+  shape_error_result:u64 = call(shape_error_s,shape_error_error) {"function":"terror"}
+  ret(shape_error_result)
+block zero()
+  zero_zero:u64 = const() {"value":0}
+  ret(zero_zero)
+block yes()
+  yes_one:u64 = const() {"value":1}
+  ret(yes_one)
+end

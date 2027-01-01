@@ -1,3 +1,17 @@
+## Checkpoint 196 — build the repaired native runtime and retain complete machine and application results
+
+[The complete native and root records](../reports/checkpoint196-root-review/ROOT_REVIEW.json) install the distinct **88f4da16** build: **64 fresh compilations and one link pass in 81.042117 seconds** under the original 14 limits. The executable is **16,769,024 bytes**, leaving **8,192 bytes** within the unchanged 16 MiB limit. Complete section placement records a code end of **16,767,240**, an **8,672-byte reduction** from 502e99cd. All 204 original outputs and their controls are preserved in the complete 207-member native capsule.
+
+The original whole-machine reader passes on all **64 objects and 26,763 imported call occurrences**. Required stack is **470,176 bytes = 466,080 + 4,096**. Its five complete computation blocks, helpers, startup checker and original bounds remain unchanged. Every original record and the complete **4,073,756-byte proof** are installed.
+
+Two distinct native cohorts pass on this exact image. The **48 F32/F64 cases** produce **5,640 frame pairs and 88 version-4 updates**, with all **288 complete data fields** matching the preserved fixed Torch capture. The **12 Half/BFloat16 overlap cases** produce **2,104 frame pairs, 24 version-5 semantic errors and 36 successful public Owner audits**. Exact errors, complete storage, optimizer state, versions and identities match the original reference. Both retain the original 90 CPU /120 alarm /150 outer seconds and 2 GiB bounds. The complete 414-member application capture is installed.
+
+The separate **3625a03b** precision source and its complete original records are also retained. Its original constructor still fails the unchanged 10-second CPU bound at **12.538660 seconds**. Independent read-only admission of all 113 files and 64 units passes at **3.182811 CPU seconds**. The valid BFloat16 component executes **3,259,196 original-VM steps** and matches all nine complete reference groups, including the repaired materialized binary geometry and tail NaN bits. This standalone source is distinct from the compact native composition.
+
+The exact controls, fixed 42-case reference, source inverses and pure checks for the next public layout cohorts are installed in full. Their actual 20-case and 42-case native captures follow separately. The original 502e99cd failure and all original resource failures remain unchanged.
+
+Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**. Original source job **11116 remains UNKNOWN**; standard main CI was still pending at the last read.
+
 ## Checkpoint 195 — bind the materialized low-precision layout to the compact HIA runtime
 
 [The complete source and root review](../reports/checkpoint195-root-review/ROOT_REVIEW.json) install **88f4da16**, a 15,863,089-byte HIA runtime containing **4,540 functions, 44,496 blocks and 210,296 operations across 64 units**. It combines the independently restored 17e5f647 control-flow compaction with the exact one-function low-precision layout repair.
