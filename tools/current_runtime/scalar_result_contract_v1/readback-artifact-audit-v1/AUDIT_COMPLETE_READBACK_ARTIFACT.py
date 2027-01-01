@@ -157,6 +157,154 @@ def input_closure(root,stage,basis,reader_basis,out):
  save(out/"COMPLETE_SOURCE_RELATIONS.json",{"original20":manifest,"live21":pins,"resource_before":pin(before),"resource_after":pin(after.encode()),"whole_resource_inverse":True,"only_changed_AST":"observe_limits","no_original_limits_or_algorithms_changed":True})
  return pipeline,R,manifest,pins
 
+def original_runtime_stdout(root,stage,body,out,value):
+ # P.prepare() emits one materialization status before the complete report.
+ lines=out.splitlines(keepends=True)
+ need(len(lines)==2 and all(line.endswith(b"\n")and b"\r"not in line for line in lines),"exact original runtime materialization then final-report stdout records")
+ first,last=[parse(line)for line in lines]
+ need(last==value,"complete original runtime final stdout equals saved report")
+ need(isinstance(first,dict)and set(first)=={"status","files","manifest"}and first["status"]=="PASS_COMPLETE_RUNTIME_INPUT_MATERIALIZATION_ONLY"and type(first["files"])is int and first["files"]==53,"complete first original runtime materialization stdout")
+ source=raw(stage/"source/AUDIT_ORIGINAL_RUNTIME.py",{"bytes":16876,"sha256":"c6735a1a51ed56bd25e00dbbb9c1a9b6c59c3353805536c449e0ae7bfd67d26c"})
+ need(body==source,"same complete original runtime stdout producer")
+ P=module(stage/"source/basis/ORIGINAL_RUNTIME_PIPELINE.py","_fixed_original_runtime_materialization_protocol",{"bytes":31135,"sha256":"98b9269ce54f854512232117942dca7419cc7ff36c098a4088e07786e18d8dd3"})
+ need(P.INNER==INNER and P.OUTER==OUTER and P.MEMORY==MEMORY and P.SPACE_BEFORE==16777216,"unchanged original preparation limits")
+ prefix=ROOT_PREFIX+"formal-readback/worker/original-runtime-audit/independent-fixed-input-reconstruction/"
+ old_prefix="/home/runner/work/_temp/heptatorch-scalar-result-52999943024-1/runtime-inputs/"
+ def historical_row(row,expected_prefix):
+  need(isinstance(row,dict)and set(row)=={"path","bytes","sha256","version"}and type(row["path"])is str and row["path"].startswith(expected_prefix),"complete original materialized path identity")
+  relative=row["path"][len(expected_prefix):];p=PurePosixPath(relative)
+  need(relative==str(p)and not p.is_absolute()and p.parts and".."not in p.parts and"\\"not in relative,"contained complete materialized role")
+  need(type(row["bytes"])is int and row["bytes"]>=0 and type(row["sha256"])is str and re.fullmatch("[0-9a-f]{64}",row["sha256"]),"whole materialized content identity")
+  v=row["version"];need(type(v)is list and len(v)==7 and all(type(x)is int and x>=0 for x in v)and stat.S_ISREG(v[2])and v[3]==1 and v[4]==row["bytes"],"complete historical single-link physical tuple remains distinct from current readback")
+  return relative
+ first_row=first["manifest"];need(historical_row(first_row,prefix)=="MATERIALIZATION_REPORT.json","source-owned exact original materialization report path")
+ materialized_raw=bound(root,first_row);materialized=parse(materialized_raw)
+ original_raw=raw(root/"custody/artifact/runtime-inputs/MATERIALIZATION_REPORT.json");original=parse(original_raw)
+ expected_keys={"schema","status","files","complete_original75_assets","original_source_counts","original_reference","source_owned_native","source_owned_core","resource_policy","qualification","native_executed","reference_executed"}
+ need(set(materialized)==set(original)==expected_keys,"whole original materialization report field set")
+ need(materialized["schema"]=="heptatorch.scalar-result.formal-runtime-inputs.v1"and materialized["status"]==first["status"]and materialized["original_source_counts"]=={"observer":14,"Owner":25},"complete original materialization source profile")
+ need(materialized["original_reference"]==P.REFERENCE and materialized["source_owned_native"]==P.NATIVE and materialized["source_owned_core"]==P.SOURCE,"all exact original materialization role pins")
+ need(materialized["resource_policy"]=={"child_seconds":INNER,"outer_seconds":OUTER,"aggregate_memory_max_bytes":MEMORY,"nice":19,"CPU_quota":None,"RLIMIT_AS_substitution":False,"persistent_min_free_bytes":P.SPACE_BEFORE},"entire unchanged original preparation resource policy")
+ for key in("qualification","native_executed","reference_executed"):need(materialized[key]is False,"unchanged materialization scope "+key)
+ need({k:v for k,v in materialized.items()if k!="files"}=={k:v for k,v in original.items()if k!="files"},"every original materialization metadata value retained")
+ need(isinstance(materialized["files"],list)and isinstance(original["files"],list)and len(materialized["files"])==len(original["files"])==53,"all53 original and independent materialized files")
+ assets=materialized["complete_original75_assets"];need(type(assets)is list and len(assets)==75 and len({r["path"]for r in assets})==75,"all75 distinct original asset identities retained")
+ new_files={};old_files={}
+ for row in materialized["files"]:
+  name=historical_row(row,prefix);need(name not in new_files,"one complete independent materialized role");new_files[name]=row
+ for row in original["files"]:
+  name=historical_row(row,old_prefix);need(name not in old_files,"one complete original materialized role");old_files[name]=row
+ need(set(new_files)==set(old_files),"all53 original materialization roles without missing or extra roles")
+ base=archived(root,prefix+"MATERIALIZATION_REPORT.json").parent;old_base=root/"custody/artifact/runtime-inputs"
+ for name,row in new_files.items():
+  need(bound(root,row)==raw(own_namespace(old_base,name),{k:old_files[name][k]for k in("bytes","sha256")}),"every complete independent materialized byte equals original role "+name)
+ need({p.relative_to(base).as_posix()for p in base.rglob("*")if p.is_file()}==set(new_files)|{"MATERIALIZATION_REPORT.json"}and{p.relative_to(old_base).as_posix()for p in old_base.rglob("*")if p.is_file()}==set(old_files)|{"MATERIALIZATION_REPORT.json"},"both whole materialized directories contain exactly53 files and the report")
+ need(value["result"]["complete_actual_prepared_files"]==53 and value["result"]["all_original_inputs_logically_equal"]is True and value["result"]["historical_physical_versions_not_reassigned"]is True,"final source-owned runtime report binds full materialization")
+ return last
+
+def runtime_stdout_controls(root,stage,out):
+ body=raw(stage/"source/AUDIT_ORIGINAL_RUNTIME.py")
+ stream=raw(stage/"worker/original-runtime-audit-process/stdout.bin")
+ value=parse(raw(stage/"worker/original-runtime-audit/REPORT.json"))
+ need(original_runtime_stdout(root,stage,body,stream,value)==value,"actual complete original two-record positive control")
+ lines=stream.splitlines(keepends=True);first=parse(lines[0]);last=parse(lines[1])
+ prefix=ROOT_PREFIX+"formal-readback/worker/original-runtime-audit/independent-fixed-input-reconstruction/"
+ old_prefix="/home/runner/work/_temp/heptatorch-scalar-result-52999943024-1/runtime-inputs/"
+ prepared=archived(root,prefix+"MATERIALIZATION_REPORT.json").parent
+ material=parse(raw(prepared/"MATERIALIZATION_REPORT.json"))
+ old_base=root/"custody/artifact/runtime-inputs";old_material=parse(raw(old_base/"MATERIALIZATION_REPORT.json"))
+ fixture=out/"stdout-protocol-fixture";need(not fixture.exists(),"fresh exact full stdout protocol fixture");fixture.mkdir()
+ originals=[stage/"source/AUDIT_ORIGINAL_RUNTIME.py",stage/"source/basis/ORIGINAL_RUNTIME_PIPELINE.py",prepared/"MATERIALIZATION_REPORT.json",old_base/"MATERIALIZATION_REPORT.json"]
+ originals+=[archived(root,row["path"])for row in material["files"]]
+ originals+=[own_namespace(old_base,row["path"][len(old_prefix):])for row in old_material["files"]]
+ need(len(originals)==len(set(originals))==110,"all110 complete source and both materialization fixture inputs")
+ copied=[]
+ for source in originals:
+  relative=source.relative_to(root);target=fixture/relative;target.parent.mkdir(parents=True,exist_ok=True);b=raw(source)
+  with target.open("xb")as f:need(f.write(b)==len(b),"whole create-only fixture copy");f.flush();os.fsync(f.fileno())
+  need(raw(target)==b,"entire real fixture copy equals original evidence");copied.append({"path":relative.as_posix(),**pin(b)})
+ fixture_stage=fixture/stage.relative_to(root)
+ need(original_runtime_stdout(fixture,fixture_stage,body,stream,value)==value,"entire110-file fixture positive with unchanged historical tuples")
+ records=[]
+ def line(v):return(json.dumps(v,sort_keys=True,allow_nan=False)+"\n").encode()
+ def cloned(v):return parse(json.dumps(v,allow_nan=False))
+ def attempt(name,b,expected,changes=(),supplied_body=None):
+  touched=[];failure=None;exception_type=None;trace=None
+  try:
+   for relative,after in changes:
+    path=own_namespace(fixture,relative);before=raw(path)if path.exists()else None
+    need(before is None or before!=after,"actual changed fixture bytes")
+    touched.append({"path":relative,"before":None if before is None else{"pin":pin(before),"hex":before.hex()},"after":None if after is None else{"pin":pin(after),"hex":after.hex()}})
+    if after is None:path.unlink()
+    else:
+     path.parent.mkdir(parents=True,exist_ok=True)
+     with path.open("wb"if before is not None else"xb")as f:need(f.write(after)==len(after),"whole actual mutation write");f.flush();os.fsync(f.fileno())
+     need(raw(path)==after,"whole actual mutated fixture readback")
+   try:original_runtime_stdout(fixture,fixture_stage,body if supplied_body is None else supplied_body,b,value)
+   except (ValueError,FileNotFoundError,KeyError)as error:failure=str(error);exception_type=type(error).__name__;trace=traceback.format_exc()
+   need(failure is not None and expected in failure,"actual same-entry intended stdout refusal "+name)
+  finally:
+   for row in reversed(touched):
+    path=own_namespace(fixture,row["path"]);before=row["before"]
+    if before is None:
+     if path.exists():path.unlink()
+    else:
+     b0=bytes.fromhex(before["hex"])
+     with path.open("wb"if path.exists()else"xb")as f:need(f.write(b0)==len(b0),"whole fixture restoration");f.flush();os.fsync(f.fileno())
+     need(raw(path)==b0,"complete byte-identical restored fixture")
+  need(original_runtime_stdout(fixture,fixture_stage,body,stream,value)==value,"original full positive remains valid after isolated refusal")
+  records.append({"name":name,"actual_same_complete_helper_invoked":True,"stdout":{"pin":pin(b),"hex":b.hex()},"supplied_producer_body":None if supplied_body is None else{"pin":pin(supplied_body),"hex":supplied_body.hex()},"complete_file_changes":touched,"expected_error_contains":expected,"actual_error":failure,"actual_error_type":exception_type,"complete_traceback":trace,"original110_file_fixture_restored":True,"native_executed":False})
+ cardinality="exact original runtime materialization then final-report stdout records"
+ attempt("missing-materialization",lines[1],cardinality)
+ attempt("missing-final-report",lines[0],cardinality)
+ attempt("swapped-records",lines[1]+lines[0],"complete original runtime final stdout equals saved report")
+ attempt("extra-leading-record",b"{}\n"+stream,cardinality)
+ attempt("extra-trailing-record",stream+b"{}\n",cardinality)
+ attempt("blank-record",lines[0]+b"\n"+lines[1],cardinality)
+ attempt("unterminated-final-record",stream[:-1],cardinality)
+ attempt("CRLF-record",lines[0][:-1]+b"\r\n"+lines[1],cardinality)
+ need(lines[0].count(b'"files": 53')==1,"exact actual duplicate-key negative insertion")
+ attempt("duplicate-materialization-key",lines[0].replace(b'"files": 53',b'"files": 53, "files": 53')+lines[1],"duplicate JSON key")
+ def first_case(name,change,expected):
+  v=cloned(first);change(v);attempt(name,line(v)+lines[1],expected)
+ first_case("wrong-first-file-count",lambda v:v.update(files=52),"complete first original runtime materialization stdout")
+ first_case("wrong-first-status",lambda v:v.update(status="FAIL"),"complete first original runtime materialization stdout")
+ first_case("wrong-first-manifest-path",lambda v:v["manifest"].update(path=prefix+"another.json"),"source-owned exact original materialization report path")
+ first_case("wrong-first-manifest-SHA",lambda v:v["manifest"].update(sha256="0"*64),"fixed whole content")
+ def wrong_size(v):v["manifest"]["bytes"]+=1;v["manifest"]["version"][4]+=1
+ first_case("wrong-first-manifest-length",wrong_size,"fixed whole content")
+ first_case("non-single-link-historical-manifest",lambda v:v["manifest"]["version"].__setitem__(3,2),"complete historical single-link physical tuple")
+ first_case("wrong-historical-manifest-size",lambda v:v["manifest"]["version"].__setitem__(4,0),"complete historical single-link physical tuple")
+ bad_last=cloned(last);bad_last["status"]="FAIL"
+ attempt("different-final-report",lines[0]+line(bad_last),"complete original runtime final stdout equals saved report")
+ attempt("different-producer-body",stream,"same complete original runtime stdout producer",supplied_body=body+b"\n")
+ relative_manifest=(prepared/"MATERIALIZATION_REPORT.json").relative_to(root).as_posix()
+ def manifest_case(name,change,expected,extra=()):
+  m=cloned(material);change(m);new=(json.dumps(m,indent=2,sort_keys=True,allow_nan=False)+"\n").encode();v=cloned(first);v["manifest"].update(pin(new));v["manifest"]["version"][4]=len(new)
+  attempt(name,line(v)+lines[1],expected,[(relative_manifest,new),*extra])
+ manifest_case("missing-complete-materialized-role",lambda m:m["files"].pop(),"all53 original and independent materialized files")
+ manifest_case("duplicate-complete-materialized-role",lambda m:m["files"].__setitem__(-1,cloned(m["files"][0])),"one complete independent materialized role")
+ manifest_case("extra-materialization-field",lambda m:m.update(extra=True),"whole original materialization report field set")
+ manifest_case("different-materialized-native",lambda m:m["source_owned_native"].update(sha256="0"*64),"all exact original materialization role pins")
+ manifest_case("relaxed-materialization-resource",lambda m:m["resource_policy"].update(child_seconds=1501),"entire unchanged original preparation resource policy")
+ manifest_case("false-materialization-qualification",lambda m:m.update(qualification=True),"unchanged materialization scope qualification")
+ manifest_case("missing-original75-asset",lambda m:m["complete_original75_assets"].pop(),"every original materialization metadata value retained")
+ manifest_case("escaping-materialized-role",lambda m:m["files"][0].update(path=prefix+"../escape"),"contained complete materialized role")
+ manifest_case("non-single-link-materialized-role",lambda m:m["files"][0]["version"].__setitem__(3,2),"complete historical single-link physical tuple")
+ shortest=min((r for r in material["files"]if r["bytes"]>0),key=lambda r:(r["bytes"],r["path"]))
+ role=shortest["path"];source=archived(root,role);source_bytes=raw(source);changed=bytes([source_bytes[0]^1])+source_bytes[1:];relative_changed=source.relative_to(root).as_posix()
+ def changed_role(m):
+  row=next(r for r in m["files"]if r["path"]==role);row.update(pin(changed));row["version"][4]=len(changed)
+ manifest_case("changed-body-and-rebound-new-manifest",changed_role,"every complete independent materialized byte equals original role",[(relative_changed,changed)])
+ extra=(prepared/"UNDECLARED_ACTUAL_FILE").relative_to(root).as_posix()
+ attempt("undeclared-materialized-entity",stream,"both whole materialized directories contain exactly53 files and the report",[(extra,b"actual extra fixture byte\n")])
+ attempt("missing-materialized-entity",stream,"No such file or directory",[(relative_changed,None)])
+ need(len(records)==30,"all30 source-defined exact stdout and materialization refusals")
+ for row in copied:need(pin(raw(own_namespace(fixture,row["path"])))=={k:row[k]for k in("bytes","sha256")},"all110 complete fixture inputs restored after all controls")
+ result={"schema":"heptatorch.scalar-result.complete-original-two-record-stdout-controls.v1","status":"PASS_ALL30_ACTUAL_ENTRY_STDOUT_AND_MATERIALIZATION_REFUSALS","positive":{"source":pin(body),"stdout":pin(stream),"actual_records":2,"all53_materialized_files":True,"all75_original_asset_identities":True,"complete_original_metadata_and_resources":True},"fixture_inputs":copied,"cases":records,"all_original_inputs_unchanged":True,"all_historical_physical_tuples_remain_historical":True,"native_executed":False,"Torch_executed":False,"runtime_qualified":False,"production_registry_changed":False}
+ report=save(out/"COMPLETE_STDOUT_PROTOCOL_CONTROLS.json",result)
+ return{"status":result["status"],"complete_report":report,"actual_refusals":len(records),"complete_fixture_files":len(copied),"native_executed":False}
+
 def original_processes(root,stage,manifest,pins,R):
  report=parse(raw(stage/"REPORT.json"));need(report["schema"]=="heptatorch.scalar-result.formal-independent-runtime-readback.v1"and report["status"]=="PASS_FORMAL_COMPLETE_INDEPENDENT_READBACK_ONLY"and report["error"]is None,"entire original formal readback report")
  need(report["source_run"]==52999943024 and report["source_head"]=="4778fa6cf7824f590f6e408d95bbc434dc0d2be6"and report["all_complete_inputs_unchanged"]is True,"sole original runtime binding and complete input stability");no_qualification(report)
@@ -213,7 +361,7 @@ def original_processes(root,stage,manifest,pins,R):
   if label!="derive-original-formal":
    result=worker["results"][label];b=bound(root,result["report"]);value=parse(b)
    need(result["report"]["path"]==W+"/"+label+"/REPORT.json"and value==result["result"]and value.get("error")is None and value["status"].startswith("PASS"),"entire actual independent result "+label)
-   shown=parse(out)
+   shown=original_runtime_stdout(root,stage,body,out,value)if label=="original-runtime-audit"else parse(out)
    if label=="original65-machine64":need(shown=={k:value.get(k)for k in("status","complete_members","source_files","machine_counts","imported_calls","native","image_headroom_bytes","replay_seconds","elapsed_seconds","error")},"entire original formal summary stdout")
    else:need(shown==value,"complete original child stdout equals full saved report "+label)
    reports[label]=value
@@ -303,9 +451,9 @@ def audit_complete(a,out):
  expected={"bytes":45947465,"sha256":"ccda71f01115d67b6651c8bf1076759a1b7284a82dfca644d54f2e12642e26a1"};need(original["archive"]==expected,"exact original native whole ZIP")
  original_census=parse(raw(root/"custody/CENSUS.json",original["census"]));need(original_census["member_count"]==897 and original_census["decoded_bytes"]==355757347,"all897 original runtime members")
  nested=complete_zip(root/"custody/COMPLETE_SOURCE_RUN.zip",expected,original_census,root/"custody/artifact")
- stage=root/"formal-readback";P,R,manifest,pins=input_closure(root,stage,a.basis,a.reader_basis,out);executed=original_processes(root,stage,manifest,pins,R);semantic=semantic_reports(root,stage,executed["reports"],out)
+ stage=root/"formal-readback";P,R,manifest,pins=input_closure(root,stage,a.basis,a.reader_basis,out);executed=original_processes(root,stage,manifest,pins,R);stdout_controls=runtime_stdout_controls(root,stage,out);semantic=semantic_reports(root,stage,executed["reports"],out)
  save(out/"COMPLETE_ORIGINAL_RESOURCE_REVIEW.json",{"actual_original_readback_resources":executed["resources"],"original_stage_report":executed["stage"],"original_six_children":executed["child_pids"],"all_original_source20_live21":True,"whole_current_readback_package_unchanged":True,"native_executed":False,"runtime_qualified":False})
- return {"whole_outer":outer,"whole_nested_original":nested,"actual_original_readback_resources":executed["resources"],"semantics":semantic,"same_fixed_original_head":HEAD,"new_combined_image_admitted":False}
+ return {"whole_outer":outer,"whole_nested_original":nested,"actual_original_readback_resources":executed["resources"],"semantics":semantic,"complete_stdout_protocol_controls":stdout_controls,"same_fixed_original_head":HEAD,"new_combined_image_admitted":False}
 def main():
  p=argparse.ArgumentParser(allow_abbrev=False)
  for key in("custody","basis","reader-basis","output"):p.add_argument("--"+key,type=Path,required=True)

@@ -1,0 +1,78 @@
+{
+  "name": "Scalar Scalar fixed complete readback artifact audit",
+  "on": {
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/scalar-result-readback-artifact-audit.yml",
+        "tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1/**"
+      ]
+    },
+    "workflow_dispatch": {}
+  },
+  "permissions": {
+    "contents": "read",
+    "actions": "read"
+  },
+  "concurrency": {
+    "group": "scalar-fixed-complete-readback-artifact18355874644-audit",
+    "cancel-in-progress": false
+  },
+  "jobs": {
+    "scalar-readback-artifact-audit": {
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 45,
+      "steps": [
+        {
+          "name": "Set fresh fixed-artifact audit output",
+          "shell": "bash",
+          "run": "set -euo pipefail\nprintf 'SCALAR_ARTIFACT_AUDIT_ROOT=%s/heptatorch-scalar-artifact-audit-%s-%s\\n' \"$RUNNER_TEMP\" \"$GITHUB_RUN_ID\" \"$GITHUB_RUN_ATTEMPT\" >> \"$GITHUB_ENV\""
+        },
+        {
+          "name": "Check out same-head audit and all unchanged original readers",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "fetch-depth": 1,
+            "persist-credentials": false,
+            "ref": "${{ github.sha }}",
+            "sparse-checkout-cone-mode": false,
+            "sparse-checkout": ".github/workflows/scalar-result-readback-artifact-audit.yml\ntools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1/\ntools/current_runtime/scalar_result_contract_v1/runtime-readback-ci-v1/\ntools/current_runtime/scalar_result_contract_v1/live-family-reader-v1/"
+          }
+        },
+        {
+          "name": "Execute full same-head source closure inverse and actual shell preflight",
+          "shell": "bash",
+          "run": "set -euo pipefail\nmkdir -p \"$SCALAR_ARTIFACT_AUDIT_ROOT\"\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1/PREFLIGHT_AUDIT.py\" \\\n  --package \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1\" \\\n  --basis \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/runtime-readback-ci-v1\" \\\n  --reader-basis \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/live-family-reader-v1\" \\\n  --workflow \"$GITHUB_WORKSPACE/.github/workflows/scalar-result-readback-artifact-audit.yml\" \\\n  --repo \"$GITHUB_WORKSPACE\" --head \"$GITHUB_SHA\" \\\n  --output \"$SCALAR_ARTIFACT_AUDIT_ROOT/preflight\""
+        },
+        {
+          "name": "Capture exact complete artifact18355874644 official metadata and BOM log",
+          "shell": "bash",
+          "env": {
+            "GH_TOKEN": "${{ github.token }}"
+          },
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1/DOWNLOAD_FIXED_READBACK.py\" --output \"$SCALAR_ARTIFACT_AUDIT_ROOT/custody\""
+        },
+        {
+          "name": "Audit all ZIP members seven proof streams six refusals and complete original resources",
+          "shell": "bash",
+          "run": "set -euo pipefail\nunit=\"heptatorch-current110-scalar-runtime-readback-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"\nsudo systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --collect \\\n  --property=MemoryMax=4294967296 --property=MemoryAccounting=yes \\\n  --property=RuntimeMaxSec=1800s --property=TimeoutStopSec=5s \\\n  --property=KillMode=control-group --property=LimitCPU=infinity --property=Nice=19 \\\n  --property=User=\"$(id -un)\" --property=Group=\"$(id -gn)\" \\\n  --property=WorkingDirectory=\"$GITHUB_WORKSPACE\" \\\n  /usr/bin/python3 -I -S -B \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1/RUN_AUDIT_PIPELINE.py\" \\\n  --package \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/readback-artifact-audit-v1\" \\\n  --basis \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/runtime-readback-ci-v1\" \\\n  --reader-basis \"$GITHUB_WORKSPACE/tools/current_runtime/scalar_result_contract_v1/live-family-reader-v1\" \\\n  --repo \"$GITHUB_WORKSPACE\" --unit \"$unit\" --head \"$GITHUB_SHA\" \\\n  --run-id \"$GITHUB_RUN_ID\" --run-attempt \"$GITHUB_RUN_ATTEMPT\" \\\n  --custody \"$SCALAR_ARTIFACT_AUDIT_ROOT/custody\" --output \"$SCALAR_ARTIFACT_AUDIT_ROOT/formal-audit\""
+        },
+        {
+          "name": "Preserve whole original ZIP all decoded members full audit streams and every failure",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "with": {
+            "name": "scalar-fixed-complete-artifact-audit-${{ github.run_id }}-${{ github.run_attempt }}",
+            "path": "${{ env.SCALAR_ARTIFACT_AUDIT_ROOT }}",
+            "if-no-files-found": "error",
+            "include-hidden-files": true,
+            "compression-level": 6,
+            "retention-days": 14
+          }
+        }
+      ]
+    }
+  }
+}
