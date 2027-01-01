@@ -1,0 +1,113 @@
+hia-asm.v1 hepta.hia.program.v8 lowp_compile_probe_10
+exports(r57_sgd_lowp_make_v5)
+fn alloc(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn dptr(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn r43_sgd_make_v2(start_s:mutbuf,start_prototype:u64,start_dtype:u64,start_mode:u64,start_left:u64,start_right:u64) -> (u64) effects(read,write,trap) external()
+fn r56_sgd_rankn_shared_cached_layout_v4(s:mutbuf,left:u64,right:u64,rank:u64,shape:u64,strides:u64,shared_bytes_start:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_copy_same_buffer_bytes(s:mutbuf,from:u64,to:u64,length:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_descriptor_valid(r53_state_s:mutbuf,r53_state_node:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_i64_binary_count(s:mutbuf,rank:u64,shape:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_i64_binary_strides(s:mutbuf,rank:u64,shape:u64,strides:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_i64_default_dense(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_make_descriptor(s:mutbuf,dtype:u64,rank:u64,count:u64,storage:u64,offset:u64,geo:u64,ghold:u64,source:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_shape_base(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_stride_base(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn terror(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn r57_sgd_lowp_make_v5(s:mutbuf,prototype:u64,dtype:u64,mode:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,prototype:u64,dtype:u64,mode:u64,left:u64,right:u64)
+  p:u64 = call(s,prototype) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,prototype,dtype,mode,left,right) geometry(s,prototype,dtype,mode,left,right,rank)
+block old(os:mutbuf,on:u64,od:u64,om:u64,ol:u64,orr:u64)
+  inherited:u64 = call(os,on,od,om,ol,orr) {"function":"r43_sgd_make_v2"}
+  ret(inherited)
+block geometry(gs:mutbuf,gn:u64,gd:u64,gm:u64,gl:u64,gr:u64,rank_g:u64)
+  header:u64 = const() {"value":64}
+  axis_bytes:u64 = const() {"value":16}
+  arrays:u64 = int.mul.wrap(rank_g,axis_bytes)
+  bytes:u64 = int.add.wrap(header,arrays)
+  geo:u64 = call(gs,bytes) {"function":"alloc"}
+  zero_g:u64 = const() {"value":0}
+  status:u64 = call(gs,zero_g) {"function":"getw"}
+  allocated:bool = compare.eq(status,zero_g)
+  branch allocated shape(gs,gn,gd,gm,gl,gr,rank_g,geo) failed(gs)
+block shape(ss:mutbuf,sn:u64,sd:u64,sm:u64,sl:u64,sr:u64,rank_s:u64,sgeo:u64)
+  hold_field:u64 = const() {"value":80}
+  hold:u64 = call(ss,hold_field) {"function":"getw"}
+  source_shape:u64 = call(ss,sn) {"function":"rankn_shape_base"}
+  header_s:u64 = const() {"value":64}
+  output_shape:u64 = int.add.wrap(sgeo,header_s)
+  width_s:u64 = const() {"value":8}
+  shape_bytes:u64 = int.mul.wrap(rank_s,width_s)
+  copied:u64 = call(ss,source_shape,output_shape,shape_bytes) {"function":"rankn_copy_same_buffer_bytes"}
+  encoded_count:u64 = call(ss,rank_s,output_shape) {"function":"rankn_i64_binary_count"}
+  zero_s:u64 = const() {"value":0}
+  counted:bool = compare.ne(encoded_count,zero_s)
+  branch counted layout(ss,sn,sd,sm,sl,sr,rank_s,sgeo,hold,output_shape,encoded_count) failed(ss)
+block layout(ls:mutbuf,ln:u64,ld:u64,lm:u64,ll:u64,lr:u64,rank_l:u64,lgeo:u64,lhold:u64,lshape:u64,lencoded:u64)
+  width_l:u64 = const() {"value":8}
+  shape_bytes_l:u64 = int.mul.wrap(rank_l,width_l)
+  strides:u64 = int.add.wrap(lshape,shape_bytes_l)
+  zero_l:u64 = const() {"value":0}
+  clone:bool = compare.eq(lm,zero_l)
+  branch clone clone_layout(ls,ln,ld,rank_l,lgeo,lhold,lshape,strides,lencoded) pointwise_layout(ls,ld,ll,lr,rank_l,lgeo,lhold,lshape,strides,lencoded)
+block clone_layout(cs:mutbuf,cn:u64,cd:u64,rank_c:u64,cgeo:u64,chold:u64,cshape:u64,cstrides:u64,cencoded:u64)
+  dense:u64 = call(cs,cn) {"function":"rankn_i64_default_dense"}
+  zero_c:u64 = const() {"value":0}
+  preserve:bool = compare.ne(dense,zero_c)
+  branch preserve copy_strides(cs,cn,cd,rank_c,cgeo,chold,cstrides,cencoded) contiguous(cs,cd,rank_c,cgeo,chold,cshape,cstrides,cencoded)
+block copy_strides(xs:mutbuf,xn:u64,xd:u64,rank_x:u64,xgeo:u64,xhold:u64,xstrides:u64,xencoded:u64)
+  source_strides:u64 = call(xs,xn) {"function":"rankn_stride_base"}
+  width_x:u64 = const() {"value":8}
+  bytes_x:u64 = int.mul.wrap(rank_x,width_x)
+  copied_x:u64 = call(xs,source_strides,xstrides,bytes_x) {"function":"rankn_copy_same_buffer_bytes"}
+  jump descriptor(xs,xd,rank_x,xgeo,xhold,xencoded,copied_x)
+block contiguous(ts:mutbuf,td:u64,rank_t:u64,tgeo:u64,thold:u64,tshape:u64,tstrides:u64,tencoded:u64)
+  contiguous_written:u64 = call(ts,rank_t,tshape,tstrides) {"function":"rankn_i64_binary_strides"}
+  jump descriptor(ts,td,rank_t,tgeo,thold,tencoded,contiguous_written)
+block pointwise_layout(ps:mutbuf,pd:u64,pl:u64,pr:u64,rank_p:u64,pgeo:u64,phold:u64,pshape:u64,pstrides:u64,pencoded:u64)
+  four_p:u64 = const() {"value":4}
+  f64:bool = compare.eq(pd,four_p)
+  branch f64 layout64(ps,pd,pl,pr,rank_p,pgeo,phold,pshape,pstrides,pencoded) layout32(ps,pd,pl,pr,rank_p,pgeo,phold,pshape,pstrides,pencoded)
+block layout64(ds:mutbuf,dd:u64,dl:u64,dr:u64,rank_d:u64,dgeo:u64,dhold:u64,dshape:u64,dstrides:u64,dencoded:u64)
+  shared_call_width_0:u64 = const() {"value":8}
+  wrote64:u64 = call(ds,dl,dr,rank_d,dshape,dstrides,shared_call_width_0) {"function":"r56_sgd_rankn_shared_cached_layout_v4"}
+  jump descriptor(ds,dd,rank_d,dgeo,dhold,dencoded,wrote64)
+block layout32(fs:mutbuf,fd:u64,fl:u64,fr:u64,rank_f:u64,fgeo:u64,fhold:u64,fshape:u64,fstrides:u64,fencoded:u64)
+  shared_call_width_1:u64 = const() {"value":2}
+  wrote32:u64 = call(fs,fl,fr,rank_f,fshape,fstrides,shared_call_width_1) {"function":"r56_sgd_rankn_shared_cached_layout_v4"}
+  jump descriptor(fs,fd,rank_f,fgeo,fhold,fencoded,wrote32)
+block descriptor(ms:mutbuf,md:u64,rank_m:u64,mgeo:u64,mhold:u64,mencoded:u64,mwritten:u64)
+  one_m:u64 = const() {"value":1}
+  laid_out:bool = compare.eq(mwritten,one_m)
+  branch laid_out make(ms,md,rank_m,mgeo,mhold,mencoded) failed(ms)
+block make(ns:mutbuf,nd:u64,rank_n:u64,ngeo:u64,nhold:u64,nencoded:u64)
+  one_n:u64 = const() {"value":1}
+  count_n:u64 = int.sub.wrap(nencoded,one_n)
+  zero_n:u64 = const() {"value":0}
+  node:u64 = call(ns,nd,rank_n,count_n,count_n,zero_n,ngeo,nhold,zero_n) {"function":"rankn_make_descriptor"}
+  made:bool = compare.ne(node,zero_n)
+  branch made validate(ns,node) failed(ns)
+block validate(vs:mutbuf,vn:u64)
+  valid:u64 = call(vs,vn) {"function":"rankn_descriptor_valid"}
+  one_v:u64 = const() {"value":1}
+  complete:bool = compare.eq(valid,one_v)
+  branch complete done(vn) corrupt(vs)
+block done(dn:u64)
+  ret(dn)
+block failed(es:mutbuf)
+  zero_e:u64 = const() {"value":0}
+  error:u64 = call(es,zero_e) {"function":"getw"}
+  missing:bool = compare.eq(error,zero_e)
+  branch missing corrupt(es) zero()
+block corrupt(bs:mutbuf)
+  status9:u64 = const() {"value":9}
+  refused:u64 = call(bs,status9) {"function":"terror"}
+  ret(refused)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end

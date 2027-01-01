@@ -1,0 +1,59 @@
+hia-asm.v1 hepta.hia.program.v8 lowp_compile_probe_5
+exports(r57_sgd_lowp_element_v5)
+fn half_mul_cast(x:u64,source:u64,target:u64,nan_word:u64) -> (u64) effects(read,write,trap) external()
+fn half_mul_f32(a:u64,b:u64,right_first:u64) -> (u64) effects(read,write,trap) external()
+fn half_mul_to_f32(x:u64,dtype:u64) -> (u64) effects(read,write,trap) external()
+fn half_neg_value(word:u64,dtype:u64,physical:u64,inner:u64) -> (u64) effects(read,write,trap) external()
+fn tsgd229_value(b0:u64,b1:u64,b2:u64,b3:u64,b4:u64,b5:u64) -> (u64) effects(read,write,trap) external()
+fn r57_sgd_lowp_element_v5(start_dtype:u64,start_left:u64,start_right:u64,start_alpha:u64,start_flags:u64,start_op:u64,start_lane:u64,start_inner:u64,start_neg_lane:u64,start_neg_inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_dtype:u64,start_left:u64,start_right:u64,start_alpha:u64,start_flags:u64,start_op:u64,start_lane:u64,start_inner:u64,start_neg_lane:u64,start_neg_inner:u64)
+  start_zero:u64 = const() {"value":0}
+  start_is_fill:bool = compare.eq(start_op,start_zero)
+  branch start_is_fill fill(start_dtype,start_left,start_right,start_alpha,start_flags,start_op,start_lane,start_inner,start_neg_lane,start_neg_inner) other(start_dtype,start_left,start_right,start_alpha,start_flags,start_op,start_lane,start_inner)
+block fill(fill_dtype:u64,fill_left:u64,fill_right:u64,fill_alpha:u64,fill_flags:u64,fill_op:u64,fill_lane:u64,fill_inner:u64,fill_neg_lane:u64,fill_neg_inner:u64)
+  fill_one:u64 = const() {"value":1}
+  fill_maximize:u64 = bit.and(fill_flags,fill_one)
+  fill_zero:u64 = const() {"value":0}
+  fill_negate:bool = compare.ne(fill_maximize,fill_zero)
+  branch fill_negate negative(fill_dtype,fill_left,fill_right,fill_alpha,fill_flags,fill_lane,fill_inner,fill_neg_lane,fill_neg_inner) decay(fill_dtype,fill_left,fill_right,fill_alpha,fill_flags,fill_lane,fill_inner)
+block negative(negative_dtype:u64,negative_left:u64,negative_right:u64,negative_alpha:u64,negative_flags:u64,negative_lane:u64,negative_inner:u64,negative_neg_lane:u64,negative_neg_inner:u64)
+  negative_negated:u64 = call(negative_left,negative_dtype,negative_neg_lane,negative_neg_inner) {"function":"half_neg_value"}
+  jump decay(negative_dtype,negative_negated,negative_right,negative_alpha,negative_flags,negative_lane,negative_inner)
+block decay(decay_dtype:u64,decay_left:u64,decay_right:u64,decay_alpha:u64,decay_flags:u64,decay_lane:u64,decay_inner:u64)
+  decay_two:u64 = const() {"value":2}
+  decay_zero:u64 = const() {"value":0}
+  decay_marked:u64 = bit.and(decay_flags,decay_two)
+  decay_has_decay:bool = compare.ne(decay_marked,decay_zero)
+  branch decay_has_decay axpy(decay_dtype,decay_left,decay_right,decay_alpha,decay_lane,decay_inner) done(decay_left)
+block other(other_dtype:u64,other_left:u64,other_right:u64,other_alpha:u64,other_flags:u64,other_op:u64,other_lane:u64,other_inner:u64)
+  other_one:u64 = const() {"value":1}
+  other_multiply:bool = compare.eq(other_op,other_one)
+  branch other_multiply multiply(other_dtype,other_left,other_alpha,other_lane,other_inner) axpy(other_dtype,other_left,other_right,other_alpha,other_lane,other_inner)
+block multiply(multiply_dtype:u64,multiply_left:u64,multiply_alpha:u64,multiply_lane:u64,multiply_inner:u64)
+  multiply_zero:u64 = const() {"value":0}
+  multiply_wide:u64 = call(multiply_left,multiply_dtype) {"function":"half_mul_to_f32"}
+  multiply_block_size:u64 = const() {"value":32}
+  multiply_groups:u64 = int.div.checked(multiply_inner,multiply_block_size)
+  multiply_stop:u64 = int.mul.wrap(multiply_groups,multiply_block_size)
+  multiply_vector:bool = compare.lt(multiply_lane,multiply_stop)
+  multiply_one:u64 = const() {"value":1}
+  multiply_right_first:u64 = select(multiply_vector,multiply_one,multiply_zero)
+  multiply_product:u64 = call(multiply_wide,multiply_alpha,multiply_right_first) {"function":"half_mul_f32"}
+  multiply_vector_nan:u64 = const() {"value":65535}
+  multiply_scalar_nan:u64 = const() {"value":32704}
+  multiply_nan:u64 = select(multiply_vector,multiply_vector_nan,multiply_scalar_nan)
+  multiply_result:u64 = call(multiply_product,multiply_zero,multiply_dtype,multiply_nan) {"function":"half_mul_cast"}
+  ret(multiply_result)
+block axpy(axpy_dtype:u64,axpy_left:u64,axpy_right:u64,axpy_alpha:u64,axpy_lane:u64,axpy_inner:u64)
+  axpy_zero:u64 = const() {"value":0}
+  axpy_scalar_nan:u64 = const() {"value":32704}
+  axpy_block_size:u64 = const() {"value":32}
+  axpy_scalar_alpha:u64 = call(axpy_alpha,axpy_zero,axpy_dtype,axpy_scalar_nan) {"function":"half_mul_cast"}
+  axpy_wide_alpha:u64 = call(axpy_scalar_alpha,axpy_dtype) {"function":"half_mul_to_f32"}
+  axpy_groups:u64 = int.div.checked(axpy_inner,axpy_block_size)
+  axpy_stop:u64 = int.mul.wrap(axpy_groups,axpy_block_size)
+  axpy_result:u64 = call(axpy_left,axpy_right,axpy_wide_alpha,axpy_dtype,axpy_lane,axpy_stop) {"function":"tsgd229_value"}
+  ret(axpy_result)
+block done(done_value:u64)
+  ret(done_value)
+end

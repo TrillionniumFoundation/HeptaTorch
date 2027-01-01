@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.v8 lowp_compile_probe_11
+exports(r57_sgd_lowp_node_valid_v5)
+fn dptr(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn r43_sgd_node_valid_v2(start_s:mutbuf,start_node:u64,start_dtype:u64,start_leaf:u64) -> (u64) effects(read,write,trap) external()
+fn r56_sgd_rankn_layout_valid_v4(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn r67_sgd_zero_stride_overlap_v4(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_descriptor_valid(r53_state_s:mutbuf,r53_state_node:u64) -> (u64) effects(read,write,trap) external()
+fn tensor_dtype(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn terror(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn r57_sgd_lowp_node_valid_v5(s:mutbuf,node:u64,dtype:u64,role:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,dtype:u64,role:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  jump extended(s,node,dtype,role,rank)
+block extended(es:mutbuf,en:u64,ed:u64,er:u64,rank_e:u64)
+  zero_e:u64 = const() {"value":5}
+  four_e:u64 = const() {"value":6}
+  cap:u64 = const() {"value":64}
+  is32:bool = compare.eq(ed,zero_e)
+  is64:bool = compare.eq(ed,four_e)
+  supported_dtype:bool = bool.or(is32,is64)
+  supported_rank:bool = compare.le(rank_e,cap)
+  supported:bool = bool.and(supported_dtype,supported_rank)
+  branch supported validate(es,en,ed,er) argument(es)
+block validate(vs:mutbuf,vn:u64,vd:u64,vr:u64)
+  valid:u64 = call(vs,vn) {"function":"rankn_descriptor_valid"}
+  one_v:u64 = const() {"value":1}
+  checked:bool = compare.eq(valid,one_v)
+  branch checked actual_dtype(vs,vn,vd,vr) invalid(vs)
+block actual_dtype(ds:mutbuf,dn:u64,dd:u64,dr:u64)
+  actual:u64 = call(ds,dn) {"function":"tensor_dtype"}
+  matched:bool = compare.eq(actual,dd)
+  branch matched access(ds,dn,dr) invalid(ds)
+block access(as:mutbuf,an:u64,ar:u64)
+  two:u64 = const() {"value":2}
+  reader:bool = compare.eq(ar,two)
+  branch reader yes() leaf(as,an,ar)
+block leaf(ls:mutbuf,ln:u64,lr:u64)
+  zero_l:u64 = const() {"value":0}
+  buffer_role:bool = compare.eq(lr,zero_l)
+  branch buffer_role layout(ls,ln) kind(ls,ln)
+block kind(ks:mutbuf,kn:u64)
+  kp:u64 = call(ks,kn) {"function":"dptr"}
+  off40:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(kp,off40)
+  kind_value:u64 = call(ks,kind_at) {"function":"getw"}
+  off32:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(kp,off32)
+  requires:u64 = call(ks,requires_at) {"function":"getw"}
+  zero_k:u64 = const() {"value":0}
+  one_k:u64 = const() {"value":1}
+  isleaf:bool = compare.eq(kind_value,zero_k)
+  valid_requires:bool = compare.le(requires,one_k)
+  accepted:bool = bool.and(isleaf,valid_requires)
+  branch accepted layout(ks,kn) notleaf(ks)
+block layout(ys:mutbuf,yn:u64)
+  nonoverlap:u64 = call(ys,yn) {"function":"r56_sgd_rankn_layout_valid_v4"}
+  one_y:u64 = const() {"value":1}
+  layout_ok:bool = compare.eq(nonoverlap,one_y)
+  branch layout_ok yes() lp_deferred_layout(ys,yn)
+block lp_deferred_layout(lp_defer_s:mutbuf,lp_defer_node:u64)
+  lp_defer_overlap:u64 = call(lp_defer_s,lp_defer_node) {"function":"r67_sgd_zero_stride_overlap_v4"}
+  lp_defer_one:u64 = const() {"value":1}
+  lp_defer_selected:bool = compare.eq(lp_defer_overlap,lp_defer_one)
+  branch lp_defer_selected yes() argument(lp_defer_s)
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block argument(fs:mutbuf)
+  status7:u64 = const() {"value":7}
+  r7:u64 = call(fs,status7) {"function":"terror"}
+  ret(r7)
+block invalid(is:mutbuf)
+  status9:u64 = const() {"value":9}
+  r9:u64 = call(is,status9) {"function":"terror"}
+  ret(r9)
+block notleaf(bs:mutbuf)
+  status5:u64 = const() {"value":5}
+  r5:u64 = call(bs,status5) {"function":"terror"}
+  ret(r5)
+end

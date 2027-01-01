@@ -1,0 +1,41 @@
+hia-asm.v1 hepta.hia.program.v8 lowp_compile_probe_7
+exports(r57_sgd_lowp_lane_v5)
+fn dptr(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn getw(v0:mutbuf,v1:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_shape_base(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn rankn_stride_base(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) external()
+fn r57_sgd_lowp_lane_v5(start_s:mutbuf,start_node:u64,start_index:u64,start_mask:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_node:u64,start_index:u64,start_mask:u64)
+  start_descriptor:u64 = call(start_s,start_node) {"function":"dptr"}
+  start_rank:u64 = call(start_s,start_descriptor) {"function":"getw"}
+  start_shape:u64 = call(start_s,start_node) {"function":"rankn_shape_base"}
+  start_strides:u64 = call(start_s,start_node) {"function":"rankn_stride_base"}
+  start_zero:u64 = const() {"value":0}
+  jump loop(start_s,start_shape,start_strides,start_index,start_mask,start_rank,start_zero)
+block loop(loop_s:mutbuf,loop_shape:u64,loop_strides:u64,loop_remaining:u64,loop_mask:u64,loop_axis:u64,loop_lane:u64)
+  loop_zero:u64 = const() {"value":0}
+  loop_more:bool = compare.ne(loop_axis,loop_zero)
+  branch loop_more axis(loop_s,loop_shape,loop_strides,loop_remaining,loop_mask,loop_axis,loop_lane) done(loop_lane)
+block axis(axis_s:mutbuf,axis_shape:u64,axis_strides:u64,axis_remaining:u64,axis_mask:u64,axis_axis:u64,axis_lane:u64)
+  axis_one:u64 = const() {"value":1}
+  axis_eight:u64 = const() {"value":8}
+  axis_zero:u64 = const() {"value":0}
+  axis_index:u64 = int.sub.wrap(axis_axis,axis_one)
+  axis_offset:u64 = int.mul.wrap(axis_index,axis_eight)
+  axis_shape_at:u64 = int.add.wrap(axis_shape,axis_offset)
+  axis_size:u64 = call(axis_s,axis_shape_at) {"function":"getw"}
+  axis_coordinate:u64 = int.rem.checked(axis_remaining,axis_size)
+  axis_quotient:u64 = int.div.checked(axis_remaining,axis_size)
+  axis_axis_bit:u64 = int.shl.checked(axis_one,axis_index)
+  axis_selected:u64 = bit.and(axis_mask,axis_axis_bit)
+  axis_take:bool = compare.ne(axis_selected,axis_zero)
+  branch axis_take add(axis_s,axis_shape,axis_strides,axis_quotient,axis_mask,axis_index,axis_lane,axis_coordinate,axis_offset) loop(axis_s,axis_shape,axis_strides,axis_quotient,axis_mask,axis_index,axis_lane)
+block add(add_s:mutbuf,add_shape:u64,add_strides:u64,add_remaining:u64,add_mask:u64,add_axis:u64,add_lane:u64,add_coord:u64,add_offset:u64)
+  add_at:u64 = int.add.wrap(add_strides,add_offset)
+  add_stride:u64 = call(add_s,add_at) {"function":"getw"}
+  add_term:u64 = int.mul.wrap(add_coord,add_stride)
+  add_total:u64 = int.add.wrap(add_lane,add_term)
+  jump loop(add_s,add_shape,add_strides,add_remaining,add_mask,add_axis,add_total)
+block done(done_lane:u64)
+  ret(done_lane)
+end
