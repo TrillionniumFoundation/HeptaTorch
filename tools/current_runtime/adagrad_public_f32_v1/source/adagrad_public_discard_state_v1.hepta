@@ -1,0 +1,52 @@
+fn adagrad_public_discard_state_v1(s:mutbuf,key:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,key:u64)
+  initial_zero:u64 = const() {"value":0}
+  mask_offset:u64 = const() {"value":24}
+  mask:u64 = call(s,key,mask_offset) {"function":"owned_rmsprop_get_field"}
+  present:bool = compare.ne(mask,initial_zero)
+  branch present loop(s,key,initial_zero) success()
+block loop(ls:mutbuf,lk:u64,li:u64)
+  loop_four:u64 = const() {"value":4}
+  loop_more:bool = compare.lt(li,loop_four)
+  branch loop_more slot(ls,lk,li) parameter(ls,lk)
+block slot(rs:mutbuf,rk:u64,ri:u64)
+  slot_32:u64 = const() {"value":32}
+  slot_16:u64 = const() {"value":16}
+  slot_8:u64 = const() {"value":8}
+  slot_base:u64 = int.add.wrap(rk,slot_32)
+  slot_offset:u64 = int.mul.wrap(ri,slot_16)
+  slot_at:u64 = int.add.wrap(slot_base,slot_offset)
+  slot_uidat:u64 = int.add.wrap(slot_at,slot_8)
+  slot_node:u64 = call(rs,slot_at) {"function":"r43_local_getw_scan3920v1_26"}
+  slot_uid:u64 = call(rs,slot_uidat) {"function":"r43_local_getw_scan3920v1_26"}
+  slot_release:u64 = call(rs,slot_node,slot_uid) {"function":"owned_rmsprop_optional_release"}
+  slot_one:u64 = const() {"value":1}
+  slot_released:bool = compare.eq(slot_release,slot_one)
+  branch slot_released clear(rs,rk,ri,slot_at,slot_uidat) failed()
+block clear(ws:mutbuf,wk:u64,wi:u64,wa:u64,wu:u64)
+  clear_zero:u64 = const() {"value":0}
+  clear_node:u64 = call(ws,wa,clear_zero) {"function":"putw"}
+  clear_uid:u64 = call(ws,wu,clear_zero) {"function":"putw"}
+  clear_one:u64 = const() {"value":1}
+  clear_next:u64 = int.add.wrap(wi,clear_one)
+  jump loop(ws,wk,clear_next)
+block parameter(ps:mutbuf,pk:u64)
+  parameter_node:u64 = call(ps,pk) {"function":"r43_local_getw_scan3920v1_26"}
+  parameter_8:u64 = const() {"value":8}
+  parameter_uid:u64 = call(ps,pk,parameter_8) {"function":"owned_rmsprop_get_field"}
+  parameter_release:u64 = call(ps,parameter_node,parameter_uid) {"function":"private_tensor_release"}
+  parameter_one:u64 = const() {"value":1}
+  parameter_released:bool = compare.eq(parameter_release,parameter_one)
+  branch parameter_released commit(ps,pk) failed()
+block commit(ms:mutbuf,mk:u64)
+  commit_24:u64 = const() {"value":24}
+  commit_zero:u64 = const() {"value":0}
+  commit_mask:u64 = call(ms,mk,commit_24,commit_zero) {"function":"owned_rmsprop_put_field"}
+  jump success()
+block failed()
+  failed_zero:u64 = const() {"value":0}
+  ret(failed_zero)
+block success()
+  success_one:u64 = const() {"value":1}
+  ret(success_one)
+end

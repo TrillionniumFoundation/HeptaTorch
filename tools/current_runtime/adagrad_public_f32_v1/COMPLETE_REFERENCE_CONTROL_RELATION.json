@@ -1,0 +1,4632 @@
+{
+  "schema": "heptatorch.adagrad.reference20.complete-control-derivation.v1",
+  "source_controller": "#!/usr/bin/env python3\n\"\"\"Self-contained fixed-site whole admission and RMSprop20 under the original90/120 reference budget.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport platform\nimport resource\nimport signal\nimport sys\nimport time\nimport traceback\n\nCASES={\"bytes\":43608,\"sha256\":\"56adc2be4e45539fcd837760ea39b9b2827f103e26ddebbdfd9dd5eddd1a4e7e\"}\nSCENARIO={\"bytes\":6216,\"sha256\":\"68115ddf941c0da5d3d75cc48e898243afcf183223715a72e135f1423c41a124\"}\nCOMMON={\"bytes\":7030,\"sha256\":\"c9d28acd47f3863e3aeeda9b32d784da008bad08c90d9ad83d0c47e8b4e193d6\"}\nRMSPROP={\"bytes\":20682,\"sha256\":\"43cc76cb0426d92a119abd17c6ceea7a6f9d9c865bef04f4913053c13e724b10\"}\nTHREADS=(\"OMP_NUM_THREADS\",\"MKL_NUM_THREADS\",\"OPENBLAS_NUM_THREADS\",\"NUMEXPR_NUM_THREADS\",\"VECLIB_MAXIMUM_THREADS\")\n\ndef load(raw,path,name):\n    spec=importlib.util.spec_from_file_location(name,path)\n    module=importlib.util.module_from_spec(spec)\n    exec(compile(raw,str(path),\"exec\"),module.__dict__)\n    return module\n\ndef main():\n    ap=argparse.ArgumentParser(allow_abbrev=False)\n    for n in (\"site\",\"manifest\",\"frozen\",\"common\",\"scenarios\",\"cases\",\"output\"):\n        ap.add_argument(\"--\"+n,type=Path,required=True)\n    a=ap.parse_args()\n    raw=a.common.read_bytes()\n    if len(raw)!=COMMON[\"bytes\"] or hashlib.sha256(raw).hexdigest()!=COMMON[\"sha256\"]:\n        raise ValueError(\"complete fixed reference common helper\")\n    C=load(raw,a.common,\"_rmsprop_reference_common\")\n    out=C.plain_path(a.output);C.need(not out.exists(),\"fresh RMSprop Torch observation\")\n    out.mkdir(parents=True)\n    start=time.monotonic();cpu=time.process_time()\n    report={\"schema\":\"heptatorch.rmsprop-public-f32.fixed-Torch20-reference.v1\",\"status\":\"FAIL\",\n            \"limits\":{\"CPU_seconds\":90,\"wall_seconds\":120,\"outer_seconds\":150,\"address_space_bytes\":2147483648,\"nice\":19},\n            \"cases\":[],\"Torch_executed\":False,\"native_executed\":False,\"source_VM_executed\":False,\n            \"old_environment_identity_inherited\":False,\"system_dynamic_library_closure_claimed\":False,\n            \"damaged_owner_cases\":0,\"malformed_wire_cases\":0,\"reference_attempt\":1,\"site_installed_by_this_run\":False,\n            \"site_admission_kind\":\"self-contained-whole-fixed-site-within-original-reference90-120\",\n            \"failed_preparation_admissions_inherited\":False}\n    try:\n        resource.setrlimit(resource.RLIMIT_CPU,(90,90))\n        resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))\n        signal.signal(signal.SIGALRM,lambda *_:(_ for _ in ()).throw(TimeoutError(\"original120wall reference\")))\n        signal.alarm(120)\n        C.need(os.getpriority(os.PRIO_PROCESS,0)>=19,\"nice19\")\n        C.need(platform.system()==\"Linux\" and platform.machine()==\"x86_64\" and sys.version_info[:2]==(3,12),\"new Linux CP312 identity\")\n        C.need(os.environ.get(\"ATEN_CPU_CAPABILITY\")==\"avx2\" and all(os.environ.get(k)==\"1\" for k in THREADS),\"fixed AVX2 and all five thread limits\")\n        scenario_raw,scenario_id=C.read(a.scenarios,SCENARIO)\n        cases_raw,cases_id=C.read(a.cases,CASES)\n        S=load(scenario_raw,a.scenarios,\"_fixed_rmsprop_scenarios\")\n        cases=C.parse(cases_raw)\n        C.need(cases[\"expected_cases\"]==20 and cases[\"expected_stages\"]==180\n               and cases[\"stages\"]==list(S.STAGES) and len(cases[\"cases\"])==20,\"fixed twenty/nine population\")\n        auditor_path=a.common.with_name(\"INSTALL_AND_AUDIT_FIXED10.v3.py\")\n        auditor_raw,auditor_id=C.read(auditor_path,{\"bytes\":20038,\"sha256\":\"2d31461e7346eff82c912b2993ef3566019a2d98eaaf093adac0431e27d2c7f5\"})\n        A=load(auditor_raw,auditor_path,\"_rmsprop_complete_site_auditor\")\n        lock,lock_identity=C.load_lock(a.frozen)\n        old_raw,old_identity=C.read(a.manifest,C.OLD_MANIFEST_PIN)\n        old=C.parse(old_raw);site=C.plain_path(a.site)\n        C.need(site.name==\"site-v2\" and site.parent.name==\"reference-download\",\"original fixed site role\")\n        manifest,relations=A.inspect_site(C,site,old,lock,site.parent,out/\"site-admission\")\n        C.need(not relations[\"changed_paths\"] and len(manifest)==15400,\"all original15400 full bodies\")\n        manifest_raw=C.canonical(manifest)\n        manifest_id=C.put(out/\"site-admission/INSTALLED_SITE_MANIFEST.json\",manifest_raw)\n        relation_id=C.put(out/\"site-admission/COMPLETE_READONLY_RECORD_RELATION.json\",C.canonical(relations))\n        report[\"initial_site_admission\"]={\"complete_record_relation\":relation_id,\"manifest\":manifest_id,\n                                         \"old_manifest\":old_identity,\"fixed10_lock\":lock_identity,\n                                         \"all15400_frozen_bodies_equal\":True,\"full_final_physical_reread_pending\":True}\n        fixed_rmsprop,rmsprop_id=C.read(site/\"torch/optim/rmsprop.py\",RMSPROP)\n        C.put(out/\"fixed-source/rmsprop.py\",fixed_rmsprop)\n        sys.path.insert(0,str(site))\n        import torch\n        report[\"Torch_executed\"]=True\n        C.need(Path(torch.__file__).resolve().is_relative_to(site.resolve()),\"actual Torch import from restored site\")\n        C.need(torch.__version__==\"2.15.0+cpu\"\n               and torch.version.git_version==\"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\",\"actual fixed Torch build\")\n        torch.set_num_threads(1);torch.set_num_interop_threads(1)\n        C.need(torch.get_num_threads()==torch.get_num_interop_threads()==1,\"actual one-thread execution\")\n        C.need(torch.get_default_dtype() is torch.float32,\"fixed default F32 step state\")\n        C.need(torch.backends.cpu.get_cpu_capability()==\"AVX2\",\"actual AVX2 selected\")\n        class Backend:\n            @staticmethod\n            def make(words,shape,strides,offset,requires,keep):\n                literal=bytearray(S.packed(words))\n                base=(torch.frombuffer(literal,dtype=torch.float32) if words\n                      else torch.empty((0,),dtype=torch.float32))\n                view=base.as_strided(shape,strides,offset)\n                value=view.detach().requires_grad_(requires)\n                keep.extend((literal,base,view,value))\n                return value\n            @staticmethod\n            def optimizer(groups):\n                return torch.optim.RMSprop(groups)\n            @staticmethod\n            def grad_enabled():\n                return torch.is_grad_enabled()\n            @staticmethod\n            def close_optimizer(optimizer):\n                return None\n            @staticmethod\n            def storage_identity(value):\n                return value.untyped_storage()._cdata\n            @staticmethod\n            def tensor_snapshot(value):\n                C.need(isinstance(value,torch.Tensor) and value.dtype is torch.float32,\"F32 parameter/state tensor\")\n                logical=bytes(value.detach().contiguous().reshape(-1).view(torch.uint8).tolist())\n                storage=bytes(value.untyped_storage())\n                return {\"dtype\":0,\"rank\":value.dim(),\"count\":value.numel(),\n                        \"shape\":list(value.shape),\"strides\":list(value.stride()),\n                        \"storage_offset\":value.storage_offset(),\"storage_nbytes\":len(storage),\n                        \"logical_bits\":S.bits(logical),\"storage_words\":S.bits(storage),\n                        \"requires_grad\":bool(value.requires_grad),\"is_leaf\":bool(value.is_leaf),\n                        \"version\":value._version}\n        stage_paths=[]\n        def emit(case,index,row):\n            path=out/f\"case-{case:02d}\"/f\"stage-{index:02d}.json\"\n            stage_paths.append({\"case\":case,\"stage\":index,\"path\":path.relative_to(out).as_posix(),\n                                \"identity\":C.put(path,C.canonical(row))})\n        for expected,case in enumerate(cases[\"cases\"]):\n            C.need(case[\"case\"]==expected,\"canonical fixed case order\")\n            row=S.run_case(case,Backend(),emit)\n            C.put(out/f\"case-{case['case']:02d}\"/\"COMPLETE.json\",C.canonical(row))\n            report[\"cases\"].append(row)\n        C.need(len(report[\"cases\"])==20 and sum(x[\"stages_observed\"] for x in report[\"cases\"])==180,\"full new observed population\")\n        C.put(out/\"COMPLETE_STAGE_CUSTODY.json\",C.canonical(stage_paths))\n        C.check_same_physical(site,manifest)\n        for path,expected,identity in ((a.scenarios,SCENARIO,scenario_id),(a.cases,CASES,cases_id),\n                                     (a.manifest,C.OLD_MANIFEST_PIN,old_identity),\n                                     (a.frozen/\"FIXED_INPUTS.json\",C.LOCK_PIN,lock_identity),\n                                     (auditor_path,C.pin(auditor_raw),auditor_id),\n                                     (out/\"site-admission/INSTALLED_SITE_MANIFEST.json\",C.pin(manifest_raw),manifest_id),\n                                     (site/\"torch/optim/rmsprop.py\",RMSPROP,rmsprop_id)):\n            _,again=C.read(path,expected);C.need(again==identity,\"complete reference input final reread\")\n        C.need(a.common.read_bytes()==raw,\"complete common helper final reread\")\n        usage=resource.getrusage(resource.RUSAGE_CHILDREN)\n        total_cpu=time.process_time()-cpu+usage.ru_utime+usage.ru_stime\n        wall=time.monotonic()-start\n        C.need(total_cpu<=90 and wall<=120,\"original reference whole CPU90/wall120\")\n        report.update(status=\"PASS_COMPLETE_FIXED_TORCH_RMSPROP20_180_OBSERVATIONS\",\n                      completed_cases=20,observed_stages=180,stage_custody=C.pin(C.canonical(stage_paths)),\n                      recovered_site_manifest=manifest_id,complete_readonly_record_relation=relation_id,\n                      complete_site_final_physical_reread=True,all15400_frozen_bodies_equal=True,\n                      fixed_cases=cases_id,scenario_source=scenario_id,actual_RMSprop_source=rmsprop_id,\n                      actual_torch_version=torch.__version__,actual_torch_git=torch.version.git_version,\n                      actual_cpu_capability=torch.backends.cpu.get_cpu_capability(),\n                      actual_threads=[torch.get_num_threads(),torch.get_num_interop_threads()],\n                      original_numerical_budget_preserved=True,\n                      numerical_native_agreement_claimed=False,\n                      observed_total_CPU_seconds=total_cpu,observed_wall_seconds=wall)\n    except BaseException as ex:\n        usage=resource.getrusage(resource.RUSAGE_CHILDREN)\n        report.update(failure={\"type\":type(ex).__name__,\"message\":str(ex),\"traceback\":traceback.format_exc()},\n                      observed_total_CPU_seconds=time.process_time()-cpu+usage.ru_utime+usage.ru_stime,\n                      observed_wall_seconds=time.monotonic()-start)\n    finally:\n        C.put(out/\"REPORT.json\",C.canonical(report))\n        print(json.dumps({\"status\":report[\"status\"],\"complete_cases\":len(report[\"cases\"]),\n                          \"report\":C.pin(C.canonical(report))},sort_keys=True),flush=True)\n    return 0 if report[\"status\"]==\"PASS_COMPLETE_FIXED_TORCH_RMSPROP20_180_OBSERVATIONS\" else 1\n\nif __name__==\"__main__\":\n    raise SystemExit(main())\n",
+  "candidate_controller": "#!/usr/bin/env python3\n\"\"\"Self-contained fixed-site whole admission and Adagrad20 under the original90/120 reference budget.\"\"\"\nimport argparse\nimport hashlib\nimport importlib.util\nimport json\nimport os\nfrom pathlib import Path\nimport platform\nimport resource\nimport signal\nimport sys\nimport time\nimport traceback\n\nCASES={\"bytes\":48903,\"sha256\":\"2309633184a8c78e11fd3bd8465032b00d2eb945367934d681e51f12195a4e9e\"}\nSCENARIO={\"bytes\":6220,\"sha256\":\"0ec679df8c6311df6006202e9379a55021218c380f58bcbbabdc8b1dfc0ed3d5\"}\nCOMMON={\"bytes\":7030,\"sha256\":\"c9d28acd47f3863e3aeeda9b32d784da008bad08c90d9ad83d0c47e8b4e193d6\"}\nADAGRAD={\"bytes\":22983,\"sha256\":\"e17d16d88f958e19b4c19af1eea77fe4569ea1ed452b6709788978aada7d297e\"}\nTHREADS=(\"OMP_NUM_THREADS\",\"MKL_NUM_THREADS\",\"OPENBLAS_NUM_THREADS\",\"NUMEXPR_NUM_THREADS\",\"VECLIB_MAXIMUM_THREADS\")\n\ndef load(raw,path,name):\n    spec=importlib.util.spec_from_file_location(name,path)\n    module=importlib.util.module_from_spec(spec)\n    exec(compile(raw,str(path),\"exec\"),module.__dict__)\n    return module\n\ndef main():\n    ap=argparse.ArgumentParser(allow_abbrev=False)\n    for n in (\"site\",\"manifest\",\"frozen\",\"common\",\"scenarios\",\"cases\",\"output\"):\n        ap.add_argument(\"--\"+n,type=Path,required=True)\n    a=ap.parse_args()\n    raw=a.common.read_bytes()\n    if len(raw)!=COMMON[\"bytes\"] or hashlib.sha256(raw).hexdigest()!=COMMON[\"sha256\"]:\n        raise ValueError(\"complete fixed reference common helper\")\n    C=load(raw,a.common,\"_adagrad_reference_common\")\n    out=C.plain_path(a.output);C.need(not out.exists(),\"fresh Adagrad Torch observation\")\n    out.mkdir(parents=True)\n    start=time.monotonic();cpu=time.process_time()\n    report={\"schema\":\"heptatorch.adagrad-public-f32.fixed-Torch20-reference.v1\",\"status\":\"FAIL\",\n            \"limits\":{\"CPU_seconds\":90,\"wall_seconds\":120,\"outer_seconds\":150,\"address_space_bytes\":2147483648,\"nice\":19},\n            \"cases\":[],\"Torch_executed\":False,\"native_executed\":False,\"source_VM_executed\":False,\n            \"old_environment_identity_inherited\":False,\"system_dynamic_library_closure_claimed\":False,\n            \"damaged_owner_cases\":0,\"malformed_wire_cases\":0,\"reference_attempt\":1,\"site_installed_by_this_run\":False,\n            \"site_admission_kind\":\"self-contained-whole-fixed-site-within-original-reference90-120\",\n            \"failed_preparation_admissions_inherited\":False}\n    try:\n        resource.setrlimit(resource.RLIMIT_CPU,(90,90))\n        resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))\n        signal.signal(signal.SIGALRM,lambda *_:(_ for _ in ()).throw(TimeoutError(\"original120wall reference\")))\n        signal.alarm(120)\n        C.need(os.getpriority(os.PRIO_PROCESS,0)>=19,\"nice19\")\n        C.need(platform.system()==\"Linux\" and platform.machine()==\"x86_64\" and sys.version_info[:2]==(3,12),\"new Linux CP312 identity\")\n        C.need(os.environ.get(\"ATEN_CPU_CAPABILITY\")==\"avx2\" and all(os.environ.get(k)==\"1\" for k in THREADS),\"fixed AVX2 and all five thread limits\")\n        scenario_raw,scenario_id=C.read(a.scenarios,SCENARIO)\n        cases_raw,cases_id=C.read(a.cases,CASES)\n        S=load(scenario_raw,a.scenarios,\"_fixed_adagrad_scenarios\")\n        cases=C.parse(cases_raw)\n        C.need(cases[\"expected_cases\"]==20 and cases[\"expected_stages\"]==180\n               and cases[\"stages\"]==list(S.STAGES) and len(cases[\"cases\"])==20,\"fixed twenty/nine population\")\n        auditor_path=a.common.with_name(\"INSTALL_AND_AUDIT_FIXED10.v3.py\")\n        auditor_raw,auditor_id=C.read(auditor_path,{\"bytes\":20038,\"sha256\":\"2d31461e7346eff82c912b2993ef3566019a2d98eaaf093adac0431e27d2c7f5\"})\n        A=load(auditor_raw,auditor_path,\"_adagrad_complete_site_auditor\")\n        lock,lock_identity=C.load_lock(a.frozen)\n        old_raw,old_identity=C.read(a.manifest,C.OLD_MANIFEST_PIN)\n        old=C.parse(old_raw);site=C.plain_path(a.site)\n        C.need(site.name==\"site-v2\" and site.parent.name==\"reference-download\",\"original fixed site role\")\n        manifest,relations=A.inspect_site(C,site,old,lock,site.parent,out/\"site-admission\")\n        C.need(not relations[\"changed_paths\"] and len(manifest)==15400,\"all original15400 full bodies\")\n        manifest_raw=C.canonical(manifest)\n        manifest_id=C.put(out/\"site-admission/INSTALLED_SITE_MANIFEST.json\",manifest_raw)\n        relation_id=C.put(out/\"site-admission/COMPLETE_READONLY_RECORD_RELATION.json\",C.canonical(relations))\n        report[\"initial_site_admission\"]={\"complete_record_relation\":relation_id,\"manifest\":manifest_id,\n                                         \"old_manifest\":old_identity,\"fixed10_lock\":lock_identity,\n                                         \"all15400_frozen_bodies_equal\":True,\"full_final_physical_reread_pending\":True}\n        fixed_adagrad,adagrad_id=C.read(site/\"torch/optim/adagrad.py\",ADAGRAD)\n        C.put(out/\"fixed-source/adagrad.py\",fixed_adagrad)\n        sys.path.insert(0,str(site))\n        import torch\n        report[\"Torch_executed\"]=True\n        C.need(Path(torch.__file__).resolve().is_relative_to(site.resolve()),\"actual Torch import from restored site\")\n        C.need(torch.__version__==\"2.15.0+cpu\"\n               and torch.version.git_version==\"d0f2af8b66b20da4baa50644c0cd3f887a2eae2e\",\"actual fixed Torch build\")\n        torch.set_num_threads(1);torch.set_num_interop_threads(1)\n        C.need(torch.get_num_threads()==torch.get_num_interop_threads()==1,\"actual one-thread execution\")\n        C.need(torch.get_default_dtype() is torch.float32,\"fixed default F32 step state\")\n        C.need(torch.backends.cpu.get_cpu_capability()==\"AVX2\",\"actual AVX2 selected\")\n        class Backend:\n            @staticmethod\n            def make(words,shape,strides,offset,requires,keep):\n                literal=bytearray(S.packed(words))\n                base=(torch.frombuffer(literal,dtype=torch.float32) if words\n                      else torch.empty((0,),dtype=torch.float32))\n                view=base.as_strided(shape,strides,offset)\n                value=view.detach().requires_grad_(requires)\n                keep.extend((literal,base,view,value))\n                return value\n            @staticmethod\n            def optimizer(groups,constructor):\n                return torch.optim.Adagrad(groups,**constructor)\n            @staticmethod\n            def grad_enabled():\n                return torch.is_grad_enabled()\n            @staticmethod\n            def close_optimizer(optimizer):\n                return None\n            @staticmethod\n            def storage_identity(value):\n                return value.untyped_storage()._cdata\n            @staticmethod\n            def tensor_snapshot(value):\n                C.need(isinstance(value,torch.Tensor) and value.dtype is torch.float32,\"F32 parameter/state tensor\")\n                logical=bytes(value.detach().contiguous().reshape(-1).view(torch.uint8).tolist())\n                storage=bytes(value.untyped_storage())\n                return {\"dtype\":0,\"rank\":value.dim(),\"count\":value.numel(),\n                        \"shape\":list(value.shape),\"strides\":list(value.stride()),\n                        \"storage_offset\":value.storage_offset(),\"storage_nbytes\":len(storage),\n                        \"logical_bits\":S.bits(logical),\"storage_words\":S.bits(storage),\n                        \"requires_grad\":bool(value.requires_grad),\"is_leaf\":bool(value.is_leaf),\n                        \"version\":value._version}\n        stage_paths=[]\n        def emit(case,index,row):\n            path=out/f\"case-{case:02d}\"/f\"stage-{index:02d}.json\"\n            stage_paths.append({\"case\":case,\"stage\":index,\"path\":path.relative_to(out).as_posix(),\n                                \"identity\":C.put(path,C.canonical(row))})\n        for expected,case in enumerate(cases[\"cases\"]):\n            C.need(case[\"case\"]==expected,\"canonical fixed case order\")\n            row=S.run_case(case,Backend(),emit)\n            C.put(out/f\"case-{case['case']:02d}\"/\"COMPLETE.json\",C.canonical(row))\n            report[\"cases\"].append(row)\n        C.need(len(report[\"cases\"])==20 and sum(x[\"stages_observed\"] for x in report[\"cases\"])==180,\"full new observed population\")\n        C.put(out/\"COMPLETE_STAGE_CUSTODY.json\",C.canonical(stage_paths))\n        C.check_same_physical(site,manifest)\n        for path,expected,identity in ((a.scenarios,SCENARIO,scenario_id),(a.cases,CASES,cases_id),\n                                     (a.manifest,C.OLD_MANIFEST_PIN,old_identity),\n                                     (a.frozen/\"FIXED_INPUTS.json\",C.LOCK_PIN,lock_identity),\n                                     (auditor_path,C.pin(auditor_raw),auditor_id),\n                                     (out/\"site-admission/INSTALLED_SITE_MANIFEST.json\",C.pin(manifest_raw),manifest_id),\n                                     (site/\"torch/optim/adagrad.py\",ADAGRAD,adagrad_id)):\n            _,again=C.read(path,expected);C.need(again==identity,\"complete reference input final reread\")\n        C.need(a.common.read_bytes()==raw,\"complete common helper final reread\")\n        usage=resource.getrusage(resource.RUSAGE_CHILDREN)\n        total_cpu=time.process_time()-cpu+usage.ru_utime+usage.ru_stime\n        wall=time.monotonic()-start\n        C.need(total_cpu<=90 and wall<=120,\"original reference whole CPU90/wall120\")\n        report.update(status=\"PASS_COMPLETE_FIXED_TORCH_ADAGRAD20_180_OBSERVATIONS\",\n                      completed_cases=20,observed_stages=180,stage_custody=C.pin(C.canonical(stage_paths)),\n                      recovered_site_manifest=manifest_id,complete_readonly_record_relation=relation_id,\n                      complete_site_final_physical_reread=True,all15400_frozen_bodies_equal=True,\n                      fixed_cases=cases_id,scenario_source=scenario_id,actual_Adagrad_source=adagrad_id,\n                      actual_torch_version=torch.__version__,actual_torch_git=torch.version.git_version,\n                      actual_cpu_capability=torch.backends.cpu.get_cpu_capability(),\n                      actual_threads=[torch.get_num_threads(),torch.get_num_interop_threads()],\n                      original_numerical_budget_preserved=True,\n                      numerical_native_agreement_claimed=False,\n                      observed_total_CPU_seconds=total_cpu,observed_wall_seconds=wall)\n    except BaseException as ex:\n        usage=resource.getrusage(resource.RUSAGE_CHILDREN)\n        report.update(failure={\"type\":type(ex).__name__,\"message\":str(ex),\"traceback\":traceback.format_exc()},\n                      observed_total_CPU_seconds=time.process_time()-cpu+usage.ru_utime+usage.ru_stime,\n                      observed_wall_seconds=time.monotonic()-start)\n    finally:\n        C.put(out/\"REPORT.json\",C.canonical(report))\n        print(json.dumps({\"status\":report[\"status\"],\"complete_cases\":len(report[\"cases\"]),\n                          \"report\":C.pin(C.canonical(report))},sort_keys=True),flush=True)\n    return 0 if report[\"status\"]==\"PASS_COMPLETE_FIXED_TORCH_ADAGRAD20_180_OBSERVATIONS\" else 1\n\nif __name__==\"__main__\":\n    raise SystemExit(main())\n",
+  "source_controller_pin": {
+    "bytes": 10994,
+    "sha256": "6175e2e26817e1ce2647799e9be854a3aa86d6df9e2247c43a19312726f15585",
+    "git_blob_sha": "a7b2fc17bb3088af8b707e0da2a32bed4964dbfb"
+  },
+  "candidate_controller_pin": {
+    "bytes": 11020,
+    "sha256": "f12a9c1f78bb4baa4f99bed3997b3aabe996a7f7f085497b9f95fdacf684a7af",
+    "git_blob_sha": "8b848d868521f1f0f492cf43b17524ed684dbef9"
+  },
+  "source_scenario": "#!/usr/bin/env python3\n\"\"\"The fixed twenty ordinary RMSprop scenarios; every numerical update is backend code.\"\"\"\nimport math\nimport struct\n\nSTAGES=(\"initial\",\"undefined-gradient-step\",\"first-step\",\"second-step-with-closure\",\n        \"checkpoint-restored\",\"zero-grad-tensor\",\"zero-gradient-step\",\n        \"zero-grad-none-and-step\",\"rebound-gradient-step\")\n\ndef need(condition,message):\n    if not condition:\n        raise AssertionError(message)\n\ndef packed(words):\n    need(all(type(x) is int and 0<=x<2**32 for x in words),\"literal F32 storage words\")\n    return struct.pack(\"<\"+\"I\"*len(words),*words)\n\ndef bits(raw):\n    need(len(raw)%4==0,\"complete F32 storage extent\")\n    return list(struct.unpack(\"<\"+\"I\"*(len(raw)//4),raw))\n\ndef outcome(call):\n    try:\n        result=call()\n        need(result is None or isinstance(result,(tuple,list,str,bool,int,float)),\"explicit ordinary return value\")\n        return {\"returned\":result,\"exception\":None}\n    except Exception as ex:\n        return {\"returned\":None,\"exception\":{\"type\":type(ex).__name__,\"message\":str(ex)}}\n\ndef state_snapshot(backend,parameters,optimizer):\n    tensors=[];tensor_rows=[]\n    def add(label,value):\n        if value is None:\n            return None\n        tensors.append((label,value))\n        row=backend.tensor_snapshot(value)\n        tensor_rows.append((label,row))\n        return row\n    p_rows=[];state_rows=[]\n    for index,p in enumerate(parameters):\n        p_rows.append({\"parameter\":add(\"parameter:\"+str(index),p),\n                       \"gradient\":add(\"gradient:\"+str(index),p.grad)})\n        values=optimizer.state.get(p,{})\n        state=[]\n        for key,value in values.items():\n            need(key in (\"step\",\"square_avg\",\"momentum_buffer\",\"grad_avg\"),\"explicit RMSprop public state fields\")\n            state.append({\"key\":key,\"tensor\":add(\"state:\"+str(index)+\":\"+key,value)})\n        state_rows.append(state)\n    saved=optimizer.state_dict()\n    need(set(saved)=={\"state\",\"param_groups\"},\"ordinary optimizer state dictionary\")\n    groups=[]\n    for group in saved[\"param_groups\"]:\n        groups.append({key:value for key,value in group.items()})\n    # Expose state_dict's actual integer identity scheme independently of values.\n    state_dict_keys=list(saved[\"state\"])\n    need(all(type(x) is int for x in state_dict_keys),\"ordinary parameter state indices\")\n    alias=[]\n    storage=[backend.storage_identity(value) for _,value in tensors]\n    for i,(left,lt) in enumerate(tensors):\n        for j in range(i+1,len(tensors)):\n            right,rt=tensors[j]\n            alias.append({\"left\":left,\"right\":right,\"same_python_tensor\":lt is rt,\n                          \"same_storage\":storage[i]==storage[j]})\n    return {\"parameters\":p_rows,\"state\":state_rows,\"state_dict_keys\":state_dict_keys,\n            \"param_groups\":groups,\"tensor_alias_relations\":alias}\n\ndef run_case(case,backend,emit):\n    need(type(case[\"case\"]) is int and len(case[\"parameters\"])>=1,\"fixed normal parameter case\")\n    keep=[];parameters=[];g1=[];g2=[]\n    for item in case[\"parameters\"]:\n        need(item[\"dtype_code\"]==0 and len(item[\"shape\"])<=64,\"F32 rank0..64 fixture\")\n        shape=tuple(item[\"shape\"])\n        p=backend.make(item[\"parameter_storage_bits\"],shape,tuple(item[\"pstrides\"]),\n                       item[\"storage_offset\"],True,keep)\n        first=backend.make(item[\"gradient1_storage_bits\"],shape,tuple(item[\"gstrides\"]),\n                           item[\"gradient_storage_offset\"],False,keep)\n        second=backend.make(item[\"gradient2_storage_bits\"],shape,tuple(item[\"gstrides\"]),\n                            item[\"gradient_storage_offset\"],False,keep)\n        parameters.append(p);g1.append(first);g2.append(second)\n    groups=[dict(group[\"config\"],params=[parameters[i] for i in group[\"parameters\"]])\n            for group in case[\"groups\"]]\n    optimizer=backend.optimizer(groups)\n    stages=[]\n    def save(stage,operations,extra=None):\n        need(stage==STAGES[len(stages)],\"fixed complete stage order\")\n        row={\"stage\":stage,\"operations\":operations,\n             \"observed\":state_snapshot(backend,parameters,optimizer)}\n        if extra is not None:\n            row[\"extra\"]=extra\n        emit(case[\"case\"],len(stages),row)\n        stages.append(row)\n    def assign(values):\n        for item,p,g in zip(case[\"parameters\"],parameters,values):\n            if not item[\"undefined_gradient\"]:\n                p.grad=g\n    save(STAGES[0],[])\n    save(STAGES[1],[outcome(lambda:optimizer.step())])\n    assign(g1)\n    save(STAGES[2],[outcome(lambda:optimizer.step())])\n    assign(g2)\n    calls=[]\n    def closure():\n        calls.append(bool(backend.grad_enabled()))\n        return (\"rmsprop-closure\",case[\"case\"],2)\n    result=outcome(lambda:optimizer.step(closure))\n    save(STAGES[3],[result],{\"closure_grad_enabled\":calls})\n    saved=optimizer.state_dict()\n    original_optimizer=optimizer\n    next_groups=[dict(group[\"config\"],lr=0.5,params=[parameters[i] for i in group[\"parameters\"]])\n                 for group in case[\"groups\"]]\n    optimizer=backend.optimizer(next_groups)\n    restored=outcome(lambda:optimizer.load_state_dict(saved))\n    identities=[]\n    for i,p in enumerate(parameters):\n        old=original_optimizer.state.get(p,{})\n        new=optimizer.state.get(p,{})\n        identities.append({\"parameter\":i,\"same_state_tensor_keys\":list(old)==list(new),\n                           \"tensor_identity_by_key\":{key:new.get(key) is value for key,value in old.items()}})\n    save(STAGES[4],[restored],{\"checkpoint_live_state_identity\":identities})\n    save(STAGES[5],[outcome(lambda:optimizer.zero_grad(set_to_none=False))])\n    save(STAGES[6],[outcome(lambda:optimizer.step())])\n    none_result=outcome(lambda:optimizer.zero_grad(set_to_none=True))\n    step_result=outcome(lambda:optimizer.step())\n    save(STAGES[7],[none_result,step_result])\n    assign(g1)\n    save(STAGES[8],[outcome(lambda:optimizer.step())])\n    need(len(stages)==9,\"all nine semantic stages observed\")\n    backend.close_optimizer(optimizer)\n    backend.close_optimizer(original_optimizer)\n    return {\"case\":case[\"case\"],\"name\":case[\"name\"],\"stages\":stages,\n            \"ordinary_tensor_inputs_only\":True,\"stages_observed\":9}\n",
+  "candidate_scenario": "#!/usr/bin/env python3\n\"\"\"The fixed twenty ordinary Adagrad scenarios; every numerical update is backend code.\"\"\"\nimport math\nimport struct\n\nSTAGES=(\"initial\",\"undefined-gradient-step\",\"first-step\",\"second-step-with-closure\",\n        \"checkpoint-restored\",\"zero-grad-tensor\",\"zero-gradient-step\",\n        \"zero-grad-none-and-step\",\"rebound-gradient-step\")\n\ndef need(condition,message):\n    if not condition:\n        raise AssertionError(message)\n\ndef packed(words):\n    need(all(type(x) is int and 0<=x<2**32 for x in words),\"literal F32 storage words\")\n    return struct.pack(\"<\"+\"I\"*len(words),*words)\n\ndef bits(raw):\n    need(len(raw)%4==0,\"complete F32 storage extent\")\n    return list(struct.unpack(\"<\"+\"I\"*(len(raw)//4),raw))\n\ndef outcome(call):\n    try:\n        result=call()\n        need(result is None or isinstance(result,(tuple,list,str,bool,int,float)),\"explicit ordinary return value\")\n        return {\"returned\":result,\"exception\":None}\n    except Exception as ex:\n        return {\"returned\":None,\"exception\":{\"type\":type(ex).__name__,\"message\":str(ex)}}\n\ndef state_snapshot(backend,parameters,optimizer):\n    tensors=[];tensor_rows=[]\n    def add(label,value):\n        if value is None:\n            return None\n        tensors.append((label,value))\n        row=backend.tensor_snapshot(value)\n        tensor_rows.append((label,row))\n        return row\n    p_rows=[];state_rows=[]\n    for index,p in enumerate(parameters):\n        p_rows.append({\"parameter\":add(\"parameter:\"+str(index),p),\n                       \"gradient\":add(\"gradient:\"+str(index),p.grad)})\n        values=optimizer.state.get(p,{})\n        state=[]\n        for key,value in values.items():\n            need(key in (\"step\",\"sum\"),\"explicit Adagrad public state fields\")\n            state.append({\"key\":key,\"tensor\":add(\"state:\"+str(index)+\":\"+key,value)})\n        state_rows.append(state)\n    saved=optimizer.state_dict()\n    need(set(saved)=={\"state\",\"param_groups\"},\"ordinary optimizer state dictionary\")\n    groups=[]\n    for group in saved[\"param_groups\"]:\n        groups.append({key:value for key,value in group.items()})\n    # Expose state_dict's actual integer identity scheme independently of values.\n    state_dict_keys=list(saved[\"state\"])\n    need(all(type(x) is int for x in state_dict_keys),\"ordinary parameter state indices\")\n    alias=[]\n    storage=[backend.storage_identity(value) for _,value in tensors]\n    for i,(left,lt) in enumerate(tensors):\n        for j in range(i+1,len(tensors)):\n            right,rt=tensors[j]\n            alias.append({\"left\":left,\"right\":right,\"same_python_tensor\":lt is rt,\n                          \"same_storage\":storage[i]==storage[j]})\n    return {\"parameters\":p_rows,\"state\":state_rows,\"state_dict_keys\":state_dict_keys,\n            \"param_groups\":groups,\"tensor_alias_relations\":alias}\n\ndef run_case(case,backend,emit):\n    need(type(case[\"case\"]) is int and len(case[\"parameters\"])>=1,\"fixed normal parameter case\")\n    keep=[];parameters=[];g1=[];g2=[]\n    for item in case[\"parameters\"]:\n        need(item[\"dtype_code\"]==0 and len(item[\"shape\"])<=64,\"F32 rank0..64 fixture\")\n        shape=tuple(item[\"shape\"])\n        p=backend.make(item[\"parameter_storage_bits\"],shape,tuple(item[\"pstrides\"]),\n                       item[\"storage_offset\"],True,keep)\n        first=backend.make(item[\"gradient1_storage_bits\"],shape,tuple(item[\"gstrides\"]),\n                           item[\"gradient_storage_offset\"],False,keep)\n        second=backend.make(item[\"gradient2_storage_bits\"],shape,tuple(item[\"gstrides\"]),\n                            item[\"gradient_storage_offset\"],False,keep)\n        parameters.append(p);g1.append(first);g2.append(second)\n    groups=[dict(group[\"config\"],params=[parameters[i] for i in group[\"parameters\"]])\n            for group in case[\"groups\"]]\n    optimizer=backend.optimizer(groups,case[\"constructor\"])\n    stages=[]\n    def save(stage,operations,extra=None):\n        need(stage==STAGES[len(stages)],\"fixed complete stage order\")\n        row={\"stage\":stage,\"operations\":operations,\n             \"observed\":state_snapshot(backend,parameters,optimizer)}\n        if extra is not None:\n            row[\"extra\"]=extra\n        emit(case[\"case\"],len(stages),row)\n        stages.append(row)\n    def assign(values):\n        for item,p,g in zip(case[\"parameters\"],parameters,values):\n            if not item[\"undefined_gradient\"]:\n                p.grad=g\n    save(STAGES[0],[])\n    save(STAGES[1],[outcome(lambda:optimizer.step())])\n    assign(g1)\n    save(STAGES[2],[outcome(lambda:optimizer.step())])\n    assign(g2)\n    calls=[]\n    def closure():\n        calls.append(bool(backend.grad_enabled()))\n        return (\"adagrad-closure\",case[\"case\"],2)\n    result=outcome(lambda:optimizer.step(closure))\n    save(STAGES[3],[result],{\"closure_grad_enabled\":calls})\n    saved=optimizer.state_dict()\n    original_optimizer=optimizer\n    next_groups=[dict(group[\"config\"],lr=0.5,params=[parameters[i] for i in group[\"parameters\"]])\n                 for group in case[\"groups\"]]\n    optimizer=backend.optimizer(next_groups,case[\"constructor\"])\n    restored=outcome(lambda:optimizer.load_state_dict(saved))\n    identities=[]\n    for i,p in enumerate(parameters):\n        old=original_optimizer.state.get(p,{})\n        new=optimizer.state.get(p,{})\n        identities.append({\"parameter\":i,\"same_state_tensor_keys\":list(old)==list(new),\n                           \"tensor_identity_by_key\":{key:new.get(key) is value for key,value in old.items()}})\n    save(STAGES[4],[restored],{\"checkpoint_live_state_identity\":identities})\n    save(STAGES[5],[outcome(lambda:optimizer.zero_grad(set_to_none=False))])\n    save(STAGES[6],[outcome(lambda:optimizer.step())])\n    none_result=outcome(lambda:optimizer.zero_grad(set_to_none=True))\n    step_result=outcome(lambda:optimizer.step())\n    save(STAGES[7],[none_result,step_result])\n    assign(g1)\n    save(STAGES[8],[outcome(lambda:optimizer.step())])\n    need(len(stages)==9,\"all nine semantic stages observed\")\n    backend.close_optimizer(optimizer)\n    backend.close_optimizer(original_optimizer)\n    return {\"case\":case[\"case\"],\"name\":case[\"name\"],\"stages\":stages,\n            \"ordinary_tensor_inputs_only\":True,\"stages_observed\":9}\n",
+  "source_cases": {
+    "schema": "heptatorch.rmsprop-public-f32.predeclared20.v1",
+    "cases": [
+      {
+        "case": 0,
+        "name": "f32-rank0-layout-0",
+        "parameters": [
+          {
+            "shape": [],
+            "pstrides": [],
+            "gstrides": [],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 1,
+        "name": "f32-rank1-layout-1",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "name": "f32-rank2-layout-2",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              3
+            ],
+            "pstrides": [
+              1,
+              2
+            ],
+            "gstrides": [
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "name": "f32-rank2-layout-3",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              3
+            ],
+            "pstrides": [
+              7,
+              2
+            ],
+            "gstrides": [
+              3,
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "name": "f32-rank4-layout-4",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0,
+              "centered": true,
+              "maximize": true,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "name": "f32-rank5-layout-5",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              1,
+              2
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 6,
+        "name": "f32-rank17-layout-6",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 7,
+        "name": "f32-rank64-layout-7",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "pstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 8,
+        "name": "f32-rank5-layout-8",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              0,
+              3,
+              1,
+              1
+            ],
+            "pstrides": [
+              0,
+              7,
+              2,
+              1,
+              1
+            ],
+            "gstrides": [
+              0,
+              7,
+              2,
+              1,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [],
+            "gradient1_storage_bits": [],
+            "gradient2_storage_bits": [],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 9,
+        "name": "f32-rank64-layout-9",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              3
+            ],
+            "pstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [],
+            "gradient1_storage_bits": [],
+            "gradient2_storage_bits": [],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": false,
+              "maximize": true,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 10,
+        "name": "f32-rank1-layout-10",
+        "parameters": [
+          {
+            "shape": [
+              3
+            ],
+            "pstrides": [
+              2
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 11,
+        "name": "f32-rank2-layout-11",
+        "parameters": [
+          {
+            "shape": [
+              3,
+              2
+            ],
+            "pstrides": [
+              1,
+              3
+            ],
+            "gstrides": [
+              2,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 1,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 12,
+        "name": "f32-rank4-layout-12",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              2,
+              1,
+              3
+            ],
+            "pstrides": [
+              6,
+              3,
+              3,
+              1
+            ],
+            "gstrides": [
+              0,
+              1,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 13,
+        "name": "f32-rank17-layout-13",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              8,
+              2
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 14,
+        "name": "f32-rank64-layout-14",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              1,
+              2
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": true,
+              "maximize": true,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 15,
+        "name": "two-inline-groups",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [],
+            "pstrides": [],
+            "gstrides": [],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          },
+          {
+            "parameters": [
+              1
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": true,
+              "maximize": true,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 16,
+        "name": "two-rank5-rank17-groups",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "pstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "gstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          },
+          {
+            "parameters": [
+              1
+            ],
+            "config": {
+              "lr": 0.0625,
+              "alpha": 0.75,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "momentum": 0,
+              "centered": false,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 17,
+        "name": "active-and-undefined-gradient",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": true,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "config": {
+              "lr": 0.125,
+              "alpha": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "momentum": 0.5,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 18,
+        "name": "default-smoothing-vector33",
+        "parameters": [
+          {
+            "shape": [
+              33
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.01,
+              "alpha": 0.99,
+              "eps": 1e-8,
+              "weight_decay": 0,
+              "momentum": 0.9,
+              "centered": true,
+              "maximize": false,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      },
+      {
+        "case": 19,
+        "name": "broadcast-gradient-rows17",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              17
+            ],
+            "pstrides": [
+              17,
+              1
+            ],
+            "gstrides": [
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.01,
+              "alpha": 0.99,
+              "eps": 1e-8,
+              "weight_decay": 0.125,
+              "momentum": 0.9,
+              "centered": true,
+              "maximize": true,
+              "foreach": false,
+              "capturable": false,
+              "differentiable": false
+            }
+          }
+        ]
+      }
+    ],
+    "stages": [
+      "initial",
+      "undefined-gradient-step",
+      "first-step",
+      "second-step-with-closure",
+      "checkpoint-restored",
+      "zero-grad-tensor",
+      "zero-gradient-step",
+      "zero-grad-none-and-step",
+      "rebound-gradient-step"
+    ],
+    "expected_cases": 20,
+    "expected_stages": 180,
+    "parameter_dtype": "F32",
+    "default_scalar_dtype": "F32",
+    "ordinary_tensor_inputs_only": true,
+    "damaged_owner_cases": 0,
+    "malformed_wire_cases": 0,
+    "numerical_oracle": "fixed actual Torch single-tensor RMSprop",
+    "limits": {
+      "CPU_seconds": 90,
+      "alarm_seconds": 120,
+      "outer_seconds": 150,
+      "AS_bytes": 2147483648,
+      "nice": 19
+    },
+    "reference_executed": false,
+    "native_executed": false
+  },
+  "candidate_cases": {
+    "schema": "heptatorch.adagrad.public-f32.predeclared20.v1",
+    "cases": [
+      {
+        "case": 0,
+        "name": "adagrad-f32-rank0-layout-0",
+        "parameters": [
+          {
+            "shape": [],
+            "pstrides": [],
+            "gstrides": [],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 1,
+        "name": "adagrad-f32-rank1-layout-1",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 2,
+        "name": "adagrad-f32-rank2-layout-2",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              3
+            ],
+            "pstrides": [
+              1,
+              2
+            ],
+            "gstrides": [
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 3,
+        "name": "adagrad-f32-rank2-layout-3",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              3
+            ],
+            "pstrides": [
+              7,
+              2
+            ],
+            "gstrides": [
+              3,
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 4,
+        "name": "adagrad-f32-rank4-layout-4",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": true,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 5,
+        "name": "adagrad-f32-rank5-layout-5",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              1,
+              2
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 6,
+        "name": "adagrad-f32-rank17-layout-6",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 7,
+        "name": "adagrad-f32-rank64-layout-7",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "pstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 8,
+        "name": "adagrad-f32-rank5-layout-8",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              0,
+              3,
+              1,
+              1
+            ],
+            "pstrides": [
+              0,
+              7,
+              2,
+              1,
+              1
+            ],
+            "gstrides": [
+              0,
+              7,
+              2,
+              1,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [],
+            "gradient1_storage_bits": [],
+            "gradient2_storage_bits": [],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 9,
+        "name": "adagrad-f32-rank64-layout-9",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              3
+            ],
+            "pstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [],
+            "gradient1_storage_bits": [],
+            "gradient2_storage_bits": [],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": true,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 10,
+        "name": "adagrad-f32-rank1-layout-10",
+        "parameters": [
+          {
+            "shape": [
+              3
+            ],
+            "pstrides": [
+              2
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 0.75,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 11,
+        "name": "adagrad-f32-rank2-layout-11",
+        "parameters": [
+          {
+            "shape": [
+              3,
+              2
+            ],
+            "pstrides": [
+              1,
+              3
+            ],
+            "gstrides": [
+              2,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 12,
+        "name": "adagrad-f32-rank4-layout-12",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              2,
+              1,
+              3
+            ],
+            "pstrides": [
+              6,
+              3,
+              3,
+              1
+            ],
+            "gstrides": [
+              0,
+              1,
+              0,
+              0
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 13,
+        "name": "adagrad-f32-rank17-layout-13",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              16,
+              8,
+              2
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 1,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 14,
+        "name": "adagrad-f32-rank64-layout-14",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              1,
+              2
+            ],
+            "gstrides": [
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": true,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 15,
+        "name": "two-inline-groups",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [],
+            "pstrides": [],
+            "gstrides": [],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216
+            ],
+            "gradient1_storage_bits": [
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          },
+          {
+            "parameters": [
+              1
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": true,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 16,
+        "name": "two-rank5-rank17-groups",
+        "parameters": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              2,
+              3
+            ],
+            "pstrides": [
+              6,
+              6,
+              6,
+              3,
+              1
+            ],
+            "gstrides": [
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              2
+            ],
+            "pstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "gstrides": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          },
+          {
+            "parameters": [
+              1
+            ],
+            "config": {
+              "lr": 0.0625,
+              "lr_decay": 0.125,
+              "eps": 0.25,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 17,
+        "name": "active-and-undefined-gradient",
+        "parameters": [
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          },
+          {
+            "shape": [
+              2
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608
+            ],
+            "undefined_gradient": true,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0,
+              1
+            ],
+            "config": {
+              "lr": 0.125,
+              "lr_decay": 0.5,
+              "eps": 0.25,
+              "weight_decay": 0,
+              "initial_accumulator_value": 1,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 1,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 18,
+        "name": "adagrad-default-vector33",
+        "parameters": [
+          {
+            "shape": [
+              33
+            ],
+            "pstrides": [
+              1
+            ],
+            "gstrides": [
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.01,
+              "lr_decay": 0,
+              "eps": 1e-10,
+              "weight_decay": 0,
+              "initial_accumulator_value": 0,
+              "foreach": false,
+              "maximize": false,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      },
+      {
+        "case": 19,
+        "name": "broadcast-gradient-rows17",
+        "parameters": [
+          {
+            "shape": [
+              2,
+              17
+            ],
+            "pstrides": [
+              17,
+              1
+            ],
+            "gstrides": [
+              0,
+              1
+            ],
+            "storage_offset": 0,
+            "gradient_storage_offset": 0,
+            "parameter_storage_bits": [
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256,
+              1073741824,
+              3225419776,
+              1065353216,
+              3221225472,
+              1056964608,
+              3204448256
+            ],
+            "gradient1_storage_bits": [
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000,
+              3204448256,
+              1040187392,
+              1052770304,
+              1048576000
+            ],
+            "gradient2_storage_bits": [
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648,
+              1056964608,
+              1048576000,
+              3192704205,
+              3196059648
+            ],
+            "undefined_gradient": false,
+            "dtype_code": 0
+          }
+        ],
+        "groups": [
+          {
+            "parameters": [
+              0
+            ],
+            "config": {
+              "lr": 0.01,
+              "lr_decay": 0.125,
+              "eps": 1e-10,
+              "weight_decay": 0.125,
+              "initial_accumulator_value": 0.125,
+              "foreach": false,
+              "maximize": true,
+              "differentiable": false,
+              "fused": false
+            }
+          }
+        ],
+        "constructor": {
+          "lr": 0.01,
+          "lr_decay": 0,
+          "weight_decay": 0,
+          "initial_accumulator_value": 0.125,
+          "eps": 1e-10,
+          "foreach": false,
+          "maximize": false,
+          "differentiable": false,
+          "fused": false
+        }
+      }
+    ],
+    "stages": [
+      "initial",
+      "undefined-gradient-step",
+      "first-step",
+      "second-step-with-closure",
+      "checkpoint-restored",
+      "zero-grad-tensor",
+      "zero-gradient-step",
+      "zero-grad-none-and-step",
+      "rebound-gradient-step"
+    ],
+    "expected_cases": 20,
+    "expected_stages": 180,
+    "parameter_dtype": "F32",
+    "default_scalar_dtype": "F32",
+    "ordinary_tensor_inputs_only": true,
+    "damaged_owner_cases": 0,
+    "malformed_wire_cases": 0,
+    "numerical_oracle": "new fixed Torch2.15.0+cpu/d0f2af8, single tensor Adagrad",
+    "limits": {
+      "CPU_seconds": 90,
+      "alarm_seconds": 120,
+      "outer_seconds": 150,
+      "AS_bytes": 2147483648,
+      "nice": 19
+    },
+    "reference_executed": false,
+    "native_executed": false
+  },
+  "changes": [
+    "explicit new Adagrad optimizer and fixed source identity",
+    "same twenty complete ordinary tensor layouts; Adagrad hyperparameters predeclared",
+    "constructor arguments passed on initial creation and checkpoint replacement",
+    "state keys restricted to step and sum",
+    "all original site/RECORD/physical-final-reread and 90/120/150/2GiB controls unchanged"
+  ],
+  "Torch_executed": false,
+  "native_executed": false
+}
