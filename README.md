@@ -70,7 +70,7 @@ The [earlier 88f4 formal run](https://github.com/TrillionniumFoundation/HeptaTor
 
 The [native F64 increment](tools/current_runtime/adam_f64_inline_state_v1/README.md) enables ranks0–4 through three HIA state functions and the existing native F64 arithmetic. Twenty F64 cases and four F32 controls passed all24 cases /216 stages against a fixed reference, including72 real updates, views, AMSGrad, empty tensors and checkpoint restoration. The step scalar remains F32; moments match the parameter dtype. Independent MACHINE64 passed all64 objects and26,770 imported call occurrences for image `c4141147`.
 
-[Checkpoint213](reports/checkpoint213-root-review/ROOT_REVIEW.json) retains the exact complete source changes, portable113-file reconstruction, client14, original build/reference/native reports and machine proof. This source is a separate candidate from the installable38b5 bundle above. Its high-rank successor is undergoing its own validation.
+[Checkpoint213](reports/checkpoint213-root-review/ROOT_REVIEW.json) retains the exact complete source changes, portable113-file reconstruction, client14, original build/reference/native reports and machine proof. This source is a separate candidate from the installable38b5 bundle above. The [rank5–64 successor](tools/current_runtime/adam_f64_rank64_state_v2/README.md) now passes its own complete source gate, fresh native65, independent MACHINE64 and exact113-file reconstruction. Its new native20 application passes all20 cases /180 stages /60 updates against the fixed reference, with15,027 complete frame pairs under the original90 CPU /120 alarm /150 outer seconds and2GiB limits.
 
 ## Work toward the complete PyTorch target
 
