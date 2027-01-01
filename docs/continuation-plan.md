@@ -1,6 +1,16 @@
 # HeptaTorch continuation plan
 
-## Current continuation: complete original finite Owner CI success
+## Current continuation: complete public cases and layout bottleneck
+
+[Checkpoint 165](../reports/checkpoint165-root-review/ROOT_REVIEW.json) records new complete public observations on their exact source identities. The new `a9d1d18f` **Float64 rank-64 contiguous SGD case 21 passed all 16 frames**, using **55.650 CPU seconds /56.084 wall seconds**, with every original resource predicate satisfied and all 177 original output members retained. Its older 98.630-second CPU overrun remains preserved under its earlier source identity.
+
+The same candidate's **Float32 rank-64 strided case 11 remains failed**: eight frames completed, and `decay-maximize-first` reached **20,000,001 source steps** in the rank-N pointwise-layout permutation comparator. It used **105.041 CPU seconds**, exceeding the unchanged 90-second limit. All 106 original output members, the complete 56,983,705-byte decoded failure trace, exact call stack, streams and terminal are preserved. The next optimization targets repeated geometry reads in that original layout path; no step or CPU limit was raised.
+
+The where promotion candidate now has **15 complete successful cases, indices 0–14**, including twelve further cases with 684 complete original files. The separately preserved first failure of case 3 remains unchanged. Case 15 later exited with SIGKILL before producing a report; its cause is unestablished. Cases 15–21 and the original 13 guards /256 casts /2 mutants still require complete HIA outcomes. Root wholly read all new payloads and independently reassembled all twelve where ZIPs and both complete SGD ZIPs from their exact Git parts.
+
+The complete fixed-reference installation, all 15,566 file hashes, pip report, actual oracle and reinstall inputs were preserved before removing its exact local site, releasing 833,482,752 allocated bytes. Thirty-seven already frozen duplicate transport JSON files were also reclaimed while preserving all complete ZIPs, indexes and unique originals. The local executor subsequently disconnected during a separate empty-gradient case 3; its terminal is unavailable and that attempt remains unconfirmed. Source work and remote fixed-input preparation continue with explicit new execution identities. Full SOURCE, Core, native and whole-rewrite qualification remain open.
+
+## Complete original finite Owner CI success
 
 [Checkpoint 164](../reports/checkpoint164-root-review/ROOT_REVIEW.json) preserves the [complete successful finite Owner CI execution](../reports/current4483-finite-owner53077317654-complete-v1/README.md), run **53077317654**, at its exact original head `f73a8615`. The actual model completed **52 entry cases /7 header cases /96 truncated prefixes /2 mutant refusals**, with the 65,536-alias source witness bound. The original system service recorded **9.693 CPU seconds, 9.833 wall seconds and 207,446,016 bytes peak memory** under its original 90 CPU seconds /120 wall seconds /2 GiB limits. The original wait, both stream EOFs and retired cgroup were preserved.
 

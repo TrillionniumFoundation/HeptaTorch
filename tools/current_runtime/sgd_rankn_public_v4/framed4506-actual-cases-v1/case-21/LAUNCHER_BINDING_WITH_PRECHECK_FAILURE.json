@@ -1,0 +1,27 @@
+{
+  "schema": "heptatorch.rankn-sgd.launcher-whole-binding.v1",
+  "original_known_git_blob": "06f470596ede5079429d8af01acca68fa43c2840",
+  "correct_fixed_source": {
+    "bytes": 3282,
+    "sha256": "54b9e040d41c45114ecf2ac190dd70d2078e735947ad79ecfbc32f58d637d275",
+    "sha1": "df725c3f5a042d8db6d668d56f78b879fc7d94b5",
+    "git_blob_sha": "06f470596ede5079429d8af01acca68fa43c2840"
+  },
+  "actual_whole_read_equals_original": true,
+  "actual_whole_read_tool": {
+    "chunk_id": "072f78",
+    "wall_time_seconds": 0.000027962,
+    "exit_code": 0,
+    "original_token_count": 821,
+    "output": "#!/usr/bin/env python3\n\"\"\"Run one explicitly pinned source diagnostic with complete EOF and no retry.\"\"\"\nimport argparse, hashlib, json, os, signal, subprocess, sys, time\nfrom pathlib import Path\ndef need(x,m):\n    if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return (json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef put(p,b):\n    with p.open(\"xb\") as f:f.write(b);f.flush();os.fsync(f.fileno())\n    need(p.read_bytes()==b,\"complete physical readback\")\ndef main():\n    ap=argparse.ArgumentParser(allow_abbrev=False)\n    ap.add_argument(\"--request\",type=Path,required=True)\n    ap.add_argument(\"--request-sha256\",required=True)\n    ap.add_argument(\"--directory\",type=Path,required=True)\n    a=ap.parse_args()\n    raw=a.request.read_bytes();need(hashlib.sha256(raw).hexdigest()==a.request_sha256,\"fixed request\")\n    q=json.loads(raw);worker=Path(q[\"worker\"][\"path\"]);body=worker.read_bytes()\n    need(pin(body)=={k:q[\"worker\"][k] for k in (\"bytes\",\"sha256\")},\"whole fixed worker\")\n    need(q[\"limits\"]==dict(CPU_seconds=90,alarm_seconds=120,outer_seconds=150,AS_bytes=2147483648,nice=19,aggregate_cgroup_enforced=False),\"exact original diagnostic limits\")\n    need(q[\"native_executed\"] is False and q[\"Torch_executed\"] is False,\"source only\")\n    os.nice(max(0,19-os.nice(0)))\n    a.directory.mkdir(parents=True,exist_ok=False)\n    argv=[sys.executable,\"-I\",\"-S\",\"-B\",str(worker)]+q[\"arguments\"]\n    put(a.directory/\"REQUEST.json\",raw)\n    started=time.monotonic();r=dict(request=pin(raw),argv=argv,retry_count=0,started=False,timed_out=False)\n    child=None;out=err=b\"\"\n    try:\n        child=subprocess.Popen(argv,cwd=a.directory,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n        r.update(started=True,pid=child.pid,pgid=os.getpgid(child.pid))\n        try:out,err=child.communicate(timeout=150)\n        except subprocess.TimeoutExpired:\n            r[\"timed_out\"]=True;os.killpg(child.pid,signal.SIGKILL);r[\"group_kill_sent\"]=True\n            out,err=child.communicate(timeout=5)\n        r.update(stdout_eof=True,stderr_eof=True,exit_code=child.returncode,child_reaped=child.poll() is not None)\n        try:os.killpg(child.pid,0);r[\"process_group_gone\"]=False\n        except ProcessLookupError:r[\"process_group_gone\"]=True\n        need(worker.read_bytes()==body,\"worker unchanged\")\n    except BaseException as e:\n        r[\"supervisor_error\"]=dict(type=type(e).__name__,message=str(e))\n        if child is not None and child.poll() is None:\n            os.killpg(child.pid,signal.SIGKILL);out,err=child.communicate(timeout=5)\n            r.update(group_kill_sent=True,stdout_eof=True,stderr_eof=True,exit_code=child.returncode,child_reaped=True)\n    finally:\n        r[\"elapsed_seconds\"]=time.monotonic()-started\n        for name,data in ((\"stdout.original.log\",out),(\"stderr.original.log\",err)):\n            put(a.directory/name,data);r[name]=pin(data)\n        put(a.directory/\"TERMINAL.json\",enc(r));print(json.dumps(r,sort_keys=True),flush=True)\n    return 0 if r.get(\"exit_code\")==0 and r.get(\"child_reaped\") and r.get(\"process_group_gone\") and not r[\"timed_out\"] and \"supervisor_error\" not in r else 1\nif __name__==\"__main__\":raise SystemExit(main())\n"
+  },
+  "prior_local_pin_comparison_failed": {
+    "chunk_id": "d1995d",
+    "wall_time_seconds": 0.128622492,
+    "exit_code": 1,
+    "original_token_count": 46,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 3, in <module>\nAssertionError\n{\"bytes\": 3282, \"sha256\": \"54b9e040d41c45114ecf2ac190dd70d2078e735947ad79ecfbc32f58d637d275\"}\n"
+  },
+  "prior_failure_cause": "The manually transcribed expected digest literal was wrong; the original launcher source and physical file are unchanged and now compared in full against the already frozen original body.",
+  "source_model_was_not_dispatched_by_either_preflight": true
+}
