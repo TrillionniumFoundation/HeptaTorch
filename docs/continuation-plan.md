@@ -2076,3 +2076,11 @@ input-version inventories. Actual full-reader qualification remains pending.
 Both original numerical workers remain failures with 384 completed matches
 each. Registry and full-target counts are unchanged. Complete checkpoint121
 publication receipt is retained.
+
+## Checkpoint 203 — measured compact runtime and preserved Adam second-step failure
+
+The new MOV32 compiler completed the same 64 runtime units and linker under the original caps. Its measured image is 16,441,344 bytes, saving 327,680 bytes and leaving 335,872 bytes below the original 16 MiB cap. Complete native outputs, all 64 inputs and objects, full two-file package relation, and independent capsule readback are committed. Whole-machine semantic equivalence and new application qualification remain separate obligations.
+
+The unique Adam28 run against source82680/image1dd55c exited 1: eight low-rank cases passed all nine observations, and all 20 high-rank cases matched initial and first-step values before step two returned status9. All 112 completed comparisons and full failed case streams are preserved. The earlier76a source-only failure and its full428 originals are also retained. No failed identity was replayed or reclassified.
+
+Root independently completed the82680 machine64 reader in session8614: all64 objects, 26,767 imported call occurrences and complete image passed the unchanged computational checks. Required stack is470,176 bytes; the complete4,077,153-byte proof is carried losslessly. This is local machine evidence, without aggregate cgroup qualification. Current-release formal run53158700951 was still queued at publication preparation. Default complete-target counters remain0/2590,0/688,0/17; original source job11116 remainsUNKNOWN. See reports/checkpoint203-root-review/ROOT_REVIEW.json and the installed whole ledgers.
