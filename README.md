@@ -4,23 +4,13 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
-[Checkpoint 233](reports/checkpoint233-root-review/ROOT_REVIEW.json) fixes high-rank low-precision Adam plan generation in HIA. A dedicated planner clone uses the admitted rankN private-state validator, and the scalar67 step loop calls that clone. The original planner, other callers and63 other units remain unchanged. The **4,627-function** source passes complete restoration, fresh native64+link and MACHINE64 inspection. All **12 original cases /108 lifecycle stages now pass**, closing the four first-step failures recorded earlier.
+[Checkpoint 234](reports/checkpoint234-root-review/ROOT_REVIEW.json) records **20/20 RMSprop cases /180 lifecycle stages passing** on source fb49ad9f and image992e1294, including public state, checkpoint loading and ordinary cleanup. All original comparisons and resource limits are unchanged. The same source passes the original **12 low-precision Adam/AdamW cases /108 stages** after the scoped planner repair.
 
-The new rank5/17/64 layout cohort passes8 cases and exposes4 further failures for transposed parameter states: state publication succeeds, then physical dtype metadata query96/mode6 returns status9 before the update. All8 passing cases complete their nine stages, including gaps, broadcast gradients, empty tensors and vector tails. This distinct metadata path is the next active repair.
+The **4,627-function /64-unit** candidate passes fresh native64+link and complete MACHINE64 inspection, with27,230 imported calls and470,704 bytes of required stack. Its16,654,336-byte image remains within the original16MiB cap. The new rank5/17/64 layout cohort passes8 complete cases and exposes4 transposed-state metadata failures. Complete original records are preserved and the descriptor-read path is under repair.
 
-[Checkpoint 232](reports/checkpoint232-root-review/ROOT_REVIEW.json) merges the high-rank low-precision implementation with the held-release repair into a complete **4,626-function /64-unit** source package. All113 files restore exactly and the original source gate passes; unit04 and unit18 remain at256 declarations. It also retains the complete original Adagrad20 execution, all90 original files from the failing low-precision cohort and all67 original composed-runtime CI result files.
+The [new lossless CI log transport](tools/current_runtime/composed_public_optimizers_alpha_log_pack_v2/COMPLETE_DELIVERY.json) reduces the observed3,138,396-byte output to1,176,715 bytes and restores all67 original files byte for byte under30 CPU /45 wall /256MiB. Future workflow integration remains pending; the earlier CI53202693692 log-print timeout is preserved.
 
-The completed composed-runtime CI is now bound to its exact **16,560,128-byte** image and whole machine proof. Its native and machine stages stayed within their actual4GiB service cgroups, with peaks of327,995,392 and298,455,040 bytes. The overall log-print timeout remains recorded. The separate low-precision planner repair is undergoing its own new native build and application checks.
-
-[Checkpoint 231](reports/checkpoint231-root-review/ROOT_REVIEW.json) adds the complete **4,626-function high-rank low-precision Adam/AdamW source**, its exact client change and independently restored full source relation. Its actual local native build compiles all64 units and links a **16,650,240-byte** image. Independent MACHINE readback checks all64 objects and **27,227 imported calls** under the unchanged compiler/linker limits.
-
-The same image passes **20 Adagrad cases /180 fixed-reference lifecycle stages**, including public state and ordinary cleanup. The existing low-precision Adam cohort exposes a remaining defect: **8 cases pass completely; 4 rank5 cases return status9 on their first update**. A scoped plan-generation repair is in progress. The newly fixed rank5/17/64 layout reference passes **12 cases /108 stages** in PyTorch; its HIA execution is pending that repair.
-
-The composed held-release repair also passes the complete original source gate. Moving one unchanged helper to its sole caller's unit keeps both affected units at the original **256-declaration limit**. Its merged native application remains a separate qualification step.
-
-The [complete composed-source CI run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53202693692) has successful native65, MACHINE64 and final-join stages. The overall workflow failed while printing the complete log within its one-minute step limit. Root has read the complete **926-member artifact** and all67 log-carried files; the historical failure is retained and log transport is being repaired for future runs.
-
-The installed release below remains **8b83e0a1**. Full PyTorch qualification is still **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
+The complete earlier bcf native/MACHINE archive, all53 planner diagnostic records, all90 successful original Adam lifecycle records, and all102 new layout files and controls are retained. The installed release below remains **8b83e0a1**, and full-target qualification remains **0/2,590 schemas,0/688 derivatives and0/17 complete subsystems**.
 
 ## Install and run the current release
 
