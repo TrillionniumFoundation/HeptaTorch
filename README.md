@@ -47,10 +47,11 @@ with h.TensorSession(installed / "bin/heptatorch") as session:
 | Whole machine readback | All64 objects and26,768 imported call occurrences pass;470,272-byte required stack;complete4,074,389-byte proof retained |
 | Adam and AdamW | All28 fixed cases and252 stages match the preserved reference;84 real updates and20,363 complete frame pairs;rank0/4/5/17/64,AMSGrad,views,empty tensors and checkpoint restoration covered |
 | Installed F32/F64 SGD | All48 fixed cases pass the independent exact dyadic oracle;5,640 complete frame pairs and88 version4 updates |
+| Installed Half/BF16 SGD | All20 fixed cases and140 states match the preserved reference;14,816 complete frame pairs,120 version5 updates and300 successful public53 observations |
 | Installed F32/BF16 smoke | Both rank5 cases and all64 frame pairs pass using the restored client and executable |
 | Offline installation | All130 files /50,370,719 payload bytes restored and verified;installation uses no network |
 
-[Checkpoint208](reports/checkpoint208-root-review/ROOT_REVIEW.json) binds each result to its exact source,client,image,original controls and resource limits. The new release has local build and application results; its formal CI remains to be run. The complete earlier formal CI archive is now retained,including all445 members and the original four stage outcomes.
+[Checkpoint208](reports/checkpoint208-root-review/ROOT_REVIEW.json) binds each result to its exact source,client,image,original controls and resource limits. [Checkpoint210](reports/checkpoint210-root-review/ROOT_REVIEW.json) adds the complete original native65 source/tool/object archive and a new installed Half/BF16 cohort. The new release has local build and application results;its formal CI is being prepared. The complete earlier formal CI archive is now retained,including all445 members and the original four stage outcomes.
 
 Earlier source88f4 results remain in [Checkpoint196](reports/checkpoint196-root-review/ROOT_REVIEW.json), [Checkpoint197](reports/checkpoint197-root-review/ROOT_REVIEW.json) and [Checkpoint198](reports/checkpoint198-root-review/ROOT_REVIEW.json). In particular,the earlier Half/BF16 public20 and materialized42 cohorts and42 source components retain their own image identities. The two native cohorts share two fixture definitions. The [earlier release](runtime/current88f4_release_v1/README.md) and [earlier compact image](runtime/current88f4_mov32_release_v1/README.md) remain available with their original records.
 

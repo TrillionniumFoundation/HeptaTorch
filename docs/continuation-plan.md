@@ -2129,3 +2129,14 @@ The isolated public SGD client now preserves repeated parameter occurrences,shar
 The entire original MOV32 relation is retained: all128 old/new objects,both images,2,545,769 instructions,65,894 replacements and335,721,066 decoded proof bytes,plus the startup RCX relation and all original unsuccessful reader records. The compact compiler formal run53162950886 now has its full582-member archive,all4 service outcomes,69 tools,full64 objects and complete machine proof. The installed CP208 SGD48 job31761 now has its full316-member raw I/O and input archive. All617 component payload paths were read back whole from Git before publication;one transient immutable-blob fetch failure was retried as a read only.
 
 Next active work: a new offline package containing the repeated-parameter client,original unique-SGD48 regression,latest38b5 formal CI and native F64 Adam/AdamW support. Original job11116 stays UNKNOWN. Complete-target acceptance stays0/2590 schemas,0/688 derivatives and0/17 subsystems.
+
+
+## Checkpoint210 — complete latest build and installed Half/BF16 regression
+
+Parent: `353716dde5f2555a565be3d9f52dde700cc989e2`. [Root review](../reports/checkpoint210-root-review/ROOT_REVIEW.json).
+
+The original native65 session88690 is now retained as a complete339-original-file selection and341-member archive: all113 package files,both complete tools,all204 native output files,full preparation/control relations,14 explicitly selected executor records and the retained old compiler. All116 native input content roles and116 preparation roles are resolved by full bytes;the independent inverse restores and rereads all127,643,152 decoded bytes. No original compiler,linker,native image,VM or checker was rerun.
+
+The installed0193559b image and c0a8 client also completed the original20 Half/BF16 SGD cases /140 states in unique session65089. All14,816 frames,120 v5 updates and300 public53 observations match the fixed reference;actual childCPU35.915984 seconds andwall38.766092 seconds pass the unchanged90CPU/120alarm/150outer/2GiB limits. Full195-member raw I/O and input custody is retained,and the exact auditor independently replays every original trace. Initial static-name checker and transport property-order failures remain recorded;they were not application reruns.
+
+Root independently read back all201 component payloads /42,848,494 bytes from Git. The new repeated-parameter client is still isolated from this fixed CP208 release while its new package and original unique-SGD48 regression are prepared. Formal CI and F64 Adam/AdamW remain active implementation tasks. Complete-target counts stay0/2590,0/688,0/17;source job11116 remains UNKNOWN.
