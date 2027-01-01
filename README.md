@@ -38,6 +38,10 @@ with h.TensorSession(installed / "bin/heptatorch") as session:
     print(struct.unpack("<2f", parameter.to_bytes()))  # (1.0625, 1.8125)
 ```
 
+## Compact-compiler installation candidate
+
+A separate [compact-compiler package](runtime/current88f4_mov32_release_v1/README.md) is now installable offline. Its 16,441,344-byte image saves 327,680 bytes. A fresh installation restored all130 members, and its actual F32/BF16 SGD smoke passed both cases and all64 complete frame pairs. [Checkpoint205](reports/checkpoint205-root-review/ROOT_REVIEW.json) retains the original controls and complete execution records. Whole-machine equivalence and formal CI results for this compiler are tracked separately.
+
 ## Current verified behavior
 
 | Area | Observed result | Complete records |
