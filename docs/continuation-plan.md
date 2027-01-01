@@ -2162,3 +2162,12 @@ The new complete130-member offline release includes the previously validated e20
 Exact preceding release formal run53174234280, head0cca47e6, attempt1 is observed completed/success; its c0a8 client identity remains separate from this e203 bundle. Full original artifact preservation is active. Low-rank F64 Adam/AdamW24 and independent MACHINE64 have passed and are being sealed. The corrected high-rank source8b83e0a1 adds the ordinary-moment dtype gate and is undergoing its own new native65 and fixed20 application qualification. The intermediate cdc93 source/build is preserved without claiming application success.
 
 Complete-target counters stay0/2590,0/688,0/17; original source job11116 stays UNKNOWN.
+
+
+## Checkpoint213 — native F64 Adam/AdamW ranks0–4 and independent machine64
+
+Parent: `62d6591602555fc022db9e92bf842531074f3fa6`. [Root review](../reports/checkpoint213-root-review/ROOT_REVIEW.json).
+
+Three complete HIA public-state functions now admit F64 ranks0–4, retaining F32 rank0–64, scalar F32 step and moment dtype equality. The fce3c16f source contains4540 functions /44506 blocks /210354 operations across64 units;4537 bodies and63 units are byte-exact. Portable source restoration reads the fixed parent and restores all113 exact candidate members. Unique build47519 compiles all64 units and links imagec4141147,16445440 bytes, in77.814311 seconds. New reference11853 and native77701 pass24 cases /216 stages,including20 F64 cases and4 F32 controls. Native completes17189 frames /216 public53 observations /72 updates in38.82919 childCPU and40.881439 wall seconds under unchanged90/120/150/2GiB.
+
+Independent machine36712 passes all64 objects /26770 imported calls,required stack470272 and full4076564-byte proof. CPU6.855364/wall7.057881 under original600/4GiB/unlimitedCPU/nice19. Complete original preparation failure and independent binding repair remain retained. Root verifies170 component payloads /12359257 bytes from Git. Full application/native binary custody follows as additive records;core-stage pending fields remain historical. Default offline release staysCP212;high-rank successor8b83e0a1 receives separate qualification. Full-target counts stay0/2590,0/688,0/17 and original11116UNKNOWN.

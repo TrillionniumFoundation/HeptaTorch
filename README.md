@@ -66,6 +66,12 @@ The [exact38b5 formal run](https://github.com/TrillionniumFoundation/HeptaTorch/
 
 The [earlier 88f4 formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53158700951) and [compact compiler formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53162950886) also passed their original stages. Checkpoints208 and209 retain their complete original archives. A separate reader checked all 2,545,769 old/new instructions, 65,894 MOV32 replacements, 80,816 branches, 51,823 direct calls and both complete images. Earlier numerical cohorts retain their original source, client and image identities.
 
+## F64 Adam and AdamW implementation
+
+The [native F64 increment](tools/current_runtime/adam_f64_inline_state_v1/README.md) enables ranks0–4 through three HIA state functions and the existing native F64 arithmetic. Twenty F64 cases and four F32 controls passed all24 cases /216 stages against a fixed reference, including72 real updates, views, AMSGrad, empty tensors and checkpoint restoration. The step scalar remains F32; moments match the parameter dtype. Independent MACHINE64 passed all64 objects and26,770 imported call occurrences for image `c4141147`.
+
+[Checkpoint213](reports/checkpoint213-root-review/ROOT_REVIEW.json) retains the exact complete source changes, portable113-file reconstruction, client14, original build/reference/native reports and machine proof. This source is a separate candidate from the installable38b5 bundle above. Its high-rank successor is undergoing its own validation.
+
 ## Work toward the complete PyTorch target
 
 Full default acceptance is **0/2,590 operator schemas, 0/688 derivatives and 0/17 complete subsystems**. These counters measure complete target contracts; they do not count finite cases or implemented HIA functions. The authoritative target remains [full-acceptance.json](compatibility/full-acceptance.json).
