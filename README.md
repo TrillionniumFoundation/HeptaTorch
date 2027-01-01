@@ -2,6 +2,12 @@
 
 HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels compile to a native Linux x86-64 executable; a Python client supplies the public transport interface. The current release contains **4,540 HIA functions across 64 units**. The full PyTorch rewrite is in progress.
 
+## Latest source increment
+
+[Checkpoint 228](reports/checkpoint228-root-review/ROOT_REVIEW.json) prepares the complete composed optimizer source with the exact Adagrad SSA repair. Its runtime is **4,588 functions /44,768 blocks /211,656 operations**, SHA256 `0b78d42f…`. The [complete source delta and restorer](tools/current_runtime/composed_public_optimizers_alpha_v1/README.md) preserve all 113 package members and the 14-file public client. Root checked all 138 original archive members and the complete runtime/unit inverse. The new Python source gate and native build still require execution.
+
+The [one-time compiler workflow](.github/workflows/heptatorch-adagrad-state-bind-alpha-once-v1.yml) checks the repaired isolated Adagrad function and its complete earlier unit against the fixed original compiler. It preserves the original 14 caps, exact resource bounds, complete artifacts and bounded original-result log transport. Its two-input result does not qualify the larger composed runtime. The installed default below remains unchanged.
+
 ## Install and run the current release
 
 The **8b83e0a1 + MOV32 + F64 rank64 Adam/AdamW + repeated-parameter SGD** bundle contains the complete HIA source package, validated client and native image. Installation requires Python 3 on Linux x86-64 and reads the checked-in files without a network request.
