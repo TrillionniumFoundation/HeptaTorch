@@ -1,0 +1,15 @@
+# Explicit current4483 semantic projection35
+
+This is the complete executed source constructor for the fixed physical runtime 917d6c66328fd743545e338ba41b0d05179e8090ed2699c5cce6c80305fc71d2. It appends two proven word-reader replacements to the existing33 complete source projections. The original VM and fixture primitive hashes remain unchanged. The ee60 empty-gradient candidate is a separate source identity.
+
+The actual Mac job1a2ceea2940-13a23-61a2 exited0, without timeout, with durable complete stdout2594B and stderr0B. Its wrapper observed14.260919000022113 seconds, total processCPU13.333835 seconds and peakRSS504381440B. CPU60/alarm90/outer90 were requested, and the actual CPU/elapsed/RSS measurements were within those numeric ceilings. The Mac2GiB AS request was rejected and is fully preserved. The records do not claim Linux aggregate enforcement or SOURCE admission.
+
+The constructor retains all4483 functions and ABIs, the original33 projection stages, all157 Owner edit-chain prefixes, all147 inherited prefix records and all27 helpers. It adds only getw and so_uget semantic projection edits justified by the complete source-owned first-trap proof. All4448 remaining bodies are exactly actual physical bodies. The resulting source is15,690,136B,4483functions,44487blocks and210318instructions. The complete157-row model union is6,057,644B.
+
+The entire parent proof is read and strictly decompressed with the original128MiB ceiling. The original positioned inverse is repeated, the original8 and additional24 construction refusals reproduce exactly, the original8 algorithms also execute on the new model35 source, and12 new projection-consumer refusals execute. The full two-reader proof, including14 real semantic source mutants, is independently reexecuted and exactly equals the fixed230,857B certificate.
+
+The new complete source proof is13,158,910B canonical JSON, carried by its exact original1,688,395B zlib stream. All26 fixed-version64KiB pages and final file_info are complete. Four complete Git JSON groups carry the original bytes; the transport verifies fullSHA256 and computed binary Git identity. The raw binary Git object itself was not created. The original packed two-field contract is unchanged.
+
+The proof embeds the entire new canonical Owner union, all35 complete projection bodies and stages, all4483 body/ABI/call rows and the full refusal records. A separate whole-output reconstruction reader will materialize and compare the three non-proof outputs; until that actual inverse is delivered their original direct bodies are not separately claimed as recovered. The prior33 source proof's complete79-page transport is separately frozen under ledger c2b4385640b11091da68ea1803f3786b6a7bd008.
+
+No Owner or Core model was executed in this constructor. The original Core grant remains false, the complete original32 SOURCE admission remains pending, and the full SOURCE supervisor retains180/420 seconds and2GiB with all original physical, same-UID user-bus and permission gates.

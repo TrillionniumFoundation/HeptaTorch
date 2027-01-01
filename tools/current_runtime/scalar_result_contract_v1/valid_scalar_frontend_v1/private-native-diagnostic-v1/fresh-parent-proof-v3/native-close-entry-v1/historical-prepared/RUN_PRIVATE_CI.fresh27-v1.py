@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Fixed-input preparation and complete capture for the private27 CI experiment."""
+import argparse,ast,base64,hashlib,importlib.util,json,os,stat,sys,urllib.error,urllib.parse,urllib.request,zipfile
+from pathlib import Path,PurePosixPath
+BASE='tools/current_runtime/scalar_result_contract_v1/valid_scalar_frontend_v1/private-native-diagnostic-v1'
+NEW=BASE+'/fresh-parent-proof-v3'
+PAIR='tools/current_runtime/scalar_result_contract_v1/valid_scalar_frontend_v1/typemeta-scalar-pair-projection-v1/fresh-proof-recovery-v3'
+ZIP_PIN={'bytes':31516110,'sha256':'b8e41fecb79cf3274bb0292d606cbc9e60c3a5b7d4710a0cd6455f9e4d24a2cd'}
+PAIR_PIN={'bytes':3518209,'sha256':'3ddff4bf3f7d7243caf0c8eb4fb224a56237cd7237510407967214852abe93e0'}
+PAIR_INDEX={'bytes':1746,'sha256':'95075af786b57eb94095227abfae7e06062688185c31490f03a71f0ee1931e1d'}
+CONTROLS={
+ 'COMMON.py':(BASE+'/COMMON.py',17951,'28aef3bba3cccb07ffc7d2159a5e7a943c2ba5819a19f9d714487176e96e28e4'),
+ 'CHECK_PRIVATE_DIAGNOSTIC_SOURCE.py':(BASE+'/CHECK_PRIVATE_DIAGNOSTIC_SOURCE.py',16633,'ae65ec4626036808633cbae2a8c707d0e2d93a90abd6440519a581afc877bc0f'),
+ 'ADMIT_FRESH_PAIR_PROOF.py':(NEW+'/ADMIT_FRESH_PAIR_PROOF.py',10878,'ebdb7d60bf701172fde797eb45a46a551b5586c016226a4a02ca6750318873fa'),
+ 'BUILD_PRIVATE_DIAGNOSTIC.py':(NEW+'/BUILD_PRIVATE_DIAGNOSTIC.py',16482,'dc4074f8f1eae464b393b2218506bf95a788f1d8aa7aec50b39cca758e57e329'),
+ 'RUN_PRIVATE_NATIVE_STAGE.py':(NEW+'/RUN_PRIVATE_NATIVE_STAGE.py',6787,'f303cf0d5cb3e496b8f754cffbcfa9b91135f6732c5cc3fe28999363b98ca40a'),
+ 'READ_PRIVATE_DIAGNOSTIC_MACHINE.py':(NEW+'/READ_PRIVATE_DIAGNOSTIC_MACHINE.py',19335,'2da9dcf13186947ab07fcdb86153fb555343e60087d3e8db1f0b83b69c08824e'),
+ 'RUN_PRIVATE_READBACK_STAGE.py':(NEW+'/RUN_PRIVATE_READBACK_STAGE.py',6669,'680a4ec3f588839dd296900b5b465bc529fd8617124ea57ccc06134789f3a939'),
+ 'original-header/MACHINE64.original.py':(NEW+'/original-header/MACHINE64.original.py',42216,'e9a64099c2e37d790046763a09cec0bf0087fc3c9cc64b19cc743d89dd239f45'),
+ 'original-header/COMPLETE_ORIGINAL_HEADER.py':(NEW+'/original-header/COMPLETE_ORIGINAL_HEADER.py',24974,'039ab78d2d91a4da234262192f33374b02ca8627bc4bf72d212ca3821bd5e39c')}
+def need(x,m):
+ if not x:raise AssertionError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+def enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+def read(p,w=None):
+ need(not p.is_symlink()and p.is_file(),'ordinary file');a=p.stat();b=p.read_bytes();c=p.stat()
+ need((a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(c.st_dev,c.st_ino,c.st_size,c.st_mtime_ns,c.st_ctime_ns)and len(b)==a.st_size,'complete stable file')
+ if w is not None:need(pin(b)=={k:w[k]for k in('bytes','sha256')},'whole fixed input '+str(p))
+ return b
+def put(p,b):
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb')as f:f.write(b);f.flush();os.fsync(f.fileno())
+ need(read(p)==b,'complete create-only output');return pin(b)
+def safe(name):
+ p=PurePosixPath(name);need(str(p)==name and not p.is_absolute()and '..'not in p.parts and '\\'not in name,'safe relative member');return p
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+ def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+def download(O):
+ need(not O.exists(),'fresh one-shot root');O.mkdir(parents=True)
+ token=os.environ.get('GH_TOKEN');need(token,'authorized read-only Actions token')
+ base='https://api.github.com/repos/TrillionniumFoundation/HeptaTorch/actions/artifacts/18366340266'
+ headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'HeptaTorch-private27-fixed-native-inputs'}
+ with urllib.request.urlopen(urllib.request.Request(base,headers=headers),timeout=60)as q:meta=q.read(1048577)
+ need(len(meta)<=1048576,'bounded metadata');m=json.loads(meta)
+ need(m['id']==18366340266 and m.get('expired')is False and m['workflow_run']['id']==53033591531,'exact complete original artifact')
+ put(O/'OFFICIAL_METADATA.json',meta)
+ try:q=urllib.request.build_opener(NoRedirect).open(urllib.request.Request(base+'/zip',headers=headers),timeout=60)
+ except urllib.error.HTTPError as e:
+  need(e.code in(301,302,303,307,308),'actual official download redirect');url=e.headers['Location'];u=urllib.parse.urlsplit(url)
+  need(u.scheme=='https'and u.hostname and(u.hostname.endswith('.blob.core.windows.net')or u.hostname.endswith('.githubusercontent.com')),'official HTTPS artifact storage')
+  q=urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':headers['User-Agent']}),timeout=60)
+ with q:raw=q.read(ZIP_PIN['bytes']+1)
+ need(pin(raw)==ZIP_PIN,'entire fixed official ZIP');put(O/'ORIGINAL_NATIVE.zip',raw)
+ put(O/'DOWNLOAD.json',enc(dict(status='PASS_FIXED_ORIGINAL_NATIVE_DOWNLOAD',artifact_id=18366340266,original_run=53033591531,zip=ZIP_PIN,metadata=pin(meta),signed_url_retained=False)))
+def prepare(repo,O):
+ P=O/'prepared';need(not P.exists(),'fresh complete private preparation');P.mkdir()
+ source=P/'source';source.mkdir();rows=[]
+ for name,(relative,n,sha)in CONTROLS.items():
+  body=read(repo/relative,dict(bytes=n,sha256=sha));put(source/name,body);rows.append(dict(name=name,source=relative,**pin(body)))
+ spec=importlib.util.spec_from_file_location('frozen_private_prepare_common',source/'COMMON.py');C=importlib.util.module_from_spec(spec);exec(compile(read(source/'COMMON.py'),str(source/'COMMON.py'),'exec'),C.__dict__)
+ need(len(C.PINS)==22 and len(C.LIMITS)==14,'whole original private population and limits')
+ for name,want in C.PINS.items():
+  safe(name);body=read(repo/BASE/name,want);need(hashlib.sha1(b'blob '+str(len(body)).encode()+b'\0'+body).hexdigest()==want['git_blob_sha'],'entire original Git source body')
+  put(source/name,body);rows.append(dict(name=name,source=BASE+'/'+name,**pin(body)))
+ for p in sorted(source.rglob('*.py')):ast.parse(read(p),filename=str(p))
+ idxraw=read(repo/PAIR/'TRANSPORT_INDEX.json',PAIR_INDEX);idx=json.loads(idxraw);need(idx['archive']==PAIR_PIN and len(idx['parts'])==7 and idx['complete_readback_equal']is True,'whole original7part transport index')
+ parent=P/'parent';parent.mkdir();parts=[];offset=0
+ for i,row in enumerate(idx['parts']):
+  need(row['name']=='part-%03d.json'%i,'exact ordered part role');part_raw=read(repo/PAIR/'transport'/row['name'],row)
+  need(hashlib.sha1(b'blob '+str(len(part_raw)).encode()+b'\0'+part_raw).hexdigest()==row['git_blob_sha'],'complete immutable part Git identity')
+  item=json.loads(part_raw);body=base64.b64decode(item['data_base64'],validate=True)
+  need(base64.b64encode(body).decode()==item['data_base64']and item['index']==i and item['offset']==offset and item['next_offset']==offset+len(body)and item['complete_archive']==PAIR_PIN and pin(body)==item['part'],'every canonical contiguous complete proof part')
+  parts.append(body);offset+=len(body)
+ pair=b''.join(parts);need(pin(pair)==PAIR_PIN,'whole new complete proof capsule');put(parent/'complete.zip',pair);del parts,pair
+ F=C.module(read(source/'ADMIT_FRESH_PAIR_PROOF.py'),source/'ADMIT_FRESH_PAIR_PROOF.py','new_complete_parent_proof_preflight')
+ parent_admission=F.admit(C,parent);put(P/'PARENT_PROOF_ADMISSION.json',enc(parent_admission))
+ required={
+ 'native/result/cold/toolchain/stack-module-compiler':dict(bytes=729088,sha256='b1c851a0896fa6071f800e1146c3c27d0c6cf85059e9a6281b46d42908a3f59f'),
+ 'native/result/cold/toolchain/stack-linker-session':dict(bytes=450560,sha256='9bfa0583f822697d54669542fbf3dd0f31893bee145384947a538114b4534322'),
+ 'native/result/CONTROLLER.py':dict(bytes=21976,sha256='71fc879188f00fe4d264267285930b425a03f1dd03f7dd2cf9f29fe35ffe30d1'),
+ 'toolchain/build/sources/parent-linker.hepta':dict(bytes=307129,sha256='cf0678cdd1799aeb9d4cbd79814b654dc77b911228ce119067df33c698e2870c'),
+ 'toolchain/build/sources/candidate-linker.hepta':dict(bytes=309879,sha256='0e90decbccf6cdb4497b585a2aa465e93cc6a94cf4a8d21219d5c5d2ce583cf0'),
+ 'toolchain/build/sources/page_stack_source.py':dict(bytes=7824,sha256='d523e6247aabd41b1ff2855df0bcd137abbaee685a979f62f4bbf507bfc38e4c')}
+ read(O/'ORIGINAL_NATIVE.zip',ZIP_PIN);official=P/'official';official.mkdir();census=[];seen=set();used=set();total=0
+ with zipfile.ZipFile(O/'ORIGINAL_NATIVE.zip')as z:
+  infos=z.infolist();need(len(infos)==543,'all543 original archive members')
+  for e in infos:
+   safe(e.filename);need(e.filename not in seen and not e.is_dir()and not(e.flag_bits&1)and not stat.S_ISLNK(e.external_attr>>16),'ordinary unique unencrypted member');seen.add(e.filename)
+   total+=e.file_size;need(total<=2147483648,'full transport decoded2GiB bound')
+   h=hashlib.sha256();g=hashlib.sha1(b'blob '+str(e.file_size).encode()+b'\0');n=0;keep=[]
+   with z.open(e)as f:
+    while True:
+     block=f.read(65536)
+     if not block:break
+     h.update(block);g.update(block);n+=len(block)
+     if e.filename in required:keep.append(block)
+   need(n==e.file_size,'full original member CRC EOF');row=dict(path=e.filename,bytes=n,sha256=h.hexdigest(),git_blob_sha=g.hexdigest(),CRC32=e.CRC,whole_EOF=True);census.append(row)
+   if e.filename in required:
+    b=b''.join(keep);need(pin(b)==required[e.filename],'exact fixed required native input');put(official/e.filename,b);used.add(e.filename)
+ need(used==set(required),'all6 complete fixed native/header inputs')
+ put(P/'OFFICIAL_COMPLETE_MEMBER_CENSUS.json',enc(dict(files=census,members=543,decoded_bytes=total,complete_zip=ZIP_PIN,whole_CRC_SHA_Git_EOF=True,unextracted_members_remain_in_complete_original_zip=True)))
+ put(O/'PREPARATION_REPORT.json',enc(dict(status='PASS_COMPLETE_PRIVATE27_INPUT_PREPARATION',source_files=rows,original14_limits=C.LIMITS,parent_archive=PAIR_PIN,parent_admission=pin(enc(parent_admission)),official_zip=ZIP_PIN,official_members=543,required_full_native_inputs=required,whole_original23_bodies_must_still_pass_actual_model=True,source_model_executed=False,native_tool_executed=False,runtime_qualified=False)))
+def request(repo,O,which):
+ P=O/'prepared';root=P/'source';need(json.loads(read(O/'PREPARATION_REPORT.json'))['status']=='PASS_COMPLETE_PRIVATE27_INPUT_PREPARATION','complete preparation first')
+ python=Path(sys.executable).resolve(strict=True)
+ if which=='model':
+  args=[str(python),'-I','-S','-B',str(root/'CHECK_PRIVATE_DIAGNOSTIC_SOURCE.py'),'--root',str(root),'--output',str(O/'source-model')];capture=O/'source-process'
+ else:
+  args=[str(python),'-I','-S','-B',str(root/'BUILD_PRIVATE_DIAGNOSTIC.py'),'--root',str(root),'--parent-actual',str(P/'parent'),'--parent-proof-profile','fresh-pair-proof-v3','--diagnostic-model',str(O/'source-model'),'--diagnostic-process',str(O/'source-process'),'--compiler',str(P/'official/native/result/cold/toolchain/stack-module-compiler'),'--linker',str(P/'official/native/result/cold/toolchain/stack-linker-session'),'--output',str(O/'native-preflight')];capture=O/'native-preflight-process'
+  need(json.loads(read(O/'source-model/REPORT.json'))['status']=='PASS_PRIVATE_DIAGNOSTIC_SOURCE_MODELS_ONLY','actual complete private source model first')
+ put(O/(which.upper()+'_REQUEST.json'),enc(dict(argv=args,cwd=str(root),capture=str(capture),environment={'PATH':'/usr/bin:/bin','LC_ALL':'C'},cpu_seconds=90,address_space_bytes=268435456,outer_seconds=150)))
+def capture(repo,O):
+ need(O.is_dir(),'existing actual run root')
+ rows=[]
+ for p in sorted(O.rglob('*')):
+  need(not p.is_symlink(),'ordinary full output tree')
+  if not p.is_file():need(p.is_dir(),'no special output object');continue
+  b=read(p);rows.append(dict(path=p.relative_to(O).as_posix(),**pin(b),git_blob_sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),whole_EOF=True))
+ phases={}
+ for name,path,status in [('preparation','PREPARATION_REPORT.json','PASS_COMPLETE_PRIVATE27_INPUT_PREPARATION'),('source-model','source-model/REPORT.json','PASS_PRIVATE_DIAGNOSTIC_SOURCE_MODELS_ONLY'),('preflight','native-preflight/REPORT.json','PASS_PREFLIGHT_NATIVE_NOT_EXECUTED'),('native-stage','native-stage/REPORT.json','PASS_PRIVATE_NATIVE_STAGE_ONLY'),('readback-stage','readback-stage/REPORT.json','PASS_PRIVATE_READBACK_STAGE_ONLY')]:
+  p=O/path
+  if not p.exists():phases[name]=dict(status='MISSING_NOT_EXECUTED_OR_INCOMPLETE',expected=status)
+  else:
+   body=read(p);r=json.loads(body);phases[name]=dict(status=r.get('status'),expected=status,complete_report=pin(body),passed=r.get('status')==status)
+ result=dict(schema='heptatorch.private27.complete-once-ci-capture.v1',status='PASS_PRIVATE27_ALL_ACTUAL_STAGES'if all(r.get('passed')is True for r in phases.values())else'CAPTURED_FAILED_OR_INCOMPLETE_PRIVATE27_RUN',phases=phases,files=rows,file_count=len(rows),total_bytes=sum(r['bytes']for r in rows),capture_self_excluded=True,all_actual_inputs_reports_proofs_tools_and_products_retained=True,original_source_limits=dict(CPU_seconds=90,alarm_seconds=120,outer_seconds=150,address_space_bytes=268435456,nice=19),original_native_and_reader_limits=dict(worker_seconds=1500,outer_seconds=1800,aggregate_memory_bytes=4294967296,nice=19),native_application_executed=False,runtime_qualified=False,complete64_or_fresh65_qualification=False,production_registry_changed=False)
+ put(O/'COMPLETE_CAPTURE.json',enc(result));print(json.dumps({k:v for k,v in result.items()if k!='files'},sort_keys=True),flush=True)
+ return 0 if result['status']=='PASS_PRIVATE27_ALL_ACTUAL_STAGES'else 1
+def main():
+ ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--mode',choices=('download','prepare','model-request','preflight-request','capture'),required=True);ap.add_argument('--repo',type=Path,required=True);ap.add_argument('--output',type=Path,required=True);a=ap.parse_args();repo=a.repo.resolve();O=a.output.resolve()
+ need(sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize,'isolated assertion-enabled CI control')
+ need(os.environ.get('GITHUB_REPOSITORY')=='TrillionniumFoundation/HeptaTorch'and os.environ.get('GITHUB_RUN_ATTEMPT')=='1'and re_full_sha(os.environ.get('GITHUB_SHA','')),'exact original repository and first-attempt head')
+ if a.mode=='download':download(O)
+ elif a.mode=='prepare':prepare(repo,O)
+ elif a.mode.endswith('-request'):request(repo,O,a.mode.split('-')[0])
+ else:return capture(repo,O)
+ return 0
+def re_full_sha(value):return len(value)==40 and all(c in'0123456789abcdef'for c in value)
+if __name__=='__main__':raise SystemExit(main())
