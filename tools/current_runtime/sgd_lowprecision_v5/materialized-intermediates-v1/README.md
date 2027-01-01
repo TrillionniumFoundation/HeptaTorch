@@ -1,0 +1,11 @@
+# Actual materialized lowprecision SGD intermediates
+
+This is a new ordinary-valid-tensor reference observation, not a replay of a HIA or native failure. All 42 predeclared fixtures completed under the original 90 CPU / 120 wall / 150 outer seconds / 2 GiB address-space limits. The waited process used 44.144125 CPU seconds and 59.648457 elapsed seconds, exited zero, and produced both EOFs. This local process does not claim aggregate cgroup qualification.
+
+The exact installed Torch 2.15.0+cpu wheel environment reported commit d0f2af8b66b20da4baa50644c0cd3f887a2eae2e, AVX2 and one intra/inter-op thread. Every one of the 15,400 installed files (794,430,212 bytes) was checked against the fixed complete manifest before and after. This is an installed-site binding, not a claim about every system dynamic library.
+
+The observation separates the real outputs of unary negation, out-of-place weight-decay addition, preserve-format clone, and the actual first SGD step. It captures every logical and storage word, shape, stride, dtype, storage size/offset, version and requires-grad/leaf field. The two original fixtures (Half case09 and BFloat16 case19) reproduce all fields of their already frozen reference snapshots. Forty additional ordinary fixtures cover inner sizes 15, 16, 17, 31, 32, 33, 34 and 65, both parameter storage orders and broadcast or contiguous gradients; values include legitimate signed zero, subnormal, infinity, quiet NaN and signaling NaN bit patterns.
+
+For the exact original BFloat16 case19, negation changes gradient strides [0, 1] to [33, 1]. Its logical positions 31 and 64 both contain 0xff81 after negation. Subsequent materialized addition and momentum clone contain 0xffff at position31 and 0x7fc0 at position64. The complete fixed-wheel scalar BFloat16 conversion and AVX2 conversion headers are included: they deliberately use these different NaN encodings. The HIA repair must model each intermediate layout and operation boundary; these observations do not justify globally canonicalizing every NaN.
+
+No HIA source VM, native HIA image, malformed wire, or damaged Owner test was executed. No production source, registry, workflow or qualification count changes in this delivery.

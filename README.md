@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 193 — reuse stable metadata reads and identify the exact low-precision tail boundary
+
+[The complete HIA candidate and fixed-reference records](reports/checkpoint193-root-review/ROOT_REVIEW.json) install the isolated **944ef40a** source. It adds three helpers and changes six prior bodies to reuse metadata within the same read-only call; the other **4,535 complete bodies** and all **4,541 prior signatures** remain unchanged. All 113 package files, the original 64-unit source gate and the complete ordered-read relation pass. Floating-point, rounding and NaN helper bodies retain their prior exact bytes.
+
+The new ordinary valid cohort completes **eight public source-VM frames and all seven fixed Torch states**, with 21 complete tensor comparisons. Its actual total child CPU is **91.545391 seconds**, above the unchanged 90-second limit, so its overall result remains **FAIL**. This is a separate cohort from the original 17-frame e64 run; neither failure is replaced or reclassified. The complete 255-member capture preserves the actual traces, the earlier timeout and the zero-frame provider precheck failure.
+
+A distinct fixed Torch run completes **42 valid intermediate-layout fixtures** under the original bounds. It preserves both original broadcast cases and adds 40 width, layout and NaN-boundary cases, reading the complete 15,400-file reference installation before and after. Seven complete upstream source paths, the original license and all actual process records are retained.
+
+For the BFloat16 failure, the negative gradient has strides **[33, 1]** and bits **0xff81** at both positions 31 and 64. After the following addition, position 31 becomes **0xffff**, while position 64 becomes **0x7fc0**; the momentum clone preserves those bits. The source and actual observations identify the missing transition from the original broadcast layout to the materialized intermediate layout. The corresponding HIA numerical repair and composition with the compact current source continue separately.
+
+The v8 source has not been compiled into a new native image in this checkpoint. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**, and original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 192 — link the complete low-precision candidate and verify its native lifecycles
 
 [The complete source, executable and verification records](reports/checkpoint192-root-review/ROOT_REVIEW.json) install **502e99cd**: 4,540 HIA functions across 64 units, combining the compact control flow and the bound-gradient Owner audit repair. All 113 package files and the independent full source inverse pass. The dedicated low-precision SGD unit remains byte-identical to the minimally repaired d964 source.
