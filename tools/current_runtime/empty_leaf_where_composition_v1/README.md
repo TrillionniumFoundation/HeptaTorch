@@ -26,4 +26,10 @@ The linked image is **16,723,968 bytes**, SHA256 `7c8609e3f71dbf9252c45639f48960
 
 The complete ZIP and every binary product are not claimed to be fully installed in Git by this checkpoint. A rerun on a different path or host requires an explicit path-only derivative with new physical bindings.
 
-The native result is compile/link and original object inspection. Its `whole_machine_readback` and `native_execution` fields remain false. Independent full-image readback, the new combined public application cohorts, full SOURCE/Core/Owner admission and whole-PyTorch qualification continue separately.
+## Independent complete machine readback
+
+The actual original reader job `1a2d017723c-17916-888` passed every one of the 64 machine objects, their full source/call matrices, the exact linker payload and the entire final image. It independently reproduced the startup proof and complete longest stack path: **468,752 path bytes +4,096 reserve =472,848 required bytes**. All 110 canonical source/client files and all 65 native products were fully read, with input versions unchanged. CPU and wall time were **1.071 seconds** under the original 600-second /4 GiB policy.
+
+[The complete report](machine/v1/REPORT.json), original process records, source projection, actual build binding and startup proof are installed. The base64 carrier preserves all **406,548 compressed bytes /4,034,329 decoded proof bytes**. Root independently checks complete zlib EOF, Adler32 and both hashes. The reader differs from the pinned original only in six exact identity/count/origin bindings; its complete forward/reverse relation preserves every other byte and all fourteen limits.
+
+The original build report retains its build-only scope. The subsequent independent reader establishes full machine readback for this exact image. New combined public behavior regressions, full SOURCE/Core/Owner admission and whole-PyTorch qualification remain separate work.

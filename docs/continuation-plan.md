@@ -1,5 +1,13 @@
 # HeptaTorch continuation plan
 
+## Current continuation: complete independent machine readback
+
+[Checkpoint 170](../reports/checkpoint170-root-review/ROOT_REVIEW.json) independently reads the combined `where` and empty leaf-gradient image. All **64 objects**, the complete **16,723,968-byte** image, **26,553 imported calls**, machine frames, linker payload and startup proof pass the original reader. The complete longest-path calculation requires **472,848 stack bytes**, including the original 4,096-byte reserve. Image headroom is **53,248 bytes** under the unchanged 16 MiB cap.
+
+The actual readback took **1.071 seconds** under the original 600-second /4 GiB policy. The complete compressed proof is installed with all **4,034,329 decoded bytes** reconstructible. Root independently verifies its zlib EOF, checksum and complete compressed/decoded hashes. [Complete machine records](../tools/current_runtime/empty_leaf_where_composition_v1/machine/v1/REPORT.json).
+
+The composed public behavior regressions, SGD image compaction and same-UID full SOURCE execution continue. Global qualifications remain **zero**, with unchanged **2,590 schemas /688 derivatives /17 subsystems** and the same two explicit component declarations counted nonadditively.
+
 ## Current continuation: composed public fixes and successful native build
 
 [Checkpoint 169](../reports/checkpoint169-root-review/ROOT_REVIEW.json) combines the public `where` promotion fix and empty leaf-gradient fix in one **4,483-function /113-file** HIA source package. The final source passes the original complete 64-unit checks. Each construction step changes exactly four package files and preserves the other 109 byte-for-byte. [Combined source and complete records](../tools/current_runtime/empty_leaf_where_composition_v1/README.md).
