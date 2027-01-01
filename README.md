@@ -4,13 +4,15 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
-[Checkpoint 230](reports/checkpoint230-root-review/ROOT_REVIEW.json) adds the [one-time complete composed-runtime workflow](.github/workflows/heptatorch-composed-public-optimizers-alpha-full65-once-v1.yml). It restores the exact 4,588-function alpha source, compiles all64 units, links one fresh image and performs the complete original MACHINE64 inspection under the unchanged caps. All164 checkout inputs and the actual local control preflight pass; the new remote execution is tracked separately.
+[Checkpoint 231](reports/checkpoint231-root-review/ROOT_REVIEW.json) adds the complete **4,626-function high-rank low-precision Adam/AdamW source**, its exact client change and independently restored full source relation. Its actual local native build compiles all64 units and links a **16,650,240-byte** image. Independent MACHINE readback checks all64 objects and **27,227 imported calls** under the unchanged compiler/linker limits.
 
-[Checkpoint 229](reports/checkpoint229-root-review/ROOT_REVIEW.json) records an actual successful [Adagrad repair compiler run](tools/current_runtime/adagrad_state_bind_alpha_ci_v1/actual-ci53199360290/README.md). Both the isolated repaired function and its complete earlier unit26 compile against the fixed original compiler; both object MACHINE inspections pass. All25 original result files and both complete ELF byte streams are retained.
+The same image passes **20 Adagrad cases /180 fixed-reference lifecycle stages**, including public state and ordinary cleanup. The existing low-precision Adam cohort exposes a remaining defect: **8 cases pass completely; 4 rank5 cases return status9 on their first update**. A scoped plan-generation repair is in progress. The newly fixed rank5/17/64 layout reference passes **12 cases /108 stages** in PyTorch; its HIA execution is pending that repair.
 
-The [complete composed optimizer source](tools/current_runtime/composed_public_optimizers_alpha_v1/actual-local-v1/README.md) also passes its actual portable restoration and original113-file source gate: **4,588 functions /44,768 blocks /211,656 operations /64 units**, runtime SHA256 `0b78d42f…`. Its complete native build, link, whole MACHINE inspection and native optimizer applications are the next qualification steps.
+The composed held-release repair also passes the complete original source gate. Moving one unchanged helper to its sole caller's unit keeps both affected units at the original **256-declaration limit**. Its merged native application remains a separate qualification step.
 
-Root found a distinct declaration-cap blocker in the frozen RMSprop held-release preparation: unit04 has257 declarations against the unchanged256 cap. Its source relation is preserved as blocked while a complete-body migration is developed separately. The installed default below remains unchanged.
+The [complete composed-source CI run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53202693692) has successful native65, MACHINE64 and final-join stages. The overall workflow failed while printing the complete log within its one-minute step limit. Root has read the complete **926-member artifact** and all67 log-carried files; the historical failure is retained and log transport is being repaired for future runs.
+
+The installed release below remains **8b83e0a1**. Full PyTorch qualification is still **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
 
 ## Install and run the current release
 
