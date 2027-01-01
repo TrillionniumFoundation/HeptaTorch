@@ -29,12 +29,26 @@ Unit24: 256,528 bytes,
 
 ## Execution and scope
 
-The existing case22/23 failures remain in the parent evidence. Fresh executions
-of both original public-frame cases have been dispatched with the unchanged
-VM, all sixteen frames, and the original 20,000,000-step / 90 CPU / 120 alarm /
-150 outer seconds / 2 GiB limits. Their results are not claimed by this source
-checkpoint. CHECK_PUBLIC.v10 changes only the exact candidate runtime pin
+The existing case22/23 failures remain in the parent evidence. Both fresh
+original public-frame executions now PASS all sixteen frames with the unchanged
+VM and the original 20,000,000-step / 90 CPU / 120 alarm / 150 outer seconds /
+2 GiB limits. CHECK_PUBLIC.v10 changes only the exact candidate runtime pin
 and function population from the original v9 observer.
+
+| Original case | CPU seconds | Wall seconds | Decay/maximize steps | Public frames |
+| --- | ---: | ---: | ---: | ---: |
+| 22: Float64 rank64 transposed | 16.792301358 | 16.79455183400205 | 5,973,059 | 16/16 |
+| 23: Float64 rank64 strided | 16.681835255 | 16.682915712000977 | 5,976,804 | 16/16 |
+
+Both old executions stopped at 20,000,001 steps in the ninth frame. Both new
+executions complete that frame and all seven subsequent original refusals.
+The full report is [actual-cases22-23/REPORT.json](actual-cases22-23/REPORT.json).
+Each complete ZIP contains all 177 original result and launcher members,
+including the 172 declared result artifacts, complete before/after buffers,
+traces, untruncated streams and terminal. Root read every complete member and
+checked CRC, length, SHA256, archive identity and EOF before publication.
+The other 26 fixtures have not been executed on this particular source pin;
+the same-source all28 run is reserved for the combined native repair candidate.
 
 The separate native compilation repair for the existing
 `sgd_scalar64_command_v1` formal/entry identifier mismatch is not included in
