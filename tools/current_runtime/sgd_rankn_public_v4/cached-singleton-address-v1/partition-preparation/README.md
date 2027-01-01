@@ -1,0 +1,13 @@
+# Exact framing repair and original source parser
+
+The strict original builder rejected the prepared unit at byte 140390. The complete failure report and actual tool streams are retained. The original aggregate also rejects its first extra top-level LF at byte 15675552. These are source-envelope failures; no HIA VM or native process was run for this checkpoint.
+
+The repair removes exactly 23 predeclared single LF bytes in each file, immediately after complete function ends and before the 23 new function headers. The old runtime remains 15,757,618 bytes / 3de1a21707c57c40925f270ee2d802dd9b5f4fbc2ddb7dc0116f098f3811ecea. The new runtime is 15,757,595 bytes / a9d1d18ffa0d42725689d8e4dd2ddba44a2873e8e6bc53b93c3a1f3fbb5842ad. Every complete function body, parameter, result, effect, instruction and call remains byte-identical.
+
+The unchanged 18,797-byte original active builder executed successfully in 2.503958976 seconds (2.483435941 CPU seconds), under CPU 10 / alarm 15 / address space 256 MiB / nice 19. Its original 14 source/tool limits are unchanged. It parsed all 4,506 aggregate bodies and the affected unit's 78 definitions, 83 imports and 161 signatures; all 78 full bodies and all 83 complete import ABIs match the aggregate. The unit has 511 blocks and 2,335 assignment instructions. The aggregate has 44,592 blocks and 210,885 assignment instructions.
+
+The complete 1,048,970-byte framing/function proof is retained losslessly, together with both new full source files, in the fully read-back source ZIP. The custody capsule preserves all four actual output files, every member CRC/SHA/Git identity and all 14 exact byte parts. Full inverse checks reconstruct both original source files exactly. The earlier unit preparation is retained as rejected historical source.
+
+CHECK_PUBLIC.v8.py differs from v7 only in the one exact source length/SHA pair. Its complete forward/inverse relation is included. All public frames, original version-3 comparison, CPU 90 / alarm 120 / outer 150 / 2 GiB address-space bounds, explicit observed CPU/wall rejection, VM step limits, Owner buffers and 28 declared cases remain unchanged. Its syntax was checked without executing the module. All 28 v8 requests are NOT_DISPATCHED pending the coordinator's shared-resource window, with case 21 and case 11 prioritized.
+
+The 2,135 trailing-singleton algebra classes retain their conditional scope. This checkpoint grants no physical Owner invariant, native/image/stack result, aggregate cgroup admission, full SOURCE admission, Core grant, registry change or added PyTorch qualification. Full 64-unit package propagation and cached-rank public admission/write-region proof remain separate work. No workflow, timer, dispatch or ref was changed.

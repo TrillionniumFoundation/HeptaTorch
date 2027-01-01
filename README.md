@@ -1,6 +1,14 @@
 # HeptaTorch
 
-## Current continuation: restore original native header dependencies
+## Current continuation: complete high-rank SGD source package
+
+[Checkpoint 163](reports/checkpoint163-root-review/ROOT_REVIEW.json) installs the [complete high-rank SGD package](tools/current_runtime/sgd_rankn_public_v4/framed4506-package-v1/README.md). The new runtime `a9d1d18f` has **4,506 functions /44,592 blocks /210,885 instructions**. The unchanged original builder passed all **64 source units**, complete bodies, ABI/import checks and the module graph in **4.213 seconds**, under the same fourteen source limits. The full **113-file package** changes only the runtime, unit 24, manifest and profile; **109 complete files remain identical**.
+
+The [source optimization](tools/current_runtime/sgd_rankn_public_v4/cached-singleton-address-v1/README.md) preserves the existing public admission and original version-1/2/3 fallback, adds the explicit version-4 paths, and caches effective addressing rank for admitted descriptors with trailing size-1 axes. The [framing repair](tools/current_runtime/sgd_rankn_public_v4/cached-singleton-address-v1/partition-preparation/README.md) removes exactly 23 top-level LF separators from each of the aggregate and affected unit, keeping all 4,506 function bodies byte-identical. Root independently reassembled both full Git carriers, checked all 116 nested ZIP members, replayed all 46 LF edits, and verified the complete source/profile/manifest inverses.
+
+The [original recovery executions](tools/current_runtime/sgd_rankn_public_v4/recovery-and-reobservation-v1/README.md) are retained with their exact outcomes. The preceding 4,502-function Float32 rank-64 contiguous case passed all 15 frames within **72.115 CPU seconds**. Its Float64 rank-64 case passed all 16 semantic frames but took **98.630 CPU seconds against the original 90-second limit**, so its resource gate remains failed. The strided case hit the original 120-second alarm. These results remain attached to their original source identities. The new 4,506-function candidate requires its own full cohort, cached-descriptor admission/write-separation proof, fresh native/machine execution and full Owner/SOURCE/Core checks. The public observer now explicitly rejects measured CPU or wall-budget excess.
+
+## Restore original native header dependencies
 
 [Checkpoint 162](reports/checkpoint162-root-review/ROOT_REVIEW.json) repairs the [relocated original native header dependency](tools/current_runtime/current4483_relocated_native_headers_v1/README.md) for both fixed empty-tensor candidates. Runs **53080318828** and **53076672427** passed source checks and all four original linker rebuilds, then failed before the first native compiler child because the moved controller could not find its same-directory `CHECK_COMPLETE_ORIGINAL_HEADER.py`.
 
