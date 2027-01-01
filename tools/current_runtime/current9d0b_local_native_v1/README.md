@@ -1,0 +1,13 @@
+# Fixed 9d0b original65 — new local diagnostic
+
+A new local execution of the unchanged original builder compiled all 64 objects and linked once. Session 7777 returned exit 0 after 76.283115353 seconds; both actual builder pipes reached EOF and stderr was empty. The complete original build.json is preserved, including all 65 child records and all 70 builder input bindings. Every package member was read before execution and rechecked at the same new physical identity afterward: 113 package files, two tool binaries, and this new wrapper.
+
+The image is 16,719,872 bytes, SHA-256 a9bc438d3c1798cced837256d68f77cd0565ead9ff0c157e52f9917bb35a53ae. This reproduces the fixed 9d0b image identity. The original stack inspector reports a 468,608-byte longest path and 472,704 required bytes. All original 14 source/object/image/stack caps are unchanged. The original per-tool 120-second timeout and combined 600-second timeout remain in place; the child sets RLIMIT_AS to 4 GiB and retains nice 0 and unlimited RLIMIT_CPU.
+
+The new executor exposes no /sys/fs/cgroup. This is explicitly a local diagnostic: it grants no aggregate cgroup, application execution, Owner, Core, full SOURCE, or full PyTorch qualification. The complete original supervisor is retained as a separate unchanged file; the new wrapper does not claim to have passed that formal supervisor. Unknown historical H jobs remain unknown. This evidence records actual compiler/linker processes only; whole MACHINE64 validation remains a distinct step.
+
+A first attempted local write failed during reconnecting, before AST checking or any native launch. A subsequent read confirmed that neither wrapper nor output existed. The then-created wrapper passed actual Python AST and byte readback checks, and only one build was started. The protocol preserves that history.
+
+AUDIT_COMPLETE_LOCAL65.js is self-contained. Evaluate the function and provide a reader returning the exact UTF-8 body for each immutable Git identity in COMPLETE_LOCAL65_INPUTS.json. Its actual V8 execution passed 295 assertions over all seven complete evidence inputs, all 65 process records, and all 70 builder inputs. This replays evidence checks, not compilation.
+
+This ledger transports every key new controller and original report as exact Git bodies. It does not claim that all new binary objects or the entire local output tree have already been transported to Git. The complete local cold output remains under /workspace/library-files/heptatorch-execution-cp175/owner/native9d0b-local-v1/cold. An original image carrier may be reused only after exact full-body verification; it cannot transfer execution identity to this run.
