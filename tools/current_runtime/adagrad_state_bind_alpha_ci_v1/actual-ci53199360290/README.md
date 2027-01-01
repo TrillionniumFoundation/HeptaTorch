@@ -1,0 +1,11 @@
+# Actual repaired Adagrad compiler execution
+
+GitHub Actions [run 53199360290](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53199360290), job 164742676006, completed successfully on main `3b18f6012370eb4284642c40432c68adc7ab47b1`, attempt 1. This is a new two-input execution of the exact local SSA repair against the fixed original compiler.
+
+The isolated function produced an 18,208-byte ELF in 0.016246 wall seconds. The complete earlier Adagrad unit26 produced a 660,400-byte ELF in 0.707124 wall seconds. Both compiler calls exit zero with complete stdout/stderr EOF and successful process waits; both independent object MACHINE inspections pass. The whole stage used 0.984434 CPU and 0.997905 wall seconds. The original 14 compiler caps, 120-second per-call limit, 600-second stage limit and actual 4 GiB cgroup remain in force. Peak aggregate memory was 65,748,992 bytes, with no memory-limit, OOM or OOM-kill event changes.
+
+[COMPLETE_DELIVERY.json](COMPLETE_DELIVERY.json) binds all 29 checked-in files: 25 original result files, the complete census, and three root transport/join records. Root decoded the whole 132-record /78-chunk log transport and checked every chunk offset, EOF, complete byte length, SHA256 and computed Git identity. Original JSON, including physical and nanosecond fields, remains exact bytes. The two complete binary ELFs use lossless UTF-8 base64 carriers because the Git connector's whole-blob read accepts text only. Their decoded bytes and identities are independently verified.
+
+The original four-function diagnostic remains three compiler successes and the original state-binding failure. Its restored full custody is recorded separately under the original diagnostic directory. No original execution was replayed or rewritten. The full 48,642,214-byte Actions artifact is identified in the ledger; this checkpoint does not claim that whole artifact was downloaded. All 25 new result originals are nevertheless retained completely through the bounded log transport.
+
+This run qualifies the two exact compiler inputs and their object records. The 4,588-function composed source has its own completed source gate and still needs its separate complete 64-unit build, link, whole MACHINE check and native optimizer applications. Installed release 8b83 and all full-rewrite acceptance counters remain unchanged.

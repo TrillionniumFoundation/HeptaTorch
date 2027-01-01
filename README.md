@@ -4,9 +4,11 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
-[Checkpoint 228](reports/checkpoint228-root-review/ROOT_REVIEW.json) prepares the complete composed optimizer source with the exact Adagrad SSA repair. Its runtime is **4,588 functions /44,768 blocks /211,656 operations**, SHA256 `0b78d42f…`. The [complete source delta and restorer](tools/current_runtime/composed_public_optimizers_alpha_v1/README.md) preserve all 113 package members and the 14-file public client. Root checked all 138 original archive members and the complete runtime/unit inverse. The new Python source gate and native build still require execution.
+[Checkpoint 229](reports/checkpoint229-root-review/ROOT_REVIEW.json) records an actual successful [Adagrad repair compiler run](tools/current_runtime/adagrad_state_bind_alpha_ci_v1/actual-ci53199360290/README.md). Both the isolated repaired function and its complete earlier unit26 compile against the fixed original compiler; both object MACHINE inspections pass. All25 original result files and both complete ELF byte streams are retained.
 
-The [one-time compiler workflow](.github/workflows/heptatorch-adagrad-state-bind-alpha-once-v1.yml) checks the repaired isolated Adagrad function and its complete earlier unit against the fixed original compiler. It preserves the original 14 caps, exact resource bounds, complete artifacts and bounded original-result log transport. Its two-input result does not qualify the larger composed runtime. The installed default below remains unchanged.
+The [complete composed optimizer source](tools/current_runtime/composed_public_optimizers_alpha_v1/actual-local-v1/README.md) also passes its actual portable restoration and original113-file source gate: **4,588 functions /44,768 blocks /211,656 operations /64 units**, runtime SHA256 `0b78d42f…`. Its complete native build, link, whole MACHINE inspection and native optimizer applications are the next qualification steps.
+
+Root found a distinct declaration-cap blocker in the frozen RMSprop held-release preparation: unit04 has257 declarations against the unchanged256 cap. Its source relation is preserved as blocked while a complete-body migration is developed separately. The installed default below remains unchanged.
 
 ## Install and run the current release
 
