@@ -1,3 +1,15 @@
+## Checkpoint 185 — measured image space and Half/BFloat16 SGD source
+
+[The complete source and native records](../reports/checkpoint185-root-review/ROOT_REVIEW.json) install a new **75f042c4** HIA runtime. The transformation removes **375 proved total scalar identities and 45 unused constants** across 205 functions in 43 units. All 4,525 original function ABIs, observable call/memory/trap order and both guarded SGD metadata functions remain intact. The full 113-file /64-unit package passes both construction and an independent complete inverse restoration.
+
+Its distinct actual native build compiles all **64 objects and one link** under the unchanged limits. The resulting **f7e21992** image is **16,769,024 bytes**, leaving **8,192 bytes** below the original 16 MiB cap. Full linker placement shows a 10,016-byte text reduction. Every original build product is preserved in the complete 207-member capsule, and source proofs, the initial fixture failure and its exact correction are retained.
+
+The new [Half/BFloat16 SGD component](../tools/current_runtime/sgd_lowprecision_v5/README.md) adds **13 HIA functions**, with explicit version-5 dispatch in 14 existing bodies. The original ABI surface and all 14 limits remain unchanged. Its complete 113-file /64-unit source gate passes. The revised arithmetic implementation matches **all 560 fixed Torch reference rows in 14 primitive groups**; both original multiply failures and their exact corrections remain recorded. An independent reader validates both original and corrected HIA proof streams.
+
+The low-precision source is a separate **da7b9f34** identity. Its public command, Owner, full native-build and machine obligations remain active; 75f042c4's image margin and native result are not assigned to it. The complete delivery contains all **557 original files**, including both source packages, reference material, reports and failure history.
+
+Root reads all **425 payloads** in full by Git identity and SHA-256 before this publication. The separately implemented overlap-order repair and its real-native regression are being completed in the next source identity. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**, with original source job **11116 still UNKNOWN**.
+
 ## Checkpoint 184 — fresh Torch comparison, complete machine validation and a concrete SGD ordering defect
 
 [The complete review](../reports/checkpoint184-root-review/ROOT_REVIEW.json) joins the original 48 real HIA native cases with a new fixed **Torch 2.15.0+cpu / AVX2 / one-thread** reference run. All **48 cases and 288 parameter, gradient and momentum snapshot fields agree exactly**. The original native processes were not rerun. The full 15,400-file reference installation is hashed before and after execution. The wheel's Git identity and the repository's target source commit are recorded separately.
