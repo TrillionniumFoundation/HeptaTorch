@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Observe the fixed twenty RMSprop scenarios after a new full read-only fixed-site admission."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import resource
+import signal
+import sys
+import time
+import traceback
+
+CASES={"bytes":43608,"sha256":"56adc2be4e45539fcd837760ea39b9b2827f103e26ddebbdfd9dd5eddd1a4e7e"}
+SCENARIO={"bytes":6216,"sha256":"68115ddf941c0da5d3d75cc48e898243afcf183223715a72e135f1423c41a124"}
+COMMON={"bytes":7030,"sha256":"c9d28acd47f3863e3aeeda9b32d784da008bad08c90d9ad83d0c47e8b4e193d6"}
+RMSPROP={"bytes":20682,"sha256":"43cc76cb0426d92a119abd17c6ceea7a6f9d9c865bef04f4913053c13e724b10"}
+THREADS=("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS","NUMEXPR_NUM_THREADS","VECLIB_MAXIMUM_THREADS")
+
+def load(raw,path,name):
+    spec=importlib.util.spec_from_file_location(name,path)
+    module=importlib.util.module_from_spec(spec)
+    exec(compile(raw,str(path),"exec"),module.__dict__)
+    return module
+
+def main():
+    ap=argparse.ArgumentParser(allow_abbrev=False)
+    for n in ("recovery","common","scenarios","cases","output"):
+        ap.add_argument("--"+n,type=Path,required=True)
+    a=ap.parse_args()
+    raw=a.common.read_bytes()
+    if len(raw)!=COMMON["bytes"] or hashlib.sha256(raw).hexdigest()!=COMMON["sha256"]:
+        raise ValueError("complete fixed reference common helper")
+    C=load(raw,a.common,"_rmsprop_reference_common")
+    out=C.plain_path(a.output);C.need(not out.exists(),"fresh RMSprop Torch observation")
+    out.mkdir(parents=True)
+    start=time.monotonic();cpu=time.process_time()
+    report={"schema":"heptatorch.rmsprop-public-f32.fixed-Torch20-reference.v1","status":"FAIL",
+            "limits":{"CPU_seconds":90,"wall_seconds":120,"outer_seconds":150,"address_space_bytes":2147483648,"nice":19},
+            "cases":[],"Torch_executed":False,"native_executed":False,"source_VM_executed":False,
+            "old_environment_identity_inherited":False,"system_dynamic_library_closure_claimed":False,
+            "damaged_owner_cases":0,"malformed_wire_cases":0,"reference_attempt":1,"site_installed_by_this_run":False,
+            "site_admission_kind":"complete-readonly-original-fixed-site-v2"}
+    try:
+        resource.setrlimit(resource.RLIMIT_CPU,(90,90))
+        resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648))
+        signal.signal(signal.SIGALRM,lambda *_:(_ for _ in ()).throw(TimeoutError("original120wall reference")))
+        signal.alarm(120)
+        C.need(os.getpriority(os.PRIO_PROCESS,0)>=19,"nice19")
+        C.need(platform.system()=="Linux" and platform.machine()=="x86_64" and sys.version_info[:2]==(3,12),"new Linux CP312 identity")
+        C.need(os.environ.get("ATEN_CPU_CAPABILITY")=="avx2" and all(os.environ.get(k)=="1" for k in THREADS),"fixed AVX2 and all five thread limits")
+        scenario_raw,scenario_id=C.read(a.scenarios,SCENARIO)
+        cases_raw,cases_id=C.read(a.cases,CASES)
+        S=load(scenario_raw,a.scenarios,"_fixed_rmsprop_scenarios")
+        cases=C.parse(cases_raw)
+        C.need(cases["expected_cases"]==20 and cases["expected_stages"]==180
+               and cases["stages"]==list(S.STAGES) and len(cases["cases"])==20,"fixed twenty/nine population")
+        recovery_raw,recovery_id=C.read(a.recovery/"REPORT.json")
+        recovery=C.parse(recovery_raw)
+        C.need(recovery["status"]=="PASS_READONLY_FIXED_EXISTING_SITE_CONTENT"
+               and recovery["all15400_frozen_bodies_equal"] is True
+               and recovery["all15400_complete_physical_rereads"] is True
+               and recovery["new_install_performed"] is False
+               and recovery["Torch_executed"] is False,"complete existing-site read-only gate")
+        site=C.plain_path(recovery["site"])
+        C.need(recovery["source_profile"]=="original-fixed-site-v2/read-only-new-physical-observation"
+               and site.name=="site-v2" and site.parent.name=="reference-download","explicit existing site role")
+        manifest_raw,manifest_id=C.read(a.recovery/"INSTALLED_SITE_MANIFEST.json",recovery["new_site_manifest"])
+        manifest=C.parse(manifest_raw)
+        C.need(len(manifest)==15400,"full reference closure population")
+        C.check_same_physical(site,manifest)
+        fixed_rmsprop,rmsprop_id=C.read(site/"torch/optim/rmsprop.py",RMSPROP)
+        C.put(out/"fixed-source/rmsprop.py",fixed_rmsprop)
+        sys.path.insert(0,str(site))
+        import torch
+        report["Torch_executed"]=True
+        C.need(Path(torch.__file__).resolve().is_relative_to(site.resolve()),"actual Torch import from restored site")
+        C.need(torch.__version__=="2.15.0+cpu"
+               and torch.version.git_version=="d0f2af8b66b20da4baa50644c0cd3f887a2eae2e","actual fixed Torch build")
+        torch.set_num_threads(1);torch.set_num_interop_threads(1)
+        C.need(torch.get_num_threads()==torch.get_num_interop_threads()==1,"actual one-thread execution")
+        C.need(torch.get_default_dtype() is torch.float32,"fixed default F32 step state")
+        C.need(torch.backends.cpu.get_cpu_capability()=="AVX2","actual AVX2 selected")
+        class Backend:
+            @staticmethod
+            def make(words,shape,strides,offset,requires,keep):
+                literal=bytearray(S.packed(words))
+                base=(torch.frombuffer(literal,dtype=torch.float32) if words
+                      else torch.empty((0,),dtype=torch.float32))
+                view=base.as_strided(shape,strides,offset)
+                value=view.detach().requires_grad_(requires)
+                keep.extend((literal,base,view,value))
+                return value
+            @staticmethod
+            def optimizer(groups):
+                return torch.optim.RMSprop(groups)
+            @staticmethod
+            def grad_enabled():
+                return torch.is_grad_enabled()
+            @staticmethod
+            def close_optimizer(optimizer):
+                return None
+            @staticmethod
+            def storage_identity(value):
+                return value.untyped_storage()._cdata
+            @staticmethod
+            def tensor_snapshot(value):
+                C.need(isinstance(value,torch.Tensor) and value.dtype is torch.float32,"F32 parameter/state tensor")
+                logical=bytes(value.detach().contiguous().reshape(-1).view(torch.uint8).tolist())
+                storage=bytes(value.untyped_storage())
+                return {"dtype":0,"rank":value.dim(),"count":value.numel(),
+                        "shape":list(value.shape),"strides":list(value.stride()),
+                        "storage_offset":value.storage_offset(),"storage_nbytes":len(storage),
+                        "logical_bits":S.bits(logical),"storage_words":S.bits(storage),
+                        "requires_grad":bool(value.requires_grad),"is_leaf":bool(value.is_leaf),
+                        "version":value._version}
+        stage_paths=[]
+        def emit(case,index,row):
+            path=out/f"case-{case:02d}"/f"stage-{index:02d}.json"
+            stage_paths.append({"case":case,"stage":index,"path":path.relative_to(out).as_posix(),
+                                "identity":C.put(path,C.canonical(row))})
+        for expected,case in enumerate(cases["cases"]):
+            C.need(case["case"]==expected,"canonical fixed case order")
+            row=S.run_case(case,Backend(),emit)
+            C.put(out/f"case-{case['case']:02d}"/"COMPLETE.json",C.canonical(row))
+            report["cases"].append(row)
+        C.need(len(report["cases"])==20 and sum(x["stages_observed"] for x in report["cases"])==180,"full new observed population")
+        C.put(out/"COMPLETE_STAGE_CUSTODY.json",C.canonical(stage_paths))
+        C.check_same_physical(site,manifest)
+        for path,expected,identity in ((a.scenarios,SCENARIO,scenario_id),(a.cases,CASES,cases_id),
+                                     (a.recovery/"REPORT.json",C.pin(recovery_raw),recovery_id),
+                                     (a.recovery/"INSTALLED_SITE_MANIFEST.json",C.pin(manifest_raw),manifest_id),
+                                     (site/"torch/optim/rmsprop.py",RMSPROP,rmsprop_id)):
+            _,again=C.read(path,expected);C.need(again==identity,"complete reference input final reread")
+        C.need(a.common.read_bytes()==raw,"complete common helper final reread")
+        usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+        total_cpu=time.process_time()-cpu+usage.ru_utime+usage.ru_stime
+        wall=time.monotonic()-start
+        C.need(total_cpu<=90 and wall<=120,"original reference whole CPU90/wall120")
+        report.update(status="PASS_COMPLETE_FIXED_TORCH_RMSPROP20_180_OBSERVATIONS",
+                      completed_cases=20,observed_stages=180,stage_custody=C.pin(C.canonical(stage_paths)),
+                      recovered_site_manifest=manifest_id,recovery_report=recovery_id,
+                      fixed_cases=cases_id,scenario_source=scenario_id,actual_RMSprop_source=rmsprop_id,
+                      actual_torch_version=torch.__version__,actual_torch_git=torch.version.git_version,
+                      actual_cpu_capability=torch.backends.cpu.get_cpu_capability(),
+                      actual_threads=[torch.get_num_threads(),torch.get_num_interop_threads()],
+                      original_numerical_budget_preserved=True,
+                      numerical_native_agreement_claimed=False,
+                      observed_total_CPU_seconds=total_cpu,observed_wall_seconds=wall)
+    except BaseException as ex:
+        usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+        report.update(failure={"type":type(ex).__name__,"message":str(ex),"traceback":traceback.format_exc()},
+                      observed_total_CPU_seconds=time.process_time()-cpu+usage.ru_utime+usage.ru_stime,
+                      observed_wall_seconds=time.monotonic()-start)
+    finally:
+        C.put(out/"REPORT.json",C.canonical(report))
+        print(json.dumps({"status":report["status"],"complete_cases":len(report["cases"]),
+                          "report":C.pin(C.canonical(report))},sort_keys=True),flush=True)
+    return 0 if report["status"]=="PASS_COMPLETE_FIXED_TORCH_RMSPROP20_180_OBSERVATIONS" else 1
+
+if __name__=="__main__":
+    raise SystemExit(main())

@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""One new public RMSprop20/180 cohort; exact fixed Torch observations and actual native I/O."""
+import argparse,hashlib,importlib.util,json,os,resource,signal,struct,sys,time,traceback
+from pathlib import Path
+HELPER_PIN=(43508,"1fffb931430480a70c57d31b1c4974c50eac401b2048572feb4fb87dcf6b4c13")
+PLAN_PIN=(43608,"56adc2be4e45539fcd837760ea39b9b2827f103e26ddebbdfd9dd5eddd1a4e7e")
+REFERENCE_PIN=(1829080,"c388a0e1334c4b11c5e9820535297ca320f20c4e2ac0c6440057c0a925949bc9")
+SCENARIO_PIN=(6216,"68115ddf941c0da5d3d75cc48e898243afcf183223715a72e135f1423c41a124")
+CLIENT_MANIFEST_PIN=(1787,"ab549fa4df5ff674add4cff0da5e52a0be12f920e16360f707505b2276e5965e")
+IMAGE_PIN=(16465920,"b60e8f19e63104ed7a71bb6c277579aa9e294ec84fde282c0b4f51a960dda916")
+PROFILE_PIN=(134921,"a375e7359eaa3af694ba0c9383d970cfecb887746a300d60d6a365e47a8f3e09")
+RUNTIME_PIN=(15889836,"1ccddf5458bc5e40f2f454dbb6a42a40eccfcb3ab13ccaea7e90f43853a26873")
+LIMITS=dict(CPU_seconds=90,alarm_seconds=120,outer_seconds=150,AS_bytes=2147483648,nice=19)
+def need(value,message):
+ if not value:raise AssertionError(message)
+def pin(raw):
+ return dict(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),git_blob_sha=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest())
+def enc(value):return(json.dumps(value,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def norm(value):return json.loads(enc(value))
+def put(path,raw):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open("xb")as stream:need(stream.write(raw)==len(raw),"complete create-only output");stream.flush()
+ need(path.read_bytes()==raw,"whole output readback")
+def module(path,name,want):
+ raw=path.read_bytes();need((len(raw),pin(raw)["sha256"])==want,"full fixed control "+str(path))
+ spec=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(spec)
+ exec(compile(raw,str(path),"exec"),m.__dict__);return m
+def differences(a,b,path=""):
+ if type(a)is not type(b):return[dict(path=path,actual=a,expected=b,reason="type")]
+ if isinstance(a,dict):
+  out=[]
+  if a.keys()!=b.keys():out.append(dict(path=path,actual_keys=sorted(a),expected_keys=sorted(b)))
+  for k in a.keys()&b.keys():out.extend(differences(a[k],b[k],path+"/"+str(k)))
+  return out
+ if isinstance(a,list):
+  if len(a)!=len(b):return[dict(path=path,actual=a,expected=b,reason="length")]
+  return[y for i,(x,z)in enumerate(zip(a,b))for y in differences(x,z,path+"/"+str(i))]
+ return[]if a==b else[dict(path=path,actual=a,expected=b)]
+def exact_original_f32_f64_rankn_fallback(index, requests, responses):
+    q, r = requests[index][0], responses[index][0]
+    need(len(q) == 96 and q[:8] == b'HTORCH03' and
+         struct.unpack_from('<3Q', q, 8) == (1, 96, 0) and
+         r == struct.pack('<8s3Q', b'HTORSP03', 3, 0, 7),
+         'only the exact empty status7 original legacy probe')
+    words = struct.unpack_from('<8Q', q, 32)
+    opcode, handle = words[:2]
+    need(opcode in (13, 41) and handle != 0 and words[2:] == (0,)*6
+         and index + 1 < len(requests), 'only original metadata/release fallback probes')
+    action = 2 if opcode == 13 else 5
+    following = (147, 1, action, handle, 0, 0, 0, 0)
+    value, payload = single_success_record(requests[index+1][0], responses[index+1][0], following)
+    need(requests[index+1][0][:8] == b'HTORCH03' and
+         struct.unpack_from('<Q', requests[index+1][0], 24)[0] == 0,
+         'unversioned exact147 fallback envelope')
+    row = dict(rejected_frame=index+1, successful_frame=index+2,
+               opcode=opcode, status=7, handle=handle, action=action)
+    if opcode == 41:
+        need(value == 1 and not payload, 'original full owned-reference release acknowledgment')
+        return row
+    need(value == handle and len(payload) >= 112 and len(payload) % 8 == 0,
+         'complete original rankN metadata fallback')
+    fields = struct.unpack('<'+'Q'*(len(payload)//8), payload)
+    version, code, rank, count, offset, elements, storage, version_id, current_version, requires, view, base, geometry_hold, geometry_bytes = fields[:14]
+    need(version == 1 and code in (0,4) and rank <= 64 and len(fields) == 14+2*rank
+         and requires in (0,1) and view in (0,1) and storage and version_id,
+         'original rankN metadata header domain')
+    shape, strides = fields[14:14+rank], fields[14+rank:]
+    product = 1
+    for size in shape:
+        product *= size
+    need(product == count and count <= 16777216 and all(x <= 262144 for x in shape)
+         and all(x < 1<<63 for x in strides) and offset <= elements,
+         'complete original rankN geometry domain')
+    need(not count or offset+sum((size-1)*step for size,step in zip(shape,strides)) < elements,
+         'original initialized Storage extent')
+    need(index+2 < len(requests), 'physical dtype request after rankN metadata')
+    typed_request = requests[index+2][0]
+    need(typed_request[:8] == b'HTINSP01' and
+         struct.unpack_from('<Q',typed_request,24)[0] == 1,
+         'original versioned physical dtype envelope')
+    typed_value, typed_payload = single_success_record(
+        typed_request,responses[index+2][0],(96,handle,6,0,0,0,0,0))
+    need(len(typed_payload) == 40, 'complete original physical dtype metadata')
+    dtype,width,incarnation,leaf,typed_view = struct.unpack('<5Q',typed_payload)
+    need(typed_value == dtype == code and width == {0:4,4:8}[code] and incarnation != 0
+         and leaf in (0,1) and typed_view == view,
+         'all original F32/F64 physical dtype/leaf/alias obligations')
+    row.update(typed_frame=index+3, rank=rank, dtype=code, complete_metadata=pin(payload),
+               complete_typed_metadata=pin(typed_payload))
+    return row
+
+def audit_rmsprop_trace(P,trace,stages,spec,public53):
+ result=P.audit_trace(trace)
+ requests=P.frames((trace/"requests.frames.bin").read_bytes(),b"HTOWNR01")
+ responses=P.frames((trace/"responses.frames.bin").read_bytes(),b"HTOWNS01")
+ transport=json.loads((trace/"transport.json").read_bytes())
+ need(transport["binary_before"]==transport["binary_after"]==dict(bytes=IMAGE_PIN[0],sha256=IMAGE_PIN[1]),"exact actual RMSprop image")
+ records=[];audits=[];fallbacks=[]
+ for i,((q,qw),(r,rw))in enumerate(zip(requests,responses)):
+  need(len(q)>=32 and struct.unpack_from("<Q",q,16)[0]==len(q),"complete request extent")
+  count=struct.unpack_from("<Q",q,8)[0];need(count>0 and len(q)>=32+64*count,"full request record population")
+  magic,version,n,status=struct.unpack_from("<8s3Q",r);need(magic==b"HTORSP03"and version==3,"complete response envelope")
+  if status:
+   fallbacks.append(exact_original_f32_f64_rankn_fallback(i,requests,responses));continue
+  need(n==count,"all successful records accounted");off=32
+  for j in range(count):
+   need(off+32<=len(r),"whole response record")
+   op,error,value,size=struct.unpack_from("<4Q",r,off);off+=32
+   need(op==struct.unpack_from("<Q",q,32+64*j)[0]and error==0 and off+size<=len(r),"whole response opcode/data")
+   payload=r[off:off+size];off+=size
+   if 71<=op<=79:
+    need(count==1 and q[:8]==b"HTORCH03"and struct.unpack_from("<Q",q,24)[0]==0,"ordinary type4 RMSprop profile")
+    words=list(struct.unpack_from("<8Q",q,32))
+    if op==71:need(words[1]==4 and len(payload)==32 and value!=0,"actual type4 optimizer creation")
+    elif op in(72,78):need(value==1 and not payload,"complete update/drop acknowledgment")
+    elif op==77:
+     need(words[4]in(1,2,3,4,5,6)and not payload,"original full state bridge modes")
+     need(value==1 if words[4]in(5,6)else value!=0,"complete state acknowledgment")
+    else:raise AssertionError("unrequested RMSprop opcode")
+    records.append(dict(frame=i+1,opcode=op,words=words,value=value,payload_hex=payload.hex(),request=pin(qw),response=pin(rw)))
+   if op==53:need(count==1 and value==1 and not payload,"complete public53");audits.append(i+1)
+  need(off==len(r),"complete response EOF")
+ active=[not item["undefined_gradient"]for item in spec["parameters"]]
+ groups=sum(any(active[i]for i in group["parameters"])for group in spec["groups"])
+ parameters=sum(active)
+ published=sum(sum(active[i]for i in group["parameters"])*(2+int(group["config"]["momentum"]>0)+int(group["config"]["centered"]))for group in spec["groups"])
+ modes=[x["words"][4]for x in records if x["opcode"]==77]
+ need(sum(x["opcode"]==71 for x in records)==parameters+4*groups,"all initialization and four active-group handles")
+ need(sum(x["opcode"]==78 for x in records)==parameters+4*groups,"all actual handle drops")
+ need(modes.count(6)==parameters and modes.count(5)==4*parameters and sum(m in(1,2,3,4)for m in modes)==published,"full actual initialize/bind/publish population")
+ updates=[x for x in records if x["opcode"]==72]
+ need(len(updates)==4*groups,"all four actual active-gradient updates")
+ previous=0
+ for stage in stages:
+  hits=[x for x in updates if previous<x["frame"]<=stage["frame_after"]]
+  want=groups if stage["stage"]in("first-step","second-step-with-closure","zero-gradient-step","rebound-gradient-step")else 0
+  need(len(hits)==want,"same-stage exact RMSprop update association")
+  previous=stage["frame_after"]
+ need(audits==[x["frame"]for x in public53]and len(audits)==9,"all9 real public53 stage associations")
+ result.update(rmsprop=records,public53_frames=audits,original_metadata_fallbacks=fallbacks,actual_updates=len(updates))
+ return result
+def run_case(P,S,h,a,spec,expected,deadline,report):
+ P.guard(deadline);row=dict(case=spec["case"],name=spec["name"],status="FAIL",stages=[],public53=[],phase="constructor",session_construction_entered=False,session_constructor_returned=False,native_process_started=None)
+ report["cases"].append(row);trace=a.output/("case-%02d-trace"%spec["case"]);starting=P.children();session=None;error=None;finish_ok=False
+ retained=[];bases={};storage_views={}
+ try:
+  row["session_construction_entered"]=True
+  session=h.TensorSession(a.image,expected_sha256=IMAGE_PIN[1],trace_directory=trace,timeout=min(15,deadline-time.monotonic()))
+  row["session_constructor_returned"]=True;row["native_process_started"]=True;report["native_executed"]=True
+  ident=P.process_identity(session.native.pid)
+  need(ident and ident["ppid"]==os.getpid()and ident["pgrp"]==ident["session"]==ident["pid"],"owned unique native process")
+  row["native_process"]=ident
+  with(a.output/"NATIVE_CHILDREN.jsonl").open("a")as f:f.write(json.dumps(ident,sort_keys=True)+"\n");f.flush()
+  class Backend:
+   def make(self,words,shape,strides,offset,requires,keep):
+    P.guard(deadline);raw=S.packed(words)
+    base=session.from_bytes(raw,(len(words),),dtype=h.float32)
+    value=base.as_strided(shape,strides,storage_offset=offset).detach()
+    value.requires_grad_(requires)
+    need(base.to_bytes()==raw,"full literal F32 fixture bytes")
+    keep.extend((base,value));retained.extend((base,value));bases[id(value)]=base
+    return value
+   def optimizer(self,groups):
+    P.guard(deadline);return h.optim.RMSprop(groups)
+   def grad_enabled(self):return h.is_grad_enabled()
+   def close_optimizer(self,optimizer):P.guard(deadline);optimizer.close()
+   def storage_identity(self,value):return value.metadata().storage_id
+   def tensor_snapshot(self,value):
+    P.guard(deadline);metadata=value.metadata()
+    need(metadata.dtype is h.float32,"all actual F32 parameter/step/statistic states")
+    raw=value.to_bytes();need(len(raw)==metadata.numel*4,"complete logical F32 extent")
+    size=metadata.storage_bytes;need(type(size)is int and size>=0 and size%4==0,"complete F32 storage extent")
+    base=bases.get(id(value))
+    if base is None:
+     key=session._handle(value);base=storage_views.get(key)
+     if base is None:
+      base=value.as_strided((size//4,),(1,),storage_offset=0);retained.append(base);storage_views[key]=base
+    full=base.to_bytes();need(len(full)==size,"whole actual native Storage read")
+    return dict(dtype=0,rank=len(metadata.shape),count=metadata.numel,shape=list(metadata.shape),
+                strides=list(metadata.strides),storage_offset=metadata.storage_offset_bytes//4,
+                storage_nbytes=size,logical_bits=S.bits(raw),storage_words=S.bits(full),
+                requires_grad=bool(metadata.requires_grad),is_leaf=bool(metadata.is_leaf),version=metadata.version)
+  def emit(case,index,actual):
+   P.guard(deadline);need(case==spec["case"]and index==len(row["stages"]),"fixed case/stage order")
+   row["phase"]=actual["stage"];value=norm(actual);want=expected["stages"][index]
+   entry=dict(stage=actual["stage"],actual=value,differences=differences(value,want),frame_after_snapshot=session.native._completed)
+   row["stages"].append(entry);put(a.output/("case-%02d"%case)/("stage-%02d.json"%index),enc(entry))
+   need(not entry["differences"],actual["stage"]+" full fixed Torch difference: "+str(entry["differences"][:4]))
+   P.owner_audit(session,row,actual["stage"],deadline)
+   entry["frame_after"]=session.native._completed
+  complete=S.run_case(spec,Backend(),emit)
+  need(len(row["stages"])==9 and complete["stages_observed"]==9,"complete nine ordinary stages")
+  row["phase"]="normal-close";P.guard(deadline);session.close()
+  row["wire"]=audit_rmsprop_trace(P,trace,row["stages"],spec,row["public53"])
+  row["terminal"]=P.ensure_session_gone(session,starting)
+  row["complete_saved_files"]={p.name:pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}
+  P.guard(deadline);finish_ok=True;row["status"]="PASS_ACTUAL_NATIVE_RMSPROP_ALL9_FIXED_TORCH_STAGES";row["phase"]="complete"
+ except BaseException as ex:
+  error=ex;row["failure"]=dict(type=type(ex).__name__,message=str(ex),traceback=traceback.format_exc())
+ finally:
+  if not finish_ok:
+   if session is not None and not session.native.closed:
+    try:session.native.__exit__(type(error)if error else RuntimeError,error,None)
+    except BaseException as ex:row["cleanup_failure"]=dict(type=type(ex).__name__,message=str(ex))
+   row["remaining_direct_children"]=P.children()
+   if session is not None:row["native_exit_after_cleanup"]=session.native._process.poll();row["native_pid_after_cleanup"]=P.process_identity(session.native.pid)
+   if trace.exists():row["complete_saved_files"]={p.name:pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}
+  row["finish_ok"]=finish_ok;put(a.output/("case-%02d.RESULT.json"%spec["case"]),enc(row))
+  print(json.dumps(dict(case=spec["case"],status=row["status"],phase=row["phase"],stages=len(row["stages"]),failure=row.get("failure"))),flush=True)
+ if isinstance(error,P.CohortDeadline):raise error
+ need(not row.get("remaining_direct_children"),"no actual native process survives failure")
+ return row
+def main():
+ ap=argparse.ArgumentParser(allow_abbrev=False)
+ for name in("client","client-manifest","image","binding","plan","reference","scenarios","output"):ap.add_argument("--"+name,type=Path,required=True)
+ ap.add_argument("--binding-sha256",required=True);a=ap.parse_args();a.output.mkdir(parents=True,exist_ok=False)
+ resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));os.nice(max(0,19-os.nice(0)))
+ P=module(Path(__file__).with_name("PROC_EXIT_NATIVE_HELPERS.v2.py"),"_original_native_helpers",HELPER_PIN)
+ globals()["single_success_record"]=P.single_success_record
+ start,cpu=time.monotonic(),time.process_time();deadline=start+120;children_start=resource.getrusage(resource.RUSAGE_CHILDREN)
+ def expired(*unused):raise P.CohortDeadline("original complete RMSprop20 120wall")
+ signal.signal(signal.SIGALRM,expired);signal.setitimer(signal.ITIMER_REAL,120)
+ report=dict(schema="heptatorch.rmsprop.public-native20.v1",status="FAIL",cases=[],native_executed=False,
+             Torch_executed=False,source_VM_executed=False,damaged_Owner_tests=False,malformed_wire_tests=False,
+             aggregate_cgroup_qualification=False,full_Owner_qualification=False,new_global_qualification=False,
+             inherited_application_qualification=False,limits=LIMITS)
+ try:
+  initial=[P.binding(Path(__file__).resolve()),P.binding(Path(__file__).with_name("PROC_EXIT_NATIVE_HELPERS.v2.py"),HELPER_PIN),
+           P.binding(a.plan,PLAN_PIN),P.binding(a.reference,REFERENCE_PIN),P.binding(a.scenarios,SCENARIO_PIN),
+           P.binding(a.client_manifest,CLIENT_MANIFEST_PIN),P.binding(a.binding)]
+  raw=a.binding.read_bytes();need(pin(raw)["sha256"]==a.binding_sha256,"full fixed current source/native binding")
+  binding=json.loads(raw)
+  need(binding["schema"]=="heptatorch.rmsprop-f32.native65-image-binding.v1"and binding["status"]=="PASS_READONLY_COMPLETE_NEW_SOURCE_NATIVE65_BINDING","new whole113/65 admission")
+  need(P.strict_equal(binding["original14_limits"],P.ORIGINAL14)and type(binding["source_units"])is int and binding["source_units"]==64 and type(binding["completed_native_processes"])is int and binding["completed_native_processes"]==65 and binding["objects_reused"]is False and binding["native_application_execution_inherited"]is False,"original14 complete65")
+  need((binding["runtime"]["content"]["bytes"],binding["runtime"]["content"]["sha256"])==RUNTIME_PIN,"exact new RMSprop source")
+  need((binding["image"]["content"]["bytes"],binding["image"]["content"]["sha256"])==IMAGE_PIN and binding["image"]["path"]==str(a.image),"same real image")
+  need((binding["profile"]["content"]["bytes"],binding["profile"]["content"]["sha256"])==PROFILE_PIN,"same full profile")
+  for item in binding["checked_inputs"]:initial.append(P.binding(Path(item["path"]),(item["content"]["bytes"],item["content"]["sha256"])))
+  initial.append(P.binding(a.image,IMAGE_PIN))
+  manifest=json.loads(a.client_manifest.read_bytes())
+  need(len(manifest)==14 and {p.name for p in(a.client/"heptatorch").glob("*.py")}==set(manifest),"complete14 client")
+  for name,want in manifest.items():initial.append(P.binding(a.client/"heptatorch"/name,(want["bytes"],want["sha256"])))
+  report["whole_inputs_before"]=initial;report["image_binding"]=binding
+  cases=json.loads(a.plan.read_bytes());reference=json.loads(a.reference.read_bytes())
+  need(reference["status"]=="PASS_COMPLETE_FIXED_TORCH_RMSPROP20_180_OBSERVATIONS"and reference["observed_stages"]==180 and reference["completed_cases"]==20 and reference["complete_site_final_physical_reread"]is True and reference["all15400_frozen_bodies_equal"]is True,"complete actual fixed reference")
+  S=module(a.scenarios,"_exact_frozen_rmsprop_scenarios",SCENARIO_PIN)
+  need(len(cases["cases"])==len(reference["cases"])==20 and cases["expected_stages"]==180 and list(S.STAGES)==cases["stages"],"all fixed20/180")
+  need(P.children()==[],"isolated native worker")
+  sys.path.insert(0,str(a.client));import heptatorch as h
+  for spec,expected in zip(cases["cases"],reference["cases"]):
+   need(spec["case"]==expected["case"]and spec["name"]==expected["name"]and expected["stages_observed"]==9,"exact paired reference case")
+   run_case(P,S,h,a,spec,expected,deadline,report)
+   usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+   need(time.process_time()-cpu+usage.ru_utime+usage.ru_stime-children_start.ru_utime-children_start.ru_stime<=90,"original total worker/native90CPU")
+  final=[P.binding(Path(x["path"]))for x in initial]
+  need(final==initial,"every full source/image/client/reference input and physical identity unchanged");report["whole_inputs_after"]=final;P.guard(deadline)
+  report.update(completed_cases=len(report["cases"]),passed_cases=sum(x["status"]=="PASS_ACTUAL_NATIVE_RMSPROP_ALL9_FIXED_TORCH_STAGES"for x in report["cases"]),completed_stages=sum(len(x["stages"])for x in report["cases"]),
+                frames=sum(x.get("wire",{}).get("frames",0)for x in report["cases"]),public53_successes=sum(len(x.get("wire",{}).get("public53_frames",[]))for x in report["cases"]))
+  report["status"]="PASS_ACTUAL_NATIVE_RMSPROP20_ALL180_FIXED_TORCH_STAGES"if report["completed_cases"]==report["passed_cases"]==20 and report["completed_stages"]==report["public53_successes"]==180 else"FAIL_ACTUAL_NATIVE_RMSPROP20"
+ except BaseException as ex:report["failure"]=dict(type=type(ex).__name__,message=str(ex),traceback=traceback.format_exc())
+ finally:
+  signal.setitimer(signal.ITIMER_REAL,0);usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+  report.update(CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,
+                reaped_native_CPU_seconds=usage.ru_utime+usage.ru_stime-children_start.ru_utime-children_start.ru_stime,
+                configured_CPU=list(resource.getrlimit(resource.RLIMIT_CPU)),configured_AS=list(resource.getrlimit(resource.RLIMIT_AS)),nice=os.nice(0))
+  report["observed_aggregate_CPU_seconds"]=report["CPU_seconds"]+report["reaped_native_CPU_seconds"]
+  report["observed_original_resource_bounds"]=report["observed_aggregate_CPU_seconds"]<=90 and report["wall_seconds"]<=120 and report["configured_CPU"]==[90,90]and report["configured_AS"]==[2147483648,2147483648]and report["nice"]==19
+  if not report["observed_original_resource_bounds"]:report["semantic_status_before_resource_check"]=report["status"];report["status"]="FAIL_OBSERVED_ORIGINAL_RESOURCE_BOUND"
+  report["constructor_start_unknown"]=any(x["session_construction_entered"]and not x["session_constructor_returned"]for x in report["cases"])
+  if report["constructor_start_unknown"]and report["native_executed"]is False:report["native_executed"]=None
+  report["final_direct_children"]=P.children()
+  if report["final_direct_children"]:report["status"]="FAIL_NATIVE_CHILDREN_REMAIN"
+  put(a.output/"REPORT.json",enc(report));print(json.dumps({k:report.get(k)for k in("status","completed_cases","passed_cases","completed_stages","frames","public53_successes","observed_aggregate_CPU_seconds","wall_seconds","failure")}),flush=True)
+ return 0 if report["status"]=="PASS_ACTUAL_NATIVE_RMSPROP20_ALL180_FIXED_TORCH_STAGES"else 1
+if __name__=="__main__":raise SystemExit(main())
