@@ -2151,3 +2151,14 @@ A distinct one-attempt workflow is installed for the exact CP208 release,source3
 Root read all86 delivered paths /3,576,321 bytes,checked57 existing main dependencies by their exact Git tree paths,and verified every complete dependency body. The bootstrap archive required the binary/base64 file endpoint after the UTF-8-only endpoint refused it;its whole292,156 decoded bytes,Git identity andSHA256 match. Original preparatory successes,local donor failure and the real missing-stage final refusal remain preserved. None of those prechecks is counted as formal four-stage success. The new actual run remains to be observed after publication.
 
 The new duplicate-SGD release and ongoing F64 Adam/AdamW candidates remain distinct source/client identities. Complete-target counts stay0/2590,0/688,0/17;source job11116 stays UNKNOWN.
+
+
+## Checkpoint212 — installable repeated-parameter SGD release
+
+Parent: `0cca47e692398f3170d7521410202bf260cbc10b`. [Root review](../reports/checkpoint212-root-review/ROOT_REVIEW.json).
+
+The new complete130-member offline release includes the previously validated e2030a19 repeated-parameter SGD client. Only optim.py changes; other13 client files, all113 source files, image0193559b and ENTRY remain byte-exact. All50,371,611 payload bytes and47 transport parts were restored. New installed smoke97099 passes2 cases /64 frames; new unique-parameter regression29467 passes48 cases /5,640 frames /88 updates in13.079862 childCPU and13.183228 wall seconds under the unchanged90/120/150/2GiB bounds. Full386-member custody retains all25,331,522 decoded evidence bytes. Root read all138 delivered payloads /23,189,140 bytes from Git before publication. README now installs this bundle.
+
+Exact preceding release formal run53174234280, head0cca47e6, attempt1 is observed completed/success; its c0a8 client identity remains separate from this e203 bundle. Full original artifact preservation is active. Low-rank F64 Adam/AdamW24 and independent MACHINE64 have passed and are being sealed. The corrected high-rank source8b83e0a1 adds the ordinary-moment dtype gate and is undergoing its own new native65 and fixed20 application qualification. The intermediate cdc93 source/build is preserved without claiming application success.
+
+Complete-target counters stay0/2590,0/688,0/17; original source job11116 stays UNKNOWN.
