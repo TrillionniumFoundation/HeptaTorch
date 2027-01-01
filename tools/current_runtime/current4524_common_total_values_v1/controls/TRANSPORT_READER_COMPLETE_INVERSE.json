@@ -1,0 +1,53 @@
+{
+  "schema": "heptatorch.complete-transport-reader-fixed-pin-derivation.v1",
+  "before_text": "\"\"\"Decode the eight fully pinned Git carriers into the original evidence files.\"\"\"\nimport argparse,base64,hashlib,json,zlib,time\nfrom pathlib import Path,PurePosixPath\nTRANSPORT=(4522,\"1aa805c5bb450a26aac6b81a557034b10d22e618e149a554d6f3d5e9b2778390\")\nAUX={\"REPORT.json\":(170969,\"f4c3e3725623d1720a7f78a494fde1300531b953c12c6a8d4cb2d7fc498e1d85\"),\n\"COMPLETE_PROFILE_INVERSE.json\":(113587,\"f824b103c9d1fedd88d9b72b18af8cd6274db7cdda6464aa680016dc84f311a3\")}\ndef pin(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef check(b,w):\n got=pin(b);assert all(got[k]==w[k] for k in w),(got,w)\ndef path(root,name):\n p=PurePosixPath(name);assert not p.is_absolute() and str(p)==name and \"..\" not in p.parts and \"\\\\\" not in name\n q=root\n for part in p.parts:q/=part;assert not q.is_symlink()\n return q\ndef main():\n a=argparse.ArgumentParser();a.add_argument(\"--root\",type=Path,required=True);a.add_argument(\"--output\",type=Path,required=True);x=a.parse_args()\n started=time.monotonic();out=x.output.resolve();out.mkdir(parents=True,exist_ok=False)\n raw=path(x.root,\"relation-transport/TRANSPORT.json\").read_bytes()\n check(raw,dict(zip((\"bytes\",\"sha256\"),TRANSPORT)));m=json.loads(raw)\n assert m[\"schema\"]==\"heptatorch.exact.zlib-transport.v1\" and m[\"decoded_exact_cap\"]==3770655 and len(m[\"parts\"])==8\n assert m[\"strict_EOF_required\"] is True and m[\"single_stream_required\"] is True\n parts=[];offset=0;names=set();rows=[]\n for entry in m[\"parts\"]:\n  assert entry[\"name\"] not in names and entry[\"offset\"]==offset;names.add(entry[\"name\"])\n  carrier=path(x.root,entry[\"name\"]).read_bytes();check(carrier,entry[\"carrier\"]);j=json.loads(carrier)\n  assert set(j)=={\"schema\",\"offset\",\"part_bytes\",\"part_sha256\",\"base64\"} and j[\"schema\"]==\"heptatorch.exact.binary-part.v1\"\n  assert j[\"offset\"]==offset and type(j[\"part_bytes\"]) is int and 0<j[\"part_bytes\"]<=65536\n  b=base64.b64decode(j[\"base64\"],validate=True);assert base64.b64encode(b).decode()==j[\"base64\"]\n  check(b,entry[\"raw\"]);assert len(b)==j[\"part_bytes\"] and hashlib.sha256(b).hexdigest()==j[\"part_sha256\"]\n  parts.append(b);rows.append({\"name\":entry[\"name\"],\"offset\":offset,\"carrier\":pin(carrier),\"raw\":pin(b)});offset+=len(b)\n z=b\"\".join(parts);check(z,m[\"compressed\"]);assert len(z)==497216\n d=zlib.decompressobj();decoded=d.decompress(z,3770656)\n assert d.eof and not d.unconsumed_tail and not d.unused_data;check(decoded,m[\"decoded\"])\n assert len(decoded)==3770655\n (out/\"COMPLETE_SOURCE_RELATION.json.zlib\").write_bytes(z)\n outputs={\"COMPLETE_SOURCE_RELATION.json.zlib\":pin(z)}\n for name,expected in AUX.items():\n  b=path(x.root,\"actual-v1/\"+name).read_bytes();check(b,dict(zip((\"bytes\",\"sha256\"),expected)))\n  (out/name).write_bytes(b);outputs[name]=pin(b)\n for name,p in outputs.items():check((out/name).read_bytes(),p)\n r={\"schema\":\"heptatorch.total-fold.complete-transport-actual-readback.v1\",\"status\":\"PASS\",\n    \"parts\":rows,\"compressed\":pin(z),\"decoded\":pin(decoded),\"zlib_whole_EOF\":True,\n    \"all_original_evidence_outputs\":outputs,\"elapsed_seconds\":time.monotonic()-started,\n    \"native_executed\":False,\"source_models_started\":False,\"full_SOURCE_admission\":False}\n rb=(json.dumps(r,sort_keys=True,indent=2)+\"\\n\").encode();(out/\"TRANSPORT_READBACK.json\").write_bytes(rb)\n print(json.dumps({\"status\":\"PASS\",\"report\":pin(rb)}))\nif __name__==\"__main__\":main()\n",
+  "after_text": "\"\"\"Decode the thirteen fully pinned Git carriers into the original evidence files.\"\"\"\nimport argparse,base64,hashlib,json,zlib,time\nfrom pathlib import Path,PurePosixPath\nTRANSPORT=(6980,\"37c7cd1f6df982230a19fa7570794101b43c23048b9dc53e1c6dcac1a77cecca\")\nAUX={\"REPORT.json\":(170734,\"9a79662325315278bb80ae296baf5d453db7e73b8df7ce0265975fd3d6c2202c\"),\n\"COMPLETE_PROFILE_INVERSE.json\":(124607,\"59e0f6bbbd9c113922ebff776656b34f19275f1c56a6e8f727cff9b99513d95a\")}\ndef pin(b):\n return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef check(b,w):\n got=pin(b);assert all(got[k]==w[k] for k in w),(got,w)\ndef path(root,name):\n p=PurePosixPath(name);assert not p.is_absolute() and str(p)==name and \"..\" not in p.parts and \"\\\\\" not in name\n q=root\n for part in p.parts:q/=part;assert not q.is_symlink()\n return q\ndef main():\n a=argparse.ArgumentParser();a.add_argument(\"--root\",type=Path,required=True);a.add_argument(\"--output\",type=Path,required=True);x=a.parse_args()\n started=time.monotonic();out=x.output.resolve();out.mkdir(parents=True,exist_ok=False)\n raw=path(x.root,\"relation-transport/TRANSPORT.json\").read_bytes()\n check(raw,dict(zip((\"bytes\",\"sha256\"),TRANSPORT)));m=json.loads(raw)\n assert m[\"schema\"]==\"heptatorch.exact.zlib-transport.v1\" and m[\"decoded_exact_cap\"]==7411088 and len(m[\"parts\"])==13\n assert m[\"strict_EOF_required\"] is True and m[\"single_stream_required\"] is True\n parts=[];offset=0;names=set();rows=[]\n for entry in m[\"parts\"]:\n  assert entry[\"name\"] not in names and entry[\"offset\"]==offset;names.add(entry[\"name\"])\n  carrier=path(x.root,entry[\"name\"]).read_bytes();check(carrier,entry[\"carrier\"]);j=json.loads(carrier)\n  assert set(j)=={\"schema\",\"offset\",\"part_bytes\",\"part_sha256\",\"base64\"} and j[\"schema\"]==\"heptatorch.exact.binary-part.v1\"\n  assert j[\"offset\"]==offset and type(j[\"part_bytes\"]) is int and 0<j[\"part_bytes\"]<=65536\n  b=base64.b64decode(j[\"base64\"],validate=True);assert base64.b64encode(b).decode()==j[\"base64\"]\n  check(b,entry[\"raw\"]);assert len(b)==j[\"part_bytes\"] and hashlib.sha256(b).hexdigest()==j[\"part_sha256\"]\n  parts.append(b);rows.append({\"name\":entry[\"name\"],\"offset\":offset,\"carrier\":pin(carrier),\"raw\":pin(b)});offset+=len(b)\n z=b\"\".join(parts);check(z,m[\"compressed\"]);assert len(z)==788771\n d=zlib.decompressobj();decoded=d.decompress(z,7411089)\n assert d.eof and not d.unconsumed_tail and not d.unused_data;check(decoded,m[\"decoded\"])\n assert len(decoded)==7411088\n (out/\"COMPLETE_SOURCE_RELATION.json.zlib\").write_bytes(z)\n outputs={\"COMPLETE_SOURCE_RELATION.json.zlib\":pin(z)}\n for name,expected in AUX.items():\n  b=path(x.root,\"actual-v1/\"+name).read_bytes();check(b,dict(zip((\"bytes\",\"sha256\"),expected)))\n  (out/name).write_bytes(b);outputs[name]=pin(b)\n for name,p in outputs.items():check((out/name).read_bytes(),p)\n r={\"schema\":\"heptatorch.common-total-values.complete-transport-actual-readback.v1\",\"status\":\"PASS\",\n    \"parts\":rows,\"compressed\":pin(z),\"decoded\":pin(decoded),\"zlib_whole_EOF\":True,\n    \"all_original_evidence_outputs\":outputs,\"elapsed_seconds\":time.monotonic()-started,\n    \"native_executed\":False,\"source_models_started\":False,\"full_SOURCE_admission\":False}\n rb=(json.dumps(r,sort_keys=True,indent=2)+\"\\n\").encode();(out/\"TRANSPORT_READBACK.json\").write_bytes(rb)\n print(json.dumps({\"status\":\"PASS\",\"report\":pin(rb)}))\nif __name__==\"__main__\":main()\n",
+  "edits": [
+    {
+      "before": "the eight fully pinned",
+      "after": "the thirteen fully pinned",
+      "count": 1
+    },
+    {
+      "before": "TRANSPORT=(4522,\"1aa805c5bb450a26aac6b81a557034b10d22e618e149a554d6f3d5e9b2778390\")",
+      "after": "TRANSPORT=(6980,\"37c7cd1f6df982230a19fa7570794101b43c23048b9dc53e1c6dcac1a77cecca\")",
+      "count": 1
+    },
+    {
+      "before": "(170969,\"f4c3e3725623d1720a7f78a494fde1300531b953c12c6a8d4cb2d7fc498e1d85\")",
+      "after": "(170734,\"9a79662325315278bb80ae296baf5d453db7e73b8df7ce0265975fd3d6c2202c\")",
+      "count": 1
+    },
+    {
+      "before": "(113587,\"f824b103c9d1fedd88d9b72b18af8cd6274db7cdda6464aa680016dc84f311a3\")",
+      "after": "(124607,\"59e0f6bbbd9c113922ebff776656b34f19275f1c56a6e8f727cff9b99513d95a\")",
+      "count": 1
+    },
+    {
+      "before": "3770655",
+      "after": "7411088",
+      "count": 2
+    },
+    {
+      "before": "3770656",
+      "after": "7411089",
+      "count": 1
+    },
+    {
+      "before": "len(m[\"parts\"])==8",
+      "after": "len(m[\"parts\"])==13",
+      "count": 1
+    },
+    {
+      "before": "497216",
+      "after": "788771",
+      "count": 1
+    },
+    {
+      "before": "heptatorch.total-fold.complete-transport-actual-readback.v1",
+      "after": "heptatorch.common-total-values.complete-transport-actual-readback.v1",
+      "count": 1
+    }
+  ],
+  "whole_inverse_equal": true
+}

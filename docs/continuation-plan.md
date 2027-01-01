@@ -1,3 +1,13 @@
+## Checkpoint 182 — total scalar compaction creates measured native headroom
+
+[The complete source and native delivery](../reports/checkpoint182-root-review/ROOT_REVIEW.json) installs two HIA transformations and every original output from their distinct native builds. The first folds **110 total integer operations** and removes **71 dead constants** across 69 functions. The second shares **66 equal total operations** within basic blocks across 28 functions. All **4,524 function ABIs**, the call/memory/trap order, and the original 14 resource caps are retained. The independent checkers reconstruct typed values and verify complete before/after bodies; they do not import the producers.
+
+Both transformed 113-file packages pass the original 64-unit source gate and separate complete reconstruction. The final **b23** source has **210,163 instructions**, compared with af72's 210,300. Its new native run performs all **64 compilations and one link**, without reused objects, and produces a **16,773,120-byte** image: **4,096 bytes below** the original 16 MiB cap. The complete actual link map confirms the image reduction; a smaller source count alone is not treated as image evidence.
+
+The original 9c build is also fully preserved: **205 original files /92,112,466 decoded bytes**, 85 transport parts, complete compiler/linker records and exact layout comparison. It reduced placed text by 1,856 bytes but remained a 16 MiB image. The b23 delivery preserves **204 original output files** in its 207-member archive. Root reads every one of the **323 installed payload files** in full by Git identity and SHA-256.
+
+The separate cache-and-compaction combination must retain its own image, machine and application results; b23's 4,096-byte margin is not transferred to it. Work continues on that combination, additional image reduction, Half/BFloat16 SGD and rank-N Python optimizer integration. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**, with the original source job **11116 still UNKNOWN**.
+
 ## Checkpoint 181 — guarded metadata caching repairs the SGD CPU failures
 
 [The complete root review](../reports/checkpoint181-root-review/ROOT_REVIEW.json) installs the HIA address-cache repair and its original execution records. The new **9f61** source changes one sorting snapshot and adds one guarded helper. All **4,524 original ABIs** and **4,523 other complete function bodies** are preserved. Only metadata addresses are normalized; values are still loaded at each original comparison, and failed range or alias guards select all original addresses.
