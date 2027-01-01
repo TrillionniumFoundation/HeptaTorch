@@ -1,3 +1,9 @@
+# Latest fixed reference and mixed-group checks
+
+The original native48 capture now has a fresh Torch comparison: all 48 cases and 288 full parameter/gradient/momentum snapshot fields match. See FIXED_TORCH48_COMPLETE_LEDGER.json and actual-torch48-v1. The exact fixed reference wheel and complete installed-site inventory are preserved separately from the repository target source commit.
+
+The additional mixed-overlap-original-v1 delivery records eight real native cases. The original mixed4 cohort has two passes and two overlap exception mismatches. The four preexisting-buffer cases expose a further HIA ordering defect: early layout rejection prevents the momentum mutation that occurs before Torch's overlap exception. This defect remains open and no native status 7 is relabeled indiscriminately. The original complete traces and failures are retained.
+
 # Rank-N SGD for the current HIA Python client
 
 The current-runtime client now sends stateful and high-rank SGD updates through public command `61130`, version `4`, one parameter per native frame. It admits Float32 and Float64 leaves with ranks 0 through 64, preserves the existing low-rank plain-SGD wire path, and wraps new momentum tensors with the correct rank-N metadata and reference lifetime.

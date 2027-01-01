@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 184 — fresh Torch comparison, complete machine validation and a concrete SGD ordering defect
+
+[The complete review](reports/checkpoint184-root-review/ROOT_REVIEW.json) joins the original 48 real HIA native cases with a new fixed **Torch 2.15.0+cpu / AVX2 / one-thread** reference run. All **48 cases and 288 parameter, gradient and momentum snapshot fields agree exactly**. The original native processes were not rerun. The full 15,400-file reference installation is hashed before and after execution. The wheel's Git identity and the repository's target source commit are recorded separately.
+
+The exact **49ca21e7** image also passes a complete local machine check: all **64 objects**, **26,683 imported calls**, the original 4,096-byte header and the **472,336-byte required stack** are checked from complete original bytes. This is bound to that image and its unchanged limits.
+
+Eight additional real-native mixed-group scenarios expose an implementation defect. Two mixed-group cases differ only in the reported overlap exception. Four cases with an existing momentum buffer additionally show that early parameter-layout rejection skips two momentum mutations that Torch performs before raising. The original Float32/Float64 and rank-1/rank-5 failures, full streams and state snapshots are preserved; correcting the HIA mutation order is active implementation work.
+
+This checkpoint also completes custody of the earlier af72 public28 cohort and portable-source construction history. All **3,136 captured reference fields** match, while the original two CPU failures remain failures. Both unsuccessful expanded-directory restore attempts remain recorded with their original limits; the separate complete-ZIP exporter succeeds within those limits. These historical records do not replace newer executions.
+
+Half/BFloat16 SGD, overlap ordering, additional native-image compaction and the full compatibility surface remain active. Global qualification stays **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 183 — combined HIA runtime and 48 real native SGD API cases
 
 [The combined implementation and complete execution records](reports/checkpoint183-root-review/ROOT_REVIEW.json) install the exact **49ca21e7** runtime. It applies 89 independently proved scalar-function transformations to the guarded metadata-cache source while keeping both guard-related function bodies byte-identical. The full **113-file /64-unit** source gate and a separate complete reconstruction pass. A distinct run compiles all 64 objects and links a new image, **c6a7f142**, under the unchanged 14 caps. Its size is exactly **16,777,216 bytes**, so additional image headroom remains active work.
