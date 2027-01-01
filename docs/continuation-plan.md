@@ -1,5 +1,13 @@
 # HeptaTorch continuation plan
 
+## Current continuation: combined-source public where regression
+
+[Checkpoint 172](../reports/checkpoint172-root-review/ROOT_REVIEW.json) records fresh public `where` execution against the exact combined **7cd235** source: **22 fixed cases**, including **20 matches to the pinned PyTorch reference** and two retained error categories; **13 guards**, **512 cast observations**, and **two semantic mutants** also pass. The additional Half-tensor/Float-scalar case passes using the exact original `round_f16` provider. Root independently verifies **81 complete inputs /22,628 assertions**. [Complete HIA relation, controllers and core results](../tools/current_runtime/where_empty_composed_regression_v1/README.md).
+
+All **125 core payloads /4,219,898 bytes** were fully read from Git and checked. The **24 closed original execution archives /1,445 files** have been captured on the observed host; their **8,137,546 ZIP bytes** are being transferred separately and are not counted as installed by this core checkpoint. Original resource limits and all earlier failures remain intact.
+
+Full SOURCE execution, complete archive transfer and native-image compaction continue. Global qualifications remain **zero**, with unchanged **2,590 schemas /688 derivatives /17 subsystems** and the same two nonadditive component declarations.
+
 ## Current continuation: public where cohort and complete SOURCE inputs
 
 [Checkpoint 171](../reports/checkpoint171-root-review/ROOT_REVIEW.json) installs the complete Bool/Float and Half/Float `where` candidate and its actual **22-case** fixed cohort: **20 successful observations match the pinned PyTorch reference**, and both original error categories remain intact. It also preserves **13 guards, 512 cast observations and two semantic mutants**. Root independently reruns the immutable-record reader across **158 complete inputs /36,980 assertions**. [Candidate, complete HIA change and original records](../tools/current_runtime/where_bool_half_float_candidate_v1/README.md).

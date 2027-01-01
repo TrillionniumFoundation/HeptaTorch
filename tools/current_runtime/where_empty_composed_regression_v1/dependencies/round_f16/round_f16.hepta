@@ -1,0 +1,82 @@
+fn round_f16(x:u64) -> (u64) effects(read,write,trap) entry(b0)
+block b0(x:u64)
+  shift16:u64 = const() {"value":16}
+  upper:u64 = int.shr.checked(x,shift16)
+  sign_mask:u64 = const() {"value":32768}
+  sign:u64 = bit.and(upper,sign_mask)
+  shift23:u64 = const() {"value":23}
+  exponent_bits:u64 = int.shr.checked(x,shift23)
+  exponent_mask:u64 = const() {"value":255}
+  exponent:u64 = bit.and(exponent_bits,exponent_mask)
+  fraction_mask:u64 = const() {"value":8388607}
+  fraction:u64 = bit.and(x,fraction_mask)
+  exceptional:bool = compare.eq(exponent,exponent_mask)
+  branch exceptional special(sign,fraction) finite(sign,exponent,fraction)
+block special(s1:u64,f1:u64)
+  zero1:u64 = const() {"value":0}
+  is_inf1:bool = compare.eq(f1,zero1)
+  branch is_inf1 infinity(s1) nan(s1,f1)
+block infinity(s2:u64)
+  inf2:u64 = const() {"value":31744}
+  result2:u64 = bit.or(s2,inf2)
+  ret(result2)
+block nan(s3:u64,f3:u64)
+  shift3:u64 = const() {"value":13}
+  payload3:u64 = int.shr.checked(f3,shift3)
+  quiet3:u64 = const() {"value":32256}
+  magnitude3:u64 = bit.or(quiet3,payload3)
+  result3:u64 = bit.or(s3,magnitude3)
+  ret(result3)
+block finite(s4:u64,e4:u64,f4:u64)
+  largest4:u64 = const() {"value":142}
+  overflow4:bool = compare.gt(e4,largest4)
+  branch overflow4 infinity(s4) classify(s4,e4,f4)
+block classify(s5:u64,e5:u64,f5:u64)
+  minimum5:u64 = const() {"value":113}
+  normal5:bool = compare.ge(e5,minimum5)
+  branch normal5 normal(s5,e5,f5) tiny(s5,e5,f5)
+block normal(s6:u64,e6:u64,f6:u64)
+  shift6:u64 = const() {"value":13}
+  truncated6:u64 = int.shr.checked(f6,shift6)
+  one6:u64 = const() {"value":1}
+  odd6:u64 = bit.and(truncated6,one6)
+  bias6:u64 = const() {"value":4095}
+  adjustment6:u64 = int.add.wrap(bias6,odd6)
+  rounded6:u64 = int.add.wrap(f6,adjustment6)
+  fraction6:u64 = int.shr.checked(rounded6,shift6)
+  exponent_bias6:u64 = const() {"value":112}
+  exponent6:u64 = int.sub.wrap(e6,exponent_bias6)
+  ten6:u64 = const() {"value":10}
+  exponent_bits6:u64 = int.shl.checked(exponent6,ten6)
+  magnitude6:u64 = int.add.wrap(exponent_bits6,fraction6)
+  result6:u64 = bit.or(s6,magnitude6)
+  ret(result6)
+block tiny(s7:u64,e7:u64,f7:u64)
+  minimum7:u64 = const() {"value":102}
+  vanishes7:bool = compare.lt(e7,minimum7)
+  branch vanishes7 zero(s7) subnormal(s7,e7,f7)
+block zero(s8:u64)
+  ret(s8)
+block subnormal(s9:u64,e9:u64,f9:u64)
+  implicit9:u64 = const() {"value":8388608}
+  significand9:u64 = bit.or(f9,implicit9)
+  bias9:u64 = const() {"value":126}
+  shift9:u64 = int.sub.wrap(bias9,e9)
+  quotient9:u64 = int.shr.checked(significand9,shift9)
+  one9:u64 = const() {"value":1}
+  divisor9:u64 = int.shl.checked(one9,shift9)
+  mask9:u64 = int.sub.wrap(divisor9,one9)
+  remainder9:u64 = bit.and(significand9,mask9)
+  halfway9:u64 = int.shr.checked(divisor9,one9)
+  above9:bool = compare.gt(remainder9,halfway9)
+  tied9:bool = compare.eq(remainder9,halfway9)
+  odd9:u64 = bit.and(quotient9,one9)
+  zero9:u64 = const() {"value":0}
+  odd_bool9:bool = compare.ne(odd9,zero9)
+  tie_up9:bool = bool.and(tied9,odd_bool9)
+  round_up9:bool = bool.or(above9,tie_up9)
+  increment9:u64 = select(round_up9,one9,zero9)
+  rounded9:u64 = int.add.wrap(quotient9,increment9)
+  result9:u64 = bit.or(s9,rounded9)
+  ret(result9)
+end
