@@ -1,0 +1,36 @@
+{
+  "labels": [
+    "00",
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "controls",
+    "half-scalar"
+  ],
+  "files": [
+    {
+      "path": "controls/EXPORT_SEALED_PAGES.composed-v1.py",
+      "body": "#!/usr/bin/env python3\n\"\"\"Export exact sealed JSON files into bounded UTF-8 readback pages; never execute a model.\"\"\"\nimport argparse,base64,hashlib,json,os,resource,signal,stat,sys,time\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent.parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef git(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(p,w=None):\n assert not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert fields(a)==fields(z)==fields(p.stat())and len(b)==a.st_size\n if w is not None:assert pin(b)=={k:w[k]for k in(\"bytes\",\"sha256\")}\n return b,fields(a)\ndef write(p,b):\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n body,identity=read(p);assert body==b\n return dict(path=str(p),**pin(b),new_physical_fields=identity,whole_EOF=True)\nap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"label\");a=ap.parse_args()\nassert a.label in(\"controls\",\"half-scalar\")or(a.label.isdecimal()and 0<=int(a.label)<=21)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nresource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,)*2);signal.alarm(30);start=time.monotonic();cpu=time.process_time()\nkind=a.label if a.label in(\"controls\",\"half-scalar\")else\"case-\"+a.label\nT=ROOT/\"transport\"/(\"controls-v1\"if a.label==\"controls\"else\"half-scalar-original-provider-v3\"if a.label==\"half-scalar\"else kind)\nC=ROOT/\"actual\"/(\"controls-composed-v1\"if a.label==\"controls\"else\"boundary-half-tensor-float-scalar-composed-v1\"if a.label==\"half-scalar\"else\"case-composed-v1-\"+a.label)\nindex_raw,index_physical=read(T/\"INDEX.json\");index=json.loads(index_raw)\nassert index[\"status\"]==\"PASS_COMPLETE_CASE_AND_PROCESS_BODY_CUSTODY\"and index[\"whole_report_request_stdout_terminal_role_binding\"]is True\nif a.label==\"controls\":assert index[\"kind\"]==\"controls\"and index[\"actual_original_case_status\"]==\"PASS_ALL13_GUARDS_256_CASTS_AND2_SEMANTIC_MUTANTS\"\nelif a.label==\"half-scalar\":assert index[\"kind\"]==\"half-scalar-original-provider\"and index[\"actual_original_case_status\"]==\"PASS_ORIGINAL_ROUND_F16_PUBLIC_HALF_SCALAR_BOUNDARY\"\nelse:assert index[\"case\"]==int(a.label)and index[\"actual_original_case_status\"]==\"PASS_FIXED_FINITE_PUBLIC_SOURCE_VM_CASE\"\ninputs=[(\"INDEX.json\",index_raw,index_physical)];archive=[];offset=0\nfor i,row in enumerate(index[\"parts\"]):\n assert row[\"file\"]==\"PART%03d.json\"%i\n raw,physical=read(T/row[\"file\"],row);p=json.loads(raw);b=base64.b64decode(p[\"data_base64\"],validate=True)\n assert base64.b64encode(b).decode()==p[\"data_base64\"]and p[\"index\"]==i and p[\"offset\"]==offset and p[\"decoded\"]==pin(b)==row[\"decoded\"]and p[\"whole_archive\"]==index[\"archive\"]\n offset+=len(b);archive.append(b);inputs.append((row[\"file\"],raw,physical))\nassert pin(b\"\".join(archive))==index[\"archive\"];del archive\nreport_raw,report_physical=read(C/\"REPORT.json\",index[\"original_report\"]);inputs.append((\"REPORT.json\",report_raw,report_physical))\nout=ROOT/\"transfer-pages\"/kind;out.mkdir(parents=True,exist_ok=False);records=[]\nfor name,raw,physical in inputs:\n assert all(x<128 for x in raw),\"frozen JSON is ASCII, safe byte-page boundaries\"\n pages=[]\n for i,offset in enumerate(range(0,len(raw),60000)):\n  part=raw[offset:offset+60000];p=out/(name+\".%04d.txt\"%i);row=write(p,part);row.update(index=i,offset=offset);pages.append(row)\n rebuilt=b\"\".join(read(Path(p[\"path\"]),p)[0]for p in pages);assert rebuilt==raw\n records.append(dict(role=name,source_path=str(T/name if name!=\"REPORT.json\"else C/name),**pin(raw),git_blob_sha=git(raw),source_physical_fields=physical,pages=pages,complete_page_reassembly_equal=True))\nmanifest=dict(schema=\"heptatorch.where.exact-sealed-file-readback-pages.v1\",status=\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\",label=a.label,source_model_case_kind=kind,files=records,files_count=len(records),source_index=pin(index_raw),source_report=pin(report_raw),source_archive=index[\"archive\"],page_max_bytes=60000,all_original_case_payloads_remain_in_complete_archive=True,source_model_or_native_executed=False,cgroup_or_SOURCE_qualification=False,program=pin(Path(__file__).read_bytes()),wall_seconds=time.monotonic()-start,CPU_seconds=time.process_time()-cpu)\nraw=(json.dumps(manifest,sort_keys=True,indent=2)+\"\\n\").encode();write(out/\"MANIFEST.json\",raw);signal.alarm(0)\nprint(json.dumps(dict(status=manifest[\"status\"],label=a.label,manifest=pin(raw),files=len(records),pages=sum(len(r[\"pages\"])for r in records),source_index=pin(index_raw),source_archive=index[\"archive\"]),sort_keys=True),flush=True)\n",
+      "bytes": 4912,
+      "sha256": "a65a0475180db79c31fbd124aa4d36b9ca775d077ab70ba5c36b272996f87681"
+    }
+  ]
+}

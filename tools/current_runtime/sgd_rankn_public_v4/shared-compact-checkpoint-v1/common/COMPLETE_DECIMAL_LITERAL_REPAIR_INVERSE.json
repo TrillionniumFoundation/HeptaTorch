@@ -1,0 +1,66 @@
+{
+  "schema": "heptatorch.full_source_decimal_literal_repair.v1",
+  "generator": {
+    "before": {
+      "bytes": 13310,
+      "sha256": "d009ef09c8526a3a4a9be7f7d2e84c2cb7d5cf4717be2f122d04319e969c1436",
+      "sha1": "91cd9aea2f3db18158c208fc5f0e9ef81fdd8663",
+      "git_blob_sha": "f0d8dcb87c104bacb374c50005cbf14b688797cd"
+    },
+    "after": {
+      "bytes": 13527,
+      "sha256": "90209dc565a9d703ce52c06af89fb47c4b27f159e645ffc83b31c9a7f162f88c",
+      "sha1": "8a928a0f0b5426431f984f3c28df2de0bc826c08",
+      "git_blob_sha": "11385a88d63174d54276ff1d31437ec3968afcee"
+    },
+    "edits": [
+      {
+        "before": "if(om){b.ops.push({out:om[1],type:om[2],opcode:om[3],args:om[4]?om[4].split(\",\"):[],attrs:om[5]?JSON.parse(om[5]):{}});continue;}",
+        "after": "if(om){let attrs=om[5]?JSON.parse(om[5]):{};if(om[3]===\"const\"){const c=/^\\{\"value\":([0-9]+)\\}$/.exec(om[5]||\"\");assert(c,\"exact decimal constant token\");attrs={value:c[1]};}b.ops.push({out:om[1],type:om[2],opcode:om[3],args:om[4]?om[4].split(\",\"):[],attrs});continue;}"
+      },
+      {
+        "before": "(Object.keys(o.attrs).length?\" \"+JSON.stringify(o.attrs):\"\")",
+        "after": "(Object.keys(o.attrs).length?\" \"+(o.opcode===\"const\"?'{\"value\":'+String(o.attrs.value)+'}':JSON.stringify(o.attrs)):\"\")"
+      },
+      {
+        "before": "Number.isSafeInteger(x.attrs.value)&&x.attrs.value>=0",
+        "after": "/^[0-9]+$/.test(String(x.attrs.value))&&BigInt(x.attrs.value)<(1n<<64n)"
+      }
+    ]
+  },
+  "checker": {
+    "before": {
+      "bytes": 15359,
+      "sha256": "c8c02c7244133cda60f3a20fb9e0c2a73a476e2807a544723e835b1f382a08c3",
+      "sha1": "ff875a0b9fd3df24e178655a32f680c9824ab905",
+      "git_blob_sha": "c2f5590b795bdb7aa1fb3c49324412ca8a3ff7e1"
+    },
+    "after": {
+      "bytes": 15582,
+      "sha256": "942b972970a15582a5bfc48570c74defbb663624bd4a2163cf9e5f3b63b0c450",
+      "sha1": "15e96fa3cbb13c6011794b0e287758a6ab73d03c",
+      "git_blob_sha": "9a2971393af443265343d21a3483fe098d497f6f"
+    },
+    "edits": [
+      {
+        "before": "if(om){block.operations.push({result:om[1],type:om[2],operation:om[3],arguments:om[4]?om[4].split(\",\"):[],attributes:om[5]?JSON.parse(om[5]):{}});continue;}",
+        "after": "if(om){let attributes=om[5]?JSON.parse(om[5]):{};if(om[3]===\"const\"){const c=/^\\{\"value\":([0-9]+)\\}$/.exec(om[5]||\"\");need(c,\"whole decimal integer literal\");attributes={value:c[1]};}block.operations.push({result:om[1],type:om[2],operation:om[3],arguments:om[4]?om[4].split(\",\"):[],attributes});continue;}"
+      },
+      {
+        "before": "Number.isSafeInteger(attrs.value)&&attrs.value>=0",
+        "after": "typeof attrs.value===\"string\"&&/^[0-9]+$/.test(attrs.value)&&BigInt(attrs.value)<(1n<<integerBits(o.type))"
+      },
+      {
+        "before": "if(result===\"bool\")need(attrs.value<=1,\"bool constant\");",
+        "after": "if(result===\"bool\")need(BigInt(attrs.value)<=1n,\"bool constant\");"
+      },
+      {
+        "before": "equal(tag.attributes,{value:mode})",
+        "after": "equal(tag.attributes,{value:String(mode)})"
+      }
+    ]
+  },
+  "full_forward_and_reverse": true,
+  "prior_candidate_native_executed": false,
+  "reason": "Preserve every original u64 decimal literal exactly; JSON Number is not an exact carrier above 2^53."
+}

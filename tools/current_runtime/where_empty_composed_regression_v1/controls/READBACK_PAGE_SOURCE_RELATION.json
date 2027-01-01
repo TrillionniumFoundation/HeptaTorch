@@ -1,0 +1,136 @@
+{
+  "schema": "heptatorch.where.composed.page.export.source.relation.v1",
+  "complete_forward_inverse": true,
+  "relations": [
+    {
+      "name": "EXPORT_SEALED_PAGES.composed-v1.py",
+      "parent": {
+        "git_blob_sha": "8b2156537ae80d004f2160c01d90d7157c410964",
+        "bytes": 4565,
+        "sha256": "05b7e01e90694aeb6d8bfede5fb44f83b3665b7c68e8b1b43ac56482a983497d"
+      },
+      "candidate": {
+        "bytes": 4912,
+        "sha256": "a65a0475180db79c31fbd124aa4d36b9ca775d077ab70ba5c36b272996f87681"
+      },
+      "complete_before": "#!/usr/bin/env python3\n\"\"\"Export exact sealed JSON files into bounded UTF-8 readback pages; never execute a model.\"\"\"\nimport argparse,base64,hashlib,json,os,resource,signal,stat,sys,time\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent.parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef git(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(p,w=None):\n assert not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert fields(a)==fields(z)==fields(p.stat())and len(b)==a.st_size\n if w is not None:assert pin(b)=={k:w[k]for k in(\"bytes\",\"sha256\")}\n return b,fields(a)\ndef write(p,b):\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n body,identity=read(p);assert body==b\n return dict(path=str(p),**pin(b),new_physical_fields=identity,whole_EOF=True)\nap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"label\");a=ap.parse_args()\nassert a.label==\"controls\"or(a.label.isdecimal()and 0<=int(a.label)<=21)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nresource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,)*2);signal.alarm(30);start=time.monotonic();cpu=time.process_time()\nkind=\"controls\"if a.label==\"controls\"else\"case-\"+a.label\nT=ROOT/\"transport\"/(\"controls-v1\"if a.label==\"controls\"else kind)\nC=ROOT/\"actual\"/(\"controls-recovery-v1\"if a.label==\"controls\"else\"case-successor-v1-\"+a.label)\nindex_raw,index_physical=read(T/\"INDEX.json\");index=json.loads(index_raw)\nassert index[\"status\"]==\"PASS_COMPLETE_CASE_AND_PROCESS_BODY_CUSTODY\"and index[\"whole_report_request_stdout_terminal_role_binding\"]is True\nif a.label==\"controls\":assert index[\"kind\"]==\"controls\"and index[\"actual_original_case_status\"]==\"PASS_ALL13_GUARDS_256_CASTS_AND2_SEMANTIC_MUTANTS\"\nelse:assert index[\"case\"]==int(a.label)and index[\"actual_original_case_status\"]==\"PASS_FIXED_FINITE_PUBLIC_SOURCE_VM_CASE\"\ninputs=[(\"INDEX.json\",index_raw,index_physical)];archive=[];offset=0\nfor i,row in enumerate(index[\"parts\"]):\n assert row[\"file\"]==\"PART%03d.json\"%i\n raw,physical=read(T/row[\"file\"],row);p=json.loads(raw);b=base64.b64decode(p[\"data_base64\"],validate=True)\n assert base64.b64encode(b).decode()==p[\"data_base64\"]and p[\"index\"]==i and p[\"offset\"]==offset and p[\"decoded\"]==pin(b)==row[\"decoded\"]and p[\"whole_archive\"]==index[\"archive\"]\n offset+=len(b);archive.append(b);inputs.append((row[\"file\"],raw,physical))\nassert pin(b\"\".join(archive))==index[\"archive\"];del archive\nreport_raw,report_physical=read(C/\"REPORT.json\",index[\"original_report\"]);inputs.append((\"REPORT.json\",report_raw,report_physical))\nout=ROOT/\"transfer-pages\"/kind;out.mkdir(parents=True,exist_ok=False);records=[]\nfor name,raw,physical in inputs:\n assert all(x<128 for x in raw),\"frozen JSON is ASCII, safe byte-page boundaries\"\n pages=[]\n for i,offset in enumerate(range(0,len(raw),60000)):\n  part=raw[offset:offset+60000];p=out/(name+\".%04d.txt\"%i);row=write(p,part);row.update(index=i,offset=offset);pages.append(row)\n rebuilt=b\"\".join(read(Path(p[\"path\"]),p)[0]for p in pages);assert rebuilt==raw\n records.append(dict(role=name,source_path=str(T/name if name!=\"REPORT.json\"else C/name),**pin(raw),git_blob_sha=git(raw),source_physical_fields=physical,pages=pages,complete_page_reassembly_equal=True))\nmanifest=dict(schema=\"heptatorch.where.exact-sealed-file-readback-pages.v1\",status=\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\",label=a.label,source_model_case_kind=kind,files=records,files_count=len(records),source_index=pin(index_raw),source_report=pin(report_raw),source_archive=index[\"archive\"],page_max_bytes=60000,all_original_case_payloads_remain_in_complete_archive=True,source_model_or_native_executed=False,cgroup_or_SOURCE_qualification=False,program=pin(Path(__file__).read_bytes()),wall_seconds=time.monotonic()-start,CPU_seconds=time.process_time()-cpu)\nraw=(json.dumps(manifest,sort_keys=True,indent=2)+\"\\n\").encode();write(out/\"MANIFEST.json\",raw);signal.alarm(0)\nprint(json.dumps(dict(status=manifest[\"status\"],label=a.label,manifest=pin(raw),files=len(records),pages=sum(len(r[\"pages\"])for r in records),source_index=pin(index_raw),source_archive=index[\"archive\"]),sort_keys=True),flush=True)\n",
+      "complete_after": "#!/usr/bin/env python3\n\"\"\"Export exact sealed JSON files into bounded UTF-8 readback pages; never execute a model.\"\"\"\nimport argparse,base64,hashlib,json,os,resource,signal,stat,sys,time\nfrom pathlib import Path\nROOT=Path(__file__).resolve().parent.parent\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef git(b):return hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(p,w=None):\n assert not any(x.is_symlink()for x in(p,*p.parents))\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());assert stat.S_ISREG(a.st_mode)and a.st_nlink==1;b=f.read();z=os.fstat(f.fileno())\n assert fields(a)==fields(z)==fields(p.stat())and len(b)==a.st_size\n if w is not None:assert pin(b)=={k:w[k]for k in(\"bytes\",\"sha256\")}\n return b,fields(a)\ndef write(p,b):\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n body,identity=read(p);assert body==b\n return dict(path=str(p),**pin(b),new_physical_fields=identity,whole_EOF=True)\nap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"label\");a=ap.parse_args()\nassert a.label in(\"controls\",\"half-scalar\")or(a.label.isdecimal()and 0<=int(a.label)<=21)\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nresource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_CPU,(15,15));resource.setrlimit(resource.RLIMIT_AS,(536870912,)*2);signal.alarm(30);start=time.monotonic();cpu=time.process_time()\nkind=a.label if a.label in(\"controls\",\"half-scalar\")else\"case-\"+a.label\nT=ROOT/\"transport\"/(\"controls-v1\"if a.label==\"controls\"else\"half-scalar-original-provider-v3\"if a.label==\"half-scalar\"else kind)\nC=ROOT/\"actual\"/(\"controls-composed-v1\"if a.label==\"controls\"else\"boundary-half-tensor-float-scalar-composed-v1\"if a.label==\"half-scalar\"else\"case-composed-v1-\"+a.label)\nindex_raw,index_physical=read(T/\"INDEX.json\");index=json.loads(index_raw)\nassert index[\"status\"]==\"PASS_COMPLETE_CASE_AND_PROCESS_BODY_CUSTODY\"and index[\"whole_report_request_stdout_terminal_role_binding\"]is True\nif a.label==\"controls\":assert index[\"kind\"]==\"controls\"and index[\"actual_original_case_status\"]==\"PASS_ALL13_GUARDS_256_CASTS_AND2_SEMANTIC_MUTANTS\"\nelif a.label==\"half-scalar\":assert index[\"kind\"]==\"half-scalar-original-provider\"and index[\"actual_original_case_status\"]==\"PASS_ORIGINAL_ROUND_F16_PUBLIC_HALF_SCALAR_BOUNDARY\"\nelse:assert index[\"case\"]==int(a.label)and index[\"actual_original_case_status\"]==\"PASS_FIXED_FINITE_PUBLIC_SOURCE_VM_CASE\"\ninputs=[(\"INDEX.json\",index_raw,index_physical)];archive=[];offset=0\nfor i,row in enumerate(index[\"parts\"]):\n assert row[\"file\"]==\"PART%03d.json\"%i\n raw,physical=read(T/row[\"file\"],row);p=json.loads(raw);b=base64.b64decode(p[\"data_base64\"],validate=True)\n assert base64.b64encode(b).decode()==p[\"data_base64\"]and p[\"index\"]==i and p[\"offset\"]==offset and p[\"decoded\"]==pin(b)==row[\"decoded\"]and p[\"whole_archive\"]==index[\"archive\"]\n offset+=len(b);archive.append(b);inputs.append((row[\"file\"],raw,physical))\nassert pin(b\"\".join(archive))==index[\"archive\"];del archive\nreport_raw,report_physical=read(C/\"REPORT.json\",index[\"original_report\"]);inputs.append((\"REPORT.json\",report_raw,report_physical))\nout=ROOT/\"transfer-pages\"/kind;out.mkdir(parents=True,exist_ok=False);records=[]\nfor name,raw,physical in inputs:\n assert all(x<128 for x in raw),\"frozen JSON is ASCII, safe byte-page boundaries\"\n pages=[]\n for i,offset in enumerate(range(0,len(raw),60000)):\n  part=raw[offset:offset+60000];p=out/(name+\".%04d.txt\"%i);row=write(p,part);row.update(index=i,offset=offset);pages.append(row)\n rebuilt=b\"\".join(read(Path(p[\"path\"]),p)[0]for p in pages);assert rebuilt==raw\n records.append(dict(role=name,source_path=str(T/name if name!=\"REPORT.json\"else C/name),**pin(raw),git_blob_sha=git(raw),source_physical_fields=physical,pages=pages,complete_page_reassembly_equal=True))\nmanifest=dict(schema=\"heptatorch.where.exact-sealed-file-readback-pages.v1\",status=\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\",label=a.label,source_model_case_kind=kind,files=records,files_count=len(records),source_index=pin(index_raw),source_report=pin(report_raw),source_archive=index[\"archive\"],page_max_bytes=60000,all_original_case_payloads_remain_in_complete_archive=True,source_model_or_native_executed=False,cgroup_or_SOURCE_qualification=False,program=pin(Path(__file__).read_bytes()),wall_seconds=time.monotonic()-start,CPU_seconds=time.process_time()-cpu)\nraw=(json.dumps(manifest,sort_keys=True,indent=2)+\"\\n\").encode();write(out/\"MANIFEST.json\",raw);signal.alarm(0)\nprint(json.dumps(dict(status=manifest[\"status\"],label=a.label,manifest=pin(raw),files=len(records),pages=sum(len(r[\"pages\"])for r in records),source_index=pin(index_raw),source_archive=index[\"archive\"]),sort_keys=True),flush=True)\n",
+      "edits": [
+        {
+          "before": "assert a.label==\"controls\"or(a.label.isdecimal()and 0<=int(a.label)<=21)",
+          "after": "assert a.label in(\"controls\",\"half-scalar\")or(a.label.isdecimal()and 0<=int(a.label)<=21)",
+          "count": 1
+        },
+        {
+          "before": "kind=\"controls\"if a.label==\"controls\"else\"case-\"+a.label",
+          "after": "kind=a.label if a.label in(\"controls\",\"half-scalar\")else\"case-\"+a.label",
+          "count": 1
+        },
+        {
+          "before": "T=ROOT/\"transport\"/(\"controls-v1\"if a.label==\"controls\"else kind)",
+          "after": "T=ROOT/\"transport\"/(\"controls-v1\"if a.label==\"controls\"else\"half-scalar-original-provider-v3\"if a.label==\"half-scalar\"else kind)",
+          "count": 1
+        },
+        {
+          "before": "C=ROOT/\"actual\"/(\"controls-recovery-v1\"if a.label==\"controls\"else\"case-successor-v1-\"+a.label)",
+          "after": "C=ROOT/\"actual\"/(\"controls-composed-v1\"if a.label==\"controls\"else\"boundary-half-tensor-float-scalar-composed-v1\"if a.label==\"half-scalar\"else\"case-composed-v1-\"+a.label)",
+          "count": 1
+        },
+        {
+          "before": "else:assert index[\"case\"]==int(a.label)and index[\"actual_original_case_status\"]==\"PASS_FIXED_FINITE_PUBLIC_SOURCE_VM_CASE\"",
+          "after": "elif a.label==\"half-scalar\":assert index[\"kind\"]==\"half-scalar-original-provider\"and index[\"actual_original_case_status\"]==\"PASS_ORIGINAL_ROUND_F16_PUBLIC_HALF_SCALAR_BOUNDARY\"\nelse:assert index[\"case\"]==int(a.label)and index[\"actual_original_case_status\"]==\"PASS_FIXED_FINITE_PUBLIC_SOURCE_VM_CASE\"",
+          "count": 1
+        }
+      ],
+      "whole_forward_inverse": true
+    },
+    {
+      "name": "EXPORT_COMPLETE_COMPOSED_PAGES.py",
+      "parent": {
+        "git_blob_sha": "37e53ba3a75c88a772580b3407972570efe87f99",
+        "bytes": 5280,
+        "sha256": "5d7f9398b51b5ff9b29e79ab69b32f8e568db420198c9f9d40d0b0c9921dc871"
+      },
+      "candidate": {
+        "bytes": 4982,
+        "sha256": "9a8b34072203f8c190bf66fa763f668324f64411f07c9335155a23c74c604bcc"
+      },
+      "complete_before": "#!/usr/bin/env python3\n\"\"\"Freeze already completed where evidence; no VM/model/native invocation.\"\"\"\nimport ast,concurrent.futures,hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback\nfrom pathlib import Path\nROOT=Path(\"/tmp/heptatorch-where-bool-half-float-v1\")\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\ndef write(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b and not p.is_symlink()\ndef exact(p,w):\n assert not p.is_symlink()\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());b=f.read();z=os.fstat(f.fileno())\n assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n assert pin(b)==w\n return b\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nstarted=time.monotonic();cpu=time.process_time();resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,)*2);signal.alarm(150)\nraw=sys.stdin.buffer.read();spec=json.loads(raw);assert spec[\"labels\"]==[\"%02d\"%i for i in range(22)]+[\"controls\"] and len(spec[\"files\"])==3\nreport=dict(schema=\"heptatorch.where.complete-original22-custody-batch.v1\",status=\"STARTED\",stdin=pin(raw),maximum_parallel_children=2,child_models_or_native_executed=False,source_or_hard_resource_qualification=False,rows=[])\nfor item in spec[\"files\"]:\n assert item[\"path\"] in (\"controls/SEAL_CASE.successor-v1.py\",\"controls/SEAL_CONTROLS.successor-v1.py\",\"controls/EXPORT_SEALED_PAGES.successor-v1.py\")\n b=item[\"body\"].encode();assert pin(b)=={k:item[k]for k in(\"bytes\",\"sha256\")};ast.parse(b,filename=item[\"path\"]);write(ROOT/item[\"path\"],b)\ndef one(label,kind):\n if kind==\"seal\":\n  name=\"SEAL_CONTROLS.successor-v1.py\"if label==\"controls\"else\"SEAL_CASE.successor-v1.py\";args=[]if label==\"controls\"else[str(int(label))]\n else:name=\"EXPORT_SEALED_PAGES.successor-v1.py\";args=[label]\n script=ROOT/\"controls\"/name;wanted=next({k:x[k]for k in(\"bytes\",\"sha256\")}for x in spec[\"files\"]if x[\"path\"]==\"controls/\"+name);exact(script,wanted)\n command=[sys.executable,\"-I\",\"-S\",\"-B\",str(script),*args];out=ROOT/\"custody\"/(kind+\"-\"+label);out.mkdir(parents=True,exist_ok=False)\n request=dict(argv=command,program=wanted,stdin=\"DEVNULL\",stdout=\"PIPE\",stderr=\"PIPE\",start_new_session=True,timeout_seconds=100 if kind==\"seal\"else 45)\n write(out/\"REQUEST.json\",enc(request));begin=time.monotonic();p=subprocess.Popen(command,cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True);timed=False\n try:stdout,stderr=p.communicate(timeout=request[\"timeout_seconds\"])\n except subprocess.TimeoutExpired:\n  timed=True\n  try:os.killpg(p.pid,signal.SIGKILL)\n  except ProcessLookupError:pass\n  stdout,stderr=p.communicate(timeout=10)\n try:os.killpg(p.pid,0);absent=False\n except ProcessLookupError:absent=True\n terminal=dict(argv=command,pid=p.pid,returncode=p.returncode,wait_returned=True,stdout_eof=True,stderr_eof=True,process_group_absent=absent,timed_out=timed,stdout=pin(stdout),stderr=pin(stderr),wall_seconds=time.monotonic()-begin)\n write(out/\"stdout.original.log\",stdout);write(out/\"stderr.original.log\",stderr);write(out/\"TERMINAL.json\",enc(terminal))\n assert p.returncode==0 and not timed and absent and stderr==b\"\",(label,kind,terminal)\n result=json.loads(stdout);assert result[\"status\"]==(\"PASS_COMPLETE_CASE_AND_PROCESS_BODY_CUSTODY\"if kind==\"seal\"else\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\")\n return dict(label=label,kind=kind,request=pin((out/\"REQUEST.json\").read_bytes()),terminal=terminal,stdout=result,directory=str(out))\ndef label_work(label):return [one(label,\"seal\"),one(label,\"export\")]\ntry:\n with concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:\n  futures={pool.submit(label_work,label):label for label in spec[\"labels\"]}\n  for f in concurrent.futures.as_completed(futures):\n   rows=f.result();report[\"rows\"]+=rows;write(ROOT/\"custody\"/(\"COMPLETED-\"+rows[0][\"label\"]+\".json\"),enc(rows))\n   print(json.dumps(dict(completed_label=rows[0][\"label\"],seal_files=rows[0][\"stdout\"][\"files_count\"],pages=rows[1][\"stdout\"][\"pages\"])),flush=True)\n assert len(report[\"rows\"])==46 and set((x[\"label\"],x[\"kind\"])for x in report[\"rows\"])==set((a,b)for a in spec[\"labels\"]for b in(\"seal\",\"export\"))\n report[\"status\"]=\"PASS_COMPLETE_ORIGINAL22_AND_CONTROLS_CUSTODY\"\nexcept Exception as e:report.update(status=\"FAIL_CUSTODY_PRESERVE_ALL_ORIGINALS\",exception=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nfinally:\n signal.alarm(0);report.update(CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-started,children_CPU_seconds=resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime)\n body=enc(report);write(ROOT/\"CUSTODY_BATCH_REPORT.json\",body);print(json.dumps(dict(status=report[\"status\"],report=pin(body),rows=len(report[\"rows\"]))),flush=True)\nraise SystemExit(0 if report[\"status\"]==\"PASS_COMPLETE_ORIGINAL22_AND_CONTROLS_CUSTODY\"else 1)\n",
+      "complete_after": "#!/usr/bin/env python3\n\"\"\"Freeze already completed where evidence; no VM/model/native invocation.\"\"\"\nimport ast,concurrent.futures,hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback\nfrom pathlib import Path\nROOT=Path(\"/tmp/heptatorch-where-composed7cd235-v1\")\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(x):return(json.dumps(x,sort_keys=True,indent=2)+\"\\n\").encode()\ndef write(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open(\"xb\")as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b and not p.is_symlink()\ndef exact(p,w):\n assert not p.is_symlink()\n with p.open(\"rb\")as f:\n  a=os.fstat(f.fileno());b=f.read();z=os.fstat(f.fileno())\n assert stat.S_ISREG(a.st_mode) and a.st_nlink==1 and (a.st_dev,a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(z.st_dev,z.st_ino,z.st_size,z.st_mtime_ns,z.st_ctime_ns)\n assert pin(b)==w\n return b\nassert sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode and not sys.flags.optimize\nstarted=time.monotonic();cpu=time.process_time();resource.setrlimit(resource.RLIMIT_CORE,(0,0));resource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(2147483648,)*2);signal.alarm(150)\nraw=sys.stdin.buffer.read();spec=json.loads(raw);assert spec[\"labels\"]==[\"%02d\"%i for i in range(22)]+[\"controls\",\"half-scalar\"] and len(spec[\"files\"])==1\nreport=dict(schema=\"heptatorch.where.complete-composed24-readback-pages.v1\",status=\"STARTED\",stdin=pin(raw),maximum_parallel_children=2,child_models_or_native_executed=False,source_or_hard_resource_qualification=False,rows=[])\nfor item in spec[\"files\"]:\n assert item[\"path\"] in (\"controls/EXPORT_SEALED_PAGES.composed-v1.py\",)\n b=item[\"body\"].encode();assert pin(b)=={k:item[k]for k in(\"bytes\",\"sha256\")};ast.parse(b,filename=item[\"path\"]);write(ROOT/item[\"path\"],b)\ndef one(label,kind):\n assert kind==\"export\"\n name=\"EXPORT_SEALED_PAGES.composed-v1.py\";args=[label]\n script=ROOT/\"controls\"/name;wanted=next({k:x[k]for k in(\"bytes\",\"sha256\")}for x in spec[\"files\"]if x[\"path\"]==\"controls/\"+name);exact(script,wanted)\n command=[sys.executable,\"-I\",\"-S\",\"-B\",str(script),*args];out=ROOT/\"custody\"/(kind+\"-\"+label);out.mkdir(parents=True,exist_ok=False)\n request=dict(argv=command,program=wanted,stdin=\"DEVNULL\",stdout=\"PIPE\",stderr=\"PIPE\",start_new_session=True,timeout_seconds=100 if kind==\"seal\"else 45)\n write(out/\"REQUEST.json\",enc(request));begin=time.monotonic();p=subprocess.Popen(command,cwd=ROOT,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True);timed=False\n try:stdout,stderr=p.communicate(timeout=request[\"timeout_seconds\"])\n except subprocess.TimeoutExpired:\n  timed=True\n  try:os.killpg(p.pid,signal.SIGKILL)\n  except ProcessLookupError:pass\n  stdout,stderr=p.communicate(timeout=10)\n try:os.killpg(p.pid,0);absent=False\n except ProcessLookupError:absent=True\n terminal=dict(argv=command,pid=p.pid,returncode=p.returncode,wait_returned=True,stdout_eof=True,stderr_eof=True,process_group_absent=absent,timed_out=timed,stdout=pin(stdout),stderr=pin(stderr),wall_seconds=time.monotonic()-begin)\n write(out/\"stdout.original.log\",stdout);write(out/\"stderr.original.log\",stderr);write(out/\"TERMINAL.json\",enc(terminal))\n assert p.returncode==0 and not timed and absent and stderr==b\"\",(label,kind,terminal)\n result=json.loads(stdout);assert result[\"status\"]==\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\"\n return dict(label=label,kind=kind,request=pin((out/\"REQUEST.json\").read_bytes()),terminal=terminal,stdout=result,directory=str(out))\ndef label_work(label):return [one(label,\"export\")]\ntry:\n with concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:\n  futures={pool.submit(label_work,label):label for label in spec[\"labels\"]}\n  for f in concurrent.futures.as_completed(futures):\n   rows=f.result();report[\"rows\"]+=rows;write(ROOT/\"custody\"/(\"PAGES-COMPLETED-\"+rows[0][\"label\"]+\".json\"),enc(rows))\n   print(json.dumps(dict(completed_label=rows[0][\"label\"],sealed_files=rows[0][\"stdout\"][\"files\"],pages=rows[0][\"stdout\"][\"pages\"])),flush=True)\n assert len(report[\"rows\"])==24 and set((x[\"label\"],x[\"kind\"])for x in report[\"rows\"])==set((a,b)for a in spec[\"labels\"]for b in(\"export\",))\n report[\"status\"]=\"PASS_COMPLETE_COMPOSED24_READBACK_PAGES\"\nexcept Exception as e:report.update(status=\"FAIL_CUSTODY_PRESERVE_ALL_ORIGINALS\",exception=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc()))\nfinally:\n signal.alarm(0);report.update(CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-started,children_CPU_seconds=resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime)\n body=enc(report);write(ROOT/\"READBACK_PAGE_BATCH_REPORT.json\",body);print(json.dumps(dict(status=report[\"status\"],report=pin(body),rows=len(report[\"rows\"]))),flush=True)\nraise SystemExit(0 if report[\"status\"]==\"PASS_COMPLETE_COMPOSED24_READBACK_PAGES\"else 1)\n",
+      "edits": [
+        {
+          "before": "ROOT=Path(\"/tmp/heptatorch-where-bool-half-float-v1\")",
+          "after": "ROOT=Path(\"/tmp/heptatorch-where-composed7cd235-v1\")",
+          "count": 1
+        },
+        {
+          "before": "spec[\"labels\"]==[\"%02d\"%i for i in range(22)]+[\"controls\"] and len(spec[\"files\"])==3",
+          "after": "spec[\"labels\"]==[\"%02d\"%i for i in range(22)]+[\"controls\",\"half-scalar\"] and len(spec[\"files\"])==1",
+          "count": 1
+        },
+        {
+          "before": "heptatorch.where.complete-original22-custody-batch.v1",
+          "after": "heptatorch.where.complete-composed24-readback-pages.v1",
+          "count": 1
+        },
+        {
+          "before": "(\"controls/SEAL_CASE.successor-v1.py\",\"controls/SEAL_CONTROLS.successor-v1.py\",\"controls/EXPORT_SEALED_PAGES.successor-v1.py\")",
+          "after": "(\"controls/EXPORT_SEALED_PAGES.composed-v1.py\",)",
+          "count": 1
+        },
+        {
+          "before": " if kind==\"seal\":\n  name=\"SEAL_CONTROLS.successor-v1.py\"if label==\"controls\"else\"SEAL_CASE.successor-v1.py\";args=[]if label==\"controls\"else[str(int(label))]\n else:name=\"EXPORT_SEALED_PAGES.successor-v1.py\";args=[label]",
+          "after": " assert kind==\"export\"\n name=\"EXPORT_SEALED_PAGES.composed-v1.py\";args=[label]",
+          "count": 1
+        },
+        {
+          "before": "(\"PASS_COMPLETE_CASE_AND_PROCESS_BODY_CUSTODY\"if kind==\"seal\"else\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\")",
+          "after": "\"PASS_EXACT_ASCII_PAGE_REASSEMBLY\"",
+          "count": 1
+        },
+        {
+          "before": "def label_work(label):return [one(label,\"seal\"),one(label,\"export\")]",
+          "after": "def label_work(label):return [one(label,\"export\")]",
+          "count": 1
+        },
+        {
+          "before": "\"COMPLETED-\"+rows[0][\"label\"]+\".json\"",
+          "after": "\"PAGES-COMPLETED-\"+rows[0][\"label\"]+\".json\"",
+          "count": 1
+        },
+        {
+          "before": "seal_files=rows[0][\"stdout\"][\"files_count\"],pages=rows[1][\"stdout\"][\"pages\"]",
+          "after": "sealed_files=rows[0][\"stdout\"][\"files\"],pages=rows[0][\"stdout\"][\"pages\"]",
+          "count": 1
+        },
+        {
+          "before": "len(report[\"rows\"])==46",
+          "after": "len(report[\"rows\"])==24",
+          "count": 1
+        },
+        {
+          "before": "for b in(\"seal\",\"export\")",
+          "after": "for b in(\"export\",)",
+          "count": 1
+        },
+        {
+          "before": "PASS_COMPLETE_ORIGINAL22_AND_CONTROLS_CUSTODY",
+          "after": "PASS_COMPLETE_COMPOSED24_READBACK_PAGES",
+          "count": 2
+        },
+        {
+          "before": "CUSTODY_BATCH_REPORT.json",
+          "after": "READBACK_PAGE_BATCH_REPORT.json",
+          "count": 1
+        }
+      ],
+      "whole_forward_inverse": true
+    }
+  ],
+  "note": "The sealed24 ZIP carriers remain unchanged. This separate exact ASCII paging step restores the original proven60000-byte page transport to reduce remote round trips; it is not part of the earlier seal-only batch and does not execute models.",
+  "original_per_export_CPU_seconds": 15,
+  "original_per_export_alarm_seconds": 30,
+  "original_per_export_AS_bytes": 536870912,
+  "max_page_bytes": 60000,
+  "model_or_native_executed": false
+}

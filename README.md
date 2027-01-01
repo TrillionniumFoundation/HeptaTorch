@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## Current continuation: complete composed where archives and SGD compaction
+
+[Checkpoint 173](reports/checkpoint173-root-review/ROOT_REVIEW.json) installs all **25 complete original archives /1,482 members /8,420,457 ZIP bytes** for the combined-source public `where` cohort, including its preserved original boundary failure. Root independently reruns the immutable-record reader over **162 complete inputs /38,436 assertions**. The fixed 22 cases retain 20 matches to the pinned PyTorch reference and two error categories; all 13 guards, 512 cast observations, two semantic mutants and the extra original-provider Half boundary pass. [Complete source and archives](tools/current_runtime/where_empty_composed_regression_v1/README.COMPLETE.md).
+
+The SGD source now shares five mode-dispatch bodies and twelve Float32/Float64 sorting helpers while preserving public signatures and the exact constant-specialized paths. Root independently reproduces the full **115-block /36-mode** common proof and **86-helper-block /23-caller-block /12-specialization** width proof. The actual 95-function native unit has **196,755 text bytes**, saving **24,129 bytes** against the original 4512 unit. Its complete 43-member native archive and 11-member source-relation archive are installed. [Source, proofs and native records](tools/current_runtime/sgd_rankn_public_v4/shared-compact-checkpoint-v1/README.md).
+
+The combined SGD image still requires its own complete 64-unit build and link. Full SOURCE execution, Owner admission and whole-PyTorch qualification remain open. Original resource caps are unchanged. Global qualifications remain **zero**, with unchanged **2,590 schemas /688 derivatives /17 subsystems** and the same two nonadditive component declarations.
+
 ## Current continuation: combined-source public where regression
 
 [Checkpoint 172](reports/checkpoint172-root-review/ROOT_REVIEW.json) records fresh public `where` execution against the exact combined **7cd235** source: **22 fixed cases**, including **20 matches to the pinned PyTorch reference** and two retained error categories; **13 guards**, **512 cast observations**, and **two semantic mutants** also pass. The additional Half-tensor/Float-scalar case passes using the exact original `round_f16` provider. Root independently verifies **81 complete inputs /22,628 assertions**. [Complete HIA relation, controllers and core results](tools/current_runtime/where_empty_composed_regression_v1/README.md).
