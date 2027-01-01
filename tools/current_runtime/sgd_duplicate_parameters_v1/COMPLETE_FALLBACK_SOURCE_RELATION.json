@@ -1,0 +1,42 @@
+{
+  "after": {
+    "bytes": 3205,
+    "git_blob_sha": "37c08b0d5c0b5daf298c4176a403beace2762acd",
+    "sha256": "44b97d5b9cd5dab51e15628ad499f7dea3b5c2551b307438275af312a29f715b"
+  },
+  "all_original_header_extent_geometry_typed_metadata_and_immediate147_checks_retained": true,
+  "before": {
+    "bytes": 3170,
+    "git_blob_sha": "4e97d155a21e4534725b0f0c23e30a6a0c2870c8",
+    "sha256": "2984d2eb13e263a15337e29a983b7f55432b8aaa6e2e13c76650f9f4c45c2c3f"
+  },
+  "complete_after": "\ndef exact_original_float_rankn_fallback(index, requests, responses):\n    q, r = requests[index][0], responses[index][0]\n    need(len(q) == 96 and q[:8] == b'HTORCH03' and\n         struct.unpack_from('<3Q', q, 8) == (1, 96, 0) and\n         r == struct.pack('<8s3Q', b'HTORSP03', 3, 0, 7),\n         'only the exact empty status7 original legacy probe')\n    words = struct.unpack_from('<8Q', q, 32)\n    opcode, handle = words[:2]\n    need(opcode in (13, 41) and handle != 0 and words[2:] == (0,)*6\n         and index + 1 < len(requests), 'only original metadata/release fallback probes')\n    action = 2 if opcode == 13 else 5\n    following = (147, 1, action, handle, 0, 0, 0, 0)\n    value, payload = single_success_record(requests[index+1][0], responses[index+1][0], following)\n    need(requests[index+1][0][:8] == b'HTORCH03' and\n         struct.unpack_from('<Q', requests[index+1][0], 24)[0] == 0,\n         'unversioned exact147 fallback envelope')\n    row = dict(rejected_frame=index+1, successful_frame=index+2,\n               opcode=opcode, status=7, handle=handle, action=action)\n    if opcode == 41:\n        need(value == 1 and not payload, 'original full owned-reference release acknowledgment')\n        return row\n    need(value == handle and len(payload) >= 112 and len(payload) % 8 == 0,\n         'complete original rankN metadata fallback')\n    fields = struct.unpack('<'+'Q'*(len(payload)//8), payload)\n    version, code, rank, count, offset, elements, storage, version_id, current_version, requires, view, base, geometry_hold, geometry_bytes = fields[:14]\n    need(version == 1 and code in (0,4,5,6) and rank <= 64 and len(fields) == 14+2*rank\n         and requires in (0,1) and view in (0,1) and storage and version_id,\n         'original rankN metadata header domain')\n    shape, strides = fields[14:14+rank], fields[14+rank:]\n    product = 1\n    for size in shape:\n        product *= size\n    need(product == count and count <= 16777216 and all(x <= 262144 for x in shape)\n         and all(x < 1<<63 for x in strides) and offset <= elements,\n         'complete original rankN geometry domain')\n    need(not count or offset+sum((size-1)*step for size,step in zip(shape,strides)) < elements,\n         'original initialized Storage extent')\n    need(index+2 < len(requests), 'physical dtype request after rankN metadata')\n    typed_request = requests[index+2][0]\n    need(typed_request[:8] == b'HTINSP01' and\n         struct.unpack_from('<Q',typed_request,24)[0] == 1,\n         'original versioned physical dtype envelope')\n    typed_value, typed_payload = single_success_record(\n        typed_request,responses[index+2][0],(96,handle,6,0,0,0,0,0))\n    need(len(typed_payload) == 40, 'complete original physical dtype metadata')\n    dtype,width,incarnation,leaf,typed_view = struct.unpack('<5Q',typed_payload)\n    need(typed_value == dtype == code and width == {0:4,4:8,5:2,6:2}[code] and incarnation != 0\n         and leaf in (0,1) and typed_view == view,\n         'all four fixed floating dtype/width/leaf/alias obligations')\n    row.update(typed_frame=index+3, rank=rank, dtype=code, complete_metadata=pin(payload),\n               complete_typed_metadata=pin(typed_payload))\n    return row\n",
+  "complete_before": "\ndef exact_original_rankn_fallback(index, requests, responses):\n    q, r = requests[index][0], responses[index][0]\n    need(len(q) == 96 and q[:8] == b'HTORCH03' and\n         struct.unpack_from('<3Q', q, 8) == (1, 96, 0) and\n         r == struct.pack('<8s3Q', b'HTORSP03', 3, 0, 7),\n         'only the exact empty status7 original legacy probe')\n    words = struct.unpack_from('<8Q', q, 32)\n    opcode, handle = words[:2]\n    need(opcode in (13, 41) and handle != 0 and words[2:] == (0,)*6\n         and index + 1 < len(requests), 'only original metadata/release fallback probes')\n    action = 2 if opcode == 13 else 5\n    following = (147, 1, action, handle, 0, 0, 0, 0)\n    value, payload = single_success_record(requests[index+1][0], responses[index+1][0], following)\n    need(requests[index+1][0][:8] == b'HTORCH03' and\n         struct.unpack_from('<Q', requests[index+1][0], 24)[0] == 0,\n         'unversioned exact147 fallback envelope')\n    row = dict(rejected_frame=index+1, successful_frame=index+2,\n               opcode=opcode, status=7, handle=handle, action=action)\n    if opcode == 41:\n        need(value == 1 and not payload, 'original full owned-reference release acknowledgment')\n        return row\n    need(value == handle and len(payload) >= 112 and len(payload) % 8 == 0,\n         'complete original rankN metadata fallback')\n    fields = struct.unpack('<'+'Q'*(len(payload)//8), payload)\n    version, code, rank, count, offset, elements, storage, version_id, current_version, requires, view, base, geometry_hold, geometry_bytes = fields[:14]\n    need(version == 1 and code in (5,6) and rank <= 64 and len(fields) == 14+2*rank\n         and requires in (0,1) and view in (0,1) and storage and version_id,\n         'original rankN metadata header domain')\n    shape, strides = fields[14:14+rank], fields[14+rank:]\n    product = 1\n    for size in shape:\n        product *= size\n    need(product == count and count <= 16777216 and all(x <= 262144 for x in shape)\n         and all(x < 1<<63 for x in strides) and offset <= elements,\n         'complete original rankN geometry domain')\n    need(not count or offset+sum((size-1)*step for size,step in zip(shape,strides)) < elements,\n         'original initialized Storage extent')\n    need(index+2 < len(requests), 'physical dtype request after rankN metadata')\n    typed_request = requests[index+2][0]\n    need(typed_request[:8] == b'HTINSP01' and\n         struct.unpack_from('<Q',typed_request,24)[0] == 1,\n         'original versioned physical dtype envelope')\n    typed_value, typed_payload = single_success_record(\n        typed_request,responses[index+2][0],(96,handle,6,0,0,0,0,0))\n    need(len(typed_payload) == 40, 'complete original physical dtype metadata')\n    dtype,width,incarnation,leaf,typed_view = struct.unpack('<5Q',typed_payload)\n    need(typed_value == dtype == code and width == 2 and incarnation != 0\n         and leaf in (0,1) and typed_view == view,\n         'all original lowp physical dtype/leaf/alias obligations')\n    row.update(typed_frame=index+3, rank=rank, dtype=code, complete_metadata=pin(payload),\n               complete_typed_metadata=pin(typed_payload))\n    return row\n",
+  "edits": [
+    {
+      "after": "def exact_original_float_rankn_fallback(",
+      "before": "def exact_original_rankn_fallback("
+    },
+    {
+      "after": "code in (0,4,5,6)",
+      "before": "code in (5,6)"
+    },
+    {
+      "after": "width == {0:4,4:8,5:2,6:2}[code] and incarnation != 0",
+      "before": "width == 2 and incarnation != 0"
+    },
+    {
+      "after": "all four fixed floating dtype/width/leaf/alias obligations",
+      "before": "all original lowp physical dtype/leaf/alias obligations"
+    }
+  ],
+  "native_execution": false,
+  "schema": "heptatorch.sgd-duplicate.metadata-reader-four-floats.v1",
+  "scope": "Read-only observed successful metadata/release fallback; no synthetic wire execution.",
+  "source": {
+    "bytes": 43486,
+    "git_blob_sha": "6853c4ebff01afbec04fa5aee29e829a6143a2f4",
+    "sha256": "e1f1f379fb14ddd621a1d567c423c2a732fab794438dda058e2d79543232492f"
+  },
+  "status": "PASS_COMPLETE_FALLBACK_SOURCE_INVERSE"
+}

@@ -2118,3 +2118,14 @@ The offline130-member package was built once18955 and installed once44465. All50
 The complete724-original Adam38 source/diagnostic/native custody is now committed:167,739,713 decoded bytes in62 complete archive parts;all prior resource and legitimate-view failures remain original. The complete successful original88f4 formal CI53158700951 archive is also committed:445 members/158,329,345 decoded bytes,all69 tool records and8,487 stack paths. Independent readonly admission and transport inverse passed. No signed download URLs are captured;no CI/native/VM is rerun to seal these records.
 
 README installation now points to the tested compact Adam38 package. Formal CI for this exact latest package is still pending. Work continues on legal same-group repeated SGD parameters and full state-sharing/restoration semantics. Default full-target counters0/2590,0/688,0/17 and original source job11116UNKNOWN remain unchanged. See reports/checkpoint208-root-review/ROOT_REVIEW.json.
+
+
+## Checkpoint209 — repeated SGD parameters and complete retained execution records
+
+Parent: `e7846db8f5e1f5350bbb12de0ea9d248dccd610e`. [Root review](../reports/checkpoint209-root-review/ROOT_REVIEW.json).
+
+The isolated public SGD client now preserves repeated parameter occurrences,shared momentum and upstream checkpoint numbering. The unchanged HIA image `0193559b` passes all26 fixed cases /261 stages /18,164 frame pairs /222 ordered updates against the retained reference. The baseline constructor failures and first candidate observer-ESRCH failure remain in the complete579-file archive;the narrow process observer repair retains PID identity,ancestry,reaping,EOF and error propagation. This client is separately published;the CP208 bundle remains its original c0a8 client until a new installation is built and checked.
+
+The entire original MOV32 relation is retained: all128 old/new objects,both images,2,545,769 instructions,65,894 replacements and335,721,066 decoded proof bytes,plus the startup RCX relation and all original unsuccessful reader records. The compact compiler formal run53162950886 now has its full582-member archive,all4 service outcomes,69 tools,full64 objects and complete machine proof. The installed CP208 SGD48 job31761 now has its full316-member raw I/O and input archive. All617 component payload paths were read back whole from Git before publication;one transient immutable-blob fetch failure was retried as a read only.
+
+Next active work: a new offline package containing the repeated-parameter client,original unique-SGD48 regression,latest38b5 formal CI and native F64 Adam/AdamW support. Original job11116 stays UNKNOWN. Complete-target acceptance stays0/2590 schemas,0/688 derivatives and0/17 subsystems.

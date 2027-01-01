@@ -1,0 +1,229 @@
+{
+  "schema": "heptatorch.original-mov32-zip-transport.exact-full-derivation.v1",
+  "before": {
+    "bytes": 11985,
+    "sha256": "f01d9db24880dd8b3f0ca09acff6d1d16ce4e0a63dc2977e9d510760ccffd284"
+  },
+  "after": {
+    "bytes": 11985,
+    "sha256": "766182b65514a1de04588c9ed6b2d016b4ad1ada022f47b5ff92fcd983a0df6c"
+  },
+  "before_complete_utf8": "#!/usr/bin/env python3\n\"\"\"Exact original CI53158700951 ZIP transport and independent whole inverse.\nOnly the three named public root files and the fixed archive are read. Never\nwalk the download root or capture .download.private.json / a signed URL.\n\"\"\"\nimport argparse,base64,hashlib,io,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nARCHIVE={\"bytes\":29301355,\"sha256\":\"9aa6a1cdd06bf72cace8b56b1daab305d2ca4001d5db462092cec5b261384707\",\"git_blob_sha\":\"cab1134ced13181ff10816b406dd5f36ee28e43e\"}\nCENSUS={\"bytes\":160015,\"sha256\":\"50696e47d96203860013842c3af4e695c91484e46d69b83348798dbc7c744aba\"}\nCHUNK=196608\nPARTS=150\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef parse(b):\n    def pairs(xs):\n        d={}\n        for k,v in xs:need(k not in d,\"duplicate key\");d[k]=v\n        return d\n    def bad(v):raise ValueError(\"nonfinite:\"+v)\n    return json.loads(b,object_pairs_hook=pairs,parse_constant=bad)\ndef equal(a,b,m):need(enc(a)==enc(b),m)\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef path(p):\n    p=Path(os.path.abspath(p));need(not any(q.is_symlink()for q in(p,*p.parents)),\"ordinary whole path\");return p\ndef read(p,want=None):\n    p=path(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n    try:\n        a=os.fstat(fd);need(stat.S_ISREG(a.st_mode),\"regular complete file\")\n        with os.fdopen(os.dup(fd),\"rb\")as f:b=f.read()\n        need(fields(a)==fields(os.fstat(fd))==fields(p.lstat())and len(b)==a.st_size,\"stable complete EOF\")\n        r={\"path\":str(p),**pin(b),\"physical_fields\":fields(a)}\n        if want:\n            for k in(\"bytes\",\"sha256\",\"git_blob_sha\"):\n                if k in want:equal(r[k],want[k],\"whole exact pin \"+str(p))\n        return b,r\n    finally:os.close(fd)\ndef write(p,b,mode=None):\n    p=path(p);p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open(\"xb\")as f:need(f.write(b)==len(b),\"whole create-only output\")\n    if mode is not None:p.chmod(mode)\n    raw,r=read(p);need(raw==b,\"whole written output readback\")\n    if mode is not None:need(stat.S_IMODE(r[\"physical_fields\"][2])==mode,\"exact original mode restoration\")\n    return r\ndef rel(s):\n    p=PurePosixPath(s);need(type(s)is str and s and p.as_posix()==s and not p.is_absolute()and\"..\"not in p.parts and\".\"not in p.parts and\"\\\\\"not in s and\"\\0\"not in s,\"canonical contained member\");return p\ndef bounded():\n    need(resource.getrlimit(resource.RLIMIT_CPU)==(60,60)and resource.getrlimit(resource.RLIMIT_AS)==(536870912,536870912)and os.getpriority(os.PRIO_PROCESS,0)==19,\"actual original60/90/512MiB/nice19\")\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.alarm(90)\ndef pack(a):\n    src=path(a.original);out=path(a.output);out.mkdir(parents=True,exist_ok=False)\n    raw,ziprow=read(src/\"ORIGINAL_ARTIFACT.zip\",ARCHIVE)\n    census,censusrow=read(src/\"COMPLETE_ARTIFACT_READBACK.json\",CENSUS);d=parse(census)\n    need(d[\"file_count\"]==445 and d[\"decoded_bytes\"]==158329345 and len(d[\"files\"])==445,\"original complete445 census\")\n    write(out/\"MANIFEST.json\",census)\n    parts=[]\n    for i,start in enumerate(range(0,len(raw),CHUNK)):\n        body=raw[start:start+CHUNK];doc={\"schema\":\"heptatorch.original-ci53158700951.zip-part.v1\",\"index\":i,\"offset\":start,\"decoded\":pin(body),\"base64\":base64.b64encode(body).decode()}\n        b=enc(doc);name=\"part-\"+str(i).zfill(4)+\".json\";r=write(out/name,b)\n        parts.append({\"name\":name,\"index\":i,\"offset\":start,\"decoded\":pin(body),\"encoded\":pin(b)})\n    need(len(parts)==PARTS and sum(p[\"decoded\"][\"bytes\"]for p in parts)==ARCHIVE[\"bytes\"],\"whole150 part population\")\n    transport={\"schema\":\"heptatorch.original-ci53158700951.complete-zip-transport.v1\",\"run_id\":53158700951,\"artifact_id\":18410553262,\"head\":\"9d8cb784112bcda6e9260a5f1b249d2a29226a97\",\"attempt\":1,\"archive\":ARCHIVE,\"manifest\":pin(census),\"part_bytes\":CHUNK,\"part_count\":PARTS,\"parts\":parts,\"all_original_members\":445,\"all_original_decoded_bytes\":158329345,\"original_zip_byte_reencoding\":False,\"original64bitns_JSON_bytes_unchanged\":True,\"archive_reconstructed_from_all_parts_required\":True,\"default_qualification_changed\":False,\"original_source_job11116\":\"UNKNOWN\"}\n    transportrow=write(out/\"TRANSPORT.json\",enc(transport))\n    # The named public records are explicit; no glob of the download directory.\n    originals=[]\n    for name in(\"DOWNLOAD.json\",\"VERIFY_COMPLETE_ARTIFACT.py\",\"COMPLETE_ARTIFACT_READBACK.json\"):\n        b,r=read(src/name)\n        need(b\".download.private.json\"not in b and b\"X-Amz-Signature=\"not in b and b\"&sig=\"not in b,\"no signed/private material\")\n        originals.append({\"name\":name,\"source\":r,\"copy\":write(out/\"public-original\"/name,b)})\n    need(read(src/\"ORIGINAL_ARTIFACT.zip\",ARCHIVE)[1]==ziprow and read(src/\"COMPLETE_ARTIFACT_READBACK.json\",CENSUS)[1]==censusrow,\"whole original archive/census unchanged after transport\")\n    return {\"status\":\"PASS_ALL150_ORIGINAL_ZIP_PARTS_CREATED\",\"archive\":ziprow,\"manifest\":censusrow,\"transport\":transportrow,\"public_records\":originals,\"part_count\":len(parts),\"compressed_bytes\":len(raw),\"read_only_originals\":True,\"originals_reexecuted\":False}\ndef restore(a):\n    src=path(a.transport);out=path(a.output);out.mkdir(parents=True,exist_ok=False)\n    raw,tr=read(src/\"TRANSPORT.json\");t=parse(raw)\n    need(t[\"schema\"]==\"heptatorch.original-ci53158700951.complete-zip-transport.v1\"and t[\"run_id\"]==53158700951 and t[\"artifact_id\"]==18410553262 and t[\"attempt\"]==1 and t[\"head\"]==\"9d8cb784112bcda6e9260a5f1b249d2a29226a97\",\"exact original transport identity\")\n    equal(t[\"archive\"],ARCHIVE,\"fixed whole original ZIP\");need(t[\"part_bytes\"]==CHUNK and t[\"part_count\"]==PARTS and len(t[\"parts\"])==PARTS,\"whole150 fixed parts\")\n    census,cr=read(src/\"MANIFEST.json\",t[\"manifest\"])\n    for k,v in CENSUS.items():equal(pin(census)[k],v,\"fixed original445 census\")\n    c=parse(census);need(len(c[\"files\"])==445 and len({x[\"path\"]for x in c[\"files\"]})==445 and sum(x[\"bytes\"]for x in c[\"files\"])==158329345,\"complete fixed445 population\")\n    original=(out/\"ORIGINAL_ARTIFACT.zip\");parts=[];offset=0\n    with original.open(\"xb\")as target:\n        for i,row in enumerate(t[\"parts\"]):\n            need(row[\"name\"]==\"part-\"+str(i).zfill(4)+\".json\"and type(row[\"index\"])is int and row[\"index\"]==i and type(row[\"offset\"])is int and row[\"offset\"]==offset,\"canonical part name/order/offset\")\n            b,r=read(src/row[\"name\"],row[\"encoded\"]);doc=parse(b);need(enc(doc)==b,\"whole canonical part JSON\")\n            need(set(doc)=={\"schema\",\"index\",\"offset\",\"decoded\",\"base64\"}and doc[\"schema\"]==\"heptatorch.original-ci53158700951.zip-part.v1\"and type(doc[\"index\"])is int and doc[\"index\"]==i and type(doc[\"offset\"])is int and doc[\"offset\"]==offset,\"entire exact part role\")\n            decoded=base64.b64decode(doc[\"base64\"],validate=True);need(base64.b64encode(decoded).decode()==doc[\"base64\"],\"canonical complete base64\")\n            equal(pin(decoded),doc[\"decoded\"],\"whole inner decoded part pin\");equal(pin(decoded),row[\"decoded\"],\"whole outer decoded part pin\")\n            need(len(decoded)==min(CHUNK,ARCHIVE[\"bytes\"]-offset),\"complete fixed exact part length\")\n            need(target.write(decoded)==len(decoded),\"whole raw reconstruction write\");offset+=len(decoded);parts.append(r)\n    need(offset==ARCHIVE[\"bytes\"],\"all original ZIP bytes\")\n    zipraw,zr=read(original,ARCHIVE)\n    footer=struct.unpack_from(\"<IHHHHIIH\",zipraw,len(zipraw)-22)\n    need(footer==(0x06054b50,0,0,445,445,44409,29256924,0),\"exact whole original ZIP EOF and single directory\")\n    rows=[];local=0;central=footer[6];total=0\n    with zipfile.ZipFile(io.BytesIO(zipraw))as archive:\n        infos=archive.infolist();need(len(infos)==445 and not archive.comment and archive.start_dir==central,\"whole original directory\")\n        for i,want in zip(infos,c[\"files\"]):\n            need(i.filename==want[\"path\"]and not i.is_dir(),\"entire original ordered path census\")\n            q=rel(i.filename);mode=i.external_attr>>16;need(stat.S_ISREG(mode)and i.flag_bits==8 and i.compress_type==8 and i.header_offset==local,\"whole fixed ordinary DEFLATE\")\n            h=struct.unpack_from(\"<IHHHHHIIIHH\",zipraw,local);filename=i.filename.encode()\n            need(h[:4]==(0x04034b50,20,8,8)and h[6:9]==(0,0,0)and h[-2]==len(filename)and h[-1]==0 and zipraw[local+30:local+30+len(filename)]==filename,\"entire local header\")\n            start=local+30+len(filename);end=start+i.compress_size\n            need(struct.unpack_from(\"<IIII\",zipraw,end)==(0x08074b50,i.CRC,i.compress_size,i.file_size),\"whole original data descriptor\")\n            ch=struct.unpack_from(\"<IHHHHHHIIIHHHHHII\",zipraw,central)\n            need(ch[0]==0x02014b50 and ch[3:5]==(8,8)and ch[7:10]==(i.CRC,i.compress_size,i.file_size)and ch[10:15]==(len(filename),0,0,0,0)and ch[15:17]==(i.external_attr,local)and zipraw[central+46:central+46+len(filename)]==filename,\"whole central/local identity\")\n            local=end+16;central+=46+len(filename)\n            d=zlib.decompressobj(-15);body=d.decompress(zipraw[start:end],i.file_size+1)\n            need(d.eof and not d.unused_data and not d.unconsumed_tail and len(body)==i.file_size and zlib.crc32(body)==i.CRC and archive.read(i)==body,\"whole independently decoded rawDEFLATE EOF and all CRC\")\n            equal(pin(body),{k:want[k]for k in(\"bytes\",\"sha256\",\"git_blob_sha\")},\"entire original body\")\n            need(want[\"zip_CRC32\"]==i.CRC and want[\"compressed_bytes\"]==i.compress_size and want[\"external_attributes\"]==i.external_attr,\"entire archive census metadata\")\n            r=write(out/\"complete\"/q,body,stat.S_IMODE(mode));rows.append({\"original_member\":want,\"new_restored_file\":r});total+=len(body)\n    need(local==footer[6]and central==len(zipraw)-22 and total==158329345,\"complete archive and all445 EOF\")\n    for r in parts:\n        need(read(r[\"path\"],r)[1]==r,\"all transport source entities unchanged\")\n    need(read(src/\"TRANSPORT.json\")[1]==tr and read(src/\"MANIFEST.json\",CENSUS)[1]==cr,\"complete transport/census unchanged\")\n    return {\"status\":\"PASS_COMPLETE150_PART_ZIP_INVERSE_ALL445_ORIGINAL_FILES\",\"original_archive\":ARCHIVE,\"new_archive\":zr,\"original_census\":cr,\"transport\":tr,\"parts\":parts,\"all445_files\":rows,\"file_count\":445,\"decoded_bytes\":total,\"every_original_CRC_SHA256_GitSHA_DEFLATE_EOF_mode_restored\":True,\"original_JSON_raw_bytes_preserved\":True,\"old_inodes_or_service_observations_inherited\":False,\"new_native_or_model_or_original_controller_executed\":False,\"default_qualification_changed\":False,\"runtime_qualified\":False,\"full_SOURCE_admission\":None,\"full_pytorch_rewrite_complete\":False,\"original_source_job11116\":\"UNKNOWN\"}\ndef main():\n    ap=argparse.ArgumentParser();sp=ap.add_subparsers(dest=\"mode\",required=True)\n    p=sp.add_parser(\"pack\");p.add_argument(\"--original\",type=Path,required=True);p.add_argument(\"--output\",type=Path,required=True)\n    p=sp.add_parser(\"restore\");p.add_argument(\"--transport\",type=Path,required=True);p.add_argument(\"--output\",type=Path,required=True)\n    a=ap.parse_args();bounded();start=time.monotonic();cpu=time.process_time()\n    r=pack(a)if a.mode==\"pack\"else restore(a);r.update(schema=\"heptatorch.original-ci53158700951.complete-custody-\"+a.mode+\".v1\",CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,actual_limits={\"CPU_seconds\":60,\"wall_seconds\":90,\"RLIMIT_AS_bytes\":536870912,\"nice\":19})\n    need(r[\"CPU_seconds\"]<=60 and r[\"wall_seconds\"]<=90,\"actual complete custody budget\")\n    row=write(a.output/\"REPORT.json\",enc(r));signal.alarm(0)\n    print(json.dumps({\"status\":r[\"status\"],\"report\":row,\"CPU_seconds\":r[\"CPU_seconds\"],\"wall_seconds\":r[\"wall_seconds\"]},sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+  "after_complete_utf8": "#!/usr/bin/env python3\n\"\"\"Exact original CI53162950886 ZIP transport and independent whole inverse.\nOnly the three named public root files and the fixed archive are read. Never\nwalk the download root or capture .download.private.json / a signed URL.\n\"\"\"\nimport argparse,base64,hashlib,io,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nARCHIVE={\"bytes\":35439026,\"sha256\":\"91b4a5010fca8e1dd0987be75f0395ffa889a0c0851b15a3e1d320d98f2695d2\",\"git_blob_sha\":\"3bb2582d68d50d1903eeb591ed901b3a1ab795fc\"}\nCENSUS={\"bytes\":540468,\"sha256\":\"4a39549bf6c5a5791f047c631df45f348012f9de62c28ebd53169359820af080\"}\nCHUNK=196608\nPARTS=181\ndef need(v,m):\n    if not v:raise ValueError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef parse(b):\n    def pairs(xs):\n        d={}\n        for k,v in xs:need(k not in d,\"duplicate key\");d[k]=v\n        return d\n    def bad(v):raise ValueError(\"nonfinite:\"+v)\n    return json.loads(b,object_pairs_hook=pairs,parse_constant=bad)\ndef equal(a,b,m):need(enc(a)==enc(b),m)\ndef fields(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef path(p):\n    p=Path(os.path.abspath(p));need(not any(q.is_symlink()for q in(p,*p.parents)),\"ordinary whole path\");return p\ndef read(p,want=None):\n    p=path(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)\n    try:\n        a=os.fstat(fd);need(stat.S_ISREG(a.st_mode),\"regular complete file\")\n        with os.fdopen(os.dup(fd),\"rb\")as f:b=f.read()\n        need(fields(a)==fields(os.fstat(fd))==fields(p.lstat())and len(b)==a.st_size,\"stable complete EOF\")\n        r={\"path\":str(p),**pin(b),\"physical_fields\":fields(a)}\n        if want:\n            for k in(\"bytes\",\"sha256\",\"git_blob_sha\"):\n                if k in want:equal(r[k],want[k],\"whole exact pin \"+str(p))\n        return b,r\n    finally:os.close(fd)\ndef write(p,b,mode=None):\n    p=path(p);p.parent.mkdir(parents=True,exist_ok=True)\n    with p.open(\"xb\")as f:need(f.write(b)==len(b),\"whole create-only output\")\n    if mode is not None:p.chmod(mode)\n    raw,r=read(p);need(raw==b,\"whole written output readback\")\n    if mode is not None:need(stat.S_IMODE(r[\"physical_fields\"][2])==mode,\"exact original mode restoration\")\n    return r\ndef rel(s):\n    p=PurePosixPath(s);need(type(s)is str and s and p.as_posix()==s and not p.is_absolute()and\"..\"not in p.parts and\".\"not in p.parts and\"\\\\\"not in s and\"\\0\"not in s,\"canonical contained member\");return p\ndef bounded():\n    need(resource.getrlimit(resource.RLIMIT_CPU)==(60,60)and resource.getrlimit(resource.RLIMIT_AS)==(536870912,536870912)and os.getpriority(os.PRIO_PROCESS,0)==19,\"actual original60/90/512MiB/nice19\")\n    resource.setrlimit(resource.RLIMIT_CORE,(0,0));signal.alarm(90)\ndef pack(a):\n    src=path(a.original);out=path(a.output);out.mkdir(parents=True,exist_ok=False)\n    raw,ziprow=read(src/\"ORIGINAL_ARTIFACT.zip\",ARCHIVE)\n    census,censusrow=read(src/\"COMPLETE_ARTIFACT_READBACK.json\",CENSUS);d=parse(census)\n    need(d[\"file_count\"]==582 and d[\"decoded_bytes\"]==192479190 and len(d[\"files\"])==582,\"original complete582 census\")\n    write(out/\"MANIFEST.json\",census)\n    parts=[]\n    for i,start in enumerate(range(0,len(raw),CHUNK)):\n        body=raw[start:start+CHUNK];doc={\"schema\":\"heptatorch.original-ci53162950886.zip-part.v1\",\"index\":i,\"offset\":start,\"decoded\":pin(body),\"base64\":base64.b64encode(body).decode()}\n        b=enc(doc);name=\"part-\"+str(i).zfill(4)+\".json\";r=write(out/name,b)\n        parts.append({\"name\":name,\"index\":i,\"offset\":start,\"decoded\":pin(body),\"encoded\":pin(b)})\n    need(len(parts)==PARTS and sum(p[\"decoded\"][\"bytes\"]for p in parts)==ARCHIVE[\"bytes\"],\"whole181 part population\")\n    transport={\"schema\":\"heptatorch.original-ci53162950886.complete-zip-transport.v1\",\"run_id\":53162950886,\"artifact_id\":18411711313,\"head\":\"2102104c19e2e525e7dd509d05b7cb994b27c948\",\"attempt\":1,\"archive\":ARCHIVE,\"manifest\":pin(census),\"part_bytes\":CHUNK,\"part_count\":PARTS,\"parts\":parts,\"all_original_members\":582,\"all_original_decoded_bytes\":192479190,\"original_zip_byte_reencoding\":False,\"original64bitns_JSON_bytes_unchanged\":True,\"archive_reconstructed_from_all_parts_required\":True,\"default_qualification_changed\":False,\"original_source_job11116\":\"UNKNOWN\"}\n    transportrow=write(out/\"TRANSPORT.json\",enc(transport))\n    # The named public records are explicit; no glob of the download directory.\n    originals=[]\n    for name in(\"DOWNLOAD.json\",\"VERIFY_COMPLETE_ARTIFACT.py\",\"COMPLETE_ARTIFACT_READBACK.json\"):\n        b,r=read(src/name)\n        need(b\".download.private.json\"not in b and b\"X-Amz-Signature=\"not in b and b\"&sig=\"not in b,\"no signed/private material\")\n        originals.append({\"name\":name,\"source\":r,\"copy\":write(out/\"public-original\"/name,b)})\n    need(read(src/\"ORIGINAL_ARTIFACT.zip\",ARCHIVE)[1]==ziprow and read(src/\"COMPLETE_ARTIFACT_READBACK.json\",CENSUS)[1]==censusrow,\"whole original archive/census unchanged after transport\")\n    return {\"status\":\"PASS_ALL181_ORIGINAL_ZIP_PARTS_CREATED\",\"archive\":ziprow,\"manifest\":censusrow,\"transport\":transportrow,\"public_records\":originals,\"part_count\":len(parts),\"compressed_bytes\":len(raw),\"read_only_originals\":True,\"originals_reexecuted\":False}\ndef restore(a):\n    src=path(a.transport);out=path(a.output);out.mkdir(parents=True,exist_ok=False)\n    raw,tr=read(src/\"TRANSPORT.json\");t=parse(raw)\n    need(t[\"schema\"]==\"heptatorch.original-ci53162950886.complete-zip-transport.v1\"and t[\"run_id\"]==53162950886 and t[\"artifact_id\"]==18411711313 and t[\"attempt\"]==1 and t[\"head\"]==\"2102104c19e2e525e7dd509d05b7cb994b27c948\",\"exact original transport identity\")\n    equal(t[\"archive\"],ARCHIVE,\"fixed whole original ZIP\");need(t[\"part_bytes\"]==CHUNK and t[\"part_count\"]==PARTS and len(t[\"parts\"])==PARTS,\"whole181 fixed parts\")\n    census,cr=read(src/\"MANIFEST.json\",t[\"manifest\"])\n    for k,v in CENSUS.items():equal(pin(census)[k],v,\"fixed original582 census\")\n    c=parse(census);need(len(c[\"files\"])==582 and len({x[\"path\"]for x in c[\"files\"]})==582 and sum(x[\"bytes\"]for x in c[\"files\"])==192479190,\"complete fixed582 population\")\n    original=(out/\"ORIGINAL_ARTIFACT.zip\");parts=[];offset=0\n    with original.open(\"xb\")as target:\n        for i,row in enumerate(t[\"parts\"]):\n            need(row[\"name\"]==\"part-\"+str(i).zfill(4)+\".json\"and type(row[\"index\"])is int and row[\"index\"]==i and type(row[\"offset\"])is int and row[\"offset\"]==offset,\"canonical part name/order/offset\")\n            b,r=read(src/row[\"name\"],row[\"encoded\"]);doc=parse(b);need(enc(doc)==b,\"whole canonical part JSON\")\n            need(set(doc)=={\"schema\",\"index\",\"offset\",\"decoded\",\"base64\"}and doc[\"schema\"]==\"heptatorch.original-ci53162950886.zip-part.v1\"and type(doc[\"index\"])is int and doc[\"index\"]==i and type(doc[\"offset\"])is int and doc[\"offset\"]==offset,\"entire exact part role\")\n            decoded=base64.b64decode(doc[\"base64\"],validate=True);need(base64.b64encode(decoded).decode()==doc[\"base64\"],\"canonical complete base64\")\n            equal(pin(decoded),doc[\"decoded\"],\"whole inner decoded part pin\");equal(pin(decoded),row[\"decoded\"],\"whole outer decoded part pin\")\n            need(len(decoded)==min(CHUNK,ARCHIVE[\"bytes\"]-offset),\"complete fixed exact part length\")\n            need(target.write(decoded)==len(decoded),\"whole raw reconstruction write\");offset+=len(decoded);parts.append(r)\n    need(offset==ARCHIVE[\"bytes\"],\"all original ZIP bytes\")\n    zipraw,zr=read(original,ARCHIVE)\n    footer=struct.unpack_from(\"<IHHHHIIH\",zipraw,len(zipraw)-22)\n    need(footer==(0x06054b50,0,0,582,582,60614,35378390,0),\"exact whole original ZIP EOF and single directory\")\n    rows=[];local=0;central=footer[6];total=0\n    with zipfile.ZipFile(io.BytesIO(zipraw))as archive:\n        infos=archive.infolist();need(len(infos)==582 and not archive.comment and archive.start_dir==central,\"whole original directory\")\n        for i,want in zip(infos,c[\"files\"]):\n            need(i.filename==want[\"path\"]and not i.is_dir(),\"entire original ordered path census\")\n            q=rel(i.filename);mode=i.external_attr>>16;need(stat.S_ISREG(mode)and i.flag_bits==8 and i.compress_type==8 and i.header_offset==local,\"whole fixed ordinary DEFLATE\")\n            h=struct.unpack_from(\"<IHHHHHIIIHH\",zipraw,local);filename=i.filename.encode()\n            need(h[:4]==(0x04034b50,20,8,8)and h[6:9]==(0,0,0)and h[-2]==len(filename)and h[-1]==0 and zipraw[local+30:local+30+len(filename)]==filename,\"entire local header\")\n            start=local+30+len(filename);end=start+i.compress_size\n            need(struct.unpack_from(\"<IIII\",zipraw,end)==(0x08074b50,i.CRC,i.compress_size,i.file_size),\"whole original data descriptor\")\n            ch=struct.unpack_from(\"<IHHHHHHIIIHHHHHII\",zipraw,central)\n            need(ch[0]==0x02014b50 and ch[3:5]==(8,8)and ch[7:10]==(i.CRC,i.compress_size,i.file_size)and ch[10:15]==(len(filename),0,0,0,0)and ch[15:17]==(i.external_attr,local)and zipraw[central+46:central+46+len(filename)]==filename,\"whole central/local identity\")\n            local=end+16;central+=46+len(filename)\n            d=zlib.decompressobj(-15);body=d.decompress(zipraw[start:end],i.file_size+1)\n            need(d.eof and not d.unused_data and not d.unconsumed_tail and len(body)==i.file_size and zlib.crc32(body)==i.CRC and archive.read(i)==body,\"whole independently decoded rawDEFLATE EOF and all CRC\")\n            equal(pin(body),{k:want[k]for k in(\"bytes\",\"sha256\",\"git_blob_sha\")},\"entire original body\")\n            need(want[\"zip_CRC32\"]==i.CRC and want[\"compressed_bytes\"]==i.compress_size and want[\"external_attributes\"]==i.external_attr,\"entire archive census metadata\")\n            r=write(out/\"complete\"/q,body,stat.S_IMODE(mode));rows.append({\"original_member\":want,\"new_restored_file\":r});total+=len(body)\n    need(local==footer[6]and central==len(zipraw)-22 and total==192479190,\"complete archive and all582 EOF\")\n    for r in parts:\n        need(read(r[\"path\"],r)[1]==r,\"all transport source entities unchanged\")\n    need(read(src/\"TRANSPORT.json\")[1]==tr and read(src/\"MANIFEST.json\",CENSUS)[1]==cr,\"complete transport/census unchanged\")\n    return {\"status\":\"PASS_COMPLETE181_PART_ZIP_INVERSE_ALL582_ORIGINAL_FILES\",\"original_archive\":ARCHIVE,\"new_archive\":zr,\"original_census\":cr,\"transport\":tr,\"parts\":parts,\"all582_files\":rows,\"file_count\":582,\"decoded_bytes\":total,\"every_original_CRC_SHA256_GitSHA_DEFLATE_EOF_mode_restored\":True,\"original_JSON_raw_bytes_preserved\":True,\"old_inodes_or_service_observations_inherited\":False,\"new_native_or_model_or_original_controller_executed\":False,\"default_qualification_changed\":False,\"runtime_qualified\":False,\"full_SOURCE_admission\":None,\"full_pytorch_rewrite_complete\":False,\"original_source_job11116\":\"UNKNOWN\"}\ndef main():\n    ap=argparse.ArgumentParser();sp=ap.add_subparsers(dest=\"mode\",required=True)\n    p=sp.add_parser(\"pack\");p.add_argument(\"--original\",type=Path,required=True);p.add_argument(\"--output\",type=Path,required=True)\n    p=sp.add_parser(\"restore\");p.add_argument(\"--transport\",type=Path,required=True);p.add_argument(\"--output\",type=Path,required=True)\n    a=ap.parse_args();bounded();start=time.monotonic();cpu=time.process_time()\n    r=pack(a)if a.mode==\"pack\"else restore(a);r.update(schema=\"heptatorch.original-ci53162950886.complete-custody-\"+a.mode+\".v1\",CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,actual_limits={\"CPU_seconds\":60,\"wall_seconds\":90,\"RLIMIT_AS_bytes\":536870912,\"nice\":19})\n    need(r[\"CPU_seconds\"]<=60 and r[\"wall_seconds\"]<=90,\"actual complete custody budget\")\n    row=write(a.output/\"REPORT.json\",enc(r));signal.alarm(0)\n    print(json.dumps({\"status\":r[\"status\"],\"report\":row,\"CPU_seconds\":r[\"CPU_seconds\"],\"wall_seconds\":r[\"wall_seconds\"]},sort_keys=True),flush=True)\nif __name__==\"__main__\":main()\n",
+  "edits": [
+    {
+      "offset": 11448,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 6880,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 5673,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 5618,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 3996,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 3948,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 3497,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 43,
+      "before_utf8": "53158700951",
+      "after_utf8": "53162950886"
+    },
+    {
+      "offset": 5707,
+      "before_utf8": "18410553262",
+      "after_utf8": "18411711313"
+    },
+    {
+      "offset": 4022,
+      "before_utf8": "18410553262",
+      "after_utf8": "18411711313"
+    },
+    {
+      "offset": 5755,
+      "before_utf8": "9d8cb784112bcda6e9260a5f1b249d2a29226a97",
+      "after_utf8": "2102104c19e2e525e7dd509d05b7cb994b27c948"
+    },
+    {
+      "offset": 4042,
+      "before_utf8": "9d8cb784112bcda6e9260a5f1b249d2a29226a97",
+      "after_utf8": "2102104c19e2e525e7dd509d05b7cb994b27c948"
+    },
+    {
+      "offset": 398,
+      "before_utf8": "29301355",
+      "after_utf8": "35439026"
+    },
+    {
+      "offset": 417,
+      "before_utf8": "9aa6a1cdd06bf72cace8b56b1daab305d2ca4001d5db462092cec5b261384707",
+      "after_utf8": "91b4a5010fca8e1dd0987be75f0395ffa889a0c0851b15a3e1d320d98f2695d2"
+    },
+    {
+      "offset": 499,
+      "before_utf8": "cab1134ced13181ff10816b406dd5f36ee28e43e",
+      "after_utf8": "3bb2582d68d50d1903eeb591ed901b3a1ab795fc"
+    },
+    {
+      "offset": 542,
+      "before_utf8": "CENSUS={\"bytes\":160015,\"sha256\":\"50696e47d96203860013842c3af4e695c91484e46d69b83348798dbc7c744aba\"}",
+      "after_utf8": "CENSUS={\"bytes\":540468,\"sha256\":\"4a39549bf6c5a5791f047c631df45f348012f9de62c28ebd53169359820af080\"}"
+    },
+    {
+      "offset": 10031,
+      "before_utf8": "158329345",
+      "after_utf8": "192479190"
+    },
+    {
+      "offset": 6265,
+      "before_utf8": "158329345",
+      "after_utf8": "192479190"
+    },
+    {
+      "offset": 4245,
+      "before_utf8": "158329345",
+      "after_utf8": "192479190"
+    },
+    {
+      "offset": 3252,
+      "before_utf8": "158329345",
+      "after_utf8": "192479190"
+    },
+    {
+      "offset": 7758,
+      "before_utf8": "44409",
+      "after_utf8": "60614"
+    },
+    {
+      "offset": 7764,
+      "before_utf8": "29256924",
+      "after_utf8": "35378390"
+    },
+    {
+      "offset": 10508,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 10479,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 10361,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 10066,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 7981,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 7754,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 7750,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 6290,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 6221,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 6176,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 6121,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 4212,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 3305,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 3283,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 3224,
+      "before_utf8": "445",
+      "after_utf8": "582"
+    },
+    {
+      "offset": 10337,
+      "before_utf8": "150",
+      "after_utf8": "181"
+    },
+    {
+      "offset": 5981,
+      "before_utf8": "150",
+      "after_utf8": "181"
+    },
+    {
+      "offset": 5191,
+      "before_utf8": "150",
+      "after_utf8": "181"
+    },
+    {
+      "offset": 3879,
+      "before_utf8": "150",
+      "after_utf8": "181"
+    },
+    {
+      "offset": 661,
+      "before_utf8": "150",
+      "after_utf8": "181"
+    }
+  ],
+  "forward_equal": true,
+  "reverse_equal": true,
+  "only_fixed_archive_census_run_population_footer_changes": true,
+  "all_original_CRC_SHA_GitSHA_EOF_mode_and_resource_checks_retained": true
+}
