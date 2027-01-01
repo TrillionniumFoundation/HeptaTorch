@@ -1,3 +1,13 @@
+## Checkpoint 179 — bounded source construction and strict native CI
+
+[The complete root review](../reports/checkpoint179-root-review/ROOT_REVIEW.json) installs the optimized 9d → c9a → af72 construction chain and a new, noncancelling, single-attempt CI workflow. Every one of the **201 payload files** has been read back in full and checked by Git identity and SHA-256. Root separately replays **12 complete controller inverses, 95 edits and 517 checks**. An independent real sparse checkout verifies all **68 fixed inputs**, all **30 source-chain inputs**, and all **42 Python control sources**.
+
+The c9a → af72 v5 constructor now completes within its original **10 CPU seconds /15 wall seconds /256 MiB** child limits: actual waited child CPU is **9.556122 seconds**, with exit 0 and both output streams closed. The runtime remains the exact reviewed **af72** source. This result covers that constructor component; the earlier 9d → c9a job **11116 remains UNKNOWN**, and its actual predecessor's **11.022381 CPU seconds** remains a recorded failure.
+
+The new workflow starts from the fixed original archive, constructs the complete source in the same run, rebuilds all **64 objects plus the link**, checks the complete machine and stack relations, and then executes the original **22 public where cases /642 frames /1,284 Owner endpoints**. It retains the original **16 MiB image cap**, cgroup observations and process-lifecycle gates. This checkpoint installs and triggers the first run; its actual strict result is pending.
+
+Global rewrite qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; the two component declarations are nonadditive. Current work continues on the two real CPU failures in the 28-case SGD public cohort and an independently proved source-compaction candidate for native image headroom.
+
 ## Current continuation: final combined image reaches the original cap
 
 ## Checkpoint 178 — next implementation gates
