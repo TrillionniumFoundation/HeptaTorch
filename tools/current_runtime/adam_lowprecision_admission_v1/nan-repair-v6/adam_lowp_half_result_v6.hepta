@@ -1,0 +1,48 @@
+fn adam_lowp_half_result_v6(result:u64,left:u64,right:u64,addend:u64,arity:u64,dtype:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(result:u64,left:u64,right:u64,addend:u64,arity:u64,dtype:u64)
+  half:u64 = const() {"value":5}
+  selected:bool = compare.eq(dtype,half)
+  branch selected first(result,left,right,addend,arity) done(result)
+block first(first_result:u64,first_left:u64,first_right:u64,first_addend:u64,first_arity:u64)
+  first_mask:u64 = const() {"value":2147483647}
+  first_mag:u64 = bit.and(first_left,first_mask)
+  first_inf:u64 = const() {"value":2139095040}
+  first_nan:bool = compare.gt(first_mag,first_inf)
+  branch first_nan nan(first_left) second(first_result,first_right,first_addend,first_arity)
+block second(second_result:u64,second_right:u64,second_addend:u64,second_arity:u64)
+  two:u64 = const() {"value":2}
+  has_second:bool = compare.ge(second_arity,two)
+  branch has_second second_value(second_result,second_right,second_addend,second_arity) checked(second_result)
+block second_value(second_value_result:u64,second_value_right:u64,second_value_addend:u64,second_value_arity:u64)
+  second_mask:u64 = const() {"value":2147483647}
+  second_mag:u64 = bit.and(second_value_right,second_mask)
+  second_inf:u64 = const() {"value":2139095040}
+  second_nan:bool = compare.gt(second_mag,second_inf)
+  branch second_nan nan(second_value_right) third(second_value_result,second_value_addend,second_value_arity)
+block third(third_result:u64,third_addend:u64,third_arity:u64)
+  three:u64 = const() {"value":3}
+  has_third:bool = compare.eq(third_arity,three)
+  branch has_third third_value(third_result,third_addend) checked(third_result)
+block third_value(third_value_result:u64,third_value_addend:u64)
+  third_mask:u64 = const() {"value":2147483647}
+  third_mag:u64 = bit.and(third_value_addend,third_mask)
+  third_inf:u64 = const() {"value":2139095040}
+  third_nan:bool = compare.gt(third_mag,third_inf)
+  branch third_nan nan(third_value_addend) checked(third_value_result)
+block nan(nan_source:u64)
+  quiet:u64 = const() {"value":4194304}
+  quieted:u64 = bit.or(nan_source,quiet)
+  word_mask:u64 = const() {"value":4294967295}
+  nan_result:u64 = bit.and(quieted,word_mask)
+  ret(nan_result)
+block checked(checked_result:u64)
+  checked_mask:u64 = const() {"value":2147483647}
+  checked_mag:u64 = bit.and(checked_result,checked_mask)
+  checked_inf:u64 = const() {"value":2139095040}
+  invalid:bool = compare.gt(checked_mag,checked_inf)
+  indefinite:u64 = const() {"value":4290772992}
+  final:u64 = select(invalid,indefinite,checked_result)
+  ret(final)
+block done(done_result:u64)
+  ret(done_result)
+end

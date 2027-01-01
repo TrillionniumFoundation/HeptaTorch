@@ -1,0 +1,87 @@
+{
+  "schema": "heptatorch.peer.fixed-Half-conversion-source-read.v1",
+  "scope": "Static whole-file source review only; no Torch/native/HIA execution",
+  "fixed_site_manifest": {
+    "bytes": 5195588,
+    "sha256": "87275efa6cea977c08150b11fca0136cc0db08a96ab09c6f0aec365920496352",
+    "git_blob_sha": "b89fe02dbf8329bc0c1a80c57c4ee578d1053629"
+  },
+  "all7_files_equal_fixed_site_manifest": true,
+  "files": [
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/c10/util/Half.h",
+      "bytes": 555,
+      "sha256": "582b7685b4eab94bc3295315fb4eeac32c34a7085841e6ff57dc436097889e9b",
+      "git_blob_sha": "0a3d4462657c7aa4d4e3827a2de811132911632b",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/c10/util/Half-inl.h",
+      "bytes": 294,
+      "sha256": "690547c99b4c685bb89bad7de555dd9f40cd36c7c3b8173880bbbd2666fcd924",
+      "git_blob_sha": "78c3d37c1698db15f05b3b3367765075be2d9046",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/ATen/cpu/vec/vec256/vec256_half.h",
+      "bytes": 8643,
+      "sha256": "30a4a313ac2232f1d1c6bfc28bfa6b48227679ea274453d2e482bc58d52cec98",
+      "git_blob_sha": "e5d95b014801a22c7eec6b9295baa51a66f0fd2c",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/torch/headeronly/util/Half.h",
+      "bytes": 28237,
+      "sha256": "6c02317b90c2d1265b7d8d29d3f1f39e28abf41b6d94afce4d91c297623a90c6",
+      "git_blob_sha": "401472357eca2d9a2411117661afa8a4ed4a20ba",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/ATen/cpu/vec/vec256/vec256_16bit_float.h",
+      "bytes": 29094,
+      "sha256": "d115400990536c0010b8982298532594fafe494d524e4b31653ace119384edb4",
+      "git_blob_sha": "ab6a5bfb2398a5f2fa39541f0ea98580369206cc",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/ATen/cpu/vec/vec_half.h",
+      "bytes": 3748,
+      "sha256": "3d6d672d2f4c74aa7fb260f9ff1356ee1732d204dcf671c8c06f53aed5864fcf",
+      "git_blob_sha": "0d5395ca15d6fbeaaf1c46b16bca2fd3382c9f8c",
+      "whole_git_readback_equal": true
+    },
+    {
+      "target": "tools/current_runtime/rmsprop_f32_numeric_repair_v1/peer-half-rounding-review/fixed/torch/headeronly/cpu/vec/vec_half.h",
+      "bytes": 1740,
+      "sha256": "9176b69ded637b5b969f079cdbbdf6671f2357580d16545aef2c359365f90fda",
+      "git_blob_sha": "6ad37b1948306903ea4f92c64d8402ffa3423b23",
+      "whole_git_readback_equal": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "header-relocation",
+      "detail": "c10/util/Half.h (555 bytes) and Half-inl.h (294 bytes) now forward to torch/headeronly/util/Half.h; the forwarding files alone contain no rounding implementation."
+    },
+    {
+      "id": "actual-scalar-AVX2",
+      "detail": "Half(float) under CPU_CAPABILITY_AVX2/AVX512 and non-Apple calls at::vec::float2half_scalar; headeronly/cpu/vec/vec_half.h selects _cvtss_sh(val, nearest|no-exc) for non-MSVC AVX2. Therefore the scalar tail in this compilation path does not use the generic canonical-NaN fallback."
+    },
+    {
+      "id": "actual-vector-AVX2",
+      "detail": "vec256_16bit_float.h cvtfp32_fp16(__m256) and two-vector overload use _mm256_cvtps_ph(nearest|no-exc); vec256_half.h operators route binary_op_as_fp32 through these conversions."
+    },
+    {
+      "id": "generic-fallback",
+      "detail": "detail::fp16_ieee_from_fp32_value uses _cvtss_sh only when C10_X86_F16; otherwise explicit arithmetic fallback returns (sign >>16) | (is_nan ? 0x7e00 : nonsign). Even that fallback preserves NaN sign; it discards payload. It is not the AVX2 Half constructor branch."
+    },
+    {
+      "id": "instruction-boundary",
+      "detail": "Hardware conversion source selection is established, but the x86 intrinsic NaN payload semantics are not implemented by these C++ bodies. No new instruction execution or whole frontend equivalence is claimed. Keep original distinct scalar/vector arithmetic paths and each stored rounding point."
+    }
+  ],
+  "model_executed": false,
+  "native_executed": false,
+  "Torch_executed": false,
+  "qualification": false
+}
