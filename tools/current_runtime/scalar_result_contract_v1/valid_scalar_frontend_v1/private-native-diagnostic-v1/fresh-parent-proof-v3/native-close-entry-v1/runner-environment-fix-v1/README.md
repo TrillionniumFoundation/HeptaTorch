@@ -1,0 +1,9 @@
+# Repair the private28 workflow's runner environment
+
+The exact first push, [run 53073962323](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53073962323), ended in workflow validation failure with zero jobs. No semantic model or native compiler ran. Its complete API run and empty job records are preserved here.
+
+The installed workflow used `runner.temp` in job-level `env`. [GitHub's documented context table](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability) excludes `runner` at that location. The correction removes that one job environment entry and inserts a first shell step that writes the same per-run output path to GITHUB_ENV using RUNNER_TEMP, GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT. The remaining workflow steps, complete 20,212-byte controller, all source/model/native inputs, all original budgets and the attempt-1 condition are unchanged. The trigger's workflow digest and its copy in PROFILE.json are updated together.
+
+The exact repair passed a local 0.184-second process with both streams complete, exit 0 and no remaining process group. CHECK_WORKFLOW_CONTEXT_FIX.py checks the complete workflow inverse, all eight shell programs, actual environment output with a space-containing path and the unchanged original controller's checked_entry function. That function accepts the new complete binding and rejects a stale workflow digest. The old unsupported job environment is retained as an actual rejected control.
+
+INPUT_BUNDLE.json contains the complete before/after workflow, trigger and profile plus the unchanged controller. REPORT.json and TERMINAL.json preserve the exact local checks. This is preparation for a new push validation; it is not a claim that GitHub has already accepted the repaired workflow or that its semantic/native stages have passed. No separate dispatch or rerun was sent.
