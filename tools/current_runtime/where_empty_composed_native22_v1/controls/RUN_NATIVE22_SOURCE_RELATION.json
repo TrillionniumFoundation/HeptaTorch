@@ -1,0 +1,136 @@
+{
+  "schema": "heptatorch.native22.controller.complete-forward-inverse.v1",
+  "before": {
+    "path": "tools/current_runtime/where_empty_composed_native22_v1/controls/RUN_NATIVE22.py",
+    "git_blob_sha": "c042c665faedda7ab34eecb620119173e4943d21",
+    "bytes": 24675,
+    "sha256": "ca9a2fc14465f8c775a4bbce88b10415d56af2955b223572efc59ce57a01a2ac",
+    "whole_git_readback_equal": true
+  },
+  "intermediate": {
+    "path": "tools/current_runtime/where_empty_composed_native22_v1/controls/RUN_NATIVE22.py",
+    "git_blob_sha": "972a6987976589944d7b3f22bdb883133584cd40",
+    "bytes": 28357,
+    "sha256": "cd34ab522a38c52dbae268d060b38e04b182f69610bf81b6b96796e548ff1a77",
+    "whole_git_readback_equal": true
+  },
+  "after": {
+    "path": "tools/current_runtime/where_empty_composed_native22_v1/controls/RUN_NATIVE22.py",
+    "git_blob_sha": "01cfbf1ae64b4ee7e9df43cdb7611c76b320d4dd",
+    "bytes": 28726,
+    "sha256": "6e043821c55d3d98cf0feb5594f6b20991a7433a2a0ed056072853ba023fd8de",
+    "whole_git_readback_equal": true
+  },
+  "stages": [
+    {
+      "name": "actual_pipe_capture_and_single_deadline",
+      "edits": [
+        {
+          "offset": 633,
+          "before_utf8": "POPULATION={\"bytes\":27581",
+          "after_utf8": "IO_HELPER={\"bytes\":7836,\"sha256\":\"7cba156873f23903e466df5b0d6a82a46813de448aa283c3859a757468d91458\"}\nPOPULATION={\"bytes\":27581"
+        },
+        {
+          "offset": 8843,
+          "before_utf8": "    wire=P.G.module(\"protocol\");memory=P.G.module(\"memory\");lifetime=P.G.module(\"lifetime\")\n",
+          "after_utf8": "    wire=P.G.module(\"protocol\");memory=P.G.module(\"memory\");lifetime=P.G.module(\"lifetime\")\n    helper_path=ROOT/\"controls/NATIVE_IO_CAPTURE.py\";helper_raw,helper_row=read(helper_path,IO_HELPER)\n    ast.parse(helper_raw,filename=str(helper_path));IO=types.ModuleType(\"fixed_actual_native_pipe_capture\");IO.__file__=str(helper_path)\n    exec(compile(helper_raw,str(helper_path),\"exec\"),IO.__dict__);watched[str(helper_path)]=helper_row\n"
+        },
+        {
+          "offset": 9455,
+          "before_utf8": "return p,plan,oracle,P,wire,memory,lifetime,watched",
+          "after_utf8": "return p,plan,oracle,P,wire,memory,lifetime,IO,watched"
+        },
+        {
+          "offset": 11706,
+          "before_utf8": "def cleanup_owned(resource_before,baseline_pids,actions):\n    group=Path(resource_before[\"cgroup_path\"]);started=time.monotonic()\n    while True:\n        pids={int(x)for x in(group/\"cgroup.procs\").read_text().split()}-set(baseline_pids)\n        for pid in sorted(pids):\n            info=pid_identity(pid)\n            if info is None:continue\n            need(info[\"proc_cgroup\"]==resource_before[\"proc_cgroup\"],\"cleanup only this owned native job cgroup\")\n            again=pid_identity(pid)\n            if again is None or again[\"start_ticks\"]!=info[\"start_ticks\"]:continue\n            need(again[\"proc_cgroup\"]==resource_before[\"proc_cgroup\"],\"same owned process immediately before cleanup\")\n            try:os.kill(pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n            actions.append({\"identity\":info,\"signal\":int(signal.SIGKILL)})\n        while True:\n            try:pid,status=os.waitpid(-1,os.WNOHANG)\n            except ChildProcessError:break\n            if pid==0:break\n            actions.append({\"reaped_pid\":pid,\"wait_status\":status,\"exit_code\":os.waitstatus_to_exitcode(status)})\n        if not pids:break\n        need(time.monotonic()-started<15,\"bounded original15-second descendant cleanup\")\n        time.sleep(0.02)\n",
+          "after_utf8": "def cleanup_deadline(state,execution_deadline):\n    if state[\"deadline\"]is None:\n        signal.alarm(0)\n        state[\"deadline\"]=min(time.monotonic()+15,execution_deadline+15)\n    return state[\"deadline\"]\ndef cleanup_owned(resource_before,baseline_pids,actions,until,capture=None):\n    group=Path(resource_before[\"cgroup_path\"])\n    while True:\n        current=group.stat()\n        need(current.st_dev==resource_before[\"cgroup_dev\"]and current.st_ino==resource_before[\"cgroup_inode\"],\"same dedicated cgroup at cleanup\")\n        pids={int(x)for x in(group/\"cgroup.procs\").read_text().split()}-set(baseline_pids)\n        for pid in sorted(pids):\n            info=pid_identity(pid)\n            if info is None:continue\n            need(info[\"proc_cgroup\"]==resource_before[\"proc_cgroup\"],\"cleanup only this owned native job cgroup\")\n            again=pid_identity(pid)\n            if again is None or again[\"start_ticks\"]!=info[\"start_ticks\"]:continue\n            need(again[\"proc_cgroup\"]==resource_before[\"proc_cgroup\"],\"same owned process immediately before cleanup\")\n            try:os.kill(pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n            actions.append({\"identity\":info,\"signal\":int(signal.SIGKILL)})\n        while True:\n            try:pid,status=os.waitpid(-1,os.WNOHANG)\n            except ChildProcessError:break\n            if pid==0:break\n            actions.append({\"reaped_pid\":pid,\"wait_status\":status,\"exit_code\":os.waitstatus_to_exitcode(status)})\n            if capture is not None:\n                capture.record_wait(pid,status)\n                if pid==capture.session.pid:capture.session.exit_code=os.waitstatus_to_exitcode(status)\n        remaining={int(x)for x in(group/\"cgroup.procs\").read_text().split()}-set(baseline_pids)\n        if not remaining:break\n        need(time.monotonic()<until,\"single original15-second descendant cleanup window\")\n        time.sleep(min(0.02,max(0,until-time.monotonic())))\n"
+        },
+        {
+          "offset": 13661,
+          "before_utf8": "def case(index,spec,oracle,P,wire,memory,lifetime,binary,out,before_limits,baseline_pids,deadline):\n    n=None;live=[];finish_ok=False",
+          "after_utf8": "def case(index,spec,oracle,P,wire,memory,lifetime,IO,binary,out,before_limits,baseline_pids,deadline,cleanup_state):\n    n=None;capture=None;live=[];finish_ok=False;finish_returned=False;original_transport_os=wire.transport.os"
+        },
+        {
+          "offset": 14482,
+          "before_utf8": "        n=P.Observer(binary,out,wire,memory,lifetime);row[\"native_process_started\"]=True;row[\"native_pid\"]=n.s.pid\n",
+          "after_utf8": "        n=P.Observer(binary,out,wire,memory,lifetime);row[\"native_process_started\"]=True;row[\"native_pid\"]=n.s.pid\n        capture=IO.PipeCapture(n.s,out/\"native-io\");wire.transport.os=capture.proxy\n"
+        },
+        {
+          "offset": 17457,
+          "before_utf8": "            row[\"result_storage_and_version_independent\"]=True\n",
+          "after_utf8": "            row[\"result_storage_and_version_independent\"]=True\n            live_inputs=[inspect(n,h)for h in handles];need(live_inputs==inputs,\"all complete input observations unchanged while actual output remains live\")\n            row[\"whole_inputs_unchanged_while_output_live\"]=True\n"
+        },
+        {
+          "offset": 18498,
+          "before_utf8": "    finally:\n        out.mkdir(parents=True,exist_ok=True)\n        if n is not None:\n            if live:\n                for token in list(reversed(live)):\n                    try:n.release(token);live.remove(token)\n                    except BaseException:row.setdefault(\"cleanup_errors\",[]).append(traceback.format_exc());break\n            try:\n                n.finish();finish_ok=True\n                need(n.s.exit_code==0 and n.s.input is None and n.s.output is None and n.s.stderr is None,\"original transport returned after wait and both empty EOF reads\")\n                row[\"original_transport_terminal\"]=json.loads((out/\"raw/transport.json\").read_bytes())\n            except BaseException:\n                row[\"finish_error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n            row[\"native_pid\"]=n.s.pid;row[\"native_exit_code\"]=n.s.exit_code;row[\"frames\"]=len(n.frames);row[\"complete_Owner_endpoints\"]=2*len(n.frames)\n            row[\"original_finish_returned\"]=finish_ok;row[\"stdout_EOF\"]=finish_ok;row[\"stderr_EOF\"]=finish_ok\n            if not finish_ok:\n                try:\n                    actions=[];cleanup_owned(before_limits,baseline_pids,actions);row[\"forced_cleanup\"]=True;row[\"cleanup_actions\"]=actions\n                except BaseException:row[\"forced_cleanup_error\"]=traceback.format_exc()\n                if not(out/\"frames.json\").exists():dump(out/\"frames.json\",n.frames)\n                for field in(\"requests\",\"responses\"):\n                    stream=getattr(n.s,field,None)\n                    if stream is not None and not stream.closed:stream.flush();stream.close()\n        row[\"CPU_seconds\"]=time.process_time()-cpu;row[\"wall_seconds\"]=time.monotonic()-started\n        try:\n            row[\"resource_after\"]=resources();same_resources(before_limits,row[\"resource_after\"],baseline_pids)\n            need(not child_file.read_text().split(),\"all actual native children waited and absent\")\n        except BaseException:\n            row[\"resource_final_error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n        if time.monotonic()>deadline:row[\"status\"]=\"FAIL_OBSERVED_ORIGINAL_NATIVE_DEADLINE\"\n        dump(out/\"REPORT.json\",row)\n    return row\n",
+          "after_utf8": "    finally:\n        out.mkdir(parents=True,exist_ok=True)\n        if n is not None:\n            if row[\"status\"]==\"PASS_FIXED_ACTUAL_NATIVE_WHERE_AND_COMPLETE_OWNER\"and time.monotonic()<deadline:\n                try:\n                    need(not live,\"all handles already released on normal path\")\n                    n.finish();finish_returned=True\n                    need(n.s.exit_code==0 and n.s.input is None and n.s.output is None and n.s.stderr is None,\"original transport returned after wait and both empty EOF reads\")\n                    terminal=json.loads(read(out/\"raw/transport.json\")[0])\n                    capture.verify_normal_finish(terminal,out/\"raw/requests.frames.bin\",out/\"raw/responses.frames.bin\",NATIVE[\"sha256\"],len(n.frames))\n                    row[\"original_transport_terminal\"]=terminal\n                    finish_ok=True\n                except BaseException:\n                    row[\"finish_error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n            if not finish_ok:\n                row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\";row[\"forced_cleanup\"]=True\n                until=cleanup_deadline(cleanup_state,deadline);actions=[]\n                try:\n                    if capture is not None:capture.close_input()\n                    elif n.s.input is not None:os.close(n.s.input);n.s.input=None\n                except BaseException:row[\"close_input_error\"]=traceback.format_exc()\n                try:cleanup_owned(before_limits,baseline_pids,actions,until,capture)\n                except BaseException:row[\"forced_cleanup_error\"]=traceback.format_exc()\n                row[\"cleanup_actions\"]=actions\n                if capture is not None:\n                    try:\n                        complete=capture.drain(until)\n                        need(complete,\"actual dual native pipe EOF within the same cleanup window\")\n                    except BaseException:row[\"drain_error\"]=traceback.format_exc()\n                else:\n                    row[\"raw_stream_capture_unavailable\"]=True\n                    for field in(\"output\",\"stderr\"):\n                        fd=getattr(n.s,field,None)\n                        if fd is not None:\n                            try:os.close(fd);setattr(n.s,field,None)\n                            except OSError:pass\n                if not(out/\"frames.json\").exists():dump(out/\"frames.json\",n.frames)\n                for field in(\"requests\",\"responses\"):\n                    stream=getattr(n.s,field,None)\n                    if stream is not None and not stream.closed:stream.flush();os.fsync(stream.fileno());stream.close()\n            row[\"native_pid\"]=n.s.pid;row[\"native_exit_code\"]=n.s.exit_code;row[\"frames\"]=len(n.frames);row[\"complete_Owner_endpoints\"]=2*len(n.frames)\n            row[\"original_finish_returned\"]=finish_returned;row[\"original_terminal_verified\"]=finish_ok\n            row[\"stdout_EOF\"]=capture.streams[\"stdout\"][\"EOF\"]if capture is not None else False\n            row[\"stderr_EOF\"]=capture.streams[\"stderr\"][\"EOF\"]if capture is not None else False\n            if capture is not None:\n                try:\n                    observed=capture.seal();row[\"complete_raw_pipe_capture\"]=dump(out/\"NATIVE_PIPE_CAPTURE.json\",observed)\n                    row[\"all_observed_pipe_bytes_stored\"]=observed[\"all_observed_bytes_stored\"]\n                    if not observed[\"all_observed_bytes_stored\"]:row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n                except BaseException:\n                    row[\"pipe_seal_error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n        wire.transport.os=original_transport_os\n        row[\"CPU_seconds\"]=time.process_time()-cpu;row[\"wall_seconds\"]=time.monotonic()-started\n        try:\n            row[\"resource_after\"]=resources();same_resources(before_limits,row[\"resource_after\"],baseline_pids)\n            need(not child_file.read_text().split(),\"all actual native children waited and absent\")\n        except BaseException:\n            row[\"resource_final_error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n        if time.monotonic()>deadline:row[\"status\"]=\"FAIL_OBSERVED_ORIGINAL_NATIVE_DEADLINE\"\n        dump(out/\"REPORT.json\",row)\n    return row\n"
+        },
+        {
+          "offset": 23493,
+          "before_utf8": "\"schema\":\"heptatorch.where.composed7cd235.actual-native22-complete-owner.v1\"",
+          "after_utf8": "\"schema\":\"heptatorch.where.composed7cd235.actual-native22-complete-owner.v2\""
+        },
+        {
+          "offset": 24172,
+          "before_utf8": "baseline_pids=[];actions=[];watched={}\n",
+          "after_utf8": "baseline_pids=[];actions=[];watched={};cleanup_state={\"deadline\":None}\n"
+        },
+        {
+          "offset": 24260,
+          "before_utf8": "prepared,plan,oracle,P,wire,memory,lifetime,watched=input_check()",
+          "after_utf8": "prepared,plan,oracle,P,wire,memory,lifetime,IO,watched=input_check()"
+        },
+        {
+          "offset": 25389,
+          "before_utf8": "row=case(i,spec,ref,P,wire,memory,lifetime,binary,out/(\"case-%02d\"%i),before_limits,baseline_pids,deadline)",
+          "after_utf8": "row=case(i,spec,ref,P,wire,memory,lifetime,IO,binary,out/(\"case-%02d\"%i),before_limits,baseline_pids,deadline,cleanup_state)"
+        },
+        {
+          "offset": 26853,
+          "before_utf8": "if before_limits is not None:cleanup_owned(before_limits,baseline_pids,actions)",
+          "after_utf8": "if before_limits is not None:cleanup_owned(before_limits,baseline_pids,actions,cleanup_deadline(cleanup_state,deadline))"
+        }
+      ]
+    },
+    {
+      "name": "construction_failure_three_state_reporting",
+      "edits": [
+        {
+          "offset": 14068,
+          "before_utf8": "\"native_process_started\":False,\"native_executed\":False,\"forced_cleanup\":False",
+          "after_utf8": "\"observer_construction_entered\":False,\"native_process_started\":False,\"native_executed\":False,\"forced_cleanup\":False"
+        },
+        {
+          "offset": 14520,
+          "before_utf8": "        n=P.Observer(binary,out,wire,memory,lifetime);row[\"native_process_started\"]=True;row[\"native_pid\"]=n.s.pid\n",
+          "after_utf8": "        row[\"observer_construction_entered\"]=True\n        n=P.Observer(binary,out,wire,memory,lifetime);row[\"native_process_started\"]=True;row[\"native_pid\"]=n.s.pid\n"
+        },
+        {
+          "offset": 18466,
+          "before_utf8": "    except BaseException:\n        row[\"error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n",
+          "after_utf8": "    except BaseException:\n        row[\"error\"]=traceback.format_exc();row[\"status\"]=\"FAIL_ACTUAL_NATIVE_WHERE_OR_OWNER\"\n        if n is None and row[\"observer_construction_entered\"]:\n            row[\"native_process_started\"]=None;row[\"native_executed\"]=None\n            row[\"construction_failure_startup_status\"]=\"unknown: original Observer may fork before its constructor returns\"\n"
+        },
+        {
+          "offset": 23843,
+          "before_utf8": "\"schema\":\"heptatorch.where.composed7cd235.actual-native22-complete-owner.v2\"",
+          "after_utf8": "\"schema\":\"heptatorch.where.composed7cd235.actual-native22-complete-owner.v3\""
+        },
+        {
+          "offset": 27725,
+          "before_utf8": "        report[\"native_process_started\"]=any(x.get(\"native_process_started\")for x in report[\"cases\"])\n        report[\"native_executed\"]=any(x.get(\"native_executed\")for x in report[\"cases\"])\n",
+          "after_utf8": "        for role in(\"native_process_started\",\"native_executed\"):\n            values=[x.get(role)for x in report[\"cases\"]]\n            report[role]=True if True in values else None if None in values else False\n"
+        }
+      ]
+    }
+  ],
+  "helper": {
+    "path": "tools/current_runtime/where_empty_composed_native22_v1/controls/NATIVE_IO_CAPTURE.py",
+    "git_blob_sha": "3ae9c6f9fd9babb444581314fb318d2cba1adebb",
+    "bytes": 7836,
+    "sha256": "7cba156873f23903e466df5b0d6a82a46813de448aa283c3859a757468d91458",
+    "whole_git_readback_equal": true
+  },
+  "all_stage_offsets_relative_to_that_sequential_edit": true,
+  "all_original_numeric_oracles_and_case_population_unchanged": true,
+  "native_execution": false
+}
