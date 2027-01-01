@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 186 — fix SGD overlap mutation order in HIA
+
+[The implementation and complete original evidence](reports/checkpoint186-root-review/ROOT_REVIEW.json) repair the concrete state mismatch found in checkpoint 184. Version-4 SGD now checks definite nonempty zero-stride destination overlap at the actual write. Existing momentum updates that precede a failed parameter write remain committed, and the current client returns the corresponding RuntimeError through a dedicated **611304** semantic response.
+
+The new **9177c5fb** source changes four function bodies and adds one helper. All 4,525 prior ABIs and headers remain intact. The complete 113-file /64-unit source gate passes within the original **10 CPU seconds /15 wall seconds /256 MiB**. A fresh **64-compilation + one-link** run produces a **16,773,120-byte** image, leaving **4,096 bytes** below the unchanged 16 MiB cap.
+
+All **12 real-native mixed-group and internal-overlap cases** match the fixed Torch reference in values, tensor versions, optimizer state, errors and subsequent execution. The separate **48-case normal regression** passes **5,464 frames and 88 version-4 updates**; all **288 full parameter/gradient/momentum fields** agree with the preserved fixed Torch results.
+
+[The complete repair package](tools/current_runtime/sgd_overlap_order_v4/README.md) includes an actually tested restorer for all **982 original records**, the complete 113-file source package and the executable image. Every earlier failure is retained, including the two original state-mismatch cohorts and the source/control failures corrected during this implementation.
+
+The parallel low-precision delivery now also preserves 20 actual Torch cases /140 state observations, a passing 17-frame source case and the complete original 66-element broadcast failure. That resource failure remains open while HIA address and metadata accesses are optimized. Further compaction and the new source combination continue independently. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 185 — measured image space and Half/BFloat16 SGD source
 
 [The complete source and native records](reports/checkpoint185-root-review/ROOT_REVIEW.json) install a new **75f042c4** HIA runtime. The transformation removes **375 proved total scalar identities and 45 unused constants** across 205 functions in 43 units. All 4,525 original function ABIs, observable call/memory/trap order and both guarded SGD metadata functions remain intact. The full 113-file /64-unit package passes both construction and an independent complete inverse restoration.

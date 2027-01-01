@@ -1,0 +1,11 @@
+# Low precision SGD: fixed public reference and first real source observations
+
+The twenty predeclared Half/BFloat16 cases were executed with the fixed PyTorch 2.15.0+cpu installation. Their complete 140 observations, raw low precision values, physical strides, state versions and momentum identities are retained. The source build remains the isolated da7b9f34 version 5 candidate from the preceding source/numeric checkpoint.
+
+Case 00 (Half scalar) passed all seventeen public HIA source-VM frames, including the exact old-version refusal and seven protocol/configuration refusals. The observer compared eight declared metadata/value fields against the actual fixed reference. Total measured child CPU was 40.650139 seconds and elapsed time 42.738228834 seconds, within the original 90 CPU / 120 child wall / 150 outer / 2 GiB limits. Its 186 complete files are recoverable from the two-part 584,318-byte ZIP.
+
+Case 09 (Half, broadcast gradient, 66 logical elements including exceptional values) did not complete. Nine public requests produced complete frames, through decay-maximize-first. The original alarm terminated the process at 120.110906943 seconds with exit -14; measured child CPU was 117.035965 seconds, also above the original 90-second gate. Both streams reached EOF and the child was reaped. There is no final semantic REPORT. All 104 files actually present at termination are preserved in the two-part 757,252-byte ZIP. This is a real failure, not an inferred PASS, and it has not been retried under the same source identity.
+
+The whole original source VM is unchanged. Numeric providers are complete HIA bodies from the fixed original rng03 unit. These observations do not execute a native image or the external host Owner transaction, do not establish aggregate-cgroup resource qualification, and do not qualify a new upstream declaration. The known overlap-update ordering repair and the case09 performance obligation remain separate next source changes.
+
+The read-only custody controller records full ZIP CRC, SHA-256, Git content identity and EOF for every encoded member. Its v2 additionally retains any interrupted inner gzip exactly and reports that inner stream as incomplete rather than discarding the failed-run evidence. The actual source outputs and first custody version remain unchanged.
