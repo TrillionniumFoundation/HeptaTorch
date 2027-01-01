@@ -1,6 +1,20 @@
 # HeptaTorch continuation plan
 
-## Current continuation: Scalar native entry, complete source reconstruction and audited Owner build
+## Current continuation: fresh65 candidate, complete Getter binding and public empty SGD repair
+
+[Checkpoint 154](../reports/checkpoint154-root-review/ROOT_REVIEW.json) installs the [empty-zero-stride native profile](../tools/current_runtime/current4483_empty_zero_strides_native_v1/README.md) and its single-push workflow. The exact source chain is `917d6c66 → c24a42ac → ee60db8a`. All 80 fixed inputs are bound to this atomic commit: 66 match the complete current-main Git trees and 14 are installed with the workflow. Actual source preparation passed all 64 unit checks and six negative controls; the separate workflow preflight passed 29 Python AST, 37 JSON, eight shell and six refusal checks.
+
+The new native job must perform **64 fresh compilations and one fresh final link**, followed by the complete machine64 stage. It reuses no previous objects. Preparation retains its 180-second /120-second CPU /2 GiB aggregate bound, and the four original stages retain 600-second /4 GiB bounds. **Fresh65, machine64 and full SOURCE qualification await this exact run.**
+
+The [public empty SGD repair](../tools/current_runtime/sgd_empty_zero_stride_public_v1/README.md) changes the single stride comparison in `tb221_contiguous` from `> 0` to `≥ 0`. Its original signed maximum, complete family guard and all other 4,482 core function bodies remain unchanged. The unchanged source VM executed all **six Half/BFloat16 × rank 5/17/64 public 220→229 cases**: original SGD refused with status 7; the candidate succeeded with status 0, advanced the base version and retained the gradient identity/version. All 30 complete frame observations, 36 predicate controls, five source-mutation refusals, six complete case ZIPs and full source inverse are preserved. The original HIA rounding definitions are explicitly linked. This separate `6e6f5e92` source candidate still needs its own package propagation, native/machine and actual Owner transaction gates; it inherits no qualification from the `ee60db8a` build.
+
+The [Getter source extension](../tools/current_runtime/current4483_getter_readonly_scope_v1/README.md) covers all four complete 36-function closures and preserves the original checker's actual unsigned-size refusal. Its explicit fixed-64-bit extension passes 13 added type refusals. The [complete Getter binding](../tools/current_runtime/current4483_getter_binding_v1/README.md) has now been constructed by the original binding factory: all original 4,460 definitions were recovered, the original model and VM inputs remain unchanged, and the entire 10,293,403-byte prepared binding proof is preserved through a checked lossless transport. Root independently verified the complete 60,924-byte prefix, 20,747-byte append and all three exact intrinsic-control edits forward and backward. Original Getter/Owner/Core model execution remains the next source gate; this binding concerns its fixed `917d6c66` source.
+
+The corrected private28 run [53075299494](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53075299494) and original source-construction run [53068414058](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53068414058) were queued at this checkpoint. The finite Owner run [53062821796](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53062821796) completed with failure and its original job evidence is being investigated.
+
+The full target remains **2,590 native declarations, 688 derivatives and 17 subsystem contracts**. Canonical qualification remains **0 /0 /0, HOLD**.
+
+## Checkpoints 152–153: Scalar native entry, complete source reconstruction and audited Owner build
 
 The private28 first push failed GitHub workflow validation before creating any job. [Checkpoint 153](../reports/checkpoint153-root-review/ROOT_REVIEW.json) corrects the unsupported job-level `runner.temp` environment expression by setting the identical output path in a first execution step. All existing stages and resources remain unchanged. Actual shell execution and the original controller's full entry-binding check passed; the corrected push still requires its own actual CI result.
 

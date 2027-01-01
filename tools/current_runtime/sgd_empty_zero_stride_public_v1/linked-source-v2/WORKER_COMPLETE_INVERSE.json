@@ -1,0 +1,49 @@
+{
+  "schema": "heptatorch.sgd-linked-source.worker.full-inverse.v2",
+  "before": {
+    "bytes": 19768,
+    "sha256": "4448a0e1a9584b1f5eaf4ccdd3cf8bad10521faf49250f282bafaa0ab7a07f0b",
+    "sha1": "d1fe0513892e3d14e70b5941cab9e0f8e4d4b7d9",
+    "git_blob_sha": "9822be8e35b17169169cd4e2d898c321b920c253"
+  },
+  "after": {
+    "bytes": 24110,
+    "sha256": "2340f6893a28bbe6736192ead3e8403277d854a1fb0962ec46b4afb7c6c0c3f2",
+    "sha1": "9575b68ec01711e0157962f083af4aca28a391ae",
+    "git_blob_sha": "46f12f5dd31fff8dd7f7f16a6629e03b7d31c367"
+  },
+  "edits": [
+    {
+      "old": "MAX_STEPS = 20000000\n",
+      "new": "MAX_STEPS = 20000000\nRNG_UNIT_PIN = (23515,\"7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865\")\nRNG_PROFILE_PIN = (22314,\"f358a398f3c3dfb6b0deb2b6b55e21b6013fd1fc0f9485dd54c413c6bddcda72\")\nRNG_MANIFEST_PIN = (12252,\"99f6c51b1c6cc609e537bb86e869dbfd478def4b7dd6ea09a2a57dd1ff8cc7bb\")\nRNG_BUILDER_PIN = (18797,\"e669c3dc017a2438b567975df25ede7a4200a0e5f6bcde54321a2e9c1794e14c\")\nOWNER_PIN = (47552,\"fa5a4ec0f4f5912ed5957544bc0ca0e3a4c2761458a5fce9ef0f61253327e3cb\")\n"
+    },
+    {
+      "old": "    a=p.parse_args()\n",
+      "new": "    p.add_argument(\"--source-profile\",choices=(\"original4483-only\",\"linked-rng03\"),default=\"original4483-only\")\n    p.add_argument(\"--rng-package\",type=Path)\n    a=p.parse_args()\n    need((a.source_profile==\"linked-rng03\")==bool(a.rng_package),\"explicit linked-source package role\")\n"
+    },
+    {
+      "old": "\"schema\":\"heptatorch.current4483.public220-to229.zero-stride.source-diagnostic.v1\",",
+      "new": "\"schema\":\"heptatorch.current4483.public220-to229.zero-stride.source-diagnostic.v2\",\n            \"source_profile\":a.source_profile,"
+    },
+    {
+      "old": "        emit(\"SOURCE_RELATION.json\",enc({\"old\":tb0.decode(),\"new\":tb1.decode(),\"forward\":{\"old\":OLD.decode(),\"new\":NEW.decode()},\n",
+      "new": "        if a.source_profile==\"linked-rng03\":\n            package=a.rng_package\n            profile_raw=frozen(package/\"PROFILE.json\",RNG_PROFILE_PIN)\n            manifest_raw=frozen(package/\"source82/tools/current_runtime/source/manifest.json\",RNG_MANIFEST_PIN)\n            builder_raw=frozen(package/\"tools/current_runtime/build.py\",RNG_BUILDER_PIN)\n            rng_raw=frozen(package/\"source82/tools/current_runtime/source/units/rng03.hepta\",RNG_UNIT_PIN)\n            owners_raw=frozen(package/\"source82/tools/current_runtime/source/units/owners.hepta\",OWNER_PIN)\n            profile=json.loads(profile_raw);manifest=json.loads(manifest_raw)\n            rng_relative=\"source82/tools/current_runtime/source/units/rng03.hepta\"\n            need(profile[\"files\"][rng_relative]=={\"bytes\":RNG_UNIT_PIN[0],\"sha256\":RNG_UNIT_PIN[1]},\"whole profile fixed original RNG source role\")\n            need([x for x in manifest[\"units\"] if x[\"name\"]==\"rng03\"]==[{\"name\":\"rng03\",\"path\":\"units/rng03.hepta\",\"sha256\":RNG_UNIT_PIN[1]}],\"exact planned original RNG unit\")\n            need(profile[\"builder\"]=={\"path\":\"tools/current_runtime/build.py\",\"bytes\":RNG_BUILDER_PIN[0],\"sha256\":RNG_BUILDER_PIN[1]},\"actual builder role\")\n            rng_bodies={m[1].decode():m[0].decode() for m in re.finditer(rb\"^fn (\\w+)\\([^\\n]*\\) -> [\\s\\S]*?^end\\n\",rng_raw,re.M)}\n            exports=re.findall(rb\"^exports\\(([^)]*)\\)$\",rng_raw,re.M)\n            need(len(exports)==1,\"one full module export declaration\")\n            exported=exports[0].decode().split(\",\")\n            added={}\n            for name in (\"round_f16\",\"round_bf16\"):\n                need(name in exported and name in rng_bodies and name not in original and name not in candidate,\"actual exported source definition without shadowing\")\n                body=rng_bodies[name]\n                need(not re.findall(r'\"function\":\"([^\"]+)\"',body),\"complete two-root support closure has no callees\")\n                need(body.startswith(\"fn \"+name+\"(\") and \" -> (u64) effects(read,write,trap) entry(\" in body.splitlines()[0],\"original external HIA signature\")\n                added[name]=body\n                original[name]=body;candidate[name]=body;graph[name]=[]\n            need(len(original)==4485 and len(candidate)==4485,\"4483 runtime bodies plus exact two original source definitions\")\n            report[\"source\"][\"linked_semantic_function_count\"]=4485\n            report[\"source\"][\"runtime_function_count_remains\"]=4483\n            report[\"source\"][\"linked_definitions\"]={n:identity(b.encode()) for n,b in added.items()}\n            report[\"source\"][\"external_callees\"]=sorted(set(sum(graph.values(),[]))-set(original))\n            report[\"source\"][\"fixed_original_RNG_module\"]=identity(rng_raw)\n            report[\"source\"][\"RNG_profile_role\"]=\"Only fixed support-file/manifest/builder role is admitted here; this does not transfer the package's runtime or native qualification.\"\n            emit(\"linked-source/ORIGINAL_rng03.hepta\",rng_raw)\n            emit(\"linked-source/ORIGINAL_PROFILE.json\",profile_raw)\n            emit(\"linked-source/ORIGINAL_manifest.json\",manifest_raw)\n            emit(\"linked-source/ORIGINAL_build.py\",builder_raw)\n            emit(\"linked-source/ORIGINAL_owners.hepta\",owners_raw)\n            emit(\"linked-source/COMPLETE_TWO_ROOT_CLOSURE.json\",enc(added))\n        else:\n            report[\"source\"][\"linked_semantic_function_count\"]=4483\n            report[\"source\"][\"runtime_function_count_remains\"]=4483\n        emit(\"SOURCE_RELATION.json\",enc({\"old\":tb0.decode(),\"new\":tb1.decode(),\"forward\":{\"old\":OLD.decode(),\"new\":NEW.decode()},\n"
+    },
+    {
+      "old": "        if case[\"spec\"][\"dtype\"]==5:\n",
+      "new": "        if a.source_profile==\"original4483-only\" and case[\"spec\"][\"dtype\"]==5:\n"
+    },
+    {
+      "old": "\"BFloat16 complete original-HIA public SGD succeeds\"",
+      "new": "\"selected dtype complete linked original-HIA public SGD succeeds\""
+    },
+    {
+      "old": "            report[\"candidate_outcome\"]=\"BFLOAT16_PUBLIC220_TO229_COMPLETE_SOURCE_SUCCESS\"\n",
+      "new": "            report[\"candidate_outcome\"]=(\"HALF\" if case[\"spec\"][\"dtype\"]==5 else \"BFLOAT16\")+\"_PUBLIC220_TO229_COMPLETE_SOURCE_SUCCESS\"\n"
+    }
+  ],
+  "whole_inverse_equal": true,
+  "original_VM_unchanged": true,
+  "old_failure_retained": true,
+  "model_executed": false
+}

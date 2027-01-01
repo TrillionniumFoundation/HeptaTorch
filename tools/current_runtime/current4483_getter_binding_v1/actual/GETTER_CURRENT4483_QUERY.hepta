@@ -1,0 +1,39 @@
+fn gradient_query_state_r53_v1(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  leaf:u64 = call(s,node) {"function":"gradient_leaf_state_r53_v1"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(leaf,one)
+  branch accepted yes() tracked_value(s,node)
+block tracked_value(ts:mutbuf,tn:u64)
+  value:u64 = call(ts,tn) {"function":"tracked_gradient_value_r54_v1"}
+  value_one:u64 = const() {"value":1}
+  value_valid:bool = compare.eq(value,value_one)
+  branch value_valid yes() r54_half_query(ts,tn)
+block r54_half_query(hqs:mutbuf,hqn:u64)
+  hqzero:u64 = const() {"value":0}
+  hqvalue:u64 = call(hqs,hqn,hqzero) {"function":"scanad3845_gradient"}
+  hqone:u64 = const() {"value":1}
+  hqcomplete:bool = compare.eq(hqvalue,hqone)
+  branch hqcomplete r54_half_query_scope(hqs,hqn) active(hqs,hqn)
+block r54_half_query_scope(vqs:mutbuf,vqn:u64)
+  vqp:u64 = call(vqs,vqn) {"function":"dptr"}
+  vqrank:u64 = call(vqs,vqp) {"function":"getw"}
+  vqfour:u64 = const() {"value":4}
+  vqhigh:bool = compare.gt(vqrank,vqfour)
+  vqtypeoff:u64 = const() {"value":576}
+  vqtypeat:u64 = int.add.wrap(vqp,vqtypeoff)
+  vqtype:u64 = call(vqs,vqtypeat) {"function":"getw"}
+  vqfive:u64 = const() {"value":5}
+  vqsix:u64 = const() {"value":6}
+  vqhalf:bool = compare.eq(vqtype,vqfive)
+  vqbfloat:bool = compare.eq(vqtype,vqsix)
+  vqfamily:bool = bool.or(vqhalf,vqbfloat)
+  vqscope:bool = bool.and(vqhigh,vqfamily)
+  branch vqscope yes() active(vqs,vqn)
+block active(active_s:mutbuf,active_node:u64)
+  chain:u64 = call(active_s,active_node) {"function":"scanad3845_chain"}
+  ret(chain)
+block yes()
+  result:u64 = const() {"value":1}
+  ret(result)
+end
