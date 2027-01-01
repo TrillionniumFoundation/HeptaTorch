@@ -1,3 +1,11 @@
+## Checkpoint 199 — install the self-contained source, client and native release
+
+[The complete installation review](../reports/checkpoint199-root-review/ROOT_REVIEW.json) publishes a self-contained 88f4da16 release: **113 source files +14 tested client files +the native executable +LICENSE/NOTICE**, totaling **130 payloads /50,679,842 bytes**. Its 47 checked-in transport parts reconstruct the complete **9,213,413-byte archive**. The installer uses only the standard library and checks all complete contents and modes before creating a fresh destination.
+
+Actual building and offline installation pass. The distinct installed smoke also passes the complete original source reader and two native rank-5 SGD cases, F32 version 4 and BF16 version 5, with **64 complete frame pairs**, exact parameter/momentum/gradient bytes, both EOFs and reaped children. Actual child CPU is **2.876961 seconds**, wall **2.909267 seconds**. All 27 original records are preserved losslessly. The earlier source CLI tool response was truncated and remains explicitly incomplete; the later smoke contains its separate whole source result.
+
+The front page now provides direct installation and use commands; the entire prior README remains in `docs/history/README-through-checkpoint198.md`. Formal runner integration, Adam high-rank native state binding and compiler density remain active. Default qualification stays **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job 11116 stays UNKNOWN.
+
 ## Checkpoint 198 — complete all 42 low-precision source components
 
 [The complete source-component records](../reports/checkpoint198-root-review/ROOT_REVIEW.json) preserve all **42 successful materialized-layout components** on the separate **3625a03b** HIA source. They use the unchanged interpreter and the same fixed Torch reference. The maximum observed component takes **36.183484 CPU seconds /37.032146 wall seconds** and **5,781,113 interpreter steps**, within each original **90 CPU /120 worker /150 outer seconds, 2 GiB and 20 million steps** bound.
