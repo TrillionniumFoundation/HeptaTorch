@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 195 — bind the materialized low-precision layout to the compact HIA runtime
+
+[The complete source and root review](reports/checkpoint195-root-review/ROOT_REVIEW.json) install **88f4da16**, a 15,863,089-byte HIA runtime containing **4,540 functions, 44,496 blocks and 210,296 operations across 64 units**. It combines the independently restored 17e5f647 control-flow compaction with the exact one-function low-precision layout repair.
+
+The repair adds six pure operations to `r57_sgd_lowp_loop_v5`. During initialization with both maximize and weight decay, its binary stage derives traversal geometry from the materialized target. The original negative-gradient stage and the actual arithmetic operands retain their prior behavior. All **4,539 other complete function bodies**, all public signatures, the entire Owner unit 11 and the other **63 complete units** remain byte-identical to the compact parent.
+
+The complete 113-file source check, original SSA and reachability checks pass under the declared **60 CPU /90 wall seconds and 2 GiB** source-component bounds. Actual child CPU is **6.448104 seconds**. A separate full inverse reconstruction passes in **4.986059 CPU seconds**. All 14 original compiler limits remain unchanged. The standalone precision constructor's earlier 10-second resource failure remains a separate failed identity; this composition grants it no inherited pass.
+
+This checkpoint installs the new native-build controller and its full source inverse. Its distinct 64-compilation plus one-link result and public application regressions follow separately. The original 502e99cd BFloat16 mismatch remains recorded until the repaired native execution is independently observed.
+
+Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 194 — compact more HIA control flow and retain complete native low-precision states
 
 [The complete source, original run and independent readback](reports/checkpoint194-root-review/ROOT_REVIEW.json) install **17e5f647**, changing 44 functions across 21 units through 56 fully checked stages. It collapses 33 identical branches, fuses 33 blocks and removes 36 empty forwarders while retaining every ordinary operation. The complete Owner unit 11 and low-precision unit 24 remain byte-identical to 502e99cd. Both the full 113-file /64-unit source check and independent complete inverse pass under the declared 60 CPU /90 wall seconds and 2 GiB limits. This source has not yet received a new native build.
