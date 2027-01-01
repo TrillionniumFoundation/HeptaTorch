@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 187 — compact dead block parameters and preserve complete native SGD results
+
+[The complete implementation and review](reports/checkpoint187-root-review/ROOT_REVIEW.json) install the **21209fdb** HIA source. It removes **42 unused internal block parameters and 59 incoming edge arguments** in eight functions across seven units. Original operations, calls, conditions, function ABIs and the entire SGD unit 24 remain unchanged. The complete 113-file source construction and independent inverse restoration pass.
+
+The distinct actual build performs **64 fresh compilations and one link** under the original 14 limits. The resulting image is **16,764,928 bytes**, leaving **12,288 bytes** under the unchanged 16 MiB cap. Complete linker placement records a further **1,648-byte text reduction** and one allocated page saved relative to 75f042c4. All 204 original build outputs and their controls are preserved in the complete 207-member capsule. This image is the separate pre-overlap-repair source identity; the combined repair image retains its own validation obligations.
+
+The original **49ca21e7** SGD cohort is now completely installed: **28 cases, 196 native processes, 3,920 frames, 7,840 full Owner endpoints and 3,724 adjacent endpoint joins**. All **3,136 captured Torch fields** match. All 28 old/new version-3 exchanges and four low-rank version-4 comparisons retain equal complete Owner states. The 5,524 successful original files and both earlier control failures remain available. The subsequent controller deadline fix is separately recorded, with no claim that it reran the successful cohort.
+
+An independent review of the **9177c5fb** overlap repair passes **84,286 checks and 18 rejection cases**, reading all **350 original inputs** and the complete **2,037-frame /34-SGD** native record. It confirms the complete source inverse, exact version-4 semantic-error commit boundary and unchanged original eight Torch results. Those 12 sessions contain **zero opcode-53 requests**; the additional low-precision rank-5 public-state audit is being investigated on its own evidence.
+
+Root reads every one of the **347 incoming payloads** in full by Git identity and SHA-256. Work continues on the new combined compact image, Half/BFloat16 public calls and their resource/state boundaries. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 186 — fix SGD overlap mutation order in HIA
 
 [The implementation and complete original evidence](reports/checkpoint186-root-review/ROOT_REVIEW.json) repair the concrete state mismatch found in checkpoint 184. Version-4 SGD now checks definite nonempty zero-stride destination overlap at the actual write. Existing momentum updates that precede a failed parameter write remain committed, and the current client returns the corresponding RuntimeError through a dedicated **611304** semantic response.

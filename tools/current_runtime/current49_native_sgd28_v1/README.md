@@ -1,0 +1,21 @@
+# Complete original SGD28 on the actual 49ca image
+
+All 28 fixed original SGD cases completed through the real native public protocol. The successful execution uses RUN_NATIVE_CASE.v4.py (Git c8a9785684f89d1077c6ce9acbb60d806c9f7ab5), the 49ca HIA image and the exact original 6e6 image for the version-3 comparison. No source VM or Torch was executed by these native tests.
+
+The population is Float32/Float64 at ranks 5, 17 and 64, each with empty, contiguous, transposed and strided layouts, plus the original four low-rank compatibility cases. The 28 cases retain all 16 original semantic actions: undefined-gradient no-op, public92 binding, original/new version3, version4 plain, first and continued momentum, Nesterov, decay/maximize and all seven protocol/configuration refusals. The 3,136 fixed Torch value/shape/stride/dtype/count/version comparisons have zero differences. Complete physical storage and public metadata are also compared.
+
+The successful population comprises 196 actual native processes, 3,920 public frames, 7,840 complete Owner endpoints and 3,724 complete adjacent Owner joins. Original and current version3 have equal whole request/response and Owner bytes in all 28 cases. The four low-rank version4 Owners also equal the original version3 result.
+
+Every episode uses unmodified original Observer, transport, Memory, lifetime, and pipe-capture sources. Fixtures are constructed through real public147 and public90 frames. No Owner state is injected or copied into the process. Every process passes the original full Owner audit, complete eight-table final lifetime, one actual wait, both stream EOFs and final child absence. Raw inputs, outputs and full compressed Owner bodies remain in the complete carriers.
+
+Per-case bounds remain 90 CPU seconds, 120 execution wall seconds, 150 outer seconds, 2 GiB address space and nice 19. CPU checks include the controller and its reaped children. Maximum observed case CPU is 13.010815182 seconds, maximum case wall is 15.625080080 seconds. This local result does not establish aggregate cgroup enforcement or global/Core/fullSOURCE qualification. The original20M source-VM instruction limit is preserved as provenance and is explicitly not represented as a native instruction counter.
+
+The native episodes have independent live Owners. The report lists the original16 semantic labels canonically and separately records actual episode order. Seven refusals run sequentially only after each preceding refusal proves that every Owner byte and mapping is unchanged. These rollback assertions apply to the exact fixed 49ca image; they must not be silently reused for later semantic611304 changes.
+
+The complete successful archive consists of 5,524 original files, 98,501,395 decoded bytes, carried by 28 exact ZIPs totalling 6,057,878 bytes. Each INDEX has all member bytes/SHA256/Git identities and original physical metadata. Every raw DEFLATE stream, CRC, EOF and transport inverse was actually checked. The two earlier case00 failures are retained separately and in full.
+
+Control history is explicit. Preparationv1 failed on a source-count field name before any native process. Workerv1 failed AST parsing before execution. Case00-v1 failed because this kernel does not expose /proc/TID/children; the successor enumerates the complete numeric /proc view and actual PPID, preserving fail-closed behavior. Case00-v2 reached 71 actual frames and 70 comparisons before a missing optional Torch report field raised KeyError. Neither failure is relabeled as passed.
+
+After the 28 successful runs, an independent static review identified an early finish_ok flag on the failure path. RUN_NATIVE_CASE.v5.py moves that flag after the unchanged final child/PID-absence assertion. Ten exact-AST control fixtures preserve the old counterexample and pass the corrected cleanup behavior. The successful runs already passed that final assertion; their original v4 source and results remain unchanged. The v5 entry has not been rerun natively.
+
+COMPLETE_COHORT_SUMMARY.json is a complete report-and-carrier join, not a claim of an additional independent whole-stream replay. A separate independent replay can consume all retained bytes without executing another native model.
