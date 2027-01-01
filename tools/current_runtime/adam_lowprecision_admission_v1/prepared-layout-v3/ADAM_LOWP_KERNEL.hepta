@@ -1,0 +1,265 @@
+fn adam_lowp_inline_round_v1(value:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(value:u64,dtype:u64,lane:u64,inner:u64)
+  block_size:u64 = const() {"value":32}
+  blocks:u64 = int.div.checked(inner,block_size)
+  stop:u64 = int.mul.wrap(blocks,block_size)
+  vector:bool = compare.lt(lane,stop)
+  scalar_nan:u64 = const() {"value":32704}
+  vector_nan:u64 = const() {"value":65535}
+  nan_word:u64 = select(vector,vector_nan,scalar_nan)
+  f32:u64 = const() {"value":0}
+  result:u64 = call(value,f32,dtype,nan_word) {"function":"half_mul_cast"}
+  ret(result)
+end
+fn adam_lowp_inline_lerp_v1(average:u64,gradient:u64,beta1:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(average:u64,gradient:u64,beta1:u64,dtype:u64,lane:u64,inner:u64)
+  one64:u64 = const() {"value":4607182418800017408}
+  weight64:u64 = call(one64,beta1) {"function":"sub64"}
+  weight:u64 = call(weight64) {"function":"narrow64"}
+  average32:u64 = call(average,dtype) {"function":"half_mul_to_f32"}
+  gradient32:u64 = call(gradient,dtype) {"function":"half_mul_to_f32"}
+  result32:u64 = call(average32,gradient32,weight,lane,inner) {"function":"adam_lowp_inline_lerp_word_v1"}
+  result:u64 = call(result32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_square_v1(square:u64,gradient:u64,beta2:u64,dtype:u64,mul_lane:u64,mul_inner:u64,add_lane:u64,add_inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(square:u64,gradient:u64,beta2:u64,dtype:u64,mul_lane:u64,mul_inner:u64,add_lane:u64,add_inner:u64)
+  square32:u64 = call(square,dtype) {"function":"half_mul_to_f32"}
+  beta32:u64 = call(beta2) {"function":"narrow64"}
+  product32:u64 = call(square32,beta32) {"function":"mulf"}
+  product16:u64 = call(product32,dtype,mul_lane,mul_inner) {"function":"adam_lowp_inline_round_v1"}
+  previous32:u64 = call(product16,dtype) {"function":"half_mul_to_f32"}
+  one64:u64 = const() {"value":4607182418800017408}
+  alpha64:u64 = call(one64,beta2) {"function":"sub64"}
+  alpha32:u64 = call(alpha64) {"function":"narrow64"}
+  gradient32:u64 = call(gradient,dtype) {"function":"half_mul_to_f32"}
+  scaled32:u64 = call(alpha32,gradient32) {"function":"mulf"}
+  combined32:u64 = call(scaled32,gradient32,previous32) {"function":"fmaf"}
+  result:u64 = call(combined32,dtype,add_lane,add_inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_denominator_v1(square:u64,bias2:u64,epsilon:u64,dtype:u64,lane:u64,inner:u64,post_lane:u64,post_inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(square:u64,bias2:u64,epsilon:u64,dtype:u64,lane:u64,inner:u64,post_lane:u64,post_inner:u64)
+  square32:u64 = call(square,dtype) {"function":"half_mul_to_f32"}
+  root32:u64 = call(square32) {"function":"sqrtf"}
+  root16:u64 = call(root32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  stored_root32:u64 = call(root16,dtype) {"function":"half_mul_to_f32"}
+  bias_root64:u64 = call(bias2) {"function":"l9_f64_sqrt_word"}
+  bias_root32:u64 = call(bias_root64) {"function":"narrow64"}
+  ratio32:u64 = call(stored_root32,bias_root32) {"function":"divf"}
+  ratio16:u64 = call(ratio32,dtype,post_lane,post_inner) {"function":"adam_lowp_inline_round_v1"}
+  stored_ratio32:u64 = call(ratio16,dtype) {"function":"half_mul_to_f32"}
+  epsilon32:u64 = call(epsilon) {"function":"narrow64"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  epsilon16:u64 = call(epsilon32,dtype,zero,one) {"function":"adam_lowp_inline_round_v1"}
+  stored_epsilon32:u64 = call(epsilon16,dtype) {"function":"half_mul_to_f32"}
+  added32:u64 = call(stored_ratio32,stored_epsilon32) {"function":"addf"}
+  result:u64 = call(added32,dtype,post_lane,post_inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_update_v1(parameter:u64,average:u64,denominator:u64,learning_rate:u64,bias1:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parameter:u64,average:u64,denominator:u64,learning_rate:u64,bias1:u64,dtype:u64,lane:u64,inner:u64)
+  step64:u64 = call(learning_rate,bias1) {"function":"div64"}
+  step32:u64 = call(step64) {"function":"narrow64"}
+  negative_step:u64 = call(step32) {"function":"negf"}
+  parameter32:u64 = call(parameter,dtype) {"function":"half_mul_to_f32"}
+  average32:u64 = call(average,dtype) {"function":"half_mul_to_f32"}
+  denominator32:u64 = call(denominator,dtype) {"function":"half_mul_to_f32"}
+  scaled32:u64 = call(negative_step,average32) {"function":"mulf"}
+  quotient32:u64 = call(scaled32,denominator32) {"function":"divf"}
+  sum32:u64 = call(parameter32,quotient32) {"function":"addf"}
+  result:u64 = call(sum32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_decay_v1(parameter:u64,learning_rate:u64,decay:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parameter:u64,learning_rate:u64,decay:u64,dtype:u64,lane:u64,inner:u64)
+  product64:u64 = call(learning_rate,decay) {"function":"mul64"}
+  one64:u64 = const() {"value":4607182418800017408}
+  factor64:u64 = call(one64,product64) {"function":"sub64"}
+  factor32:u64 = call(factor64) {"function":"narrow64"}
+  parameter32:u64 = call(parameter,dtype) {"function":"half_mul_to_f32"}
+  result32:u64 = call(parameter32,factor32) {"function":"mulf"}
+  result:u64 = call(result32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_layout_v1(s:mutbuf,target:u64,left:u64,right:u64,index:u64,unary:u64) -> (u64,u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,target:u64,left:u64,right:u64,index:u64,unary:u64)
+  inner:u64,mask:u64 = call(s,target,left,right,unary) {"function":"r57_sgd_lowp_inner_v5"}
+  lane:u64 = call(s,target,index,mask) {"function":"r57_sgd_lowp_lane_v5"}
+  ret(lane,inner)
+end
+fn adam_lowp_inline_lerp_word_v1(start_value:u64,end_value:u64,weight:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_value:u64,end_value:u64,weight:u64,lane:u64,inner:u64)
+  original:u64 = call(start_value,end_value,weight) {"function":"lerpf"}
+  one:u64 = const() {"value":1065353216}
+  unit_weight:bool = compare.eq(weight,one)
+  width:u64 = const() {"value":32}
+  groups:u64 = int.div.checked(inner,width)
+  stop:u64 = int.mul.wrap(groups,width)
+  scalar_lane:bool = compare.ge(lane,stop)
+  special:bool = bool.and(unit_weight,scalar_lane)
+  branch special scalar(start_value,end_value,weight) done(original)
+block scalar(scalar_start:u64,scalar_end:u64,scalar_weight:u64)
+  scalar_one:u64 = const() {"value":1065353216}
+  complement:u64 = call(scalar_one,scalar_weight) {"function":"subf"}
+  coefficient:u64 = call(complement) {"function":"negf"}
+  difference:u64 = call(scalar_end,scalar_start) {"function":"subf"}
+  result:u64 = call(coefficient,difference,scalar_end) {"function":"fmaf"}
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
+fn adam_lowp_inline_gradient_v1(s:mutbuf,parameter:u64,gradient:u64,index:u64,parameter_word:u64,gradient_word:u64,config:u64,dtype:u64) -> (u64,u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,gradient:u64,index:u64,parameter_word:u64,gradient_word:u64,config:u64,dtype:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  maximize_offset:u64 = const() {"value":64}
+  maximize_at:u64 = int.add.wrap(config,maximize_offset)
+  maximize:u64 = call(s,maximize_at) {"function":"getw"}
+  maximizing:bool = compare.ne(maximize,zero)
+  maximize_flag:u64 = select(maximizing,one,zero)
+  decay_offset:u64 = const() {"value":32}
+  decay_at:u64 = int.add.wrap(config,decay_offset)
+  decay64:u64 = call(s,decay_at) {"function":"getw"}
+  decay_abs:u64 = call(decay64) {"function":"adam_scalar65_abs"}
+  decay_nonzero:bool = compare.ne(decay_abs,zero)
+  mode_offset:u64 = const() {"value":40}
+  mode_at:u64 = int.add.wrap(config,mode_offset)
+  mode:u64 = call(s,mode_at) {"function":"getw"}
+  coupled:bool = compare.eq(mode,zero)
+  coupled_decay:bool = bool.and(decay_nonzero,coupled)
+  decay_flag:u64 = select(coupled_decay,two,zero)
+  flags:u64 = bit.or(maximize_flag,decay_flag)
+  decay32:u64 = call(decay64) {"function":"narrow64"}
+  original_plan:u64 = const() {"value":18446744073709551615}
+  gradient_plan:u64,negative_plan:u64 = call(s,parameter,gradient,flags) {"function":"adam_lowp_inline_gradient_plans_v2"}
+  neg_lane:u64,neg_inner:u64 = call(s,gradient,gradient,gradient,index,one,negative_plan,original_plan,original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  lane:u64,inner:u64 = call(s,gradient,gradient,parameter,index,zero,gradient_plan,negative_plan,original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  result:u64 = call(dtype,gradient_word,parameter_word,decay32,flags,zero,lane,inner,neg_lane,neg_inner) {"function":"r57_sgd_lowp_element_v5"}
+  ret(result,gradient_plan)
+end
+fn adam_lowp_inline_parameter_v1(s:mutbuf,word:u64,config:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,word:u64,config:u64,dtype:u64,lane:u64,inner:u64)
+  off32:u64 = const() {"value":32}
+  decay_at:u64 = int.add.wrap(config,off32)
+  decay:u64 = call(s,decay_at) {"function":"getw"}
+  magnitude:u64 = call(decay) {"function":"adam_scalar65_abs"}
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(magnitude,zero)
+  off40:u64 = const() {"value":40}
+  mode_at:u64 = int.add.wrap(config,off40)
+  mode:u64 = call(s,mode_at) {"function":"getw"}
+  decoupled:bool = compare.ne(mode,zero)
+  selected:bool = bool.and(nonzero,decoupled)
+  branch selected decay(s,word,config,dtype,lane,inner,decay) done(word)
+block decay(decay_s:mutbuf,decay_word:u64,decay_config:u64,decay_dtype:u64,decay_lane:u64,decay_inner:u64,decay_value:u64)
+  lr:u64 = call(decay_s,decay_config) {"function":"getw"}
+  result:u64 = call(decay_word,lr,decay_value,decay_dtype,decay_lane,decay_inner) {"function":"adam_lowp_inline_decay_v1"}
+  ret(result)
+block done(value:u64)
+  ret(value)
+end
+fn adam_lowp_inline_element_v1(s:mutbuf,parameter:u64,average:u64,square:u64,index:u64,config:u64,maximum:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,average:u64,square:u64,index:u64,config:u64,maximum:u64)
+  gradient:u64 = call(s,parameter) {"function":"gradient_binding"}
+  zero:u64 = const() {"value":0}
+  present:bool = compare.ne(gradient,zero)
+  branch present read(s,parameter,average,square,index,config,maximum,gradient) failed()
+block failed()
+  failure:u64 = const() {"value":0}
+  ret(failure)
+block read(read_s:mutbuf,read_parameter:u64,read_average:u64,read_square:u64,read_index:u64,read_config:u64,read_maximum:u64,read_gradient:u64)
+  width:u64 = const() {"value":2}
+  dtype:u64 = call(read_s,read_parameter) {"function":"tensor_dtype"}
+  parameter_at:u64 = call(read_s,read_parameter,read_index) {"function":"taddr"}
+  parameter_word:u64 = call(read_s,parameter_at,width) {"function":"typed_load"}
+  gradient_at:u64 = call(read_s,read_gradient,read_index) {"function":"taddr"}
+  gradient_word:u64 = call(read_s,gradient_at,width) {"function":"typed_load"}
+  gradient_value:u64,gradient_plan:u64 = call(read_s,read_parameter,read_gradient,read_index,parameter_word,gradient_word,read_config,dtype) {"function":"adam_lowp_inline_gradient_v1"}
+  average_at:u64 = call(read_s,read_average,read_index) {"function":"taddr"}
+  square_at:u64 = call(read_s,read_square,read_index) {"function":"taddr"}
+  average_word:u64 = call(read_s,average_at,width) {"function":"typed_load"}
+  square_word:u64 = call(read_s,square_at,width) {"function":"typed_load"}
+  beta1_offset:u64 = const() {"value":8}
+  beta1_at:u64 = int.add.wrap(read_config,beta1_offset)
+  beta1:u64 = call(read_s,beta1_at) {"function":"getw"}
+  beta2_offset:u64 = const() {"value":16}
+  beta2_at:u64 = int.add.wrap(read_config,beta2_offset)
+  beta2:u64 = call(read_s,beta2_at) {"function":"getw"}
+  zero_read:u64 = const() {"value":0}
+  one_read:u64 = const() {"value":1}
+  original_plan:u64 = const() {"value":18446744073709551615}
+  average_lane:u64,average_inner:u64 = call(read_s,read_average,read_average,read_gradient,read_index,zero_read,original_plan,original_plan,gradient_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  average_new:u64 = call(average_word,gradient_value,beta1,dtype,average_lane,average_inner) {"function":"adam_lowp_inline_lerp_v1"}
+  multiply_lane:u64,multiply_inner:u64 = call(read_s,read_square,read_square,read_square,read_index,one_read,original_plan,original_plan,original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  square_lane:u64,square_inner:u64 = call(read_s,read_square,read_square,read_gradient,read_index,zero_read,original_plan,original_plan,gradient_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  square_new:u64 = call(square_word,gradient_value,beta2,dtype,multiply_lane,multiply_inner,square_lane,square_inner) {"function":"adam_lowp_inline_square_v1"}
+  average_written:u64 = call(read_s,average_at,width,average_new) {"function":"typed_store"}
+  square_written:u64 = call(read_s,square_at,width,square_new) {"function":"typed_store"}
+  amsgrad:bool = compare.ne(read_maximum,zero_read)
+  branch amsgrad maximum(read_s,read_parameter,read_average,read_square,read_index,read_config,read_maximum,dtype,parameter_at,parameter_word,average_new,square_new) denominator(read_s,read_parameter,read_average,read_square,read_index,read_config,dtype,parameter_at,parameter_word,average_new,square_new)
+block maximum(max_s:mutbuf,max_parameter:u64,max_average:u64,max_square:u64,max_index:u64,max_config:u64,max_node:u64,max_dtype:u64,max_parameter_at:u64,max_parameter_word:u64,max_average_word:u64,max_square_word:u64)
+  max_at:u64 = call(max_s,max_node,max_index) {"function":"taddr"}
+  max_width:u64 = const() {"value":2}
+  old_max:u64 = call(max_s,max_at,max_width) {"function":"typed_load"}
+  old_wide:u64 = call(old_max,max_dtype) {"function":"half_mul_to_f32"}
+  square_wide:u64 = call(max_square_word,max_dtype) {"function":"half_mul_to_f32"}
+  max_wide:u64 = call(old_wide,square_wide) {"function":"owned_amsgrad_maximum"}
+  max_zero:u64 = const() {"value":0}
+  max_original_plan:u64 = const() {"value":18446744073709551615}
+  max_lane:u64,max_inner:u64 = call(max_s,max_node,max_node,max_square,max_index,max_zero,max_original_plan,max_original_plan,max_original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  max_value:u64 = call(max_wide,max_dtype,max_lane,max_inner) {"function":"adam_lowp_inline_round_v1"}
+  max_stored:u64 = call(max_s,max_at,max_width,max_value) {"function":"typed_store"}
+  jump denominator(max_s,max_parameter,max_average,max_node,max_index,max_config,max_dtype,max_parameter_at,max_parameter_word,max_average_word,max_value)
+block denominator(den_s:mutbuf,den_parameter:u64,den_average:u64,den_square:u64,den_index:u64,den_config:u64,den_dtype:u64,den_parameter_at:u64,den_parameter_word:u64,den_average_word:u64,den_square_word:u64)
+  den_one:u64 = const() {"value":1}
+  den_original_plan:u64 = const() {"value":18446744073709551615}
+  denominator_plan:u64 = call(den_s,den_square,den_square,den_square,den_original_plan,den_original_plan) {"function":"adam_lowp_inline_materialized_plan_v2"}
+  den_lane:u64,den_inner:u64 = call(den_s,den_square,den_square,den_square,den_index,den_one,denominator_plan,den_original_plan,den_original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  post_lane:u64,post_inner:u64 = call(den_s,den_square,den_square,den_square,den_index,den_one,denominator_plan,denominator_plan,denominator_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  bias2_offset:u64 = const() {"value":56}
+  bias2_at:u64 = int.add.wrap(den_config,bias2_offset)
+  bias2:u64 = call(den_s,bias2_at) {"function":"getw"}
+  epsilon_offset:u64 = const() {"value":24}
+  epsilon_at:u64 = int.add.wrap(den_config,epsilon_offset)
+  epsilon:u64 = call(den_s,epsilon_at) {"function":"getw"}
+  denominator_word:u64 = call(den_square_word,bias2,epsilon,den_dtype,den_lane,den_inner,post_lane,post_inner) {"function":"adam_lowp_inline_denominator_v1"}
+  parameter_lane:u64,parameter_inner:u64 = call(den_s,den_parameter,den_parameter,den_parameter,den_index,den_one,den_original_plan,den_original_plan,den_original_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  parameter_value:u64 = call(den_s,den_parameter_word,den_config,den_dtype,parameter_lane,parameter_inner) {"function":"adam_lowp_inline_parameter_v1"}
+  den_zero:u64 = const() {"value":0}
+  update_lane:u64,update_inner:u64 = call(den_s,den_parameter,den_average,den_square,den_index,den_zero,den_original_plan,den_original_plan,denominator_plan) {"function":"adam_lowp_inline_virtual_layout_v2"}
+  bias1_offset:u64 = const() {"value":48}
+  bias1_at:u64 = int.add.wrap(den_config,bias1_offset)
+  bias1:u64 = call(den_s,bias1_at) {"function":"getw"}
+  learning_rate:u64 = call(den_s,den_config) {"function":"getw"}
+  updated:u64 = call(parameter_value,den_average_word,denominator_word,learning_rate,bias1,den_dtype,update_lane,update_inner) {"function":"adam_lowp_inline_update_v1"}
+  final_width:u64 = const() {"value":2}
+  parameter_stored:u64 = call(den_s,den_parameter_at,final_width,updated) {"function":"typed_store"}
+  success:u64 = const() {"value":1}
+  ret(success)
+end
+fn adam_lowp_inline_gradient_plans_v2(s:mutbuf,parameter:u64,gradient:u64,flags:u64) -> (u64,u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,parameter:u64,gradient:u64,flags:u64)
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  negative_flag:u64 = bit.and(flags,one)
+  negate:bool = compare.ne(negative_flag,zero)
+  original:u64 = const() {"value":18446744073709551615}
+  branch negate negative(s,parameter,gradient,flags,original) decay(s,parameter,gradient,flags,original,original)
+block negative(ne_s:mutbuf,ne_parameter:u64,ne_gradient:u64,ne_flags:u64,ne_original:u64)
+  negative_plan:u64 = call(ne_s,ne_gradient,ne_gradient,ne_gradient,ne_original,ne_original) {"function":"adam_lowp_inline_materialized_plan_v2"}
+  jump decay(ne_s,ne_parameter,ne_gradient,ne_flags,ne_original,negative_plan)
+block decay(de_s:mutbuf,de_parameter:u64,de_gradient:u64,de_flags:u64,de_original:u64,de_negative_plan:u64)
+  two:u64 = const() {"value":2}
+  zero_de:u64 = const() {"value":0}
+  marked:u64 = bit.and(de_flags,two)
+  add_decay:bool = compare.ne(marked,zero_de)
+  branch add_decay coupled(de_s,de_parameter,de_gradient,de_original,de_negative_plan) done(de_negative_plan,de_negative_plan)
+block coupled(co_s:mutbuf,co_parameter:u64,co_gradient:u64,co_original:u64,co_negative_plan:u64)
+  coupled_plan:u64 = call(co_s,co_gradient,co_gradient,co_parameter,co_negative_plan,co_original) {"function":"adam_lowp_inline_materialized_plan_v2"}
+  ret(coupled_plan,co_negative_plan)
+block done(done_gradient_plan:u64,done_negative_plan:u64)
+  ret(done_gradient_plan,done_negative_plan)
+end

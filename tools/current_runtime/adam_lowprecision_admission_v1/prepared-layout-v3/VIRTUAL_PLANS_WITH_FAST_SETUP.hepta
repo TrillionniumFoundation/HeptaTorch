@@ -1,0 +1,257 @@
+fn adam_lowp_inline_stride_v2(s:mutbuf,node:u64,axis:u64,plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,axis:u64,plan:u64)
+  original:u64 = const() {"value":18446744073709551615}
+  inherited:bool = compare.eq(plan,original)
+  branch inherited physical(s,node,axis) materialized(s,node,axis,plan)
+block physical(ph_s:mutbuf,ph_node:u64,ph_axis:u64)
+  strides:u64 = call(ph_s,ph_node) {"function":"rankn_stride_base"}
+  eight:u64 = const() {"value":8}
+  offset:u64 = int.mul.wrap(ph_axis,eight)
+  address:u64 = int.add.wrap(strides,offset)
+  value:u64 = call(ph_s,address) {"function":"getw"}
+  ret(value)
+block materialized(ma_s:mutbuf,ma_node:u64,ma_axis:u64,ma_plan:u64)
+  shape:u64 = call(ma_s,ma_node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump product(ma_s,shape,ma_axis,ma_plan,zero,one)
+block product(pr_s:mutbuf,pr_shape:u64,pr_axis:u64,pr_plan:u64,pr_position:u64,pr_stride:u64)
+  field_bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(pr_position,field_bits)
+  shifted:u64 = int.shr.checked(pr_plan,shift)
+  mask:u64 = const() {"value":255}
+  dimension:u64 = bit.and(shifted,mask)
+  found:bool = compare.eq(dimension,pr_axis)
+  branch found done(pr_stride) multiply(pr_s,pr_shape,pr_axis,pr_plan,pr_position,pr_stride,dimension)
+block multiply(mu_s:mutbuf,mu_shape:u64,mu_axis:u64,mu_plan:u64,mu_position:u64,mu_stride:u64,mu_dimension:u64)
+  word:u64 = const() {"value":8}
+  displacement:u64 = int.mul.wrap(mu_dimension,word)
+  size_at:u64 = int.add.wrap(mu_shape,displacement)
+  size:u64 = call(mu_s,size_at) {"function":"getw"}
+  one_mu:u64 = const() {"value":1}
+  nonzero:bool = compare.gt(size,one_mu)
+  factor:u64 = select(nonzero,size,one_mu)
+  next_stride:u64 = int.mul.wrap(mu_stride,factor)
+  next_position:u64 = int.add.wrap(mu_position,one_mu)
+  jump product(mu_s,mu_shape,mu_axis,mu_plan,next_position,next_stride)
+block done(done_stride:u64)
+  ret(done_stride)
+end
+fn adam_lowp_inline_operand_compare_v2(s:mutbuf,shape_node:u64,node:u64,plan:u64,axis0:u64,axis1:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,shape_node:u64,node:u64,plan:u64,axis0:u64,axis1:u64)
+  stride0:u64 = call(s,node,axis0,plan) {"function":"adam_lowp_inline_stride_v2"}
+  stride1:u64 = call(s,node,axis1,plan) {"function":"adam_lowp_inline_stride_v2"}
+  zero:u64 = const() {"value":0}
+  broadcast0:bool = compare.eq(stride0,zero)
+  broadcast1:bool = compare.eq(stride1,zero)
+  ambiguous:bool = bool.or(broadcast0,broadcast1)
+  branch ambiguous equal() ordered(s,shape_node,axis0,axis1,stride0,stride1)
+block ordered(or_s:mutbuf,or_shape_node:u64,or_axis0:u64,or_axis1:u64,or_stride0:u64,or_stride1:u64)
+  less:bool = compare.lt(or_stride0,or_stride1)
+  branch less before() greater(or_s,or_shape_node,or_axis0,or_axis1,or_stride0,or_stride1)
+block greater(gr_s:mutbuf,gr_shape_node:u64,gr_axis0:u64,gr_axis1:u64,gr_stride0:u64,gr_stride1:u64)
+  greater_stride:bool = compare.gt(gr_stride0,gr_stride1)
+  branch greater_stride after() dimensions(gr_s,gr_shape_node,gr_axis0,gr_axis1)
+block dimensions(di_s:mutbuf,di_node:u64,di_axis0:u64,di_axis1:u64)
+  shape:u64 = call(di_s,di_node) {"function":"rankn_shape_base"}
+  width:u64 = const() {"value":8}
+  offset0:u64 = int.mul.wrap(di_axis0,width)
+  offset1:u64 = int.mul.wrap(di_axis1,width)
+  at0:u64 = int.add.wrap(shape,offset0)
+  at1:u64 = int.add.wrap(shape,offset1)
+  size0:u64 = call(di_s,at0) {"function":"getw"}
+  size1:u64 = call(di_s,at1) {"function":"getw"}
+  swap_shape:bool = compare.gt(size0,size1)
+  branch swap_shape after() equal()
+block equal()
+  undecided:u64 = const() {"value":0}
+  ret(undecided)
+block before()
+  smaller:u64 = const() {"value":2}
+  ret(smaller)
+block after()
+  larger:u64 = const() {"value":1}
+  ret(larger)
+end
+fn adam_lowp_inline_compare_v2(s:mutbuf,shape_node:u64,left:u64,right:u64,left_plan:u64,right_plan:u64,axis0:u64,axis1:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,shape_node:u64,left:u64,right:u64,left_plan:u64,right_plan:u64,axis0:u64,axis1:u64)
+  first:u64 = call(s,shape_node,left,left_plan,axis0,axis1) {"function":"adam_lowp_inline_operand_compare_v2"}
+  zero:u64 = const() {"value":0}
+  decided:bool = compare.ne(first,zero)
+  branch decided done(first) second(s,shape_node,right,right_plan,axis0,axis1)
+block second(se_s:mutbuf,se_shape_node:u64,se_right:u64,se_plan:u64,se_axis0:u64,se_axis1:u64)
+  following:u64 = call(se_s,se_shape_node,se_right,se_plan,se_axis0,se_axis1) {"function":"adam_lowp_inline_operand_compare_v2"}
+  ret(following)
+block done(done_value:u64)
+  ret(done_value)
+end
+fn adam_lowp_inline_materialized_plan_v2(s:mutbuf,shape_node:u64,left:u64,right:u64,left_plan:u64,right_plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,shape_node:u64,left:u64,right:u64,left_plan:u64,right_plan:u64)
+  descriptor:u64 = call(s,shape_node) {"function":"dptr"}
+  rank:u64 = call(s,descriptor) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump initialize(s,shape_node,left,right,left_plan,right_plan,rank,zero,zero)
+block initialize(in_s:mutbuf,in_shape:u64,in_left:u64,in_right:u64,in_left_plan:u64,in_right_plan:u64,in_rank:u64,in_position:u64,in_plan:u64)
+  more:bool = compare.lt(in_position,in_rank)
+  branch more append(in_s,in_shape,in_left,in_right,in_left_plan,in_right_plan,in_rank,in_position,in_plan) fast_contiguous(in_s,in_shape,in_left,in_right,in_left_plan,in_right_plan,in_rank,in_plan)
+block append(ap_s:mutbuf,ap_shape:u64,ap_left:u64,ap_right:u64,ap_left_plan:u64,ap_right_plan:u64,ap_rank:u64,ap_position:u64,ap_plan:u64)
+  one:u64 = const() {"value":1}
+  reverse:u64 = int.sub.wrap(ap_rank,ap_position)
+  dimension:u64 = int.sub.wrap(reverse,one)
+  bits:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ap_position,bits)
+  digit:u64 = int.shl.checked(dimension,shift)
+  combined:u64 = bit.or(ap_plan,digit)
+  next:u64 = int.add.wrap(ap_position,one)
+  jump initialize(ap_s,ap_shape,ap_left,ap_right,ap_left_plan,ap_right_plan,ap_rank,next,combined)
+block fast_contiguous(fc_s:mutbuf,fc_shape:u64,fc_left:u64,fc_right:u64,fc_left_plan:u64,fc_right_plan:u64,fc_rank:u64,fc_plan:u64)
+  fc_left_dense:u64 = call(fc_s,fc_left,fc_left_plan,fc_plan) {"function":"adam_lowp_inline_order_dense_v3"}
+  fc_right_dense:u64 = call(fc_s,fc_right,fc_right_plan,fc_plan) {"function":"adam_lowp_inline_order_dense_v3"}
+  fc_both:u64 = bit.and(fc_left_dense,fc_right_dense)
+  fc_zero:u64 = const() {"value":0}
+  fc_accepted:bool = compare.ne(fc_both,fc_zero)
+  branch fc_accepted done(fc_plan) fast_channels_rank(fc_s,fc_shape,fc_left,fc_right,fc_left_plan,fc_right_plan,fc_rank,fc_plan)
+block fast_channels_rank(fr_s:mutbuf,fr_shape:u64,fr_left:u64,fr_right:u64,fr_left_plan:u64,fr_right_plan:u64,fr_rank:u64,fr_plan:u64)
+  fr_four:u64 = const() {"value":4}
+  fr_selected:bool = compare.eq(fr_rank,fr_four)
+  branch fr_selected fast_channels(fr_s,fr_shape,fr_left,fr_right,fr_left_plan,fr_right_plan,fr_rank,fr_plan) fast_dense(fr_s,fr_shape,fr_left,fr_right,fr_left_plan,fr_right_plan,fr_rank,fr_plan)
+block fast_channels(ch_s:mutbuf,ch_shape:u64,ch_left:u64,ch_right:u64,ch_left_plan:u64,ch_right_plan:u64,ch_rank:u64,ch_plan:u64)
+  ch_order:u64 = const() {"value":131841}
+  ch_left_dense:u64 = call(ch_s,ch_left,ch_left_plan,ch_order) {"function":"adam_lowp_inline_order_dense_v3"}
+  ch_right_dense:u64 = call(ch_s,ch_right,ch_right_plan,ch_order) {"function":"adam_lowp_inline_order_dense_v3"}
+  ch_both:u64 = bit.and(ch_left_dense,ch_right_dense)
+  ch_zero:u64 = const() {"value":0}
+  ch_accepted:bool = compare.ne(ch_both,ch_zero)
+  branch ch_accepted done(ch_order) fast_dense(ch_s,ch_shape,ch_left,ch_right,ch_left_plan,ch_right_plan,ch_rank,ch_plan)
+block fast_dense(fd_s:mutbuf,fd_shape:u64,fd_left:u64,fd_right:u64,fd_left_plan:u64,fd_right_plan:u64,fd_rank:u64,fd_plan:u64)
+  fd_left_dense:u64 = call(fd_s,fd_left,fd_left_plan) {"function":"adam_lowp_inline_plan_dense_v3"}
+  fd_right_dense:u64 = call(fd_s,fd_right,fd_right_plan) {"function":"adam_lowp_inline_plan_dense_v3"}
+  fd_both:u64 = bit.and(fd_left_dense,fd_right_dense)
+  fd_zero:u64 = const() {"value":0}
+  fd_accepted:bool = compare.ne(fd_both,fd_zero)
+  branch fd_accepted fast_equal(fd_s,fd_shape,fd_left,fd_right,fd_left_plan,fd_right_plan,fd_rank,fd_plan) begin(fd_s,fd_shape,fd_left,fd_right,fd_left_plan,fd_right_plan,fd_rank,fd_plan)
+block fast_equal(fe_s:mutbuf,fe_shape:u64,fe_left:u64,fe_right:u64,fe_left_plan:u64,fe_right_plan:u64,fe_rank:u64,fe_plan:u64)
+  fe_equal:u64 = call(fe_s,fe_left,fe_right,fe_left_plan,fe_right_plan) {"function":"adam_lowp_inline_plans_equal_v3"}
+  fe_zero:u64 = const() {"value":0}
+  fe_accepted:bool = compare.ne(fe_equal,fe_zero)
+  branch fe_accepted done(fe_left_plan) begin(fe_s,fe_shape,fe_left,fe_right,fe_left_plan,fe_right_plan,fe_rank,fe_plan)
+block begin(be_s:mutbuf,be_shape:u64,be_left:u64,be_right:u64,be_left_plan:u64,be_right_plan:u64,be_rank:u64,be_plan:u64)
+  initial:u64 = const() {"value":1}
+  jump outer(be_s,be_shape,be_left,be_right,be_left_plan,be_right_plan,be_rank,be_plan,initial)
+block outer(ou_s:mutbuf,ou_shape:u64,ou_left:u64,ou_right:u64,ou_left_plan:u64,ou_right_plan:u64,ou_rank:u64,ou_plan:u64,ou_i:u64)
+  more_i:bool = compare.lt(ou_i,ou_rank)
+  branch more_i inner_start(ou_s,ou_shape,ou_left,ou_right,ou_left_plan,ou_right_plan,ou_rank,ou_plan,ou_i) done(ou_plan)
+block inner_start(is_s:mutbuf,is_shape:u64,is_left:u64,is_right:u64,is_left_plan:u64,is_right_plan:u64,is_rank:u64,is_plan:u64,is_i:u64)
+  one_is:u64 = const() {"value":1}
+  j:u64 = int.sub.wrap(is_i,one_is)
+  jump inner(is_s,is_shape,is_left,is_right,is_left_plan,is_right_plan,is_rank,is_plan,is_i,j,is_i)
+block inner(it_s:mutbuf,it_shape:u64,it_left:u64,it_right:u64,it_left_plan:u64,it_right_plan:u64,it_rank:u64,it_plan:u64,it_i:u64,it_j:u64,it_selected:u64)
+  field:u64 = const() {"value":8}
+  mask:u64 = const() {"value":255}
+  shift0:u64 = int.mul.wrap(it_j,field)
+  shift1:u64 = int.mul.wrap(it_selected,field)
+  word0:u64 = int.shr.checked(it_plan,shift0)
+  word1:u64 = int.shr.checked(it_plan,shift1)
+  axis0:u64 = bit.and(word0,mask)
+  axis1:u64 = bit.and(word1,mask)
+  comparison:u64 = call(it_s,it_shape,it_left,it_right,it_left_plan,it_right_plan,axis0,axis1) {"function":"adam_lowp_inline_compare_v2"}
+  greater:u64 = const() {"value":1}
+  swap:bool = compare.eq(comparison,greater)
+  branch swap exchange(it_s,it_shape,it_left,it_right,it_left_plan,it_right_plan,it_rank,it_plan,it_i,it_j,it_selected,shift0,shift1,axis0,axis1) stop_or_continue(it_s,it_shape,it_left,it_right,it_left_plan,it_right_plan,it_rank,it_plan,it_i,it_j,it_selected,comparison)
+block exchange(ex_s:mutbuf,ex_shape:u64,ex_left:u64,ex_right:u64,ex_left_plan:u64,ex_right_plan:u64,ex_rank:u64,ex_plan:u64,ex_i:u64,ex_j:u64,ex_selected:u64,ex_shift0:u64,ex_shift1:u64,ex_axis0:u64,ex_axis1:u64)
+  difference:u64 = bit.xor(ex_axis0,ex_axis1)
+  at0:u64 = int.shl.checked(difference,ex_shift0)
+  at1:u64 = int.shl.checked(difference,ex_shift1)
+  step:u64 = bit.xor(ex_plan,at0)
+  swapped:u64 = bit.xor(step,at1)
+  jump preceding(ex_s,ex_shape,ex_left,ex_right,ex_left_plan,ex_right_plan,ex_rank,swapped,ex_i,ex_j,ex_j)
+block stop_or_continue(st_s:mutbuf,st_shape:u64,st_left:u64,st_right:u64,st_left_plan:u64,st_right_plan:u64,st_rank:u64,st_plan:u64,st_i:u64,st_j:u64,st_selected:u64,st_comparison:u64)
+  smaller:u64 = const() {"value":2}
+  sorted:bool = compare.eq(st_comparison,smaller)
+  branch sorted next_outer(st_s,st_shape,st_left,st_right,st_left_plan,st_right_plan,st_rank,st_plan,st_i) preceding(st_s,st_shape,st_left,st_right,st_left_plan,st_right_plan,st_rank,st_plan,st_i,st_j,st_selected)
+block preceding(pr_s:mutbuf,pr_shape:u64,pr_left:u64,pr_right:u64,pr_left_plan:u64,pr_right_plan:u64,pr_rank:u64,pr_plan:u64,pr_i:u64,pr_j:u64,pr_selected:u64)
+  zero_pr:u64 = const() {"value":0}
+  last:bool = compare.eq(pr_j,zero_pr)
+  branch last next_outer(pr_s,pr_shape,pr_left,pr_right,pr_left_plan,pr_right_plan,pr_rank,pr_plan,pr_i) decrement(pr_s,pr_shape,pr_left,pr_right,pr_left_plan,pr_right_plan,pr_rank,pr_plan,pr_i,pr_j,pr_selected)
+block decrement(de_s:mutbuf,de_shape:u64,de_left:u64,de_right:u64,de_left_plan:u64,de_right_plan:u64,de_rank:u64,de_plan:u64,de_i:u64,de_j:u64,de_selected:u64)
+  one_de:u64 = const() {"value":1}
+  previous:u64 = int.sub.wrap(de_j,one_de)
+  jump inner(de_s,de_shape,de_left,de_right,de_left_plan,de_right_plan,de_rank,de_plan,de_i,previous,de_selected)
+block next_outer(ne_s:mutbuf,ne_shape:u64,ne_left:u64,ne_right:u64,ne_left_plan:u64,ne_right_plan:u64,ne_rank:u64,ne_plan:u64,ne_i:u64)
+  one_ne:u64 = const() {"value":1}
+  following_i:u64 = int.add.wrap(ne_i,one_ne)
+  jump outer(ne_s,ne_shape,ne_left,ne_right,ne_left_plan,ne_right_plan,ne_rank,ne_plan,following_i)
+block done(done_plan:u64)
+  ret(done_plan)
+end
+fn adam_lowp_inline_order_dense_v3(s:mutbuf,node:u64,plan:u64,order:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,plan:u64,order:u64)
+  descriptor:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,descriptor) {"function":"getw"}
+  shape:u64 = call(s,node) {"function":"rankn_shape_base"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  jump loop(s,node,plan,order,shape,rank,zero,one)
+block loop(lo_s:mutbuf,lo_node:u64,lo_plan:u64,lo_order:u64,lo_shape:u64,lo_rank:u64,lo_position:u64,lo_expected:u64)
+  more:bool = compare.lt(lo_position,lo_rank)
+  branch more axis(lo_s,lo_node,lo_plan,lo_order,lo_shape,lo_rank,lo_position,lo_expected) yes()
+block axis(ax_s:mutbuf,ax_node:u64,ax_plan:u64,ax_order:u64,ax_shape:u64,ax_rank:u64,ax_position:u64,ax_expected:u64)
+  eight:u64 = const() {"value":8}
+  shift:u64 = int.mul.wrap(ax_position,eight)
+  bits:u64 = int.shr.checked(ax_order,shift)
+  mask:u64 = const() {"value":255}
+  dimension:u64 = bit.and(bits,mask)
+  offset:u64 = int.mul.wrap(dimension,eight)
+  at:u64 = int.add.wrap(ax_shape,offset)
+  size:u64 = call(ax_s,at) {"function":"getw"}
+  one_ax:u64 = const() {"value":1}
+  following:u64 = int.add.wrap(ax_position,one_ax)
+  nonunit:bool = compare.gt(size,one_ax)
+  branch nonunit stride(ax_s,ax_node,ax_plan,ax_order,ax_shape,ax_rank,following,ax_expected,dimension,size) loop(ax_s,ax_node,ax_plan,ax_order,ax_shape,ax_rank,following,ax_expected)
+block stride(st_s:mutbuf,st_node:u64,st_plan:u64,st_order:u64,st_shape:u64,st_rank:u64,st_position:u64,st_expected:u64,st_dimension:u64,st_size:u64)
+  actual:u64 = call(st_s,st_node,st_dimension,st_plan) {"function":"adam_lowp_inline_stride_v2"}
+  match:bool = compare.eq(actual,st_expected)
+  next_expected:u64 = int.mul.wrap(st_expected,st_size)
+  branch match loop(st_s,st_node,st_plan,st_order,st_shape,st_rank,st_position,next_expected) no()
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
+fn adam_lowp_inline_plan_dense_v3(s:mutbuf,node:u64,plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,plan:u64)
+  original:u64 = const() {"value":18446744073709551615}
+  inherited:bool = compare.eq(plan,original)
+  branch inherited physical(s,node) materialized()
+block physical(ph_s:mutbuf,ph_node:u64)
+  result:u64 = call(ph_s,ph_node) {"function":"is_dense"}
+  ret(result)
+block materialized()
+  dense:u64 = const() {"value":1}
+  ret(dense)
+end
+fn adam_lowp_inline_plans_equal_v3(s:mutbuf,left:u64,right:u64,left_plan:u64,right_plan:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,left:u64,right:u64,left_plan:u64,right_plan:u64)
+  descriptor:u64 = call(s,left) {"function":"dptr"}
+  rank:u64 = call(s,descriptor) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  jump loop(s,left,right,left_plan,right_plan,rank,zero)
+block loop(lo_s:mutbuf,lo_left:u64,lo_right:u64,lo_left_plan:u64,lo_right_plan:u64,lo_rank:u64,lo_axis:u64)
+  more:bool = compare.lt(lo_axis,lo_rank)
+  branch more compare(lo_s,lo_left,lo_right,lo_left_plan,lo_right_plan,lo_rank,lo_axis) yes()
+block compare(co_s:mutbuf,co_left:u64,co_right:u64,co_left_plan:u64,co_right_plan:u64,co_rank:u64,co_axis:u64)
+  left_stride:u64 = call(co_s,co_left,co_axis,co_left_plan) {"function":"adam_lowp_inline_stride_v2"}
+  right_stride:u64 = call(co_s,co_right,co_axis,co_right_plan) {"function":"adam_lowp_inline_stride_v2"}
+  equal:bool = compare.eq(left_stride,right_stride)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(co_axis,one)
+  branch equal loop(co_s,co_left,co_right,co_left_plan,co_right_plan,co_rank,next) no()
+block yes()
+  accepted:u64 = const() {"value":1}
+  ret(accepted)
+block no()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
