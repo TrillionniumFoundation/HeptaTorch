@@ -2140,3 +2140,14 @@ The original native65 session88690 is now retained as a complete339-original-fil
 The installed0193559b image and c0a8 client also completed the original20 Half/BF16 SGD cases /140 states in unique session65089. All14,816 frames,120 v5 updates and300 public53 observations match the fixed reference;actual childCPU35.915984 seconds andwall38.766092 seconds pass the unchanged90CPU/120alarm/150outer/2GiB limits. Full195-member raw I/O and input custody is retained,and the exact auditor independently replays every original trace. Initial static-name checker and transport property-order failures remain recorded;they were not application reruns.
 
 Root independently read back all201 component payloads /42,848,494 bytes from Git. The new repeated-parameter client is still isolated from this fixed CP208 release while its new package and original unique-SGD48 regression are prepared. Formal CI and F64 Adam/AdamW remain active implementation tasks. Complete-target counts stay0/2590,0/688,0/17;source job11116 remains UNKNOWN.
+
+
+## Checkpoint211 — exact38b5 release formal four-stage request
+
+Parent: `1f1053217706d9c181b50ddc17928fc8faab37a1`. [Root review](../reports/checkpoint211-root-review/ROOT_REVIEW.json).
+
+A distinct one-attempt workflow is installed for the exact CP208 release,source38b5,PROFILE9280,image0193559b and original c0a8 client. It requires the original source,toolchain,native65 and independent MACHINE64 stages followed by a whole fresh-image equality check. The original600-second services,4GiB aggregate memory,120-second individual tools and14 native limits remain unchanged. The workflow responds only to its own new TRIGGER.v1.json on main,has no schedule or dispatch fallback,and does not cancel or rerun older identities.
+
+Root read all86 delivered paths /3,576,321 bytes,checked57 existing main dependencies by their exact Git tree paths,and verified every complete dependency body. The bootstrap archive required the binary/base64 file endpoint after the UTF-8-only endpoint refused it;its whole292,156 decoded bytes,Git identity andSHA256 match. Original preparatory successes,local donor failure and the real missing-stage final refusal remain preserved. None of those prechecks is counted as formal four-stage success. The new actual run remains to be observed after publication.
+
+The new duplicate-SGD release and ongoing F64 Adam/AdamW candidates remain distinct source/client identities. Complete-target counts stay0/2590,0/688,0/17;source job11116 stays UNKNOWN.
