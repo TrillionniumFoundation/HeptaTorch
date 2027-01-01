@@ -1,0 +1,154 @@
+def instruction(s: readbuf, o: mutbuf, w: mutbuf) -> u64:
+    if state_get32(w, 112) >= 8192:
+        return fail(w, 54)
+    state_put32(w, 112, state_get32(w, 112) + 1)
+    owned_read_outputs(s, w)
+    v = get(w, 296)
+    t = get(w, 304)
+    expect(s, w, 61)
+    op = state_get32(w, 8)
+    require_effects(w, instruction_effects(op))
+    x = get(w, 288)
+    if x > 1 and op != 358 and (op != 379) and (op != 383) and (op != 384):
+        return fail(w, 66)
+    if (t >= 6 and t <= 9) and op != 374 and (op != 375) and (op != 358) and (op < 378 or op > 387):
+        fail(w, 21)
+    next_token(s, w)
+    adjacent(w)
+    n = args(s, w, 0)
+    account_nodes(w, 5 + n)
+    account_nodes(w, get(w, 288) * 3)
+    x = 0
+    a = 0
+    b = 0
+    at = 0
+    bt = 0
+    if n > 0:
+        a = get(w, 937984)
+        at = variable(w, a)
+    if n > 1:
+        b = get(w, 937984 + 8)
+        bt = variable(w, b)
+    if op >= 378 and op <= 387:
+        owned_instruction(o, w, op, n, a, at)
+        owned_define_outputs(w)
+        if state_get32(w, 40) != 0:
+            return 0
+        if op == 386 or op == 387:
+            loan_produce(w, v, a)
+        expect(s, w, 10)
+        return 0
+    if op == 336:
+        account_nodes(w, 1)
+        separated(w)
+        expect(s, w, 123)
+        expect(s, w, 314)
+        expect(s, w, 58)
+        x = scalar_literal(s, w, t)
+        expect(s, w, 125)
+        if n != 0:
+            fail(w, 22)
+        emit(o, w, 72)
+        emit(o, w, 184)
+        emit8(o, w, x)
+    elif op == 358:
+        loan_call(w, n)
+        account_nodes(w, 1)
+        separated(w)
+        expect(s, w, 123)
+        expect(s, w, 317)
+        expect(s, w, 58)
+        if byte(w, 32) != 1:
+            fail(w, 49)
+        x = read_function_name(s, w, 0)
+        expect(s, w, 125)
+        if x >= 256:
+            fail(w, 23)
+        elif byte(w, 432) == 0:
+            if x == state_get32(w, 72):
+                put(w, 256, v + 1)
+            elif byte(w, 48) == 0:
+                store(w, 1283072 + state_get32(w, 72) * 256 + x, 1)
+        if byte(w, 48) > 0:
+            if x >= get(w, 1024):
+                fail(w, 23)
+            fb = 4096 + x * 320
+            require_effects(w, get(w, fb + 176))
+            if n != get(w, fb + 24) or t != get(w, fb + 32):
+                fail(w, 24)
+            i = 0
+            av = 0
+            typ = 0
+            while i < n:
+                av = get(w, 937984 + i * 8)
+                typ = variable(w, av)
+                if typ != get(w, fb + 48 + i * 8):
+                    fail(w, 25)
+                copy_argument(o, w, av, i, typ)
+                i = i + 1
+            if x == state_get32(w, 72):
+                i = 0
+                while i < n:
+                    mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16)
+                    store_var(o, w, i, 0)
+                    if resource_type(get(w, fb + 48 + i * 8)) == 1:
+                        mem(o, w, 139, 0, 5, 0 - frame(w) + i * 16 + 8)
+                        store_var(o, w, i, 1)
+                    i = i + 1
+                emit(o, w, 233)
+                relocation(o, w, 2, get(w, fb + 8) + get(w, fb + 264))
+            else:
+                mem(o, w, 141, 7, 5, 0 - frame(w))
+                mem(o, w, 141, 6, 5, 0 - frame(w) + 512)
+                emit(o, w, 232)
+                if get(w, fb + 272) == 1:
+                    put(w, 344, get(w, 344) + 1)
+                    relocation(o, w, 3, x)
+                else:
+                    relocation(o, w, 1, x)
+        owner_call_consume(w, n)
+        call_results(o, w, x)
+        expect(s, w, 10)
+        if get(w, 256) != 0 and state_get32(w, 8) != 311:
+            fail(w, 59)
+        return 0
+    elif op == 354:
+        account_nodes(w, 1)
+        separated(w)
+        expect(s, w, 123)
+        expect(s, w, 315)
+        expect(s, w, 58)
+        if state_get32(w, 8) == 388:
+            x = 1
+            require_effects(w, 8)
+            next_token(s, w)
+        else:
+            expect(s, w, 316)
+        expect(s, w, 125)
+        if n != 1 or integer_type(at) != 1 or integer_type(t) != 1:
+            fail(w, 26)
+        load_var(o, w, 0, a, 0)
+        cast_integer(o, w, t, x, at)
+    elif op >= 374 and op <= 376:
+        loan_operation(w, op, n, a, at, t)
+    elif op >= 361 and op <= 368 and (op != 364):
+        checked_integer(o, w, op, n, a, b, at, bt, t)
+    else:
+        operation_dispatch(o, w, op, n, a, b, at, bt, t)
+    if t != 0:
+        define(w, v, t)
+        if state_get32(w, 40) != 0:
+            return 0
+        if op == 374 or op == 375:
+            loan_produce(w, v, a)
+            load_var(o, w, 0, a, 1)
+            store_var(o, w, v, 1)
+            load_var(o, w, 0, a, 0)
+        if get(w, 256) == 0:
+            store_var(o, w, v, 0)
+    elif op != 357 and op != 360 and (op != 376) and (op < 369 or op > 373):
+        fail(w, 27)
+    expect(s, w, 10)
+    if get(w, 256) != 0 and state_get32(w, 8) != 311:
+        fail(w, 59)
+    return 0

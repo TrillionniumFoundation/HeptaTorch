@@ -1,3 +1,13 @@
+## Checkpoint 200 — retain the compact compiler source and high-rank Adam client/reference
+
+[The complete root review](../reports/checkpoint200-root-review/ROOT_REVIEW.json) installs two independent implementation increments. The compiler candidate changes only the original constant-emission branch: unsigned values through `0xffffffff` use `B8+imm32`, and larger u64 bit patterns retain the existing 64-bit form. All other **127 function bodies** and all **128 ABIs** remain identical. The complete **491,392-byte HIA compiler source** passes the original source checks. An independent complete-domain check passes, including **14 negative controls and one positive control**. Both earlier failed attempts remain preserved.
+
+The complete original 64-object census identifies **65,894 ordinary source constants** affected by this patch and **35 unchanged inline-lowering sites**. Its predicted saving is **329,470 bytes**; a newly compiled runtime measurement is a separate result. The 46-part capsule retains all **138 originals** and the full **38,777,148-byte census**. This source checkpoint grants no new runtime qualification.
+
+The isolated Adam candidate retains **13 client files byte-for-byte** and changes only the rank gate and associated documentation in `optim.py`, with a complete inverse. It remains inactive in the current installed release pending matching native HIA state initialization/binding. The separate fixed **28-case /252-stage Torch reference** completes under the original **90 CPU /120 worker /150 outer seconds and 2 GiB** limits: **41.221954 child CPU /57.067275 wall seconds**, exit zero, both EOFs and reaped child. All 15,400 installed reference files were checked before and after. Reference success is distinct from the pending new native comparison.
+
+The local execution environment disconnected while the separate CI-binding preflight identity 2957 was active; its terminal result is unobserved, and it has not been restarted. Completed Git payloads remain fully preserved. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job 11116 remains UNKNOWN.
+
 ## Checkpoint 199 — install the self-contained source, client and native release
 
 [The complete installation review](../reports/checkpoint199-root-review/ROOT_REVIEW.json) publishes a self-contained 88f4da16 release: **113 source files +14 tested client files +the native executable +LICENSE/NOTICE**, totaling **130 payloads /50,679,842 bytes**. Its 47 checked-in transport parts reconstruct the complete **9,213,413-byte archive**. The installer uses only the standard library and checks all complete contents and modes before creating a fresh destination.
