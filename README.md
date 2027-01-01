@@ -1,5 +1,15 @@
 # HeptaTorch
 
+## Checkpoint 189 — complete native regressions and independent client protocol validation
+
+[The complete application and review records](reports/checkpoint189-root-review/ROOT_REVIEW.json) preserve the **3d4d6ce9** runtime's distinct **12 overlap/error cases and 48 normal cases**: **60 real-native sessions and 7,501 complete frame pairs**. Both cohorts pass under the original 90 CPU /120 alarm /150 outer seconds and 2 GiB limits. All 415 original records are preserved and independently reconstructed. The first archive-verifier frame-range error and its exact correction remain recorded.
+
+The new low-precision Python client also passes an independent **159-fixture /3,078-synthetic-frame /267-SGD-request /1,864-assertion** protocol review. It checks all 24 dtype orderings, exact overflow errors, reply-version rejection, ordinary NativeError preservation, and failed-group temporary-buffer cleanup. Complete 14-file source binding and all nine full inverses pass; the other 13 files and whole Adam/AdamW bodies remain unchanged. This is a Python protocol result, separate from the real-native F32/F64 regression and pending Half/BFloat16 numerical validation.
+
+An independent **9,175-assertion** review confirms the existing public **147 → 202 → 92 → 53** rank-5 admission gap. Both original and candidate sources return 0 before gradient attachment and 9 afterward; their complete buffers, traces and 274 actually called function bodies match. Exactly six aligned Owner words change, with parameter storage and version preserved. No new HIA or native run is claimed by this review.
+
+The low-precision native compiler refusal, rank-5 admission repair and CPU-bound broadcast case remain active. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 188 — combine compact HIA with correct SGD ordering and add low-precision client routing
 
 [The complete implementation and machine records](reports/checkpoint188-root-review/ROOT_REVIEW.json) install **3d4d6ce9**, combining the full SGD overlap-order repair with the dead block-parameter transformation. The full repaired unit 24 remains byte-identical to 9177c5fb; the seven compacted units match the independently restored transformation. All 113 files, 4,526 Core functions and 64 source units are checked. A distinct fresh 65-tool build produces a **16,769,024-byte image with 8,192 bytes of headroom**.
