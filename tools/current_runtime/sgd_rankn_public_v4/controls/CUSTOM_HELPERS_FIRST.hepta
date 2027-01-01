@@ -1,0 +1,169 @@
+fn r56_sgd_rankn_layout_valid_v4(s:mutbuf,node:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  off8:u64 = const() {"value":8}
+  count_at:u64 = int.add.wrap(p,off8)
+  count:u64 = call(s,count_at) {"function":"getw"}
+  zero:u64 = const() {"value":0}
+  empty:bool = compare.eq(count,zero)
+  branch empty yes() nonempty(s,node)
+block nonempty(ns:mutbuf,nn:u64)
+  admitted:u64 = call(ns,nn) {"function":"u1555_rankn_typed_view_vjp_nonoverlap"}
+  ret(admitted)
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+end
+
+fn r56_sgd_rankn_node_valid_v4(s:mutbuf,node:u64,dtype:u64,role:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,dtype:u64,role:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,node,dtype,role) extended(s,node,dtype,role,rank)
+block old(os:mutbuf,on:u64,od:u64,orr:u64)
+  inherited:u64 = call(os,on,od,orr) {"function":"r43_sgd_node_valid_v2"}
+  ret(inherited)
+block extended(es:mutbuf,en:u64,ed:u64,er:u64,rank_e:u64)
+  zero_e:u64 = const() {"value":0}
+  four_e:u64 = const() {"value":4}
+  cap:u64 = const() {"value":64}
+  is32:bool = compare.eq(ed,zero_e)
+  is64:bool = compare.eq(ed,four_e)
+  supported_dtype:bool = bool.or(is32,is64)
+  supported_rank:bool = compare.le(rank_e,cap)
+  supported:bool = bool.and(supported_dtype,supported_rank)
+  branch supported validate(es,en,ed,er) argument(es)
+block validate(vs:mutbuf,vn:u64,vd:u64,vr:u64)
+  valid:u64 = call(vs,vn) {"function":"rankn_descriptor_valid"}
+  one_v:u64 = const() {"value":1}
+  checked:bool = compare.eq(valid,one_v)
+  branch checked actual_dtype(vs,vn,vd,vr) invalid(vs)
+block actual_dtype(ds:mutbuf,dn:u64,dd:u64,dr:u64)
+  actual:u64 = call(ds,dn) {"function":"tensor_dtype"}
+  matched:bool = compare.eq(actual,dd)
+  branch matched access(ds,dn,dr) invalid(ds)
+block access(as:mutbuf,an:u64,ar:u64)
+  two:u64 = const() {"value":2}
+  reader:bool = compare.eq(ar,two)
+  branch reader yes() leaf(as,an,ar)
+block leaf(ls:mutbuf,ln:u64,lr:u64)
+  zero_l:u64 = const() {"value":0}
+  buffer_role:bool = compare.eq(lr,zero_l)
+  branch buffer_role layout(ls,ln) kind(ls,ln)
+block kind(ks:mutbuf,kn:u64)
+  kp:u64 = call(ks,kn) {"function":"dptr"}
+  off40:u64 = const() {"value":40}
+  kind_at:u64 = int.add.wrap(kp,off40)
+  kind_value:u64 = call(ks,kind_at) {"function":"getw"}
+  off32:u64 = const() {"value":32}
+  requires_at:u64 = int.add.wrap(kp,off32)
+  requires:u64 = call(ks,requires_at) {"function":"getw"}
+  zero_k:u64 = const() {"value":0}
+  one_k:u64 = const() {"value":1}
+  isleaf:bool = compare.eq(kind_value,zero_k)
+  valid_requires:bool = compare.le(requires,one_k)
+  accepted:bool = bool.and(isleaf,valid_requires)
+  branch accepted layout(ks,kn) notleaf(ks)
+block layout(ys:mutbuf,yn:u64)
+  nonoverlap:u64 = call(ys,yn) {"function":"r56_sgd_rankn_layout_valid_v4"}
+  one_y:u64 = const() {"value":1}
+  layout_ok:bool = compare.eq(nonoverlap,one_y)
+  branch layout_ok yes() argument(ys)
+block yes()
+  one:u64 = const() {"value":1}
+  ret(one)
+block argument(fs:mutbuf)
+  status7:u64 = const() {"value":7}
+  r7:u64 = call(fs,status7) {"function":"terror"}
+  ret(r7)
+block invalid(is:mutbuf)
+  status9:u64 = const() {"value":9}
+  r9:u64 = call(is,status9) {"function":"terror"}
+  ret(r9)
+block notleaf(bs:mutbuf)
+  status5:u64 = const() {"value":5}
+  r5:u64 = call(bs,status5) {"function":"terror"}
+  ret(r5)
+end
+
+fn r56_sgd_rankn_get_v4(s:mutbuf,node:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,node,index) validate(s,node,index)
+block old(os:mutbuf,on:u64,oi:u64)
+  inherited:u64 = call(os,on,oi) {"function":"tget"}
+  ret(inherited)
+block validate(vs:mutbuf,vn:u64,vi:u64)
+  dtype:u64 = call(vs,vn) {"function":"tensor_dtype"}
+  reader:u64 = const() {"value":2}
+  valid:u64 = call(vs,vn,dtype,reader) {"function":"r56_sgd_rankn_node_valid_v4"}
+  one:u64 = const() {"value":1}
+  accepted:bool = compare.eq(valid,one)
+  branch accepted address(vs,vn,vi,dtype) zero()
+block address(as:mutbuf,an:u64,ai:u64,ad:u64)
+  location:u64 = call(as,an,ai) {"function":"u1524_rankn_fill_address"}
+  zero_a:u64 = const() {"value":0}
+  valid_address:bool = compare.ne(location,zero_a)
+  branch valid_address load(as,location,ad) zero()
+block load(ls:mutbuf,la:u64,ld:u64)
+  width:u64 = call(ld) {"function":"dtype_width"}
+  value:u64 = call(ls,la,width) {"function":"typed_load"}
+  ret(value)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
+
+fn r56_sgd_rankn_store_v4(s:mutbuf,node:u64,index:u64,dtype:u64,value:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,index:u64,dtype:u64,value:u64)
+  p:u64 = call(s,node) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,node,index,dtype,value) address(s,node,index,dtype,value)
+block old(os:mutbuf,on:u64,oi:u64,od:u64,ov:u64)
+  inherited:u64 = call(os,on,oi,od,ov) {"function":"r43_sgd_store_v2"}
+  ret(inherited)
+block address(as:mutbuf,an:u64,ai:u64,ad:u64,av:u64)
+  location:u64 = call(as,an,ai) {"function":"u1524_rankn_fill_address"}
+  zero_a:u64 = const() {"value":0}
+  valid_address:bool = compare.ne(location,zero_a)
+  branch valid_address store(as,location,ad,av) zero()
+block store(ss:mutbuf,sa:u64,sd:u64,sv:u64)
+  width:u64 = call(sd) {"function":"dtype_width"}
+  stored:u64 = call(ss,sa,width,sv) {"function":"typed_store"}
+  ret(stored)
+block zero()
+  result:u64 = const() {"value":0}
+  ret(result)
+end
+
+fn r56_sgd_rankn_pointwise_layout_v4(s:mutbuf,out:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,out:u64,left:u64,right:u64)
+  p:u64 = call(s,out) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,out,left,right) extended(s,out,left,right,rank)
+block old(os:mutbuf,on:u64,ol:u64,orr:u64)
+  inherited:u64 = call(os,on,ol,orr) {"function":"optimizer_effective_pointwise_layout"}
+  ret(inherited)
+block extended(es:mutbuf,en:u64,el:u64,er:u64,rank_e:u64)
+  shape:u64 = call(es,en) {"function":"rankn_shape_base"}
+  strides:u64 = call(es,en) {"function":"rankn_stride_base"}
+  dtype:u64 = call(es,en) {"function":"tensor_dtype"}
+  four_e:u64 = const() {"value":4}
+  f64:bool = compare.eq(dtype,four_e)
+  branch f64 layout64(es,el,er,rank_e,shape,strides) layout32(es,el,er,rank_e,shape,strides)
+block layout64(ds:mutbuf,dl:u64,dr:u64,rank_d:u64,dshape:u64,dstrides:u64)
+  r64:u64 = call(ds,dl,dr,rank_d,dshape,dstrides) {"function":"rankn_f64_binary_layout"}
+  ret(r64)
+block layout32(fs:mutbuf,fl:u64,fr:u64,rank_f:u64,fshape:u64,fstrides:u64)
+  r32:u64 = call(fs,fl,fr,rank_f,fshape,fstrides) {"function":"rankn_f32_binary_layout"}
+  ret(r32)
+end
