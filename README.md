@@ -1,5 +1,15 @@
 # HeptaTorch
 
+## Current continuation: complete numerical matrices and bounded source construction
+
+[Checkpoint 178](reports/checkpoint178-root-review/ROOT_REVIEW.json) preserves all **28 predeclared numerical cohorts**, covering **243,614 rows and 636,830 top-level HIA calls** on the final 4,524-function source. Root independently streams every one of the **414,519,169 decoded proof bytes**, reconstructs every complete ZIP and gzip member, and checks every recorded returned bit pattern. All **1,712,900 independent checks pass**. Half and BFloat16 conversion/classification cover all 65,536 input patterns each; Float32/Float64 arithmetic uses the complete fixed finite matrices. Each original cohort keeps one cumulative 20-million-step budget and the original 90 CPU /120 wall seconds /2 GiB limits. [Full recorded-proof review](reports/checkpoint178-root-review/NUMERIC_COMPLETE_READBACK.json).
+
+An independent forward semantic proof now validates all **263 total-scalar deletions across 85 functions and 64 units**, including nine source mutants with recomputed identities and five original-VM witnesses. The exact-byte aggregate parser cache also passes its original-parser, nested-mutation, different-input, refusal and mutant controls. [Compaction proof](tools/current_runtime/core_compaction_v1/pure-scalars-independent-forward-v1/README.md) and [cache implementation](tools/current_runtime/sgd_rankn_public_v4/aggregate-parser-cache-v1/README.md).
+
+The portable reconstruction chain retains real resource failures: one exact transform completed at **10.236555 CPU seconds**, beyond its original 10-second bound; the separate constructor timed out. A fresh independent check validates all 113 resulting source files, without granting the failed atomic build a pass. Explicitly versioned construction optimizations are in progress with every original limit preserved. [Full failures and source records](tools/current_runtime/current4483_exact_c9a_portable_v1/README.md).
+
+The existing final native image remains exactly **16 MiB with zero headroom**. Fresh strict CI, native22/Owner, complete SOURCE admission and full-target coverage remain open. Global qualifications remain **zero** for the unchanged **2,590 schemas /688 derivatives /17 subsystems**, with two nonadditive component declarations.
+
 ## Current continuation: final combined image reaches the original cap
 
 [Checkpoint 177](reports/checkpoint177-root-review/ROOT_REVIEW.json) records the complete **4,524-function combined HIA runtime**. All64 objects are freshly compiled and linked into a **16,777,216-byte image**, exactly the original16 MiB limit. The earlier fixed4512 image exceeded that limit by40,960 bytes. No limit was raised; current image headroom is **zero**. A separate actual machine readback verifies all64 objects,26,682 imported calls, the complete startup header and the longest stack path. Required stack is472,512 bytes. [Original native records](tools/current_runtime/currentaf72_final96_local_native_v1/README.md) and [complete machine proof](tools/current_runtime/currentaf72_machine64_local_v1/README.md).

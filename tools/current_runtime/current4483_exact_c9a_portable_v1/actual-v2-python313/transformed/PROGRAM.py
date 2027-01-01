@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Delete only dead, typed, total scalar operations; preserve all observable operations."""
+import ast,collections,hashlib,json,os,resource,signal,stat,sys,time,traceback,types,zlib
+from pathlib import Path
+I=json.loads("{\"root\":\"/workspace/library-files/heptatorch-execution-cp175/source/portable9d-c9a-v1/actual-v2-python313/transformed\",\"build\":{\"path\":\"/workspace/library-files/heptatorch-execution-cp175/source/portable9d-c9a-v1/actual-v2-python313/historical-source-population/build.json\",\"bytes\":106463,\"sha256\":\"6aba3360b3dbb7d8c61f5afb4484b7aad99aa65366494f8a82970cf5a0186fe9\"},\"builder\":{\"path\":\"/workspace/library-files/heptatorch-execution-cp175/source/recovered9d0b/package/tools/current_runtime/build.py\",\"bytes\":18797,\"sha256\":\"e669c3dc017a2438b567975df25ede7a4200a0e5f6bcde54321a2e9c1794e14c\"},\"VM\":{\"path\":\"/workspace/library-files/heptatorch-execution-cp175/ci-pure-frozen-v1/ORIGINAL_SOURCE_VM.py\",\"bytes\":7092,\"sha256\":\"35d62b17da44cf2935e3112639262653d0f1ccc222f2facdb5e7fcc3da230d3c\"},\"excluded_units\":[\"rng03\",\"owners\",\"scan3920v1_24\"],\"runtime\":{\"path\":\"/workspace/library-files/heptatorch-execution-cp175/source/portable9d-c9a-v1/actual-v2-python313/historical-source-population/runtime.hepta\",\"bytes\":15672403,\"sha256\":\"9d0b0b335f20ba5f73a14cf16938fec50582d5eaa99d5337a7affd85903b2208\"}}")
+resource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15)
+R=Path(I["root"]);R.mkdir(exist_ok=False);(R/"units").mkdir();started=time.monotonic();cpu=time.process_time();watch={}
+def need(v,m):
+ if not v:raise AssertionError(m)
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+def phys(p):
+ s=p.stat();return {k:getattr(s,"st_"+k)for k in("dev","ino","size","mtime_ns","ctime_ns","mode","uid","gid","nlink")}
+def read(row):
+ p=Path(row["path"]);need(p.is_absolute()and not any(x.is_symlink()for x in(p,*p.parents)),"ordinary absolute path");a=phys(p)
+ need(stat.S_ISREG(a["mode"])and a["nlink"]==1,"single regular input");b=p.read_bytes()
+ need(phys(p)==a and pin(b)=={"bytes":row["bytes"],"sha256":row["sha256"]},"whole stable fixed input")
+ watch[str(p)]={"pin":pin(b),"physical":a};return b
+def put(name,b):
+ p=R/name
+ with p.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+ need(p.read_bytes()==b,"complete durable output");return {"path":str(p),**pin(b)}
+def mod(name,row):
+ raw=read(row);ast.parse(raw);m=types.ModuleType(name);m.__file__=row["path"];sys.modules[name]=m;exec(compile(raw,m.__file__,"exec"),m.__dict__);return m
+def audit(event,args):
+ if event=="subprocess.Popen"or event in("os.system","os.fork","os.forkpty")or event.startswith(("socket.connect","os.exec","os.spawn")):raise AssertionError("source construction only")
+sys.addaudithook(audit)
+ints={"u8":8,"u64":64,"usize":64}
+scalar=set(ints)|{"bool"}
+def eligible(inst,scope):
+ _,outputs,op,names,attr=inst
+ if len(outputs)!=1:return False
+ name,t=outputs[0];types=[scope[n]for n in names]
+ if t not in scalar:return False
+ if op=="const":
+  if names or set(attr)!={"value"}:return False
+  x=attr["value"];return type(x)is bool if t=="bool" else type(x)is int and 0<=x<(1<<ints[t])
+ if attr:return op=="int.cast"and attr=={"mode":"wrap"}and len(types)==1 and types[0]in ints and t in ints
+ if op in("int.add.wrap","int.sub.wrap","int.mul.wrap"):return t in("u64","usize")and len(types)==2 and all(x==t for x in types)
+ if op in("bit.and","bit.or","bit.xor"):return t in ints and len(types)==2 and all(x==t for x in types)
+ if op in("bool.and","bool.or"):return t=="bool"and types==["bool","bool"]
+ if op=="bool.not":return t=="bool"and types==["bool"]
+ if op in("compare.eq","compare.ne","compare.lt","compare.le","compare.gt","compare.ge"):return t=="bool"and len(types)==2 and types[0]==types[1]and types[0]in ints
+ if op=="select":return types==["bool",t,t]
+ return False
+def plan(F):
+ removals={};count=collections.Counter();facts={}
+ for label,b in F["blocks"].items():
+  scope=dict(b["params"]);need(len(scope)==len(b["params"]),"unique block parameters");ops=b["code"][:-1];terminal=b["code"][-1];pure=[];types=[]
+  for op in ops:
+   need(op[0]=="op"and all(x in scope for x in op[3]),"all original op inputs defined")
+   pure.append(eligible(op,scope));types.append([scope[n]for n in op[3]])
+   for out,t in op[1]:
+    need(out not in scope,"strict unique original block SSA");scope[out]=t
+  if terminal[0]=="ret":uses=terminal[1]
+  elif terminal[0]=="jump":uses=terminal[2]
+  elif terminal[0]=="branch":uses=[terminal[1]]+terminal[3]+terminal[5]
+  else:raise AssertionError("complete original terminator")
+  need(all(n in scope for n in uses),"defined original terminal uses");live=set(uses);removed=[]
+  for i in range(len(ops)-1,-1,-1):
+   op=ops[i];outputs=[n for n,t in op[1]]
+   if pure[i]and all(n not in live for n in outputs):
+    removed.append(i);count[op[2]]+=1
+   else:live.difference_update(outputs);live.update(op[3])
+  removals[label]=sorted(removed)
+  facts[label]={"terminal_uses":uses,"removed":[{"ordinal":i,"operation":ops[i],"input_types":types[i],"total_scalar_no_memory_or_call":True}for i in sorted(removed)]}
+ return removals,facts,count
+def rewrite(body,F,removed):
+ out=[];label=None;ordinal=0
+ for line in body.decode().splitlines():
+  m=V.BLOCK.fullmatch(line)
+  if m:label=m[1];ordinal=0;out.append(line)
+  elif line.startswith("  "):
+   if ordinal not in removed[label]:out.append(line)
+   ordinal+=1
+  else:out.append(line)
+ return("\n".join(out)+"\n").encode()
+def verify(before,after,removed):
+ old=V.parse(before.decode());new=V.parse(after.decode());expected=json.loads(json.dumps(old))
+ exact,_,_=plan(old);need(exact==removed,"exact original dead scalar set")
+ for label,b in expected["blocks"].items():b["code"]=[x for i,x in enumerate(b["code"])if i not in removed[label]]
+ need(json.loads(json.dumps(new))==expected,"complete AST only removed total dead scalar instructions")
+ need(before.splitlines()[0]==after.splitlines()[0],"whole public ABI")
+ again,_,_=plan(new);need(not any(again.values()),"complete one-pass local dead scalar fixed point")
+report={"schema":"heptatorch.dead-pure-scalar.complete61-source-rewrite.v1","status":"FAIL","native_executed":False,"model_executed":False,"qualification":None}
+try:
+ put("PROGRAM.py",Path(__file__).read_bytes());put("FIXED_INPUTS.json",enc(I));M=mod("_pure_scalar_original_builder",I["builder"]);V=mod("_pure_scalar_original_vm",I["VM"]);J=json.loads(read(I["build"]));runtime_before=read(I["runtime"])
+ need(J["status"]=="PASS_NATIVE_BUILD_ONLY"and len(J["units"])==64,"complete original native population")
+ cold=Path(I["build"]["path"]).parent;records=[];units=[];changes={};counts=collections.Counter();by_opcode=collections.Counter()
+ for u,pr in zip(J["units"],J["processes"]):
+  need(u["name"]==pr["name"],"fixed unit order")
+  raw=read({"path":str(cold/(u["name"]+".hepta")),"bytes":pr["input_bytes"],"sha256":u["source_sha256"]});a=M.parse_source(raw,unit=True);newraw=raw;local=[]
+  if u["name"]not in I["excluded_units"]:
+   for name,body in a["definitions"].items():
+    F=V.parse(body.decode());removed,facts,ops=plan(F);counts["functions_examined"]+=1;counts["operations_examined"]+=sum(len(b["code"])-1 for b in F["blocks"].values())
+    if not any(removed.values()):continue
+    after=rewrite(body,F,removed);verify(body,after,removed);need(raw.count(body)==1 and newraw.count(body)==1 and name not in changes,"unique whole function")
+    newraw=newraw.replace(body,after,1);changes[name]=(body,after);by_opcode.update(ops)
+    row={"unit":u["name"],"function":name,"before":pin(body),"after":pin(after),"complete_before_utf8":body.decode(),"complete_after_utf8":after.decode(),"removed_ordinals":removed,"typed_dead_scalar_facts":facts,"removed_operations":sum(ops.values()),"original_ABI_block_parameters_and_all_control_edges_unchanged":True,"all_surviving_operation_lines_in_original_order":True}
+    records.append(row);local.append(row);counts["changed_functions"]+=1
+  b=M.parse_source(newraw,unit=True);removed_count=sum(x["removed_operations"]for x in local)
+  for key in("imports","signatures","exports","calls","functions","blocks"):need(a[key]==b[key],"whole unit unchanged observable contract "+key)
+  need(b["instructions"]==a["instructions"]-removed_count,"exact instruction delta")
+  inverse=newraw
+  for row in reversed(local):
+   oldbody=row["complete_before_utf8"].encode();newbody=row["complete_after_utf8"].encode();need(inverse.count(newbody)==1,"unique inverse");inverse=inverse.replace(newbody,oldbody,1)
+  need(inverse==raw,"whole unit inverse")
+  units.append({"name":u["name"],"before":pin(raw),"after":put("units/"+u["name"]+".hepta",newraw),"changed_functions":len(local),"removed_operations":removed_count,"excluded_unit_unchanged":u["name"]in I["excluded_units"]})
+ runtime=runtime_before
+ for name,(before,after)in changes.items():need(runtime.count(before)==1,"unique aggregate function");runtime=runtime.replace(before,after,1)
+ inverse=runtime
+ for name,(before,after)in reversed(list(changes.items())):need(inverse.count(after)==1,"unique aggregate inverse");inverse=inverse.replace(after,before,1)
+ need(inverse==runtime_before,"whole aggregate inverse")
+ a=M.parse_source(runtime_before);b=M.parse_source(runtime)
+ for key in("signatures","calls","functions","blocks"):need(a[key]==b[key],"aggregate original observable contract")
+ need(b["instructions"]==a["instructions"]-sum(by_opcode.values()),"complete aggregate instruction delta")
+ for name,body in a["definitions"].items():need(b["definitions"][name]==(changes[name][1]if name in changes else body),"complete aggregate population")
+ need(counts["functions_examined"]==4428 and counts["changed_functions"]==85 and sum(by_opcode.values())==263,"same fixed complete census")
+ runtime_row=put("runtime.hepta",runtime);counts["removed_operations"]=sum(by_opcode.values())
+ for path,x in watch.items():need(phys(Path(path))==x["physical"]and pin(Path(path).read_bytes())==x["pin"],"all original inputs unchanged")
+ proof={"schema":"heptatorch.dead-pure-scalar.complete-source-inverse.v1","fixed_inputs":I,"counts":dict(counts),"by_opcode":dict(by_opcode),"functions":records,"units":units,"runtime_before":pin(runtime_before),"runtime_after":runtime_row,"whole_aggregate_and_all64_unit_inverses":True,"physical_original_inputs":watch,"surviving_ordered_effects_calls_memory_traps_and_control_edges_preserved":True,"VM_step_counts_intentionally_reduced_not_inherited":True}
+ proof_raw=enc(proof);packed=zlib.compress(proof_raw,9);need(zlib.decompress(packed)==proof_raw,"whole compressed proof")
+ proof_pin=put("COMPLETE_SOURCE_RELATION.json.zlib",packed)
+ report.update(status="PASS_COMPLETE61_TOTAL_DEAD_SCALAR_SOURCE_REWRITE",counts=dict(counts),by_opcode=dict(by_opcode),source_counts={k:b[k]for k in("functions","blocks","instructions")},source=runtime_row,units=units,proof={"compressed":proof_pin,"decoded":pin(proof_raw)},all_inputs_unchanged=True,all14_original_limits=M.LIMITS,complete113_package_constructed=False,actual_native_byte_saving=None)
+except BaseException as e:report["exception"]={"type":type(e).__name__,"message":str(e),"traceback":traceback.format_exc()}
+finally:
+ report.update(cpu_seconds=time.process_time()-cpu,elapsed_seconds=time.monotonic()-started);row=put("REPORT.json",enc(report));print(json.dumps({"status":report["status"],"report":row,"counts":report.get("counts"),"source":report.get("source"),"proof":report.get("proof"),"source_counts":report.get("source_counts"),"exception":report.get("exception")},sort_keys=True),flush=True)
+if report["status"]!="PASS_COMPLETE61_TOTAL_DEAD_SCALAR_SOURCE_REWRITE":raise SystemExit(1)

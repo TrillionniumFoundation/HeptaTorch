@@ -1,0 +1,9 @@
+# All28 frozen numerical cohorts completed
+
+All28 groups in the predeclared fixed plan executed once against the unchanged original HIA VM and the exact af72 source closure. All243,614 rows and636,830 top-level HIA calls matched their independent exact-integer expected values. The original per-cohort CPU90/wall120/outer150/AS2GiB/nice19/20M-step limits remained unchanged. Across the28 separate processes the observed CPU sum was210.866772521 seconds; no aggregate-cgroup claim is made.
+
+The complete corpus includes131,072 all-bit-pattern Half/BFloat16 conversion/classification rows,1,800 F32/F64 product rows,54,000 fused multiply-add rows,7,200 maximize/decay gradient rows,28,800 original Half/BFloat16 scalar/vector229 rows,20,400 NaN-tail rows and342 original guard rows. NaNs retain the explicit source-owned payload precedence and BFloat16 caller-provided canonicalization policy; the test does not replace those policies with a generic host float operation.
+
+Every row retains its full arguments, exact expected and actual bit patterns, complete return trace, call counts, source-block counts and instruction-count delta. The complete proof streams are414,519,169 decoded bytes,11,270,938 gzip bytes, within5,046,459 bytes of complete per-cohort ZIPs. All ZIP members, inner gzip CRC/EOF, whole hashes, every transport shard and all streams/terminal facts were read fully and frozen to Git. This incremental ledger relies on checkpoint1 for the common immutable controls and the first6 cohorts, and adds every remaining full cohort.
+
+These are pure-source numeric tests, not native application runs or public Owner transactions. No new Torch was executed. They cover finite predeclared F32/F64 matrices, not the entire32/64-bit domain. The complete original public mode/frame/Owner gates and independent proof-admission reader remain separate obligations.
