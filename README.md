@@ -1,5 +1,15 @@
 # HeptaTorch
 
+## Checkpoint 190 — compact exact HIA control flow and independently verify the low-precision compiler fix
+
+[The complete source and review records](reports/checkpoint190-root-review/ROOT_REVIEW.json) install **fdee6a3e**, coalescing **18 equivalent blocks and 24 static operations in 12 functions across 9 units**. The dynamic operation, effect, call and first-trap order remains unchanged. The complete SGD unit 24 and all public function signatures remain byte-identical. All 113 package files pass the original 64-unit source gate and independent restoration; the 8 positive, 22 semantic refusal and 38 original-VM comparison controls pass.
+
+A distinct fresh **64-compiler plus 1-linker** run passes in **171.021739 seconds** with the original limits. The exact allocated image is **16,769,024 bytes**, with **8,192 bytes of headroom**. Complete section placement records a **2,224-byte reduction in the code end**; page allocation remains unchanged. All 204 native outputs and controls are preserved in a 207-member archive with complete byte reconstruction. This new image still requires its own application and whole-machine verification.
+
+The independent low-precision compiler review binds **318 complete inputs**, checks **15,591 assertions**, and preserves the original 26-process refusal, all 14 isolated probes, and the successful repaired object. Removing the sole unreachable **134-byte `old` block** preserves every reachable body byte and typed edge; 14 deliberate mutations are refused. The exact original compiler accepts this repaired function. No full low-precision executable or numerical qualification is granted by that isolated result.
+
+The full low-precision candidate's link-capacity work, public53 admission repair and CPU-bound broadcast case continue. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 189 — complete native regressions and independent client protocol validation
 
 [The complete application and review records](reports/checkpoint189-root-review/ROOT_REVIEW.json) preserve the **3d4d6ce9** runtime's distinct **12 overlap/error cases and 48 normal cases**: **60 real-native sessions and 7,501 complete frame pairs**. Both cohorts pass under the original 90 CPU /120 alarm /150 outer seconds and 2 GiB limits. All 415 original records are preserved and independently reconstructed. The first archive-verifier frame-range error and its exact correction remain recorded.
