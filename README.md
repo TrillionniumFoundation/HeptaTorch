@@ -1,5 +1,15 @@
 # HeptaTorch
 
+## Checkpoint 180 — repair the exact machine-population guard
+
+[Checkpoint 180](reports/checkpoint180-root-review/ROOT_REVIEW.json) preserves the complete failure evidence from [strict run 53126787313](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53126787313). In that actual run, the original archive recovery, complete 9d → c9a → af72 source construction, formal source gate, toolchain rebuild and all **64 object compilations plus linking passed**. Machine auditing then stopped before decoding any unit because one inline guard still required the old **4,483 functions /44,388 blocks /210,013 instructions**.
+
+The v2 derivation replaces that single stale population with the exact fixed **4,524 functions /44,594 blocks /210,300 instructions /64 units**. The profile identity, absent historical-origin requirement and all original 14 caps remain enforced. Root replays **9 complete control inverses, 35 edit groups and 128 checks**, and resolves all **60 existing inputs** against the actual parent tree. The updated controls also check complete consecutive Owner endpoints and recheck the original deadline after the last full input read.
+
+All **967 original CI artifact members /381,134,573 decoded bytes** have been checked in full. The first run remains failed and its native22 stages remain skipped. A separate, noncancelling v2 workflow starts from this checkpoint's dedicated trigger and must produce its own complete machine/native22 outcome. The fixed runtime for this run is still exact **af72**.
+
+The parallel implementation lines have separately measured a **4,096-byte reduction in native image size** and new source-VM results that bring both original SGD CPU failures below their **90-second** bound. Their complete code and evidence are being published and composed into a new candidate; they do not alter the identity of this strict af72 run. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**.
+
 ## Checkpoint 179 — bounded source construction and strict native CI
 
 [The complete root review](reports/checkpoint179-root-review/ROOT_REVIEW.json) installs the optimized 9d → c9a → af72 construction chain and a new, noncancelling, single-attempt CI workflow. Every one of the **201 payload files** has been read back in full and checked by Git identity and SHA-256. Root separately replays **12 complete controller inverses, 95 edits and 517 checks**. An independent real sparse checkout verifies all **68 fixed inputs**, all **30 source-chain inputs**, and all **42 Python control sources**.
