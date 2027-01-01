@@ -4,6 +4,10 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
+[Checkpoint 233](reports/checkpoint233-root-review/ROOT_REVIEW.json) fixes high-rank low-precision Adam plan generation in HIA. A dedicated planner clone uses the admitted rankN private-state validator, and the scalar67 step loop calls that clone. The original planner, other callers and63 other units remain unchanged. The **4,627-function** source passes complete restoration, fresh native64+link and MACHINE64 inspection. All **12 original cases /108 lifecycle stages now pass**, closing the four first-step failures recorded earlier.
+
+The new rank5/17/64 layout cohort passes8 cases and exposes4 further failures for transposed parameter states: state publication succeeds, then physical dtype metadata query96/mode6 returns status9 before the update. All8 passing cases complete their nine stages, including gaps, broadcast gradients, empty tensors and vector tails. This distinct metadata path is the next active repair.
+
 [Checkpoint 232](reports/checkpoint232-root-review/ROOT_REVIEW.json) merges the high-rank low-precision implementation with the held-release repair into a complete **4,626-function /64-unit** source package. All113 files restore exactly and the original source gate passes; unit04 and unit18 remain at256 declarations. It also retains the complete original Adagrad20 execution, all90 original files from the failing low-precision cohort and all67 original composed-runtime CI result files.
 
 The completed composed-runtime CI is now bound to its exact **16,560,128-byte** image and whole machine proof. Its native and machine stages stayed within their actual4GiB service cgroups, with peaks of327,995,392 and298,455,040 bytes. The overall log-print timeout remains recorded. The separate low-precision planner repair is undergoing its own new native build and application checks.

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Original VM on one unmodified lawful native Owner and its original request."""
+import ast,gzip,hashlib,importlib.util,json,os,re,resource,signal,struct,time,traceback
+from pathlib import Path
+B=Path('/workspace/library-files/heptatorch-execution-cp175');H=B/'owner/adam-lowprecision-rankn-v1'
+PINS={
+'VM':(B/'ci-pure-frozen-v1/ORIGINAL_SOURCE_VM.py',7092,'35d62b17da44cf2935e3112639262653d0f1ccc222f2facdb5e7fcc3da230d3c'),
+'runtime':(H/'actual-source-planner-v1/result/package/source82/tools/current_runtime/source/runtime.hepta',16095469,'fb49ad9f63ffeb5a35e047e003044fc8d0c695bca2dee4d1e5910cda1c4d4e80'),
+'capture':(H/'legal-prefix-native-v1/REPORT.json',91928,'b4e49277848e8507360ac4f01332e4515602e0b3430a4ec0f4f6c0ff0e316881'),
+'owner':(H/'legal-prefix-native-v1/native-before-failed-step.owner.gz',3002,'21b03cddced5352a1b865cb341929967eb7f8ce7230d783cf4e249d9bfe19baf'),
+'native_after':(H/'legal-prefix-native-v1/native-after-failed-step.owner.gz',3002,'21b03cddced5352a1b865cb341929967eb7f8ce7230d783cf4e249d9bfe19baf'),
+'request':(H/'legal-prefix-native-v1/failed-step.request.body',96,'68a02edbea63f606704350990b735feb8110ab53c443b1c03d0e5512483ce124'),
+'response':(H/'legal-prefix-native-v1/failed-step.response.body',32,'118321a822f550b7f9973a109a508e58d71feb5b4ce7306245305df01895490e'),
+'rng03':(H/'actual-source-planner-v1/result/package/source82/tools/current_runtime/source/units/rng03.hepta',23515,'7c32981c916bc277e16221cce1c3dd2381ce0018642e21b20836d861cf585865')}
+def need(v,m):
+ if not v:raise AssertionError(m)
+def pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())
+def enc(x):return(json.dumps(x,sort_keys=True,indent=2,allow_nan=False)+'\n').encode()
+def nine(p):
+ s=p.lstat();return{k:getattr(s,k)for k in('st_dev','st_ino','st_mode','st_nlink','st_uid','st_gid','st_size','st_mtime_ns','st_ctime_ns')}
+def main():
+ out=H/'first-step-repaired-VM-v2';out.mkdir(exist_ok=False)
+ resource.setrlimit(resource.RLIMIT_CPU,(90,90));resource.setrlimit(resource.RLIMIT_AS,(2147483648,2147483648));os.nice(max(0,19-os.nice(0)))
+ def expire(*a):raise TimeoutError('original120 alarm')
+ signal.signal(signal.SIGALRM,expire);signal.alarm(120);started=time.monotonic();cpu=time.process_time()
+ r=dict(schema='heptatorch.adam-lowp-rankn.repaired-first-step.original-VM.v1',status='FAIL',native_executed=False,Torch_executed=False,original_VM_executed=True,original_VM_unchanged=True,host_callee_cuts=False,damaged_Owner_executed=False,malformed_wire_executed=False,arbitrary_Owner_qualification=False,aggregate_cgroup_qualification=False,limits=dict(CPU=90,alarm=120,outer=150,AS=2147483648,maximum_steps=20000000),files=[]);watched={};loaded={};events=[];m=None
+ def emit(name,b,compress=False):
+  original=b
+  if compress:b=gzip.compress(b,compresslevel=1,mtime=0);need(gzip.decompress(b)==original,'complete inverse gzip')
+  p=out/name
+  with p.open('xb')as f:need(f.write(b)==len(b),'whole create-only file')
+  need(p.read_bytes()==b,'whole evidence readback');q=dict(path=name,content=pin(b))
+  if compress:q['decoded']=pin(original)
+  r['files'].append(q)
+ try:
+  for k,(p,n,h)in PINS.items():
+   ph=nine(p);b=p.read_bytes();need(not p.is_symlink()and ph==nine(p)and(len(b),pin(b)['sha256'])==(n,h),'fixed complete input '+k);loaded[k]=b;watched[k]=dict(path=str(p),physical=ph,content=pin(b))
+  cap=json.loads(loaded['capture']);need(cap['status']=='PASS_CAPTURED_EXISTING_LOWP_FIRST_STEP_PREFIX'and len(cap['frames'])==138 and cap['native_finish_verified']is True and cap['native_error_owner_whole_equal']is True,'actual lawful complete native prefix and closed process')
+  original=gzip.decompress(loaded['owner']);need(gzip.decompress(loaded['native_after'])==original,'actual native complete error rollback');need(struct.unpack_from('<Q',original)[0]==0,'valid pre-state status')
+  request=loaded['request'];need(request[:8]==b'HTOPT067'and struct.unpack_from('<Q',request,32)[0]==72,'original legal public optimizer step')
+  s=importlib.util.spec_from_file_location('unchanged_VM',PINS['VM'][0]);V=importlib.util.module_from_spec(s);s.loader.exec_module(V)
+  texts={m[1].decode():m[0].decode()for m in re.finditer(rb'^fn (\w+)\([^\n]*\) -> [\s\S]*?^end\n',loaded['runtime'],re.M)};need(len(texts)==4627,'whole fixed4627 runtime')
+  exports=loaded['rng03'].splitlines()[1];providers={x[1].decode():x[0].decode()for x in re.finditer(rb'^fn (round_f16|round_bf16)\([^\n]*\) -> [\s\S]*?^end\n',loaded['rng03'],re.M)}
+  need(set(providers)=={'round_f16','round_bf16'}and not(set(providers)&set(texts)),'exact original linked source provider set without overrides')
+  for n,h in [('round_f16','bfbc7cdfe038b6c70e8fbdf93b7b121c072a571764069391b23964909eec7821'),('round_bf16','de58e57a97f386750e823a7f0e90064fb01536919acc10cc713b232a75648129')]:need(n.encode()in exports and hashlib.sha256(providers[n].encode()).hexdigest()==h and ' = call('not in providers[n],'complete actual exported no-callee provider '+n)
+  texts.update(providers);r['whole_linked_support_providers']={n:pin(b.encode())for n,b in providers.items()};r['prior_core_only_missing_provider_failure_preserved']=True
+  class Observed(V.VM):
+   def run(self,name,values):
+    selected=name.startswith(('adam_rankn_lowp_','adam_scalar67_','owned_adam_','owned_amsgrad_'))or name in {'terror','private_tensor','rankn_previous_private_tensor','version_can_bump','adam_scalar65_versions_ready','scanad3845_binding'}
+    if not selected:return super().run(name,values)
+    row=dict(sequence=len(events),function=name,stack=list(self.stack),arguments=[dict(buffer_bytes=len(v))if isinstance(v,(bytes,bytearray,memoryview))else v for v in values],steps_before=self.steps)
+    events.append(row)
+    if name=='terror'and 'first_terror'not in r:r['first_terror']=dict(stack=list(self.stack)+[name],code=values[1],state_status_before=struct.unpack_from('<Q',values[0])[0])
+    try:result=super().run(name,values);row['result']=result if not isinstance(result,(bytes,bytearray,memoryview))else dict(buffer_bytes=len(result));return result
+    finally:row['steps_after']=self.steps
+  owner=bytearray(original);response=bytearray(256);scratch=bytearray(5056);m=Observed(texts,maximum_steps=20000000)
+  result=m.run('entry',[request,response,owner,scratch]);r['entry_result']=result;r['state_status']=struct.unpack_from('<Q',owner)[0];r['reply_status']=struct.unpack_from('<Q',response,24)[0];r['steps']=m.steps
+  need(r['state_status']==r['reply_status']==0 and 'first_terror'not in r,'new scoped planner completes legal original step with no terror');need(struct.unpack_from('<Q',response,16)[0]==1,'exact one complete successful reply');r['original_native_failure_status_preserved']=struct.unpack_from('<Q',loaded['response'],24)[0];need(r['original_native_failure_status_preserved']==9,'preserved actual old status9');r['numerical_comparison_performed']=False
+  # Read only descriptor facts from the original successful public pre-state.
+  nodes=sorted({row['arguments'][1]for row in events if row['function'] in ('adam_rankn_lowp_private_tensor_v1','adam_rankn_lowp_basic_v1','adam_rankn_lowp_leaf_v1','adam_rankn_lowp_plain_v1')and len(row['arguments'])>=2 and type(row['arguments'][1])is int})
+  r['actual_original_nodes']=[]
+  for node in nodes:
+   reader=V.VM(texts,maximum_steps=20000000);reader.parsed=m.parsed;virtual=reader.run('dptr',[original,node]);at=reader.run('object_address',[original,virtual]);need(0<=at<=len(original)-672,'complete original descriptor');w=struct.unpack_from('<84Q',original,at)
+   r['actual_original_nodes'].append(dict(node=node,descriptor_offset=at,fields={str(i):w[i//8]for i in (0,8,32,40,48,56,72,80,88,200,208,280,288,312,320,328,336,400,576,600,640,648,656,664)}))
+  for n,p in m.parsed.items():need(p==V.parse(texts[n]),'every original cached AST equals original parser')
+  emit('complete-VM.after.owner.gz',bytes(owner),True);emit('complete-VM.response.bin',bytes(response));emit('complete-VM.scratch.gz',bytes(scratch),True)
+  emit('COMPLETE_ORIGINAL_VM_TRACE.json.gz',enc(dict(events=events,calls=dict(m.calls),blocks=[[f,l,c]for(f,l),c in sorted(m.blocks.items())],returns=m.returns,stores=m.stores,parsed_functions=sorted(m.parsed))),True)
+  for k,(p,n,h)in PINS.items():need(nine(p)==watched[k]['physical']and p.read_bytes()==loaded[k],'whole input bytes and entity unchanged')
+  r['inputs_before_after_equal']=list(watched.values());need(time.process_time()-cpu<=90 and time.monotonic()-started<120,'original complete execution bounds');r['status']='PASS_NEW_SCOPED_PLANNER_ON_ORIGINAL_LEGAL_FIRST_STEP'
+ except BaseException as e:
+  r['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc(),hia_stack=getattr(e,'hia_stack',None))
+  if m is not None and not(out/'COMPLETE_ORIGINAL_VM_TRACE.json.gz').exists():emit('COMPLETE_ORIGINAL_VM_TRACE.json.gz',enc(dict(events=events,calls=dict(m.calls),blocks=[[f,l,c]for(f,l),c in sorted(m.blocks.items())],returns=m.returns,stores=m.stores)),True)
+ finally:
+  signal.alarm(0);r.update(CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-started,observed_RLIMIT_CPU=list(resource.getrlimit(resource.RLIMIT_CPU)),observed_RLIMIT_AS=list(resource.getrlimit(resource.RLIMIT_AS)));emit('REPORT.json',enc(r));print(json.dumps({k:r.get(k)for k in('status','CPU_seconds','wall_seconds','failure','first_terror')},sort_keys=True),flush=True)
+ return int(r['status']!='PASS_NEW_SCOPED_PLANNER_ON_ORIGINAL_LEGAL_FIRST_STEP')
+if __name__=='__main__':raise SystemExit(main())
