@@ -4,13 +4,15 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
-[Checkpoint 235](reports/checkpoint235-root-review/ROOT_REVIEW.json) preserves the complete native build and RMSprop lifecycle results for the **4,627-function / 64-unit** candidate. All **20 RMSprop cases / 180 lifecycle stages** and the original **12 low-precision Adam/AdamW cases / 108 stages** pass their fixed comparisons. The candidate's **16,654,336-byte** image leaves **122,880 bytes** within the original 16 MiB limit.
+[Checkpoint 236](reports/checkpoint236-root-review/ROOT_REVIEW.json) adds the scoped high-rank low-precision typed-state repair: **4 original function bodies, 6 new helpers and 3 affected units**. The **4,633-function / 64-unit** source passes complete source restoration and the original source checks. The repair retains the existing geometry, UID, reference-count, dtype and lifecycle constraints.
 
-The full [native build delivery](tools/current_runtime/adam_lowp_rankn_fb49ad9f_native65_machine64_v1/COMPLETE_DELIVERY.json) retains all source inputs, 64 object compilations, link, original terminals and complete machine inspection. The [RMSprop delivery](tools/current_runtime/rmsprop_fb49_public20_v1/COMPLETE_DELIVERY.json) retains all 406 original files and independently rechecks all 14,198 frame pairs and 180 public state observations.
+A fresh native build compiles all **64 objects and one link**. Complete machine inspection passes for **27,261 imported calls** and **470,704 bytes** of required stack. The new image is **16,662,528 bytes**, leaving **114,688 bytes** within the original 16 MiB limit. Fixed Adam/AdamW layout, Adagrad and SGD application cohorts are being executed against this exact image.
 
-The [lossless log emitter's complete command-line path](tools/current_runtime/composed_public_optimizers_alpha_log_pack_v2/actual-main-local-v1/COMPLETE_DELIVERY.json) now passes actual file admission, compression, independent decoding and whole-file comparison. Its offline fixture reconstructs all 66 original result files exactly, together with a new fixture census, from **1,176,346 bytes** of packed output. Each stage retains 30 CPU / 45 wall seconds and 256 MiB. Integration into a fresh CI run is pending; the original CI53202693692 log-print timeout remains recorded.
+The preceding lawful VM observation reached all 11 expected functional results, including ordinary release and the following public audit, but consumed **109.295306 CPU seconds against its original 90-second limit**. Its original identity remains **FAIL_RESOURCE**; final input rechecks were not reached. The new native and machine results are independent executions.
 
-The new rank 5/17/64 layout cohort still has **8 passing cases and 4 transposed-state failures** on this image. The typed-state repair is being checked through metadata, layout, owner audit and ordinary cleanup before its next native build. The installed release remains **8b83e0a1**. Full-target qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
+The [complete prior native and RMSprop records](reports/checkpoint235-root-review/ROOT_REVIEW.json) and [verified lossless log command-line path](tools/current_runtime/composed_public_optimizers_alpha_log_pack_v2/actual-main-local-v1/COMPLETE_DELIVERY.json) remain available. A separate full-image census identified **137,508 RBP MOV64 sites** eligible for shorter displacement encoding; the predicted 412,524-byte text saving awaits a separately verified compiler implementation.
+
+The installed release remains **8b83e0a1**. Full-target qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**.
 
 ## Install and run the current release
 
