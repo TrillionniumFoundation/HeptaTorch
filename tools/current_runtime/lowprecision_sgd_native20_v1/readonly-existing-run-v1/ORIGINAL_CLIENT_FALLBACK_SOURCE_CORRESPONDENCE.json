@@ -1,0 +1,84 @@
+{
+  "complete_original_functions": {
+    "metadata": "    def _metadata_native(self, *, physical=False):\n        with self._session._gate:\n            handle = self._session._handle(self)\n            if self._rankn:\n                return _rankn.metadata(self, handle, physical=physical)\n            try:\n                if physical:\n                    meta = self._session.native.command(13, handle)\n                    typed = self._session.native.command(96, handle, 6)\n                else:\n                    meta, typed = self._session.native.request([(13, handle), (96, handle, 0)])\n            except NativeError as error:\n                if error.status == 64116:\n                    self._raise_multiview_error(True)\n                if error.status != 7:\n                    raise\n                result = _rankn.metadata(self, handle, physical=physical)\n                self._rankn = True\n                return result\n            expected_typed_bytes = 40 if physical else 32\n            if meta.value != handle or len(meta.payload) != 128 or len(typed.payload) != expected_typed_bytes:\n                raise ProtocolError(\"incomplete native Tensor metadata\")\n            words = struct.unpack(\"<16Q\", meta.payload)\n            code, width, incarnation, leaf = struct.unpack(\"<4Q\", typed.payload[:32])\n            if physical:\n                view = struct.unpack(\"<Q\", typed.payload[32:])[0]\n                if typed.value != code or view not in (0, 1) or (leaf == 2 and view != 1):\n                    raise ProtocolError(\"invalid native physical dtype metadata\")\n            try:\n                dtype = DType(code)\n            except ValueError as error:\n                raise ProtocolError(\"unsupported native dtype in Tensor client\") from error\n            rank, count, requires = words[:3]\n            if rank > 4 or width != dtype.itemsize or not incarnation \\\n                    or requires not in (0, 1) or leaf not in (0, 1, 2) \\\n                    or (leaf == 2 and (dtype not in (float32, float64) or requires != 1)):\n                raise ProtocolError(\"invalid native Tensor metadata\")\n            shape = tuple(x if x < (1 << 63) else x - (1 << 64)\n                          for x in words[3:3 + rank])\n            strides = words[7:7 + rank]\n            # A failed native resize can retain cached numel after changing sizes.\n            negative = any(x < 0 for x in shape)\n            if (not negative and math.prod(shape) != count) or words[14] % width \\\n                    or (negative and count > 16777216):\n                raise ProtocolError(\"inconsistent native shape or offset\")\n            metadata_type = _InvalidNoGradViewMetadata if leaf == 2 else TensorMetadata\n            return metadata_type(shape, strides, count, dtype, bool(requires), bool(leaf),\n                                 incarnation, *words[11:])\n",
+    "rankn_metadata": "def metadata(tensor, handle, *, physical=False):\n    from ._tensor import DType, TensorMetadata, _InvalidNoGradViewMetadata\n    native = tensor._session.native\n    row = native.command(147, 1, 2, handle)\n    if row.value != handle or len(row.payload) < 112 or len(row.payload) % 8:\n        raise ProtocolError(\"incomplete native rank-N metadata\")\n    words = struct.unpack(\"<\" + str(len(row.payload) // 8) + \"Q\", row.payload)\n    version, code, rank, count, offset, elements, storage, version_id, current_version, requires, view, base, geometry_hold, geometry_bytes = words[:14]\n    try:\n        dtype = DType(code)\n    except ValueError as error:\n        raise ProtocolError(\"unsupported native dtype in Tensor client\") from error\n    if version != 1 or rank > 64 or len(words) != 14 + 2 * rank \\\n            or requires not in (0, 1) or view not in (0, 1) or not storage or not version_id:\n        raise ProtocolError(\"invalid native rank-N metadata\")\n    shape, strides = words[14:14 + rank], words[14 + rank:]\n    if math.prod(shape) != count or count > 16777216 or any(x > 262144 for x in shape) \\\n            or any(x >= 1 << 63 for x in strides) or offset > elements:\n        raise ProtocolError(\"inconsistent native rank-N geometry\")\n    if count and offset + sum((size - 1) * step for size, step in zip(shape, strides)) >= elements:\n        raise ProtocolError(\"native rank-N geometry exceeds initialized Storage\")\n    typed = native.command(96, handle, 6 if physical else 2)\n    if len(typed.payload) != 40:\n        raise ProtocolError(\"incomplete native rank-N dtype metadata\")\n    type_code, width, incarnation, leaf, typed_view = struct.unpack(\"<5Q\", typed.payload)\n    if typed.value != code or type_code != code or width != dtype.itemsize \\\n            or not incarnation or leaf not in (0, 1, 2) or typed_view != view \\\n            or (leaf == 2 and (dtype not in (DType.float32, DType.float64) or requires != 1 or view != 1)):\n        raise ProtocolError(\"inconsistent native rank-N dtype metadata\")\n    metadata_type = _InvalidNoGradViewMetadata if leaf == 2 else TensorMetadata\n    return metadata_type(shape, strides, count, dtype, bool(requires), bool(leaf),\n                         incarnation, storage, version_id, current_version,\n                         offset * width, elements * width)\n",
+    "release": "    def _release_owned_public_reference(self, handle, *, rankn=False):\n        \"\"\"Balance one owned result without releasing its cached Python Tensor.\"\"\"\n        try:\n            row = self.native.command(147, 1, 5, handle) if rankn else self.native.command(41, handle)\n        except NativeError as error:\n            if error.status != 7 or rankn:\n                raise\n            row = self.native.command(147, 1, 5, handle)\n        if row.value != 1 or row.payload:\n            raise ProtocolError(\"native owned Tensor reference release did not succeed\")\n"
+  },
+  "reader_new_complete_functions": {
+    "exact_original_rankn_fallback": "def exact_original_rankn_fallback(index, requests, responses):\n    q, r = requests[index][0], responses[index][0]\n    need(len(q) == 96 and q[:8] == b'HTORCH03' and\n         struct.unpack_from('<3Q', q, 8) == (1, 96, 0) and\n         r == struct.pack('<8s3Q', b'HTORSP03', 3, 0, 7),\n         'only the exact empty status7 original legacy probe')\n    words = struct.unpack_from('<8Q', q, 32)\n    opcode, handle = words[:2]\n    need(opcode in (13, 41) and handle != 0 and words[2:] == (0,)*6\n         and index + 1 < len(requests), 'only original metadata/release fallback probes')\n    action = 2 if opcode == 13 else 5\n    following = (147, 1, action, handle, 0, 0, 0, 0)\n    value, payload = single_success_record(requests[index+1][0], responses[index+1][0], following)\n    need(requests[index+1][0][:8] == b'HTORCH03' and\n         struct.unpack_from('<Q', requests[index+1][0], 24)[0] == 0,\n         'unversioned exact147 fallback envelope')\n    row = dict(rejected_frame=index+1, successful_frame=index+2,\n               opcode=opcode, status=7, handle=handle, action=action)\n    if opcode == 41:\n        need(value == 1 and not payload, 'original full owned-reference release acknowledgment')\n        return row\n    need(value == handle and len(payload) >= 112 and len(payload) % 8 == 0,\n         'complete original rankN metadata fallback')\n    fields = struct.unpack('<'+'Q'*(len(payload)//8), payload)\n    version, code, rank, count, offset, elements, storage, version_id, current_version, requires, view, base, geometry_hold, geometry_bytes = fields[:14]\n    need(version == 1 and code in (5,6) and rank <= 64 and len(fields) == 14+2*rank\n         and requires in (0,1) and view in (0,1) and storage and version_id,\n         'original rankN metadata header domain')\n    shape, strides = fields[14:14+rank], fields[14+rank:]\n    product = 1\n    for size in shape:\n        product *= size\n    need(product == count and count <= 16777216 and all(x <= 262144 for x in shape)\n         and all(x < 1<<63 for x in strides) and offset <= elements,\n         'complete original rankN geometry domain')\n    need(not count or offset+sum((size-1)*step for size,step in zip(shape,strides)) < elements,\n         'original initialized Storage extent')\n    need(index+2 < len(requests), 'physical dtype request after rankN metadata')\n    typed_request = requests[index+2][0]\n    need(typed_request[:8] == b'HTINSP01' and\n         struct.unpack_from('<Q',typed_request,24)[0] == 1,\n         'original versioned physical dtype envelope')\n    typed_value, typed_payload = single_success_record(\n        typed_request,responses[index+2][0],(96,handle,6,0,0,0,0,0))\n    need(len(typed_payload) == 40, 'complete original physical dtype metadata')\n    dtype,width,incarnation,leaf,typed_view = struct.unpack('<5Q',typed_payload)\n    need(typed_value == dtype == code and width == 2 and incarnation != 0\n         and leaf in (0,1) and typed_view == view,\n         'all original lowp physical dtype/leaf/alias obligations')\n    row.update(typed_frame=index+3, rank=rank, dtype=code, complete_metadata=pin(payload),\n               complete_typed_metadata=pin(typed_payload))\n    return row\n",
+    "single_success_record": "def single_success_record(request, response, expected_words):\n    need(len(request) == 96 and request[:8] in (b'HTORCH03', b'HTINSP01') and\n         struct.unpack_from('<Q', request, 8)[0] == 1 and\n         struct.unpack_from('<Q', request, 16)[0] == 96 and\n         struct.unpack_from('<8Q', request, 32) == expected_words,\n         'exact immediate original client fallback request')\n    need(len(response) >= 64 and struct.unpack_from('<8s3Q', response) ==\n         (b'HTORSP03', 3, 1, 0), 'whole original fallback success header')\n    op, error, value, size = struct.unpack_from('<4Q', response, 32)\n    need(op == expected_words[0] and error == 0 and len(response) == 64 + size,\n         'complete fallback result record and payload EOF')\n    return value, response[64:]\n"
+  },
+  "scope": "Only exact status7 legacy41/13 followed by same-handle public147 action5/2, with complete success and physical metadata. No other refusal is success.",
+  "whole_client": {
+    "__init__.py": {
+      "bytes": 3133,
+      "git_blob_sha": "bcc030f703d54f80771648ed08cac1b700e0f840",
+      "sha256": "c6ce783c5682a95c8242123d61b943da3fd5523e564659b5808995088ba1dbb6"
+    },
+    "_functional.py": {
+      "bytes": 57526,
+      "git_blob_sha": "a791176bc267a94d163c2d09b3facb1f6a9c6729",
+      "sha256": "b83dd0fcb255823fda965a8c9a579928b2b9cb0dfb30e42371944c89fcc8024e"
+    },
+    "_functional_binary.py": {
+      "bytes": 7180,
+      "git_blob_sha": "7e650fc9cf59f8c2d4a67190d5cc6dc9c30311de",
+      "sha256": "4305fa3d933ccbde247557fc9891ecf5effdda21144f94c3b33068d86b8053ed"
+    },
+    "_functional_complex.py": {
+      "bytes": 268,
+      "git_blob_sha": "42bd25fe42a686ba0227b9e52d700283e67512b7",
+      "sha256": "141cab0e1b1f09ceb769799a5b657f6a6dfeb7129cc03b1d5f6be1bb7cd08a2f"
+    },
+    "_functional_ops.py": {
+      "bytes": 2411,
+      "git_blob_sha": "1c7054da72e788e47ad4d138409ea61278f81737",
+      "sha256": "4da20906dc5e7319d63844799efb47ac5c00e677bb90b24c4637e61f484787c1"
+    },
+    "_functional_partition.py": {
+      "bytes": 9086,
+      "git_blob_sha": "11bb36134d9affab334c7e3965add88bfba4702d",
+      "sha256": "82dd31e3dc809bdf850c2fa2c068d69524dea30de64918298892dea4faf1f688"
+    },
+    "_functional_selection.py": {
+      "bytes": 733,
+      "git_blob_sha": "ea4df2b900530e54069ed24039d9c033a3487f68",
+      "sha256": "726327a975ff739ccd626ef21db7e2fed00875458aa826d0c142dcc033fd36fa"
+    },
+    "_grad_mode.py": {
+      "bytes": 3980,
+      "git_blob_sha": "a6002b6d68be32c868acb140fa27bcf0741aa4a4",
+      "sha256": "a6b2d39e51dfad1d04844347614403da054426099fa3cdfcfed260ce718d0dbc"
+    },
+    "_hooks.py": {
+      "bytes": 1834,
+      "git_blob_sha": "8dfe4a180fe653e78dff0f0116c9e2231dbb0f64",
+      "sha256": "65fe58f96d94f2206e3818a75070ff173ad56c7c685be870444c721db203e6b4"
+    },
+    "_native.py": {
+      "bytes": 18709,
+      "git_blob_sha": "a4927ba9838ef325993c07aa210ad67b6b4505ce",
+      "sha256": "4dec04918159b07a2cb0c4e75932ce176c7db3e023d751be793c7a5d9afbd026"
+    },
+    "_rankn.py": {
+      "bytes": 6812,
+      "git_blob_sha": "d6431db38d62ee9cd841c9787999f1d458302ac2",
+      "sha256": "8c343dfda138ce854f0c27d1a6605e54db4eaffaa24076aecee0d716363d1919"
+    },
+    "_tensor.py": {
+      "bytes": 199374,
+      "git_blob_sha": "cb0c36815945ff34a13670516a02559904b14315",
+      "sha256": "05a542ec221c8219c9419a61d054b95a9330f9b50aeb481d221cf88445f43cfd"
+    },
+    "nn.py": {
+      "bytes": 90407,
+      "git_blob_sha": "be29a83556723618069ce3bcd8e33e16fb3d994e",
+      "sha256": "6a285a974788b705847b8ef38465a5194a38e4195b3d07617ee69f9f337a4777"
+    },
+    "optim.py": {
+      "bytes": 42118,
+      "git_blob_sha": "5c1814e020e7eae673124a41a34cd946fee1847f",
+      "sha256": "e46ee37ce07643ee25c7b2663d4a16a3a84821780847bd957407aa8b0418bd43"
+    }
+  }
+}

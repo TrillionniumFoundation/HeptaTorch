@@ -1,3 +1,17 @@
+## Checkpoint 194 — compact more HIA control flow and retain complete native low-precision states
+
+[The complete source, original run and independent readback](../reports/checkpoint194-root-review/ROOT_REVIEW.json) install **17e5f647**, changing 44 functions across 21 units through 56 fully checked stages. It collapses 33 identical branches, fuses 33 blocks and removes 36 empty forwarders while retaining every ordinary operation. The complete Owner unit 11 and low-precision unit 24 remain byte-identical to 502e99cd. Both the full 113-file /64-unit source check and independent complete inverse pass under the declared 60 CPU /90 wall seconds and 2 GiB limits. This source has not yet received a new native build.
+
+The unique **502e99cd** normal low-precision run is now installed in full. It starts all 20 native cases and records **139 states and 14,725 complete frame pairs**, with complete process cleanup under the original resource bounds. The original run remains **FAIL** and its original 11 passing case labels remain unchanged.
+
+The independent read-only review checks all original frames and exact typed state fields without reexecuting HIA, the source VM or Torch. It verifies **19 complete cases /133 states**, plus the final case's five earlier matching states: **138 matching states total**. It recognizes the client's existing **80 opcode-41 and 64 opcode-13 status-7 fallbacks** only when followed by the precisely corresponding opcode-147 construction and required metadata read. All other reader functions remain unchanged; 55 refusal fixtures and 4,857 assertions pass.
+
+The numerical gap remains the recorded BFloat16 momentum value at index 64 in `decay-maximize-first`: **0xffff** instead of **0x7fc0**. That mismatch and the unexecuted seventh state remain explicit. The corrected reader does not change the original process result or infer execution of the missing state.
+
+The complete carrier preserves **all 146 original run files and 487 controls and fixed inputs**. Actual restoration reconstructs all **633 files /18,590,054 bytes**, checking member CRC, full hashes, DEFLATE EOF and written file contents. The original process-interface failure, its exact correction, the numerical failure, the complete fixed Torch reference and all 14 client sources are retained. The new reader and request preparer are ready for a distinct repaired native image.
+
+The HIA materialized-layout repair is being combined with this compact source for the next unique build. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**, and original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 193 — reuse stable metadata reads and identify the exact low-precision tail boundary
 
 [The complete HIA candidate and fixed-reference records](../reports/checkpoint193-root-review/ROOT_REVIEW.json) install the isolated **944ef40a** source. It adds three helpers and changes six prior bodies to reuse metadata within the same read-only call; the other **4,535 complete bodies** and all **4,541 prior signatures** remain unchanged. All 113 package files, the original 64-unit source gate and the complete ordered-read relation pass. Floating-point, rounding and NaN helper bodies retain their prior exact bytes.
