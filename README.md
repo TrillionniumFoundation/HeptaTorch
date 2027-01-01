@@ -4,6 +4,8 @@ HeptaTorch develops a PyTorch-compatible runtime in HIA. Its numerical kernels c
 
 ## Latest source increment
 
+[Checkpoint 230](reports/checkpoint230-root-review/ROOT_REVIEW.json) adds the [one-time complete composed-runtime workflow](.github/workflows/heptatorch-composed-public-optimizers-alpha-full65-once-v1.yml). It restores the exact 4,588-function alpha source, compiles all64 units, links one fresh image and performs the complete original MACHINE64 inspection under the unchanged caps. All164 checkout inputs and the actual local control preflight pass; the new remote execution is tracked separately.
+
 [Checkpoint 229](reports/checkpoint229-root-review/ROOT_REVIEW.json) records an actual successful [Adagrad repair compiler run](tools/current_runtime/adagrad_state_bind_alpha_ci_v1/actual-ci53199360290/README.md). Both the isolated repaired function and its complete earlier unit26 compile against the fixed original compiler; both object MACHINE inspections pass. All25 original result files and both complete ELF byte streams are retained.
 
 The [complete composed optimizer source](tools/current_runtime/composed_public_optimizers_alpha_v1/actual-local-v1/README.md) also passes its actual portable restoration and original113-file source gate: **4,588 functions /44,768 blocks /211,656 operations /64 units**, runtime SHA256 `0b78d42f…`. Its complete native build, link, whole MACHINE inspection and native optimizer applications are the next qualification steps.
