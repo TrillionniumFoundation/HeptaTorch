@@ -1,0 +1,85 @@
+fn adam_lowp_inline_round_v1(value:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(value:u64,dtype:u64,lane:u64,inner:u64)
+  block_size:u64 = const() {"value":32}
+  blocks:u64 = int.div.checked(inner,block_size)
+  stop:u64 = int.mul.wrap(blocks,block_size)
+  vector:bool = compare.lt(lane,stop)
+  scalar_nan:u64 = const() {"value":32704}
+  vector_nan:u64 = const() {"value":65535}
+  nan_word:u64 = select(vector,vector_nan,scalar_nan)
+  f32:u64 = const() {"value":0}
+  result:u64 = call(value,f32,dtype,nan_word) {"function":"half_mul_cast"}
+  ret(result)
+end
+fn adam_lowp_inline_lerp_v1(average:u64,gradient:u64,beta1:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(average:u64,gradient:u64,beta1:u64,dtype:u64,lane:u64,inner:u64)
+  one64:u64 = const() {"value":4607182418800017408}
+  weight64:u64 = call(one64,beta1) {"function":"sub64"}
+  weight:u64 = call(weight64) {"function":"narrow64"}
+  average32:u64 = call(average,dtype) {"function":"half_mul_to_f32"}
+  gradient32:u64 = call(gradient,dtype) {"function":"half_mul_to_f32"}
+  result32:u64 = call(average32,gradient32,weight) {"function":"lerpf"}
+  result:u64 = call(result32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_square_v1(square:u64,gradient:u64,beta2:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(square:u64,gradient:u64,beta2:u64,dtype:u64,lane:u64,inner:u64)
+  square32:u64 = call(square,dtype) {"function":"half_mul_to_f32"}
+  beta32:u64 = call(beta2) {"function":"narrow64"}
+  product32:u64 = call(square32,beta32) {"function":"mulf"}
+  product16:u64 = call(product32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  previous32:u64 = call(product16,dtype) {"function":"half_mul_to_f32"}
+  one64:u64 = const() {"value":4607182418800017408}
+  alpha64:u64 = call(one64,beta2) {"function":"sub64"}
+  alpha32:u64 = call(alpha64) {"function":"narrow64"}
+  gradient32:u64 = call(gradient,dtype) {"function":"half_mul_to_f32"}
+  scaled32:u64 = call(alpha32,gradient32) {"function":"mulf"}
+  combined32:u64 = call(scaled32,gradient32,previous32) {"function":"fmaf"}
+  result:u64 = call(combined32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_denominator_v1(square:u64,bias2:u64,epsilon:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(square:u64,bias2:u64,epsilon:u64,dtype:u64,lane:u64,inner:u64)
+  square32:u64 = call(square,dtype) {"function":"half_mul_to_f32"}
+  root32:u64 = call(square32) {"function":"sqrtf"}
+  root16:u64 = call(root32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  stored_root32:u64 = call(root16,dtype) {"function":"half_mul_to_f32"}
+  bias_root64:u64 = call(bias2) {"function":"l9_f64_sqrt_word"}
+  bias_root32:u64 = call(bias_root64) {"function":"narrow64"}
+  ratio32:u64 = call(stored_root32,bias_root32) {"function":"divf"}
+  ratio16:u64 = call(ratio32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  stored_ratio32:u64 = call(ratio16,dtype) {"function":"half_mul_to_f32"}
+  epsilon32:u64 = call(epsilon) {"function":"narrow64"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  epsilon16:u64 = call(epsilon32,dtype,zero,one) {"function":"adam_lowp_inline_round_v1"}
+  stored_epsilon32:u64 = call(epsilon16,dtype) {"function":"half_mul_to_f32"}
+  added32:u64 = call(stored_ratio32,stored_epsilon32) {"function":"addf"}
+  result:u64 = call(added32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_update_v1(parameter:u64,average:u64,denominator:u64,learning_rate:u64,bias1:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parameter:u64,average:u64,denominator:u64,learning_rate:u64,bias1:u64,dtype:u64,lane:u64,inner:u64)
+  step64:u64 = call(learning_rate,bias1) {"function":"div64"}
+  step32:u64 = call(step64) {"function":"narrow64"}
+  negative_step:u64 = call(step32) {"function":"negf"}
+  parameter32:u64 = call(parameter,dtype) {"function":"half_mul_to_f32"}
+  average32:u64 = call(average,dtype) {"function":"half_mul_to_f32"}
+  denominator32:u64 = call(denominator,dtype) {"function":"half_mul_to_f32"}
+  scaled32:u64 = call(negative_step,average32) {"function":"mulf"}
+  quotient32:u64 = call(scaled32,denominator32) {"function":"divf"}
+  sum32:u64 = call(parameter32,quotient32) {"function":"addf"}
+  result:u64 = call(sum32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
+fn adam_lowp_inline_decay_v1(parameter:u64,learning_rate:u64,decay:u64,dtype:u64,lane:u64,inner:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(parameter:u64,learning_rate:u64,decay:u64,dtype:u64,lane:u64,inner:u64)
+  product64:u64 = call(learning_rate,decay) {"function":"mul64"}
+  one64:u64 = const() {"value":4607182418800017408}
+  factor64:u64 = call(one64,product64) {"function":"sub64"}
+  factor32:u64 = call(factor64) {"function":"narrow64"}
+  parameter32:u64 = call(parameter,dtype) {"function":"half_mul_to_f32"}
+  result32:u64 = call(parameter32,factor32) {"function":"mulf"}
+  result:u64 = call(result32,dtype,lane,inner) {"function":"adam_lowp_inline_round_v1"}
+  ret(result)
+end
