@@ -1,0 +1,29 @@
+fn r56_sgd_rankn_f32_cached_byte_stride_v4(s:mutbuf,node_rank:u64,node_shape:u64,node_strides:u64,orank:u64,oshape:u64,axis:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node_rank:u64,node_shape:u64,node_strides:u64,orank:u64,oshape:u64,axis:u64)
+  shift:u64 = int.sub.wrap(orank,node_rank)
+  present:bool = compare.ge(axis,shift)
+  branch present input_axis(s,node_shape,node_strides,oshape,axis,shift) zero()
+block input_axis(in_s:mutbuf,in_shape:u64,in_strides:u64,in_oshape:u64,in_axis:u64,in_shift:u64)
+  relative:u64 = int.sub.wrap(in_axis,in_shift)
+  width:u64 = const() {"value":8}
+  input_delta:u64 = int.mul.wrap(relative,width)
+  output_delta:u64 = int.mul.wrap(in_axis,width)
+  shape_at:u64 = int.add.wrap(in_shape,input_delta)
+  output_at:u64 = int.add.wrap(in_oshape,output_delta)
+  extent:u64 = call(in_s,shape_at) {"function":"getw"}
+  output_extent:u64 = call(in_s,output_at) {"function":"getw"}
+  one:u64 = const() {"value":1}
+  singleton:bool = compare.eq(extent,one)
+  expanded:bool = compare.ne(output_extent,one)
+  broadcasted:bool = bool.and(singleton,expanded)
+  branch broadcasted zero() stride(in_s,in_strides,input_delta)
+block stride(st_s:mutbuf,st_strides:u64,st_delta:u64)
+  at:u64 = int.add.wrap(st_strides,st_delta)
+  elements:u64 = call(st_s,at) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  bytes:u64 = int.mul.wrap(elements,four)
+  ret(bytes)
+block zero()
+  absent:u64 = const() {"value":0}
+  ret(absent)
+end

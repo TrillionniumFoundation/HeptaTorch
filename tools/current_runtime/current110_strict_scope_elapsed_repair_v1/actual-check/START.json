@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "python3",
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "#!/usr/bin/env python3\nimport ast,copy,hashlib,json,os,resource,signal,sys,time,types\nfrom pathlib import Path\nO=Path(\"/tmp/heptatorch-strict-source-scope-elapsed-fix-v1\")\ndef need(v,m):\n if not v:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(134217728,134217728));signal.alarm(20)\nstarted=time.monotonic();cpu=time.process_time();q=json.loads(sys.stdin.buffer.read())\nbefore=q[\"before\"].encode();after=q[\"after\"].encode()\nneed(pin(before)==dict(bytes=23457,sha256=\"1f01212d2726dff7ac5b3fae6d237a32d2fecb451e92a7abdb7e3ee38c9db745\")and pin(after)==dict(bytes=23478,sha256=\"687a4b49235d557ba2f8cdc97065393837d8c40506fe1a7c93903c393906a573\"),\"whole original and repaired controls\")\nA=ast.parse(before);B=ast.parse(after);compile(A,\"old.py\",\"exec\");compile(B,\"new.py\",\"exec\")\nneed(not any(isinstance(x,ast.Name)and x.id==\"export_start\"for x in ast.walk(A)),\"new local name has no prior binding\")\nnames=[x for x in ast.walk(B)if isinstance(x,ast.Name)and x.id==\"export_start\"];need(len(names)==3,\"one store and two loads only\")\nC=copy.deepcopy(B)\nfor x in ast.walk(C):\n if isinstance(x,ast.Name)and x.id==\"export_start\":x.id=\"start\"\nneed(ast.dump(A,include_attributes=False)==ast.dump(C,include_attributes=False),\"entire AST inverse and all checks unchanged\")\noldmain=next(x for x in A.body if isinstance(x,ast.FunctionDef)and x.name==\"main\")\nnewmain=next(x for x in B.body if isinstance(x,ast.FunctionDef)and x.name==\"main\")\ndef parts(main,local):\n allnodes=list(ast.walk(main))\n clocks=[x for x in allnodes if isinstance(x,ast.Assign)and len(x.targets)==1 and isinstance(x.targets[0],ast.Name)and x.targets[0].id==\"start\"and isinstance(x.value,ast.Call)and isinstance(x.value.func,ast.Attribute)and x.value.func.attr==\"monotonic\"]\n export=[x for x in allnodes if isinstance(x,ast.Assign)and any(isinstance(t,ast.Name)and t.id==local for t in x.targets)and isinstance(x.value,ast.Call)and isinstance(x.value.func,ast.Attribute)and x.value.func.attr==\"index\"]\n need(len(clocks)==len(export)==1,\"one real timer assignment and one actual exports offset\")\n statements=sorted([x for x in allnodes if isinstance(x,ast.Assign)and x.lineno==export[0].lineno],key=lambda x:x.col_offset)\n need(len(statements)==4,\"complete four original export-line assignments\")\n elapsed=[x for x in allnodes if isinstance(x,ast.Assign)and any(isinstance(t,ast.Subscript)and isinstance(t.value,ast.Name)and t.value.id==\"report\"and isinstance(t.slice,ast.Constant)and t.slice.value==\"elapsed_seconds\"for t in x.targets)]\n need(len(elapsed)==1,\"complete actual finally elapsed assignment\")\n return compile(ast.fix_missing_locations(ast.Module(body=[clocks[0],*statements,elapsed[0]],type_ignores=[])),\"exact-original-statement-scope\",\"exec\")\noldcode=parts(oldmain,\"start\");newcode=parts(newmain,\"export_start\")\nstores=[x for x in ast.walk(newmain)if isinstance(x,ast.Name)and isinstance(x.ctx,ast.Store)and x.id==\"start\"]\nneed(len(stores)==1,\"timer has exactly one store in the full repaired function\")\nrows=[]\nfor offset in(0,1,32,512,4096,16384):\n for first,delta in((0.0,0.125),(10.25,1.5),(1000.0,0.0),(100000.5,20.25)):\n  raw=b\"x\"*offset+b\"exports(existing)\\n\"+b\"def_tail\\n\";values=[]\n  for control in(oldcode,newcode):\n   clock=iter((first,first+delta));calls=[]\n   def tick():v=next(clock);calls.append(v);return v\n   ns={\"time\":types.SimpleNamespace(monotonic=tick),\"raw\":raw,\"shared\":\"adam_scalar65_66_67_shared_ua_entry_v1\",\"report\":{}}\n   exec(control,ns)\n   need(calls==[first,first+delta],\"only actual start/final clock calls\")\n   values.append(ns)\n  old,new=values\n  need(all(old[k]==new[k]for k in(\"end\",\"old\",\"new\"))and new[\"raw\"]==raw,\"all complete export fragments unchanged\")\n  need(new[\"report\"][\"elapsed_seconds\"]==delta and old[\"report\"][\"elapsed_seconds\"]==first+delta-offset,\"actual offset-independent elapsed and retained old failure witness\")\n  rows.append(dict(export_offset=offset,start_clock=first,end_clock=first+delta,old_elapsed=old[\"report\"][\"elapsed_seconds\"],repaired_elapsed=new[\"report\"][\"elapsed_seconds\"],export_before=pin(new[\"old\"]),export_after=pin(new[\"new\"]),all_export_bytes_identical=True))\nneed(len(rows)==24 and any(x[\"old_elapsed\"]<0 for x in rows)and any(x[\"old_elapsed\"]>180 for x in rows),\"actual negative and oversized old telemetry witnesses\")\nneed(not O.exists(),\"new exact test output\");O.mkdir(mode=0o700)\nreport=dict(schema=\"heptatorch.strict-source.elapsed-only.actual-check.v1\",status=\"PASS_FULL_CONTROL_AST_INVERSE_AND24_EXACT_STATEMENT_TIMING_CASES\",before=pin(before),after=pin(after),whole_AST_inverse=True,repaired_timer_stores=1,renamed_identifier_nodes=3,cases=rows,all_original_source_predicates_and_negatives_unchanged=True,original_source_gate_executed=False,native_executed=False,model_executed=False,historical_report_values_rewritten=False,synthetic_clock_cases_only=True,actual_elapsed_seconds=time.monotonic()-started,actual_CPU_seconds=time.process_time()-cpu,RLIMIT_CPU=list(resource.getrlimit(resource.RLIMIT_CPU)),RLIMIT_AS=list(resource.getrlimit(resource.RLIMIT_AS)))\nb=enc(report)\nwith(O/\"REPORT.json\").open(\"xb\")as f:f.write(b);f.flush();os.fsync(f.fileno())\nneed((O/\"REPORT.json\").read_bytes()==b,\"complete actual report readback\")\nprint(json.dumps(dict(status=report[\"status\"],report=dict(path=str(O/\"REPORT.json\"),**pin(b))),sort_keys=True))\n"
+    ],
+    "created_unix_ms": 1798781785064,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/usr/bin/env",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2cfbfd3e8-17916-413",
+    "idempotency_key": "heptatorch-strict-source-scope-elapsed-clock-fix-v1",
+    "launch_error": "Remote launch outcome unavailable",
+    "launch_state": "launch_unknown",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2cfbfd3e8-17916-413",
+    "request_digest": "a3f946cd9f7acb3731d0b078ae1e2a70891bfdcbb26d3bb7f5e98bd87e3a536f",
+    "request_fingerprint": 11815552946341071671,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2cfbfd3e8-17916-413"
+  },
+  "launch": {
+    "automatic_retry": false,
+    "job_id": "1a2cfbfd3e8-17916-413",
+    "outcome": "unknown",
+    "reconcile_via": "process_status",
+    "state": "launch_unknown",
+    "status_authoritative": false
+  },
+  "local_record_pending": false,
+  "reused": false
+}
