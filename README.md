@@ -58,6 +58,8 @@ The new bundle changes only `client/heptatorch/optim.py`. Its other 13 client fi
 
 SGD supports repeated parameters within one group, emits the established upstream warning and executes each occurrence in order. Repeated occurrences share momentum state; checkpoint numbering reuses the final occurrence's index for the same object. Sharing a parameter across different groups remains rejected. The [source changes and original cohort](tools/current_runtime/sgd_duplicate_parameters_v1/README.md), including baseline constructor failures and the original process-observer failure, are preserved in [Checkpoint209](reports/checkpoint209-root-review/ROOT_REVIEW.json). This client is included in the current installation above.
 
+The [complete F64 high-rank client and native20 records](tools/current_runtime/adam_rankn_frontier_v1/f64_rank64_native20_v1/README.md) are now retained,including all14 client files and the complete206-member raw application archive. [Checkpoint215](reports/checkpoint215-root-review/ROOT_REVIEW.json) also retains all861 original low-rank source,build and application files. Its compression process exceeded its declared CPU bound;that original failure is preserved and grants no resource qualification. Independent byte restoration passed its original bounds. A new offline F64 bundle is undergoing installed regressions.
+
 ## Source and release verification
 
 [Checkpoint208](reports/checkpoint208-root-review/ROOT_REVIEW.json) binds the compact38 source, native build, machine readback and original installation to their exact inputs. [Checkpoint210](reports/checkpoint210-root-review/ROOT_REVIEW.json) adds the complete original native65 record set and installed Half/BF16 cohort.
