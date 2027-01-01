@@ -1,6 +1,12 @@
 # HeptaTorch
 
-## Current continuation: complete high-rank SGD source package
+## Current continuation: complete original finite Owner CI success
+
+[Checkpoint 164](reports/checkpoint164-root-review/ROOT_REVIEW.json) preserves the [complete successful finite Owner CI execution](reports/current4483-finite-owner53077317654-complete-v1/README.md), run **53077317654**, at its exact original head `f73a8615`. The actual model completed **52 entry cases /7 header cases /96 truncated prefixes /2 mutant refusals**, with the 65,536-alias source witness bound. The original system service recorded **9.693 CPU seconds, 9.833 wall seconds and 207,446,016 bytes peak memory** under its original 90 CPU seconds /120 wall seconds /2 GiB limits. The original wait, both stream EOFs and retired cgroup were preserved.
+
+All **40 original artifact members /31,463,493 decoded bytes**, the complete **1,631,154-byte model proof**, and the nested **263-member original source archive** are retained. Root wholly read all 92 payloads and independently reconstructed the 39-part original ZIP, checked every outer and nested member, and checked the full proof population. The readback executed no model again. This is the original finite Owner component for runtime `917d6c66`, with seven explicit word primitives and four Query cuts. Full Query/Owner equivalence, the same-UID user-bus SOURCE gate, full Core grant and newer-source qualifications remain separate requirements.
+
+## Complete high-rank SGD source package
 
 [Checkpoint 163](reports/checkpoint163-root-review/ROOT_REVIEW.json) installs the [complete high-rank SGD package](tools/current_runtime/sgd_rankn_public_v4/framed4506-package-v1/README.md). The new runtime `a9d1d18f` has **4,506 functions /44,592 blocks /210,885 instructions**. The unchanged original builder passed all **64 source units**, complete bodies, ABI/import checks and the module graph in **4.213 seconds**, under the same fourteen source limits. The full **113-file package** changes only the runtime, unit 24, manifest and profile; **109 complete files remain identical**.
 
