@@ -1,0 +1,89 @@
+{
+  "schema": "heptatorch.owner-fusion.root-peer-terminal-resource-repair.v1",
+  "before": {
+    "git_blob_sha": "df1fdddca0a1e746cb74221a11bad6b6b5ce1d92",
+    "bytes": 23844,
+    "sha256": "a9be1db52599acc68a552cbd641afc815734be81e6cd02b48e18c399592c6fea"
+  },
+  "after": {
+    "git_blob_sha": "05d337d447bf1db6072ab4b12a28aed8377a3556",
+    "bytes": 24176,
+    "sha256": "966e840c14abb23fde7d44308f1a764b4705024d351736d352ca4ef94d372b47"
+  },
+  "steps": [
+    {
+      "label": "Fail closed on descendant directory scan errors",
+      "offset": 835,
+      "before_utf8": "def cgroup():",
+      "after_utf8": "def walk_error(error):raise error\ndef cgroup():",
+      "before": {
+        "bytes": 23844,
+        "sha256": "a9be1db52599acc68a552cbd641afc815734be81e6cd02b48e18c399592c6fea"
+      },
+      "after": {
+        "bytes": 23878,
+        "sha256": "2fc671c75786b0ea3f34148412342d8bc22bb465b545a020a772a56cf7822786"
+      }
+    },
+    {
+      "label": "Full descendant observation scan",
+      "offset": 1731,
+      "before_utf8": " for directory,dirs,files in os.walk(path,followlinks=False):\n  group=Path(directory)",
+      "after_utf8": " for directory,dirs,files in os.walk(path,followlinks=False,onerror=walk_error):\n  group=Path(directory)",
+      "before": {
+        "bytes": 23878,
+        "sha256": "2fc671c75786b0ea3f34148412342d8bc22bb465b545a020a772a56cf7822786"
+      },
+      "after": {
+        "bytes": 23897,
+        "sha256": "95f0b6c9d2c1001845a81dc45cfb86e438136b94fc3392b3fbffd8659a2249aa"
+      }
+    },
+    {
+      "label": "Full cleanup member scan",
+      "offset": 4901,
+      "before_utf8": " for directory,dirs,files in os.walk(path,followlinks=False):\n  for token",
+      "after_utf8": " for directory,dirs,files in os.walk(path,followlinks=False,onerror=walk_error):\n  for token",
+      "before": {
+        "bytes": 23897,
+        "sha256": "95f0b6c9d2c1001845a81dc45cfb86e438136b94fc3392b3fbffd8659a2249aa"
+      },
+      "after": {
+        "bytes": 23916,
+        "sha256": "3fa8e5daf147aeb6160b87a78c2fd7fff0b39c5564eb928279e1ea1ef6839233"
+      }
+    },
+    {
+      "label": "Repeat owned descendant kill and drain within original10second cleanup",
+      "offset": 7805,
+      "before_utf8": "  if failure is not None and current is not None:\n   try:killed=terminate_owned(reference)\n   except BaseException as error:cleanup_errors.append(dict(operation='terminate-owned-service-descendants',type=type(error).__name__,message=str(error)))\n   if current.poll()is None:\n    try:current.kill()\n    except ProcessLookupError:pass\n   cleanup_deadline=time.monotonic()+10\n   try:\n    while selector.get_map()and time.monotonic()<cleanup_deadline:drain_pipes(selector,logs,eof,counts,min(0.05,max(0,cleanup_deadline-time.monotonic())))\n    current.wait(timeout=max(0.001,cleanup_deadline-time.monotonic()))\n   except BaseException as error:cleanup_errors.append(dict(operation='drain-and-reap-after-failure',type=type(error).__name__,message=str(error)))\n",
+      "after_utf8": "  if failure is not None and current is not None:\n   cleanup_deadline=time.monotonic()+10\n   try:\n    while time.monotonic()<cleanup_deadline:\n     try:killed=sorted(set(killed+terminate_owned(reference)))\n     except BaseException as error:cleanup_errors.append(dict(operation='terminate-owned-service-descendants',type=type(error).__name__,message=str(error)))\n     if current.poll()is None:\n      try:current.kill()\n      except ProcessLookupError:pass\n     drain_pipes(selector,logs,eof,counts,min(0.05,max(0,cleanup_deadline-time.monotonic())))\n     observed=cgroup()\n     if not selector.get_map()and current.poll()is not None and observed['identity']==reference['identity']and observed['path']==reference['path']and observed['members']==[os.getpid()]:break\n    current.wait(timeout=max(0.001,cleanup_deadline-time.monotonic()))\n   except BaseException as error:cleanup_errors.append(dict(operation='drain-and-reap-after-failure',type=type(error).__name__,message=str(error)))\n",
+      "before": {
+        "bytes": 23916,
+        "sha256": "3fa8e5daf147aeb6160b87a78c2fd7fff0b39c5564eb928279e1ea1ef6839233"
+      },
+      "after": {
+        "bytes": 24144,
+        "sha256": "1de576fb76140dd63a4ddc7576f489ace69de7165fe769848c24ff45e1aba49d"
+      }
+    },
+    {
+      "label": "Include complete inner compiler and linker stderr",
+      "offset": 20046,
+      "before_utf8": "p.name in('stdout.log','stderr.log','COMPLETE64_MACHINE_STACK_PROOF.json.zlib')",
+      "after_utf8": "p.name in('stdout.log','stderr.log','compiler.stderr','link.stderr','COMPLETE64_MACHINE_STACK_PROOF.json.zlib')",
+      "before": {
+        "bytes": 24144,
+        "sha256": "1de576fb76140dd63a4ddc7576f489ace69de7165fe769848c24ff45e1aba49d"
+      },
+      "after": {
+        "bytes": 24176,
+        "sha256": "966e840c14abb23fde7d44308f1a764b4705024d351736d352ca4ef94d372b47"
+      }
+    }
+  ],
+  "whole_forward_and_inverse_replayed": true,
+  "original_VM_native_controllers_unchanged": true,
+  "original14_limits_unchanged": true,
+  "cleanup_deadline_seconds_unchanged": 10
+}

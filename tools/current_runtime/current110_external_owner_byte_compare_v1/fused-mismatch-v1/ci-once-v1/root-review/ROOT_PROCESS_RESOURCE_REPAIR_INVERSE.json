@@ -1,0 +1,132 @@
+{
+  "schema": "heptatorch.owner-fusion.root-terminal-resource-repair.v1",
+  "before": {
+    "git_blob_sha": "e530b10ddda515179ac4790dd0d8c15ec5f08b26",
+    "bytes": 14727,
+    "sha256": "246eedd858780ed12e011e5928c9a742204b20ba05c6b48e23ad07dbb1bf9496"
+  },
+  "after": {
+    "git_blob_sha": "df1fdddca0a1e746cb74221a11bad6b6b5ce1d92",
+    "bytes": 23844,
+    "sha256": "a9be1db52599acc68a552cbd641afc815734be81e6cd02b48e18c399592c6fea"
+  },
+  "steps": [
+    {
+      "label": "Import selectors for actual pipe EOF",
+      "offset": 118,
+      "before_utf8": "import argparse,base64,gzip,hashlib,json,os,re,signal,stat,subprocess,sys,time,traceback,urllib.error,urllib.parse,urllib.request",
+      "after_utf8": "import argparse,base64,gzip,hashlib,json,os,re,selectors,signal,stat,subprocess,sys,time,traceback,urllib.error,urllib.parse,urllib.request",
+      "before": {
+        "bytes": 14727,
+        "sha256": "246eedd858780ed12e011e5928c9a742204b20ba05c6b48e23ad07dbb1bf9496"
+      },
+      "after": {
+        "bytes": 14737,
+        "sha256": "b611c6e7348b53ac5cd0ae81a6f24ca5dc56f2dc785903f25bdc341b3e1b2b05"
+      }
+    },
+    {
+      "label": "Observe owned cgroup and actual process completion",
+      "offset": 835,
+      "before_utf8": "def cgroup():\n lines=Path('/proc/self/cgroup').read_text().splitlines();r=[x.split(':',2)[2]for x in lines if x.startswith('0::')];need(len(r)==1,'one cgroup-v2 path')\n path=Path('/sys/fs/cgroup')/r[0].lstrip('/');result=dict(proc_self_cgroup=lines,path=str(path),pid=os.getpid(),nice=os.getpriority(os.PRIO_PROCESS,0))\n for name in('memory.max','memory.current','memory.peak','memory.events','cpu.max','cgroup.procs'):\n  p=path/name\n  if p.is_file():result[name]=p.read_text()\n return result\n",
+      "after_utf8": "def cgroup():\n lines=Path('/proc/self/cgroup').read_text().splitlines()\n entries=[x.split(':',2)[2]for x in lines if x.startswith('0::')]\n need(len(entries)==1 and entries[0].startswith('/') and '..'not in Path(entries[0]).parts,'one absolute cgroup-v2 path')\n path=Path('/sys/fs/cgroup')/entries[0].lstrip('/')\n need(path!=Path('/sys/fs/cgroup')and path.is_dir()and not path.is_symlink(),'isolated existing service cgroup')\n st=path.stat()\n result=dict(proc_self_cgroup=lines,unified_path=entries[0],path=str(path),identity=dict(device=st.st_dev,inode=st.st_ino),pid=os.getpid(),nice=os.getpriority(os.PRIO_PROCESS,0))\n for name in('memory.max','memory.current','memory.peak','memory.events','cpu.max','cgroup.procs'):\n  p=path/name;need(p.is_file()and not p.is_symlink(),'required cgroup observation '+name);result[name]=p.read_text()\n groups=[];members=set()\n for directory,dirs,files in os.walk(path,followlinks=False):\n  group=Path(directory);need(not group.is_symlink(),'ordinary child cgroup')\n  procs=group/'cgroup.procs';need(procs.is_file(),'complete descendant cgroup membership')\n  pids=sorted(set(int(x)for x in procs.read_text().split()))\n  groups.append(dict(relative_path=group.relative_to(path).as_posix(),pids=pids));members.update(pids)\n result['groups']=sorted(groups,key=lambda row:row['relative_path']);result['members']=sorted(members)\n return result\ndef event_values(raw):\n rows=[line.split()for line in raw.splitlines()]\n need(all(len(row)==2 and row[1].isdigit()for row in rows),'complete memory event counters')\n need(len({row[0]for row in rows})==len(rows),'unique memory event names')\n values={name:int(value)for name,value in rows}\n need({'low','high','max','oom','oom_kill'}<=set(values),'required memory event counters')\n return values\ndef check_resources(reference,observed,idle=False):\n need(observed['pid']==reference['pid']==os.getpid(),'same validation controller')\n need(observed['path']==reference['path']and observed['unified_path']==reference['unified_path']and observed['identity']==reference['identity'],'same actual cgroup identity')\n run_id=os.environ.get('GITHUB_RUN_ID','');attempt=os.environ.get('GITHUB_RUN_ATTEMPT','')\n need(run_id.isdigit()and attempt.isdigit()and Path(reference['path']).name=='hepta-owner-fusion-'+run_id+'-'+attempt+'.service','exact isolated workflow service')\n need(observed['memory.max'].strip()==reference['memory.max'].strip()=='4294967296','original aggregate4GiB memory.max retained')\n need(observed['cpu.max'].split()==reference['cpu.max'].split()and len(observed['cpu.max'].split())==2 and observed['cpu.max'].split()[0]=='max','same actual CPU period and no new quota')\n need(observed['nice']==reference['nice']==0,'original controller nice0 retained')\n for name in('memory.current','memory.peak'):\n  need(observed[name].strip().isdigit()and 0<=int(observed[name])<=4294967296,'bounded actual '+name)\n old=event_values(reference['memory.events']);new=event_values(observed['memory.events'])\n need(new==old,'no memory pressure, limit, or OOM event increase')\n need(os.getpid()in observed['members'],'controller remains in owned cgroup')\n if idle:need(observed['members']==[os.getpid()]and all(not row['pids']for row in observed['groups']if row['relative_path']!='.'),'all owned descendants terminated')\n return dict(same_cgroup_identity=True,memory_max_bytes=4294967296,cpu_max=observed['cpu.max'].strip(),controller_nice=0,memory_event_deltas={key:new[key]-old[key]for key in old},owned_descendants_absent=observed['members']==[os.getpid()])\ndef group_alive(pgid):\n try:os.killpg(pgid,0);return True\n except ProcessLookupError:return False\n except PermissionError:return True\ndef terminate_owned(reference):\n path=Path(reference['path']);st=path.stat()\n need(dict(device=st.st_dev,inode=st.st_ino)==reference['identity'],'same owned service before cleanup')\n need(path!=Path('/sys/fs/cgroup')and path.name.startswith('hepta-owner-fusion-')and path.name.endswith('.service'),'cleanup restricted to this isolated service')\n killed=[]\n for directory,dirs,files in os.walk(path,followlinks=False):\n  for token in(Path(directory)/'cgroup.procs').read_text().split():\n   pid=int(token)\n   if pid==os.getpid():continue\n   try:\n    entries=[line.split(':',2)[2]for line in Path('/proc',str(pid),'cgroup').read_text().splitlines()if line.startswith('0::')]\n    need(len(entries)==1 and(entries[0]==reference['unified_path']or entries[0].startswith(reference['unified_path']+'/')),'cleanup target belongs to owned service')\n    os.kill(pid,signal.SIGKILL);killed.append(pid)\n   except ProcessLookupError:pass\n   except FileNotFoundError:pass\n return sorted(set(killed))\ndef drain_pipes(selector,logs,eof,counts,timeout):\n for key,mask in selector.select(timeout):\n  name=key.data\n  try:chunk=os.read(key.fd,65536)\n  except BlockingIOError:continue\n  if chunk:\n   logs[name].write(chunk);counts[name]+=len(chunk)\n  else:\n   eof[name]=True;selector.unregister(key.fileobj);key.fileobj.close()\ndef run_phase(name,args,timeout,O,reference,phases):\n directory=O/'processes'/name;directory.mkdir(parents=True)\n argv=[sys.executable,'-I','-S','-B',*map(str,args)]\n started=time.monotonic();deadline=started+timeout;current=None;failure=None;cleanup_errors=[];samples=[];killed=[]\n eof=dict(stdout=False,stderr=False);counts=dict(stdout=0,stderr=0);logs={};selector=selectors.DefaultSelector();terminal_cgroup=None;resource_check=None;group_gone=False\n try:\n  initial=cgroup();check_resources(reference,initial,idle=True);samples.append(dict(elapsed_seconds=time.monotonic()-started,observation=initial))\n  logs={key:(directory/(key+'.log')).open('xb')for key in('stdout','stderr')}\n  current=subprocess.Popen(argv,cwd=O,env={'PATH':'/usr/bin:/bin'},stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)\n  for name_,stream in(('stdout',current.stdout),('stderr',current.stderr)):\n   os.set_blocking(stream.fileno(),False);selector.register(stream,selectors.EVENT_READ,name_)\n  next_sample=started\n  while True:\n   now=time.monotonic()\n   if now>=deadline:raise TimeoutError('original phase wall bound reached')\n   if now>=next_sample:\n    observed=cgroup();check_resources(reference,observed);samples.append(dict(elapsed_seconds=now-started,observation=observed));next_sample=now+1\n   drain_pipes(selector,logs,eof,counts,min(0.05,deadline-now))\n   if current.poll()is not None and not selector.get_map():\n    terminal_cgroup=cgroup();resource_check=check_resources(reference,terminal_cgroup)\n    group_gone=not group_alive(current.pid)\n    if group_gone and terminal_cgroup['members']==[os.getpid()]:\n     check_resources(reference,terminal_cgroup,idle=True);current.wait(timeout=max(0.001,deadline-time.monotonic()));break\n  need(current.returncode==0,'actual phase failed '+name)\n except BaseException as error:\n  failure=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\n finally:\n  if failure is not None and current is not None:\n   try:killed=terminate_owned(reference)\n   except BaseException as error:cleanup_errors.append(dict(operation='terminate-owned-service-descendants',type=type(error).__name__,message=str(error)))\n   if current.poll()is None:\n    try:current.kill()\n    except ProcessLookupError:pass\n   cleanup_deadline=time.monotonic()+10\n   try:\n    while selector.get_map()and time.monotonic()<cleanup_deadline:drain_pipes(selector,logs,eof,counts,min(0.05,max(0,cleanup_deadline-time.monotonic())))\n    current.wait(timeout=max(0.001,cleanup_deadline-time.monotonic()))\n   except BaseException as error:cleanup_errors.append(dict(operation='drain-and-reap-after-failure',type=type(error).__name__,message=str(error)))\n  for key in list(selector.get_map().values()):\n   selector.unregister(key.fileobj);key.fileobj.close()\n  selector.close()\n  for stream in logs.values():stream.flush();os.fsync(stream.fileno());stream.close()\n  try:\n   terminal_cgroup=cgroup();resource_check=check_resources(reference,terminal_cgroup,idle=True)\n   group_gone=current is not None and not group_alive(current.pid)\n   need(group_gone,'actual child process group fully terminated')\n   need(current is not None and current.returncode is not None and all(eof.values()),'actual direct reaping and both pipe EOFs')\n  except BaseException as error:\n   if failure is None:failure=dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc())\n   cleanup_errors.append(dict(operation='final-terminal-observations',type=type(error).__name__,message=str(error)))\n  terminal=dict(name=name,argv=argv,cwd=str(O),env={'PATH':'/usr/bin:/bin'},pid=current.pid if current is not None else None,returncode=current.returncode if current is not None else None,timed_out=failure is not None and failure['type']in('TimeoutError','TimeoutExpired'),waited_and_reaped=current is not None and current.returncode is not None,elapsed_seconds=time.monotonic()-started,phase_wall_seconds=timeout,stdout_EOF=eof['stdout'],stderr_EOF=eof['stderr'],stream_bytes_observed=counts,process_group_gone=group_gone,cgroup_terminal=terminal_cgroup,resource_contract=resource_check,resource_samples=samples,cleanup_killed_pids=killed,cleanup_errors=cleanup_errors,error=failure)\n  for key in('stdout','stderr'):\n   path=directory/(key+'.log');terminal[key]=pin(path.read_bytes())if path.is_file()else None\n   if terminal[key]is not None:need(terminal[key]['bytes']==counts[key],'whole pipe log byte count')\n  if terminal['elapsed_seconds']>timeout and failure is None:\n   failure=dict(type='TimeoutError',message='phase terminal readback exceeded original wall bound');terminal.update(error=failure,timed_out=True)\n  put(directory/'PROCESS.json',enc(terminal));phases.append(terminal)\n if failure is not None:raise RuntimeError('phase '+name+' failed: '+failure['type']+': '+failure['message'])\n print(json.dumps(dict(phase=name,status='PASS',elapsed_seconds=terminal['elapsed_seconds']),sort_keys=True),flush=True)\n",
+      "before": {
+        "bytes": 14737,
+        "sha256": "b611c6e7348b53ac5cd0ae81a6f24ca5dc56f2dc785903f25bdc341b3e1b2b05"
+      },
+      "after": {
+        "bytes": 24157,
+        "sha256": "05abf467b134e98fcf128a95e228bdee504c605a6bedb579bb5015dc319a931a"
+      }
+    },
+    {
+      "label": "Validate initial service resource contract",
+      "offset": 13763,
+      "before_utf8": " before=cgroup();need(before.get('memory.max','').strip()=='4294967296'and before.get('cpu.max','').split()[0]=='max'and before['nice']==0,'actual original4GiB aggregate MemoryMax, no new CPU quota, nice0')\n start=time.monotonic();phases=[];error=None;current=None",
+      "after_utf8": " before=cgroup();initial_resource_check=check_resources(before,before,idle=True)\n start=time.monotonic();phases=[];error=None",
+      "before": {
+        "bytes": 24157,
+        "sha256": "05abf467b134e98fcf128a95e228bdee504c605a6bedb579bb5015dc319a931a"
+      },
+      "after": {
+        "bytes": 24018,
+        "sha256": "6061204eb0be6f9a2788db1401f3f29909f55076c062a0b95db2c39974f123f7"
+      }
+    },
+    {
+      "label": "Use pipe and descendant aware stage runner",
+      "offset": 14647,
+      "before_utf8": " def run(name,args,timeout):\n  nonlocal current\n  directory=O/'processes'/name;directory.mkdir(parents=True)\n  argv=[sys.executable,'-I','-S','-B',*map(str,args)];started=time.monotonic()\n  with(directory/'stdout.log').open('xb')as out,(directory/'stderr.log').open('xb')as err:\n   current=subprocess.Popen(argv,cwd=O,env={'PATH':'/usr/bin:/bin'},stdout=out,stderr=err,start_new_session=True)\n   pid=current.pid;timed_out=False\n   try:code=current.wait(timeout=timeout)\n   except BaseException:\n    timed_out=True\n    try:os.killpg(current.pid,signal.SIGKILL)\n    except ProcessLookupError:pass\n    current.wait(timeout=10);raise\n   finally:\n    terminal=dict(name=name,argv=argv,cwd=str(O),env={'PATH':'/usr/bin:/bin'},pid=pid,returncode=current.returncode,timed_out=timed_out,waited_and_reaped=current.returncode is not None,elapsed_seconds=time.monotonic()-started)\n    out.flush();err.flush()\n    terminal.update(stdout=pin((directory/'stdout.log').read_bytes()),stderr=pin((directory/'stderr.log').read_bytes()),stdout_EOF=True,stderr_EOF=True);put(directory/'PROCESS.json',enc(terminal));phases.append(terminal);current=None\n  need(code==0,'actual phase failed '+name)\n  print(json.dumps(dict(phase=name,status='PASS',elapsed_seconds=terminal['elapsed_seconds']),sort_keys=True),flush=True)\n",
+      "after_utf8": " def run(name,args,timeout):return run_phase(name,args,timeout,O,before,phases)\n",
+      "before": {
+        "bytes": 24018,
+        "sha256": "6061204eb0be6f9a2788db1401f3f29909f55076c062a0b95db2c39974f123f7"
+      },
+      "after": {
+        "bytes": 22801,
+        "sha256": "0990f4119cd1afcaba1a3a064c6ab50f36c44b198138363927a7c54540caf9b7"
+      }
+    },
+    {
+      "label": "Require final resource and all descendant terminal evidence",
+      "offset": 17560,
+      "before_utf8": "  if current is not None:\n   try:os.killpg(current.pid,signal.SIGKILL)\n   except ProcessLookupError:pass\n   current.wait(timeout=10)\n  after=cgroup();report=dict(schema='heptatorch.owner-fusion.once-ci-result.v1',status='PASS_OWNER_FUSION_VM_UNIT27_REUSED63_LINK_MACHINE_STACK'if error is None else'FAIL_OWNER_FUSION_VALIDATION',error=error,phases=phases,elapsed_seconds=time.monotonic()-start,cgroup_before=before,cgroup_after=after,original14_limits=index['original14_limits'],all_original_resource_limits_retained=True,actual_source_candidate=dict(bytes=707149,sha256='ca52b4e8543e19203431a6063fc81d96938a37d1da650fe5f671fdcb9b747df7'),native_application_executed=False,runtime_qualified=False,fresh65_qualified=False,full_PyTorch_rewrite_complete=False,whole_worker_speedup_measured=False,registry_changed=False,production_defaults_changed=False,repository_written=False)\n",
+      "after_utf8": "  after=None;final_resource_check=None;resource_error=None\n  try:\n   after=cgroup();final_resource_check=check_resources(before,after,idle=True)\n   need(time.monotonic()-start<=600,'original complete validation wall bound retained')\n   need(len(phases)==5 and all(p['error']is None and p['waited_and_reaped']and p['stdout_EOF']and p['stderr_EOF']and p['process_group_gone']and p['resource_contract']['owned_descendants_absent']for p in phases),'five complete actual process and resource obligations')\n  except BaseException as e:\n   resource_error=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n   if error is None:error=resource_error\n  report=dict(schema='heptatorch.owner-fusion.once-ci-result.v1',status='PASS_OWNER_FUSION_VM_UNIT27_REUSED63_LINK_MACHINE_STACK'if error is None else'FAIL_OWNER_FUSION_VALIDATION',error=error,phases=phases,elapsed_seconds=time.monotonic()-start,cgroup_before=before,cgroup_after=after,initial_resource_check=initial_resource_check,final_resource_check=final_resource_check,resource_error=resource_error,original14_limits=index['original14_limits'],all_original_resource_limits_retained=error is None and resource_error is None,actual_source_candidate=dict(bytes=707149,sha256='ca52b4e8543e19203431a6063fc81d96938a37d1da650fe5f671fdcb9b747df7'),native_application_executed=False,runtime_qualified=False,fresh65_qualified=False,full_PyTorch_rewrite_complete=False,whole_worker_speedup_measured=False,registry_changed=False,production_defaults_changed=False,repository_written=False)\n",
+      "before": {
+        "bytes": 22801,
+        "sha256": "0990f4119cd1afcaba1a3a064c6ab50f36c44b198138363927a7c54540caf9b7"
+      },
+      "after": {
+        "bytes": 23472,
+        "sha256": "96c21aa5a136d47a01b3086967e175145761c1deafc70973913ded63cc4a28b0"
+      }
+    },
+    {
+      "label": "Include all actual process logs and VM payload bodies",
+      "offset": 19727,
+      "before_utf8": "p.name in small or p.name=='COMPLETE64_MACHINE_STACK_PROOF.json.zlib'or '/mutants/'in p.as_posix()or '/fusion-mutants/'in p.as_posix()",
+      "after_utf8": "p.name in small or p.name in('stdout.log','stderr.log','COMPLETE64_MACHINE_STACK_PROOF.json.zlib')or '/mutants/'in p.as_posix()or '/fusion-mutants/'in p.as_posix()or '/payloads/'in p.as_posix()",
+      "before": {
+        "bytes": 23472,
+        "sha256": "96c21aa5a136d47a01b3086967e175145761c1deafc70973913ded63cc4a28b0"
+      },
+      "after": {
+        "bytes": 23531,
+        "sha256": "969813186c818ca679949a34efc0b6b6e4bb1859d88b9a13ecb195fa51fd051b"
+      }
+    },
+    {
+      "label": "State complete selected log scope",
+      "offset": 20383,
+      "before_utf8": "purpose='all complete selected report and VM event stream bodies'",
+      "after_utf8": "purpose='all complete selected reports, process stdout/stderr, VM events and VM input/output payload bodies; complete original archive and checkout inputs remain in the full artifact'",
+      "before": {
+        "bytes": 23531,
+        "sha256": "969813186c818ca679949a34efc0b6b6e4bb1859d88b9a13ecb195fa51fd051b"
+      },
+      "after": {
+        "bytes": 23649,
+        "sha256": "6cd858be363a3762a355b1d829957fb1d9900be80525f8fb8c69d40a1887463d"
+      }
+    },
+    {
+      "label": "State log replay scope explicitly",
+      "offset": 22480,
+      "before_utf8": "whole_native_product_readback_supported=True,native_application_executed=False,execution_budgets_changed=False",
+      "after_utf8": "whole_native_product_readback_supported=True,complete_VM_input_output_payloads_included=True,complete_process_stdout_stderr_included=True,entire_checkout_and_original_archive_in_log=False,complete_artifact_preserves_all_inputs_outputs=True,native_application_executed=False,execution_budgets_changed=False",
+      "before": {
+        "bytes": 23649,
+        "sha256": "6cd858be363a3762a355b1d829957fb1d9900be80525f8fb8c69d40a1887463d"
+      },
+      "after": {
+        "bytes": 23844,
+        "sha256": "a9be1db52599acc68a552cbd641afc815734be81e6cd02b48e18c399592c6fea"
+      }
+    }
+  ],
+  "whole_forward_and_inverse_replayed": true,
+  "original_VM_native_controllers_unchanged": true,
+  "original14_limits_unchanged": true,
+  "original_outer_4GiB_600seconds_unchanged": true,
+  "actual_execution": false
+}

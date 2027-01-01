@@ -1,0 +1,80 @@
+name: HeptaTorch Owner fusion once
+"on":
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/heptatorch-owner-fusion-once-v1.yml
+      - tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/TRIGGER.json
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: heptatorch-owner-fusion-once-v1
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'TrillionniumFoundation/HeptaTorch' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/heptatorch-owner-fusion-once-v1.yml
+            /tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/
+      - name: Fetch exact original artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/RUN_ONCE.py" \
+            --mode fetch --controls "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1" \
+            --output "$RUNNER_TEMP/heptatorch-owner-fusion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Exercise actual pipe terminals and strict resource refusal helpers
+        shell: bash
+        run: |
+          set -euo pipefail
+          fusion_controls="$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1"
+          fusion_root="$RUNNER_TEMP/heptatorch-owner-fusion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          fusion_test="$fusion_root/executor-protocol"
+          mkdir "$fusion_test"
+          cp "$fusion_controls/RUN_ONCE.py" "$fusion_controls/TEST_PROCESS_AND_RESOURCES.py" "$fusion_test/"
+          python3 -I -S -B "$fusion_test/TEST_PROCESS_AND_RESOURCES.py"
+      - name: Run complete frozen validation under original aggregate bound
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo systemd-run --wait --pipe --collect \
+            --unit="hepta-owner-fusion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --uid="$(id -u)" --gid="$(id -g)" \
+            --working-directory="$GITHUB_WORKSPACE" \
+            --property=MemoryMax=4294967296 --property=RuntimeMaxSec=600 --property=Nice=0 --property=KillMode=control-group \
+            --setenv="GITHUB_REPOSITORY=$GITHUB_REPOSITORY" --setenv="GITHUB_SHA=$GITHUB_SHA" \
+            --setenv="GITHUB_RUN_ID=$GITHUB_RUN_ID" --setenv="GITHUB_RUN_ATTEMPT=$GITHUB_RUN_ATTEMPT" \
+            --setenv="GITHUB_JOB=$GITHUB_JOB" \
+            /usr/bin/python3 -I -S -B "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/RUN_ONCE.py" \
+            --mode execute --controls "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1" \
+            --output "$RUNNER_TEMP/heptatorch-owner-fusion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Seal complete artifacts and bounded full evidence log
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I -S -B "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/RUN_ONCE.py" \
+            --mode seal --controls "$GITHUB_WORKSPACE/tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1" \
+            --output "$RUNNER_TEMP/heptatorch-owner-fusion-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Upload complete inputs products and proof
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-fused-mismatch-complete-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/heptatorch-owner-fusion-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          retention-days: 30

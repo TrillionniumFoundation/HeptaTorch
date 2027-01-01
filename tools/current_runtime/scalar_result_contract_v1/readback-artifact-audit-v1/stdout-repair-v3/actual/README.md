@@ -1,0 +1,9 @@
+# Actual complete stdout repair verification
+
+The exact repaired auditor (57,856 bytes / 26137f11704b62aa675550cb8ac34f3bd842cd7cc7cc578df1a53b05ff8160f9) passed its complete source-owned helper against all 110 actual fixture inputs and all 30 declared refusals. Actual outer elapsed time was 2.1737077870002395 seconds, exit zero, both EOF, empty stderr, reaped process and empty process group. The independent local diagnostic used 90 CPU / 120 alarm / 150 outer / 256 MiB address space / nice 19 and grants no aggregate-memory qualification.
+
+The full 2,155,503-byte proof retains every mutated stdout, changed file byte, traceback and restoration. The lossless 128-member capsule is 2,970,064 bytes / b590beef1f02246065b4ec1b55a35def899b24e1c3ac9bc3fd7d71cd76849b9a, contains 18,508,426 decoded bytes and includes all 110 actual fixture files, exact controllers, full process records, proof and full origin census. All members were checked for CRC/SHA/GitSHA/EOF; six fully read Git transport parts preserve every byte.
+
+The previous v3 capture succeeded before executor reset removed its temporary files. The separately identified v4 capture recovered the same official 287,476,493-byte failure artifact and fully read all 1,336 members / 644,877,214 decoded bytes, exiting zero in 35.52543021599922 seconds. That whole official ZIP is not inside this smaller capsule and its complete Git transport remains outstanding.
+
+The prepared ledger remains a historical preparation record. This receipt adds the later actual 30-control result. The formal workflow must still run its unchanged aggregate 4 GiB, 1500/1800 limits, seven proof streams, six semantic refusals and original resource bindings. No native, compiler, linker or Torch was run; qualification, registry and all denominators remain unchanged.

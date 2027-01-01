@@ -1,6 +1,21 @@
 # HeptaTorch
 
-## Current continuation: original CI readback and HIA implementation
+## Current continuation: executable Owner validation and Scalar evidence repair
+
+The [Owner fused mismatch pipeline](tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/README.md) is now installed for one explicit validation. It preserves all **4,160 original VM cases, eight original mutations and seven added fusion mutations**, compiles the new unit27, reuses exactly63 bound original objects, links once and repeats every original64 machine/stack/startup check. The original14 limits, **4GiB aggregate /600-second** outer bound and original per-stage limits remain fixed.
+
+Root repaired two admission gaps before this first trigger: process completion now requires actual pipe EOF, direct-child reaping and absence of all owned descendants; resource acceptance checks the same cgroup identity and limits before, during and after execution. The complete artifact and bounded log transport retain all current process streams, VM payloads, object and image bodies. A four-process terminal test and26 explicitly synthetic resource refusals run before formal HIA validation. Local execution of that new test was blocked by the disconnected executor; its CI outcome is still required.
+
+The [fixed current4483 finite Owner component](tools/current_runtime/current4483_fixed_finite_owner_actions_v1/README.md) is also installed as one push-triggered validation. Its full112-input independent source review actually passed in **3.493 seconds**, including every member of the original263-member archive, the exact two model-source edits and the unchanged VM. It retains all52 normal/adversarial entries, seven headers,96 truncations, two semantic mutants, the65536 maximum alias bound, seven word cuts and four Query cuts under the original **90 CPU /120 wall seconds /2GiB** limits. That source review does not substitute for actual model execution or full SOURCE/Core admission.
+
+The repaired Scalar audit was triggered by checkpoint148 at run [53059745018](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53059745018); the latest observed state is queued. Its complete local30-refusal execution now has all128 original artifact members and all110 fixture files installed through the full six-part transport. The separate fresh Scalar pair model has completed with its original budgets; transfer of its complete new proof is being finished before it can be admitted.
+
+[Checkpoint 149](reports/checkpoint149-root-review/ROOT_REVIEW.json) records the complete source relations, both independent reviews, the initial preflight results and the new executor's unexecuted local test state. Full SOURCE admission, the two complete numerical clients, the Scalar private native entry and the remaining subsystem contracts continue separately.
+
+The target remains **2,590 native declarations,688 derivatives and17 subsystem contracts**. Canonical qualification remains **0 /0 /0,HOLD**. These workflows execute fixed validation jobs and have no schedule.
+
+
+## Checkpoint148 native build, fresh origin and HIA implementation
 
 The original [four-stage native run](reports/current110-native53033591531-complete-log-v1/ROOT_ORIGINAL_REPORT_REVIEW.json) **completed successfully** at fixed source head `5df7a9d5`. Its four toolchain processes, fresh 64 compiler processes plus linker, and all 64 machine/stack inspections passed under observed **4 GiB aggregate cgroups / 600-second stage limits**. Root recovered all 44 complete report/stream records from the original job log with independent gzip CRC, ISIZE, EOF and SHA checks, including the **4,053,680-byte complete machine proof**. All 64 object hashes equal the separately recovered original local request bodies. The image reports agree at **16,719,872 bytes**, with **57,344 bytes** of headroom; required stack remains **472,848 bytes**. Application and numerical qualification remain pending.
 

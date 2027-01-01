@@ -1,0 +1,15 @@
+# Independent repaired fusion runner review
+
+The independent checker actually ran in functions V8 in 84 ms and passed all six whole-source obligation groups. The exact final runner is Git05d337d447bf1db6072ab4b12a28aed8377a3556 (24,176 bytes; SHA256966e840c14abb23fde7d44308f1a764b4705024d351736d352ca4ef94d372b47). The exact prepared four-pipe/26-resource-refusal test is Git6c054c7ef870c5d93f034995ca1290f6381297ad. Neither the Python tests nor the Owner model was executed by this review; the executor was offline.
+
+The complete 2,689-byte five-stage block is byte-identical to the originally frozen runner e530b10ddda515179ac4790dd0d8c15ec5f08b26, including order, arguments, 100/100/160/160/160 phase limits, all 4,160 original model cases, eight original and seven new mutants, and full machine/stack admission. Eight complete top-level control bodies are unchanged.
+
+The repaired lifecycle uses actual nonblocking stdout/stderr pipes. A stream receives EOF only when os.read returns zero bytes. Success requires zero direct exit, direct reaping, both EOFs, process-group disappearance and no remaining cgroup descendants. Resource checks bind the same cgroup path/device/inode and controller PID, actual4GiB limit, identical no-quota CPU period, nice0 and all memory-event counters; phase sampling occurs once per second and terminal observations are required. Failed phases remain failed after cleanup.
+
+Three review findings were fixed in this exact version: both cgroup walkers propagate traversal failures; compiler.stderr and link.stderr join the complete log capsule; failed-phase cleanup repeatedly scans and terminates owned descendants while draining pipes within the original ten-second cleanup window. The whole600-second validation limit and original phase limits remain. Cleanup is termination work and does not authorize extended validation.
+
+The prepared preflight contains four actual Python child scenarios: binary streams, nonzero exit, direct timeout, and a setsid orphan descendant. Its cgroup/resource observations are explicitly synthetic, and the child-subreaper collects the orphan. It cannot replace actual formal-service resource admission. Run it from an artifact-owned copy of both files: it writes ROOT/actual-v1 relative to its script. The preflight must fail before formal HIA validation if any fixture fails.
+
+The seal keeps full VM input/output payloads, process logs and full object/image transports at the unchanged64MiB decoded and24MiB emitted caps. The complete artifact remains required. This review neither changes refs/defaults/registry nor grants runtime/fresh65/full-PyTorch qualification.
+
+Reproduce the pure V8 review by evaluating HASH_BYTES.js as a function and calling it, evaluating REVIEW_RUNNER.js as a function, then passing {before:<complete old runner UTF-8>, after:<complete exact final runner UTF-8>, tests:<complete exact preflight UTF-8>} and the hash helper object. Inputs are fully pinned before checking. The proof records all exact assertions, unchanged body pins, full stage text and relevant whole new helper bodies.
