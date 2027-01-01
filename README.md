@@ -1,6 +1,12 @@
 # HeptaTorch
 
-## Current continuation: complete Core calls and parent gate integration
+## Current continuation: restore original native header dependencies
+
+[Checkpoint 162](reports/checkpoint162-root-review/ROOT_REVIEW.json) repairs the [relocated original native header dependency](tools/current_runtime/current4483_relocated_native_headers_v1/README.md) for both fixed empty-tensor candidates. Runs **53080318828** and **53076672427** passed source checks and all four original linker rebuilds, then failed before the first native compiler child because the moved controller could not find its same-directory `CHECK_COMPLETE_ORIGINAL_HEADER.py`.
+
+The exact original **24,974-byte helper** is now installed at both paths and included in the complete preparation input lists: **91 and 81 files**, with every old entry retained. The actual original reader passed all eight sibling reads and repeated version checks in **0.320 seconds**. Both complete failed job logs, all **54 original log records /2,031,258 decoded bytes**, and both original native reports are preserved and independently checked. The HIA sources, existing controllers, both original workflows and all source/native resource limits remain unchanged. The updated explicit triggers request new executions; their native, machine, SOURCE and Core results must be observed separately.
+
+## Complete Core calls and parent gate integration
 
 [Checkpoint 161](reports/checkpoint161-root-review/ROOT_REVIEW.json) installs the [complete current4483 Core call integration](tools/current_runtime/current4483_full_core_call_integration_v1/README.md) and its [parent gate task](tools/current_runtime/current4483_core_parent_gate_integration_v1/README.md). The new complete modules preserve the entire original 137,873-byte Core and 40,188-byte parent modules. Root replayed the main, binding and all 26 parent-class edits forward and backward. Graph, Adjoint, Getter, Client and Owner calls retain the original permission barrier, process cleanup and complete population requirements.
 
