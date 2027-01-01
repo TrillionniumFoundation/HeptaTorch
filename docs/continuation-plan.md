@@ -1,6 +1,24 @@
 # HeptaTorch continuation plan
 
-## Current continuation: executable Owner validation and Scalar evidence repair
+## Current continuation: HIA empty-gradient repair and complete source construction
+
+The [empty positive-stride HIA candidate](../tools/current_runtime/current4483_empty_positive_strides_v1/README.md) repairs an actual Half/BFloat16 backward failure. One comparison in `te_empty_contiguous` now accepts the admitted positive strides of empty tensors. The complete candidate retains 4,483 functions, 44,388 blocks and 210,013 instructions; 4,482 function bodies and 63 physical units stay byte-identical. The original 14 limits and all ABI/call signatures remain fixed.
+
+The unchanged original HIA interpreter passed the whole **six-case** cohort across both dtypes and ranks 5, 17 and 64 in **39.112 seconds**. Each old backward rejects; each candidate backward creates a valid empty gradient and the next backward advances its version from 1 to 2. A separate **149-case** batch passed in **33.119 seconds**, covering all five direct callers, signed-stride rejections, malformed metadata, actual first traps, nonempty paths and capacity edges. Both complete batches retain their original 90 CPU /120 wall-second limits. The first six-case timeout remains recorded; only the output directory and gzip observer level changed for the passing run.
+
+The executable [APPLY_CANDIDATE.py](../tools/current_runtime/current4483_empty_positive_strides_v1/controls/APPLY_CANDIDATE.py) has actually rebuilt the entire candidate runtime, all 64 units and manifest, then rechecked every output with the unchanged full builder in **0.967 seconds**. An independent full64 source check also passed in **1.799 seconds**. These Mac source/interpreter executions do not establish Linux aggregate-memory or native-image admission. Zero strides on nonsingleton dimensions and unrestricted empty-layout parity remain outside this increment.
+
+The complete 513-file local evidence archive has been verified, including all 485 original gzip bodies and 650,541,600 decoded bytes. The core delivery includes complete changed HIA sources, the application entry, original VM/builder, actual reports, terminal streams, original failures and source relations. Full Git transport of the 16,119,924-byte archive is still being completed; its index is not substituted for the missing transport bodies.
+
+The [complete current4483 semantic/Owner source constructor](../tools/current_runtime/current4483_semantic_owner_source_integration_v1/README.md) is installed as a single exact-path push validation. It retains all original 147 edit prefixes, all 33 projections, all 210 Core35/Query163/root12 input roles and all 27 helpers. Its whole-source inverses cover all 13 added functions and 11 changed originals, with the original eight and 24 additional construction refusals. Root independently checked all 30 payloads, complete derivations, all input paths in main and every original source body. The standalone constructor uses 60 CPU /90 wall seconds /2 GiB. Full SOURCE retains its separate 180 inner /420 outer seconds /2 GiB obligations.
+
+Root also actually ran the final Owner runner's complete syntax checks and all 26 unchanged resource-admission refusal cases on Mac. The refusal fixtures are synthetic; the four actual Linux process-lifecycle cases and formal native validation remain with the existing [Owner fusion run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53062821900). That run, the [finite Owner run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53062821796) and the repaired [Scalar audit](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53059745018) were still queued at the latest read. No duplicate job was dispatched.
+
+[Checkpoint 150](../reports/checkpoint150-root-review/ROOT_REVIEW.json) binds these exact source changes, actual diagnostics, original failures and remaining evidence boundaries. Current work continues on complete SOURCE/Core execution, exact adaptation of the two changed read primitives, the Scalar native entry with its original close function and a fresh complete parent proof, new-candidate native/machine/stack admission, and the full original numerical clients.
+
+The full target remains **2,590 native declarations, 688 derivatives and 17 subsystem contracts**. Canonical qualification remains **0 /0 /0, HOLD**. No new full-target or production qualification is inferred from these finite source checks.
+
+## Checkpoint149: executable Owner validation and Scalar evidence repair
 
 The [Owner fused mismatch pipeline](../tools/current_runtime/current110_external_owner_byte_compare_v1/fused-mismatch-v1/ci-once-v1/README.md) is now installed for one explicit validation. It preserves all **4,160 original VM cases, eight original mutations and seven added fusion mutations**, compiles the new unit27, reuses exactly63 bound original objects, links once and repeats every original64 machine/stack/startup check. The original14 limits, **4GiB aggregate /600-second** outer bound and original per-stage limits remain fixed.
 

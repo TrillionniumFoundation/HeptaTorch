@@ -1,0 +1,61 @@
+{
+  "schema": "heptatorch.current4483.source-construction.original-manager-observation-derivation.v1",
+  "original_source": "75289afb9e6701d0463df391af1c33b19e885355",
+  "original": "def manager_seconds(value):\n    if value==\"2min\":return 120\n    if value==\"120s\":return 120\n    if value==\"120000000us\":return 120\n    raise AssertionError(\"unexpected exact120s manager duration \"+repr(value))\ndef cgroup_observation(unit):\n    raw=Path(\"/proc/self/cgroup\").read_text()\n    rows=[x[3:]for x in raw.splitlines()if x.startswith(\"0::\")]\n    need(len(rows)==1,\"one unified actual cgroup\")\n    cg=rows[0];need(cg.startswith(\"/\")and\"..\"not in PurePosixPath(cg).parts,\"safe actual cgroup\")\n    root=Path(\"/sys/fs/cgroup\");path=root/cg.lstrip(\"/\")\n    need(path.is_dir(),\"actual cgroup directory\")\n    props=[\"ControlGroup\",\"MainPID\",\"ExecMainPID\",\"User\",\"MemoryMax\",\"MemoryAccounting\",\"RuntimeMaxUSec\",\"LimitCPU\",\"LimitAS\",\"KillMode\",\"InvocationID\",\"ActiveState\",\"SubState\"]\n    process=subprocess.run([\"/usr/bin/systemctl\",\"show\",unit,\"--no-pager\",\"--property=\"+\",\".join(props)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=5,check=False)\n    need(process.returncode==0 and process.stderr==b\"\",\"complete manager observation\")\n    text=process.stdout.decode();pairs=dict(x.split(\"=\",1)for x in text.splitlines()if\"=\"in x)\n    need(set(pairs)==set(props),\"all manager properties\")\n    need(pairs[\"ControlGroup\"]==cg and int(pairs[\"MainPID\"])==os.getpid()and int(pairs[\"ExecMainPID\"])==os.getpid(),\"actual own unit process\")\n    need(pairs[\"User\"]in(str(os.getuid()),pwd.getpwuid(os.getuid()).pw_name),\"actual same UID service\")\n    need(pairs[\"MemoryMax\"]==\"2147483648\"and pairs[\"MemoryAccounting\"]==\"yes\"and manager_seconds(pairs[\"RuntimeMaxUSec\"])==120,\"original2GiB120s manager limits\")\n    need(pairs[\"LimitCPU\"]==\"90\"and pairs[\"LimitAS\"]==\"2147483648\"and pairs[\"KillMode\"]==\"control-group\",\"original90CPU2GiBAS and complete group cleanup\")\n    need(pairs[\"ActiveState\"]==\"active\"and pairs[\"SubState\"]==\"running\"and len(pairs[\"InvocationID\"])==32,\"live unique original invocation\")\n    values={n:(path/n).read_text()for n in(\"memory.max\",\"memory.current\",\"memory.peak\",\"memory.events\",\"cpu.stat\",\"pids.current\")}\n    need(values[\"memory.max\"].strip()==\"2147483648\",\"actual cgroup2GiB\")\n    ancestors=[];walk=path\n    while True:\n        ancestors.append({\"path\":str(walk),\"cpu.max\":(walk/\"cpu.max\").read_text()if(walk/\"cpu.max\").exists()else None,\"memory.max\":(walk/\"memory.max\").read_text()if(walk/\"memory.max\").exists()else None})\n        if walk==root:break\n        walk=walk.parent\n    return {\"proc_self_cgroup\":raw,\"path\":cg,\"pid\":os.getpid(),\"uid\":os.getuid(),\"unit\":unit,\"manager_stdout\":text,\"manager_stderr\":\"\",\"manager_exit\":0,\"properties\":pairs,\"kernel_files\":values,\"ancestors\":ancestors}\n\n",
+  "current": "def manager_seconds(value):\n    if value==\"1min 30s\":return 90\n    if value==\"90s\":return 90\n    if value==\"90000000us\":return 90\n    raise AssertionError(\"unexpected exact90s manager duration \"+repr(value))\ndef cgroup_observation(unit):\n    raw=Path(\"/proc/self/cgroup\").read_text()\n    rows=[x[3:]for x in raw.splitlines()if x.startswith(\"0::\")]\n    need(len(rows)==1,\"one unified actual cgroup\")\n    cg=rows[0];need(cg.startswith(\"/\")and\"..\"not in PurePosixPath(cg).parts,\"safe actual cgroup\")\n    root=Path(\"/sys/fs/cgroup\");path=root/cg.lstrip(\"/\")\n    need(path.is_dir(),\"actual cgroup directory\")\n    props=[\"ControlGroup\",\"MainPID\",\"ExecMainPID\",\"User\",\"MemoryMax\",\"MemoryAccounting\",\"RuntimeMaxUSec\",\"LimitCPU\",\"LimitAS\",\"KillMode\",\"InvocationID\",\"ActiveState\",\"SubState\"]\n    process=subprocess.run([\"/usr/bin/systemctl\",\"show\",unit,\"--no-pager\",\"--property=\"+\",\".join(props)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=5,check=False)\n    need(process.returncode==0 and process.stderr==b\"\",\"complete manager observation\")\n    text=process.stdout.decode();pairs=dict(x.split(\"=\",1)for x in text.splitlines()if\"=\"in x)\n    need(set(pairs)==set(props),\"all manager properties\")\n    need(pairs[\"ControlGroup\"]==cg and int(pairs[\"MainPID\"])==os.getpid()and int(pairs[\"ExecMainPID\"])==os.getpid(),\"actual own unit process\")\n    need(pairs[\"User\"]in(str(os.getuid()),pwd.getpwuid(os.getuid()).pw_name),\"actual same UID service\")\n    need(pairs[\"MemoryMax\"]==\"2147483648\"and pairs[\"MemoryAccounting\"]==\"yes\"and manager_seconds(pairs[\"RuntimeMaxUSec\"])==90,\"original2GiB90s manager limits\")\n    need(pairs[\"LimitCPU\"]==\"60\"and pairs[\"LimitAS\"]==\"2147483648\"and pairs[\"KillMode\"]==\"control-group\",\"original60CPU2GiBAS and complete group cleanup\")\n    need(pairs[\"ActiveState\"]==\"active\"and pairs[\"SubState\"]==\"running\"and len(pairs[\"InvocationID\"])==32,\"live unique original invocation\")\n    values={n:(path/n).read_text()for n in(\"memory.max\",\"memory.current\",\"memory.peak\",\"memory.events\",\"cpu.stat\",\"pids.current\")}\n    need(values[\"memory.max\"].strip()==\"2147483648\",\"actual cgroup2GiB\")\n    ancestors=[];walk=path\n    while True:\n        ancestors.append({\"path\":str(walk),\"cpu.max\":(walk/\"cpu.max\").read_text()if(walk/\"cpu.max\").exists()else None,\"memory.max\":(walk/\"memory.max\").read_text()if(walk/\"memory.max\").exists()else None})\n        if walk==root:break\n        walk=walk.parent\n    return {\"proc_self_cgroup\":raw,\"path\":cg,\"pid\":os.getpid(),\"uid\":os.getuid(),\"unit\":unit,\"manager_stdout\":text,\"manager_stderr\":\"\",\"manager_exit\":0,\"properties\":pairs,\"kernel_files\":values,\"ancestors\":ancestors}\n\n",
+  "edits": [
+    [
+      "if value==\"2min\":return 120",
+      "if value==\"1min 30s\":return 90"
+    ],
+    [
+      "if value==\"120s\":return 120",
+      "if value==\"90s\":return 90"
+    ],
+    [
+      "if value==\"120000000us\":return 120",
+      "if value==\"90000000us\":return 90"
+    ],
+    [
+      "\"unexpected exact120s manager duration \"",
+      "\"unexpected exact90s manager duration \""
+    ],
+    [
+      "manager_seconds(pairs[\"RuntimeMaxUSec\"])==120,\"original2GiB120s manager limits\"",
+      "manager_seconds(pairs[\"RuntimeMaxUSec\"])==90,\"original2GiB90s manager limits\""
+    ],
+    [
+      "pairs[\"LimitCPU\"]==\"90\"",
+      "pairs[\"LimitCPU\"]==\"60\""
+    ],
+    [
+      "\"original90CPU2GiBAS and complete group cleanup\"",
+      "\"original60CPU2GiBAS and complete group cleanup\""
+    ]
+  ],
+  "complete_source_before_and_after": true,
+  "unchanged_checks": [
+    "same actual PID and UID",
+    "all manager properties",
+    "2GiB aggregate and AS",
+    "control-group cleanup",
+    "actual invocation",
+    "all ancestor cpu.max and memory.max"
+  ],
+  "old_component": {
+    "CPU": 90,
+    "wall": 120,
+    "memory": 2147483648
+  },
+  "new_source_construction": {
+    "CPU": 60,
+    "wall": 90,
+    "memory": 2147483648
+  },
+  "original_SOURCE": {
+    "inner": 180,
+    "outer": 420,
+    "memory": 2147483648
+  },
+  "actual_Linux_run": null
+}

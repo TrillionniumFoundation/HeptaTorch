@@ -1,0 +1,213 @@
+{
+  "schema": "heptatorch.current4483.semantic-owner-source.workflow-complete-inverse.v1",
+  "before": {
+    "git_blob_sha": "8ddf9f172541ea7d3163713959f2343f84db06fa",
+    "source": "name: Fixed current4483 finite Owner model and complete custody v1\n\n\"on\":\n  push:\n    branches: [main]\n    paths:\n      - 'tools/current_runtime/current4483_fixed_finite_owner_actions_v1/TRIGGER.json'\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: fixed-current4483-finite-owner-v1-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  finite-owner:\n    if: ${{ github.event_name == 'push' && github.run_attempt == 1 }}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    steps:\n      - name: Create one new component identity\n        id: root\n        shell: bash\n        run: |\n          set -euo pipefail\n          root=\"$(mktemp -d \"$RUNNER_TEMP/heptatorch-fixed-finite-owner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-XXXXXX\")\"\n          printf 'OWNER_COMPONENT_ROOT=%s\\n' \"$root\" >> \"$GITHUB_ENV\"\n          printf 'path=%s\\n' \"$root\" >> \"$GITHUB_OUTPUT\"\n          /usr/bin/python3 -I -S -B - \"$root\" <<'PY'\n          import json,os,sys\n          from pathlib import Path\n          p=Path(sys.argv[1])/\"GENERATION.json\"\n          data={\"schema\":\"heptatorch.current4483.finite-owner.ci-generation.v1\",\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"head\":os.environ[\"GITHUB_SHA\"],\"new_root\":sys.argv[1],\"old_physical_identity_inherited\":False,\"model_started\":False,\"full_SOURCE_admission\":None,\"Core_gate_grant_issued\":False,\"native_executed\":False}\n          with p.open(\"x\") as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n      - name: Check out exact published controls and complete immutable input custody\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/workflows/current4483-fixed-finite-owner-component-v1.yml\n            /tools/current_runtime/current4483_fixed_finite_owner_actions_v1/\n            /tools/current_runtime/current110_current4483_finite_owner_component_v1/\n            /reports/current110-fresh-origin53040658054-complete-v1/\n      - name: Execute the unchanged finite model once under original 90 CPU 120 wall 2 GiB\n        shell: bash\n        run: |\n          set -euo pipefail\n          unit=\"heptatorch-current4483-finite-owner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.service\"\n          controller=\"$GITHUB_WORKSPACE/tools/current_runtime/current4483_fixed_finite_owner_actions_v1/RUN_FIXED_CURRENT4483_FINITE_OWNER_ACTIONS.v1.py\"\n          /usr/bin/python3 -I -S -B - \"$controller\" \"$OWNER_COMPONENT_ROOT\" \"$unit\" <<'PY'\n          import hashlib,json,os,sys\n          from pathlib import Path\n          p=Path(sys.argv[1]);raw=p.read_bytes()\n          assert len(raw)==22142 and hashlib.sha256(raw).hexdigest()==\"4166dd1f04b82176b3bc97a5e26b4409ce0d8165b4520ab028c7bcee4dbbd2e6\"\n          request={\"schema\":\"heptatorch.current4483.finite-owner.single-unit-request.v1\",\"unit\":sys.argv[3],\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"head\":os.environ[\"GITHUB_SHA\"],\"controller\":{\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},\"argv\":[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(p),\"--repo\",os.environ[\"GITHUB_WORKSPACE\"],\"--output\",str(Path(sys.argv[2])/\"actual\"),\"--head\",os.environ[\"GITHUB_SHA\"],\"--unit\",sys.argv[3],\"--self-bytes\",\"22142\",\"--self-sha256\",\"4166dd1f04b82176b3bc97a5e26b4409ce0d8165b4520ab028c7bcee4dbbd2e6\"],\"CPU_seconds\":90,\"wall_seconds\":120,\"address_space_bytes\":2147483648,\"aggregate_memory_bytes\":2147483648,\"strict_bridge_admission\":False,\"current64_admission\":False,\"full_SOURCE_admission\":None,\"Core_gate_grant_issued\":False,\"native_executed\":False}\n          with(Path(sys.argv[2])/\"UNIT_REQUEST.json\").open(\"x\") as f:json.dump(request,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n          set +e\n          /usr/bin/systemctl show \"$unit\" --property=LoadState --value > \"$OWNER_COMPONENT_ROOT/PRE_UNIT.stdout\" 2> \"$OWNER_COMPONENT_ROOT/PRE_UNIT.stderr\"\n          pre_rc=$?\n          set -e\n          /usr/bin/python3 -I -S -B - \"$OWNER_COMPONENT_ROOT\" \"$pre_rc\" \"$unit\" <<'PY'\n          import json,sys\n          from pathlib import Path\n          p=Path(sys.argv[1]);raw=(p/\"PRE_UNIT.stdout\").read_bytes();err=(p/\"PRE_UNIT.stderr\").read_bytes()\n          data={\"unit\":sys.argv[3],\"exit_code\":int(sys.argv[2]),\"stdout_utf8\":raw.decode(),\"stderr_utf8\":err.decode(),\"required\":\"not-found\"}\n          with(p/\"PRE_UNIT.json\").open(\"x\")as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          assert data[\"exit_code\"]in(0,1)and raw.decode().strip()==\"not-found\"\n          PY\n          set +e\n          sudo -n /usr/bin/systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --quiet \\\n            --property=User=\"$(id -un)\" --property=WorkingDirectory=\"$GITHUB_WORKSPACE\" \\\n            --property=MemoryMax=2147483648 --property=MemoryAccounting=yes \\\n            --property=RuntimeMaxSec=120s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n            --property=LimitCPU=90 --property=LimitAS=2147483648 --property=Nice=19 \\\n            --setenv=GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" --setenv=GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" --setenv=GITHUB_SHA=\"$GITHUB_SHA\" \\\n            /usr/bin/python3 -I -S -B \"$controller\" \\\n            --repo \"$GITHUB_WORKSPACE\" --output \"$OWNER_COMPONENT_ROOT/actual\" \\\n            --head \"$GITHUB_SHA\" --unit \"$unit\" \\\n            --self-bytes 22142 --self-sha256 4166dd1f04b82176b3bc97a5e26b4409ce0d8165b4520ab028c7bcee4dbbd2e6 \\\n            > \"$OWNER_COMPONENT_ROOT/UNIT.stdout\" 2> \"$OWNER_COMPONENT_ROOT/UNIT.stderr\"\n          rc=$?\n          set -e\n          /usr/bin/python3 -I -S -B - \"$OWNER_COMPONENT_ROOT\" \"$rc\" \"$unit\" <<'PY'\n          import json,sys\n          from pathlib import Path\n          p=Path(sys.argv[1])/\"UNIT_WAIT.json\"\n          data={\"schema\":\"heptatorch.current4483.finite-owner.actual-unit-wait.v1\",\"unit\":sys.argv[3],\"exit_code\":int(sys.argv[2]),\"wait_returned\":True,\"stdout_EOF_after_wait\":True,\"stderr_EOF_after_wait\":True,\"retry_started\":False,\"full_SOURCE_admission\":None,\"native_executed\":False}\n          with p.open(\"x\")as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n          cat \"$OWNER_COMPONENT_ROOT/UNIT.stdout\"\n          cat \"$OWNER_COMPONENT_ROOT/UNIT.stderr\" >&2\n          exit \"$rc\"\n      - name: Preserve complete original result and every failure file after the unit wait\n        if: ${{ always() && steps.root.outputs.path != '' }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          capture=\"$GITHUB_WORKSPACE/tools/current_runtime/current4483_fixed_finite_owner_actions_v1/CAPTURE_COMPLETE_FINITE_OWNER_OUTPUTS.v4.py\"\n          unit=\"heptatorch-current4483-finite-owner-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.service\"\n          /usr/bin/python3 -I -S -B - \"$capture\" <<'PY'\n          import hashlib,sys\n          from pathlib import Path\n          raw=Path(sys.argv[1]).read_bytes()\n          assert len(raw)==11033 and hashlib.sha256(raw).hexdigest()==\"58b2990adc5ab492e8c8ad8941abd81f407e4c20359a09e2312c8a42bd252476\"\n          compile(raw,sys.argv[1],\"exec\")\n          PY\n          /usr/bin/python3 -I -S -B \"$capture\" --root \"$OWNER_COMPONENT_ROOT\" --unit \"$unit\"\n      - name: Upload every complete input, original proof, stream, observation and failure\n        if: ${{ always() && steps.root.outputs.path != '' }}\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: current4483-fixed-finite-owner-complete-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ steps.root.outputs.path }}\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 90\n          compression-level: 6\n"
+  },
+  "after": {
+    "name": ".github/workflows/current4483-semantic-owner-source-component-v1.yml",
+    "bytes": 8658,
+    "sha256": "d1f23a8e45ac13ffbcbf25ba1e20c0a5e30aee5fbca0a0e908124123b2eac0ce",
+    "git_blob_sha": "aa79d2a231d7480dad1b889e94f4a07df1fda249",
+    "whole_Git_readback_equal": true,
+    "source": "name: Current4483 complete semantic and Owner source construction v1\n\n\"on\":\n  push:\n    branches: [main]\n    paths:\n      - 'tools/current_runtime/current4483_semantic_owner_source_integration_v1/TRIGGER.json'\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: fixed-current4483-semantic-owner-source-v1-${{ github.ref }}\n  cancel-in-progress: false\n\njobs:\n  semantic-owner-source:\n    if: ${{ github.event_name == 'push' && github.run_attempt == 1 }}\n    runs-on: ubuntu-24.04\n    timeout-minutes: 10\n    steps:\n      - name: Create one new component identity\n        id: root\n        shell: bash\n        run: |\n          set -euo pipefail\n          root=\"$(mktemp -d \"$RUNNER_TEMP/heptatorch-semantic-owner-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-XXXXXX\")\"\n          printf 'SOURCE_CONSTRUCTION_ROOT=%s\\n' \"$root\" >> \"$GITHUB_ENV\"\n          printf 'path=%s\\n' \"$root\" >> \"$GITHUB_OUTPUT\"\n          /usr/bin/python3 -I -S -B - \"$root\" <<'PY'\n          import json,os,sys\n          from pathlib import Path\n          p=Path(sys.argv[1])/\"GENERATION.json\"\n          data={\"schema\":\"heptatorch.current4483.semantic-owner-source.ci-generation.v1\",\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"head\":os.environ[\"GITHUB_SHA\"],\"new_root\":sys.argv[1],\"old_physical_identity_inherited\":False,\"source_constructor_started\":False,\"full_SOURCE_admission\":None,\"Core_gate_grant_issued\":False,\"native_executed\":False}\n          with p.open(\"x\") as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n      - name: Check out exact published controls and complete immutable input custody\n        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /.github/workflows/current4483-semantic-owner-source-component-v1.yml\n            /tools/current_runtime/current4483_semantic_owner_source_integration_v1/\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/FULL_SEMANTIC_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/QUERY_FIXED_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/ROOT_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/semantic_core/\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/query_core/\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/root_component/\n            /tools/current_runtime/current110_source32/recovery-v2/semantic/COMPLETE_OUTPUTS.envelope.json\n            /reports/current110-fresh-origin53040658054-complete-v1/\n      - name: Execute the complete current source constructor once under original 60 CPU 90 wall 2 GiB\n        shell: bash\n        run: |\n          set -euo pipefail\n          unit=\"heptatorch-current4483-semantic-owner-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.service\"\n          controller=\"$GITHUB_WORKSPACE/tools/current_runtime/current4483_semantic_owner_source_integration_v1/RUN_CURRENT4483_SEMANTIC_OWNER_SOURCE_ACTIONS.v1.py\"\n          /usr/bin/python3 -I -S -B - \"$controller\" \"$SOURCE_CONSTRUCTION_ROOT\" \"$unit\" <<'PY'\n          import hashlib,json,os,sys\n          from pathlib import Path\n          p=Path(sys.argv[1]);raw=p.read_bytes()\n          assert len(raw)==21861 and hashlib.sha256(raw).hexdigest()==\"737bf07b2913ca201b8294777ee617dea58b26e9c29710ea30eb5c3b1f2776c3\"\n          request={\"schema\":\"heptatorch.current4483.semantic-owner-source.single-unit-request.v1\",\"unit\":sys.argv[3],\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"head\":os.environ[\"GITHUB_SHA\"],\"controller\":{\"path\":str(p),\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},\"argv\":[\"/usr/bin/python3\",\"-I\",\"-S\",\"-B\",str(p),\"--repo\",os.environ[\"GITHUB_WORKSPACE\"],\"--output\",str(Path(sys.argv[2])/\"actual\"),\"--head\",os.environ[\"GITHUB_SHA\"],\"--unit\",sys.argv[3],\"--self-bytes\",\"21861\",\"--self-sha256\",\"737bf07b2913ca201b8294777ee617dea58b26e9c29710ea30eb5c3b1f2776c3\"],\"CPU_seconds\":60,\"wall_seconds\":90,\"address_space_bytes\":2147483648,\"aggregate_memory_bytes\":2147483648,\"strict_bridge_admission\":False,\"current64_admission\":False,\"full_SOURCE_admission\":None,\"Core_gate_grant_issued\":False,\"native_executed\":False}\n          with(Path(sys.argv[2])/\"UNIT_REQUEST.json\").open(\"x\") as f:json.dump(request,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n          set +e\n          /usr/bin/systemctl show \"$unit\" --property=LoadState --value > \"$SOURCE_CONSTRUCTION_ROOT/PRE_UNIT.stdout\" 2> \"$SOURCE_CONSTRUCTION_ROOT/PRE_UNIT.stderr\"\n          pre_rc=$?\n          set -e\n          /usr/bin/python3 -I -S -B - \"$SOURCE_CONSTRUCTION_ROOT\" \"$pre_rc\" \"$unit\" <<'PY'\n          import json,sys\n          from pathlib import Path\n          p=Path(sys.argv[1]);raw=(p/\"PRE_UNIT.stdout\").read_bytes();err=(p/\"PRE_UNIT.stderr\").read_bytes()\n          data={\"unit\":sys.argv[3],\"exit_code\":int(sys.argv[2]),\"stdout_utf8\":raw.decode(),\"stderr_utf8\":err.decode(),\"required\":\"not-found\"}\n          with(p/\"PRE_UNIT.json\").open(\"x\")as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          assert data[\"exit_code\"]in(0,1)and raw.decode().strip()==\"not-found\"\n          PY\n          set +e\n          sudo -n /usr/bin/systemd-run --unit=\"$unit\" --service-type=exec --wait --pipe --quiet \\\n            --property=User=\"$(id -un)\" --property=WorkingDirectory=\"$GITHUB_WORKSPACE\" \\\n            --property=MemoryMax=2147483648 --property=MemoryAccounting=yes \\\n            --property=RuntimeMaxSec=90s --property=TimeoutStopSec=5s --property=KillMode=control-group \\\n            --property=LimitCPU=60 --property=LimitAS=2147483648 --property=Nice=19 \\\n            --setenv=GITHUB_RUN_ID=\"$GITHUB_RUN_ID\" --setenv=GITHUB_RUN_ATTEMPT=\"$GITHUB_RUN_ATTEMPT\" --setenv=GITHUB_SHA=\"$GITHUB_SHA\" \\\n            /usr/bin/python3 -I -S -B \"$controller\" \\\n            --repo \"$GITHUB_WORKSPACE\" --output \"$SOURCE_CONSTRUCTION_ROOT/actual\" \\\n            --head \"$GITHUB_SHA\" --unit \"$unit\" \\\n            --self-bytes 21861 --self-sha256 737bf07b2913ca201b8294777ee617dea58b26e9c29710ea30eb5c3b1f2776c3 \\\n            > \"$SOURCE_CONSTRUCTION_ROOT/UNIT.stdout\" 2> \"$SOURCE_CONSTRUCTION_ROOT/UNIT.stderr\"\n          rc=$?\n          set -e\n          /usr/bin/python3 -I -S -B - \"$SOURCE_CONSTRUCTION_ROOT\" \"$rc\" \"$unit\" <<'PY'\n          import json,sys\n          from pathlib import Path\n          p=Path(sys.argv[1])/\"UNIT_WAIT.json\"\n          data={\"schema\":\"heptatorch.current4483.semantic-owner-source.actual-unit-wait.v1\",\"unit\":sys.argv[3],\"exit_code\":int(sys.argv[2]),\"wait_returned\":True,\"stdout_EOF_after_wait\":True,\"stderr_EOF_after_wait\":True,\"retry_started\":False,\"full_SOURCE_admission\":None,\"native_executed\":False}\n          with p.open(\"x\")as f:json.dump(data,f,sort_keys=True,indent=2);f.write(\"\\n\")\n          PY\n          cat \"$SOURCE_CONSTRUCTION_ROOT/UNIT.stdout\"\n          cat \"$SOURCE_CONSTRUCTION_ROOT/UNIT.stderr\" >&2\n          exit \"$rc\"\n      - name: Preserve complete original result and every failure file after the unit wait\n        if: ${{ always() && steps.root.outputs.path != '' }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          capture=\"$GITHUB_WORKSPACE/tools/current_runtime/current4483_semantic_owner_source_integration_v1/CAPTURE_COMPLETE_SOURCE_CONSTRUCTION_OUTPUTS.v1.py\"\n          unit=\"heptatorch-current4483-semantic-owner-source-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.service\"\n          /usr/bin/python3 -I -S -B - \"$capture\" <<'PY'\n          import hashlib,sys\n          from pathlib import Path\n          raw=Path(sys.argv[1]).read_bytes()\n          assert len(raw)==11155 and hashlib.sha256(raw).hexdigest()==\"a2727e9d0516394312a4fac03d1e25427a0685a8080a5ac8005d0e20e9647c7e\"\n          compile(raw,sys.argv[1],\"exec\")\n          PY\n          /usr/bin/python3 -I -S -B \"$capture\" --root \"$SOURCE_CONSTRUCTION_ROOT\" --unit \"$unit\"\n      - name: Upload every complete input, original proof, stream, observation and failure\n        if: ${{ always() && steps.root.outputs.path != '' }}\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: current4483-semantic-owner-source-complete-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ steps.root.outputs.path }}\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 90\n          compression-level: 6\n"
+  },
+  "edits": [
+    {
+      "before": "Fixed current4483 finite Owner model and complete custody v1",
+      "after": "Current4483 complete semantic and Owner source construction v1",
+      "count": 1,
+      "offsets_before": [
+        6
+      ]
+    },
+    {
+      "before": "current4483-fixed-finite-owner-component-v1.yml",
+      "after": "current4483-semantic-owner-source-component-v1.yml",
+      "count": 1,
+      "offsets_before": [
+        1861
+      ]
+    },
+    {
+      "before": "current4483_fixed_finite_owner_actions_v1",
+      "after": "current4483_semantic_owner_source_integration_v1",
+      "count": 4,
+      "offsets_before": [
+        147,
+        1947,
+        2456,
+        6702
+      ]
+    },
+    {
+      "before": "/tools/current_runtime/current110_current4483_finite_owner_component_v1/",
+      "after": "/tools/current_runtime/complex_real_export_copy_format_source_r47_v1/FULL_SEMANTIC_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/QUERY_FIXED_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/ROOT_INPUTS.json\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/semantic_core/\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/query_core/\n            /tools/current_runtime/complex_real_export_copy_format_source_r47_v1/root_component/\n            /tools/current_runtime/current110_source32/recovery-v2/semantic/COMPLETE_OUTPUTS.envelope.json",
+      "count": 1,
+      "offsets_before": [
+        2016
+      ]
+    },
+    {
+      "before": "OWNER_COMPONENT_ROOT",
+      "after": "SOURCE_CONSTRUCTION_ROOT",
+      "count": 12,
+      "offsets_before": [
+        761,
+        3241,
+        4620,
+        4663,
+        4778,
+        6050,
+        6259,
+        6298,
+        6405,
+        6958,
+        7008,
+        7944
+      ]
+    },
+    {
+      "before": "fixed-finite-owner",
+      "after": "semantic-owner-source",
+      "count": 2,
+      "offsets_before": [
+        679,
+        8302
+      ]
+    },
+    {
+      "before": "finite-owner",
+      "after": "semantic-owner-source",
+      "count": 7,
+      "offsets_before": [
+        282,
+        353,
+        1091,
+        2976,
+        3599,
+        6644,
+        7521
+      ]
+    },
+    {
+      "before": "Execute the unchanged finite model once under original 90 CPU 120 wall 2 GiB",
+      "after": "Execute the complete current source constructor once under original 60 CPU 90 wall 2 GiB",
+      "count": 1,
+      "offsets_before": [
+        2824
+      ]
+    },
+    {
+      "before": "RUN_FIXED_CURRENT4483_FINITE_OWNER_ACTIONS.v1.py",
+      "after": "RUN_CURRENT4483_SEMANTIC_OWNER_SOURCE_ACTIONS.v1.py",
+      "count": 1,
+      "offsets_before": [
+        3192
+      ]
+    },
+    {
+      "before": "CAPTURE_COMPLETE_FINITE_OWNER_OUTPUTS.v4.py",
+      "after": "CAPTURE_COMPLETE_SOURCE_CONSTRUCTION_OUTPUTS.v1.py",
+      "count": 1,
+      "offsets_before": [
+        7506
+      ]
+    },
+    {
+      "before": "22142",
+      "after": "21861",
+      "count": 3,
+      "offsets_before": [
+        3488,
+        4117,
+        6243
+      ]
+    },
+    {
+      "before": "4166dd1f04b82176b3bc97a5e26b4409ce0d8165b4520ab028c7bcee4dbbd2e6",
+      "after": "737bf07b2913ca201b8294777ee617dea58b26e9c29710ea30eb5c3b1f2776c3",
+      "count": 3,
+      "offsets_before": [
+        3532,
+        4141,
+        6263
+      ]
+    },
+    {
+      "before": "\"CPU_seconds\":90,\"wall_seconds\":120",
+      "after": "\"CPU_seconds\":60,\"wall_seconds\":90",
+      "count": 1,
+      "offsets_before": [
+        4208
+      ]
+    },
+    {
+      "before": "RuntimeMaxSec=120s",
+      "after": "RuntimeMaxSec=90s",
+      "count": 1,
+      "offsets_before": [
+        5720
+      ]
+    },
+    {
+      "before": "LimitCPU=90",
+      "after": "LimitCPU=60",
+      "count": 1,
+      "offsets_before": [
+        5826
+      ]
+    },
+    {
+      "before": "11033",
+      "after": "11155",
+      "count": 1,
+      "offsets_before": [
+        7853
+      ]
+    },
+    {
+      "before": "58b2990adc5ab492e8c8ad8941abd81f407e4c20359a09e2312c8a42bd252476",
+      "after": "a2727e9d0516394312a4fac03d1e25427a0685a8080a5ac8005d0e20e9647c7e",
+      "count": 1,
+      "offsets_before": [
+        7897
+      ]
+    },
+    {
+      "before": "\"model_started\":False",
+      "after": "\"source_constructor_started\":False",
+      "count": 1,
+      "offsets_before": [
+        1324
+      ]
+    }
+  ],
+  "whole_forward_inverse_equal": true,
+  "trigger_only": true,
+  "no_dispatch_or_schedule": true,
+  "original_SOURCE_budget": {
+    "inner_seconds": 180,
+    "outer_seconds": 420,
+    "memory_max_bytes": 2147483648
+  },
+  "standalone_source_construction_budget": {
+    "CPU_seconds": 60,
+    "wall_seconds": 90,
+    "memory_max_bytes": 2147483648
+  },
+  "generation_history": [
+    {
+      "attempt": 1,
+      "result": "failed_exact_literal_precondition",
+      "missing_literal": "finite Owner",
+      "Git_create_reached": false
+    },
+    {
+      "attempt": 2,
+      "result": "complete_exact_positional_forward_inverse_pass"
+    }
+  ],
+  "full_SOURCE_admission": null,
+  "Python_or_bash_preflight_executed": false
+}

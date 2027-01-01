@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,os,platform,re,resource,signal,subprocess,sys,time\ndef need(v,m):\n    if not v:raise AssertionError(m)\ndef pairs(rows):\n    out={}\n    for k,v in rows:\n        need(k not in out,\"unique JSON key\");out[k]=v\n    return out\ndef deadline(*args):raise TimeoutError(\"source-only syntax preflight15seconds\")\nresource.setrlimit(resource.RLIMIT_CPU,(10,10))\nsignal.signal(signal.SIGALRM,deadline);signal.alarm(15)\nstarted=time.monotonic()\nraw=sys.stdin.buffer.read(1048577);need(len(raw)<=1048576,\"bounded complete stdin\")\nP=json.loads(raw,object_pairs_hook=pairs)\nneed(P[\"schema\"]==\"heptatorch.current4483.semantic-owner-source.complete-syntax-input.v1\",\"fixed input schema\")\nneed(P[\"Linux_aggregate_admission\"]is False and P[\"models_executed\"]is False,\"syntax-only scope\")\nrows=[];asts={};sources={};bash=[];python_blocks=[]\nfor row in P[\"files\"]:\n    name=row[\"name\"];body=row[\"source\"].encode()\n    need(name not in sources and len(body)==row[\"bytes\"]and hashlib.sha256(body).hexdigest()==row[\"sha256\"],\"whole unique source pin\")\n    need(hashlib.sha1(b\"blob \"+str(len(body)).encode()+b\"\\0\"+body).hexdigest()==row[\"git_blob_sha\"],\"complete Git identity\")\n    sources[name]=row[\"source\"]\n    record={k:row[k]for k in(\"name\",\"bytes\",\"sha256\",\"git_blob_sha\")}\n    if name.endswith(\".py\"):\n        tree=ast.parse(body,name);compile(tree,name,\"exec\")\n        asts[name]=tree;record[\"AST_and_compile\"]=True\n        record[\"complete_functions\"]=[n.name for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]\n    rows.append(record)\nimport yaml\nworkflow_name=P[\"workflow\"]\nW=yaml.safe_load(sources[workflow_name])\nneed(set(W[\"on\"])=={\"push\"}and W[\"on\"][\"push\"][\"branches\"]==[\"main\"]and\n     W[\"on\"][\"push\"][\"paths\"]==[\"tools/current_runtime/current4483_semantic_owner_source_integration_v1/TRIGGER.json\"],\n     \"only exact publication trigger, no schedule or dispatch\")\nneed(W[\"permissions\"]=={\"contents\":\"read\"}and len(W[\"jobs\"])==1,\"read-only single workflow job\")\njob=W[\"jobs\"][\"semantic-owner-source\"]\nneed(job[\"if\"]==\"$\"+\"{{ github.event_name == 'push' && github.run_attempt == 1 }}\"and job[\"runs-on\"]==\"ubuntu-24.04\",\"fresh Linux CI identity\")\nfor index,step in enumerate(job[\"steps\"]):\n    if \"run\"not in step:continue\n    shell=step[\"run\"]\n    done=subprocess.run([\"/bin/bash\",\"-n\"],input=shell.encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=5,check=False)\n    need(done.returncode==0 and done.stdout==b\"\"and done.stderr==b\"\",\"whole complete bash syntax\")\n    bash.append({\"step\":index,\"name\":step[\"name\"],\"bytes\":len(shell.encode()),\n                 \"sha256\":hashlib.sha256(shell.encode()).hexdigest(),\"exit_code\":done.returncode,\n                 \"stdout_bytes\":len(done.stdout),\"stderr_bytes\":len(done.stderr)})\n    lines=shell.splitlines();at=0\n    while at<len(lines):\n        if \"<<'PY'\"not in lines[at]:\n            at+=1;continue\n        begin=at+1;at=begin\n        while at<len(lines)and lines[at]!=\"PY\":at+=1\n        need(at<len(lines),\"complete Python heredoc terminator\")\n        code=\"\\n\".join(lines[begin:at])+\"\\n\";label=\"workflow-step-\"+str(index)+\"-python-\"+str(len(python_blocks))\n        tree=ast.parse(code,label);compile(tree,label,\"exec\")\n        python_blocks.append({\"step\":index,\"bytes\":len(code.encode()),\"sha256\":hashlib.sha256(code.encode()).hexdigest(),\"AST_and_compile\":True})\n        at+=1\nneed(len(asts)==8 and len(bash)==3 and len(python_blocks)==5,\"complete8 Python controls plus3 Bash and5 embedded Python\")\nd=asts[\"DERIVE_CURRENT4483_SEMANTIC_OWNER_UNION.v1.py\"]\nliteral={n.targets[0].id:ast.literal_eval(n.value)for n in d.body\n         if isinstance(n,ast.Assign)and len(n.targets)==1 and isinstance(n.targets[0],ast.Name)\n         and n.targets[0].id in(\"ADDED\",\"CHANGED\",\"PINS\",\"LIMITS\",\"RESOURCE\")}\nneed(len(literal[\"ADDED\"])==13 and len(literal[\"CHANGED\"])==11 and len(literal[\"LIMITS\"])==14,\"full declared source populations\")\nneed(literal[\"RESOURCE\"]=={\"cpu_seconds\":60,\"wall_seconds\":90,\"memory_bytes\":2147483648},\"original standalone construction budget\")\nneed(set((\"derive\",\"physical_inverse\",\"project33\",\"full_scope\",\"extend_union\",\"additional_negatives\",\"bind_populations\",\"run\"))<=set(n.name for n in d.body if isinstance(n,ast.FunctionDef)),\"all complete source and physical-binding entry points\")\nreport={\"schema\":\"heptatorch.current4483.semantic-owner-source.actual-syntax-preflight.v1\",\n        \"status\":\"PASS_COMPLETE_SOURCE_AST_BASH_AND_YAML_ONLY\",\"stdin\":{\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()},\n        \"files\":rows,\"Python_source_count\":len(asts),\"bash\":bash,\"embedded_python\":python_blocks,\n        \"workflow_trigger_only\":True,\"yaml_version\":yaml.__version__,\n        \"platform\":platform.platform(),\"python\":sys.version,\"executable\":sys.executable,\n        \"resource\":{\"CPU_seconds\":10,\"alarm_seconds\":15,\"aggregate_cgroup_admission\":False},\n        \"process_CPU_limits\":list(resource.getrlimit(resource.RLIMIT_CPU)),\n        \"elapsed_seconds\":time.monotonic()-started,\n        \"reviewed_modules_imported\":False,\"reviewed_code_executed\":False,\n        \"model_executed\":False,\"native_executed\":False,\"SOURCE_executed\":False,\n        \"Core_grant\":False,\"full_SOURCE_admission\":None}\nsignal.alarm(0)\nprint(json.dumps(report,sort_keys=True,indent=2,allow_nan=False),flush=True)\n"
+    ],
+    "created_unix_ms": 1798764991423,
+    "cwd": "/tmp",
+    "env_keys": [],
+    "executable": "/opt/homebrew/bin/python3",
+    "execution_mode": "operator",
+    "host": "mac",
+    "id": "1a2cebf93bf-13a23-5fc4",
+    "idempotency_key": "heptatorch-source4483-construction-syntax-v1-3ceaf1b0-aa79d2a2",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a2cebf93bf-13a23-5fc4",
+    "request_digest": "b8184ed979521541c92486c3e0e34b2f5a3d8619445eaf947838306e50cee950",
+    "request_fingerprint": 13265439398370088257,
+    "ssh_target": "hepta-mac-local",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2cebf93bf-13a23-5fc4"
+  },
+  "launch": {
+    "backend": "detached",
+    "launcher_pid": 49053,
+    "ok": true,
+    "systemd_error": "systemd user units unavailable on this platform",
+    "unit": "hepta-runtime-job-1a2cebf93bf-13a23-5fc4"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
