@@ -1,0 +1,24 @@
+fn r56_sgd_rankn_pointwise_layout_v4(s:mutbuf,out:u64,left:u64,right:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,out:u64,left:u64,right:u64)
+  p:u64 = call(s,out) {"function":"dptr"}
+  rank:u64 = call(s,p) {"function":"getw"}
+  four:u64 = const() {"value":4}
+  inline:bool = compare.le(rank,four)
+  branch inline old(s,out,left,right) extended(s,out,left,right,rank)
+block old(os:mutbuf,on:u64,ol:u64,orr:u64)
+  inherited:u64 = call(os,on,ol,orr) {"function":"optimizer_effective_pointwise_layout"}
+  ret(inherited)
+block extended(es:mutbuf,en:u64,el:u64,er:u64,rank_e:u64)
+  shape:u64 = call(es,en) {"function":"rankn_shape_base"}
+  strides:u64 = call(es,en) {"function":"rankn_stride_base"}
+  dtype:u64 = call(es,en) {"function":"tensor_dtype"}
+  four_e:u64 = const() {"value":4}
+  f64:bool = compare.eq(dtype,four_e)
+  branch f64 layout64(es,el,er,rank_e,shape,strides) layout32(es,el,er,rank_e,shape,strides)
+block layout64(ds:mutbuf,dl:u64,dr:u64,rank_d:u64,dshape:u64,dstrides:u64)
+  r64:u64 = call(ds,dl,dr,rank_d,dshape,dstrides) {"function":"r56_sgd_rankn_f64_cached_layout_v4"}
+  ret(r64)
+block layout32(fs:mutbuf,fl:u64,fr:u64,rank_f:u64,fshape:u64,fstrides:u64)
+  r32:u64 = call(fs,fl,fr,rank_f,fshape,fstrides) {"function":"r56_sgd_rankn_f32_cached_layout_v4"}
+  ret(r32)
+end
