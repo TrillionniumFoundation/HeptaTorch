@@ -1,6 +1,12 @@
 # HeptaTorch continuation plan
 
-## Current continuation: explicit dynamic-rank SGD and preserved original executions
+## Current continuation: empty gradient layout and where promotion repairs
+
+[Checkpoint 160](../reports/checkpoint160-root-review/ROOT_REVIEW.json) installs two explicit HIA source repairs. The [empty leaf-gradient repair](../tools/current_runtime/empty_leaf_gradient_layout_v1/README.md) preserves empty tensor strides during public backward, and the [where promotion repair](../tools/current_runtime/where_scalar_promotion_candidate_v1/README.md) handles a Float tensor combined with a zero-dimensional Double tensor. Each complete 113-file package passed the original 64-unit checker with all 14 limits unchanged; each changes one function and one source unit.
+
+The new empty-gradient candidate completed two full seven-frame cases and **132 actual PyTorch metadata comparisons with zero mismatches**. Its rank-64 case terminated with SIGKILL after four frames; all 45 partial files, original streams and terminal are retained, and its cause remains unestablished. The where candidate completed three new cases, including both operand orders and broadcasting; its fourth case also has a separately preserved SIGKILL terminal. Root reassembled all six complete case carriers from whole Git parts. These finite successes do not close the remaining fixed cohorts or grant native, full SOURCE, Core or whole-rewrite qualification.
+
+The fixed reference installation has been rebuilt with all ten wheel bodies pinned before installation. Its complete **15,566-file manifest**, pip report and actual 22-case PyTorch reference are retained. Source integration and the remaining bounded executions continue from these explicit candidates; old results lost at executor replacement are not substituted for new results.
 
 [Checkpoint 159](../reports/checkpoint159-root-review/ROOT_REVIEW.json) installs the [explicit public 61130 version-4 dynamic-rank SGD candidate](../tools/current_runtime/sgd_rankn_public_v4/README.md). The complete source has **4,501 functions**: eighteen additions and one version-selection prefix, with every other original body and the entire version-1/2/3 fallback unchanged. Root replayed all ten complete source-clone inverses and the public dispatch inverse, and read all eight new helper bodies. The 140-file delivery retains both complete source generations and the initial momentum-publication failures.
 
