@@ -1,6 +1,10 @@
 # HeptaTorch
 
-## Current continuation: empty gradient layout and where promotion repairs
+## Current continuation: complete Core calls and parent gate integration
+
+[Checkpoint 161](reports/checkpoint161-root-review/ROOT_REVIEW.json) installs the [complete current4483 Core call integration](tools/current_runtime/current4483_full_core_call_integration_v1/README.md) and its [parent gate task](tools/current_runtime/current4483_core_parent_gate_integration_v1/README.md). The new complete modules preserve the entire original 137,873-byte Core and 40,188-byte parent modules. Root replayed the main, binding and all 26 parent-class edits forward and backward. Graph, Adjoint, Getter, Client and Owner calls retain the original permission barrier, process cleanup and complete population requirements.
+
+The actual static checks passed the full callable and call-graph comparisons, **19 metadata refusals, 19 gate refusals and 31 independent wiring checks**. The parent binds 71 complete input roles and both distinct original-reference and current-source identities. Its real SOURCE entry, complete new physical input preparation and original **180-second source budget /2 GiB /420-second outer timeout** execution remain required. This prepared integration targets runtime `917d6c66`; the later empty-gradient, where and SGD variants require their own bindings. The separately attempted Adjoint finite component exited with SIGKILL before its model report, and its original terminal remains preserved.
 
 [Checkpoint 160](reports/checkpoint160-root-review/ROOT_REVIEW.json) installs two explicit HIA source repairs. The [empty leaf-gradient repair](tools/current_runtime/empty_leaf_gradient_layout_v1/README.md) preserves empty tensor strides during public backward, and the [where promotion repair](tools/current_runtime/where_scalar_promotion_candidate_v1/README.md) handles a Float tensor combined with a zero-dimensional Double tensor. Each complete 113-file package passed the original 64-unit checker with all 14 limits unchanged; each changes one function and one source unit.
 
