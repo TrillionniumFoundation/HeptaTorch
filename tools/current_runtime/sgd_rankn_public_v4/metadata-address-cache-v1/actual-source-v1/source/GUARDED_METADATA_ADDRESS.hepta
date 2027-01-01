@@ -1,0 +1,49 @@
+fn r56_sgd_rankn_guarded_metadata_address_v5(s:mutbuf,address:u64,words:u64,avoid_capacity:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,address:u64,words:u64,avoid_capacity:u64)
+  limit:u64 = const() {"value":64}
+  header_end:u64 = const() {"value":139288}
+  length:usize = buffer.len(s)
+  length64:u64 = int.cast(length) {"mode":"wrap"}
+  bounded:bool = compare.le(words,limit)
+  header_readable:bool = compare.ge(length64,header_end)
+  admitted:bool = bool.and(bounded,header_readable)
+  branch admitted logical(s,address,words,avoid_capacity,length64) absent()
+block logical(lo_s:mutbuf,lo_address:u64,lo_words:u64,lo_avoid:u64,lo_length:u64)
+  word_bytes:u64 = const() {"value":8}
+  sign:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  span:u64 = int.mul.wrap(lo_words,word_bytes)
+  logical_end:u64 = int.add.wrap(lo_address,span)
+  no_wrap:bool = compare.ge(logical_end,lo_address)
+  changed_bits:u64 = bit.xor(lo_address,logical_end)
+  changed_tag:u64 = bit.and(changed_bits,sign)
+  same_tag:bool = compare.eq(changed_tag,zero)
+  logical_safe:bool = bool.and(no_wrap,same_tag)
+  branch logical_safe physical(lo_s,lo_address,span,lo_avoid,lo_length) absent()
+block physical(ph_s:mutbuf,ph_address:u64,ph_span:u64,ph_avoid:u64,ph_length:u64)
+  absolute:u64 = call(ph_s,ph_address) {"function":"object_address"}
+  physical_end:u64 = int.add.wrap(absolute,ph_span)
+  physical_sign:u64 = const() {"value":9223372036854775808}
+  physical_zero:u64 = const() {"value":0}
+  capacity_start:u64 = const() {"value":139280}
+  capacity_end:u64 = const() {"value":139288}
+  physical_no_wrap:bool = compare.ge(physical_end,absolute)
+  low_start:bool = compare.lt(absolute,physical_sign)
+  low_end:bool = compare.lt(physical_end,physical_sign)
+  inside:bool = compare.le(physical_end,ph_length)
+  range_a:bool = bool.and(physical_no_wrap,low_start)
+  range_b:bool = bool.and(low_end,inside)
+  range_safe:bool = bool.and(range_a,range_b)
+  before_capacity:bool = compare.le(physical_end,capacity_start)
+  after_capacity:bool = compare.ge(absolute,capacity_end)
+  disjoint:bool = bool.or(before_capacity,after_capacity)
+  no_write_guard:bool = compare.eq(ph_avoid,physical_zero)
+  header_safe:bool = bool.or(no_write_guard,disjoint)
+  complete:bool = bool.and(range_safe,header_safe)
+  branch complete accepted(absolute) absent()
+block accepted(ac_address:u64)
+  ret(ac_address)
+block absent()
+  unavailable:u64 = const() {"value":0}
+  ret(unavailable)
+end

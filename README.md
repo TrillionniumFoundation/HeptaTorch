@@ -1,5 +1,17 @@
 # HeptaTorch
 
+## Checkpoint 181 — guarded metadata caching repairs the SGD CPU failures
+
+[The complete root review](reports/checkpoint181-root-review/ROOT_REVIEW.json) installs the HIA address-cache repair and its original execution records. The new **9f61** source changes one sorting snapshot and adds one guarded helper. All **4,524 original ABIs** and **4,523 other complete function bodies** are preserved. Only metadata addresses are normalized; values are still loaded at each original comparison, and failed range or alias guards select all original addresses.
+
+The two previously failing public rank-N SGD cases now pass the unchanged **90 CPU seconds /120 wall seconds /2 GiB /20 million VM steps** limits. Case 22 uses **79.089525 CPU seconds** and case 23 uses **84.075230**, against their preserved original failures of **102.808540** and **101.662214**. An independent complete comparison reads **688 files /423,389,372 decoded bytes** and confirms all **32 request frames**, **272 complete nontrace buffers**, and every saved tensor snapshot remain identical. These are new source-VM results for the repaired candidate; the original failed runs retain their outcomes.
+
+The original complete 64-unit source checks pass in **7.292441 waited child CPU seconds**. Root independently reads both complete 113-file packages, inverts the full source edit, confirms the exact four changed files and all 14 unchanged caps, and records **250 checks**. The 197 installed payload files include the actual source, controls, full inverses and complete captured results.
+
+[Strict CI 53130452329](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53130452329), on checkpoint 180's exact **af72** runtime, now completes all 17 steps successfully: original source construction, original toolchain rebuild, 64 new object compilations and linking, complete machine/stack checking, and **22 native where cases /642 frames /1,284 Owner endpoints**. Every member of its **1,606-file /405,405,907-byte** artifact has been read and checked in full. This same-run CI result belongs to af72; new combinations must establish their own qualification.
+
+Work continues on the combined cache-and-compaction candidate, native image headroom, Half/BFloat16 stateful SGD, and rank-N optimizer bindings. Global qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 180 — repair the exact machine-population guard
 
 [Checkpoint 180](reports/checkpoint180-root-review/ROOT_REVIEW.json) preserves the complete failure evidence from [strict run 53126787313](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53126787313). In that actual run, the original archive recovery, complete 9d → c9a → af72 source construction, formal source gate, toolchain rebuild and all **64 object compilations plus linking passed**. Machine auditing then stopped before decoding any unit because one inline guard still required the old **4,483 functions /44,388 blocks /210,013 instructions**.
