@@ -50,6 +50,16 @@ checked CRC, length, SHA256, archive identity and EOF before publication.
 The other 26 fixtures have not been executed on this particular source pin;
 the same-source all28 run is reserved for the combined native repair candidate.
 
+An independent read of the original complete PyTorch 2.15 reference capsule
+compared both new HIA cases with their fixed reference scenarios: **224 field
+comparisons, zero mismatches**. Shape, strides, rank, dtype, element count,
+logical value bits and version changes all match. The full comparison report
+is [torch-comparison/actual-v1/REPORT.json](torch-comparison/actual-v1/REPORT.json).
+The reader preserves every original field comparison; its complete forward
+and inverse edits, exact new source-report pins, full sixteen-frame census,
+and measured original resource checks are retained. Neither model was rerun
+by this reader.
+
 The separate native compilation repair for the existing
 `sgd_scalar64_command_v1` formal/entry identifier mismatch is not included in
 this candidate. It is being composed and verified separately.
