@@ -1,0 +1,116 @@
+{
+  "schema": "whole-sequential-schema-corrected-batch.v2",
+  "before": {
+    "bytes": 5952,
+    "sha256": "6979ac3c26e184f0b5bacadecf404d2ecc640150255029e8675c71cd39b267fa",
+    "git_blob_sha": "d2894cb4903ba40ff9880e4b8b2b44bd4e518c6b",
+    "source": "#!/usr/bin/env python3\n\"\"\"One execution per remaining fixed case; two independent bounded workers, no retry.\"\"\"\nimport argparse,concurrent.futures,gzip,hashlib,json,os,subprocess,time,stat\nfrom pathlib import Path\ndef need(x,m):\n    if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,w):\n    s=p.stat();need(stat.S_ISREG(s.st_mode)and not p.is_symlink(),\"regular fixed input\");raw=p.read_bytes();t=p.stat();need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns),\"stable full input\")\n    h=pin(raw)\n    for k,v in w.items():need(h[k]==v,\"fixed input \"+str(p)+\" \"+k)\n    return raw\ndef main():\n    ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"--root\",type=Path,required=True);ap.add_argument(\"--vm\",type=Path,required=True);a=ap.parse_args();b=a.root\n    batch=b/\"actual-materialized-components-v1/batch-remaining41-v1\";batch.mkdir(parents=True,exist_ok=False);start=time.monotonic()\n    controller=b/\"controls/CHECK_MATERIALIZED_COMPONENT.v2.py\";runner=b/\"controls/RUN_BOUNDED.py\";plan_path=b/\"controls/MATERIALIZED_COMPONENT42_PLAN.v1.json\"\n    fixed=[(controller,dict(git_blob_sha=\"152ee075be3d3e6c51cc708b3d08610e199cb907\")),(runner,dict(git_blob_sha=\"c0216b806d45d21cfbbaa60db262eb2e7bf78d45\")),(plan_path,dict(git_blob_sha=\"1a67aadee281357d480b5398cee8e603773dbc7e\"))]\n    raws=[read(p,w)for p,w in fixed];plan=json.loads(raws[2]);need(plan[\"order\"]==[1,0,*range(2,42)]and plan[\"retry\"]is False,\"frozen exact41 remainder\")\n    first=b/\"actual-materialized-components-v1/case-01\"\n    first_report=json.loads(read(first/\"result/REPORT.json\",dict(git_blob_sha=\"92b71259a976a8f1ae47159fa1b0de5051ebc2b6\")))\n    first_terminal=json.loads(read(first/\"TERMINAL.json\",dict(git_blob_sha=\"14ee0ddc79a240cdab8d1e34c9022ad02576f913\")))\n    need(first_report[\"status\"].startswith(\"PASS_\")and first_terminal[\"original_resource_gate_pass\"]is True and first_terminal[\"exit_code\"]==0,\"already completed first case, never restart\")\n    order=plan[\"order\"][1:];need(all(not(b/(\"actual-materialized-components-v1/case-%02d\"%i)).exists()for i in order),\"all new identities absent\")\n    report=dict(schema=\"heptatorch.materialized-source-component.remaining41-batch.v1\",status=\"RUNNING\",maximum_parallel=2,per_case_original_limits=plan[\"per_case\"],original_case01_reexecuted=False,retry=False,aggregate_resource_qualification=False,rows=[])\n    def work(i):\n        out=b/(\"actual-materialized-components-v1/case-%02d\"%i);cmd=[\"python3\",\"-I\",\"-B\",str(runner),\"--output\",str(out),\"--cpu\",\"90\",\"--wall\",\"120\",\"--outer\",\"150\",\"--memory\",\"2147483648\",\"--\",\"python3\",\"-I\",\"-B\",str(controller),\"--package\",str(b/\"actual-materialized-package-v9/source/package\"),\"--admission\",str(b/\"actual-materialized-package-readonly-v1/result/REPORT.json\"),\"--vm\",str(a.vm),\"--reference\",str(b/\"actual-materialized-reference-v1/result/REPORT.json\"),\"--cases\",str(b/\"public-plan-v1/PREDECLARED_CASES.json\"),\"--reference-index\",str(i),\"--output\",str(out/\"result\")]\n        p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE);stdout,stderr=p.communicate()\n        (batch/(\"case-%02d.runner.stdout\"%i)).write_bytes(stdout);(batch/(\"case-%02d.runner.stderr\"%i)).write_bytes(stderr)\n        row=dict(reference_index=i,runner_pid=p.pid,runner_exit_code=p.returncode,runner_reaped=True,runner_stdout_EOF=True,runner_stderr_EOF=True,runner_stdout=pin(stdout),runner_stderr=pin(stderr))\n        terminal_path=out/\"TERMINAL.json\";result_path=out/\"result/REPORT.json\"\n        if terminal_path.exists():raw=terminal_path.read_bytes();row[\"terminal\"]=pin(raw);row[\"actual_terminal\"]=json.loads(raw)\n        if result_path.exists():raw=result_path.read_bytes();row[\"report\"]=pin(raw);value=json.loads(raw);row[\"actual_status\"]=value[\"status\"];row[\"steps\"]=value.get(\"steps\");row[\"failure\"]=value.get(\"failure\")\n        census=[]\n        for path in sorted(out.rglob(\"*\")):\n            if not path.is_file():continue\n            raw=path.read_bytes();entry=dict(path=path.relative_to(out).as_posix(),content=pin(raw))\n            if path.suffix==\".gz\":entry[\"full_gzip_decoded\"]=pin(gzip.decompress(raw))\n            census.append(entry)\n        row[\"whole_file_census\"]=census;(batch/(\"case-%02d.COMPLETE_READBACK.json\"%i)).write_bytes(enc(row))\n        return row\n    with concurrent.futures.ThreadPoolExecutor(max_workers=2)as pool:\n        futures={pool.submit(work,i):i for i in order}\n        for future in concurrent.futures.as_completed(futures):\n            i=futures[future]\n            try:row=future.result()\n            except BaseException as e:row=dict(reference_index=i,batch_exception=dict(type=type(e).__name__,message=str(e)),retry=False)\n            report[\"rows\"].append(row);print(json.dumps({k:row.get(k)for k in(\"reference_index\",\"runner_exit_code\",\"actual_status\",\"steps\",\"batch_exception\")}),flush=True)\n            (batch/\"PROGRESS.json\").write_bytes(enc(report))\n    need(all(read(p,w)==raw for(p,w),raw in zip(fixed,raws)),\"whole control final re-read\")\n    report[\"rows\"].sort(key=lambda x:x[\"reference_index\"]);report[\"elapsed_seconds\"]=time.monotonic()-start\n    report[\"status\"]=\"PASS_ALL41_REMAINING_INDEPENDENT_COMPONENTS\"if all(x.get(\"runner_exit_code\")==0 and x.get(\"actual_status\",\"\").startswith(\"PASS_\")and x.get(\"actual_terminal\",{}).get(\"original_resource_gate_pass\")is True for x in report[\"rows\"])else\"FAIL_COMPLETE_REMAINING41_BATCH\"\n    raw=enc(report);(batch/\"REPORT.json\").write_bytes(raw);print(json.dumps(dict(status=report[\"status\"],rows=len(report[\"rows\"]),report=pin(raw))),flush=True)\n    return 0 if report[\"status\"].startswith(\"PASS_\")else 1\nif __name__==\"__main__\":raise SystemExit(main())\n"
+  },
+  "after": {
+    "bytes": 6039,
+    "sha256": "e9c1fb138ee9088e4a51a126ba815071f050789f5faf3ca3b88e928419692141",
+    "git_blob_sha": "92f8c593b96af38724c0ded15415b9be893c0dca",
+    "source": "#!/usr/bin/env python3\n\"\"\"Explicit new schema controller; remaining39 sequential bounded workers, no retry.\"\"\"\nimport argparse,concurrent.futures,gzip,hashlib,json,os,subprocess,time,stat\nfrom pathlib import Path\ndef need(x,m):\n    if not x:raise AssertionError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest())\ndef enc(v):return(json.dumps(v,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\ndef read(p,w):\n    s=p.stat();need(stat.S_ISREG(s.st_mode)and not p.is_symlink(),\"regular fixed input\");raw=p.read_bytes();t=p.stat();need((s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)==(t.st_dev,t.st_ino,t.st_size,t.st_mtime_ns,t.st_ctime_ns),\"stable full input\")\n    h=pin(raw)\n    for k,v in w.items():need(h[k]==v,\"fixed input \"+str(p)+\" \"+k)\n    return raw\ndef main():\n    ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument(\"--root\",type=Path,required=True);ap.add_argument(\"--vm\",type=Path,required=True);a=ap.parse_args();b=a.root\n    batch=b/\"actual-materialized-components-v2/batch-remaining39-v2\";batch.mkdir(parents=True,exist_ok=False);start=time.monotonic()\n    controller=b/\"controls/CHECK_MATERIALIZED_COMPONENT.v3.py\";runner=b/\"controls/RUN_BOUNDED.py\";plan_path=b/\"controls/MATERIALIZED_COMPONENT39_CONTINUATION.v2.json\"\n    fixed=[(controller,dict(git_blob_sha=\"f6fee351f128fa02a64518c9d7909d8b25d70a8b\")),(runner,dict(git_blob_sha=\"c0216b806d45d21cfbbaa60db262eb2e7bf78d45\")),(plan_path,dict(git_blob_sha=\"65a1bc5540c99f612972f7456130ee989bdef98a\"))]\n    raws=[read(p,w)for p,w in fixed];plan=json.loads(raws[2]);need(plan[\"order\"]==list(range(3,42))and plan[\"retry\"]is False,\"frozen exact39 schema-repaired remainder\")\n    first=b/\"actual-materialized-components-v2/case-02\"\n    first_report=json.loads(read(first/\"result/REPORT.json\",dict(git_blob_sha=\"510d067834aee0d2bd1058dda2dca0caa9df7149\")))\n    first_terminal=json.loads(read(first/\"TERMINAL.json\",dict(git_blob_sha=\"e6384c9f6ec823c71af2ce53cea720082a3ede36\")))\n    need(first_report[\"status\"].startswith(\"PASS_\")and first_terminal[\"original_resource_gate_pass\"]is True and first_terminal[\"exit_code\"]==0,\"already completed first case, never restart\")\n    order=plan[\"order\"];need(all(not(b/(\"actual-materialized-components-v2/case-%02d\"%i)).exists()for i in order),\"all new identities absent\")\n    report=dict(schema=\"heptatorch.materialized-source-component.remaining39-batch.v2\",status=\"RUNNING\",maximum_parallel=1,per_case_original_limits=plan[\"per_case\"],already_completed_original0_original1_extended2_reexecuted=False,old40_pre_VM_failures_preserved=True,retry=False,aggregate_resource_qualification=False,rows=[])\n    def work(i):\n        out=b/(\"actual-materialized-components-v2/case-%02d\"%i);cmd=[\"python3\",\"-I\",\"-B\",str(runner),\"--output\",str(out),\"--cpu\",\"90\",\"--wall\",\"120\",\"--outer\",\"150\",\"--memory\",\"2147483648\",\"--\",\"python3\",\"-I\",\"-B\",str(controller),\"--package\",str(b/\"actual-materialized-package-v9/source/package\"),\"--admission\",str(b/\"actual-materialized-package-readonly-v1/result/REPORT.json\"),\"--vm\",str(a.vm),\"--reference\",str(b/\"actual-materialized-reference-v1/result/REPORT.json\"),\"--cases\",str(b/\"public-plan-v1/PREDECLARED_CASES.json\"),\"--reference-index\",str(i),\"--output\",str(out/\"result\")]\n        p=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE);stdout,stderr=p.communicate()\n        (batch/(\"case-%02d.runner.stdout\"%i)).write_bytes(stdout);(batch/(\"case-%02d.runner.stderr\"%i)).write_bytes(stderr)\n        row=dict(reference_index=i,runner_pid=p.pid,runner_exit_code=p.returncode,runner_reaped=True,runner_stdout_EOF=True,runner_stderr_EOF=True,runner_stdout=pin(stdout),runner_stderr=pin(stderr))\n        terminal_path=out/\"TERMINAL.json\";result_path=out/\"result/REPORT.json\"\n        if terminal_path.exists():raw=terminal_path.read_bytes();row[\"terminal\"]=pin(raw);row[\"actual_terminal\"]=json.loads(raw)\n        if result_path.exists():raw=result_path.read_bytes();row[\"report\"]=pin(raw);value=json.loads(raw);row[\"actual_status\"]=value[\"status\"];row[\"steps\"]=value.get(\"steps\");row[\"failure\"]=value.get(\"failure\")\n        census=[]\n        for path in sorted(out.rglob(\"*\")):\n            if not path.is_file():continue\n            raw=path.read_bytes();entry=dict(path=path.relative_to(out).as_posix(),content=pin(raw))\n            if path.suffix==\".gz\":entry[\"full_gzip_decoded\"]=pin(gzip.decompress(raw))\n            census.append(entry)\n        row[\"whole_file_census\"]=census;(batch/(\"case-%02d.COMPLETE_READBACK.json\"%i)).write_bytes(enc(row))\n        return row\n    with concurrent.futures.ThreadPoolExecutor(max_workers=1)as pool:\n        futures={pool.submit(work,i):i for i in order}\n        for future in concurrent.futures.as_completed(futures):\n            i=futures[future]\n            try:row=future.result()\n            except BaseException as e:row=dict(reference_index=i,batch_exception=dict(type=type(e).__name__,message=str(e)),retry=False)\n            report[\"rows\"].append(row);print(json.dumps({k:row.get(k)for k in(\"reference_index\",\"runner_exit_code\",\"actual_status\",\"steps\",\"batch_exception\")}),flush=True)\n            (batch/\"PROGRESS.json\").write_bytes(enc(report))\n    need(all(read(p,w)==raw for(p,w),raw in zip(fixed,raws)),\"whole control final re-read\")\n    report[\"rows\"].sort(key=lambda x:x[\"reference_index\"]);report[\"elapsed_seconds\"]=time.monotonic()-start\n    report[\"status\"]=\"PASS_ALL39_REMAINING_INDEPENDENT_COMPONENTS\"if all(x.get(\"runner_exit_code\")==0 and x.get(\"actual_status\",\"\").startswith(\"PASS_\")and x.get(\"actual_terminal\",{}).get(\"original_resource_gate_pass\")is True for x in report[\"rows\"])else\"FAIL_COMPLETE_REMAINING39_BATCH\"\n    raw=enc(report);(batch/\"REPORT.json\").write_bytes(raw);print(json.dumps(dict(status=report[\"status\"],rows=len(report[\"rows\"]),report=pin(raw))),flush=True)\n    return 0 if report[\"status\"].startswith(\"PASS_\")else 1\nif __name__==\"__main__\":raise SystemExit(main())\n"
+  },
+  "edits": [
+    {
+      "before": "One execution per remaining fixed case; two independent bounded workers, no retry.",
+      "after": "Explicit new schema controller; remaining39 sequential bounded workers, no retry.",
+      "count": 1
+    },
+    {
+      "before": "actual-materialized-components-v1",
+      "after": "actual-materialized-components-v2",
+      "count": 4
+    },
+    {
+      "before": "batch-remaining41-v1",
+      "after": "batch-remaining39-v2",
+      "count": 1
+    },
+    {
+      "before": "CHECK_MATERIALIZED_COMPONENT.v2.py",
+      "after": "CHECK_MATERIALIZED_COMPONENT.v3.py",
+      "count": 1
+    },
+    {
+      "before": "MATERIALIZED_COMPONENT42_PLAN.v1.json",
+      "after": "MATERIALIZED_COMPONENT39_CONTINUATION.v2.json",
+      "count": 1
+    },
+    {
+      "before": "152ee075be3d3e6c51cc708b3d08610e199cb907",
+      "after": "f6fee351f128fa02a64518c9d7909d8b25d70a8b",
+      "count": 1
+    },
+    {
+      "before": "1a67aadee281357d480b5398cee8e603773dbc7e",
+      "after": "65a1bc5540c99f612972f7456130ee989bdef98a",
+      "count": 1
+    },
+    {
+      "before": "plan[\"order\"]==[1,0,*range(2,42)]",
+      "after": "plan[\"order\"]==list(range(3,42))",
+      "count": 1
+    },
+    {
+      "before": "frozen exact41 remainder",
+      "after": "frozen exact39 schema-repaired remainder",
+      "count": 1
+    },
+    {
+      "before": "case-01",
+      "after": "case-02",
+      "count": 1
+    },
+    {
+      "before": "92b71259a976a8f1ae47159fa1b0de5051ebc2b6",
+      "after": "510d067834aee0d2bd1058dda2dca0caa9df7149",
+      "count": 1
+    },
+    {
+      "before": "14ee0ddc79a240cdab8d1e34c9022ad02576f913",
+      "after": "e6384c9f6ec823c71af2ce53cea720082a3ede36",
+      "count": 1
+    },
+    {
+      "before": "order=plan[\"order\"][1:]",
+      "after": "order=plan[\"order\"]",
+      "count": 1
+    },
+    {
+      "before": "heptatorch.materialized-source-component.remaining41-batch.v1",
+      "after": "heptatorch.materialized-source-component.remaining39-batch.v2",
+      "count": 1
+    },
+    {
+      "before": "maximum_parallel=2",
+      "after": "maximum_parallel=1",
+      "count": 1
+    },
+    {
+      "before": "original_case01_reexecuted=False",
+      "after": "already_completed_original0_original1_extended2_reexecuted=False,old40_pre_VM_failures_preserved=True",
+      "count": 1
+    },
+    {
+      "before": "max_workers=2",
+      "after": "max_workers=1",
+      "count": 1
+    },
+    {
+      "before": "PASS_ALL41_REMAINING_INDEPENDENT_COMPONENTS",
+      "after": "PASS_ALL39_REMAINING_INDEPENDENT_COMPONENTS",
+      "count": 1
+    },
+    {
+      "before": "FAIL_COMPLETE_REMAINING41_BATCH",
+      "after": "FAIL_COMPLETE_REMAINING39_BATCH",
+      "count": 1
+    }
+  ],
+  "complete_inverse_equal": true,
+  "only_new_controllers_and_directory_identities": true,
+  "original_per_case_budgets_unchanged": true,
+  "old_outputs_not_overwritten": true
+}

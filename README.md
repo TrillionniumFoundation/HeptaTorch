@@ -1,5 +1,13 @@
 # HeptaTorch
 
+## Checkpoint 198 — complete all 42 low-precision source components
+
+[The complete source-component records](reports/checkpoint198-root-review/ROOT_REVIEW.json) preserve all **42 successful materialized-layout components** on the separate **3625a03b** HIA source. They use the unchanged interpreter and the same fixed Torch reference. The maximum observed component takes **36.183484 CPU seconds /37.032146 wall seconds** and **5,781,113 interpreter steps**, within each original **90 CPU /120 worker /150 outer seconds, 2 GiB and 20 million steps** bound.
+
+An independent read-only join passes all **3,402 complete reference-field comparisons**. The eight complete capsules retain **1,651 members**, including all component requests, terminal records, streams, phase states and traces. The earlier successful BFloat16 component remains in its checkpoint-196 source capsule. The original **40 schema precheck failures** and the constructor's **12.538660-second failure against its 10-second CPU limit** remain preserved. The parent execution's original console was not additionally saved as one local file; every child and runner stream is retained in full.
+
+These are complete finite source-component results. The distinct **88f4da16** public native 20-case and 42-case successes are recorded in checkpoint 197. No new native or Torch execution is claimed here. Self-contained installation, formal cold-start integration, high-rank Adam state binding and compiler-density work continue. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job **11116 remains UNKNOWN**.
+
 ## Checkpoint 197 — close the observed BFloat16 gap in actual public native execution
 
 [The complete public native records](reports/checkpoint197-root-review/ROOT_REVIEW.json) install two distinct successful cohorts on the exact **88f4da16** image. The original **20-case low-precision cohort now passes all 140 states**, including all seven states of the formerly failing BFloat16 broadcast case. It records **14,816 complete frame pairs, 120 version-5 updates and 300 successful public Owner audits**, with **47.397685 CPU seconds /53.352705 wall seconds**.

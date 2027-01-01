@@ -1,0 +1,15 @@
+# Complete ordinary materialized-layout component continuation
+
+This continuation closes all 42 predeclared private HIA component observations against the fixed actual Torch reference. It depends on the complete source/failure/read-only-admission delivery `ec917b2f50f9026ebd948fc100006673a3e4a8a2`. The runtime is the isolated 3625a03b candidate, not the separately built 88f4 native combination.
+
+Indices 0 and 1 used the original v2 component observer. Index 1 is inside the earlier full source capsule; index 0 is in this continuation's original-schema capsule. The 40 initial synthetic observations stopped at the missing optional `rank` field before HIA execution. All 40 failures and their actual streams remain in that capsule. The explicit v3 observer accepts `len(shape) == 2` and, when present, an exact integer rank of 2. Its whole source inverse is in the parent delivery. A new index-2 observation and the separate sequential indices 3–41 all completed. No old identity was retried or overwritten.
+
+Each successful component has its complete unchanged VM source, called HIA body closure, full original trace, phase state bytes, reference snapshot, report, exact process request, actual terminal and both streams. Seven complete ZIP groups cover indices 2–41. The original-schema ZIP additionally preserves the full Half index-0 success, all 40 early reader failures and their original batch records. Every ZIP member was fully read and checked, including complete gzip CRC/EOF and decoded identity. The final index-3–41 parent report also binds each actual child and runner terminal/stream. The parent's console output was not additionally saved as a single local file; the actual final tool terminal was exit 0.
+
+All 42 successful components retained 90 CPU / 120 wall / 150 outer seconds, 2 GiB address-space cap, nice 19 and one cumulative 20,000,000-step VM budget. Maximum observed child CPU was 36.183484 seconds, maximum elapsed wall 37.03214574800222 seconds, and maximum VM steps 5,781,113. These per-process records do not establish aggregate cgroup qualification.
+
+A separate read-only controller re-read all 42 complete reports, actual request/terminal/stream bytes, package before/after bindings, and independently compared all 3,402 selected tensor fields to the fixed actual Torch report. It completed with actual wait CPU 0.544893 seconds under 10 CPU / 15 wall / 20 outer / 256 MiB. It did not rerun Torch, native HIA or the VM, reinterpret the complete traces, or prove arbitrary descriptor/Owner validity.
+
+The previous package constructor still failed its original 10-second CPU limit at 12.538660 seconds; the separate whole-113 read-only source admission remains a different successful identity. This delivery does not grant atomic-constructor, public API, whole-Owner, native, Core or universal qualification. The source peer's native normal20 and native42 results are independently captured elsewhere.
+
+The included finite-region review is a separate static-only whole-source review. Its exact input pins and exclusions are in its JSON; it does not contribute execution qualification here.
