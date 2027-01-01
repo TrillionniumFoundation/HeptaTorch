@@ -48,7 +48,7 @@ with h.TensorSession(installed / "bin/heptatorch") as session:
 | Half/BF16 public SGD | Original 20-case cohort passes all 140 states, including the repaired BF16 materialization case; separate 42-case cohort passes all first updates | [Checkpoint 197](reports/checkpoint197-root-review/ROOT_REVIEW.json) |
 | Low-precision source components | All 42 fixed components pass the unchanged interpreter and resource bounds; 3,402 reference-field comparisons match | [Checkpoint 198](reports/checkpoint198-root-review/ROOT_REVIEW.json) |
 | Offline installation | All 130 payloads restored; complete source read and two real installed native updates pass | [Checkpoint 199](reports/checkpoint199-root-review/ROOT_REVIEW.json) |
-| Compiler source increment | One constant-emission branch uses the shorter MOV32 form; complete source inverse and independent full-u64 bit relation pass | [Checkpoint 200](reports/checkpoint200-root-review/ROOT_REVIEW.json) |
+| Self-hosted compiler | All 17 bootstrap processes pass; two self-hosted generations match exactly at 716,800 bytes, 12,288 bytes below the original compiler | [Checkpoint 202](reports/checkpoint202-root-review/ROOT_REVIEW.json) |
 | Adam rank-N candidate | Isolated client gate extension and complete 28-case /252-stage fixed reference; matching native state repair is in progress | [Checkpoint 200](reports/checkpoint200-root-review/ROOT_REVIEW.json) |
 
 Each result applies to its identified source, image, inputs and original limits. Historical failures remain in the records. The two native low-precision cohorts share two fixture definitions; their combined 62 executions are not 62 distinct fixtures.

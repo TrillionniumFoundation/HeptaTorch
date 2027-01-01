@@ -1,3 +1,13 @@
+## Checkpoint 202 — complete the native MOV32 compiler self-hosting chain
+
+[The complete native producer and root review](../reports/checkpoint202-root-review/ROOT_REVIEW.json) preserve the actual **17-process** bootstrap identity **80231**. Every native invocation exits zero with complete stdout/stderr and its owned process group absent. Parent plus native CPU is **9.356551 seconds**, elapsed wall **9.313620 seconds**, within the original **600-second total, 60-second per-process and 4 GiB** limits.
+
+The chain exactly rebuilds both original linkers and the original **729,088-byte b1c851 compiler**. The changed compiler then self-hosts: generation 1 and generation 2 are identical complete **716,800-byte fba16d8b images**. The measured **12,288-byte reduction** applies to the compiler executable. The runtime code-size reduction remains a separate forthcoming measurement.
+
+The 43-part complete archive retains **180 original files plus its manifest**: all 17 executable snapshots, inputs, outputs, original process records and all 14 fixed producer inputs. Independent full readback passes in **2.283217 CPU /2.310063 wall seconds**, checking every CRC, digest, compression EOF and complete process join. The prior capture-field comparison error and its exact correction remain preserved. No native process was replayed. Root separately decodes the whole compiler gzip carrier and verifies the complete x86-64 executable bytes.
+
+The independent peer source review is also installed. New runtime integration explicitly rebinds the compiler and the builder's fixed compiler identity while retaining the source, linker and original 14 limits. The existing 88f4 release's formal Actions run **53158700951** was queued at the last observation. Default qualification remains **0/2,590 schemas, 0/688 derivatives and 0/17 complete subsystems**; original source job 11116 remains UNKNOWN.
+
 ## Checkpoint 201 — connect the current release to the original formal cold-build stages
 
 [The new workflow and complete root review](../reports/checkpoint201-root-review/ROOT_REVIEW.json) connect the self-contained **88f4da16** source to the original source, four-process toolchain, 64-compilation plus one-link, and complete machine-readback stages. Each stage retains its original **4 GiB /600-second systemd envelope**, original nice policy and absence of a CPU quota. All **14 compiler/linker limits** and the **120-second individual tool bounds** remain unchanged.

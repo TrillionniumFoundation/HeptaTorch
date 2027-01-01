@@ -1,0 +1,52 @@
+{
+  "schema": "heptatorch.mov32.peer-review-selected-emitters.v1",
+  "original_authoring": {
+    "bytes": 100433,
+    "sha256": "27ca2a8a6da366214cd4d611f0c1aeffff993f325db87b158ca67f2916f96cfa",
+    "git_blob_sha": "be45818837d7059ca1ea9757238ec2de9b146e9c"
+  },
+  "new_authoring": {
+    "bytes": 100542,
+    "sha256": "c390b9fd2d574678e092ad574ca6944e7d46ea99afb76e3792af0b9bcf6ceef3",
+    "git_blob_sha": "44675a5301c56a689466bcc4e9f4dba133d664ec"
+  },
+  "all_selected_complete_functions_byte_equal": true,
+  "functions": {
+    "emit": {
+      "bytes": 223,
+      "sha256": "39f956e07a19f13617f927d447aca857367cb3daaab86cb9e18583178a1e7b19",
+      "git_blob_sha": "e743514ca14c2db2d73257781be40d1b74e462b9",
+      "source": "def emit(o: mutbuf, w: mutbuf, x: u64) -> u64:\n    phase = byte(w, 48)\n    if phase > 0:\n        pos = state_get32(w, 56)\n        if phase == 2:\n            store(o, pos, x)\n        state_put32(w, 56, pos + 1)\n    return 0\n"
+    },
+    "emit_bytes": {
+      "bytes": 578,
+      "sha256": "49896bad1e625c4c119cd8718a046ba353919488f8c34d5f2c4b3ef0963ab4c1",
+      "git_blob_sha": "4865c7cee464b0182692295e1ea2d01757cc950b",
+      "source": "def emit_bytes(o: mutbuf, w: mutbuf, x: u64, remaining: u64) -> u64:\n    if remaining == 0:\n        return 0\n    phase = byte(w, 48)\n    if phase == 0:\n        return 0\n    pos = state_get32(w, 56)\n    if phase == 1 or (pos <= length(o) and remaining <= length(o) - pos):\n        if phase == 2:\n            i = 0\n            while i < remaining:\n                store(o, pos + i, x & 255)\n                x = x >> 8\n                i = i + 1\n        state_put32(w, 56, pos + remaining)\n        return 0\n    emit(o, w, x & 255)\n    return emit_bytes(o, w, x >> 8, remaining - 1)\n"
+    },
+    "emit4": {
+      "bytes": 82,
+      "sha256": "c4acafdb3370fdafd792accf1933148b75aee5f242327c43e368ec9cd69d4a0c",
+      "git_blob_sha": "25cff16fee0c20732aa54839b388d338e999b96a",
+      "source": "def emit4(o: mutbuf, w: mutbuf, x: u64) -> u64:\n    return emit_bytes(o, w, x, 4)\n"
+    },
+    "emit8": {
+      "bytes": 82,
+      "sha256": "9c8d75a4a2b33fbb102715416d64a71a699fa6fac4cdfbd14a8d6608794d3c94",
+      "git_blob_sha": "68d47a21b4c4c171fb233f97419f9e53037a3133",
+      "source": "def emit8(o: mutbuf, w: mutbuf, x: u64) -> u64:\n    return emit_bytes(o, w, x, 8)\n"
+    },
+    "scalar_literal": {
+      "bytes": 907,
+      "sha256": "2e407208aa761598649c30bdb4228dc1fee072e8be84ddf0b32f9673aa66fd6d",
+      "git_blob_sha": "7cc33c5a3dd60e40fd1870858edcd833f90f1c50",
+      "source": "def scalar_literal(s: readbuf, w: mutbuf, t: u64) -> u64:\n    if t == 5:\n        if state_get32(w, 8) == 318:\n            next_token(s, w)\n            return 1\n        expect(s, w, 319)\n        return 0\n    if t == 16:\n        expect(s, w, 389)\n        return 0\n    if integer_type(t) != 1:\n        return fail(w, 22)\n    negative = 0\n    x = 0\n    width = integer_width(t)\n    limit = 0\n    if state_get32(w, 8) == 45:\n        negative = 1\n        next_token(s, w)\n        adjacent(w)\n    x = expect(s, w, 259)\n    if signed_type(t) == 1:\n        limit = 1 << width - 1\n        if negative == 1:\n            if x > limit:\n                return fail(w, 22)\n            return 0 - x\n        if x >= limit:\n            return fail(w, 22)\n    else:\n        if negative == 1:\n            return fail(w, 22)\n        if width < 64:\n            if x >= 1 << width:\n                return fail(w, 22)\n    return x\n"
+    },
+    "store_var": {
+      "bytes": 123,
+      "sha256": "06751b68f75ee160ba690fa2153a8d08476ece40400deaa2290899c26b508786",
+      "git_blob_sha": "5ba5ba868fa255dd3744306e0cceda191c56e5c4",
+      "source": "def store_var(o: mutbuf, w: mutbuf, v: u64, word: u64) -> u64:\n    return mem(o, w, 137, 0, 5, 0 - 32 - v * 16 + word * 8)\n"
+    }
+  }
+}
