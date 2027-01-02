@@ -1,0 +1,13 @@
+# Exact 4a70 REL8 native control preparation
+
+The new native65 controller is derived from the executed c7 REL8 controller by seven explicit source replacements. Its entire before and after text, every replacement count, and whole inverse are included. Only PACKAGE and OUT, exact PROFILE/runtime pins, the full source population, and identifying labels change. All compiler/linker execution algorithms, actual input and result checks, cleanup behavior, and original 14 caps are unchanged.
+
+The input is Owner's existing complete113 package at /home/qq/HeptaTorch-work/owner-memory-format-extension-r70-v1/clone-view-repair-v1/result-v1/package. ENTRY.py is in that package's parent. The complete original source gate, population census, construction report, PROFILE, ENTRY, and HIA patch are supplied as whole original Git bodies. This task does not rerun the source gate or modify its source files. Owner's separate complete source inverse carrier is not replaced by this controller delivery.
+
+Both tools are read from /home/qq/HeptaTorch-work/source-rel8-on-c7e29b87-r69-v1/toolchain. No compiler conversion, bootstrap, or copied tool identity is needed. Compiler is 729088 / 77eeb4121a19091d4e61b5572f3dfdffcfef8ea83e2635c2a997816fbae584de; linker is 450560 / 9bfa0583f822697d54669542fbf3dd0f31893bee145384947a538114b4534322. The original source82-to-active builder's two constant relationship remains unchanged.
+
+Prepared control is /home/qq/HeptaTorch-work/root-4a70fd0c-native-r70-v1/controls/RUN_NATIVE65.py. Its fixed fresh output is the same root's native65 directory. It retains 64 compiler invocations plus one linker, 600 seconds aggregate, 120 seconds per tool, 4 GiB, nice0, and all original caps. Root alone dispatches it.
+
+A matching MACHINE64 preparation function is included. It refuses inputs without a successful exact new native report, current source population, and complete original build-role binding; then derives a controller using the original five blocks, header model, two-constant builder relationship, 600 seconds / 4 GiB / nice19. The resulting reader requires the actual new image/build/report pins. Neither that reader nor any compiler/linker was executed by this preparation task.
+
+Whole source population is 4723 functions, 45765 blocks, 217405 instructions, 64 units, and the original census reports 27920 imports. The package runtime is 16419917 bytes / 4a70fd0cf6c233ed2219ec055addd887294e25dda02699be5d9a0fc870d6b533. This delivery grants no native, numerical, formal-resource, default, or full SOURCE qualification. The initial V8 generator syntax rejection occurred before any dispatch or write and is retained separately.

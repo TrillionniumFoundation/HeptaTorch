@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 275 — tracked low-precision clone/view admission
+
+The new HIA candidate `4a70fd0c` adds a checked clone-to-view selector and updates three admission/backward branches. Its complete source gate covers **4,723 functions / 45,765 blocks / 217,405 instructions across 64 units**. A fresh 64-object build and link pass; the **16,424,960-byte** image `d6bc499b` passes whole-machine inspection of **27,920 imported calls**. Complete source and controller inverses preserve the original structure, ownership, numerical and resource checks.
+
+On this exact image, the existing backward12, F64cast56 and F64-seed12 cohorts pass **80 cases / 264 complete observations**. The contiguous cohort remains **26/32**: all **96 numerical and metadata observations** now match the fixed reference, but cases **10, 11, 14, 24, 25 and 28** fail the third public53 ownership check after backward. The original report is retained, including its 78 completely wire-audited checks; independent comparison counts 90 successful public53 intervals across all case arrays. The new exact 140-frame capture preserves the post-backward Owner for diagnosis and does not qualify the failed cohort.
+
+The earlier C7 four-run archive is now complete: **557 original files / 558 ZIP members / 67 carriers**, with independent whole-Git readback and restoration. Original failures, including the 4a70 binding V1 stale body-count precheck, remain available beside the passing corrected V2 binding. The default installed release and full-target acceptance counters are unchanged.
+
+[Root review](reports/checkpoint275-root-review/ROOT_REVIEW.json) · [Source delivery](tools/current_runtime/lowp_contiguous_clone_view_r70_v1/COMPLETE_DELIVERY.json) · [Actual applications and controls](tools/current_runtime/lowp_contiguous_clone_view_r70_v1/root-native4a70-v1/COMPLETE_DELIVERY.json) · [Complete C7 originals](tools/current_runtime/c7_rel8_backward12_f64cast56_complete_custody_v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 274
 
 The **c7e29b87** HIA source adds checked explicit F64 seed conversion for F32 direct-leaf backward at ranks 5..64. Seven private helpers preserve the existing shape, stride, initialized-storage, gradient accumulation and lifetime checks. The complete source contains **4,722 functions, 45,749 blocks and 217,283 instructions across 64 units**. A complete caller relocation keeps the original per-unit declaration limits.

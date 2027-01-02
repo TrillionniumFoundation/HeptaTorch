@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import pathlib,json,hashlib,resource,signal,os\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15)\nR=pathlib.Path('/home/qq/HeptaTorch-work/precision-c7-regressions-custody-r70-v1')\ndef pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob_sha':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()}\ndest=R/'metadata-transfer-v1';dest.mkdir();rows=[]\nfor name,p in [('ORIGINALS.json',R/'capsule/ORIGINALS.json'),('RESTORATION_REPORT.json',R/'restored-v1/RESTORATION_REPORT.json')]:\n st=p.stat();b=p.read_bytes();assert len(b)<1048576\n if name=='ORIGINALS.json':assert pin(b)['sha256']=='ecb2e333e12a300ea43fe3446a40fd2d1a30d6fd1253768462a92f7b8dd935dd'\n else:\n  j=json.loads(b);assert j['status']=='PASS_COMPLETE_BYTES_AND_NEW_PHYSICAL_READBACK' and j['file_count']==557 and j['archive_member_count']==558 and j['index']['sha256']=='0959f134243e8d01c35de1d441d0b2dfd40e18924c5015399ad02c39472afe18'\n parts=[]\n for off in range(0,len(b),30000):\n  part=b[off:off+30000];part.decode('utf-8');q=dest/(name+'.part-%03d'%(off//30000))\n  with q.open('xb')as f:f.write(part);f.flush();os.fsync(f.fileno())\n  assert q.read_bytes()==part;parts.append({'path':str(q),'offset':off,'content':pin(part)})\n assert p.read_bytes()==b and (p.stat().st_ino,p.stat().st_mtime_ns,p.stat().st_ctime_ns)==(st.st_ino,st.st_mtime_ns,st.st_ctime_ns)\n rows.append({'name':name,'original_path':str(p),'content':pin(b),'parts':parts})\nout={'schema':'heptatorch.c7-regressions.raw-json-metadata-transport.v1','files':rows,'native_or_Torch_executed':False};raw=(json.dumps(out,sort_keys=True,indent=2)+'\\n').encode();q=dest/'TRANSFER.json'\nwith q.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())\nassert q.read_bytes()==raw\nprint(json.dumps(out))\n"
+    ],
+    "created_unix_ms": 1798884070022,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2d5d89286-2493-120f",
+    "idempotency_key": "precision-c7-regressions-exact-metadata-transfer-r70-v1-once",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2d5d89286-2493-120f",
+    "request_digest": "d4e9578d0d7a6368c97df93006a81c78b5ecfc6419752f20b4d36697a7bfc2cf",
+    "request_fingerprint": 15341889868942435176,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2d5d89286-2493-120f"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2d5d89286-2493-120f"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
