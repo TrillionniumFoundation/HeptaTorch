@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 276 — post-backward ownership diagnosis and complete originals
+
+The exact 140-frame capture now has all **11 original files** preserved and independently restored from Git. The read-only source diagnostic reaches the first status9 in `halfclone2806_global_dtype_audit`: after the existing leaf admission succeeds, branch b19 rejects the gradient pointer created by backward. The original immutable Owner records gradient node **8**; the complete clone, graph and binding predicates are retained. This identifies the next repair site. The contiguous cohort remains **26/32**, and the source interpreter's later scratch-write guard is recorded separately from the native failure.
+
+The earlier a79 forward implementation now has complete original transport: **153 payloads / 136 archive parts / 311 ZIP members / 510 original paths**. Root readback covers every Git payload, and the independent archive inverse checks the complete original path and mode mapping. The old local session **1435 remains UNKNOWN**; its status is not replaced by later successful executions.
+
+[Root review](reports/checkpoint276-root-review/ROOT_REVIEW.json) · [140-frame original capture and diagnostics](tools/current_runtime/lowp_contiguous_clone_view_r70_v1/postbackward140-diagnostic-v1/COMPLETE_DELIVERY.json) · [Complete a79 originals](tools/current_runtime/f32_rankn_sum_forward_a79_v1/native65-machine64-forward12-ai395-v1/complete-originals-custody-v1/TRANSPORT_COMPLETE_DELIVERY.json)
+
 ### Checkpoint 275 — tracked low-precision clone/view admission
 
 The new HIA candidate `4a70fd0c` adds a checked clone-to-view selector and updates three admission/backward branches. Its complete source gate covers **4,723 functions / 45,765 blocks / 217,405 instructions across 64 units**. A fresh 64-object build and link pass; the **16,424,960-byte** image `d6bc499b` passes whole-machine inspection of **27,920 imported calls**. Complete source and controller inverses preserve the original structure, ownership, numerical and resource checks.
