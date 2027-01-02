@@ -1,0 +1,13 @@
+# Exact fixed Torch runtime restoration
+
+The new site is `/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/site`. It contains all 15,400 original files (794,430,212 bytes), with every original content hash, Git-content hash and permission mode verified. Its new physical identities are recorded as decimal strings; no previous inode or timestamp observations were inherited.
+
+The exact original ten archives total 220,060,670 bytes. The restored Torch wheel is version 2.15.0+cpu for CPython 3.12. Python is the original recorded 3.12.16 binary (13,363,368 bytes, SHA256 ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796). Exact archive URLs and full SHA256 values remain in ARCHIVES.lock.json.
+
+Archive attempt 90764 failed with the original “can't start new thread” exception after four complete archive admissions. Attempt 53970 admitted those same four immutable files again and sequentially downloaded/admitted the remaining six. Both original outcomes are preserved; the first attempt is not a success. Restoration 83251 then passed at 16.135283 CPU seconds and 16.787384159000112 wall seconds under the original 90 CPU / 180 worker / 200 outer seconds / 256 MiB limits.
+
+15,357 site files are exact archive members. Forty-three historical generated install files are reconstructed from the original wheel RECORD, fixed metadata, and complete recorded pip script provider and individually checked against the original full manifest. Their original direct_url/RECORD text is restored history, not a claim that a new pip installation produced those historical paths.
+
+The custody transport contains all 91 original selected restoration control/result/manifest members (24,335,220 decoded bytes). It includes all download and restoration evidence and the prepared noargument reference controls as they existed at capture. All 91 were independently decoded and checked for complete local/central ZIP membership, CRC, SHA256, Git content hash, regular-file mode and raw-DEFLATE EOF. The initial consumer's permission-only/full-POSIX mode mismatch and its exact one-expression correction remain separate evidence.
+
+The 220 MB wheel bodies and 795 MB installed site bodies are external pinned local inputs, not included in this Git custody ZIP. Exact archive URLs, content locks, restoration controls, generated-file source data and full output manifest make the restoration reproducible. Metadata restoration itself imports no Torch and runs no numerical reference or native program. The later root-launched reference31989 has its own complete 71-member ledger, 50eb7d54dd278d69977f63168162087b9055fd15.

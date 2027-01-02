@@ -1,0 +1,460 @@
+{
+  "schema": "heptatorch.softmax24-final-observed-native-bindings-complete-relation.v1",
+  "worker": {
+    "complete_before": "#!/usr/bin/env python3\n\"\"\"Unbound native-only Softmax24 template; requires exact fresh SOURCE/native65/MACHINE before use.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,signal,struct,sys,time,traceback\nfrom pathlib import Path\nIMAGE=(0, 'UNBOUND')\nSOURCE=(16610081, '1d83b101433dbbba59b1025f30b4abb864eafecbb09331f78d85c81b6476958b')\nPROFILE=(94650, 'be5a5f9f6c270e650247457757a8f7fb3a6ba66141fbcc99b02f6c0ff866b304')\nSOURCE_COUNTS={'functions': 4771, 'blocks': 46204, 'instructions': 220003, 'units_planned': 64}\nBINDING_SCHEMA='UNBOUND'\nBINDING_INPUT_COUNT=0\nIMPORTED_CALLS=28467\ndef load(q,name):\n row=next(x for x in q['control_inputs']if Path(x['path']).name==name);p=Path(row['path']);raw=p.read_bytes();assert len(raw)==row['content']['bytes']and hashlib.sha256(raw).hexdigest()==row['content']['sha256'];sp=importlib.util.spec_from_file_location('sum_'+name.replace('.','_'),p);m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m);return m\ndef site_audit(C,site,manifest,raw):\n C.need({str(p.relative_to(site))for p in site.rglob('*')if p.is_file()}==set(manifest),'complete installed site population')\n for name,w in manifest.items():\n  p=site/name;s=p.stat();C.need(not p.is_symlink()and s.st_size==w['bytes']and C.physical(p)==w['physical_decimal_strings'],'exact new localized site physical identity')\n  with p.open('rb')as f:d=hashlib.file_digest(f,'sha256').hexdigest()\n  C.need(d==w['sha256']and p.stat()==s,'whole stable installed bytes')\n return dict(files=len(manifest),bytes=sum(x['bytes']for x in manifest.values()),manifest=C.pin(raw),whole_population=True)\ndef audit_wire(C,P,path,row,spec):\n result=P.audit_trace(path);qs=P.frames((path/'requests.frames.bin').read_bytes(),b'HTOWNR01');rs=P.frames((path/'responses.frames.bin').read_bytes(),b'HTOWNS01');audits=[];normalizations=[];backs=[]\n for i,((q,_),(r,_))in enumerate(zip(qs,rs)):\n  C.need(q[:8]in(b'HTORCH03',b'HTINSP01',b'HTSTOR01',b'HTOPT066',b'HTOPT067')and struct.unpack_from('<Q',q,16)[0]==len(q),'complete original request envelope');count=struct.unpack_from('<Q',q,8)[0]\n  C.need(struct.unpack_from('<8s3Q',r)==(b'HTORSP03',3,count,0),'successful complete lawful response header');at=32\n  for j in range(count):\n   w=struct.unpack_from('<8Q',q,32+64*j);C.need(at+32<=len(r),'whole reply record');op,error,value,size=struct.unpack_from('<4Q',r,at);at+=32;C.need(op==w[0]and error==0 and at+size<=len(r),'complete associated response');payload=r[at:at+size];at+=size\n   if op==53:C.need(value==1 and payload==b'','successful full public53');audits.append(i+1)\n   if op==63329 or (op==4 and w[1]in(20,21)):normalizations.append(dict(frame=i+1,words=list(w),value=value,payload=C.pin(payload)))\n   if op in(57,58):backs.append(dict(frame=i+1,words=list(w),value=value,payload=C.pin(payload)))\n  C.need(at==len(r),'complete response payload EOF')\n C.need(len(normalizations)==2 and len(backs)==0 and len(audits)==3,'two actual high-rank normalizations, no backward and all three public audits')\n C.need(len(row['output_handles'])==len(row['normalization_call_intervals'])==2 and len(set(row['output_handles']))==2,'two distinct retained normalization outputs')\n for normalization,handle,interval,label,operation in zip(normalizations,row['output_handles'],row['normalization_call_intervals'],('softmax_explicit','logsoftmax_explicit'),(20,21)):\n  C.need(normalization['words']==[63329,1,row['input_handle'],operation,spec['axis']&((1<<64)-1),0,0,0]and normalization['value']==handle and normalization['payload']==C.pin(b''),'exact public normalization version1, signed dimension and output identity')\n  C.need(interval['label']==label and interval['before']<normalization['frame']<=interval['after'],'each normalization inside its observed public call interval')\n C.need([x['label']for x in row['public53']]==['initial','softmax_explicit','logsoftmax_explicit'],'all three exact stage audit intervals')\n for interval,frame in zip(row['public53'],audits):\n  C.need(interval['before']<frame<=interval['after'],'public53 is inside its exact observed call interval');interval['actual_frame']=frame\n  for k in range(frame,interval['after']):\n   q=qs[k][0];C.need(struct.unpack_from('<Q',q,8)[0]==1 and struct.unpack_from('<Q',q,32)[0]==96 and struct.unpack_from('<Q',q,48)[0]==2,'only original trailing read-only graph-classification probe')\n transport=json.loads((path/'transport.json').read_bytes());C.need(transport['binary_before']==transport['binary_after']==dict(bytes=IMAGE[0],sha256=IMAGE[1])and transport['automatic_request_retry']is False,'fixed exact executable and no retry')\n result.update(actual_public53=audits,actual_normalizations=normalizations,actual_backward=backs);return result\ndef run_case(C,P,h,torch,native,spec,want,out,deadline,report):\n row=dict(case=spec['case'],spec=spec,status='FAIL',stages=[],comparisons=[],public53=[],output_handles=[],normalization_call_intervals=[],native_process_started=False);report['cases'].append(row);session=None;finish=False;exc=None;starting=P.children()if native else[];retained=[];trace=out/('case-%02d'%spec['case'])\n try:\n  C.guard(deadline);C.need(spec['operations']==['softmax','log_softmax']and spec['dtype']==0 and 5<=len(spec['shape'])<=64 and spec['logical_count']<=262144 and spec['requires_grad']is False,'frozen finite no-grad F32 rankN normalization domain');raw=bytes.fromhex(spec['storage_hex']);C.need(C.pin(raw)==spec['storage_pin'],'complete predetermined storage bytes')\n  if native:\n   session=h.TensorSession(report['image_path'],expected_sha256=IMAGE[1],trace_directory=trace,timeout=min(15,deadline-time.monotonic()));row['native_process_started']=True;report['native_HIA_executed']=True;identity=P.process_identity(session.native.pid);C.need(identity and identity['ppid']==os.getpid()and identity['pgrp']==identity['session']==identity['pid'],'owned new native process');row['native_process']=identity\n   with(out/'NATIVE_CHILDREN.jsonl').open('a')as f:f.write(json.dumps(identity,sort_keys=True)+'\\n');f.flush()\n   base=session.from_bytes(raw,spec['base_shape'],dtype=h.float32 if spec['dtype']==0 else h.float64,requires_grad=False)\n  else:\n   dtype=torch.float32 if spec['dtype']==0 else torch.float64;base=(torch.frombuffer(bytearray(raw),dtype=dtype).clone()if raw else torch.empty(spec['base_shape'],dtype=dtype));base=base.reshape(spec['base_shape']).requires_grad_(False)\n  x=base.as_strided(spec['shape'],spec['strides'],spec['storage_offset'])if spec['as_strided']else base;retained.extend([base,x]);y=None\n  if native:row['input_handle']=session._handle(x)\n  def observe(label):\n   C.guard(deadline);g=base.grad;retained.append(g)\n   value=dict(label=label,base=C.snapshot(torch,base,native,base),input=C.snapshot(torch,x,native,base),output=C.snapshot(torch,y,native),base_gradient=C.snapshot(torch,g,native),input_is_base=x is base)\n   C.need(value['base_gradient'] is None,'no gradient created by no-grad normalization')\n   if row['stages']:C.need(value['base']==row['stages'][0]['base']and value['input']==row['stages'][0]['input'],'complete original base/input bytes and metadata unchanged')\n   row['stages'].append(value)\n   if native:\n    index=len(row['stages'])-1;C.need(index<len(want['stages']),'no additional original reference phase');row['comparisons'].append(dict(label=label,differences=C.differences(value,want['stages'][index])))\n    before=session.native._completed;reply=session.native.command(53);after=session.native._completed;C.need(reply.value==1 and reply.payload==b'','actual successful public53');row['public53'].append(dict(label=label,before=before,after=after))\n  observe('initial')\n  before=session.native._completed if native else None;y=x.softmax(dim=spec['axis']);retained.append(y)\n  if native:\n   row['output_handles'].append(session._handle(y));row['normalization_call_intervals'].append(dict(label='softmax_explicit',before=before,after=session.native._completed))\n  observe('softmax_explicit')\n  before=session.native._completed if native else None;y=x.log_softmax(dim=spec['axis']);retained.append(y)\n  if native:\n   row['output_handles'].append(session._handle(y));row['normalization_call_intervals'].append(dict(label='logsoftmax_explicit',before=before,after=session.native._completed))\n  observe('logsoftmax_explicit');C.need(len(row['stages'])==3,'all three declared forward-only observations')\n  if native:\n   C.need(len(want['stages'])==3,'both new reference phases');C.guard(deadline);session.close();row['wire']=audit_wire(C,P,trace,row,spec);row['terminal']=P.ensure_session_gone(session,starting);C.guard(deadline);finish=True;row['status']='PASS_COMPLETE_NATIVE_CASE'if not any(v['differences']for v in row['comparisons'])else'FAIL_COMPLETE_NATIVE_BIT_OR_METADATA_DIFFERENCE'\n  else:row['status']='PASS_COMPLETE_REFERENCE_CASE';finish=True\n except BaseException as e:exc=e;row['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  if native and not finish:\n   if session is not None and not session.native.closed:\n    try:session.native.__exit__(type(exc)if exc else RuntimeError,exc,None)\n    except BaseException as cleanup:row['cleanup_failure']=dict(type=type(cleanup).__name__,message=str(cleanup))\n   row['remaining_children']=P.children()\n   if session is not None:row['native_exit_after_cleanup']=session.native._process.poll();row['native_pid_after_cleanup']=P.process_identity(session.native.pid)\n  row['finish_ok']=finish\n  if trace.exists():row['complete_saved_files']={p.name:C.pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}\n  C.put(out/('case-%02d.RESULT.json'%spec['case']),C.enc(row));print(json.dumps(dict(case=spec['case'],status=row['status'],stages=len(row['stages']),differences=sum(len(x['differences'])for x in row['comparisons']),failure=row.get('failure'))),flush=True)\n if native:C.need(not row.get('remaining_children'),'no native descendant leak')\n if isinstance(exc,TimeoutError):raise exc\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--request',type=Path,required=True);ap.add_argument('--request-sha256',required=True);a=ap.parse_args();raw=a.request.read_bytes();assert hashlib.sha256(raw).hexdigest()==a.request_sha256;q=json.loads(raw);C=load(q,'SUM_COMMON.py');start=C.configure();deadline=start[0]+120;out=Path(q['output']);out.mkdir(parents=True,exist_ok=False);native=q['kind']=='candidate-native';report=dict(schema='heptatorch.f32-rankn-softmax-logsoftmax.actual-native24.v1',status='FAIL',cohort=q['cohort_name'],cases=[],Torch_executed=False,native_HIA_executed=False,source_VM_executed=False,high_rank_backward_executed=False,ordinary_public_API_only=True,damaged_Owner_or_malformed_wire_tests=False,aggregate_cgroup_qualification=False,whole_Owner_qualification=False,limits=C.LIMITS);bound=[];P=h=torch=None\n try:\n  C.need(q['kind']=='candidate-native','native-only prepared role');C.need(IMAGE[0]>0 and SOURCE[0]>0 and PROFILE[0]>0 and SOURCE_COUNTS['functions']>0 and BINDING_INPUT_COUNT>0 and IMPORTED_CALLS>0,'complete observed target binding required');C.need(q['schema']=='heptatorch.f32-rankn-softmax-logsoftmax.once-request.v1'and q['limits']==C.LIMITS,'fixed source/request scope');bound=[C.binding(a.request),C.binding(Path(q['worker']['path']),q['worker']['content'])]+[C.binding(Path(r['path']),r['content'])for r in q['control_inputs']];plan=json.loads(Path(q['plan']['path']).read_bytes());selected=[x for x in plan['cases']if x['cohort']==q['cohort_name']];C.need([x['case']for x in selected]==plan['cohorts'][q['cohort_name']]and q['cohort']==dict(cases=len(selected),stages=3*len(selected)),'complete predeclared finite cohort');report['input_bindings_before']=bound\n  if native:\n   P=load(q,'PROC_EXIT_NATIVE_HELPERS.v2.py');C.need(P.children()==[],'isolated native worker');br=json.loads(Path(q['image_binding']['path']).read_bytes());C.need(br['schema']==BINDING_SCHEMA and br['status']=='PASS_READONLY_COMPLETE_NEW_SOURCE_NATIVE65_BINDING'and P.strict_equal(br['original14_limits'],P.ORIGINAL14),'complete exact new source/native binding')\n   C.need((br['runtime']['content']['bytes'],br['runtime']['content']['sha256'])==SOURCE and(br['image']['content']['bytes'],br['image']['content']['sha256'])==IMAGE and br['source_units']==64 and br['completed_native_processes']==65 and br['objects_reused']is False and br['native_application_execution_inherited']is False,'exact new65 source and image without inherited application')\n   C.need(br['source_counts']==SOURCE_COUNTS and(br['profile']['content']['bytes'],br['profile']['content']['sha256'])==PROFILE and len(br['checked_inputs'])==BINDING_INPUT_COUNT and len({r['path']for r in br['checked_inputs']})==BINDING_INPUT_COUNT,'complete frozen current source/profile and physical population')\n   report['build_and_machine_scope']='The frozen source/native65 and same-image MACHINE64 identify this one new lawful forward-only cohort; its actual application outcomes are independent.'\n   for r in br['checked_inputs']:\n    got=P.binding(Path(r['path']));C.need(got['content']==r['content']and list(got['physical'])==r['physical'],'every complete source/native input and physical identity');bound.append(C.binding(Path(r['path']),r['content']))\n   machine=json.loads(Path(q['machine']['path']).read_bytes());C.need(machine['status']=='PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY'and machine['native']['sha256']==IMAGE[1]and machine['imported_call_occurrences']==IMPORTED_CALLS and machine['all64_machine_frames_decoded']is True,'same-image complete MACHINE64')\n   client=Path(q['client']);source_manifest=json.loads(Path(q['client_manifest']['path']).read_bytes());C.need(set(source_manifest)=={'schema','files'}and source_manifest['schema']=='heptatorch.client16.rankn-softmax-logsoftmax-f32.v1','exact source-generated client16 manifest envelope')\n   entries=source_manifest['files'];C.need(len(entries)==16 and all(name.startswith('heptatorch/')for name in entries),'complete source manifest namespace')\n   manifest={name[len('heptatorch/'):]:content for name,content in entries.items()};C.need(len(manifest)==16 and set(manifest)=={p.relative_to(client/'heptatorch').as_posix()for p in(client/'heptatorch').rglob('*.py')},'full fixed mean client16')\n   for name,w in manifest.items():bound.append(C.binding(client/'heptatorch'/name,w))\n   sys.path.insert(0,str(client));import heptatorch as h\n   report['image_path']=br['image']['path'];report['image_binding']=br;reference=json.loads(Path(q['reference']['path']).read_bytes());C.need(reference['status']=='PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT'and reference['cohort']==q['cohort_name']and reference['completed_cases']==reference['passed_cases']==len(selected)and reference['completed_stages']==3*len(selected),'complete newly executed fixed reference cohort');expected=reference['cases']\n  else:\n   site=Path(q['site']);mr=Path(q['site_manifest']['path']).read_bytes();manifest=json.loads(mr);C.need(len(manifest)==15400 and sum(x['bytes']for x in manifest.values())==794430212,'exact fixed installed population');report['site_before']=site_audit(C,site,manifest,mr)\n   for name in('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','NUMEXPR_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):os.environ[name]='1'\n   os.environ['ATEN_CPU_CAPABILITY']='avx2';sys.path.insert(0,str(site));import torch\n   C.need(torch.__version__=='2.15.0+cpu'and torch.version.git_version=='d0f2af8b66b20da4baa50644c0cd3f887a2eae2e','exact fixed original Torch');torch.set_num_threads(1);torch.set_num_interop_threads(1);C.need(torch._C._get_cpu_capability()=='AVX2','actual AVX2 reference');report.update(Torch_executed=True,reference=dict(version=torch.__version__,git=torch.version.git_version,capability=torch._C._get_cpu_capability(),threads=torch.get_num_threads(),interop_threads=torch.get_num_interop_threads(),python=sys.version,executable=sys.executable));expected=[None]*len(selected)\n  for spec,want in zip(selected,expected):\n   if native:C.need(C.enc(spec)==C.enc(want['spec']),'exact complete predeclared reference case')\n   run_case(C,P,h,torch,native,spec,want,out,deadline,report);C.guard(deadline)\n  if not native:report['site_after']=site_audit(C,site,manifest,mr);C.need(report['site_before']==report['site_after'],'complete site before/after bytes and physical identity')\n  report['input_bindings_after']=[C.binding(Path(x['path']))for x in bound];C.need(report['input_bindings_after']==bound,'every complete original input unchanged');C.guard(deadline)\n  report['completed_cases']=len(report['cases']);report['passed_cases']=sum(x['status']==('PASS_COMPLETE_NATIVE_CASE'if native else'PASS_COMPLETE_REFERENCE_CASE')for x in report['cases']);report['completed_stages']=sum(len(x['stages'])for x in report['cases']);report['frames']=sum(x.get('wire',{}).get('frames',0)for x in report['cases']);report['actual_public53']=sum(len(x.get('wire',{}).get('actual_public53',[]))for x in report['cases']);report['differences']=sum(len(x['differences'])for row in report['cases']for x in row['comparisons'])\n  report['status']=('PASS_COMPLETE_NATIVE_SOFTMAX_COHORT'if native else'PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT')if report['completed_cases']==report['passed_cases']==len(selected)and report['completed_stages']==3*len(selected)else'FAIL_COMPLETE_SOFTMAX_COHORT'\n except BaseException as e:report['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  C.finish(report,start)\n  if native and P is not None:report['final_children']=P.children();C.need(not report['final_children'],'no remaining native children')\n  rb=C.enc(report);C.put(out/'REPORT.json',rb);C.put(Path(q['persistent_report']),rb);print(json.dumps({k:report.get(k)for k in('status','cohort','completed_cases','passed_cases','completed_stages','frames','actual_public53','differences','aggregate_CPU_seconds','wall_seconds','failure')}),flush=True)\n return 0 if report['status'].startswith('PASS_COMPLETE_')else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+    "complete_after": "#!/usr/bin/env python3\n\"\"\"Unbound native-only Softmax24 template; requires exact fresh SOURCE/native65/MACHINE before use.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,signal,struct,sys,time,traceback\nfrom pathlib import Path\nIMAGE=(16613376, '78d583b3e21e89f4d56a082044257ddf4275cbf5529b53dcec87f754fa440dfb')\nSOURCE=(16610081, '1d83b101433dbbba59b1025f30b4abb864eafecbb09331f78d85c81b6476958b')\nPROFILE=(94650, 'be5a5f9f6c270e650247457757a8f7fb3a6ba66141fbcc99b02f6c0ff866b304')\nSOURCE_COUNTS={'functions': 4771, 'blocks': 46204, 'instructions': 220003, 'units_planned': 64}\nBINDING_SCHEMA='heptatorch.exact1d83b101.native65-image-binding.v1'\nBINDING_INPUT_COUNT=316\nIMPORTED_CALLS=28467\ndef load(q,name):\n row=next(x for x in q['control_inputs']if Path(x['path']).name==name);p=Path(row['path']);raw=p.read_bytes();assert len(raw)==row['content']['bytes']and hashlib.sha256(raw).hexdigest()==row['content']['sha256'];sp=importlib.util.spec_from_file_location('sum_'+name.replace('.','_'),p);m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m);return m\ndef site_audit(C,site,manifest,raw):\n C.need({str(p.relative_to(site))for p in site.rglob('*')if p.is_file()}==set(manifest),'complete installed site population')\n for name,w in manifest.items():\n  p=site/name;s=p.stat();C.need(not p.is_symlink()and s.st_size==w['bytes']and C.physical(p)==w['physical_decimal_strings'],'exact new localized site physical identity')\n  with p.open('rb')as f:d=hashlib.file_digest(f,'sha256').hexdigest()\n  C.need(d==w['sha256']and p.stat()==s,'whole stable installed bytes')\n return dict(files=len(manifest),bytes=sum(x['bytes']for x in manifest.values()),manifest=C.pin(raw),whole_population=True)\ndef audit_wire(C,P,path,row,spec):\n result=P.audit_trace(path);qs=P.frames((path/'requests.frames.bin').read_bytes(),b'HTOWNR01');rs=P.frames((path/'responses.frames.bin').read_bytes(),b'HTOWNS01');audits=[];normalizations=[];backs=[]\n for i,((q,_),(r,_))in enumerate(zip(qs,rs)):\n  C.need(q[:8]in(b'HTORCH03',b'HTINSP01',b'HTSTOR01',b'HTOPT066',b'HTOPT067')and struct.unpack_from('<Q',q,16)[0]==len(q),'complete original request envelope');count=struct.unpack_from('<Q',q,8)[0]\n  C.need(struct.unpack_from('<8s3Q',r)==(b'HTORSP03',3,count,0),'successful complete lawful response header');at=32\n  for j in range(count):\n   w=struct.unpack_from('<8Q',q,32+64*j);C.need(at+32<=len(r),'whole reply record');op,error,value,size=struct.unpack_from('<4Q',r,at);at+=32;C.need(op==w[0]and error==0 and at+size<=len(r),'complete associated response');payload=r[at:at+size];at+=size\n   if op==53:C.need(value==1 and payload==b'','successful full public53');audits.append(i+1)\n   if op==63329 or (op==4 and w[1]in(20,21)):normalizations.append(dict(frame=i+1,words=list(w),value=value,payload=C.pin(payload)))\n   if op in(57,58):backs.append(dict(frame=i+1,words=list(w),value=value,payload=C.pin(payload)))\n  C.need(at==len(r),'complete response payload EOF')\n C.need(len(normalizations)==2 and len(backs)==0 and len(audits)==3,'two actual high-rank normalizations, no backward and all three public audits')\n C.need(len(row['output_handles'])==len(row['normalization_call_intervals'])==2 and len(set(row['output_handles']))==2,'two distinct retained normalization outputs')\n for normalization,handle,interval,label,operation in zip(normalizations,row['output_handles'],row['normalization_call_intervals'],('softmax_explicit','logsoftmax_explicit'),(20,21)):\n  C.need(normalization['words']==[63329,1,row['input_handle'],operation,spec['axis']&((1<<64)-1),0,0,0]and normalization['value']==handle and normalization['payload']==C.pin(b''),'exact public normalization version1, signed dimension and output identity')\n  C.need(interval['label']==label and interval['before']<normalization['frame']<=interval['after'],'each normalization inside its observed public call interval')\n C.need([x['label']for x in row['public53']]==['initial','softmax_explicit','logsoftmax_explicit'],'all three exact stage audit intervals')\n for interval,frame in zip(row['public53'],audits):\n  C.need(interval['before']<frame<=interval['after'],'public53 is inside its exact observed call interval');interval['actual_frame']=frame\n  for k in range(frame,interval['after']):\n   q=qs[k][0];C.need(struct.unpack_from('<Q',q,8)[0]==1 and struct.unpack_from('<Q',q,32)[0]==96 and struct.unpack_from('<Q',q,48)[0]==2,'only original trailing read-only graph-classification probe')\n transport=json.loads((path/'transport.json').read_bytes());C.need(transport['binary_before']==transport['binary_after']==dict(bytes=IMAGE[0],sha256=IMAGE[1])and transport['automatic_request_retry']is False,'fixed exact executable and no retry')\n result.update(actual_public53=audits,actual_normalizations=normalizations,actual_backward=backs);return result\ndef run_case(C,P,h,torch,native,spec,want,out,deadline,report):\n row=dict(case=spec['case'],spec=spec,status='FAIL',stages=[],comparisons=[],public53=[],output_handles=[],normalization_call_intervals=[],native_process_started=False);report['cases'].append(row);session=None;finish=False;exc=None;starting=P.children()if native else[];retained=[];trace=out/('case-%02d'%spec['case'])\n try:\n  C.guard(deadline);C.need(spec['operations']==['softmax','log_softmax']and spec['dtype']==0 and 5<=len(spec['shape'])<=64 and spec['logical_count']<=262144 and spec['requires_grad']is False,'frozen finite no-grad F32 rankN normalization domain');raw=bytes.fromhex(spec['storage_hex']);C.need(C.pin(raw)==spec['storage_pin'],'complete predetermined storage bytes')\n  if native:\n   session=h.TensorSession(report['image_path'],expected_sha256=IMAGE[1],trace_directory=trace,timeout=min(15,deadline-time.monotonic()));row['native_process_started']=True;report['native_HIA_executed']=True;identity=P.process_identity(session.native.pid);C.need(identity and identity['ppid']==os.getpid()and identity['pgrp']==identity['session']==identity['pid'],'owned new native process');row['native_process']=identity\n   with(out/'NATIVE_CHILDREN.jsonl').open('a')as f:f.write(json.dumps(identity,sort_keys=True)+'\\n');f.flush()\n   base=session.from_bytes(raw,spec['base_shape'],dtype=h.float32 if spec['dtype']==0 else h.float64,requires_grad=False)\n  else:\n   dtype=torch.float32 if spec['dtype']==0 else torch.float64;base=(torch.frombuffer(bytearray(raw),dtype=dtype).clone()if raw else torch.empty(spec['base_shape'],dtype=dtype));base=base.reshape(spec['base_shape']).requires_grad_(False)\n  x=base.as_strided(spec['shape'],spec['strides'],spec['storage_offset'])if spec['as_strided']else base;retained.extend([base,x]);y=None\n  if native:row['input_handle']=session._handle(x)\n  def observe(label):\n   C.guard(deadline);g=base.grad;retained.append(g)\n   value=dict(label=label,base=C.snapshot(torch,base,native,base),input=C.snapshot(torch,x,native,base),output=C.snapshot(torch,y,native),base_gradient=C.snapshot(torch,g,native),input_is_base=x is base)\n   C.need(value['base_gradient'] is None,'no gradient created by no-grad normalization')\n   if row['stages']:C.need(value['base']==row['stages'][0]['base']and value['input']==row['stages'][0]['input'],'complete original base/input bytes and metadata unchanged')\n   row['stages'].append(value)\n   if native:\n    index=len(row['stages'])-1;C.need(index<len(want['stages']),'no additional original reference phase');row['comparisons'].append(dict(label=label,differences=C.differences(value,want['stages'][index])))\n    before=session.native._completed;reply=session.native.command(53);after=session.native._completed;C.need(reply.value==1 and reply.payload==b'','actual successful public53');row['public53'].append(dict(label=label,before=before,after=after))\n  observe('initial')\n  before=session.native._completed if native else None;y=x.softmax(dim=spec['axis']);retained.append(y)\n  if native:\n   row['output_handles'].append(session._handle(y));row['normalization_call_intervals'].append(dict(label='softmax_explicit',before=before,after=session.native._completed))\n  observe('softmax_explicit')\n  before=session.native._completed if native else None;y=x.log_softmax(dim=spec['axis']);retained.append(y)\n  if native:\n   row['output_handles'].append(session._handle(y));row['normalization_call_intervals'].append(dict(label='logsoftmax_explicit',before=before,after=session.native._completed))\n  observe('logsoftmax_explicit');C.need(len(row['stages'])==3,'all three declared forward-only observations')\n  if native:\n   C.need(len(want['stages'])==3,'both new reference phases');C.guard(deadline);session.close();row['wire']=audit_wire(C,P,trace,row,spec);row['terminal']=P.ensure_session_gone(session,starting);C.guard(deadline);finish=True;row['status']='PASS_COMPLETE_NATIVE_CASE'if not any(v['differences']for v in row['comparisons'])else'FAIL_COMPLETE_NATIVE_BIT_OR_METADATA_DIFFERENCE'\n  else:row['status']='PASS_COMPLETE_REFERENCE_CASE';finish=True\n except BaseException as e:exc=e;row['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  if native and not finish:\n   if session is not None and not session.native.closed:\n    try:session.native.__exit__(type(exc)if exc else RuntimeError,exc,None)\n    except BaseException as cleanup:row['cleanup_failure']=dict(type=type(cleanup).__name__,message=str(cleanup))\n   row['remaining_children']=P.children()\n   if session is not None:row['native_exit_after_cleanup']=session.native._process.poll();row['native_pid_after_cleanup']=P.process_identity(session.native.pid)\n  row['finish_ok']=finish\n  if trace.exists():row['complete_saved_files']={p.name:C.pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}\n  C.put(out/('case-%02d.RESULT.json'%spec['case']),C.enc(row));print(json.dumps(dict(case=spec['case'],status=row['status'],stages=len(row['stages']),differences=sum(len(x['differences'])for x in row['comparisons']),failure=row.get('failure'))),flush=True)\n if native:C.need(not row.get('remaining_children'),'no native descendant leak')\n if isinstance(exc,TimeoutError):raise exc\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--request',type=Path,required=True);ap.add_argument('--request-sha256',required=True);a=ap.parse_args();raw=a.request.read_bytes();assert hashlib.sha256(raw).hexdigest()==a.request_sha256;q=json.loads(raw);C=load(q,'SUM_COMMON.py');start=C.configure();deadline=start[0]+120;out=Path(q['output']);out.mkdir(parents=True,exist_ok=False);native=q['kind']=='candidate-native';report=dict(schema='heptatorch.f32-rankn-softmax-logsoftmax.actual-native24.v1',status='FAIL',cohort=q['cohort_name'],cases=[],Torch_executed=False,native_HIA_executed=False,source_VM_executed=False,high_rank_backward_executed=False,ordinary_public_API_only=True,damaged_Owner_or_malformed_wire_tests=False,aggregate_cgroup_qualification=False,whole_Owner_qualification=False,limits=C.LIMITS);bound=[];P=h=torch=None\n try:\n  C.need(q['kind']=='candidate-native','native-only prepared role');C.need(IMAGE[0]>0 and SOURCE[0]>0 and PROFILE[0]>0 and SOURCE_COUNTS['functions']>0 and BINDING_INPUT_COUNT>0 and IMPORTED_CALLS>0,'complete observed target binding required');C.need(q['schema']=='heptatorch.f32-rankn-softmax-logsoftmax.once-request.v1'and q['limits']==C.LIMITS,'fixed source/request scope');bound=[C.binding(a.request),C.binding(Path(q['worker']['path']),q['worker']['content'])]+[C.binding(Path(r['path']),r['content'])for r in q['control_inputs']];plan=json.loads(Path(q['plan']['path']).read_bytes());selected=[x for x in plan['cases']if x['cohort']==q['cohort_name']];C.need([x['case']for x in selected]==plan['cohorts'][q['cohort_name']]and q['cohort']==dict(cases=len(selected),stages=3*len(selected)),'complete predeclared finite cohort');report['input_bindings_before']=bound\n  if native:\n   P=load(q,'PROC_EXIT_NATIVE_HELPERS.v2.py');C.need(P.children()==[],'isolated native worker');br=json.loads(Path(q['image_binding']['path']).read_bytes());C.need(br['schema']==BINDING_SCHEMA and br['status']=='PASS_READONLY_COMPLETE_NEW_SOURCE_NATIVE65_BINDING'and P.strict_equal(br['original14_limits'],P.ORIGINAL14),'complete exact new source/native binding')\n   C.need((br['runtime']['content']['bytes'],br['runtime']['content']['sha256'])==SOURCE and(br['image']['content']['bytes'],br['image']['content']['sha256'])==IMAGE and br['source_units']==64 and br['completed_native_processes']==65 and br['objects_reused']is False and br['native_application_execution_inherited']is False,'exact new65 source and image without inherited application')\n   C.need(br['source_counts']==SOURCE_COUNTS and(br['profile']['content']['bytes'],br['profile']['content']['sha256'])==PROFILE and len(br['checked_inputs'])==BINDING_INPUT_COUNT and len({r['path']for r in br['checked_inputs']})==BINDING_INPUT_COUNT,'complete frozen current source/profile and physical population')\n   report['build_and_machine_scope']='The frozen source/native65 and same-image MACHINE64 identify this one new lawful forward-only cohort; its actual application outcomes are independent.'\n   for r in br['checked_inputs']:\n    got=P.binding(Path(r['path']));C.need(got['content']==r['content']and list(got['physical'])==r['physical'],'every complete source/native input and physical identity');bound.append(C.binding(Path(r['path']),r['content']))\n   machine=json.loads(Path(q['machine']['path']).read_bytes());C.need(machine['status']=='PASS_ALL64_DIAGNOSTIC_MACHINE_READBACK_ONLY'and machine['native']['sha256']==IMAGE[1]and machine['imported_call_occurrences']==IMPORTED_CALLS and machine['all64_machine_frames_decoded']is True,'same-image complete MACHINE64')\n   client=Path(q['client']);source_manifest=json.loads(Path(q['client_manifest']['path']).read_bytes());C.need(set(source_manifest)=={'schema','files'}and source_manifest['schema']=='heptatorch.client16.rankn-softmax-logsoftmax-f32.v1','exact source-generated client16 manifest envelope')\n   entries=source_manifest['files'];C.need(len(entries)==16 and all(name.startswith('heptatorch/')for name in entries),'complete source manifest namespace')\n   manifest={name[len('heptatorch/'):]:content for name,content in entries.items()};C.need(len(manifest)==16 and set(manifest)=={p.relative_to(client/'heptatorch').as_posix()for p in(client/'heptatorch').rglob('*.py')},'full fixed mean client16')\n   for name,w in manifest.items():bound.append(C.binding(client/'heptatorch'/name,w))\n   sys.path.insert(0,str(client));import heptatorch as h\n   report['image_path']=br['image']['path'];report['image_binding']=br;reference=json.loads(Path(q['reference']['path']).read_bytes());C.need(reference['status']=='PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT'and reference['cohort']==q['cohort_name']and reference['completed_cases']==reference['passed_cases']==len(selected)and reference['completed_stages']==3*len(selected),'complete newly executed fixed reference cohort');expected=reference['cases']\n  else:\n   site=Path(q['site']);mr=Path(q['site_manifest']['path']).read_bytes();manifest=json.loads(mr);C.need(len(manifest)==15400 and sum(x['bytes']for x in manifest.values())==794430212,'exact fixed installed population');report['site_before']=site_audit(C,site,manifest,mr)\n   for name in('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS','NUMEXPR_NUM_THREADS','VECLIB_MAXIMUM_THREADS'):os.environ[name]='1'\n   os.environ['ATEN_CPU_CAPABILITY']='avx2';sys.path.insert(0,str(site));import torch\n   C.need(torch.__version__=='2.15.0+cpu'and torch.version.git_version=='d0f2af8b66b20da4baa50644c0cd3f887a2eae2e','exact fixed original Torch');torch.set_num_threads(1);torch.set_num_interop_threads(1);C.need(torch._C._get_cpu_capability()=='AVX2','actual AVX2 reference');report.update(Torch_executed=True,reference=dict(version=torch.__version__,git=torch.version.git_version,capability=torch._C._get_cpu_capability(),threads=torch.get_num_threads(),interop_threads=torch.get_num_interop_threads(),python=sys.version,executable=sys.executable));expected=[None]*len(selected)\n  for spec,want in zip(selected,expected):\n   if native:C.need(C.enc(spec)==C.enc(want['spec']),'exact complete predeclared reference case')\n   run_case(C,P,h,torch,native,spec,want,out,deadline,report);C.guard(deadline)\n  if not native:report['site_after']=site_audit(C,site,manifest,mr);C.need(report['site_before']==report['site_after'],'complete site before/after bytes and physical identity')\n  report['input_bindings_after']=[C.binding(Path(x['path']))for x in bound];C.need(report['input_bindings_after']==bound,'every complete original input unchanged');C.guard(deadline)\n  report['completed_cases']=len(report['cases']);report['passed_cases']=sum(x['status']==('PASS_COMPLETE_NATIVE_CASE'if native else'PASS_COMPLETE_REFERENCE_CASE')for x in report['cases']);report['completed_stages']=sum(len(x['stages'])for x in report['cases']);report['frames']=sum(x.get('wire',{}).get('frames',0)for x in report['cases']);report['actual_public53']=sum(len(x.get('wire',{}).get('actual_public53',[]))for x in report['cases']);report['differences']=sum(len(x['differences'])for row in report['cases']for x in row['comparisons'])\n  report['status']=('PASS_COMPLETE_NATIVE_SOFTMAX_COHORT'if native else'PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT')if report['completed_cases']==report['passed_cases']==len(selected)and report['completed_stages']==3*len(selected)else'FAIL_COMPLETE_SOFTMAX_COHORT'\n except BaseException as e:report['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  C.finish(report,start)\n  if native and P is not None:report['final_children']=P.children();C.need(not report['final_children'],'no remaining native children')\n  rb=C.enc(report);C.put(out/'REPORT.json',rb);C.put(Path(q['persistent_report']),rb);print(json.dumps({k:report.get(k)for k in('status','cohort','completed_cases','passed_cases','completed_stages','frames','actual_public53','differences','aggregate_CPU_seconds','wall_seconds','failure')}),flush=True)\n return 0 if report['status'].startswith('PASS_COMPLETE_')else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+    "before": {
+      "bytes": 17981,
+      "sha256": "16754f075126ecd1a6dda612449d4701e93c68178b1e01fd7e03dc0a7ccce7da",
+      "git_blob_sha": "40d0317fc57bdd13711403b10188135282e56674"
+    },
+    "after": {
+      "bytes": 18090,
+      "sha256": "e16f6da6c89335f8f6964b1057c7a642a2050263923e28caf26d307f6eee3854",
+      "git_blob_sha": "b0f0ff3ce77072817d43c6da72f2835cdd248075"
+    },
+    "edits": [
+      {
+        "old": "IMAGE=(0, 'UNBOUND')",
+        "new": "IMAGE=(16613376, '78d583b3e21e89f4d56a082044257ddf4275cbf5529b53dcec87f754fa440dfb')"
+      },
+      {
+        "old": "BINDING_SCHEMA='UNBOUND'",
+        "new": "BINDING_SCHEMA='heptatorch.exact1d83b101.native65-image-binding.v1'"
+      },
+      {
+        "old": "BINDING_INPUT_COUNT=0",
+        "new": "BINDING_INPUT_COUNT=316"
+      }
+    ],
+    "forward_and_reverse_exact": true,
+    "all_other_bytes_unchanged": true
+  },
+  "request": {
+    "complete_reference_before": "{\n  \"schema\": \"heptatorch.f32-rankn-softmax-logsoftmax.once-request.v1\",\n  \"identity\": \"rankn-softmax-logsoftmax24-reference-fixed-torch215-r76-v1\",\n  \"kind\": \"reference\",\n  \"limits\": {\n    \"CPU_seconds\": 90,\n    \"alarm_seconds\": 120,\n    \"outer_seconds\": 150,\n    \"AS_bytes\": 2147483648,\n    \"nice\": 19,\n    \"aggregate_cgroup_enforced\": false\n  },\n  \"cohort_name\": \"rankn24\",\n  \"cohort\": {\n    \"cases\": 24,\n    \"stages\": 72\n  },\n  \"worker\": {\n    \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/CHECK_SOFTMAX24_REFERENCE.py\",\n    \"content\": {\n      \"bytes\": 17358,\n      \"sha256\": \"1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f\",\n      \"git_blob_sha\": \"85bea9892a230e3d5b9743c5bab8dbb4c59d3128\"\n    }\n  },\n  \"control_inputs\": [\n    {\n      \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/CHECK_SOFTMAX24_REFERENCE.py\",\n      \"content\": {\n        \"bytes\": 17358,\n        \"sha256\": \"1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f\",\n        \"git_blob_sha\": \"85bea9892a230e3d5b9743c5bab8dbb4c59d3128\"\n      }\n    },\n    {\n      \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/RUN_SOFTMAX24_REFERENCE_ONCE.py\",\n      \"content\": {\n        \"bytes\": 4588,\n        \"sha256\": \"366b91570ec5e65430347b50d92e52dbeee6f42a850c6cdc3a9abdcf79b380af\",\n        \"git_blob_sha\": \"34ddcdd1a2975b46acf4b1694651dbc7533cb22a\"\n      }\n    },\n    {\n      \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PLAN24_SOFTMAX.json\",\n      \"content\": {\n        \"bytes\": 115862,\n        \"sha256\": \"f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c\",\n        \"git_blob_sha\": \"2075091372547232eda6f64981d3df392b0048cd\"\n      }\n    },\n    {\n      \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/SUM_COMMON.py\",\n      \"content\": {\n        \"bytes\": 5118,\n        \"sha256\": \"262d9fe64d3b5815987c9bd599d1363f89cee555f3e144d19dcf1aabd403e74c\",\n        \"git_blob_sha\": \"e56c3e8cddd090aa0fabaa93f396d5c47086df03\"\n      }\n    },\n    {\n      \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PROC_EXIT_PIPE_SUPERVISOR.v3.py\",\n      \"content\": {\n        \"bytes\": 15445,\n        \"sha256\": \"26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0\",\n        \"git_blob_sha\": \"2669a64343eb0250bd0f12b32675a33fb62853d5\"\n      }\n    },\n    {\n      \"path\": \"/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/LOCALIZED_SITE_MANIFEST.json\",\n      \"content\": {\n        \"bytes\": 5873188,\n        \"sha256\": \"60645c9db9600c237d5bbdff011b27753b4917cfdb988a5e276cb6aed4f54281\",\n        \"git_blob_sha\": \"ea5ad54a7e5131dab8f1fe27d63740afc0d69e64\"\n      }\n    }\n  ],\n  \"plan\": {\n    \"path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PLAN24_SOFTMAX.json\",\n    \"content\": {\n      \"bytes\": 115862,\n      \"sha256\": \"f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c\",\n      \"git_blob_sha\": \"2075091372547232eda6f64981d3df392b0048cd\"\n    }\n  },\n  \"site\": \"/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/site\",\n  \"site_manifest\": {\n    \"path\": \"/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/LOCALIZED_SITE_MANIFEST.json\",\n    \"content\": {\n      \"bytes\": 5873188,\n      \"sha256\": \"60645c9db9600c237d5bbdff011b27753b4917cfdb988a5e276cb6aed4f54281\",\n      \"git_blob_sha\": \"ea5ad54a7e5131dab8f1fe27d63740afc0d69e64\"\n    }\n  },\n  \"output\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/result-v1\",\n  \"worker_report_path\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/result-v1/REPORT.json\",\n  \"persistent_report\": \"/tmp/heptatorch-rankn-softmax-reference-r76-v1/ACTUAL_REFERENCE_REPORT.v1.json\",\n  \"expected_worker_status\": \"PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT\",\n  \"native_or_HIA_VM_executed\": false,\n  \"expected_native_sha256\": null\n}\n",
+    "complete_native_after": "{\n  \"schema\": \"heptatorch.f32-rankn-softmax-logsoftmax.once-request.v1\",\n  \"identity\": \"rankn-softmax-logsoftmax24-native-on1d83b101-r76-v1\",\n  \"kind\": \"candidate-native\",\n  \"limits\": {\n    \"CPU_seconds\": 90,\n    \"alarm_seconds\": 120,\n    \"outer_seconds\": 150,\n    \"AS_bytes\": 2147483648,\n    \"nice\": 19,\n    \"aggregate_cgroup_enforced\": false\n  },\n  \"cohort_name\": \"rankn24\",\n  \"cohort\": {\n    \"cases\": 24,\n    \"stages\": 72\n  },\n  \"worker\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/CHECK_SOFTMAX24_NATIVE.py\",\n    \"content\": {\n      \"bytes\": 18090,\n      \"sha256\": \"e16f6da6c89335f8f6964b1057c7a642a2050263923e28caf26d307f6eee3854\",\n      \"git_blob_sha\": \"b0f0ff3ce77072817d43c6da72f2835cdd248075\"\n    }\n  },\n  \"control_inputs\": [\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/CHECK_SOFTMAX24_NATIVE.py\",\n      \"content\": {\n        \"bytes\": 18090,\n        \"sha256\": \"e16f6da6c89335f8f6964b1057c7a642a2050263923e28caf26d307f6eee3854\",\n        \"git_blob_sha\": \"b0f0ff3ce77072817d43c6da72f2835cdd248075\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/RUN_SOFTMAX24_NATIVE_ONCE.py\",\n      \"content\": {\n        \"bytes\": 4595,\n        \"sha256\": \"2e6ba9ccb3fdb303f4c01e19cc306f5ff6be30e0d10d9777d29e1f36ecf4b556\",\n        \"git_blob_sha\": \"711affa15b4ce3a57aee93770673e96c72b5a0c2\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PROC_EXIT_PIPE_SUPERVISOR.v3.py\",\n      \"content\": {\n        \"bytes\": 15445,\n        \"sha256\": \"26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0\",\n        \"git_blob_sha\": \"2669a64343eb0250bd0f12b32675a33fb62853d5\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PROC_EXIT_NATIVE_HELPERS.v2.py\",\n      \"content\": {\n        \"bytes\": 43508,\n        \"sha256\": \"1fffb931430480a70c57d31b1c4974c50eac401b2048572feb4fb87dcf6b4c13\",\n        \"git_blob_sha\": \"3bab5a762ac47b6c0f9d614cf5bcb8d5fbed8e73\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/SUM_COMMON.py\",\n      \"content\": {\n        \"bytes\": 5118,\n        \"sha256\": \"262d9fe64d3b5815987c9bd599d1363f89cee555f3e144d19dcf1aabd403e74c\",\n        \"git_blob_sha\": \"e56c3e8cddd090aa0fabaa93f396d5c47086df03\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PLAN24_SOFTMAX.json\",\n      \"content\": {\n        \"bytes\": 115862,\n        \"sha256\": \"f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c\",\n        \"git_blob_sha\": \"2075091372547232eda6f64981d3df392b0048cd\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REPORT.json\",\n      \"content\": {\n        \"bytes\": 668620,\n        \"sha256\": \"e464291c4a621e3c91158728950e5ebb4015f3ea7a6de471690cdf9faf2ceff1\",\n        \"git_blob_sha\": \"84e72a41baae4c16b785f59bdb9db7c09f57fa5b\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/TERMINAL.json\",\n      \"content\": {\n        \"bytes\": 2887,\n        \"sha256\": \"fc8141b4a70ade4c1293751d4898da88cdf1dece6f1bb21b0bd51eabd3f5f7f7\",\n        \"git_blob_sha\": \"d74171fcb054d563da6e3d54a5fe8197e4f0390f\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REQUEST_REFERENCE.v1.json\",\n      \"content\": {\n        \"bytes\": 3849,\n        \"sha256\": \"e6eceb8b8537b64be120b8bde5d63c0a9b45dd8effe348d2113b33be26defd50\",\n        \"git_blob_sha\": \"b4d8a2d5f6a5bc31be4d62b3f64dbafb686af7d0\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/CHECK_SOFTMAX24_REFERENCE.py\",\n      \"content\": {\n        \"bytes\": 17358,\n        \"sha256\": \"1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f\",\n        \"git_blob_sha\": \"85bea9892a230e3d5b9743c5bab8dbb4c59d3128\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/RUN_SOFTMAX24_REFERENCE_ONCE.py\",\n      \"content\": {\n        \"bytes\": 4588,\n        \"sha256\": \"366b91570ec5e65430347b50d92e52dbeee6f42a850c6cdc3a9abdcf79b380af\",\n        \"git_blob_sha\": \"34ddcdd1a2975b46acf4b1694651dbc7533cb22a\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/native-binding-v1/NATIVE_IMAGE_BINDING.json\",\n      \"content\": {\n        \"bytes\": 263832,\n        \"sha256\": \"d68ccedef5ab024e1b59773d84954a00da8b3b1f9bd657043300afd2ba68d99e\",\n        \"git_blob_sha\": \"2d24622d4365456fbc0327075589adcc60e7c0fb\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/machine-controls-v2/result/REPORT.json\",\n      \"content\": {\n        \"bytes\": 150915,\n        \"sha256\": \"3c15859a1cdab94ad17ed01dc3f968412352088aac0e89c0bea2707bb1a4d2ae\",\n        \"git_blob_sha\": \"43079ab8c6564daae82da2854d44881d55446fa6\"\n      }\n    },\n    {\n      \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/CLIENT16_MANIFEST.json\",\n      \"content\": {\n        \"bytes\": 3508,\n        \"sha256\": \"56a973151c6a11e00105a89db2395a2fc9f62b218e63808c8b5bc5d9473024f0\",\n        \"git_blob_sha\": \"e0ccf5077d35c4c59b5454fc6685f6c4d11f98b9\"\n      }\n    }\n  ],\n  \"plan\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PLAN24_SOFTMAX.json\",\n    \"content\": {\n      \"bytes\": 115862,\n      \"sha256\": \"f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c\",\n      \"git_blob_sha\": \"2075091372547232eda6f64981d3df392b0048cd\"\n    }\n  },\n  \"image_binding\": {\n    \"path\": \"/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/native-binding-v1/NATIVE_IMAGE_BINDING.json\",\n    \"content\": {\n      \"bytes\": 263832,\n      \"sha256\": \"d68ccedef5ab024e1b59773d84954a00da8b3b1f9bd657043300afd2ba68d99e\",\n      \"git_blob_sha\": \"2d24622d4365456fbc0327075589adcc60e7c0fb\"\n    }\n  },\n  \"machine\": {\n    \"path\": \"/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/machine-controls-v2/result/REPORT.json\",\n    \"content\": {\n      \"bytes\": 150915,\n      \"sha256\": \"3c15859a1cdab94ad17ed01dc3f968412352088aac0e89c0bea2707bb1a4d2ae\",\n      \"git_blob_sha\": \"43079ab8c6564daae82da2854d44881d55446fa6\"\n    }\n  },\n  \"client\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/client\",\n  \"client_manifest\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/CLIENT16_MANIFEST.json\",\n    \"content\": {\n      \"bytes\": 3508,\n      \"sha256\": \"56a973151c6a11e00105a89db2395a2fc9f62b218e63808c8b5bc5d9473024f0\",\n      \"git_blob_sha\": \"e0ccf5077d35c4c59b5454fc6685f6c4d11f98b9\"\n    }\n  },\n  \"reference\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REPORT.json\",\n    \"content\": {\n      \"bytes\": 668620,\n      \"sha256\": \"e464291c4a621e3c91158728950e5ebb4015f3ea7a6de471690cdf9faf2ceff1\",\n      \"git_blob_sha\": \"84e72a41baae4c16b785f59bdb9db7c09f57fa5b\"\n    }\n  },\n  \"reference_terminal\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/TERMINAL.json\",\n    \"content\": {\n      \"bytes\": 2887,\n      \"sha256\": \"fc8141b4a70ade4c1293751d4898da88cdf1dece6f1bb21b0bd51eabd3f5f7f7\",\n      \"git_blob_sha\": \"d74171fcb054d563da6e3d54a5fe8197e4f0390f\"\n    }\n  },\n  \"reference_request\": {\n    \"path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REQUEST_REFERENCE.v1.json\",\n    \"content\": {\n      \"bytes\": 3849,\n      \"sha256\": \"e6eceb8b8537b64be120b8bde5d63c0a9b45dd8effe348d2113b33be26defd50\",\n      \"git_blob_sha\": \"b4d8a2d5f6a5bc31be4d62b3f64dbafb686af7d0\"\n    }\n  },\n  \"output\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/actual-native24-v1/result\",\n  \"worker_report_path\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/actual-native24-v1/result/REPORT.json\",\n  \"persistent_report\": \"/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/ACTUAL_NATIVE24_REPORT.v1.json\",\n  \"expected_worker_status\": \"PASS_COMPLETE_NATIVE_SOFTMAX_COHORT\",\n  \"expected_native_sha256\": \"78d583b3e21e89f4d56a082044257ddf4275cbf5529b53dcec87f754fa440dfb\"\n}\n",
+    "before": {
+      "bytes": 3849,
+      "sha256": "e6eceb8b8537b64be120b8bde5d63c0a9b45dd8effe348d2113b33be26defd50",
+      "git_blob_sha": "b4d8a2d5f6a5bc31be4d62b3f64dbafb686af7d0"
+    },
+    "after": {
+      "bytes": 8468,
+      "sha256": "39875723b1b126522b1375c7b5b134ed2b6bae37db152607808e742f5d9014d0",
+      "git_blob_sha": "9e827ba82500fa1d7dfdb55d64d971b6dce7d587"
+    },
+    "field_changes": [
+      {
+        "field": "identity",
+        "before": "rankn-softmax-logsoftmax24-reference-fixed-torch215-r76-v1",
+        "after": "rankn-softmax-logsoftmax24-native-on1d83b101-r76-v1"
+      },
+      {
+        "field": "kind",
+        "before": "reference",
+        "after": "candidate-native"
+      },
+      {
+        "field": "worker",
+        "before": {
+          "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/CHECK_SOFTMAX24_REFERENCE.py",
+          "content": {
+            "bytes": 17358,
+            "sha256": "1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f",
+            "git_blob_sha": "85bea9892a230e3d5b9743c5bab8dbb4c59d3128"
+          }
+        },
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/CHECK_SOFTMAX24_NATIVE.py",
+          "content": {
+            "bytes": 18090,
+            "sha256": "e16f6da6c89335f8f6964b1057c7a642a2050263923e28caf26d307f6eee3854",
+            "git_blob_sha": "b0f0ff3ce77072817d43c6da72f2835cdd248075"
+          }
+        }
+      },
+      {
+        "field": "control_inputs",
+        "before": [
+          {
+            "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/CHECK_SOFTMAX24_REFERENCE.py",
+            "content": {
+              "bytes": 17358,
+              "sha256": "1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f",
+              "git_blob_sha": "85bea9892a230e3d5b9743c5bab8dbb4c59d3128"
+            }
+          },
+          {
+            "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/RUN_SOFTMAX24_REFERENCE_ONCE.py",
+            "content": {
+              "bytes": 4588,
+              "sha256": "366b91570ec5e65430347b50d92e52dbeee6f42a850c6cdc3a9abdcf79b380af",
+              "git_blob_sha": "34ddcdd1a2975b46acf4b1694651dbc7533cb22a"
+            }
+          },
+          {
+            "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PLAN24_SOFTMAX.json",
+            "content": {
+              "bytes": 115862,
+              "sha256": "f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c",
+              "git_blob_sha": "2075091372547232eda6f64981d3df392b0048cd"
+            }
+          },
+          {
+            "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/SUM_COMMON.py",
+            "content": {
+              "bytes": 5118,
+              "sha256": "262d9fe64d3b5815987c9bd599d1363f89cee555f3e144d19dcf1aabd403e74c",
+              "git_blob_sha": "e56c3e8cddd090aa0fabaa93f396d5c47086df03"
+            }
+          },
+          {
+            "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PROC_EXIT_PIPE_SUPERVISOR.v3.py",
+            "content": {
+              "bytes": 15445,
+              "sha256": "26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0",
+              "git_blob_sha": "2669a64343eb0250bd0f12b32675a33fb62853d5"
+            }
+          },
+          {
+            "path": "/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/LOCALIZED_SITE_MANIFEST.json",
+            "content": {
+              "bytes": 5873188,
+              "sha256": "60645c9db9600c237d5bbdff011b27753b4917cfdb988a5e276cb6aed4f54281",
+              "git_blob_sha": "ea5ad54a7e5131dab8f1fe27d63740afc0d69e64"
+            }
+          }
+        ],
+        "after": [
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/CHECK_SOFTMAX24_NATIVE.py",
+            "content": {
+              "bytes": 18090,
+              "sha256": "e16f6da6c89335f8f6964b1057c7a642a2050263923e28caf26d307f6eee3854",
+              "git_blob_sha": "b0f0ff3ce77072817d43c6da72f2835cdd248075"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/RUN_SOFTMAX24_NATIVE_ONCE.py",
+            "content": {
+              "bytes": 4595,
+              "sha256": "2e6ba9ccb3fdb303f4c01e19cc306f5ff6be30e0d10d9777d29e1f36ecf4b556",
+              "git_blob_sha": "711affa15b4ce3a57aee93770673e96c72b5a0c2"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PROC_EXIT_PIPE_SUPERVISOR.v3.py",
+            "content": {
+              "bytes": 15445,
+              "sha256": "26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0",
+              "git_blob_sha": "2669a64343eb0250bd0f12b32675a33fb62853d5"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PROC_EXIT_NATIVE_HELPERS.v2.py",
+            "content": {
+              "bytes": 43508,
+              "sha256": "1fffb931430480a70c57d31b1c4974c50eac401b2048572feb4fb87dcf6b4c13",
+              "git_blob_sha": "3bab5a762ac47b6c0f9d614cf5bcb8d5fbed8e73"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/SUM_COMMON.py",
+            "content": {
+              "bytes": 5118,
+              "sha256": "262d9fe64d3b5815987c9bd599d1363f89cee555f3e144d19dcf1aabd403e74c",
+              "git_blob_sha": "e56c3e8cddd090aa0fabaa93f396d5c47086df03"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PLAN24_SOFTMAX.json",
+            "content": {
+              "bytes": 115862,
+              "sha256": "f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c",
+              "git_blob_sha": "2075091372547232eda6f64981d3df392b0048cd"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REPORT.json",
+            "content": {
+              "bytes": 668620,
+              "sha256": "e464291c4a621e3c91158728950e5ebb4015f3ea7a6de471690cdf9faf2ceff1",
+              "git_blob_sha": "84e72a41baae4c16b785f59bdb9db7c09f57fa5b"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/TERMINAL.json",
+            "content": {
+              "bytes": 2887,
+              "sha256": "fc8141b4a70ade4c1293751d4898da88cdf1dece6f1bb21b0bd51eabd3f5f7f7",
+              "git_blob_sha": "d74171fcb054d563da6e3d54a5fe8197e4f0390f"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REQUEST_REFERENCE.v1.json",
+            "content": {
+              "bytes": 3849,
+              "sha256": "e6eceb8b8537b64be120b8bde5d63c0a9b45dd8effe348d2113b33be26defd50",
+              "git_blob_sha": "b4d8a2d5f6a5bc31be4d62b3f64dbafb686af7d0"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/CHECK_SOFTMAX24_REFERENCE.py",
+            "content": {
+              "bytes": 17358,
+              "sha256": "1cc4e89c53d19f2f3b47be0e6d20e05b5c317afde6b987e65134b146b0a2ac7f",
+              "git_blob_sha": "85bea9892a230e3d5b9743c5bab8dbb4c59d3128"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/RUN_SOFTMAX24_REFERENCE_ONCE.py",
+            "content": {
+              "bytes": 4588,
+              "sha256": "366b91570ec5e65430347b50d92e52dbeee6f42a850c6cdc3a9abdcf79b380af",
+              "git_blob_sha": "34ddcdd1a2975b46acf4b1694651dbc7533cb22a"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/native-binding-v1/NATIVE_IMAGE_BINDING.json",
+            "content": {
+              "bytes": 263832,
+              "sha256": "d68ccedef5ab024e1b59773d84954a00da8b3b1f9bd657043300afd2ba68d99e",
+              "git_blob_sha": "2d24622d4365456fbc0327075589adcc60e7c0fb"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/machine-controls-v2/result/REPORT.json",
+            "content": {
+              "bytes": 150915,
+              "sha256": "3c15859a1cdab94ad17ed01dc3f968412352088aac0e89c0bea2707bb1a4d2ae",
+              "git_blob_sha": "43079ab8c6564daae82da2854d44881d55446fa6"
+            }
+          },
+          {
+            "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/CLIENT16_MANIFEST.json",
+            "content": {
+              "bytes": 3508,
+              "sha256": "56a973151c6a11e00105a89db2395a2fc9f62b218e63808c8b5bc5d9473024f0",
+              "git_blob_sha": "e0ccf5077d35c4c59b5454fc6685f6c4d11f98b9"
+            }
+          }
+        ]
+      },
+      {
+        "field": "plan",
+        "before": {
+          "path": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/controls/PLAN24_SOFTMAX.json",
+          "content": {
+            "bytes": 115862,
+            "sha256": "f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c",
+            "git_blob_sha": "2075091372547232eda6f64981d3df392b0048cd"
+          }
+        },
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/controls/PLAN24_SOFTMAX.json",
+          "content": {
+            "bytes": 115862,
+            "sha256": "f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c",
+            "git_blob_sha": "2075091372547232eda6f64981d3df392b0048cd"
+          }
+        }
+      },
+      {
+        "field": "site",
+        "before": "/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/site",
+        "after": null
+      },
+      {
+        "field": "site_manifest",
+        "before": {
+          "path": "/workspace/library-files/heptatorch-runtime-recovery-r76-v1/restore-v1/result/LOCALIZED_SITE_MANIFEST.json",
+          "content": {
+            "bytes": 5873188,
+            "sha256": "60645c9db9600c237d5bbdff011b27753b4917cfdb988a5e276cb6aed4f54281",
+            "git_blob_sha": "ea5ad54a7e5131dab8f1fe27d63740afc0d69e64"
+          }
+        },
+        "after": null
+      },
+      {
+        "field": "output",
+        "before": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/result-v1",
+        "after": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/actual-native24-v1/result"
+      },
+      {
+        "field": "worker_report_path",
+        "before": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/result-v1/REPORT.json",
+        "after": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/actual-native24-v1/result/REPORT.json"
+      },
+      {
+        "field": "persistent_report",
+        "before": "/tmp/heptatorch-rankn-softmax-reference-r76-v1/ACTUAL_REFERENCE_REPORT.v1.json",
+        "after": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/ACTUAL_NATIVE24_REPORT.v1.json"
+      },
+      {
+        "field": "expected_worker_status",
+        "before": "PASS_COMPLETE_FIXED_TORCH_SOFTMAX_COHORT",
+        "after": "PASS_COMPLETE_NATIVE_SOFTMAX_COHORT"
+      },
+      {
+        "field": "native_or_HIA_VM_executed",
+        "before": false,
+        "after": null
+      },
+      {
+        "field": "expected_native_sha256",
+        "before": null,
+        "after": "78d583b3e21e89f4d56a082044257ddf4275cbf5529b53dcec87f754fa440dfb"
+      },
+      {
+        "field": "image_binding",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/native-binding-v1/NATIVE_IMAGE_BINDING.json",
+          "content": {
+            "bytes": 263832,
+            "sha256": "d68ccedef5ab024e1b59773d84954a00da8b3b1f9bd657043300afd2ba68d99e",
+            "git_blob_sha": "2d24622d4365456fbc0327075589adcc60e7c0fb"
+          }
+        }
+      },
+      {
+        "field": "machine",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/root-1d83b101-native-r76-v1/machine-controls-v2/result/REPORT.json",
+          "content": {
+            "bytes": 150915,
+            "sha256": "3c15859a1cdab94ad17ed01dc3f968412352088aac0e89c0bea2707bb1a4d2ae",
+            "git_blob_sha": "43079ab8c6564daae82da2854d44881d55446fa6"
+          }
+        }
+      },
+      {
+        "field": "client",
+        "before": null,
+        "after": "/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/client"
+      },
+      {
+        "field": "client_manifest",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-f32-on-a834-r76-v1/result-v2/CLIENT16_MANIFEST.json",
+          "content": {
+            "bytes": 3508,
+            "sha256": "56a973151c6a11e00105a89db2395a2fc9f62b218e63808c8b5bc5d9473024f0",
+            "git_blob_sha": "e0ccf5077d35c4c59b5454fc6685f6c4d11f98b9"
+          }
+        }
+      },
+      {
+        "field": "reference",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REPORT.json",
+          "content": {
+            "bytes": 668620,
+            "sha256": "e464291c4a621e3c91158728950e5ebb4015f3ea7a6de471690cdf9faf2ceff1",
+            "git_blob_sha": "84e72a41baae4c16b785f59bdb9db7c09f57fa5b"
+          }
+        }
+      },
+      {
+        "field": "reference_terminal",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/TERMINAL.json",
+          "content": {
+            "bytes": 2887,
+            "sha256": "fc8141b4a70ade4c1293751d4898da88cdf1dece6f1bb21b0bd51eabd3f5f7f7",
+            "git_blob_sha": "d74171fcb054d563da6e3d54a5fe8197e4f0390f"
+          }
+        }
+      },
+      {
+        "field": "reference_request",
+        "before": null,
+        "after": {
+          "path": "/home/qq/HeptaTorch-work/source-rankn-softmax-native24-on1d83-r76-v1/basis/reference/REQUEST_REFERENCE.v1.json",
+          "content": {
+            "bytes": 3849,
+            "sha256": "e6eceb8b8537b64be120b8bde5d63c0a9b45dd8effe348d2113b33be26defd50",
+            "git_blob_sha": "b4d8a2d5f6a5bc31be4d62b3f64dbafb686af7d0"
+          }
+        }
+      }
+    ],
+    "unchanged_finite_plan": {
+      "bytes": 115862,
+      "sha256": "f349a20f7044c9cac21679d06e0d7d5de2c0bea018e2391e1f76be13e715b17c",
+      "git_blob_sha": "2075091372547232eda6f64981d3df392b0048cd"
+    },
+    "unchanged_cohort": {
+      "cases": 24,
+      "stages": 72
+    },
+    "unchanged_limits": {
+      "CPU_seconds": 90,
+      "alarm_seconds": 120,
+      "outer_seconds": 150,
+      "AS_bytes": 2147483648,
+      "nice": 19,
+      "aggregate_cgroup_enforced": false
+    }
+  },
+  "outer": {
+    "before": {
+      "bytes": 4595,
+      "sha256": "2e6ba9ccb3fdb303f4c01e19cc306f5ff6be30e0d10d9777d29e1f36ecf4b556",
+      "git_blob_sha": "711affa15b4ce3a57aee93770673e96c72b5a0c2"
+    },
+    "after": {
+      "bytes": 4595,
+      "sha256": "2e6ba9ccb3fdb303f4c01e19cc306f5ff6be30e0d10d9777d29e1f36ecf4b556",
+      "git_blob_sha": "711affa15b4ce3a57aee93770673e96c72b5a0c2"
+    },
+    "all_bytes_unchanged": true
+  },
+  "actual_basis": {
+    "source_report": {
+      "bytes": 63976,
+      "sha256": "537c1e2bf902f55380d9d81d95cadd57a15dccc38361da062e754b705f6ad114",
+      "git_blob_sha": "a816787d15199d073e1a74e5bd602bdbae3ea8bf"
+    },
+    "image_binding": {
+      "bytes": 263832,
+      "sha256": "d68ccedef5ab024e1b59773d84954a00da8b3b1f9bd657043300afd2ba68d99e",
+      "git_blob_sha": "2d24622d4365456fbc0327075589adcc60e7c0fb"
+    },
+    "MACHINE64": {
+      "bytes": 150915,
+      "sha256": "3c15859a1cdab94ad17ed01dc3f968412352088aac0e89c0bea2707bb1a4d2ae",
+      "git_blob_sha": "43079ab8c6564daae82da2854d44881d55446fa6"
+    },
+    "reference": {
+      "bytes": 668620,
+      "sha256": "e464291c4a621e3c91158728950e5ebb4015f3ea7a6de471690cdf9faf2ceff1",
+      "git_blob_sha": "84e72a41baae4c16b785f59bdb9db7c09f57fa5b"
+    },
+    "reference_terminal": {
+      "bytes": 2887,
+      "sha256": "fc8141b4a70ade4c1293751d4898da88cdf1dece6f1bb21b0bd51eabd3f5f7f7",
+      "git_blob_sha": "d74171fcb054d563da6e3d54a5fe8197e4f0390f"
+    },
+    "client_manifest": {
+      "bytes": 3508,
+      "sha256": "56a973151c6a11e00105a89db2395a2fc9f62b218e63808c8b5bc5d9473024f0",
+      "git_blob_sha": "e0ccf5077d35c4c59b5454fc6685f6c4d11f98b9"
+    },
+    "image": {
+      "bytes": 16613376,
+      "git_blob_sha": "3dc80c215ba0dc7f2d192a548bf5c476340a842b",
+      "sha256": "78d583b3e21e89f4d56a082044257ddf4275cbf5529b53dcec87f754fa440dfb"
+    }
+  },
+  "scope": {
+    "SOURCE_native_Machine_Torch_not_executed_by_binding": true,
+    "root_sole_application_launcher": true,
+    "no_cohort_comparison_or_resource_change": true
+  }
+}

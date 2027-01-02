@@ -92,13 +92,23 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 297: no-argument low-precision clone passes its original native cohort
+
+Half and BFloat16 `tensor.clone()` now select the existing HIA preserve-format copy at ranks zero through four. This adds those two dtypes to one client dispatch guard; numerical copying and gradient handling execute in the original A834 native image.
+
+The new fixed-reference and native cohorts both complete **44 cases and 132 stages**. Independent review covers **358 original files, 16,336 raw frame pairs, 308 clone commands, 176 format queries, 132 public53 checks and 24 backward calls**. The 80 invalid-format rank refusals agree with the original contract. Four no-argument F64 tracked copies retain their existing opcode18 path; all 224 successful typed copies use opcode143. Original time, memory, comparison and cleanup conditions remain unchanged.
+
+The high-rank softmax native cohort also finished: **23/24 cases and 71/72 observed stages match**. Case15 exposes a vector-lane NaN bit-pattern difference in softmax; its scalar tail and log-softmax match. All 202 original files and 2,180 frame pairs are retained while this numerical path is repaired.
+
+The [checkpoint review](reports/checkpoint297-root-review/ROOT_REVIEW.json) links the implementation, complete fixed-reference recovery, native originals and exact remaining failure. The installed release remains e157e693; full-rewrite acceptance follows the frozen contract.
+
 ### Checkpoint 296: high-rank F32 softmax and log-softmax compile to native HIA
 
 The new `1d83b101` source adds explicit-axis F32 `softmax` and `log_softmax` for ranks 5 through 64 without gradients. It preserves the existing numerical kernels and extends their geometry handling to noncontiguous and zero-stride inputs. The candidate contains **4,771 HIA functions across 64 units**.
 
 All 64 fresh compilations and the link pass. Independent review joins all 113 source inputs, 4,756 original functions, 15 new helpers, all 65 tool records and **28,467 imported calls** across all 64 objects. The executable is **16,613,376 bytes**, within the original 16 MiB limit with **163,840 bytes** remaining; required stack is **473,984 bytes**.
 
-A newly executed fixed PyTorch reference passes **24/24 cases and 72/72 stages**, including empty tensors, special floating-point values, noncontiguous storage, zero strides and ranks up to 64. The matching HIA application cohort is being prepared against these exact original results. These source, build and reference outcomes do not yet establish native numerical parity for the new operators.
+A newly executed fixed PyTorch reference passes **24/24 cases and 72/72 stages**, including empty tensors, special floating-point values, noncontiguous storage, zero strides and ranks up to 64. The matching HIA application subsequently completed with 23/24 cases and 71/72 stages matching; checkpoint 297 retains the remaining NaN payload mismatch and its complete original evidence.
 
 The [checkpoint review](reports/checkpoint296-root-review/ROOT_REVIEW.json) links the complete implementation, original gates, fixed reference and root comparisons. All 82 original source derivation files are preserved and independently read back. The installed release and full rewrite acceptance counters remain unchanged.
 
