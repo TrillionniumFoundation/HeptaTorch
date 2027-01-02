@@ -1,0 +1,9 @@
+# Rel8 compiler: first independent native bootstrap
+
+The new 17-process bootstrap is PASS. Session 85864 completed with exit 0; all 17 original tool invocations, complete actual inputs/streams, wait records, EOF, process-group absence, resource bounds, fixed-input stability and original linker/compiler reproduction gates were checked. Actual total CPU including parent: 18.347767252000004 seconds; wall: 22.067169671994634 seconds. Original 60-second per-process CPU/wall, 600-second total CPU/wall and 4 GiB AS stay unchanged.
+
+Generation 1 and generation 2 are byte-identical. The new compiler is 729,088 bytes, SHA256 81d3f9bdc1c03d7e8a632886d4968b3f5c9f54d6e43a976e0db3ef36499e34e0. Its complete gzip carrier, strict gzip EOF/inverse, original two-generation physical observations, and every original REQUEST/START/TERMINAL are retained here. This is a compiler component result; runtime image savings, runtime64 machine equivalence and formal aggregate-cgroup qualification remain unmeasured/ungranted.
+
+The unchanged complete Run class and all non-main helpers were independently compared by AST and full body text before execution. Eight original fixed inputs remain identical, and twelve new fixed source/proof/process bodies bind the new source stage. The full controller relation explains every exact edit. No prior process identity was rerun or reclassified.
+
+The minimal custody operation was a distinct read-only execution: CPU 1.884339 seconds, wall 1.9053793179919012 seconds under 60 CPU / 90 wall / 512 MiB. It read every original executable, stdin, stdout and stderr but this small delivery does not yet carry every repeated binary process body. The exact remaining inventory is in its original REPORT; a later complete archive will close that transport gap without rerunning the native bootstrap. Source stage remains separately preserved by ledger 86364d7ae79d43d7c495e243b2864b82b82a6b8e.

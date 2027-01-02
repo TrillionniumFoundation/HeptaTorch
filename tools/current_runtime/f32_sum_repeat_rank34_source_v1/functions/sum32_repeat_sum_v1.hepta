@@ -1,0 +1,33 @@
+fn sum32_repeat_sum_v1(entry_s:mutbuf,entry_node:u64,entry_count:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_s:mutbuf,entry_node:u64,entry_count:u64)
+  rpt0:u64 = call(entry_s,entry_node) {"function":"sum32_repeat_permutation_v1"}
+  rpt1:u64 = const() {"value":0}
+  rpt2:u64 = call(entry_s,entry_node,rpt0,rpt1) {"function":"sum32_repeat_geometry_v1"}
+  rpt3:u64 = const() {"value":1}
+  rpt4:u64 = call(entry_s,entry_node,rpt0,rpt3) {"function":"sum32_repeat_geometry_v1"}
+  rpt5:u64 = const() {"value":2}
+  rpt6:u64 = call(entry_s,entry_node,rpt0,rpt5) {"function":"sum32_repeat_geometry_v1"}
+  rpt7:u64 = int.mul.wrap(rpt2,rpt4)
+  rpt8:u64 = const() {"value":0}
+  jump tiles(entry_s,entry_node,entry_count,rpt0,rpt2,rpt4,rpt6,rpt7,rpt8,rpt8)
+block tiles(tiles_s:mutbuf,tiles_node:u64,tiles_count:u64,tiles_perm:u64,tiles_n0:u64,tiles_n1:u64,tiles_kind:u64,tiles_plane:u64,tiles_base:u64,tiles_acc:u64)
+  rpt9:bool = compare.lt(tiles_base,tiles_count)
+  rpt10:u64 = const() {"value":0}
+  branch rpt9 rows(tiles_s,tiles_node,tiles_count,tiles_perm,tiles_n0,tiles_n1,tiles_kind,tiles_plane,tiles_base,tiles_acc,rpt10) finish(tiles_acc)
+block rows(rows_s:mutbuf,rows_node:u64,rows_count:u64,rows_perm:u64,rows_n0:u64,rows_n1:u64,rows_kind:u64,rows_plane:u64,rows_base:u64,rows_acc:u64,rows_j:u64)
+  rpt11:bool = compare.lt(rows_j,rows_n1)
+  branch rpt11 row(rows_s,rows_node,rows_count,rows_perm,rows_n0,rows_n1,rows_kind,rows_plane,rows_base,rows_acc,rows_j) next_tile(rows_s,rows_node,rows_count,rows_perm,rows_n0,rows_n1,rows_kind,rows_plane,rows_base,rows_acc)
+block row(row_s:mutbuf,row_node:u64,row_count:u64,row_perm:u64,row_n0:u64,row_n1:u64,row_kind:u64,row_plane:u64,row_base:u64,row_acc:u64,row_j:u64)
+  rpt12:u64 = int.mul.wrap(row_j,row_n0)
+  rpt13:u64 = int.add.wrap(row_base,rpt12)
+  rpt14:u64 = call(row_s,row_node,row_n0,row_kind,row_n1,row_j,rpt13,row_perm) {"function":"sum32_repeat_row_v1"}
+  rpt15:u64 = call(row_acc,rpt14) {"function":"native_softmax_exact_add"}
+  rpt16:u64 = const() {"value":1}
+  rpt17:u64 = int.add.wrap(row_j,rpt16)
+  jump rows(row_s,row_node,row_count,row_perm,row_n0,row_n1,row_kind,row_plane,row_base,rpt15,rpt17)
+block next_tile(next_tile_s:mutbuf,next_tile_node:u64,next_tile_count:u64,next_tile_perm:u64,next_tile_n0:u64,next_tile_n1:u64,next_tile_kind:u64,next_tile_plane:u64,next_tile_base:u64,next_tile_acc:u64)
+  rpt18:u64 = int.add.wrap(next_tile_base,next_tile_plane)
+  jump tiles(next_tile_s,next_tile_node,next_tile_count,next_tile_perm,next_tile_n0,next_tile_n1,next_tile_kind,next_tile_plane,rpt18,next_tile_acc)
+block finish(finish_acc:u64)
+  ret(finish_acc)
+end
