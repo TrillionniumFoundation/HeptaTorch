@@ -1,0 +1,7 @@
+# Public graph reference12
+
+New actual fixed Torch identity: session 58998, 12 cases and 36 lifecycle observations, strict exit 0, both stream EOFs and complete cleanup. Child CPU 41.780129 seconds; wall 37.339004452 seconds. Original limits remain 90 CPU /120 alarm /150 outer /2 GiB. Both full 15,400-file, 794,430,212-byte installed-site audits are retained in the untouched original report.
+
+Cases 9,10,11,12,14,23,24,25,26,28,30,32 preserve their complete original numerical fixtures. Six tracked Half/BF16 copies cover transpose, gapped and channels-last layouts; four Half/BF16 dense/empty identity cases and two F32/F64 transpose cases are controls. Direct grad_fn, Node.name(), next_functions, output_nr, repeated object identity and AccumulateGrad.variable are observed before backward, after backward, and with Node objects held after ordinary Tensor wrapper deletion. All original tensor snapshot fields and values are compared. The nontrivial graph is CloneBackward0 -> AsStridedBackward0 -> torch::autograd::AccumulateGrad; the variable is the original base object.
+
+All 18 original execution files are included as raw text, including every case, request, report, terminal and both streams. Native execution is not claimed. The old contiguous32 execution and its six failures remain unchanged; no relaxed wire reader qualifies the public graph API. The external fixed site manifest is Git 22e005625a652090e1580edda6cd1ff47bb098d1; the physical observations remain only in the original complete report and request.

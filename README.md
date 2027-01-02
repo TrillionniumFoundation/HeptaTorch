@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 280 — Half/BF16 clone graph ownership and complete contiguous32 regression
+
+The HIA candidate `5ef112b3` adds a checked owned-graph admission path for Half/BF16 clone nodes. Three existing public graph query/lease/owner bodies call the new private helper, preserving their prior successful path and the complete original clone geometry and ownership checks. The complete source and reversible changes are published.
+
+The original **32-case contiguous cohort now passes all 96 stages**, including its six previously failing cases. The original PLAN, fixed Torch reference, client and wire auditor are unchanged; the root compares every complete specification and phase with exact JSON number tokens. The complete 113-file source gate, fresh 64-compilation/1-link build and all 64 machine-unit checks pass. The image is **16,441,344 bytes**, with 335,872 bytes remaining under the original image cap; all 27,967 imported calls and the 472,176-byte stack requirement are checked.
+
+A new direct `grad_fn` / `next_functions` / held-Node lifecycle cohort has **5/12 complete passes and 24/36 observed stages**. Every observed phase matches the fixed reference. Six cases reject the first public53 after forward graph observation with status9; case32 completes all three phases and fails the original explicit-backward wire assertion. These original failures remain available while the next ownership and observer corrections are developed.
+
+The first read-only binding and machine checks retained an old 4,726-body identity constant and failed. Their original reports are preserved. The corrected 4,727-body checks run in new output directories and pass against the same original native build. [Source delivery](tools/current_runtime/lowp_clone_public_gradfn_v1/source-on940-v2/COMPLETE_DELIVERY.json), [complete build and application originals](tools/current_runtime/rel8_on_5ef112b3_v1/root-validation-v1/COMPLETE_DELIVERY.json), [fixed graph reference](tools/current_runtime/lowp_clone_public_gradfn_r70_v1/reference12/COMPLETE_DELIVERY.json) and [root review](reports/checkpoint280-root-review/ROOT_REVIEW.json) record the exact scope. The installed e157 release and frozen full-target counters remain unchanged.
+
 ### Checkpoint 279 — high-rank view gradients reach their low-rank parents
 
 The HIA candidate `9405176f` routes explicit F32 seeds and checked F64 seed contributions through the existing low-rank view accumulation paths. It changes two private function bodies while preserving the original shared shape, dtype, copy, scatter, ownership and cleanup implementations. The complete source, both unit versions and reversible patch are published.
