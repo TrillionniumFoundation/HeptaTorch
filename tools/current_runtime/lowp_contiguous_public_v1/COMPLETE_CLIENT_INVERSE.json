@@ -1,0 +1,52 @@
+{
+  "schema": "heptatorch.lowprecision-contiguous.client-three-body-inverse.v1",
+  "status": "PREPARED_SOURCE_ONLY",
+  "parent": {
+    "bytes": 204618,
+    "sha256": "1c9d6cc23e11d0630b5bd8537323f370da7bd47d6283cece4c009d425f0e1ead",
+    "git_blob_sha": "3e9319a830e53db9a90f96828a953edb59d554e4"
+  },
+  "candidate": {
+    "bytes": 204803,
+    "sha256": "9ab52bc4741b816922597dbea6eb2948f2e405a35980ccf69d4c22cbb26f82f8",
+    "git_blob_sha": "8cd2af14b19071a5bbce4cba6c537689b30762b3"
+  },
+  "edits": [
+    {
+      "name": "_memory_format_metadata",
+      "before": "    def _memory_format_metadata(self):\n        metadata = self.metadata()\n        if len(metadata.shape) > 4 or metadata.dtype not in (float32, float64, int64, bool_dtype):\n            raise NotImplementedError(\n                \"native memory-format commands currently support real and bool tensors of rank 0..4\")\n        return metadata\n",
+      "after": "    def _memory_format_metadata(self, *, allow_low_precision=False):\n        metadata = self.metadata()\n        supported = (float32, float64, int64, bool_dtype)\n        if allow_low_precision:\n            supported += (float16, bfloat16)\n        if len(metadata.shape) > 4 or metadata.dtype not in supported:\n            raise NotImplementedError(\n                \"native memory-format commands currently support real and bool tensors of rank 0..4\")\n        return metadata\n"
+    },
+    {
+      "name": "is_contiguous",
+      "before": "    def is_contiguous(self, *args, **kwargs):\n        \"\"\"Ask HIA whether the current descriptor matches a memory format.\"\"\"\n        format = _memory_format_args(\"is_contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            self._memory_format_metadata()\n            return self._is_contiguous_native(format)\n",
+      "after": "    def is_contiguous(self, *args, **kwargs):\n        \"\"\"Ask HIA whether the current descriptor matches a memory format.\"\"\"\n        format = _memory_format_args(\"is_contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            self._memory_format_metadata(allow_low_precision=True)\n            return self._is_contiguous_native(format)\n"
+    },
+    {
+      "name": "contiguous",
+      "before": "    def contiguous(self, *args, **kwargs):\n        \"\"\"Return this Tensor when its layout matches, otherwise copy in HIA.\"\"\"\n        format = _memory_format_args(\"contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            metadata = self._memory_format_metadata()\n            if self._is_contiguous_native(format):\n                # Opcode 145 acquires a public reference on its identity path.\n                # The existing Python object already owns that reference.\n                return self\n            return self._memory_format_copy(145, format, metadata)\n",
+      "after": "    def contiguous(self, *args, **kwargs):\n        \"\"\"Return this Tensor when its layout matches, otherwise copy in HIA.\"\"\"\n        format = _memory_format_args(\"contiguous\", args, kwargs, default=contiguous_format)\n        with self._session._gate:\n            metadata = self._memory_format_metadata(allow_low_precision=True)\n            if self._is_contiguous_native(format):\n                # Opcode 145 acquires a public reference on its identity path.\n                # The existing Python object already owns that reference.\n                return self\n            return self._memory_format_copy(145, format, metadata)\n"
+    }
+  ],
+  "full_inverse_pass": true,
+  "legacy_clone_unchanged": true,
+  "HIA_numeric_copy_not_in_Python": true,
+  "scope": {
+    "dtypes": [
+      5,
+      6
+    ],
+    "ranks": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "methods": [
+      "is_contiguous",
+      "contiguous"
+    ]
+  },
+  "actual_native_qualified": false
+}

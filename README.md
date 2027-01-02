@@ -92,6 +92,18 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 273
+
+The **rel8 compiler is now integrated with the complete 3c6fc5a6 HIA source**. All 4,715 runtime function bodies retain their checkpoint 272 identities. A new 64-module build and link produces the **90d226cd** executable at **16,404,480 bytes**, saving **131,072 bytes** and leaving **372,736 bytes** under the original image limit.
+
+The actual whole-machine check passes all 64 objects and 27,806 imported calls. A separate comparison of the old and new builds checks **128 objects, 2,625,332 instructions and 38,824 short-branch replacements**, including complete control-flow, relocation, register and linked-image relations. [The source and machine delivery](tools/current_runtime/rel8_on_3c6fc5a6_v1/core-v1/COMPLETE_DELIVERY.json) retains the original reports and complete controller inverses.
+
+The new executable independently passes **backward12 / 48 stages** and **F64 cast56 / 168 stages**. [All 216 complete observations](tools/current_runtime/rel8_on_3c6fc5a6_v1/root-applications-v1/COMPLETE_DELIVERY.json) match the fixed Torch references under the original resource limits. These are new application executions on this image.
+
+The Half/BF16 contiguous client extension has a separate fixed **32-case / 96-stage** reference. Its original native run on the preceding 3b116ae6 image passes **26 of 32 cases**. The six tracked transpose, gapped-offset and channels-last cases complete exact forward observations, then fail public53 with status9 before backward. [The original failure](tools/current_runtime/lowp_contiguous_public_v1/root-native-failed-v1/REPORT.json) and [all 90 observed stage comparisons](tools/current_runtime/lowp_contiguous_public_v1/root-native-failed-v1/INDEPENDENT_COMPLETE_COMPARISON.json) remain intact. An exact 97-frame diagnostic captures the unchanged Owner before and after the first refusal; repair of this validation path continues.
+
+[The root review](reports/checkpoint273-root-review/ROOT_REVIEW.json) records the active result and remaining work. Full binary proof and case-stream transport continues separately. The default offline release and whole-rewrite acceptance counters retain their existing values.
+
 ### Checkpoint 272
 
 The new **3c6fc5a6** HIA source fixes whole-sum backward through a high-rank view whose base leaf has rank at most four. Four private bridge functions preserve the original shape, gradient, ownership and release checks; 4,710 existing function bodies remain unchanged. The [complete source delivery](tools/current_runtime/rankn_sum_view_lowrank_bridge_v1/COMPLETE_DELIVERY.json) includes the original bodies, complete source/profile inverses, source checks and independent Owner review.
