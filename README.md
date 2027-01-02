@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 299: shared entry logic frees native image capacity
+
+The `39db54ac` HIA candidate consolidates four repeated public entry implementations into fixed-mode calls to an existing shared entry. Five existing bodies change in unit28; all original declarations, the other 63 units and all 16 client files remain unchanged. Independent review compares the complete specialized control flow for nine fixed modes.
+
+The unit becomes **76,903 source bytes smaller**. All 64 fresh compilations and the link pass, producing a **16,478,208-byte native image**: **135,168 bytes smaller** than the softmax parent, with **299,008 bytes** free under the original 16 MiB limit.
+
+Complete machine inspection joins **4,801 physical unit definitions and 28,347 imported calls** to all 65 original tool records. Sharing adds one call layer on affected paths; required stack rises by 4,704 bytes to **478,688 bytes**, within the unchanged 8 MiB limit. The combined application candidate will validate these entry changes alongside the mean-clear, clone and NaN-order fixes.
+
+The [checkpoint review](reports/checkpoint299-root-review/ROOT_REVIEW.json) links the complete source/control changes, original native gates and all 64 decoded objects. All **147 original source/control files (42,286,858 bytes)** are preserved in 39 complete archive parts, independently decoded and restored with full byte and file-mode checks. The installed release remains e157e693.
+
 ### Checkpoint 298: high-rank mean backward passes all original cases
 
 The `6fa66d74` HIA candidate fixes gradient clearing while storage views still hold the gradient. A private census dispatcher accepts that precise cleared-but-held F32 state and keeps the original validator and non-census calls intact. The complete change affects **three existing functions in two units and adds one private function**; all 16 client files remain unchanged.
