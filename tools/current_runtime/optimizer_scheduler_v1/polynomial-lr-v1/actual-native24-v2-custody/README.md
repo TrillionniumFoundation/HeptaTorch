@@ -1,0 +1,9 @@
+# PolynomialLR24 native result
+
+Unique native execution 42168 passed all 24 fixed cases and 199 observations against strict reference 46974. All scalar types and bits, parameter/gradient storage and versions, state dictionaries and key order, warnings, exceptions, counters, and actual SGD updates were compared by the original exact comparator. The complete snapshot, difference, process and lifetime algorithms are unchanged; the version3 wire observer is explicitly adapted to PolynomialLR modes4/5 and the fixed typed power header.
+
+There were 6568 frames, 346 native scheduler commands, 96 SGD updates and 199 public53 successes. Actual child CPU20.684757s, wall29.158327214s, exit0, both EOF and complete cleanup passed the original90CPU/120worker/150outer/2GiB bounds. Source runtime8c1a9eb3 and imagec9654977 are the new exact build identities; no old application result is inherited.
+
+All174 original files /11251161B are preserved in a637459B ZIP (SHA2564d879d1705eac6637ca4d5e40d78eb8de30d6746e029e5391c3dda3d1863219e). Every member was independently checked for rawDEFLATE EOF, CRC, SHA256, Git identity and original physical/content stability. REPORT and TERMINAL are also preserved verbatim, including all nanosecond observations. Capture3192 did not execute any reference, model, compiler or application.
+
+The fixed cases include initialization, chain and explicit epochs, zero/negative/fractional/bool/NaN/infinite totals, integer/fractional/negative/NaN/infinite powers, typed learning rates, warning-as-error ordering, multiple and added groups, two schedulers and state restoration. This is finite application evidence; Tensor/complex learning rates and arbitrary precision integers are not qualified. Aggregate cgroup, fullSOURCE, general Owner and fullPyTorch qualification remain false. All old failed identities remain unchanged. Complete compiler/object/image binary transport is a separate additive delivery.

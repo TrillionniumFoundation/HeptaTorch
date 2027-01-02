@@ -1,0 +1,7 @@
+# PolynomialLR reference identity 73812
+
+The fixed 24 cases produced all 199 observations and a complete original worker report. Its last self-observed CPU/wall values were 67.495392052 / 118.45326346000365 seconds. The process subsequently exited with signal 14 at the original 120-second alarm: the unchanged supervisor recorded exit -14, actual child CPU 69.193915 seconds, elapsed 120.22298335000232 seconds, both real EOFs and complete cleanup. The outer status is FAIL and remains so. No resource-qualified full reference PASS is claimed.
+
+The original raw worker report and actual outer terminal are supplied directly. The lossless carrier contains every one of the 45 original files (6,612,594 decoded bytes): controls and fixed request, all 24 case files, complete report, exact fixed upstream sources/license, complete stdout/stderr, and terminal. Every ZIP member was independently decoded to complete raw-DEFLATE EOF, CRC/SHA/Git checked, and compared with the still unchanged original file and physical identity. This archive operation does not rerun Torch.
+
+The preceding 53475 reference failure remains separate: exit -9, signal origin unknown, with no recovered worker report. Identity 73812 used a new fully audited persistent site and persistent case output. Its only worker source change was the new manifest pin; all observation functions, cases and resource limits were unchanged. A subsequent cached-site execution, if performed, must have a separate original identity and preserve these strict failures.
