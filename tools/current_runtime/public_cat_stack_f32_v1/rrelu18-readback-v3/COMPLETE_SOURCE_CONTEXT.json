@@ -1,0 +1,59 @@
+{
+  "client": {
+    "bytes": 199476,
+    "git_blob_sha": "1072129d290d4afed490d08eca8662c0ff1a98fd",
+    "sha256": "8f270d7a5c25d0a42892cf4bccafccd974d2466940c181039c697763e1d2580f"
+  },
+  "functions": [
+    {
+      "content": {
+        "bytes": 2148,
+        "git_blob_sha": "009f9d2d72736ce3839239f47d7f986ba08f7c3d",
+        "sha256": "9813a346d2b516023f97654f1d2e164ecd761ed6d78ca82baaa57620a460fee0"
+      },
+      "name": "_observed",
+      "owner": "_OwnedGraphNativeSession",
+      "source": "def _observed(self, operation, *args, **kwargs):\n        owner = self._graph_owner()\n        if owner is None:\n            return operation(self, *args, **kwargs)\n        with owner._gate:\n            clean = getattr(self, \"_graph_inspection_boundary_clean\", False)\n            token = getattr(self, \"_graph_inspection_epoch\", 0) + 1\n            self._graph_inspection_epoch = token\n            self._graph_inspection_boundary_clean = False\n            try:\n                inspection = False\n                if operation is NativeSession.exchange and args:\n                    body = args[0]\n                    if isinstance(body, (bytes, bytearray, memoryview)):\n                        body = bytes(body)\n                        args = (body,) + args[1:]\n                        inspection = _graph_inspection_preserves_owners(body)\n                result = operation(self, *args, **kwargs)\n            except BaseException:\n                self._graph_inspection_boundary_clean = False\n                self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                if self.closed:\n                    owner._clear_native_graph_owners()\n                raise\n            if self.closed:\n                owner._clear_native_graph_owners()\n            elif not owner._closing_graph:\n                failures = getattr(self, \"_graph_inspection_failures\", 0)\n                if not (inspection and clean and self._graph_inspection_epoch == token\n                        and not owner._syncing_graph_owners):\n                    try:\n                        owner._sync_native_graph_owners()\n                    except BaseException:\n                        self._graph_inspection_boundary_clean = False\n                        self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                        raise\n                self._graph_inspection_boundary_clean = (\n                    not self.closed and not owner._closing_graph and not owner._syncing_graph_owners\n                    and getattr(self, \"_graph_inspection_failures\", 0) == failures)\n            return result"
+    },
+    {
+      "content": {
+        "bytes": 1731,
+        "git_blob_sha": "4e2ba4becffb978bad7f0081569708dce848b33b",
+        "sha256": "28b6a8dd3e952ac5180c5b1dee5246bacdaddc05e652cae468100310547dc78d"
+      },
+      "name": "_graph_probe",
+      "owner": "_OwnedGraphNativeSession",
+      "source": "def _graph_probe(self, handle, action):\n        # A read-only inspection uses the unchanged original transport directly.\n        # It cannot create a holder and never changes thread/native grad mode.\n        self._graph_inspection_epoch = getattr(self, \"_graph_inspection_epoch\", 0) + 1\n        self._graph_inspection_boundary_clean = False\n        try:\n            rows = NativeSession.exchange(\n                self, encode_packet([(96, handle, 7, action)]),\n                expected_opcodes=(96,))\n        except BaseException:\n            self._graph_inspection_boundary_clean = False\n            self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n            owner = self._graph_owner()\n            if self.closed and owner is not None:\n                owner._clear_native_graph_owners()\n            raise\n        if len(rows) != 1 or rows[0].payload or rows[0].value not in (0, 1):\n            # A valid frame with an invalid ownership result is still a\n            # protocol failure. Use the original abort path before discarding\n            # preserved wrappers; no release command follows the closed pipe.\n            try:\n                with self._lock:\n                    NativeSession._abort(self)\n            finally:\n                self._graph_inspection_boundary_clean = False\n                self._graph_inspection_failures = getattr(self, \"_graph_inspection_failures\", 0) + 1\n                owner = self._graph_owner()\n                if owner is not None:\n                    owner._clear_native_graph_owners()\n            raise ProtocolError(\"invalid native graph ownership response\")\n        self._graph_inspection_boundary_clean = False\n        return bool(rows[0].value)"
+    },
+    {
+      "content": {
+        "bytes": 1400,
+        "git_blob_sha": "44f18081a2eae1ae357fae44834f8e7dcd5e4130",
+        "sha256": "3b32f30a5d9bbce10cd0f2b24d3ef7924a4438f0d42a1c276364325c853936bf"
+      },
+      "name": "_sync_native_graph_owners",
+      "owner": "TensorSession",
+      "source": "def _sync_native_graph_owners(self):\n        if self._closing_graph or self.closed:\n            self._clear_native_graph_owners()\n            return\n        if self._syncing_graph_owners:\n            self._graph_sync_again = True\n            return\n        self._syncing_graph_owners = True\n        try:\n            while True:\n                self._graph_sync_again = False\n                nodes = list(self._grad_nodes.values())\n                node = None\n                try:\n                    for node in nodes:\n                        if node._lease is None:\n                            continue\n                        if self.native._graph_probe(node._lease, 2):\n                            self._native_graph_owners[node._identity] = node\n                        else:\n                            self._native_graph_owners.pop(node._identity, None)\n                finally:\n                    # Drop temporary strong references inside the reentrancy\n                    # guard. Their finalizers perform real native releases and\n                    # request another pass when parent ownership then changes.\n                    node = None\n                    nodes.clear()\n                if not self._graph_sync_again:\n                    break\n        finally:\n            self._syncing_graph_owners = False\n            if self.closed:\n                self._clear_native_graph_owners()"
+    },
+    {
+      "content": {
+        "bytes": 407,
+        "git_blob_sha": "6508fa3a6c4b41e9b7dbafbebda8a0869e67366f",
+        "sha256": "38a3a39406493cf941bd9748f7e4314134cfe728d4f3e9a75c87074e228ae0d1"
+      },
+      "name": "owner_audit",
+      "owner": null,
+      "source": "def owner_audit(session, row, label, deadline):\n    guard(deadline)\n    reply = session.native.command(53)\n    item = dict(label=label, value=reply.value, payload_hex=reply.payload.hex(),\n                frame=session.native._completed)\n    row.setdefault('public53', []).append(item)\n    need(type(reply.value) is int and reply.value == 1 and not reply.payload,\n         'actual public53 complete success')"
+    },
+    {
+      "content": {
+        "bytes": 2437,
+        "git_blob_sha": "f59dea3f7c5b7a05de44d6dc2316879142c21644",
+        "sha256": "2d3d4fe8a6fe8e055d3a26cf450ef1a14a20a5835b3cece797188052dc48e1e9"
+      },
+      "name": "_native_owned_grad_node",
+      "owner": null,
+      "source": "def _native_owned_grad_node(session, row):\n    if row.value == 0:\n        if row.payload:\n            raise ProtocolError(\"native empty Node returned a payload\")\n        return None\n    node_type = _GRAD_NODE_TYPES.get(row.value)\n    if node_type is None or len(row.payload) != 80:\n        raise ProtocolError(\"invalid owned native Node result\")\n    abi, lease, node, birth, logical, kind, provenance, arity, m0, m1 = struct.unpack(\n        \"<10Q\", row.payload)\n    if abi != 2 or not lease or not lease >> 32 or (lease >> 24) & 255 != 1:\n        raise ProtocolError(\"invalid native Node lease\")\n    retained = False\n    try:\n        if not node or not birth or not logical or not provenance:\n            raise ProtocolError(\"invalid owned native Node identity\")\n        if (kind == 0) != (row.value == 49):\n            raise ProtocolError(\"invalid native accumulator classification\")\n        if arity not in (0, 1, 2, (1 << 64) - 1):\n            raise ProtocolError(\"invalid native Node logical arity\")\n        if kind != 63324 and (m0 or m1):\n            raise ProtocolError(\"unexpected native saved metadata\")\n        if kind == 63324:\n            expected_mean_class = 47 if (m1 >> 56) & 1 else 48\n            if m1 >> 57 or row.value != expected_mean_class:\n                raise ProtocolError(\"invalid native mean overload identity\")\n        identity = (\"owned-native-node\", logical)\n        description = (row.value, kind, provenance)\n        logical_arity = None if arity == (1 << 64) - 1 else arity\n        saved = (m0, m1) if kind == 63324 else None\n        result = session._grad_nodes.get(identity)\n        if result is None:\n            result = node_type(identity, description, _key=_TOKEN, _session=session,\n                               _lease=lease, _arity=logical_arity, _saved_words=saved)\n            retained = True\n            if node_type is AccumulateGrad:\n                result.variable  # Resolve and own only the actual leaf wrapper.\n            session._grad_nodes[identity] = result\n        elif (type(result) is not node_type or result._description != description\n              or result._arity != logical_arity or result._mean_metadata_words != saved):\n            raise ProtocolError(\"native Node identity changed without a new generation\")\n        session._sync_native_graph_owners()\n        return result\n    finally:\n        if not retained:\n            session._release_owned_public_reference(lease)"
+    }
+  ]
+}

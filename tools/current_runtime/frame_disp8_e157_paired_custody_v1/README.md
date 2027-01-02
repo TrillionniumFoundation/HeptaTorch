@@ -1,0 +1,11 @@
+# Complete custody of the original disp8 paired machine proof
+
+This delivery extends the already published paired core ledger 6c81b296a95877831d499b22ac8d9a1edd081942. It does not execute the paired reader again. The original session remains 57668, with its complete report and actual terminal unchanged.
+
+All 32 original control/result/stream files (93,578,804 bytes) are included with the original manifest as 33 ZIP members. The full ZIP is 40,303,615 bytes / 7e34eeccd66897ef7a1edbdb7daeeadb4cabdb7e3864f53a454f801628d682bc and is represented by 205 ordered canonical base64 parts. The three large original proofs are present in full: 38,487,147-byte instruction gzip, 32,779,487-byte function relation JSON, and 20,316,021-byte linked image relation JSON.
+
+The original instruction gzip decodes to exactly 342,949,551 bytes / d14f17b927f825e2c64da782776617df96071762b9ca23dee5f653d703a83d85, comprising 2,644,487 newline-terminated proof records. Both custody capture and the independent reader checked the full single gzip stream, CRC32, ISIZE, EOF, decoded hash and line count. The independent reader reconstructed every part, ZIP local and central record, complete member, CRC/SHA256/Git hash, and original permission mode. It preserved JSON bytes and 64-bit nanosecond strings exactly, and rejoined the original request, stdout, stderr, and terminal.
+
+Capture completed within the unchanged 60 CPU / 90 wall / 512 MiB / nice19 bounds (13.180614 total child CPU seconds, 13.337803496 wall seconds). Independent restoration session17782 completed under the same bounds (8.145223 total child CPU seconds, 8.279841790 wall seconds). The original paired proof, compiler, linker, native program, and models were not executed by either custody operation. Restored files have new physical identities and do not inherit the original entity metadata.
+
+The original paired check covers all128 objects, all64 units, 2,580,494 instructions, 81,714 branches, 52,640 direct calls, 27,263 imported calls, all symbol/relocation targets, and both complete images. It permits only 137,700 explicitly checked RBP MOV64 disp32-to-disp8 shortenings. Application, full SOURCE, Core, whole Owner, aggregate cgroup and default-release qualifications remain separate.
