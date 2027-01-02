@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 298: high-rank mean backward passes all original cases
+
+The `6fa66d74` HIA candidate fixes gradient clearing while storage views still hold the gradient. A private census dispatcher accepts that precise cleared-but-held F32 state and keeps the original validator and non-census calls intact. The complete change affects **three existing functions in two units and adds one private function**; all 16 client files remain unchanged.
+
+The original native cohort now passes **12/12 cases and 96/96 stages** against the unchanged fixed PyTorch reference. Independent review covers **126 original files, 13,221 frame pairs, 96 public graph checks, 48 backward calls, 16 gradient-clear commands and 12 zeroing commands**. Every observed value, storage representation and metadata field matches. All twelve native sessions finish cleanly under the original time and memory limits.
+
+All 64 fresh compilations and the link pass. The complete machine review checks **4,787 physical unit definitions and 28,349 imported calls**; the native image is **16,560,128 bytes**, with **217,088 bytes** left under the original 16 MiB limit. Required stack is **473,984 bytes**.
+
+The old A834 failure remains available with all 123 original files and 12,920 frame pairs, including its exact failing clear operation. The [checkpoint review](reports/checkpoint298-root-review/ROOT_REVIEW.json) links both original runs, the implementation, complete source relations and machine inspection. The installed release remains e157e693; full-rewrite acceptance follows the frozen contract.
+
 ### Checkpoint 297: no-argument low-precision clone passes its original native cohort
 
 Half and BFloat16 `tensor.clone()` now select the existing HIA preserve-format copy at ranks zero through four. This adds those two dtypes to one client dispatch guard; numerical copying and gradient handling execute in the original A834 native image.
