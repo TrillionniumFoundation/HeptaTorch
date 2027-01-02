@@ -92,6 +92,23 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 272
+
+The new **3c6fc5a6** HIA source fixes whole-sum backward through a high-rank view whose base leaf has rank at most four. Four private bridge functions preserve the original shape, gradient, ownership and release checks; 4,710 existing function bodies remain unchanged. The [complete source delivery](tools/current_runtime/rankn_sum_view_lowrank_bridge_v1/COMPLETE_DELIVERY.json) includes the original bodies, complete source/profile inverses, source checks and independent Owner review.
+
+The same freshly compiled **3b116ae6** native image now passes two independent application cohorts:
+
+| Cohort | Cases | Complete stages | Native frames | Public53 checks | Differences |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F32 rank5–64 whole-sum backward, including low-rank-base views | 12 | 48 | 4,553 | 48 | 0 |
+| Fourteen public casts with F64 parents in four fixed layouts | 56 | 168 | 5,138 | 168 | 0 |
+
+[Every backward stage](tools/current_runtime/integrated3c6fc5a6_native65_backward12_f64cast56_v1/backward12/INDEPENDENT_COMPLETE_COMPARISON.json) and [every F64 cast stage](tools/current_runtime/integrated3c6fc5a6_native65_backward12_f64cast56_v1/f64cast56/INDEPENDENT_COMPLETE_COMPARISON.json) independently matches the fixed Torch reference, preserving the original JSON numeric tokens. Both executions retain the original 90 CPU / 120 worker-wall / 150 outer seconds and 2 GiB limits, exit zero, complete both output streams and finish cleanup.
+
+The strict backward observer now recognizes only the exact legitimate metadata/release fallback frames and the exact read-only ownership probe after public53. A separate read-only audit of all 3,549 old frames preserves the original four status9 failures and the original failed application. The F64 reference adds 42 new parent-type cases while retaining the 14 existing F64 offset-strided controls; its previous unknown execution remains unchanged.
+
+The [root review](reports/checkpoint272-root-review/ROOT_REVIEW.json) records the complete native build, all64 machine checks and all216 new application observations. The default offline release and whole-rewrite acceptance counters remain unchanged. Work continues on F64 gradient seeds, contiguous memory-format behavior and the rel8 compiler integration.
+
 ### Checkpoint 271
 
 The original successful **rel8 exact-D7 formal CI** artifact is now preserved in full: **543 parts / 106,689,933 decoded ZIP bytes**, with all parts independently read back from Git and joined to the original archive identity. The [complete delivery](tools/current_runtime/rel8_exact_D7_formal_ci_v1/original-success-complete-artifact-v1/COMPLETE_DELIVERY.json) connects the archive to the already-published audit of 636 outer members, 523 nested members, 17 bootstrap processes, 65 runtime build processes and the complete 128-object paired comparison. This records the original successful run; integration of the rel8 compiler with the newer composed runtime remains pending.
