@@ -92,6 +92,12 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 294: combined gradient fixes compile to native HIA
+
+The `a8345543` candidate combines the F64 scalar mean seed repair, the Half/BF16 clone initial-gradient version repair, and exact reference-count checks for F32 rank5..64 gradients held by storage views. Its **4,756 HIA functions / 64 units** passed the complete source check, 64 fresh compilations and one link, and full machine inspection. The executable is **16,560,128 bytes**; all 64 objects and **28,348 imported calls** were checked, with **473,984 bytes** of required stack.
+
+[The complete root review](reports/checkpoint294-root-review/ROOT_REVIEW.json) joins all 113 source inputs, 4,755 prior function identities, all 65 native tool records and the complete machine proof. It also publishes all **325 original files / 15,364 frame pairs** from the preceding clone run, preserving its 32/44 result and twelve gradient-version differences. The original clone44/132 and mean12/96 contracts are being rebound to this candidate. The default installed release and complete-rewrite acceptance counts remain unchanged.
+
 ### Checkpoint 293 — Clone lifecycle diagnosis and native F64 mean seed implementation
 
 The **3714fba5** image now executes all **44 clone cases / 132 observation stages**. **32 cases pass**. Independent comparison of every typed observation finds exactly **12 differences**, all in the backward base-gradient version: native `0`, fixed Torch reference `1`; other observation fields agree. Both output streams and cleanup complete. The next HIA patch selects the original first-binding version update for rank-0–4 Half/BF16 clone leaf gradients, including empty tensors. Its complete parent body and inverse are reviewed; combined source and native application qualification follow. [Actual report](tools/current_runtime/lowp_clone_preserved_layout_source_r74_v1/native44-3714-original-v1/REPORT.original.json) · [All132 typed stages](tools/current_runtime/lowp_clone_preserved_layout_source_r74_v1/native44-3714-original-v1/ROOT_TYPED132_REVIEW.json) · [Version patch](tools/current_runtime/lowp_clone_initial_gradient_version_r75_v1/PATCH.json).
