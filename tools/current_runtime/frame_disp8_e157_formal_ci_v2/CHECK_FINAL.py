@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+import hashlib
+from pathlib import Path
+_COMMON=Path(__file__).with_name("COMMON.py")
+_RAW=_COMMON.read_bytes()
+assert len(_RAW)==11419 and hashlib.sha256(_RAW).hexdigest()=="53d536dcb0587f12de36d97033697b7c553fcccf56cb0d664c2f472c4104f566"
+exec(compile(_RAW,str(_COMMON),"exec",dont_inherit=True,optimize=0),globals())
+import codecs,zlib
+STAGES=("bootstrap","native","machine","paired")
+def common_argv(a,file):
+ return ["/usr/bin/python3","-I","-S","-B",str(a.repo/PREFIX/file),"--repo",str(a.repo),"--root",str(a.root),"--manifest-bytes",str(a.manifest_bytes),"--manifest-sha256",a.manifest_sha256,"--head",a.head]
+def decode_complete(raw,want,wbits,lines=None,retain=False):
+ expected=want["bytes"];need(type(expected)is int and 0<expected<=536870912,"bounded entire decoded proof")
+ z=zlib.decompressobj(wbits);h=hashlib.sha256();g=hashlib.sha1(b"blob "+str(expected).encode()+b"\0");n=0;nl=0;last=None;first=bytearray();parts=[];utf=codecs.getincrementaldecoder("utf-8")("strict")
+ def feed(b):
+  nonlocal n,nl,last
+  if not b:return
+  n+=len(b);need(n<=expected,"complete decoded proof cap");h.update(b);g.update(b);utf.decode(b,False);nl+=b.count(b"\n");last=b[-1]
+  if b"\n"not in first:
+   take=b.split(b"\n",1)[0];need(len(first)+len(take)<=65536,"bounded complete first proof record");first.extend(take)
+   if b"\n"in b:first.extend(b"\n")
+  if retain:parts.append(b)
+ for off in range(0,len(raw),65536):
+  chunk=raw[off:off+65536]
+  while chunk:
+   need(not z.eof,"one compressed stream only");part=z.decompress(chunk,1048576);feed(part);chunk=z.unconsumed_tail
+   need(not z.unused_data,"no bytes after compressed EOF")
+ feed(z.flush());utf.decode(b"",True)
+ need(z.eof and not z.unused_data and not z.unconsumed_tail and n==expected and h.hexdigest()==want["sha256"],"complete strict compressed EOF/checksum/full decoded identity")
+ if "git_blob_sha"in want:need(g.hexdigest()==want["git_blob_sha"],"whole decoded Git identity")
+ if lines is not None:need(nl==lines and last==10,"every full JSONL line and final newline")
+ return {"bytes":n,"sha256":h.hexdigest(),"git_blob_sha":g.hexdigest(),"lines":nl,"single_stream_EOF":True,"UTF8_complete":True},b"".join(parts)if retain else None,bytes(first).rstrip(b"\n")
+def bound_path(root,value):
+ p=clean(Path(value));need(str(p)==value and p.is_relative_to(root),"same exact current physical output root");return p
+def launch(a,stage,sr,sraw):
+ la=types.SimpleNamespace(**vars(a));la.stage=stage
+ path=a.repo/PREFIX/"LAUNCH_STAGE.py";mod=module(read(path)[0],path,"_disp8_final_launcher")
+ base=a.root/("launch-"+stage);qraw,_=read(base/"REQUEST.json");traw,_=read(base/"TERMINAL.json");q,t=parse(qraw),parse(traw)
+ same(q["argv"],mod.command(la),"exact original systemd launch argv")
+ need(q["stage"]==t["stage"]==stage and q["unit"]==t["unit"]==sr["unit"]==mod.unit_name(la)and q["head"]==t["head"]==a.head and q["run_id"]==t["run_id"]==a.run_id and q["attempt"]==t["attempt"]==1,"all actual launch roles")
+ need(q["uid"]==os.getuid()and q["gid"]==os.getgid()and q["stage_RuntimeMax_seconds"]==600 and q["stage_MemoryMax_bytes"]==4294967296 and q["stage_CPU_limit"]=="infinity","actual original launcher resources")
+ same(t["request"],short(pin(qraw)),"entire actual launcher request")
+ need(t["status"]=="PASS_EXACT_SERVICE_WAIT_AND_BOTH_STREAMS"and t["systemd_run_exit_code"]==0 and t["wait_returned"]is True and t["stdout_EOF"]is True and t["stderr_EOF"]is True and t["timed_out"]is False and t["actual_live_properties_verified"]is True and t["elapsed_seconds"]<=660,"actual complete systemd wait and both streams")
+ before=parse(read(base/"MANAGER_BEFORE.json")[0]);live=parse(read(base/"MANAGER_LIVE.json")[0]);after=parse(read(base/"MANAGER_AFTER.json")[0])
+ need(before["properties"]["Id"]==mod.unit_name(la)+".service"and before["properties"]["LoadState"]=="not-found","actual new unit absent before execution")
+ p=mod.validate_live(la,live);need(mod.validate_dead(la,after,live)==t["final_unit_state"],"same final actual service state")
+ need(p["InvocationID"]==t["live_invocation"]and int(p["MainPID"])==t["live_PID"]==sr["actual_cgroup_before"]["pid"]==sr["actual_cgroup_after"]["pid"],"actual manager PID equals original running observer")
+ need("/sys/fs/cgroup"+p["ControlGroup"]==sr["actual_cgroup_before"]["root"]==sr["actual_cgroup_after"]["root"],"actual manager and both cgroup observations agree")
+ stdout,_=read(base/"stdout",t["stdout"]);stderr,_=read(base/"stderr",t["stderr"]);need(not stderr,"whole successful service stderr empty")
+ tail=stdout.splitlines();need(tail,"actual whole service stdout");last=parse(tail[-1]);need(last["stage"]==stage and last["status"]==sr["status"],"last actual stdout stage status");same(last["report"],pin(sraw),"whole stdout stage report identity")
+ return {"request":pin(qraw),"terminal":pin(traw),"stdout":pin(stdout),"stderr":pin(stderr),"actual_invocation":p["InvocationID"],"actual_main_PID":int(p["MainPID"])}
+def bootstrap(a,r):
+ root=a.root/"bootstrap/result";need(r["actual_native_processes"]==r["native_process_attempts"]==len(r["processes"])==17,"entire actual17")
+ result=[]
+ for index,t in enumerate(r["processes"],1):
+  base=bound_path(root,t["directory"]);need(base.parent==root/"processes"and base.name.startswith(str(index).zfill(2)+"-"),"exact actual bootstrap order")
+  qb,_=read(base/"REQUEST.json",t["request"]);tb,_=read(base/"TERMINAL.json");q=parse(qb);same(parse(tb),t,"complete terminal equals original report entry")
+  start=parse(read(base/"START.json")[0]);need(start["new_process_identity"]is True and start["pid"]==t["pid"]==start["owned_process_group"],"actual owned process identity")
+  need(q["CPU_seconds"]==q["wall_seconds"]==60 and q["outer_total_seconds"]==600 and q["RLIMIT_AS_bytes"]==4294967296 and q["nice"]==19,"original actual per-tool budget")
+  need(q["argv"]==[str(base/"actual-exe.bin")]and q["actual_executable"]["path"]==str(base/"actual-exe.bin")and q["stdin"]["path"]==str(base/"stdin.bin"),"complete bootstrap argv and input roles")
+  same(q["actual_executable"],start["executable"],"same actual executable");same(q["stdin"],start["stdin"],"same actual stdin")
+  exe=read(base/"actual-exe.bin",q["actual_executable"])[0];sin=read(base/"stdin.bin",q["stdin"])[0];sout=read(base/"stdout.bin",t["streams"]["stdout"])[0];serr=read(base/"stderr.bin",t["streams"]["stderr"])[0]
+  need(t["exit_code"]==0 and t["wait_status"]==0 and t["status"]=="PASS"and t["wait_returned"]is True and t["stdout_EOF"]is True and t["stderr_EOF"]is True and t["actual_resource_pass"]is True and t["process_group_observed_absent"]is True and t["timed_out"]is False and t["resource_or_capture_failure"]is None and t["total_CPU_seconds"]<=60 and t["elapsed_seconds"]<=60 and not serr,"each complete original bootstrap terminal")
+  result.append({"request":pin(qb),"terminal":pin(tb),"executable":pin(exe),"stdin":pin(sin),"stdout":pin(sout),"stderr":pin(serr)})
+ for row in r["generations"]:read(bound_path(root,row["image"]["path"]),row["image"])
+ need(r["self_hosted_generation1_equals_generation2"]is True and r["all_fixed_inputs_physically_unchanged"]is True and r["all_actual_CPU_seconds_including_parent"]<=600 and r["elapsed_seconds"]<=600,"entire bootstrap original whole budget")
+ first=read(root/"products/disp8-generation-1-compiler",COMPILER)[0];second=read(root/"products/disp8-generation-2-compiler",COMPILER)[0];need(first==second,"two new self-hosted generations exact")
+ return result
+def native(a,r):
+ root=a.root/"native/result";cold=root/"cold";br,_=read(cold/"build.json",r["build"]);j=parse(br)
+ need(r["build"]["path"]==str(cold/"build.json")and r["status"]=="PASS_NEW_LOCAL_FRESH65_BUILD_DIAGNOSTIC_ONLY"and r["whole_inputs_after_equal"]is True and r["aggregate_cgroup_enforced"]is False and r["hard_resource_qualification"]is False,"unchanged original conservative observer scope")
+ same(j["processes"],r["products"]["actual_tool_processes"],"all65 original records");same(j["limits"],LIMITS,"all original caps")
+ need(j["status"]=="PASS_NATIVE_BUILD_ONLY"and j["objects_reused"]is False and j["all_inputs_unchanged"]is True and j["link_exit"]==0 and len(j["units"])==64 and len(j["processes"])==65,"all original fresh64 plus one link")
+ for k,v in COUNTS.items():need(type(j[k])is int and j[k]==v,"actual source count "+k)
+ need(j["compiler_sha256"]==COMPILER["sha256"]and j["source_sha256"]==SOURCE["sha256"],"actual fixed new compiler and exact source")
+ rb=read(root/"builder.stdout",r["builder_stdout"])[0];eb=read(root/"builder.stderr",r["builder_stderr"])[0];need(not eb,"whole original builder stderr")
+ result=[]
+ for unit,p,prod in zip(j["units"],j["processes"][:64],r["products"]["objects"]):
+  name=unit["name"];need(name==p["name"]==prod["name"]and re.fullmatch("[A-Za-z0-9_]+",name),"whole actual unit ordering")
+  src=read(cold/(name+".hepta"),{"bytes":p["input_bytes"],"sha256":p["input_sha256"]})[0];obj=read(cold/(name+".o"),{"bytes":p["stdout_bytes"],"sha256":p["stdout_sha256"]})[0];err=read(cold/(name+".stderr"),{"bytes":p["stderr_bytes"],"sha256":p["stderr_sha256"]})[0]
+  need(p["started"]is True and p["exit_code"]==0 and p["stdout_EOF"]is True and p["stderr_EOF"]is True and p["elapsed_seconds"]<=120 and not p.get("timed_out",False)and not err,"whole original compiler terminal")
+  same(short(prod["object"]),short(pin(obj)),"actual object product");same(short(prod["source"]),short(pin(src)),"actual source product");same(short(prod["stderr"]),short(pin(err)),"actual stderr product")
+  need(unit["object_bytes"]==len(obj)and unit["object_sha256"]==pin(obj)["sha256"]and unit["source_sha256"]==pin(src)["sha256"]and unit["compiler_exit"]==unit["compiler_stderr_bytes"]==0,"complete unit bindings")
+  result.append({"name":name,"source":pin(src),"object":pin(obj),"stderr":pin(err),"terminal":p})
+ p=j["processes"][-1];need(p["name"]=="link"and p["started"]is True and p["exit_code"]==0 and p["stdout_EOF"]is True and p["stderr_EOF"]is True and p["elapsed_seconds"]<=120 and not p.get("timed_out",False),"one original linker terminal")
+ lr=read(cold/"link.request.bin",{"bytes":p["input_bytes"],"sha256":p["input_sha256"]})[0];image=read(cold/"heptatorch",IMAGE)[0];err=read(cold/"link.stderr",{"bytes":p["stderr_bytes"],"sha256":p["stderr_sha256"]})[0]
+ need(not err and p["stdout_bytes"]==len(image)and p["stdout_sha256"]==pin(image)["sha256"]and j["native_bytes"]==len(image)and j["native_sha256"]==pin(image)["sha256"],"whole fresh linked image")
+ same(short(r["products"]["link_request"]),short(pin(lr)),"whole original link input");same(short(r["products"]["image"]),short(pin(image)),"whole original fresh image product")
+ read(cold/"runtime.hepta",SOURCE);read(cold/"toolchain/stack-module-compiler",COMPILER)
+ return {"build":pin(br),"all64":result,"link_request":pin(lr),"image":pin(image),"link_terminal":p,"builder_stdout":pin(rb),"builder_stderr":pin(eb)}
+def machine(a,r,n):
+ root=a.root/"machine-controls/result";p=r["complete_machine_proof"];need(p["compressed"]["path"]==str(root/"COMPLETE64_MACHINE_STACK_PROOF.json.zlib"),"same complete machine proof role")
+ compressed=read(root/"COMPLETE64_MACHINE_STACK_PROOF.json.zlib",p["compressed"])[0];decoded,body,_=decode_complete(compressed,p["decoded"],15,retain=True);j=parse(body)
+ need(len(j["units"])==64 and len(j["original_processes"])==65 and len(j["original_computation_blocks"])==5 and j["all64_call_matrices_recomputed"]is True and j["all64_machine_frames_decoded"]is True,"whole original machine proof population")
+ same(j["original_limits"],LIMITS,"whole machine proof original caps");same(j["original_processes"],[x["terminal"]for x in n["all64"]]+[n["link_terminal"]],"entire proof original65 terminals")
+ same(short(j["native"]),IMAGE,"entire proof fresh image");same(j["complete_stack"]["required_stack_bytes"],471696,"complete fixed stack")
+ need(r["all113_package_versions_rechecked"]is True and r["original65_process_records_fully_verified"]is True and r["imported_call_occurrences"]==27263 and r["image_headroom_bytes"]==524288,"complete113 physical source and all imported call occurrences")
+ header=read(bound_path(root,r["complete_current_image_startup_stack"]["path"]),r["complete_current_image_startup_stack"])[0]
+ return {"compressed":pin(compressed),"decoded":decoded,"whole_startup":pin(header),"all64":True,"all65":True}
+def paired(a,r):
+ root=a.root/"paired/result";raw=read(root/"COMPLETE_INSTRUCTION_RELATION.jsonl.gz",r["complete_proof"])[0];w={"bytes":r["proof_decoded"]["decoded_bytes"],"sha256":r["proof_decoded"]["decoded_sha256"]}
+ decoded,_,first=decode_complete(raw,w,31,r["proof_decoded"]["lines"])
+ authority=parse(first);control=read(a.root/"paired-controls/READ_COMPLETE_DISP8_RELATION.py")[0];same(authority["controller"],pin(control),"complete proof exact executed paired controller");same(authority["original14"],LIMITS,"whole proof original14")
+ names={"full_function_relations":"COMPLETE_ALL64_FUNCTION_RELATIONS.json","full_linked_image_relations":"COMPLETE_LINKED_IMAGES.json","full_header_relation":"COMPLETE_HEADER_RELATION.json","full_source_relation":"COMPLETE_SOURCE_PAIR_BINDING.json"};bodies={}
+ for key,name in names.items():
+  b=read(root/name,r[key])[0];v=parse(b);bodies[key]=pin(b)
+  if key=="full_function_relations":need(type(v)is list and len(v)==64,"entire64 full function relations")
+  elif key=="full_linked_image_relations":need(set(v)=={"old","new"},"entire two linked images")
+  elif key=="full_header_relation":need(v["all64_stack_same"]is True and v["entire_other_header_bytes_equal"]is True and v["header_HIA_model_rerun"]is True,"entire original startup relation")
+  else:
+   need(v["all112_nonprofile_roles_compared"]is True and v["all64_HIA_source_bytes_equal"]is True and v["only_changed_nonprofile_members"]==["tools/current_runtime/build.py"],"whole exact source pair and compiler-only change")
+   same(v["all14_caps"],LIMITS,"paired source all14")
+ counts={"branches":81714,"defined_functions":4664,"direct_calls":52640,"disp8_replacements":137700,"helper_calls":0,"helper_instructions":36,"imported_calls":27263,"imported_functions":4027,"instructions":2580494};same(r["counts"],counts,"whole exact instruction and relocation populations")
+ need(decoded["lines"]==2644487 and r["completed_units"]==64 and r["all128_objects_whole_read"]is True and r["all_function_symbols_relocations_compared"]is True and r["all_instructions_compared"]is True and r["full_two_image_bytes_reconstructed"]is True and r["all_current_input_physical_versions_unchanged"]is True,"whole pair complete raw proof and predicates")
+ same(short(r["new_image"]),IMAGE,"whole paired new image");need(r["image_saved_bytes"]==413696 and r["new_image_headroom"]==524288,"actual measured exact image saving")
+ return {"compressed":pin(raw),"decoded":decoded,"all_auxiliary_complete_files":bodies,"counts":counts}
+def main():
+ a=args(("run-id","attempt"));bounded(90,120,2147483648);begin=time.monotonic();cpu=time.process_time();need(a.attempt=="1"and re.fullmatch("[0-9]+",a.run_id),"one actual new first attempt")
+ _,mh=checkout(a);e,c,_=package(a)
+ for file,name,budget,status in(("RESTORE_INPUTS.py","restore-process",(60,90,536870912),"PASS_COMPLETE_ORIGINAL_INPUTS_AND_EXACT_NEW113"),("CHECK_SOURCE.py","source-process",(10,15,268435456),"PASS_EXACT_CURRENT113_SOURCE")):preceding_process(a,name,common_argv(a,file),*budget,status)
+ sg=parse(read(a.root/"source/SOURCE_CHECK_REPORT.json")[0]);need(sg["head"]==a.head and sg["all113_bytes_and_versions_rechecked"]is True,"same whole actual source gate")
+ reports={};stages={}
+ for stage in STAGES:
+  sr,_=prior_stage(a,stage,a.run_id,a.attempt);sraw=read(a.root/stage/"CI_STAGE_REPORT.json")[0];expected=a.root/"machine-controls/result/REPORT.json"if stage=="machine"else a.root/stage/"result/REPORT.json"
+  need(sr["original_report_path"]==str(expected),"fixed complete original report role")
+  raw=read(expected,sr["original_report"])[0];reports[stage]=parse(raw);stages[stage]={"actual_service":pin(sraw),"original_report":pin(raw),"launch":launch(a,stage,sr,sraw)}
+ boots=bootstrap(a,reports["bootstrap"]);n=native(a,reports["native"]);m=machine(a,reports["machine"],n);p=paired(a,reports["paired"])
+ e.recheck(c);recheck();r={"schema":"heptatorch.disp8-e157.formal-ci.complete-original17-65-64-paired.v1","status":"PASS_COMPLETE_NEW_BOOTSTRAP17_NATIVE65_MACHINE64_PAIRED_AND_ACTUAL_CGROUPS","head":a.head,"run_id":a.run_id,"attempt":1,"manifest":mh,"source":SOURCE,"profile":PROFILE,"source_counts":COUNTS,"new_compiler":COMPILER,"new_image":IMAGE,"all14_original_caps":LIMITS,"stage_reports":stages,"all17_original_processes":boots,"all65_original_processes_and_products":n,"complete_machine_proof":m,"complete_paired_proof":p,"whole_source_gate":sg,"all_physical_inputs_rechecked":True,"old_original_reports_rewritten":False,"old_actual_invocations_reused":False,"applications_executed":False,"SOURCE_Core_admission":False,"whole_PyTorch_qualification":False,"runtime_default_promoted":False,"CPU_seconds":time.process_time()-cpu,"elapsed_seconds":time.monotonic()-begin}
+ need(r["CPU_seconds"]<=90 and r["elapsed_seconds"]<=120,"original final90CPU120wall2GiB")
+ rr=put(a.root/"final/REPORT.json",r);signal.alarm(0);print(json.dumps({"status":r["status"],"report":short(rr)},sort_keys=True))
+if __name__=="__main__":main()
