@@ -1,0 +1,158 @@
+def rel8_block_jump(o: mutbuf, w: mutbuf, target: u64) -> u64:
+    phase = byte(w, 48)
+    if phase == 0:
+        return 0
+    index = get(w, 1507328)
+    if index >= 16896:
+        return fail(w, 44)
+    put(w, 1507328, index + 1)
+    record = 1507360 + index * 32
+    short = 0
+    if phase == 1:
+        put(w, record, state_get32(w, 56))
+        put(w, record + 8, target)
+        put(w, record + 16, 3)
+        put(w, record + 24, 0)
+    else:
+        if index >= get(w, 1507336):
+            return fail(w, 44)
+        choice = get(w, record + 16)
+        if choice != 3 and choice != 11:
+            return fail(w, 44)
+        if choice == 11:
+            short = 1
+    if short == 1:
+        emit(o, w, 235)
+        relocation(o, w, 7, target)
+    else:
+        emit(o, w, 233)
+        relocation(o, w, 2, target)
+    return 0
+
+def rel8_false_edge_begin(o: mutbuf, w: mutbuf) -> u64:
+    phase = byte(w, 48)
+    if phase == 0:
+        return 0
+    index = get(w, 1507328)
+    if index >= 16896:
+        return fail(w, 44)
+    put(w, 1507328, index + 1)
+    record = 1507360 + index * 32
+    put(w, record, state_get32(w, 56))
+    short = 0
+    if phase == 1:
+        put(w, record + 8, 0)
+        put(w, record + 16, 4)
+        put(w, record + 24, 0)
+    else:
+        if index >= get(w, 1507336):
+            return fail(w, 44)
+        choice = get(w, record + 16)
+        if choice != 4 and choice != 12:
+            return fail(w, 44)
+        if choice == 12:
+            short = 1
+    if short == 1:
+        emit(o, w, 116)
+        emit(o, w, 0)
+    else:
+        emit(o, w, 15)
+        emit(o, w, 132)
+        emit4(o, w, 0)
+    return index
+
+def rel8_false_edge_patch(o: mutbuf, w: mutbuf, index: u64) -> u64:
+    phase = byte(w, 48)
+    if phase == 0:
+        return 0
+    if index >= get(w, 1507328) or index >= 16896:
+        return fail(w, 44)
+    record = 1507360 + index * 32
+    if phase == 1:
+        put(w, record + 8, state_get32(w, 56))
+    else:
+        if get(w, record + 16) == 12:
+            at = get(w, record) + 1
+            rel8_write(o, w, at, state_get32(w, 56) - at - 1)
+        else:
+            if get(w, record + 16) != 4:
+                return fail(w, 44)
+            at = get(w, record) + 2
+            write4(o, at, state_get32(w, 56) - at - 4)
+    return 0
+
+def rel8_prefix_before(w: mutbuf, target: u64, count: u64) -> u64:
+    lo = 0
+    hi = count
+    while lo < hi:
+        middle = (lo + hi) >> 1
+        if get(w, 1507360 + middle * 32) < target:
+            lo = middle + 1
+        else:
+            hi = middle
+    if lo == 0:
+        return 0
+    return get(w, 1507360 + (lo - 1) * 32 + 24)
+
+def rel8_layout(w: mutbuf) -> u64:
+    count = get(w, 1507328)
+    if count > 16896:
+        return fail(w, 44)
+    put(w, 1507336, count)
+    i = 0
+    prior_end = 0
+    while i < count:
+        record = 1507360 + i * 32
+        site = get(w, record)
+        kind = get(w, record + 16)
+        if kind != 3 and kind != 4:
+            return fail(w, 44)
+        if site < prior_end:
+            return fail(w, 44)
+        prior_end = site + kind + 2
+        target = get(w, record + 8)
+        if kind == 3:
+            if target >= 2560:
+                return fail(w, 44)
+            target = get(w, 86016 + target * 320)
+            put(w, record + 8, target)
+        if target > state_get32(w, 56) or (target > site and target < prior_end):
+            return fail(w, 44)
+        put(w, record + 16, kind + 8)
+        i = i + 1
+    changed = 1
+    rounds = 0
+    while changed != 0:
+        changed = 0
+        prefix = 0
+        i = 0
+        while i < count:
+            record = 1507360 + i * 32
+            choice = get(w, record + 16)
+            if choice >= 8:
+                prefix = prefix + choice - 8
+            put(w, record + 24, prefix)
+            i = i + 1
+        i = 0
+        before = 0
+        while i < count:
+            record = 1507360 + i * 32
+            choice = get(w, record + 16)
+            if choice >= 8:
+                target = get(w, record + 8)
+                delta = target - rel8_prefix_before(w, target, count) - (get(w, record) - before) - 2
+                if delta > 127 and delta < 18446744073709551488:
+                    put(w, record + 16, choice - 8)
+                    changed = 1
+            before = get(w, record + 24)
+            i = i + 1
+        rounds = rounds + 1
+        if rounds > count + 1:
+            return fail(w, 44)
+    return 0
+
+def rel8_write(o: mutbuf, w: mutbuf, at: u64, delta: u64) -> u64:
+    if delta > 127 and delta < 18446744073709551488:
+        return fail(w, 44)
+    store(o, at, delta & 255)
+    return 0
