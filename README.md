@@ -179,3 +179,5 @@ python3 -I -S -B runtime/current240d4341_unified_runtime_release_v1/ENTRY.py --p
 | RMSprop | 20 | 180 | 14,338 | 180 |
 | Adagrad | 20 | 180 | 13,548 | 180 |
 | Low-precision SGD | 20 | 140 | 14,816 | 300 |
+
+**MultiStepLR and LinearLR on 240d.** [Checkpoint 258](reports/checkpoint258-root-review/ROOT_REVIEW.json) publishes the [two complete application cohorts](tools/current_runtime/f32_mean_initial_gradient_version_v1/composition-v1/schedulers3-v1/COMPLETE_DELIVERY.json): **24 MultiStepLR cases / 204 stages** and **24 LinearLR cases / 166 stages**. They execute **631 native scheduler commands and 156 SGD updates**, with all **10,490 frames** and **370 public audits** retained. Both original native executions pass under the unchanged limits. The complete original archives, original numerical observations and separate readback records are published; ExponentialLR, RReLU and the remaining StepLR release checks retain their separate pending state.
