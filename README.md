@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 277 — F64 seeds for high-rank F32 nonleaf views
+
+The HIA source candidate `dc48e98f` extends explicit F64 seeds to rank-5-through-64 F32 `as_strided` views. It changes one existing backward call and adds three private helpers. Existing view and seed validation, shape checks, strided F64 loads, F32 conversion, scatter, accumulation, retained-gradient capture and temporary cleanup are reused. The other 4,722 original function bodies and all 63 other units remain unchanged.
+
+The complete source gate passes **4,726 functions / 45,791 blocks / 217,513 instructions / 64 units / 27,949 imported calls**. Root independently checks the complete changed-unit inverse, all 23 source archive parts and 21 original archive members. A new independent fixed Torch reference passes **12 cases / 48 stages** after checking all 15,400 environment files. The original reference execution 17235 remains a recorded exit-9 failure of unknown cause. Native validation is pending and the default release is unchanged.
+
+[Root review](reports/checkpoint277-root-review/ROOT_REVIEW.json) · [Source, complete inverses and reference originals](tools/current_runtime/f32_rankn_nonleaf_f64_seed_dc48_v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 276 — post-backward ownership diagnosis and complete originals
 
 The exact 140-frame capture now has all **11 original files** preserved and independently restored from Git. The read-only source diagnostic reaches the first status9 in `halfclone2806_global_dtype_audit`: after the existing leaf admission succeeds, branch b19 rejects the gradient pointer created by backward. The original immutable Owner records gradient node **8**; the complete clone, graph and binding predicates are retained. This identifies the next repair site. The contiguous cohort remains **26/32**, and the source interpreter's later scratch-write guard is recorded separately from the native failure.
