@@ -1,0 +1,13 @@
+# Additional StepLR float-gamma and multi-group observations
+
+The immutable 6ced6faa source/image and client15 from the v6 delivery were used for eight new lawful API cases. The fixed Torch reference ran once as session 95990 and completed all 8 cases and 81 stages. These cases include gamma ±0.1 and 0.9, representable neighbors on both sides of 1, large explicit integer epochs, negative-epoch floor division, multi-group float/int LR types, integer gamma 3, signed zero and an atomic zero-gamma exception.
+
+The native run 56557 completed all 81 numeric/state/warning/error comparisons with zero differences. Its original worker nevertheless exited 1: four multi-group cases were rejected during the final protocol audit. The old auditor used frame number as a unique SGD-command identity, while a lawful frame can contain more than one command. The native transport files for all eight sessions recorded exit 0, true EOF and no cleanup errors. The original aggregate report remains 4 PASS / 4 FAIL; it has not been edited or relabeled.
+
+The corrected observer identifies each command by (frame number, one-based command index). Only two command-record constructions and the corresponding unique-join key change; arithmetic, snapshots, public requests, comparison logic, native execution, cleanup and limits are unchanged.
+
+A separate read-only audit, session 32446, read every complete input, all original native streams and all actual reference states. It passed all 2,206 frames, 213 native scheduler commands, 12 SGD updates, and 81 public Owner endpoints, preserving every original terminal. It executed no Torch, HIA VM or native image. CPU was 1.711668 seconds and wall time 1.787410 seconds under 10 CPU / 15 wall / 256 MiB. The first read-only auditor's metadata-type error (expected an empty list where the original supervisor returns an empty dictionary) is also preserved; the second version corrects that one exact contract.
+
+`complete-custody-v1/INDEX.json` and its five base64 parts restore the complete 529,913-byte original ZIP: all 115 source/control/reference/application/read-only files, 7,783,047 decoded bytes. CRC, SHA256, Git identity, raw DEFLATE EOF, original-byte equality and recorded physical identities were checked for every member.
+
+This evidence strengthens finite compatibility for these actual floating-power and multi-group cases. It is not a proof of general libm pow equivalence, arbitrary-size integers, Tensor LRs, fractional epochs, full SOURCE, aggregate cgroup admission, or whole-Owner correctness. The old worker's failure and the distinction between execution and subsequent read-only validation remain explicit.
