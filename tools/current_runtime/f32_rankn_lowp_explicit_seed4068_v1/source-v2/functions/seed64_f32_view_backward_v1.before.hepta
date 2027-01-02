@@ -1,0 +1,56 @@
+fn seed64_f32_view_backward_v1(s:mutbuf,node:u64,seed:u64,retain:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64,retain:u64)
+  sb_zero:u64 = const() {"value":0}
+  sb_one:u64 = const() {"value":1}
+  sb_retain_ok:bool = compare.le(retain,sb_one)
+  sb_explicit:bool = compare.ne(seed,sb_zero)
+  sb_inspect:bool = bool.and(sb_retain_ok,sb_explicit)
+  branch sb_inspect clean(s,node,seed,retain) previous(s,node,seed,retain)
+block clean(cs:mutbuf,cn:u64,cseed:u64,cr:u64)
+  sb_czero:u64 = const() {"value":0}
+  sb_status:u64 = call(cs,sb_czero) {"function":"getw"}
+  sb_clean:bool = compare.eq(sb_status,sb_czero)
+  branch sb_clean target(cs,cn,cseed,cr) previous(cs,cn,cseed,cr)
+block target(ts:mutbuf,tn:u64,tseed:u64,tr:u64)
+  sb_tp:u64 = call(ts,tn) {"function":"dptr"}
+  sb_rank:u64 = call(ts,sb_tp) {"function":"getw"}
+  sb_dtype_offset:u64 = const() {"value":576}
+  sb_dtype_at:u64 = int.add.wrap(sb_tp,sb_dtype_offset)
+  sb_dtype:u64 = call(ts,sb_dtype_at) {"function":"getw"}
+  sb_kind_offset:u64 = const() {"value":40}
+  sb_kind_at:u64 = int.add.wrap(sb_tp,sb_kind_offset)
+  sb_kind:u64 = call(ts,sb_kind_at) {"function":"getw"}
+  sb_tzero:u64 = const() {"value":0}
+  sb_four:u64 = const() {"value":4}
+  sb_sixtyfour:u64 = const() {"value":64}
+  sb_rank_min:bool = compare.gt(sb_rank,sb_four)
+  sb_rank_max:bool = compare.le(sb_rank,sb_sixtyfour)
+  sb_rank_ok:bool = bool.and(sb_rank_min,sb_rank_max)
+  sb_dtype_ok:bool = compare.eq(sb_dtype,sb_tzero)
+  sb_as_strided:u64 = const() {"value":44}
+  sb_kind_ok:bool = compare.eq(sb_kind,sb_as_strided)
+  sb_typed_leaf:bool = bool.and(sb_dtype_ok,sb_kind_ok)
+  sb_target_ok:bool = bool.and(sb_rank_ok,sb_typed_leaf)
+  branch sb_target_ok seed_type(ts,tn,tseed,tr) previous(ts,tn,tseed,tr)
+block seed_type(ss:mutbuf,sn:u64,sseed:u64,sr:u64)
+  sb_sp:u64 = call(ss,sseed) {"function":"dptr"}
+  sb_so:u64 = const() {"value":576}
+  sb_sa:u64 = int.add.wrap(sb_sp,sb_so)
+  sb_sd:u64 = call(ss,sb_sa) {"function":"getw"}
+  sb_f64:u64 = const() {"value":4}
+  sb_source_ok:bool = compare.eq(sb_sd,sb_f64)
+  branch sb_source_ok extension(ss,sn,sseed,sr) source32(ss,sn,sseed,sr,sb_sd)
+block source32(v32s:mutbuf,v32n:u64,v32seed:u64,v32retain:u64,v32dtype:u64)
+  v32zero:u64 = const() {"value":0}
+  v32selected:bool = compare.eq(v32dtype,v32zero)
+  branch v32selected extension32(v32s,v32n,v32seed,v32retain) previous(v32s,v32n,v32seed,v32retain)
+block extension32(e32s:mutbuf,e32n:u64,e32seed:u64,e32retain:u64)
+  v32backward:u64 = call(e32s,e32n,e32seed,e32retain) {"function":"sum32_rankn_view_backward_v3"}
+  ret(v32backward)
+block extension(es:mutbuf,en:u64,eseed:u64,er:u64)
+  sb_extended:u64 = call(es,en,eseed,er) {"function":"seed64_f32_view_checked_v1"}
+  ret(sb_extended)
+block previous(ps:mutbuf,pn:u64,pseed:u64,pr:u64)
+  sb_original:u64 = call(ps,pn,pseed,pr) {"function":"stridedretain60025_backward"}
+  ret(sb_original)
+end

@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import base64,hashlib,json,os,resource,signal,zlib,zipfile,time\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15)\nQ=Path('/home/qq/HeptaTorch-work/precision-lowp-explicit-seed-r70-v1/native-baseline12-v1')\nO=Q.parent/'baseline-originals-v1';O.mkdir(exist_ok=False)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\nrows=[];total=0\nwith zipfile.ZipFile(O/'ORIGINALS.zip','x',compression=zipfile.ZIP_DEFLATED,compresslevel=6)as z:\n for p in sorted(Q.rglob('*')):\n  if p.is_dir():continue\n  assert p.is_file()and not p.is_symlink()\n  b=p.read_bytes();total+=len(b);assert total<=67108864\n  rel=p.relative_to(Q).as_posix();z.writestr(rel,b);rows.append(dict(path=rel,**pin(b)))\nwith zipfile.ZipFile(O/'ORIGINALS.zip')as z:\n assert z.namelist()==[r['path']for r in rows]\n for r in rows:assert pin(z.read(r['path']))=={k:r[k]for k in ('bytes','sha256','git_blob_sha')}\nraw=(json.dumps(dict(schema='heptatorch.lowp-seed.original-baseline-custody.v1',root=str(Q),files=rows,total_bytes=total,zip=pin((O/'ORIGINALS.zip').read_bytes()),all_members_full_inverse=True),sort_keys=True,indent=2)+'\\n').encode();(O/'INDEX.json').write_bytes(raw)\nrb=(Q/'result/REPORT.json').read_bytes();r=json.loads(rb)\nsummary=dict(keys=list(r),status=r.get('status'),cases=[])\nfor c in r.get('cases',[]):\n summary['cases'].append({k:v for k,v in c.items()if k in ('case_id','index','name','status','error','failure','exception','completed_stages','frames','trace','stages','comparison','comparisons')})\nsmall=json.dumps(summary)\nif len(small)>55000:\n summary=dict(keys=list(r),status=r.get('status'),cases=[dict(keys=list(c),failure=c.get('failure'),error=c.get('error'),status=c.get('status'),case_id=c.get('case_id'),index=c.get('index'),completed_stages=c.get('completed_stages'))for c in r.get('cases',[])])\nprint(json.dumps(dict(output=str(O),index=pin(raw),zip=pin((O/'ORIGINALS.zip').read_bytes()),count=len(rows),total=total,report=pin(rb),report_zlib_base64=base64.b64encode(zlib.compress(rb,9)).decode(),summary=summary)))\n"
+    ],
+    "created_unix_ms": 1798896374394,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2d694527a-2493-1fa3",
+    "idempotency_key": "heptatorch-lowp-seed-baseline-original-custody-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2d694527a-2493-1fa3",
+    "request_digest": "38de117d31a86053491bc7869ff0e27c5c5a9d2835d0020fd5f0eff424ad0f6c",
+    "request_fingerprint": 4097731940355432531,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2d694527a-2493-1fa3"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2d694527a-2493-1fa3"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

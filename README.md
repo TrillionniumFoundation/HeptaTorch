@@ -92,6 +92,18 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 283 — Half/BF16 explicit gradients for F32 rank-n backward
+
+The HIA leaf and view backward entry points now accept explicit Half/BF16 gradient seeds for F32 tensors of rank 5–64. Two existing false edges select nine typed helpers in the complete `layernorm_interface_r46_v1` unit. The original F32/F64 success paths, accumulation operations and seed lifetimes are preserved.
+
+The `4068b9b0` candidate passes the complete 113-file source check, all 64 fresh compilations and the link. Complete machine readback joins all 65 original process records, all 64 objects and 28,040 imported calls. The executable is 16,461,824 bytes; required stack remains 472,176 bytes.
+
+Native verification passes **36 cases and 144 stages**: 12 Half/BF16 explicit-seed cases, 12 existing F64 leaf-seed cases and 12 existing F64 view-seed cases. Every complete stage matches its fixed reference with exact numeric tokens. The original low-precision baseline remains **0/12**, with its first-backward failures preserved. The low-precision observer also receives two local-variable renames that retain the original case object; numerical comparisons and wire validation rules are unchanged.
+
+All **360 original files** have been restored and checked, including the original reports, terminals, requests and wire records. The candidate builds on checkpoint 281; composition with the separate Adagrad and graph-lease repairs is proceeding. The installed `e157e693` release and frozen full-target contract retain their current scope.
+
+[Root review](reports/checkpoint283-root-review/ROOT_REVIEW.json) · [Complete HIA unit](tools/current_runtime/rel8_on_4068b9b0_v1/root-validation-v1/source/units/layernorm_interface_r46_v1.hepta) · [Source delivery](tools/current_runtime/f32_rankn_lowp_explicit_seed4068_v1/COMPLETE_DELIVERY.json) · [Native and machine results](tools/current_runtime/rel8_on_4068b9b0_v1/root-validation-v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 282 — F64 Adagrad admission and the remaining scalar-step bind
 
 The HIA Adagrad public-state entry points now accept F64 parameters of rank 0–4. Two existing admission predicates in unit 26 and the matching `Adagrad._parameter` client check change. The complete HIA unit, client and reversible source relations are published. The retained-gradient fixes from checkpoint 281 remain byte-identical.
