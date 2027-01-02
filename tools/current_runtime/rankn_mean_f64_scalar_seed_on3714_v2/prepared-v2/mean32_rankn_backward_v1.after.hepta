@@ -1,0 +1,65 @@
+fn mean32_rankn_backward_v1(entry_s:mutbuf,entry_node:u64,entry_seed:u64,entry_retain:u64,entry_context:u64) -> (u64) effects(read,write,trap) entry(entry)
+block entry(entry_s:mutbuf,entry_node:u64,entry_seed:u64,entry_retain:u64,entry_context:u64)
+  rn0:u64 = const() {"value":1}
+  rn1:bool = compare.le(entry_retain,rn0)
+  branch rn1 scope(entry_s,entry_node,entry_seed,entry_retain) bad_retain(entry_s)
+block scope(scope_s:mutbuf,scope_node:u64,scope_seed:u64,scope_retain:u64)
+  rn2:u64 = call(scope_s,scope_node) {"function":"mean32_rankn_output_parent_v1"}
+  rn3:u64 = const() {"value":0}
+  rn4:bool = compare.ne(rn2,rn3)
+  branch rn4 seed(scope_s,scope_node,scope_seed,scope_retain,rn2) bad_scope(scope_s)
+block seed(seed_s:mutbuf,seed_node:u64,seed_seed:u64,seed_retain:u64,seed_parent:u64)
+  rn5:u64 = call(seed_s,seed_node,seed_seed) {"function":"mean32_rankn_scalar_seed_v2"}
+  rn6:u64 = const() {"value":0}
+  rn7:bool = compare.ne(rn5,rn6)
+  branch rn7 capture(seed_s,seed_node,rn5,seed_retain,seed_parent) no()
+block capture(capture_s:mutbuf,capture_node:u64,capture_seed:u64,capture_retain:u64,capture_parent:u64)
+  rn8:u64 = const() {"value":0}
+  rn9:u64 = call(capture_s,capture_node,capture_seed,rn8) {"function":"normalization_cast_capture_r46_v1"}
+  rn10:u64 = const() {"value":1}
+  rn11:bool = compare.eq(rn9,rn10)
+  branch rn11 expand(capture_s,capture_node,capture_seed,capture_retain,capture_parent) no()
+block expand(expand_s:mutbuf,expand_node:u64,expand_seed:u64,expand_retain:u64,expand_parent:u64)
+  rn12:u64 = call(expand_s,expand_parent,expand_seed) {"function":"mean32_rankn_expand_seed_v1"}
+  rn13:u64 = const() {"value":0}
+  rn14:bool = compare.ne(rn12,rn13)
+  branch rn14 kind(expand_s,expand_seed,expand_retain,expand_parent,rn12) no()
+block kind(kind_s:mutbuf,kind_seed:u64,kind_retain:u64,kind_parent:u64,kind_expanded:u64)
+  rn15:u64 = call(kind_s,kind_parent) {"function":"dptr"}
+  rn16:u64 = const() {"value":40}
+  rn17:u64 = int.add.wrap(rn15,rn16)
+  rn18:u64 = call(kind_s,rn17) {"function":"getw"}
+  rn19:u64 = const() {"value":0}
+  rn20:bool = compare.eq(rn18,rn19)
+  branch rn20 leaf(kind_s,kind_seed,kind_retain,kind_parent,kind_expanded) view(kind_s,kind_seed,kind_retain,kind_parent,kind_expanded)
+block leaf(leaf_s:mutbuf,leaf_seed:u64,leaf_retain:u64,leaf_parent:u64,leaf_expanded:u64)
+  rn21:u64 = const() {"value":0}
+  rn22:u64 = call(leaf_s,leaf_parent,leaf_expanded,rn21) {"function":"sum32_rankn_accumulate_v2"}
+  rn23:u64 = const() {"value":1}
+  rn24:bool = compare.eq(rn22,rn23)
+  branch rn24 retire_contribution(leaf_s,leaf_seed,leaf_expanded) no()
+block view(view_s:mutbuf,view_seed:u64,view_retain:u64,view_parent:u64,view_expanded:u64)
+  rn25:u64 = call(view_s,view_parent,view_expanded,view_retain) {"function":"sum32_rankn_view_backward_v3"}
+  rn26:u64 = const() {"value":1}
+  rn27:bool = compare.eq(rn25,rn26)
+  branch rn27 retire_contribution(view_s,view_seed,view_expanded) no()
+block retire_contribution(retire_contribution_s:mutbuf,retire_contribution_seed:u64,retire_contribution_expanded:u64)
+  rn28:u64 = call(retire_contribution_s,retire_contribution_expanded) {"function":"rankn_cast_ad_retire_gradient_r46_v1"}
+  rn29:u64 = const() {"value":1}
+  rn30:bool = compare.eq(rn28,rn29)
+  branch rn30 retire_seed(retire_contribution_s,retire_contribution_seed) no()
+block retire_seed(retire_seed_s:mutbuf,retire_seed_seed:u64)
+  rn31:u64 = call(retire_seed_s,retire_seed_seed) {"function":"rankn_cast_ad_retire_gradient_r46_v1"}
+  ret(rn31)
+block bad_retain(bad_retain_s:mutbuf)
+  rn32:u64 = const() {"value":4}
+  rn33:u64 = call(bad_retain_s,rn32) {"function":"terror"}
+  ret(rn33)
+block bad_scope(bad_scope_s:mutbuf)
+  rn34:u64 = const() {"value":9}
+  rn35:u64 = call(bad_scope_s,rn34) {"function":"terror"}
+  ret(rn35)
+block no()
+  rn36:u64 = const() {"value":0}
+  ret(rn36)
+end

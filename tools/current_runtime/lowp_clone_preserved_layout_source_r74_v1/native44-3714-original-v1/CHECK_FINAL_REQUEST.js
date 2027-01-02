@@ -1,0 +1,17 @@
+function(){
+const C=eval(load("source:codec:raw")),canon=eval("("+load("r70:canonical-JSON-function")+")");const need=(v,m)=>{if(!v)throw Error(m);},eq=(a,b)=>canon(a)===canon(b),p=(s)=>C.pin(C.bytes(s));
+const cI=JSON.parse(load("r75:clone-request-inverse").raw),cq=JSON.parse(load("r75:clone-request").raw),old=JSON.parse(load("r75:clone-old-request").raw),wi=JSON.parse(load("r75:clone-final-worker-inverse").raw),wr=load("r74:clone44-root-worker-review");
+need(cI.before===load("r75:clone-old-request").raw&&cI.after===load("r75:clone-request").raw&&eq(p(cI.before),cI.before_pin)&&eq(p(cI.after),cI.after_pin),"whole original and final request");
+let changed=JSON.parse(cI.before);for(const e of cI.changed_fields){let o=changed;for(const k of e.path.slice(0,-1))o=o[k];const k=e.path.at(-1);need(eq(o[k],e.before),"old exact field");o[k]=e.after;}need(eq(changed,cq),"complete forward fields");for(const e of [...cI.changed_fields].reverse()){let o=changed;for(const k of e.path.slice(0,-1))o=o[k];const k=e.path.at(-1);need(eq(o[k],e.after),"new exact field");o[k]=e.before;}need(eq(changed,old),"complete reverse fields");
+for(const k of ["automatic_retry","schema","cohort","cohort_name","expected_worker_status","kind","limits","reference"])need(eq(cq[k],old[k]),"original scope "+k);
+const limits={CPU_seconds:90,alarm_seconds:120,outer_seconds:150,AS_bytes:2147483648,nice:19,aggregate_cgroup_enforced:false};
+need(eq(cq.limits,limits)&&eq(cq.cohort,{cases:44,stages:132})&&eq(cq.plan.content,old.plan.content),"same 44/132 controls");
+need(eq(p(wi.parent.complete_text),wr.parent)&&eq(p(wi.candidate.complete_text),wr.candidate)&&eq(wi.edits,wr.edits)&&eq(cq.worker.content,wr.candidate),"same reviewed eight identity edits");
+need(cq.expected_native_sha256==="5274628800727e6c8fb315c0f9cb3abbd8faa3a7a51fe9fd7ffeeb59cada930c"&&cq.image_binding.content.git_blob_sha==="db4a65b2718f97f9ade8c18caaf8de5cec9c50a9"&&cq.machine.content.git_blob_sha==="1e0514e2556c2772119f9e33c5dc045af5052b78","actual root joined 3714 image/binding/machine");
+const pr=JSON.parse(load("r75:clone-readonly-report").raw);need(pr.status==="PASS_COMPLETE_BOUND_INPUTS_AND_ORIGINAL_COMPARISON_BODY"&&pr.input_files===346&&pr.all_input_bindings.length===346&&pr.all_complete_inputs_after_equal&&pr.native_or_Torch_or_HIA_executed===false,"actual whole admission");
+need(eq(pr.request,p(load("r75:clone-request").raw))&&eq(pr.worker,wr.candidate),"preflight binds exact request and worker");
+const map=new Map(pr.all_input_bindings.map(x=>[x.path,x.content]));for(const r of cq.control_inputs)need(eq(map.get(r.path),r.content),"admitted exact control "+r.path);
+for(const name of ["RUN_CLONE44_ONCE.py","PLAN44.json","SUM_COMMON.py","PROC_EXIT_PIPE_SUPERVISOR.v3.py","PROC_EXIT_NATIVE_HELPERS.v2.py","ORIGINAL_REFERENCE_WORKER.py"]){const a=cq.control_inputs.find(x=>x.path.endsWith("/"+name)),b=old.control_inputs.find(x=>x.path.endsWith("/"+name));need(eq(a.content,b.content),"unchanged original helper "+name);}
+need(eq(p(load("r75:clone-outer").raw),cq.control_inputs[1].content),"exact original outer");
+return{schema:"heptatorch.root.r75.clone44-final-request-review.v1",status:"PASS_COMPLETE_FINAL_REQUEST_AND_ACTUAL_ADMISSION",request:p(load("r75:clone-request").raw),worker:wr.candidate,request_fields:cI.changed_fields.length,unchanged_cases:44,unchanged_stages:132,whole_input_files:346,preflight:load("r75:clone-readonly-report").pin,root_source_native65_binding_MACHINE64_review:"f56c5dbfc55dd7ee46ca2ac9a16613b7a1af8fd2",limits,application_results_pending:true};
+}

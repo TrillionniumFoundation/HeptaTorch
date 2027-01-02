@@ -1,0 +1,62 @@
+fn mean32_rankn_scalar_seed_v2(s:mutbuf,node:u64,seed:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(s:mutbuf,node:u64,seed:u64)
+  mss_zero:u64 = const() {"value":0}
+  mss_explicit:bool = compare.ne(seed,mss_zero)
+  branch mss_explicit validate(s,node,seed) previous(s,node,seed)
+block seed_dtype(ds:mutbuf,dn:u64,dg:u64)
+  mss_dp:u64 = call(ds,dg) {"function":"dptr"}
+  mss_dtype_offset:u64 = const() {"value":576}
+  mss_dtype_at:u64 = int.add.wrap(mss_dp,mss_dtype_offset)
+  mss_dtype:u64 = call(ds,mss_dtype_at) {"function":"getw"}
+  mss_four:u64 = const() {"value":4}
+  mss_f64:bool = compare.eq(mss_dtype,mss_four)
+  branch mss_f64 shape(ds,dn,dg) previous(ds,dn,dg)
+block validate(vs:mutbuf,vn:u64,vg:u64)
+  mss_valid:u64 = call(vs,vg) {"function":"valid"}
+  mss_one:u64 = const() {"value":1}
+  mss_validated:bool = compare.eq(mss_valid,mss_one)
+  branch mss_validated seed_dtype(vs,vn,vg) no()
+block shape(ss:mutbuf,sn:u64,sg:u64)
+  mss_shape:u64 = call(ss,sn,sg) {"function":"seed64_f32_shape_equal_v1"}
+  mss_shape_one:u64 = const() {"value":1}
+  mss_shape_matches:bool = compare.eq(mss_shape,mss_shape_one)
+  branch mss_shape_matches scalar(ss,sn,sg) shape_error(ss)
+block scalar(rs:mutbuf,rn:u64,rg:u64)
+  mss_target_p:u64 = call(rs,rn) {"function":"dptr"}
+  mss_target_rank:u64 = call(rs,mss_target_p) {"function":"getw"}
+  mss_count_offset:u64 = const() {"value":8}
+  mss_count_at:u64 = int.add.wrap(mss_target_p,mss_count_offset)
+  mss_count:u64 = call(rs,mss_count_at) {"function":"getw"}
+  mss_rank_zero:u64 = const() {"value":0}
+  mss_count_one:u64 = const() {"value":1}
+  mss_rank_scalar:bool = compare.eq(mss_target_rank,mss_rank_zero)
+  mss_count_scalar:bool = compare.eq(mss_count,mss_count_one)
+  mss_scalar:bool = bool.and(mss_rank_scalar,mss_count_scalar)
+  branch mss_scalar plain(rs,rn,rg) shape_error(rs)
+block plain(ps:mutbuf,pn:u64,pg:u64)
+  mss_plain_p:u64 = call(ps,pg) {"function":"dptr"}
+  mss_plain_zero:u64 = const() {"value":0}
+  mss_requires_offset:u64 = const() {"value":32}
+  mss_requires_at:u64 = int.add.wrap(mss_plain_p,mss_requires_offset)
+  mss_requires:u64 = call(ps,mss_requires_at) {"function":"getw"}
+  mss_kind_offset:u64 = const() {"value":40}
+  mss_kind_at:u64 = int.add.wrap(mss_plain_p,mss_kind_offset)
+  mss_kind:u64 = call(ps,mss_kind_at) {"function":"getw"}
+  mss_state:u64 = bit.or(mss_requires,mss_kind)
+  mss_plain:bool = compare.eq(mss_state,mss_plain_zero)
+  branch mss_plain copy(ps,pn,pg) shape_error(ps)
+block copy(cs:mutbuf,cn:u64,cg:u64)
+  mss_neg_zero:u64 = const() {"value":0}
+  mss_copy:u64 = call(cs,cn,cg,mss_neg_zero) {"function":"normalization_cast_copy_r46_v1"}
+  ret(mss_copy)
+block previous(os:mutbuf,on:u64,og:u64)
+  mss_original:u64 = call(os,on,og) {"function":"normalization_cast_seed_r46_v1"}
+  ret(mss_original)
+block shape_error(es:mutbuf)
+  mss_error_code:u64 = const() {"value":2}
+  mss_error:u64 = call(es,mss_error_code) {"function":"terror"}
+  ret(mss_error)
+block no()
+  mss_no:u64 = const() {"value":0}
+  ret(mss_no)
+end

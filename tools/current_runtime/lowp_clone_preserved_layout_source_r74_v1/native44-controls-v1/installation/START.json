@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import hashlib,json,os,resource,signal,stat,sys\nfrom pathlib import Path\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15)\nif os.getpriority(os.PRIO_PROCESS,0)<19:os.nice(19-os.getpriority(os.PRIO_PROCESS,0))\ndef need(x,m):\n if not x:raise ValueError(m)\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\nraw=sys.stdin.buffer.read(1048577);need(len(raw)<=1048576,\"stdin cap\")\nq=json.loads(raw);root=Path(q[\"root\"])\nneed(not root.exists() and root.parent.is_dir(),\"fresh source controls directory\")\nneed(all(not x.is_symlink() for x in (root.parent,*root.parents)),\"no symlink parent\")\nroot.mkdir()\nrows=[]\nfor f in q[\"files\"]:\n p=Path(f[\"path\"]);need(root in p.parents and \"..\" not in p.parts,\"inside exact output\")\n b=f[\"content\"].encode();need(pin(b)==f[\"pin\"],\"complete frozen input\")\n p.parent.mkdir(parents=True,exist_ok=True)\n fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)\n with os.fdopen(fd,\"wb\") as h:h.write(b)\n need(p.read_bytes()==b and stat.S_ISREG(p.lstat().st_mode),\"whole file readback\")\n rows.append({\"path\":str(p),\"pin\":pin(b),\"mode\":p.stat().st_mode&0o777})\nreport={\"schema\":\"heptatorch.clone74.immutable-control-install.v1\",\"status\":\"PASS_COMPLETE_CONTROL_INSTALL_ONLY\",\"input\":pin(raw),\"files\":rows,\"native_HIA_Torch_executed\":False}\nb=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\nwith (root/\"INSTALL_REPORT.json\").open(\"xb\") as h:h.write(b)\nneed((root/\"INSTALL_REPORT.json\").read_bytes()==b,\"report readback\")\nprint(json.dumps({\"status\":report[\"status\"],\"report\":pin(b),\"files\":len(rows)}),flush=True)\n"
+    ],
+    "created_unix_ms": 1798914702826,
+    "cwd": "/home/qq/HeptaTorch-work/owner-lowp-clone-memory-format-r74-v1",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2d7abfdea-2493-2e73",
+    "idempotency_key": "heptatorch-owner-r74-3714-clone44-controls-install-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2d7abfdea-2493-2e73",
+    "request_digest": "c59e0cf6b76236eb6e3ddd8b42cdee91e807a20940bc06051f659cf763c0f035",
+    "request_fingerprint": 14239833325570242283,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2d7abfdea-2493-2e73"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2d7abfdea-2493-2e73"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

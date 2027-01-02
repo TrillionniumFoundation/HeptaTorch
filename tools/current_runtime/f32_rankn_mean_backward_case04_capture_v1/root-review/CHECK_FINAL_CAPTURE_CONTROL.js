@@ -1,0 +1,18 @@
+function(){
+const C=eval(load("source:codec:raw")),canon=eval("("+load("r70:canonical-JSON-function")+")"),replay=eval("("+load("r71:replay-full-inverse-function")+")");const need=(v,m)=>{if(!v)throw Error(m);},eq=(a,b)=>canon(a)===canon(b),p=(s)=>C.pin(C.bytes(s));
+const I=JSON.parse(load("r75:mean53-capture-inverse").raw),q=JSON.parse(load("r75:mean53-capture-request").raw),worker=load("r75:mean53-capture-worker").raw,outer=load("r75:mean53-capture-outer").raw;
+for(const[n,key]of [["worker","capture-parent"],["outer","mean-outer-parent"]]){const r=I[n];need(eq(p(r.before_text),r.before)&&eq(p(r.after_text),r.after),"full inverse pins "+n);need(r.before_text===load("r75:"+key).raw,"actual Git parent "+n);need(r.after_text===(n==="worker"?worker:outer),"actual Git candidate "+n);replay(r.before_text,(r.ordered_edits||r.edits).map(e=>({...e,offset:e.at??e.offset})),r.after_text);}
+need(I.worker.ordered_edits.length===19&&I.outer.edits.length===2,"exact complete edits");
+const limits={CPU_seconds:90,alarm_seconds:120,outer_seconds:150,AS_bytes:2147483648,nice:19,aggregate_cgroup_enforced:false};
+need(eq(q.limits,limits)&&eq(q.cohort,{cases:1,stages:1})&&q.requested_frames===278&&q.successful_original_first_backward_frame===124,"fixed diagnostic bounds");
+need(q.owner_before_after_may_differ===true&&q.no_changed_requests===true&&q.all_recorded_response_bytes_must_match===true,"exact observation contract");
+need(eq(q.owner_after_frames,[123,124,129,277,278])&&eq(q.original_nonzero_statuses,[[15,7],[17,7],[278,9]]),"exact capture positions");
+const wholeControls=new Map([["CAPTURE_MEAN_CASE04_FIRST278.py",worker],["RUN_CAPTURE_ONCE.py",outer],["owner_client.py",load("r75:capture-transport").raw],["NATIVE_IO_CAPTURE.py",load("r75:capture-io").raw],["PROC_EXIT_PIPE_SUPERVISOR.v3.py",load("r75:capture-supervisor").raw],["COMPLETE_CONTROL_RELATION.json",load("r75:mean53-capture-inverse").raw],["ORIGINAL_CAPTURE_CASE08.py",load("r75:capture-parent").raw],["ORIGINAL_MEAN12_OUTER.py",load("r75:mean-outer-parent").raw]]);
+for(const r of [q.worker,...q.control_inputs])need(eq(p(wholeControls.get(r.path.split("/").at(-1))),r.content),"whole fixed control "+r.path);
+const d=Object.fromEntries(q.diagnostic_input_bindings.map(x=>[x.role,x]));
+need(d.image.sha256==="0e87da0149583d9d6de6069e94e9e841bdc172ad7958062d9588c73e18ef657a"&&d.runtime.sha256==="2c2f451fcd15485dd50b4901c1df7014a202476f10076e160bc5bb7233dbca89"&&d.report.sha256==="db4c421e8862a816a94e66934c97693d9f1e8be368fccd904a63856d4402fc3e","original failing source/image/report");
+need(worker.includes("need(wire==resps[j]")&&worker.includes("for j in range(278)")&&worker.includes('r["native_error_owner_whole_equal"]=captured["before"]==captured["after"]')&&!worker.includes('need(captured["before"]==captured["after"]'),"bytes checked, changed Owner permitted");
+need(worker.includes('end=min(start+150,time.monotonic()+10)')&&worker.includes('ident["start_ticks"]==native_identity["start_ticks"]')&&worker.includes('cap.verify_normal_finish')&&worker.includes('identity(n.pid)is None'),"original cleanup and terminal");
+need(!worker.includes('module("VM"')&&!worker.includes("probe=True"),"no VM or modified image probe");
+return{schema:"heptatorch.root.r75.mean278-final-control-review.v1",status:"PASS_COMPLETE_FINAL_CONTROLS",request:p(load("r75:mean53-capture-request").raw),worker:p(worker),outer:p(outer),worker_edits:19,outer_edits:2,original_frames:278,checkpoint_frames:q.owner_after_frames,all_recorded_responses_required_equal:true,owner_bytes_may_change:true,no_VM:true,original_failed_application_retried:false,limits,diagnostic_results_pending:true};
+}
