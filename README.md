@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 296: high-rank F32 softmax and log-softmax compile to native HIA
+
+The new `1d83b101` source adds explicit-axis F32 `softmax` and `log_softmax` for ranks 5 through 64 without gradients. It preserves the existing numerical kernels and extends their geometry handling to noncontiguous and zero-stride inputs. The candidate contains **4,771 HIA functions across 64 units**.
+
+All 64 fresh compilations and the link pass. Independent review joins all 113 source inputs, 4,756 original functions, 15 new helpers, all 65 tool records and **28,467 imported calls** across all 64 objects. The executable is **16,613,376 bytes**, within the original 16 MiB limit with **163,840 bytes** remaining; required stack is **473,984 bytes**.
+
+A newly executed fixed PyTorch reference passes **24/24 cases and 72/72 stages**, including empty tensors, special floating-point values, noncontiguous storage, zero strides and ranks up to 64. The matching HIA application cohort is being prepared against these exact original results. These source, build and reference outcomes do not yet establish native numerical parity for the new operators.
+
+The [checkpoint review](reports/checkpoint296-root-review/ROOT_REVIEW.json) links the complete implementation, original gates, fixed reference and root comparisons. All 82 original source derivation files are preserved and independently read back. The installed release and full rewrite acceptance counters remain unchanged.
+
 ### Checkpoint 295: clone passes all 44 cases; one mean-gradient cleanup failure remains
 
 The new **a8345543 HIA source / 520c2cff native image** passes the original clone cohort: **44/44 cases and 132/132 stages** match the fixed PyTorch reference exactly. Independent review covers all **325 original files and 15,364 frame pairs**, including 132 successful public graph checks and 24 backward calls. The preceding 12 gradient-version differences are resolved.
