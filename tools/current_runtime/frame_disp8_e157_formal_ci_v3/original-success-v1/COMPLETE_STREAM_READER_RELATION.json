@@ -1,0 +1,66 @@
+{
+  "after": {
+    "bytes": 6488,
+    "git_blob_sha": "8b8d171393b9607c39941f612993ebf4ac8bfa67",
+    "sha256": "19c69bb6b3e48843cc3134ee05e4027e2a4d50a4df7f92ef4834a3a62a21d3fc",
+    "text": "#!/usr/bin/env python3\n\"\"\"Stream every byte of one fixed original CI ZIP; never execute its members.\"\"\"\nimport hashlib,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nROOT=Path(\"/dev/shm/heptatorch-disp8-ci53240657605-original-v1\")\nOUT=ROOT/\"complete-stream-v2\"\nZIP=ROOT/\"disp8-53240657605-original-artifact-18442765899.zip\"\nEXPECTED={\"bytes\":127775549,\"sha256\":\"783914a00919c71404840b74f7923218b52a50a8c2d4b1811d33f0fd961379f1\"}\nCOUNT=988\nDECODED=421874663\nCHUNK=65536\ndef need(v,m):\n if not v:raise ValueError(m)\ndef ident(p):\n s=p.lstat();need(stat.S_ISREG(s.st_mode)and not p.is_symlink(),\"regular source archive\")\n return tuple(getattr(s,k)for k in(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\ndef hashes(size):\n g=hashlib.sha1();g.update(b\"blob \"+str(size).encode()+b\"\\0\");return hashlib.sha256(),g\ndef pin(b):return {\"bytes\":len(b),\"sha256\":hashlib.sha256(b).hexdigest(),\"git_blob_sha\":hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest()}\ndef stream_pin(p):\n before=ident(p);size=before[4];h,g=hashes(size);n=0\n with p.open(\"rb\")as f:\n  need(tuple(getattr(os.fstat(f.fileno()),k)for k in(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))==before,\"same opened input\")\n  while True:\n   b=f.read(CHUNK)\n   if not b:break\n   n+=len(b);need(n<=size,\"whole file bounded EOF\");h.update(b);g.update(b)\n need(n==size and ident(p)==before,\"whole stable EOF\")\n return {\"bytes\":n,\"sha256\":h.hexdigest(),\"git_blob_sha\":g.hexdigest()}\ndef read_exact(f,n):\n b=f.read(n);need(len(b)==n,\"exact original compressed span\");return b\nresource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.nice(19-os.getpriority(os.PRIO_PROCESS,0));signal.alarm(90)\nstart,cpu=time.monotonic(),time.process_time();original=ident(ZIP);archive=stream_pin(ZIP)\nneed(all(archive[k]==v for k,v in EXPECTED.items()),\"entire actual GitHub artifact digest\")\nneed(not OUT.exists(),\"new materialization\");OUT.mkdir();rows=[]\nwith zipfile.ZipFile(ZIP)as z,ZIP.open(\"rb\")as f:\n info=z.infolist();need(len(info)==COUNT and sum(i.file_size for i in info)==DECODED and len({i.filename for i in info})==COUNT,\"whole fixed original population\")\n for i in info:\n  q=PurePosixPath(i.filename)\n  need(not q.is_absolute()and \"..\"not in q.parts and q.as_posix()==i.filename and \"\\\\\"not in i.filename and \"\\0\"not in i.filename and not i.is_dir(),\"ordinary original member\")\n  mode=i.external_attr>>16;need(stat.S_ISREG(mode)and i.compress_type==8 and not(i.flag_bits&1),\"ordinary DEFLATE body\")\n  f.seek(i.header_offset);header=read_exact(f,30);h=struct.unpack(\"<IHHHHHIIIHH\",header)\n  need(h[0]==0x04034B50 and h[3]==8 and not(h[2]&1),\"unambiguous local header\")\n  name=read_exact(f,h[-2]);read_exact(f,h[-1])\n  need(name.decode(\"utf-8\"if h[2]&0x800 else \"cp437\")==i.filename,\"same local and central member name\")\n  need(f.tell()+i.compress_size<=EXPECTED[\"bytes\"],\"bounded original compressed span\")\n  dest=OUT.joinpath(*q.parts);dest.parent.mkdir(parents=True,exist_ok=True)\n  d=zlib.decompressobj(-15);sha,git=hashes(i.file_size);n=0;crc=0;remaining=i.compress_size\n  with dest.open(\"xb\")as target:\n   while remaining:\n    encoded=read_exact(f,min(CHUNK,remaining));remaining-=len(encoded)\n    while encoded:\n     before=len(encoded);body=d.decompress(encoded,CHUNK);encoded=d.unconsumed_tail\n     need(not d.unused_data,\"no raw DEFLATE suffix\")\n     need(body or len(encoded)<before,\"decoder makes bounded progress\")\n     n+=len(body);need(n<=i.file_size and n<=DECODED,\"bounded whole member\")\n     need(target.write(body)==len(body),\"complete original member write\")\n     sha.update(body);git.update(body);crc=zlib.crc32(body,crc)\n   while True:\n    body=d.decompress(b\"\",CHUNK)\n    if not body:break\n    n+=len(body);need(n<=i.file_size,\"bounded final decoded member\")\n    need(target.write(body)==len(body),\"complete decoder final output\")\n    sha.update(body);git.update(body);crc=zlib.crc32(body,crc)\n   need(d.eof and not d.unused_data and not d.unconsumed_tail and n==i.file_size and crc==i.CRC,\"complete raw DEFLATE EOF original size CRC\")\n   target.flush();os.fsync(target.fileno())\n  # A second independent ZIP reader checks every decoded byte and its own CRC.\n  with z.open(i)as independent,dest.open(\"rb\")as actual:\n   compared=0\n   while True:\n    b=independent.read(CHUNK);a=actual.read(CHUNK);need(a==b,\"full independent ZIP CRC and exact member bytes\")\n    if not b:break\n    compared+=len(b)\n   need(compared==i.file_size,\"complete second reader EOF\")\n  dest.chmod(stat.S_IMODE(mode));need(stat.S_IMODE(dest.stat().st_mode)==stat.S_IMODE(mode),\"original archive mode\")\n  hp={\"bytes\":n,\"sha256\":sha.hexdigest(),\"git_blob_sha\":git.hexdigest()}\n  need(stream_pin(dest)==hp,\"whole restored SHA Git and EOF readback\")\n  rows.append({\"path\":i.filename,\"zip_CRC32\":i.CRC,\"compressed_bytes\":i.compress_size,\"external_attributes\":i.external_attr,**hp})\nneed(ident(ZIP)==original and stream_pin(ZIP)==archive,\"complete archive unchanged\")\nneed(sum(r[\"bytes\"]for r in rows)==DECODED,\"whole decoded original bytes\")\nused=time.process_time()-cpu;wall=time.monotonic()-start;need(used<=60 and wall<=90,\"whole original60CPU90wall budget\")\nreport={\"schema\":\"heptatorch.disp8-ci53240657605.complete-artifact-readback.stream-v2\",\"status\":\"PASS_WHOLE_ZIP_AND_ALL988_ORIGINAL_MEMBERS\",\"run_id\":53240657605,\"artifact_id\":18442765899,\"attempt\":1,\"actual_head\":\"7f73f94e8989ed081ece885e02e396116608bbe8\",\"archive\":archive,\"file_count\":len(rows),\"decoded_bytes\":DECODED,\"every_member_CRC_SHA_GitSHA_single_DEFLATE_EOF_and_archive_mode_checked\":True,\"all_originals_unchanged\":True,\"actual_workflow_status\":\"SUCCESS\",\"CI_retried\":False,\"compiler_or_native_or_VM_reexecuted\":False,\"files\":rows,\"CPU_seconds\":used,\"wall_seconds\":wall,\"limits\":{\"CPU_seconds\":60,\"wall_seconds\":90,\"AS_bytes\":536870912,\"nice\":19},\"stream_chunk_bytes\":CHUNK,\"prior_local_reader_exit_minus9_cause_unknown\":True}\nb=(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+\"\\n\").encode()\nrp=ROOT/\"COMPLETE_ARTIFACT_READBACK_STREAM.v2.json\"\nwith rp.open(\"xb\")as f:need(f.write(b)==len(b),\"whole result report\")\nneed(rp.read_bytes()==b,\"whole report inverse\");signal.alarm(0)\nprint(json.dumps({\"status\":report[\"status\"],\"file_count\":COUNT,\"decoded_bytes\":DECODED,\"report\":pin(b),\"CPU_seconds\":used,\"wall_seconds\":wall},sort_keys=True),flush=True)\n"
+  },
+  "before": {
+    "bytes": 4005,
+    "git_blob_sha": "41223c301e52c8da753b44031baacee66739d111",
+    "sha256": "8730adccaf4425551f19e4347c574f21180883cc839499f42222c512c8552d03",
+    "text": "#!/usr/bin/env python3\n\"\"\"Read every complete member of the actual current-release CI artifact.\"\"\"\nimport hashlib,json,os,resource,signal,stat,struct,time,zipfile,zlib\nfrom pathlib import Path,PurePosixPath\nROOT=Path('/dev/shm/heptatorch-disp8-ci53240657605-original-v1')\ndef need(v,m):\n if not v:raise ValueError(m)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b\"blob \"+str(len(b)).encode()+b\"\\0\"+b).hexdigest())\ndef identity(p):\n s=p.lstat();need(stat.S_ISREG(s.st_mode)and not p.is_symlink(),\"regular source archive\")\n return tuple(getattr(s,k)for k in(\"st_dev\",\"st_ino\",\"st_mode\",\"st_nlink\",\"st_size\",\"st_mtime_ns\",\"st_ctime_ns\"))\nresource.setrlimit(resource.RLIMIT_CPU,(60,60));resource.setrlimit(resource.RLIMIT_AS,(536870912,536870912));resource.setrlimit(resource.RLIMIT_CORE,(0,0));os.nice(19-os.getpriority(os.PRIO_PROCESS,0));signal.alarm(90)\nstart,cpu=time.monotonic(),time.process_time();p=ROOT/\"disp8-53240657605-original-artifact-18442765899.zip\";original=identity(p);raw=p.read_bytes()\nneed(pin(raw)[\"bytes\"]==127775549 and pin(raw)[\"sha256\"]==\"783914a00919c71404840b74f7923218b52a50a8c2d4b1811d33f0fd961379f1\",\"entire actual GitHub artifact digest\")\nout=ROOT/\"complete\";need(not out.exists(),\"new materialization\");out.mkdir();rows=[]\nwith zipfile.ZipFile(p)as z:\n info=z.infolist();need(len(info)==988 and sum(i.file_size for i in info)==421874663 and len({i.filename for i in info})==988,\"whole fixed original population\")\n for i in info:\n  q=PurePosixPath(i.filename);need(not q.is_absolute()and \"..\"not in q.parts and q.as_posix()==i.filename and \"\\\\\"not in i.filename and not i.is_dir(),\"ordinary original member\")\n  mode=i.external_attr>>16;need(stat.S_ISREG(mode)and i.compress_type==8,\"ordinary DEFLATE body\")\n  h=struct.unpack_from(\"<IHHHHHIIIHH\",raw,i.header_offset);need(h[0]==0x04034B50 and h[3]==8 and not(h[2]&1),\"unambiguous local header\")\n  offset=i.header_offset+30+h[-2]+h[-1];d=zlib.decompressobj(-15);body=d.decompress(raw[offset:offset+i.compress_size])+d.flush()\n  need(d.eof and not d.unused_data and not d.unconsumed_tail and body==z.read(i),\"entire independent DEFLATE EOF and original ZIP CRC\")\n  need(len(body)==i.file_size and zlib.crc32(body)==i.CRC,\"whole original size and CRC\")\n  dest=out.joinpath(*q.parts);dest.parent.mkdir(parents=True,exist_ok=True)\n  with dest.open(\"xb\")as f:need(f.write(body)==len(body),\"whole create-only original\")\n  dest.chmod(stat.S_IMODE(mode));need(dest.read_bytes()==body and stat.S_IMODE(dest.stat().st_mode)==stat.S_IMODE(mode),\"whole restored bytes and observed archive mode\")\n  rows.append(dict(path=i.filename,zip_CRC32=i.CRC,compressed_bytes=i.compress_size,external_attributes=i.external_attr,**pin(body)))\nneed(identity(p)==original and p.read_bytes()==raw,\"complete archive unchanged\")\nreport=dict(schema=\"heptatorch.disp8-ci53240657605.complete-artifact-readback.v1\",status=\"PASS_WHOLE_ZIP_AND_ALL988_ORIGINAL_MEMBERS\",run_id=53240657605,artifact_id=18442765899,attempt=1,actual_head=\"7f73f94e8989ed081ece885e02e396116608bbe8\",archive=pin(raw),file_count=len(rows),decoded_bytes=sum(r[\"bytes\"]for r in rows),every_member_CRC_SHA_GitSHA_single_DEFLATE_EOF_and_archive_mode_checked=True,all_originals_unchanged=True,actual_workflow_status=\"SUCCESS\",CI_retried=False,compiler_or_native_or_VM_reexecuted=False,files=rows,CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,limits=dict(CPU_seconds=60,wall_seconds=90,AS_bytes=536870912,nice=19))\nb=(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+\"\\n\").encode()\nwith(ROOT/\"COMPLETE_ARTIFACT_READBACK.json\").open(\"xb\")as f:need(f.write(b)==len(b),\"complete report\")\nneed((ROOT/\"COMPLETE_ARTIFACT_READBACK.json\").read_bytes()==b,\"full report readback\");signal.alarm(0)\nprint(json.dumps(dict(status=report[\"status\"],file_count=len(rows),decoded_bytes=report[\"decoded_bytes\"],report=pin(b),CPU_seconds=report[\"CPU_seconds\"],wall_seconds=report[\"wall_seconds\"]),sort_keys=True),flush=True)\n"
+  },
+  "changes": [
+    "stream original ZIP hash before and after",
+    "65536 byte compressed/decoded buffering",
+    "independent ZIP reader compared against each new whole member",
+    "new output root and actual reader identity"
+  ],
+  "full_source_forward_inverse": "replace entire exact before body by entire exact after body; both recorded byte-exact",
+  "old_partial_outputs_not_deleted": true,
+  "original_CI_success_unchanged": true,
+  "preserved": [
+    "exact original archive bytes/SHA256",
+    "all988 original members and421874663 decoded bytes",
+    "complete raw DEFLATE EOF/CRC/SHA256/GitSHA",
+    "independent zipfile whole-byte comparison",
+    "original archive modes",
+    "new create-only destinations",
+    "whole final original ZIP pin/physical recheck",
+    "original60CPU90wall512MiB"
+  ],
+  "previous_cause": "UNKNOWN",
+  "previous_local_terminal": {
+    "actual_resources_pass": true,
+    "aggregate_cgroup_qualification": false,
+    "child_maxrss_KiB": 287208,
+    "child_system_cpu_seconds": 5.384764,
+    "child_user_cpu_seconds": 5.461138,
+    "elapsed_seconds": 10.952451493998524,
+    "exit_code": -9,
+    "native_started": false,
+    "pid": 3,
+    "request": {
+      "bytes": 542,
+      "sha256": "a84ee7ff615b3c78a7417f06c6c101f493469616f6cc3bc2e4e60c3ee0363cd4"
+    },
+    "schema": "heptatorch.local.source-only.actual-terminal.v1",
+    "spawned": true,
+    "status": "FAIL",
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr_EOF": true,
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout_EOF": true,
+    "timed_out": false,
+    "total_child_CPU_seconds": 10.845901999999999,
+    "wait_returned": true
+  },
+  "schema": "heptatorch.ci53240657605.full-zip-streaming-reader-source-relation.v1"
+}
