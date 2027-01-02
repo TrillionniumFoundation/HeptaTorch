@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 279 — high-rank view gradients reach their low-rank parents
+
+The HIA candidate `9405176f` routes explicit F32 seeds and checked F64 seed contributions through the existing low-rank view accumulation paths. It changes two private function bodies while preserving the original shared shape, dtype, copy, scatter, ownership and cleanup implementations. The complete source, both unit versions and reversible patch are published.
+
+The complete 113-file source gate, fresh 64-compilation/1-link build, source/image binding and all 64 machine units pass. The source contains **4,726 functions / 45,800 blocks / 217,564 instructions**, and the native image is **16,437,248 bytes**. All **80 original regression cases and 264 complete stages** match their fixed references with the original JSON number tokens preserved.
+
+The original nonleaf-view cohort improves from **0/12 to 6/12 complete passes**, with **42/48 stages** observed and matching. The remaining six cases finish both backward stages correctly, then reject `x.grad = None` on a retained view with native opcode92/status7. The original cohort result remains FAIL while this gradient-clear path is repaired. The prior failed executions, exact before/after Owner captures and source-VM traces are retained as **249 original files** in two fully verified archives. The installed release and full-rewrite acceptance counters are unchanged.
+
+[Root review](reports/checkpoint279-root-review/ROOT_REVIEW.json) · [HIA source and complete inverse](tools/current_runtime/f32_rankn_view_lowrank_accumulator_9405176f_v1/COMPLETE_DELIVERY.json) · [Native build, machine proof and application originals](tools/current_runtime/rel8_on_9405176f_v1/root-validation-v1/COMPLETE_DELIVERY.json) · [Original failure and trace archives](tools/current_runtime/f32_nonleaf_view_failures_capture_vm_custody_v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 278 — checked low-precision gradient ownership and integrated native regressions
 
 The integrated HIA candidate `d29aab03` admits a nonzero gradient binding for a checked low-rank Half/BF16 leaf. It preserves the original binding validator, matching gradient dtype, complete leaf and gradient graph checks, reference census and prior-error propagation. One existing audit function changes after `dc48e98f`; the other 4,725 function bodies, all 63 other units and eight protected bridge and contiguous-copy bodies remain unchanged. The complete changed HIA unit and source manifest are included alongside the reversible source relations.
