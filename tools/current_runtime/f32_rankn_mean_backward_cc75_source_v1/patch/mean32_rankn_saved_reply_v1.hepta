@@ -1,0 +1,72 @@
+fn mean32_rankn_saved_reply_v1(mg_o:mutbuf,mg_s:mutbuf,mg_reply:u64,mg_op:u64,mg_floor:u64,mg_node:u64) -> (u64,u64) effects(read,write,trap) entry(mean_saved_geometry)
+block mean_saved_geometry(mg_o:mutbuf,mg_s:mutbuf,mg_reply:u64,mg_op:u64,mg_floor:u64,mg_node:u64)
+  mg_rank:u64,mg_count:u64,mg_shape:u64 = call(mg_s,mg_node) {"function":"mean32_rankn_saved_geometry_v1"}
+  mg_four:u64 = const() {"value":4}
+  mg_sixtyfour:u64 = const() {"value":64}
+  mg_limit:u64 = const() {"value":262144}
+  mg_high:bool = compare.gt(mg_rank,mg_four)
+  mg_bounded:bool = compare.le(mg_rank,mg_sixtyfour)
+  mg_count_bounded:bool = compare.le(mg_count,mg_limit)
+  mg_rank_ok:bool = bool.and(mg_high,mg_bounded)
+  mg_ok:bool = bool.and(mg_rank_ok,mg_count_bounded)
+  branch mg_ok mean_saved_capacity(mg_o,mg_s,mg_reply,mg_op,mg_floor,mg_rank,mg_count,mg_shape) gradfn_unsupported(mg_o,mg_s,mg_reply,mg_op,mg_floor)
+block mean_saved_capacity(mc_o:mutbuf,mc_s:mutbuf,mc_reply:u64,mc_op:u64,mc_floor:u64,mc_rank:u64,mc_count:u64,mc_shape:u64)
+  mc_length:usize = buffer.len(mc_o)
+  mc_size:u64 = int.cast(mc_length) {"mode":"wrap"}
+  mc_header:u64 = const() {"value":56}
+  mc_width:u64 = const() {"value":8}
+  mc_axis_bytes:u64 = int.mul.wrap(mc_rank,mc_width)
+  mc_needed:u64 = int.add.wrap(mc_header,mc_axis_bytes)
+  mc_remaining:u64 = int.sub.wrap(mc_size,mc_reply)
+  mc_at_ok:bool = compare.le(mc_reply,mc_size)
+  mc_fits:bool = compare.le(mc_needed,mc_remaining)
+  mc_ok:bool = bool.and(mc_at_ok,mc_fits)
+  branch mc_ok mean_saved_header(mc_o,mc_s,mc_reply,mc_op,mc_floor,mc_rank,mc_count,mc_shape) gradfn_capacity_error(mc_o,mc_s,mc_reply,mc_op,mc_floor)
+block mean_saved_header(mh_o:mutbuf,mh_s:mutbuf,mh_reply:u64,mh_op:u64,mh_floor:u64,mh_rank:u64,mh_count:u64,mh_shape:u64)
+  mh_one:u64 = const() {"value":1}
+  mh_version_offset:u64 = const() {"value":32}
+  mh_version_at:u64 = int.add.wrap(mh_reply,mh_version_offset)
+  mh_version_stored:u64 = call(mh_o,mh_version_at,mh_one) {"function":"putw"}
+  mh_rank_offset:u64 = const() {"value":40}
+  mh_rank_at:u64 = int.add.wrap(mh_reply,mh_rank_offset)
+  mh_rank_stored:u64 = call(mh_o,mh_rank_at,mh_rank) {"function":"putw"}
+  mh_count_offset:u64 = const() {"value":48}
+  mh_count_at:u64 = int.add.wrap(mh_reply,mh_count_offset)
+  mh_count_stored:u64 = call(mh_o,mh_count_at,mh_count) {"function":"putw"}
+  mh_zero:u64 = const() {"value":0}
+  jump mean_saved_loop(mh_o,mh_s,mh_reply,mh_op,mh_floor,mh_rank,mh_shape,mh_zero)
+block mean_saved_loop(ml_o:mutbuf,ml_s:mutbuf,ml_reply:u64,ml_op:u64,ml_floor:u64,ml_rank:u64,ml_shape:u64,ml_index:u64)
+  ml_more:bool = compare.lt(ml_index,ml_rank)
+  branch ml_more mean_saved_axis(ml_o,ml_s,ml_reply,ml_op,ml_floor,ml_rank,ml_shape,ml_index) mean_saved_done(ml_o,ml_s,ml_reply,ml_op,ml_floor,ml_rank)
+block mean_saved_axis(ma_o:mutbuf,ma_s:mutbuf,ma_reply:u64,ma_op:u64,ma_floor:u64,ma_rank:u64,ma_shape:u64,ma_index:u64)
+  ma_width:u64 = const() {"value":8}
+  ma_offset:u64 = int.mul.wrap(ma_index,ma_width)
+  ma_input:u64 = int.add.wrap(ma_shape,ma_offset)
+  ma_size:u64 = call(ma_s,ma_input) {"function":"getw"}
+  ma_header:u64 = const() {"value":56}
+  ma_output_base:u64 = int.add.wrap(ma_reply,ma_header)
+  ma_output:u64 = int.add.wrap(ma_output_base,ma_offset)
+  ma_stored:u64 = call(ma_o,ma_output,ma_size) {"function":"putw"}
+  ma_one:u64 = const() {"value":1}
+  ma_next:u64 = int.add.wrap(ma_index,ma_one)
+  jump mean_saved_loop(ma_o,ma_s,ma_reply,ma_op,ma_floor,ma_rank,ma_shape,ma_next)
+block mean_saved_done(md_o:mutbuf,md_s:mutbuf,md_reply:u64,md_op:u64,md_floor:u64,md_rank:u64)
+  md_header:u64 = const() {"value":24}
+  md_width:u64 = const() {"value":8}
+  md_axis_bytes:u64 = int.mul.wrap(md_rank,md_width)
+  md_payload:u64 = int.add.wrap(md_header,md_axis_bytes)
+  md_one:u64 = const() {"value":1}
+  ret(md_one,md_payload)
+block gradfn_unsupported(gu_out:mutbuf,gu_s:mutbuf,gu_reply:u64,gu_op:u64,gu_floor:u64)
+  gu_seven:u64 = const() {"value":7}
+  gu_error:u64 = call(gu_s,gu_seven) {"function":"terror"}
+  gu_zero:u64 = const() {"value":0}
+  ret(gu_zero,gu_zero)
+
+block gradfn_capacity_error(ge_out:mutbuf,ge_s:mutbuf,ge_reply:u64,ge_op:u64,ge_floor:u64)
+  ge_three:u64 = const() {"value":3}
+  ge_error:u64 = call(ge_s,ge_three) {"function":"terror"}
+  ge_zero:u64 = const() {"value":0}
+  ret(ge_zero,ge_zero)
+
+end

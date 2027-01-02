@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 290 — Complete rank-N mean result and tracked-backward compiler diagnosis
+
+The **4dcfd0d7** candidate passed all **12 native mean cases / 36 stages**. Independent readback now covers **106 original files**, all **108 archive members**, **1,140 raw request/response frames**, **24 actual mean commands** and **36 successful public graph audits**. Complete typed observations match the fixed reference, and all 349 bound inputs remain unchanged. The tested scope includes F32 rank 5–64, noncontiguous views, offsets, empty tensors and signed zero. [Complete originals](tools/current_runtime/f32_rankn_mean_v1/native12_on4dcf_v1/COMPLETE_DELIVERY.json) · [Independent review](tools/current_runtime/f32_rankn_mean_v1/native12_on4dcf_v1/root-review/COMPLETE_ORIGINALS_AND_WIRE_REVIEW.json).
+
+The new tracked mean implementation passed the complete source gate, then the **cc75ac1c** native build failed at unit 27 after 28 successful compilations. The entire failed build and controller are preserved. Independent inspection found **2,051 unique names** in the query function against the fixed compiler limit of **2,048**; an equivalent UInt64 mask reduces this to **2,044**, while keeping the same accepted actions 4/5/6/7. The separate repaired source still needs native build and backward qualification. [Root review](reports/checkpoint290-root-review/ROOT_REVIEW.json) · [Failed build](tools/current_runtime/f32_rankn_mean_backward_cc75_source_v1/root-native-failure-v1/build.json).
+
+The explicit Half/BF16 clone cohort completed with **26 of 44 cases passing**; its remaining cases are being diagnosed from their original outputs. The installed release and frozen full-rewrite acceptance remain unchanged.
+
 ### Checkpoint 289 — Complete native build and machine proof for rank-N mean
 
 The **4dcfd0d7** HIA mean candidate now has a fresh **64-unit compilation plus one link**, complete image binding and independent source/native/MACHINE joins. All **65 original process records**, **4,770 unit definitions**, **28,099 imported calls** and **316 bound inputs** agree. The native image is **16,482,304 bytes**, with **294,912 bytes** below the unchanged image limit. Required stack is **472,176 bytes**.
