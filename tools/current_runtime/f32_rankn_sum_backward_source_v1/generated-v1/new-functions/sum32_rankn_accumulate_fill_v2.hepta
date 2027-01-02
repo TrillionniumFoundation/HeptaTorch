@@ -1,0 +1,52 @@
+fn sum32_rankn_accumulate_fill_v2(start_s:mutbuf,start_a:u64,start_b:u64,start_output:u64,start_action:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_a:u64,start_b:u64,start_output:u64,start_action:u64)
+  v1:bool = compare.eq(start_a,start_output)
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.eq(start_action,v2)
+  v4:u64 = call(start_s,start_a,start_b) {"function":"ranknmmad3128_shape_equal"}
+  v6:bool = compare.eq(v4,v2)
+  v7:bool = bool.and(v1,v3)
+  v8:bool = bool.and(v7,v6)
+  branch v8 begin(start_s,start_a,start_b) bad(start_s)
+block begin(begin_s:mutbuf,begin_a:u64,begin_b:u64)
+  v9:u64 = call(begin_s,begin_a) {"function":"dptr"}
+  v10:u64 = const() {"value":8}
+  v11:u64 = int.add.wrap(v9,v10)
+  v12:u64 = call(begin_s,v11) {"function":"sum32_rankn_getw_v2"}
+  v13:u64 = const() {"value":576}
+  v14:u64 = int.add.wrap(v9,v13)
+  v15:u64 = call(begin_s,v14) {"function":"sum32_rankn_getw_v2"}
+  v16:u64 = const() {"value":0}
+  jump loop(begin_s,begin_a,begin_b,v15,v12,v16)
+block loop(loop_s:mutbuf,loop_a:u64,loop_b:u64,loop_dtype:u64,loop_count:u64,loop_index:u64)
+  v17:bool = compare.lt(loop_index,loop_count)
+  branch v17 words(loop_s,loop_a,loop_b,loop_dtype,loop_count,loop_index) yes()
+block words(words_s:mutbuf,words_a:u64,words_b:u64,words_dtype:u64,words_count:u64,words_index:u64)
+  v18:u64 = call(words_s,words_a,words_index) {"function":"ranknmmad3128_linear_word"}
+  v19:u64 = call(words_s,words_b,words_index) {"function":"ranknmmad3128_linear_word"}
+  v20:u64 = const() {"value":4}
+  v21:bool = compare.eq(words_dtype,v20)
+  branch v21 wide(words_s,words_a,words_b,words_dtype,words_count,words_index,v18,v19) single(words_s,words_a,words_b,words_dtype,words_count,words_index,v18,v19)
+block wide(wide_s:mutbuf,wide_a:u64,wide_b:u64,wide_dtype:u64,wide_count:u64,wide_index:u64,wide_aw:u64,wide_bw:u64)
+  v22:u64 = call(wide_aw,wide_bw) {"function":"publiccumsum3595_add"}
+  jump write(wide_s,wide_a,wide_b,wide_dtype,wide_count,wide_index,v22)
+block single(single_s:mutbuf,single_a:u64,single_b:u64,single_dtype:u64,single_count:u64,single_index:u64,single_aw:u64,single_bw:u64)
+  v23:u64 = call(single_aw,single_bw) {"function":"scalar_add_preserving_bits"}
+  jump write(single_s,single_a,single_b,single_dtype,single_count,single_index,v23)
+block write(write_s:mutbuf,write_a:u64,write_b:u64,write_dtype:u64,write_count:u64,write_index:u64,write_summed:u64)
+  v24:u64 = call(write_s,write_a,write_index,write_summed,write_dtype) {"function":"ranknmm_restore_v1_store"}
+  v25:u64 = const() {"value":1}
+  v26:bool = compare.eq(v24,v25)
+  v28:u64 = int.add.wrap(write_index,v25)
+  branch v26 loop(write_s,write_a,write_b,write_dtype,write_count,v28) zero()
+block yes()
+  v29:u64 = const() {"value":1}
+  ret(v29)
+block zero()
+  v30:u64 = const() {"value":0}
+  ret(v30)
+block bad(bad_s:mutbuf)
+  v31:u64 = const() {"value":9}
+  v32:u64 = call(bad_s,v31) {"function":"terror"}
+  ret(v32)
+end

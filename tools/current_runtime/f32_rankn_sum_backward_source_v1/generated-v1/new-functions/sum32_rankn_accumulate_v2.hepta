@@ -1,0 +1,49 @@
+fn sum32_rankn_accumulate_v2(start_s:mutbuf,start_leaf:u64,start_incoming:u64,start_shared:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(start_s:mutbuf,start_leaf:u64,start_incoming:u64,start_shared:u64)
+  a1:u64 = call(start_s,start_leaf) {"function":"dptr"}
+  a2:u64 = const() {"value":384}
+  a3:u64 = int.add.wrap(a1,a2)
+  a4:u64 = call(start_s,a3) {"function":"sum32_rankn_getw_v2"}
+  a5:u64 = const() {"value":0}
+  a6:bool = compare.ne(a4,a5)
+  branch a6 apply(start_s,start_leaf,start_incoming) contract(start_s,start_leaf,start_incoming,start_shared)
+block contract(contract_s:mutbuf,contract_leaf:u64,contract_incoming:u64,contract_shared:u64)
+  a7:u64 = call(contract_s,contract_leaf,contract_incoming) {"function":"ranknmmad3128_layout_obeys"}
+  a8:u64 = const() {"value":1}
+  a9:bool = compare.eq(a7,a8)
+  a10:u64 = const() {"value":0}
+  a11:bool = compare.eq(contract_shared,a10)
+  a12:bool = bool.and(a9,a11)
+  branch a12 apply(contract_s,contract_leaf,contract_incoming) copy(contract_s,contract_leaf,contract_incoming)
+block copy(copy_s:mutbuf,copy_leaf:u64,copy_incoming:u64)
+  a13:u64 = call(copy_s,copy_leaf) {"function":"rankn_i64_default_dense"}
+  a14:u64 = const() {"value":1}
+  a15:bool = compare.eq(a13,a14)
+  a16:u64 = const() {"value":0}
+  a18:u64 = select(a15,a16,a14)
+  a19:u64 = call(copy_s,copy_leaf,copy_incoming,a18) {"function":"sum32_rankn_copy_v2"}
+  a21:bool = compare.ne(a19,a16)
+  branch a21 dense(copy_s,copy_leaf,copy_incoming,a19,a13) zero()
+block dense(dense_s:mutbuf,dense_leaf:u64,dense_incoming:u64,dense_gradient:u64,dense_dense:u64)
+  a22:u64 = const() {"value":1}
+  a23:bool = compare.eq(dense_dense,a22)
+  branch a23 version(dense_s,dense_leaf,dense_incoming,dense_gradient) retire(dense_s,dense_leaf,dense_incoming,dense_gradient)
+block version(version_s:mutbuf,version_leaf:u64,version_incoming:u64,version_gradient:u64)
+  a24:u64 = call(version_s,version_gradient) {"function":"bump_version"}
+  a25:u64 = const() {"value":1}
+  a26:bool = compare.eq(a24,a25)
+  branch a26 retire(version_s,version_leaf,version_incoming,version_gradient) zero()
+block retire(retire_s:mutbuf,retire_leaf:u64,retire_incoming:u64,retire_gradient:u64)
+  a27:u64 = call(retire_s,retire_incoming) {"function":"dptr"}
+  a28:u64 = const() {"value":0}
+  a29:u64 = const() {"value":200}
+  a30:u64 = int.add.wrap(a27,a29)
+  a31:u64 = call(retire_s,a30,a28) {"function":"putw"}
+  jump apply(retire_s,retire_leaf,retire_gradient)
+block apply(apply_s:mutbuf,apply_leaf:u64,apply_gradient:u64)
+  a32:u64 = call(apply_s,apply_leaf,apply_gradient) {"function":"sum32_rankn_accumulate_leaf_v2"}
+  ret(a32)
+block zero()
+  a33:u64 = const() {"value":0}
+  ret(a33)
+end
