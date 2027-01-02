@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 286 — valid low-precision graph leases pass the Owner audit
+
+The **5af9c4e4 / f205b53f** candidate passes the original graph cohort: **12/12 cases and 36/36 stages**, closing all six failures recorded on the dd860 candidate. The actual run records 48 successful public Owner audits, 12 backwards and 2,962 owned graph queries. Each complete stage object was independently compared with the original fixed PyTorch reference; the application exited normally with both output streams complete.
+
+The change is confined to one failed branch of `half_dtype_audit`: it checks clear Owner status, invokes the existing complete Half/BFloat16 graph-lease predicate, then enters the original view-state and geometry checks. All **4,737 other core bodies**, 63 other units and all 16 client files remain byte-identical. The complete candidate contains **4,738 functions / 45,900 blocks / 218,093 instructions**, with 28,070 imported calls. Its fresh 65-process build and complete 64-object machine review pass under the original limits.
+
+The preceding 8e108 application evidence is now fully transported and independently checked: **21 parts, 861 original files, 37,418,007 uncompressed bytes, and 36,502 raw request/response frames**. That review joins all 441 public audits, 72 backwards, 297 separately saved optimizer stages, and the exact body pins and uint64 geometry of 36 recorded metadata fallbacks. No application or fixed reference was rerun for this transport check. The historical pending core ledger and earlier failures remain unchanged.
+
+[Root review](reports/checkpoint286-root-review/ROOT_REVIEW.json) · [HIA change](tools/current_runtime/graph53_half_audit_on8e_v1/DELIVERY_LEDGER.json) · [Actual graph results](tools/current_runtime/graph53_half_audit_on8e_v1/actual-core/DELIVERY_LEDGER.json) · [Complete evidence](tools/current_runtime/rel8_on_5af9c4e4_v1/root-validation-v1/COMPLETE_DELIVERY.json). The new graph run's larger raw stream archive is being transported separately. The installed release and frozen full-rewrite acceptance remain unchanged; high-rank F32 `mean` is the next implementation under validation.
+
 ### Checkpoint 285 — default dtype optimizer state and F64 RMSprop
 
 The combined **8e10881b / 007971b9** candidate passes all **69 cases / 441 stages** in five original native cohorts. The default dtype matrix now passes **16/16** (previous candidate: 8/16), covering SGD, Adam, AdamW and RMSprop across F32/F64 parameters and F32/F64 defaults, including state restoration after changing the default. F64 Adagrad passes **17/17 / 153 stages**. The Half/BF16, F64 leaf and F64 nonleaf explicit-gradient cohorts each pass **12/12 / 48 stages**. Every complete stage object was compared again against the original fixed PyTorch reference, preserving integer tokens and Python numeric types.
