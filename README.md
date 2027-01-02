@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 288 — HIA all-element mean for high-rank F32 tensors
+
+The new **4dcfd0d7** source implements `mean()` and `mean(dim=None, keepdim=False)` for F32 tensors of ranks **5–64**, up to 262,144 elements, with `requires_grad=False`. Two new HIA functions retain the complete existing stride/reduction ordering and scalar allocation, then use exact F32 division by the element count. One command body and one client branch select the route.
+
+The complete **113-file source gate passes** under the original limits. Independent two-parent review verifies the preceding graph audit fix, all original ABIs and core order, 62 unchanged units and all 16 client files. The combined source contains **4,740 core functions / 45,915 blocks / 218,197 instructions**, with **4,770 unit definitions and 28,099 imported calls**.
+
+All **2,039 original scalar observations** are preserved. An independent integer nearest-neighbor oracle checks 34 count conversions and 1,980 non-NaN divisions; root joins all 9,249 recorded returns, 71 block counters and ten original HIA bodies. Empty and negative-zero components match the fixed reference; 18 NaN payload cases remain observations. These are scalar-component checks. A new native65 build is launched; its complete machine check and the actual 12-case tensor comparison remain pending.
+
+[Root review](reports/checkpoint288-root-review/ROOT_REVIEW.json) · [Complete HIA/client change](tools/current_runtime/f32_rankn_mean_v1/implementation-root-v1/COMPLETE_TWO_UNIT_CLIENT_INVERSE.json) · [Complete source composition](tools/current_runtime/f32_rankn_mean_v1/implementation-root-v1/root-review/COMPLETE113_TWO_PARENT_REVIEW.json) · [Original scalar execution](tools/current_runtime/f32_rankn_mean_actual_provider_review_v1/DELIVERY_LEDGER.json). The installed release and frozen full-rewrite acceptance remain unchanged. Tracked high-rank mean and low-precision explicit-format clone are in progress.
+
 ### Checkpoint 287 — complete graph streams and high-rank mean reference
 
 The 5af9 graph run now has complete original-stream readback: **135 original files, 136 ZIP members and 4,369 request/response frames**. Root independently reconstructs all 48 public Owner audits, 12 backwards, 2,962 owned graph queries and eight accumulator queries, including the exact uint64 reply words, payload identities and complete per-case results. All ZIP members pass full header, CRC, content, mode and DEFLATE-EOF checks. This completes the raw-stream gap recorded in checkpoint 286 without rerunning its application.

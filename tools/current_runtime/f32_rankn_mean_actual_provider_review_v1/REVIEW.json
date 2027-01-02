@@ -1,0 +1,209 @@
+{
+  "schema": "heptatorch.f32-rankn-mean.complete-provider-and-finite-scalar-review.v1",
+  "status": "NO_CONCRETE_NEW_SOURCE_BLOCKER_FOUND_WITHIN_REVIEWED_SCOPE",
+  "candidate": {
+    "runtime": {
+      "bytes": 16480635,
+      "sha256": "dc9526247f27e312385e743d95322a30bc24c37f507cf85957e5a3274b7d8d30"
+    },
+    "PROFILE": {
+      "bytes": 63981,
+      "sha256": "5027d890063ef75a8c036b22598f350f845a1a1bebc3b1cc1e6c6981b694e2a9",
+      "git_blob_sha": "3640c94ba5525a4d45282007daa7a51b567cc76d"
+    },
+    "source_counts": {
+      "functions": 4740,
+      "blocks": 45913,
+      "instructions": 218191,
+      "units": 64
+    },
+    "source_report": {
+      "sha": "9dc07a57567881dd36fd2d9fb0c23cb1014b6600",
+      "bytes": 63565,
+      "sha256": "7105f88f80d3fba6eafb7fef1a535f80901cd7a089b4024496255346ac2c3ca0"
+    }
+  },
+  "whole_provider_read": {
+    "job": "1a2d72f5393-2493-2885",
+    "status": "PASS_COMPLETE_FIXED_SOURCE_PROVIDER_CLOSURE_READ_ONLY",
+    "report": {
+      "sha": "9e937320eaa800654bdc77664fc6e1feedc52ebf",
+      "bytes": 39632,
+      "sha256": "0caa86ea62150dfe002dc679958fd10109eda579f2708cce1609ba21b6ddba8c"
+    },
+    "context": {
+      "sha": "30ddfd62909908a14ce643c031cd0a990b16edde",
+      "bytes": 5443920,
+      "sha256": "4e91bf0a0497d800357801c7f13e681aa159034203f01c0509f9be23d36a2bae"
+    },
+    "index": {
+      "sha": "f15226009d168e0a9567e6de99629897f217e8c3",
+      "bytes": 748267,
+      "sha256": "8407a190c917fbef314b41ac63f2fcb1290d82b3ca4a669e94b551c9fc5caec3"
+    },
+    "original64_units": 64,
+    "whole_core_body_matches": 4740,
+    "all_definitions": 4770,
+    "reachable_complete_definitions": 641,
+    "direct_call_edges": 9520,
+    "all_external_ABIs_and_module_scoped_targets_resolved": true,
+    "acyclic": true,
+    "CPU_seconds": 0.676810956,
+    "wall_seconds": 0.7271667330060154,
+    "limits": {
+      "CPU_seconds": 10,
+      "worker_alarm_seconds": 15,
+      "outer_seconds": 20,
+      "AS_bytes": 268435456,
+      "nice": 19
+    }
+  },
+  "actual_source_relation": {
+    "proof": {
+      "sha": "cdf4c2c7d81539eef672255b366b75a8e5d507f2",
+      "bytes": 2633,
+      "sha256": "ac43c17b5ab60a30156d11e5161b2fa30b356917177e5d4dc28d26905bd7c596"
+    },
+    "targeted_complete_context": {
+      "sha": "d9dcafbd5e3ea09c83e52b204387e760180598f5",
+      "bytes": 153927,
+      "sha256": "d4ffd9831fe23032ecead439f64534eae90f2ff9a2e5f9944e9efbe8200630c5"
+    },
+    "whole_changed_units_match_actual_PROFILE": true,
+    "whole_old_changed_units_match_8e_PROFILE": true,
+    "all62_other_unit_pins_unchanged": true,
+    "new_mean_bodies_recovered_from_exact_whole_unit_relation": true,
+    "production_files_modified": false
+  },
+  "numerical_findings": [
+    {
+      "topic": "count conversion",
+      "providers": [
+        "scan3920v1_05::fromu",
+        "alpha_view_partition_r40_v1::mish_log32_fromu_r46_v1",
+        "alpha_view_partition_r40_v1::mish_log32_packf_r46_v1"
+      ],
+      "finding": "For n=0 the actual provider returns +0. For 1<=n<=262144, floor(log2(n))<=18; fromu left-shifts n by 26-floor(log2(n)), producing a normalized significand with at least eight trailing zero bits. The final three-bit nearest-even rounding therefore has no lost fraction. This count domain converts exactly to binary32."
+    },
+    {
+      "topic": "division rounding",
+      "providers": [
+        "native_softmax_exact_div",
+        "mish_log32_divf_r46_v1",
+        "mish_log32_packf_r46_v1",
+        "mish_log32_shrjam_r46_v1"
+      ],
+      "finding": "The actual division normalizes significands, computes an integer quotient after a 26-bit left shift, and jams a nonzero remainder into the low bit. packf preserves sticky information when shifting subnormals and rounds with low-three-bit >4 or ==4 plus odd retained bit. Normalized shifted numerators stay below 2^51, inside the checked u64 arithmetic domain. No log/exp or host floating-point substitute is used."
+    },
+    {
+      "topic": "empty",
+      "finding": "sum32_rankn_tensor_v1 skips allocation/iteration of the reduction plan when count==0 and creates a scalar +0. fromu(0)==+0; native_softmax_exact_div(0,0) explicitly returns 0xffc00000. This equals both actual fixed Torch case10 overload outputs. The original scalar VM executed this exact final arithmetic path successfully; this is not a whole Owner/public mean execution."
+    },
+    {
+      "topic": "signed zero",
+      "finding": "The inherited outer reduction accumulator starts at +0. Combining a row zero with that accumulator yields +0 in the reviewed nearest-even providers. The original VM performed the complete scalar -0 additions for fixed case7 count198 and case11 count1 and divided by the exact count; both matched the fixed +0 output. Input layout execution itself was not repeated by this component probe."
+    },
+    {
+      "topic": "NaN and infinity",
+      "finding": "The mean denominator cannot be NaN or infinity in its admitted count domain. native_softmax_exact_div handles a left NaN before delegating to divf, setting the quiet bit while retaining the left word's remaining sign/payload bits. Eighteen observed NaN cases preserve those actual words; no Torch payload-equivalence claim is made because the fixed12 plan contains no NaN inputs. Signed infinity divided by a positive finite count remains the same signed infinity in both actual provider and independent IEEE classification checks."
+    },
+    {
+      "topic": "overflow and underflow",
+      "finding": "For a finite already-rounded sum and count>=1, the new division cannot increase magnitude; no new finite-result overflow is introduced. Overflow can already arise in the inherited F32 sum. Exact source components observed +/-maxfinite + +/-maxfinite -> +/-infinity and subsequent /2 preserving that infinity. These four observations do not claim a new PyTorch end-to-end overflow cohort. The exact rational oracle checks included smallest/largest subnormals, normal boundary, tie-to-even cases, both signs and counts up to 262144."
+    }
+  ],
+  "geometry_and_lifecycle_findings": [
+    "The new command retains complete rankn_lookup before its additional dtype0, rank5..64, requires_grad0 and count<=262144 checks. Public handle resolution, live object, header identity and public count are not bypassed.",
+    "The ordinary leaf path retains complete scanad3845_basic/gradient_leaf_state and binding checks. Its geometry path reaches ranknf64suffix_geometry -> rankn_geometry_count, including high-rank private geometry header/owner/generation/size identity, live storage/version, byte-width alignment, descriptor storage/offset consistency and exact shape-product/count equality.",
+    "rankn_geometry_count retains rank<=64, signed-range dimension/stride bounds, prefix-product overflow guards, nonempty product and per-dimension bounds, and division-before-multiplication span checks. Empty shapes return the original empty sentinel without a data access. These are original provider conditions; no damaged Owner or malformed-wire mutation was executed.",
+    "The inherited reduction plan uses at most 64+16*64=1088 scratch bytes. Nonempty coalesced shape products remain bounded by the admitted total count; element addressing preserves the original available-storage and coordinate division bounds. Broadcasting, singleton merging, sorting and summation order are unchanged complete functions.",
+    "The new mean helper requires a nonzero result and clean Owner status after the complete old sum allocator, obtains fresh parent/result descriptor addresses, and only overwrites the new scalar's four-byte value. It does not modify parent storage, shape, stride, gradient, alias, version or reference counts. Original hold_release, publish_tensor and finish_command remain unchanged."
+  ],
+  "actual_scalar_component": {
+    "job": "1a2d7380de5-2493-28d3",
+    "request": {
+      "sha": "cadfdfa4c7760d7f6ea7ad04a0a7ed52ee57afec",
+      "bytes": 2103,
+      "sha256": "3549ac6559696042d6708f947ac6a353ad2a22122208c1a9faa19d5350dbe0a8"
+    },
+    "report": {
+      "sha": "b27559ddb7ad5ddf3d1f29bfda8511ac27307c3f",
+      "bytes": 4945,
+      "sha256": "65e206d851eea1a975b5c40efe42e60dd6aa80b2daffc8307416c0f06f8738b4"
+    },
+    "original_VM": {
+      "sha": "be8f6ebdd2f7eed5d037abc773f4ba2374912f0e",
+      "bytes": 7092,
+      "sha256": "35d62b17da44cf2935e3112639262653d0f1ccc222f2facdb5e7fcc3da230d3c"
+    },
+    "observations": {
+      "sha": "522d15908c668ec15f666432a771cd79f4060357",
+      "bytes": 406382,
+      "sha256": "55c6b775a4b7860be9e51db5c60ab76cfd8880137469c04821de9e2f478765e7"
+    },
+    "trace": {
+      "sha": "b9660aece0d3e7234c9e89ee0ec191df13b76f3f",
+      "bytes": 898615,
+      "sha256": "293829373806d744420de9121e941153f5a498542825d1a8b7255c7dc4d0c55d"
+    },
+    "status": "PASS_BOUNDED_EXACT_SCALAR_COMPONENTS",
+    "exit_code": 0,
+    "stdout_EOF": true,
+    "stderr_EOF": true,
+    "stderr_bytes": 0,
+    "CPU_seconds": 0.264798479,
+    "wall_seconds": 0.26572929800022393,
+    "source_steps": 333821,
+    "source_step_limit": 20000000,
+    "count_conversion_checks": 34,
+    "non_NaN_division_checks": 1980,
+    "fixed_reference_scalar_component_checks": 3,
+    "overflow_component_checks": 4,
+    "NaN_observations_without_Torch_payload_oracle": 18,
+    "total_observation_records": 2039,
+    "differences": 0,
+    "limits": {
+      "CPU_seconds": 90,
+      "worker_alarm_seconds": 120,
+      "outer_seconds": 150,
+      "AS_bytes": 2147483648,
+      "nice": 19
+    },
+    "oracle": "Independent exact integer rational rounding to IEEE binary32 nearest-even; no host floating point arithmetic. NaN payloads are observations only.",
+    "trace_scope": "Complete records emitted by the unchanged original VM: all call/return records, block visit counters and stores; this interpreter does not produce an individual ordered event for every instruction."
+  },
+  "preserved_history": [
+    {
+      "identity": "1a2d72596e0-2493-2830",
+      "result": "reader FAIL",
+      "reason": "Initial core-only source reader had no owner rng_seed definition; no source VM/HIA/native evaluation occurred."
+    },
+    {
+      "identity": "1a2d7283003-2493-2852",
+      "result": "reader FAIL",
+      "reason": "Flat all64 reader rejected duplicate private names. Final reader resolves local/private/external/exported names by their actual modules and full ABI."
+    },
+    {
+      "identity": "prepared extractor v3",
+      "result": "NOT_EXECUTED",
+      "reason": "Doubled regular-expression escapes were identified before any process launch; immutable v3 remains, v4 full inverse and AST/regex check are retained."
+    },
+    {
+      "identity": "scalar original process_start",
+      "result": "TRANSPORT_INTERNAL_ERROR",
+      "reason": "The original complete request returned no job identity. Read-only inventory subsequently failed with source row bound exceeded. A single exact same-request/same-idempotency reconciliation returned actual28d3 and its authoritative success/EOF. No new key or cohort was dispatched."
+    }
+  ],
+  "limitations": {
+    "new_whole_mean_native_application_executed": false,
+    "new_Torch_execution": false,
+    "whole_Owner_source_VM_execution": false,
+    "all_possible_F32_words_and_counts_exhausted": false,
+    "all_legal_layouts_proved": false,
+    "arbitrary_Torch_NaN_payload_equivalence_proved": false,
+    "arbitrary_corrupt_Owner_or_first_trap_equivalence_proved": false,
+    "new_mean_backward_qualified": false,
+    "native_and_MACHINE_qualification_inherited": false
+  },
+  "disposition": "No production repair is proposed from these findings. Proceed with Root's separately bound native fixed12 gate; preserve this review as complete source read plus bounded scalar-component evidence."
+}
