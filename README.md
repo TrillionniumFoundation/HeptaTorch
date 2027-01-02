@@ -169,3 +169,13 @@ python3 -I -S -B runtime/current240d4341_unified_runtime_release_v1/ENTRY.py --p
 ```
 
 [The exact-source formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53245903493) completed successfully in all 16 steps. Complete artifact admission and the remaining same-image application deliveries are tracked before promoting this candidate to the default release.
+
+**Optimizer regressions on the unified 240d image.** [Checkpoint 257](reports/checkpoint257-root-review/ROOT_REVIEW.json) publishes [all five complete cohorts](tools/current_runtime/integrated240d4341_optimizer_regressions_v1/INSTALL_LEDGER.json). They pass **84 cases / 716 stages**, **60,810 complete frames** and **876 successful public audits** on the exact 240d native image and client16, with every original reference, observer and comparison retained. All 1,182 original files / 111,437,636 bytes are preserved by 83 transport parts and a complete independent restoration.
+
+| 240d cohort | Cases | Stages | Frames | Public audits |
+| --- | ---: | ---: | ---: | ---: |
+| Half/BFloat16 Adam and AdamW | 12 | 108 | 8,568 | 108 |
+| High-rank layout Adam and AdamW | 12 | 108 | 9,540 | 108 |
+| RMSprop | 20 | 180 | 14,338 | 180 |
+| Adagrad | 20 | 180 | 13,548 | 180 |
+| Low-precision SGD | 20 | 140 | 14,816 | 300 |
