@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 270
+
+The **c8e33ae4** candidate repairs channels-last validation in the 14 public tensor conversion methods. The native runtime now passes the complete original **56-case / 168-phase** cohort, including the five cases that failed on the preceding image. The run recorded **5,117 request frames, 168 public ownership audits, 50 conversions and 32 backward calls**, with zero reference differences. An independent comparison checked every original specification and observation while preserving the numeric JSON tokens.
+
+The HIA patch changes one existing validation function, adding two blocks and 17 instructions. The other 4,710 functions and 63 units remain byte-identical. Its complete source package passed the original gate, followed by 64 fresh compilations, one link and complete MACHINE64 readback of 27,758 imported calls. The unified client preserves the rank-N backward additions and adds the same 14 conversion methods without Python numerical computation.
+
+The [complete source, client and diagnostic delivery](tools/current_runtime/cast14_channels_last_followup_v1/COMPLETE_DELIVERY.json), [actual native cast report](tools/current_runtime/cast14_channels_last_followup_v1/root-native65-machine64-cast56-v1/cast56/REPORT.json), [independent comparison](tools/current_runtime/cast14_channels_last_followup_v1/root-native65-machine64-cast56-v1/cast56/INDEPENDENT_ALL168_COMPARISON.json) and [root review](reports/checkpoint270-root-review/ROOT_REVIEW.json) retain the exact original inputs and results. The earlier 51/56 cast failure and the df393480 backward12 failure remain recorded. The four nonempty high-rank views still require their dedicated low-rank leaf-gradient bridge and a fresh application run. Full native object and case-stream custody is continuing; the default e157 release and whole-rewrite acceptance counts are unchanged.
+
 ### Checkpoint 269
 
 **PolynomialLR and rank-N F32 sum now share one complete HIA source, including the new reverse-mode implementation.** The [forward composition](tools/current_runtime/a79_polynomial_composition_v1/COMPLETE_DELIVERY.json) and [backward composition](tools/current_runtime/a79_polynomial_backward_composition_v1/COMPLETE_DELIVERY.json) retain all original bodies outside the declared changes. The latter has 4,711 functions, 45,665 blocks and 216,919 instructions across 64 units and passes the original complete source gate. Its [backward source and client](tools/current_runtime/f32_rankn_sum_backward_source_v1/COMPLETE_DELIVERY.json) and [12-case / 48-stage native controls](tools/current_runtime/f32_rankn_sum_backward_native_controls_v1/COMPLETE_DELIVERY.json) include complete inverse relations. The combined backward application remains a separate acceptance step.
