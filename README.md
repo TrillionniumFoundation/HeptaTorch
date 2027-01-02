@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 287 — complete graph streams and high-rank mean reference
+
+The 5af9 graph run now has complete original-stream readback: **135 original files, 136 ZIP members and 4,369 request/response frames**. Root independently reconstructs all 48 public Owner audits, 12 backwards, 2,962 owned graph queries and eight accumulator queries, including the exact uint64 reply words, payload identities and complete per-case results. All ZIP members pass full header, CRC, content, mode and DEFLATE-EOF checks. This completes the raw-stream gap recorded in checkpoint 286 without rerunning its application.
+
+A fixed PyTorch reference for high-rank F32 all-element `mean` passes **12 cases / 36 stages** under the original limits. Cases cover ranks 5 through 64, repeated and gapped strides, nonzero offsets, empty tensors and negative zero. Both `mean()` and `mean(dim=None, keepdim=False)` are recorded in full. The empty output retains exact bits `0xffc00000`; the repeated and singleton negative-zero cases produce `0x00000000`. All 25 original files, six control inputs and both complete worker/control inverses are verified. These are reference results; the new mean candidate's native build, application comparison and backward implementation remain in progress.
+
+[Root review](reports/checkpoint287-root-review/ROOT_REVIEW.json) · [Complete graph originals](tools/current_runtime/graph53_half_audit_on8e_v1/actual-complete-custody/DELIVERY_LEDGER.json) · [Fixed mean reference](tools/current_runtime/f32_rankn_mean_v1/reference12_v1/DELIVERY_LEDGER.json). The default installed release and frozen full-rewrite acceptance remain unchanged.
+
 ### Checkpoint 286 — valid low-precision graph leases pass the Owner audit
 
 The **5af9c4e4 / f205b53f** candidate passes the original graph cohort: **12/12 cases and 36/36 stages**, closing all six failures recorded on the dd860 candidate. The actual run records 48 successful public Owner audits, 12 backwards and 2,962 owned graph queries. Each complete stage object was independently compared with the original fixed PyTorch reference; the application exited normally with both output streams complete.
