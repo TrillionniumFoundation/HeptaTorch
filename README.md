@@ -92,6 +92,24 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 281 — retained high-rank view gradients can be cleared
+
+Retained F32 views of rank 5–64 now clear their public gradient with `grad = None`. The HIA change updates the two existing gradient dispatch functions and uses the existing target validation, assignment and unbind providers. The original six failing view cases now complete both backward passes and gradient clearing.
+
+| Original native cohort | Passing cases | Complete reference phases |
+| --- | ---: | ---: |
+| Sum/view backward | 12/12 | 48/48 |
+| F64 casts | 56/56 | 168/168 |
+| F64 seeds for F32 leaves | 12/12 | 48/48 |
+| F64 seeds for F32 nonleaf views | 12/12 | 48/48 |
+| **Total** | **92/92** | **312/312** |
+
+Every full phase object matches the fixed PyTorch reference, including values, dtype, strides, storage relationships and retained gradients. The cases keep their original plans, clients, comparison code and resource limits. The earlier `9405176f` failure reports remain available.
+
+The complete `2817d436` candidate contains 4,727 core HIA functions across 64 units. All 64 compilations and the link succeeded; independent machine readback joined every unit and all 65 original process records. The native image is 16,445,440 bytes, within the existing 16 MiB limit. The installed `e157e693` release and the frozen full-target acceptance totals retain their existing scope.
+
+[Root review](reports/checkpoint281-root-review/ROOT_REVIEW.json) · [Complete source and original VM records](tools/current_runtime/retained_f32_rankn_gradient_clear2817_v1/COMPLETE_DELIVERY.json) · [Native build, machine proof and all four cohort results](tools/current_runtime/rel8_on_2817d436_v1/root-validation-v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 280 — Half/BF16 clone graph ownership and complete contiguous32 regression
 
 The HIA candidate `5ef112b3` adds a checked owned-graph admission path for Half/BF16 clone nodes. Three existing public graph query/lease/owner bodies call the new private helper, preserving their prior successful path and the complete original clone geometry and ownership checks. The complete source and reversible changes are published.
