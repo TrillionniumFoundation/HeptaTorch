@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 289 — Complete native build and machine proof for rank-N mean
+
+The **4dcfd0d7** HIA mean candidate now has a fresh **64-unit compilation plus one link**, complete image binding and independent source/native/MACHINE joins. All **65 original process records**, **4,770 unit definitions**, **28,099 imported calls** and **316 bound inputs** agree. The native image is **16,482,304 bytes**, with **294,912 bytes** below the unchanged image limit. Required stack is **472,176 bytes**.
+
+The **12-case / 36-stage** native mean cohort returned PASS under the original limits, with normal exit and complete process cleanup. Complete case and wire originals are being independently read back. The preceding SOURCE run's 17 selected original files plus its capture manifest are preserved and joined to all three complete source relations.
+
+This checkpoint preserves the actual failed postbuild metadata installation and its corrected v2 controls. It also corrects the root census parser for the two HIA `exports(...)` headers; the compiled source and products are unchanged. [Root review](reports/checkpoint289-root-review/ROOT_REVIEW.json) · [Full native machine proof](tools/current_runtime/f32_rankn_mean_v1/native4dcf-root-v1/originals/COMPLETE64_MACHINE_STACK_PROOF.json) · [SOURCE originals](tools/current_runtime/f32_rankn_mean_v1/on5af9_source_v1/COMPLETE_DELIVERY.json). Tracked mean backward and low-precision explicit-format clone continue in parallel; the installed release and full-rewrite acceptance remain unchanged.
+
 ### Checkpoint 288 — HIA all-element mean for high-rank F32 tensors
 
 The new **4dcfd0d7** source implements `mean()` and `mean(dim=None, keepdim=False)` for F32 tensors of ranks **5–64**, up to 262,144 elements, with `requires_grad=False`. Two new HIA functions retain the complete existing stride/reduction ordering and scalar allocation, then use exact F32 division by the element count. One command body and one client branch select the route.
