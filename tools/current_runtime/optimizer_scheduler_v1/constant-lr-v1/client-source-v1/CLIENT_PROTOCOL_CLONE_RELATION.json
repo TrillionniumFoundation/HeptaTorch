@@ -1,0 +1,29 @@
+{
+  "all_wire_population_type_counter_checks_retained": true,
+  "candidate_method": "    def _native_constant(self, mode, pairs):\n        epoch_word = _integer_word(self.last_epoch, \"epoch\")\n        if type(self._step_count) is not int or not 0 <= self._step_count <= 0xffffffffffffffff:\n            raise OverflowError(\"native ConstantLR step count exceeds unsigned64 scope\")\n        start_kind, start_word = _scalar_word(self.factor)\n        end_kind, end_word = _scalar_word(1)\n        iter_kind, iter_word = _scalar_word(self.total_iters)\n        words = [len(pairs), start_kind, start_word, end_kind, end_word, iter_kind]\n        for current, base in pairs:\n            ck, cw = _scalar_word(current)\n            bk, bw = _scalar_word(base)\n            words.extend((ck, cw, bk, bw))\n        payload = Payload(struct.pack(\"<\" + \"Q\" * len(words), *words), 8)\n        session = self.optimizer._session\n        if session is None:\n            raise RuntimeError(\"ConstantLR requires its optimizer's native session\")\n        with session._gate:\n            rows = session.native.request([(61131, 3, mode, epoch_word, self._step_count,\n                                            iter_word, int(bool(self._is_initial)), payload)])\n        if len(rows) != 1 or rows[0].opcode != 61131 or rows[0].value != 3:\n            raise ProtocolError(\"native ConstantLR returned the wrong command or protocol version\")\n        raw = rows[0].payload\n        if len(raw) < 32:\n            raise ProtocolError(\"native ConstantLR returned a truncated state\")\n        result_epoch, count, error, n = struct.unpack_from(\"<q3Q\", raw)\n        if error:\n            if len(raw) != 32 or n != 0:\n                raise ProtocolError(\"failed native ConstantLR returned partial group results\")\n            if error == 7:\n                raise ZeroDivisionError(\"float division by zero\")\n            if error == 8:\n                raise ZeroDivisionError(\"division by zero\")\n            _semantic_error(error, mode)\n        if n != len(pairs) or len(raw) != 32 + 16 * n:\n            raise ProtocolError(\"native ConstantLR returned an incomplete group population\")\n        if count != self._step_count or result_epoch != self.last_epoch:\n            raise ProtocolError(\"native ConstantLR unexpectedly changed scheduler counters\")\n        return [_decode_scalar(*struct.unpack_from(\"<2Q\", raw, 32 + 16 * i)) for i in range(n)]\n",
+  "edits": [
+    {
+      "after": "_native_constant",
+      "before": "_native_linear",
+      "occurrences": 1
+    },
+    {
+      "after": "self.factor",
+      "before": "self.start_factor",
+      "occurrences": 1
+    },
+    {
+      "after": "_scalar_word(1)",
+      "before": "_scalar_word(self.end_factor)",
+      "occurrences": 1
+    },
+    {
+      "after": "ConstantLR",
+      "before": "LinearLR",
+      "occurrences": 7
+    }
+  ],
+  "numeric_arithmetic_in_Python": false,
+  "original_method": "    def _native_linear(self, mode, pairs):\n        epoch_word = _integer_word(self.last_epoch, \"epoch\")\n        if type(self._step_count) is not int or not 0 <= self._step_count <= 0xffffffffffffffff:\n            raise OverflowError(\"native LinearLR step count exceeds unsigned64 scope\")\n        start_kind, start_word = _scalar_word(self.start_factor)\n        end_kind, end_word = _scalar_word(self.end_factor)\n        iter_kind, iter_word = _scalar_word(self.total_iters)\n        words = [len(pairs), start_kind, start_word, end_kind, end_word, iter_kind]\n        for current, base in pairs:\n            ck, cw = _scalar_word(current)\n            bk, bw = _scalar_word(base)\n            words.extend((ck, cw, bk, bw))\n        payload = Payload(struct.pack(\"<\" + \"Q\" * len(words), *words), 8)\n        session = self.optimizer._session\n        if session is None:\n            raise RuntimeError(\"LinearLR requires its optimizer's native session\")\n        with session._gate:\n            rows = session.native.request([(61131, 3, mode, epoch_word, self._step_count,\n                                            iter_word, int(bool(self._is_initial)), payload)])\n        if len(rows) != 1 or rows[0].opcode != 61131 or rows[0].value != 3:\n            raise ProtocolError(\"native LinearLR returned the wrong command or protocol version\")\n        raw = rows[0].payload\n        if len(raw) < 32:\n            raise ProtocolError(\"native LinearLR returned a truncated state\")\n        result_epoch, count, error, n = struct.unpack_from(\"<q3Q\", raw)\n        if error:\n            if len(raw) != 32 or n != 0:\n                raise ProtocolError(\"failed native LinearLR returned partial group results\")\n            if error == 7:\n                raise ZeroDivisionError(\"float division by zero\")\n            if error == 8:\n                raise ZeroDivisionError(\"division by zero\")\n            _semantic_error(error, mode)\n        if n != len(pairs) or len(raw) != 32 + 16 * n:\n            raise ProtocolError(\"native LinearLR returned an incomplete group population\")\n        if count != self._step_count or result_epoch != self.last_epoch:\n            raise ProtocolError(\"native LinearLR unexpectedly changed scheduler counters\")\n        return [_decode_scalar(*struct.unpack_from(\"<2Q\", raw, 32 + 16 * i)) for i in range(n)]\n",
+  "whole_inverse_equal": true
+}

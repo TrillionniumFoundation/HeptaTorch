@@ -1,0 +1,14 @@
+# Complete original CI admission and exact header evidence repair
+
+The official run 53235896912, attempt 1, head 77df86e873204fe73f5d34f0abe52e79dae63c5f remains FAILURE. Its original final checker rejected `entire original startup relation`. Its bootstrap17, native65, MACHINE64 and paired stages had already completed successfully. No stage was rerun for this delivery.
+
+The original paired header relation intentionally records `header_HIA_model_rerun: false`: it proves the complete relation between the two existing images. The actual complete HIA header execution belongs to the separate original MACHINE64 stage. The repair verifies both records in their original roles, binds all four original header model/source bodies, both entire images, all 64 stack records, four exact header edits, all 44 typed model functions, all 40 actual loads and all 1533 ordered stores. It does not change the paired flag or claim that the paired reader executed the HIA model.
+
+The new HEADER_JOIN.v2.py was tested against the complete original data: one positive, 51 rejected mutations and three effective checker mutants. The observed bounded process used 5.040963 total child CPU seconds and 5.055971703 wall seconds, exit 0 and both EOFs, within the original 90 CPU / 120 wall / 2 GiB limits.
+
+READ_COMPLETE_ORIGINAL_STAGES.py then read and rechecked all 987 original artifact members, all 17 bootstrap processes, all 65 native processes, all four original service observations, the complete MACHINE proof and every line of the 342946215-byte paired proof. It reproduced the unchanged original final refusal by a read-only predicate, then verified the corrected evidence join. Its one actual process used 16.810731 total child CPU seconds and 16.89252499199938 wall seconds, exit 0 and both EOFs. Complete output proof: 958455 bytes / 64bd0a8c63f143618ccc715b8860920233a314fdbdd1535051daf75d47506870.
+
+Historical recorded service UIDs are used only to compare original records. Restored files have new physical identities; no old inode, current cgroup qualification, new native execution, SOURCE/Core qualification, default release qualification or full PyTorch completion is claimed. Both original failure and resource limits remain unchanged. The complete original archive transport is a separate custody delivery; this package references the already frozen 138-file failure core 9e482e91698778f7344f482c714e7d1cf4ce7240.
+
+The corrected-final-base-v1 directory is an explicitly prepared correction to the final data join. Its complete forward/inverse source relation allows only machine(), paired(), main(), and the added exact pinned helper import to differ. The original bootstrap, native, MACHINE and paired producer/reader algorithms are unchanged. A future formal execution requires a new workflow and trigger identity; this delivery does not rerun or promote the failed CI.
+
