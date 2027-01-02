@@ -92,6 +92,16 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 278 — checked low-precision gradient ownership and integrated native regressions
+
+The integrated HIA candidate `d29aab03` admits a nonzero gradient binding for a checked low-rank Half/BF16 leaf. It preserves the original binding validator, matching gradient dtype, complete leaf and gradient graph checks, reference census and prior-error propagation. One existing audit function changes after `dc48e98f`; the other 4,725 function bodies, all 63 other units and eight protected bridge and contiguous-copy bodies remain unchanged. The complete changed HIA unit and source manifest are included alongside the reversible source relations.
+
+The original source gate passes **4,726 functions / 45,798 blocks / 217,561 instructions / 64 units**. A fresh **64-compilation / 1-link** build produces image `7cdfc90a`. Complete MACHINE readback checks **27,960 imported calls** and the original stack and image limits. On this same image, the original backward12, F64-cast56 and F64-seed12 regressions pass **80 cases / 264 stages**. Root compares every complete phase against the fixed references while retaining exact JSON number tokens, and preserves all six original application reports and terminals.
+
+The new contiguous32 execution still records **26/32 PASS and 96 stages**; its six post-close wire-reader failures are being checked against the complete original frame streams. The separate high-rank nonleaf seed cohort records **0/12 PASS and 12 initial stages** on both the earlier image and `d29aab03`. The exact first failed backward prefix has a new complete before/after Owner capture. These original failures remain preserved. The default installed release stays unchanged.
+
+[Root review](reports/checkpoint278-root-review/ROOT_REVIEW.json) · [Source and complete relations](tools/current_runtime/lowp_contiguous_postbackward_audit_r70_v1/COMPLETE_DELIVERY.json) · [Native machine proof](tools/current_runtime/rel8_on_d29aab03_v1/machine-v1/COMPLETE_DELIVERY.json) · [Original regressions and root comparisons](tools/current_runtime/rel8_on_d29aab03_v1/root-validation-v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 277 — F64 seeds for high-rank F32 nonleaf views
 
 The HIA source candidate `dc48e98f` extends explicit F64 seeds to rank-5-through-64 F32 `as_strided` views. It changes one existing backward call and adds three private helpers. Existing view and seed validation, shape checks, strided F64 loads, F32 conversion, scatter, accumulation, retained-gradient capture and temporary cleanup are reused. The other 4,722 original function bodies and all 63 other units remain unchanged.
