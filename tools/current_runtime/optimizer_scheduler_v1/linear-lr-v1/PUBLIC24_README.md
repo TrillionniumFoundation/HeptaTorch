@@ -1,0 +1,15 @@
+# LinearLR: actual fixed Torch24 and native24 comparison
+
+The new public LinearLR candidate passed all24 predeclared cases and166 complete state observations against the fixed Torch2.15.0+cpu reference. Native execution23011 used image6ebe6e2f, source d4a09509 and the complete15-file candidate client. Every learning-rate factor, multiplication and epoch/step counter update went through HIA61131; SGD consumed the resulting LR through its original HIA numerical entry. No Torch or source VM ran in the native cohort.
+
+Reference15429 completed24/166 with total childCPU37.131859 and39.070201 wall seconds. Native23011 completed24/166 with13.381229 childCPU and17.229952 wall seconds. Both exited0 with actual dual EOF and completed cleanup under the unchanged90CPU/120alarm/150outer/2GiB/nice19 bounds. This is observed local resource compliance, not aggregate cgroup qualification.
+
+The complete native trace contains4,523 frames,284 scheduler commands,69 real SGD updates and166 successful public53 endpoints. Typed values, raw parameter/gradient bits, versions, ordered group options, scheduler/optimizer state dictionaries, last-LR values, warnings and exceptions all matched. Cases include default/decreasing schedules, integer and boolean factors/LRs, fractional/zero/negative/infinite iteration counts, negative and resumed epochs, multi-group mutation, warning-as-error ordering, two schedulers, newly added and empty groups, fixed NaN factor behavior, large signed-integer epochs/iteration counts and signed-zero LR. Expected exceptions are compared as actual outcomes; they are not reclassified as successful numerical updates.
+
+The exact2,576,898-byte ZIP (SHA2561c5710acd0e55b04b4b1c82b154dc21dfb2df08ca7eb58fd5f5592e3b8ab09ff) has284 original files plus one manifest,285 members and20,490,293 expanded bytes. It includes both original process roots, every case and full wire stream, complete controls, source inverses, client15, complete image-binding report and the exact newly localized15,400-file Torch content manifest. Original64-bit observations are preserved as original bytes; no JS numeric re-encoding is used.
+
+Independent pure readback11234 restored every member and re-evaluated all166 type-sensitive stage comparisons and all4,523 complete wire frames using the unchanged original readers plus the new strict v3-frame reader. It performed no model/native/Torch execution. Its complete per-case wire proof is included.
+
+Portable entry: `python3 -I -S -B RESTORE_PUBLIC24_AND_AUDIT.v1.py --frozen public24-custody-v1 --output /absolute/new-directory`. Native image/source custody is provided by the separate core and complete-native ledgers.
+
+The demonstrated scalar domain is the fixed cohort and bounded typed protocol. Tensor LR, arbitrary unbounded Python integers, arbitrary mutated scheduler state and dynamic explicit-epoch group-population mismatch are not qualified by these observations. Existing source loss47408, prior scheduler/reference failures, and all previous candidate identities remain unchanged. This delivery does not assert complete PyTorch or all subsystem closure.

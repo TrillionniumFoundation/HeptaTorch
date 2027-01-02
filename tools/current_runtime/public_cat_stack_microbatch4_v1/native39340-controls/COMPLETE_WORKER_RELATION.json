@@ -1,0 +1,165 @@
+{
+  "after": "#!/usr/bin/env python3\n\"\"\"New physical restoration of exact d690; unchanged ordinary microbatch4 and bounds.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,resource,struct,sys,time,traceback,warnings\nfrom pathlib import Path\ndef module(q,name):\n p=Path(__file__).with_name(name);b=p.read_bytes();want=next(x['content']for x in q['control_inputs']if x['path']==str(p));assert len(b)==want['bytes']and hashlib.sha256(b).hexdigest()==want['sha256']\n s=importlib.util.spec_from_file_location(name.replace('.','_'),p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m\n\ndef run_case(C,P,G,A,S,h,q,spec,expected,deadline,report):\n P.guard(deadline);out=Path(q['output']);trace=out/('case-%02d'%spec['case']);row=dict(case=spec['case'],spec=spec,status='FAIL',phase='start',stages=[],public53=[],session_construction_entered=False,session_constructor_returned=False,native_process_started=None,fixed_case_parent_graph_comparison=True,full_grad_fn_qualification=False);report['cases'].append(row);starting=P.children();session=None;err=None;finish_ok=False;retained=[]\n try:\n  row['session_construction_entered']=True;session=h.TensorSession(Path(q['image']['path']),expected_sha256=q['image']['content']['sha256'],trace_directory=trace,timeout=min(15,deadline-time.monotonic()));row['session_constructor_returned']=True;row['native_process_started']=True;report['native_executed']=True\n  ident=P.process_identity(session.native.pid);C.need(ident and ident['ppid']==os.getpid()and ident['pgrp']==ident['session']==ident['pid'],'unique actual owned native process');row['native_process']=ident\n  with(out/'NATIVE_CHILDREN.jsonl').open('a')as f:f.write(json.dumps(ident,sort_keys=True)+'\\n');f.flush()\n  row['join_rounds']=[];row['reset_handles']=[];row['seed_handles']=[]\n  def make_leaf(ls,held):\n   raw=struct.pack('<'+'I'*len(ls['storage_bits']),*ls['storage_bits']);base=session.from_bytes(raw,(len(ls['storage_bits']),),dtype=h.float32);view=base.as_strided(ls['shape'],ls['strides'],storage_offset=ls['storage_offset']);leaf=view.detach();leaf.requires_grad_(ls['requires_grad']);held.extend([base,view,leaf]);return leaf\n  def make_seed(seed,held):\n   raw=struct.pack('<'+'I'*len(seed['bits']),*seed['bits']);value=session.from_bytes(raw,seed['shape'],dtype=h.float32);held.append(value);row['seed_handles'].append(value._handle);return value\n  def observe(label,obs):\n   row['phase']=label;expected_stage=expected['stages'][len(row['stages'])];C.need(expected_stage['label']==label,'fixed stage order');diff=C.differences(obs,expected_stage['observation']);row['stages'].append(dict(label=label,observation=obs,differences=diff));C.need(not diff,'full actual '+label+' observation matches fixed Torch');before=session.native._completed;P.owner_audit(session,row,label,deadline);audit=row['public53'][-1];audit['before_frame']=before;audit['completed_counter_after_sync']=audit['frame'];audit['frame']=before+1\n  def on_join(iteration,operands,y):row['join_rounds'].append(dict(round=iteration,operand_handles=[x._handle for x in operands],output_handle=y._handle))\n  def on_reset(leaves):row['reset_handles']=[x._handle for x in leaves]\n  S.run(C,G,h,spec,make_leaf,make_seed,C.native_snapshot,lambda y,inputs:all(y.metadata().storage_id!=x.metadata().storage_id for x in inputs),observe,on_join,on_reset,retained)\n  row['phase']='normal-close';P.guard(deadline);session.close();row['wire']=A.audit(C,P,trace,row,q['image']['content']);row['terminal']=P.ensure_session_gone(session,starting);P.guard(deadline);finish_ok=True;row['status']='PASS_ACTUAL_NATIVE_PUBLIC_MICROBATCH_AND_CLOSE';row['phase']='completed'\n except BaseException as e:err=e;row['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  if not finish_ok:\n   if session is not None and not session.native.closed:\n    try:session.native.__exit__(type(err)if err else RuntimeError,err,None)\n    except BaseException as e:row['cleanup_failure']=dict(type=type(e).__name__,message=str(e))\n   row['remaining_direct_children']=P.children()\n   if session is not None:row['native_exit_after_cleanup']=session.native._process.poll();row['native_pid_after_cleanup']=P.process_identity(session.native.pid)\n  row['finish_ok']=finish_ok\n  if trace.exists():row['complete_saved_files']={p.name:C.pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}\n  C.put(out/('case-%02d.RESULT.json'%spec['case']),C.enc(row));print(json.dumps(dict(case=spec['case'],status=row['status'],phase=row['phase'],stages=len(row['stages']),frames=row.get('wire',{}).get('frames'),failure=row.get('failure'))),flush=True)\n if isinstance(err,(P.CohortDeadline,TimeoutError,MemoryError)):raise err\n C.need(not row.get('remaining_direct_children'),'no remaining native child after failure')\n return row\n\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--request',type=Path,required=True);ap.add_argument('--request-sha256',required=True);a=ap.parse_args();qb=a.request.read_bytes();assert hashlib.sha256(qb).hexdigest()==a.request_sha256;q=json.loads(qb)\n C=module(q,'JOIN_COMMON.py');P=module(q,'PROC_EXIT_NATIVE_HELPERS.v2.py');G=module(q,'GRAPH_OBSERVATIONS.py');A=module(q,'MICROBATCH_TRACE_AUDIT.py');S=module(q,'MICROBATCH_SCENARIO.py');start=C.configure();deadline=start[0]+120;out=Path(q['output']);out.mkdir(parents=True,exist_ok=False)\n report=dict(schema='heptatorch.public-cat-stack.actual-native-microbatch4.v1',status='FAIL',native_executed=False,Torch_executed=False,source_VM_executed=False,limits=C.LIMITS,cases=[],ordinary_valid_F32_only=True,damaged_Owner_tests=False,malformed_wire_tests=False,aggregate_cgroup_qualification=False,full_Owner_qualification=False,inherited_application_qualification=False,full_dtype_rank_qualification=False,fixed_case_parent_graph_comparison=True,full_grad_fn_qualification=False)\n initial=[]\n try:\n  C.need(q['kind']=='candidate-native'and q['limits']==C.LIMITS,'new native role and original resources')\n  for x in q['control_inputs']:initial.append(C.binding(Path(x['path']),x['content']))\n  for k in ['plan','reference','client_manifest','image_binding','image']:initial.append(C.binding(Path(q[k]['path']),q[k]['content']))\n  plan=json.loads(Path(q['plan']['path']).read_bytes());reference=json.loads(Path(q['reference']['path']).read_bytes());C.need(plan['schema']=='heptatorch.public-cat-stack.legal-microbatch4.v1'and len(plan['cases'])==4,'new fixed4 plan')\n  C.need(reference['status']=='PASS_ACTUAL_FIXED_TORCH_ALL4_PUBLIC_MICROBATCH_CASES'and reference['Torch_executed']is True and reference['native_HIA_executed']is False and reference['completed_cases']==reference['passed_cases']==4 and reference['completed_stages']==36,'whole actual completed fixed Torch reference')\n  binding=json.loads(Path(q['image_binding']['path']).read_bytes());C.need(binding['schema']=='heptatorch.precision.d690-restored-image-binding.v1'and binding['status']=='PASS_COMPLETE_381_ORIGINALS_NEW_PHYSICAL_BINDING','actual original complete image/source provenance')\n  C.need(P.strict_equal(binding['original14_limits'],P.ORIGINAL14)and type(binding['source_units'])is int and binding['source_units']==64 and binding['completed_native_processes']==65 and binding['captured_native_objects_reused']is False and binding['native_application_execution_inherited']is False,'all original14caps and complete65')\n  C.need(binding['runtime']['content']['sha256']=='d690c3787792f2183a3a89f826c13634a6f835d297b32c63e5f4f68afb0c94b1'and binding['runtime']['content']['bytes']==16112131,'fixed newd690 source')\n  C.need(binding['profile']['content']['sha256']=='cdb4f6bbf1f3fa04841e7f192be9b483010175c612e8667fe35c497a423a090a'and binding['profile']['content']['bytes']==44213,'complete newd690 profile')\n  C.need(binding['image']['content']==q['image']['content']and binding['image']['path']==q['image']['path']and q['image']['content']['sha256']=='94049df15eb5ae195a4a80b721fff2d0c15fb86a32bb6c10a59e0e2403f9943d'and q['image']['content']['bytes']==16666624,'exact executed newd690 image')\n  C.need(binding['old_physical_identity_inherited']is False and binding['native_build_reexecuted']is False and binding['source_VM_reexecuted']is False and binding['restored_member_count']==381 and binding['all_restored_source_object_image_bytes_equal']is True,'explicit whole-originals recovery boundary')\n  for x in binding['checked_inputs']+binding['restoration_evidence']+[binding['historical_binding']]:initial.append(C.binding(Path(x['path']),x['content']))\n  cm=json.loads(Path(q['client_manifest']['path']).read_bytes());client=Path(q['client']);C.need(len(cm)==14 and set(cm)=={p.name for p in(client/'heptatorch').glob('*.py')},'whole14 client')\n  for name,want in cm.items():initial.append(C.binding(client/'heptatorch'/name,want))\n  report['whole_inputs_before']=initial;report['original_image_binding']=q['image_binding'];report['original14_limits']=P.ORIGINAL14\n  C.need(P.children()==[],'initial isolated worker');sys.path.insert(0,str(client));import heptatorch as h\n  for spec,expected in zip(plan['cases'],reference['cases']):\n   P.guard(deadline);C.need(P.strict_equal(spec,expected['spec'])and expected['status']=='PASS_ACTUAL_FIXED_TORCH_LEGAL_MICROBATCH','exact complete case/reference association')\n   run_case(C,P,G,A,S,h,q,spec,expected,deadline,report)\n   usage=resource.getrusage(resource.RUSAGE_CHILDREN);C.need(time.process_time()-start[1]+usage.ru_utime+usage.ru_stime-start[2].ru_utime-start[2].ru_stime<=90,'observed aggregate original90CPU')\n  final=[C.binding(Path(x['path']))for x in initial];C.need(final==initial,'whole exact source/image/reference/client before-after identities');report['whole_inputs_after']=final;P.guard(deadline)\n  report['completed_cases']=len(report['cases']);report['passed_cases']=sum(x['status']=='PASS_ACTUAL_NATIVE_PUBLIC_MICROBATCH_AND_CLOSE'for x in report['cases']);report['completed_stages']=sum(len(x['stages'])for x in report['cases']);report['frames']=sum(x.get('wire',{}).get('frames',0)for x in report['cases']);report['public53_successes']=sum(len(x.get('wire',{}).get('public53_frames',[]))for x in report['cases'])\n  report['status']='PASS_ACTUAL_NATIVE_ALL4_PUBLIC_MICROBATCH_CASES'if report['completed_cases']==report['passed_cases']==4 and report['completed_stages']==report['public53_successes']==36 else'FAIL_ACTUAL_NATIVE_PUBLIC_JOIN_CASES'\n except BaseException as e:report['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  C.finish_report(report,start);report['constructor_start_unknown']=any(x['session_construction_entered']and not x['session_constructor_returned']for x in report['cases'])\n  if report['constructor_start_unknown']and report['native_executed']is False:report['native_executed']=None\n  report['final_direct_children']=P.children()\n  if report['final_direct_children']:report['status']='FAIL_NATIVE_CHILDREN_REMAIN'\n  C.put(out/'REPORT.json',C.enc(report));print(json.dumps({k:report.get(k)for k in('status','completed_cases','passed_cases','completed_stages','frames','public53_successes','observed_aggregate_CPU_seconds','wall_seconds','failure')}),flush=True)\n return 0 if report['status']=='PASS_ACTUAL_NATIVE_ALL4_PUBLIC_MICROBATCH_CASES'else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+  "after_pin": {
+    "bytes": 11305,
+    "git_blob_sha": "f9c370efa9b52c252bca4974e50b2771f54befad",
+    "sha256": "66f6616200e7d2192899e1c248b724367314d1e4653122ca9b7ba80e2274228c"
+  },
+  "all_controls": [
+    {
+      "after": {
+        "bytes": 11305,
+        "git_blob_sha": "f9c370efa9b52c252bca4974e50b2771f54befad",
+        "sha256": "66f6616200e7d2192899e1c248b724367314d1e4653122ca9b7ba80e2274228c"
+      },
+      "before": {
+        "bytes": 10910,
+        "git_blob_sha": "15a2aeb443d0154086de2a01ccb0b27f4c3d024d",
+        "sha256": "b770a57948e0c93bf410ff59ea0a0ba14c06df01042f4f25a3e123ee58db892c"
+      },
+      "name": "CHECK_NATIVE_MICROBATCH4.py",
+      "whole_unchanged": false
+    },
+    {
+      "after": {
+        "bytes": 7708,
+        "git_blob_sha": "33f08403d79423af712551741b7de4d577007887",
+        "sha256": "8d786610a0a93d324cf95b4738052280750b55a0f0d81beed533d223ce616875"
+      },
+      "before": {
+        "bytes": 7708,
+        "git_blob_sha": "33f08403d79423af712551741b7de4d577007887",
+        "sha256": "8d786610a0a93d324cf95b4738052280750b55a0f0d81beed533d223ce616875"
+      },
+      "name": "CHECK_REFERENCE_MICROBATCH4.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 1167,
+        "git_blob_sha": "b1d48b4b77e8f2d10dd4a80c5946dcf5ffada7aa",
+        "sha256": "b4c1af269309b1695b8a336fd3ff7d74bdd1ea3ecf997ddbcfb85071b7f1e3a2"
+      },
+      "before": {
+        "bytes": 1167,
+        "git_blob_sha": "b1d48b4b77e8f2d10dd4a80c5946dcf5ffada7aa",
+        "sha256": "b4c1af269309b1695b8a336fd3ff7d74bdd1ea3ecf997ddbcfb85071b7f1e3a2"
+      },
+      "name": "GRAPH_OBSERVATIONS.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 4270,
+        "git_blob_sha": "858fa44a3fadca150276fc15197d8543c0c0c98d",
+        "sha256": "e2aadb77d56011fa43dd4576b50244df389bebc7daac610d818a11b7e10e6f63"
+      },
+      "before": {
+        "bytes": 4270,
+        "git_blob_sha": "858fa44a3fadca150276fc15197d8543c0c0c98d",
+        "sha256": "e2aadb77d56011fa43dd4576b50244df389bebc7daac610d818a11b7e10e6f63"
+      },
+      "name": "JOIN_COMMON.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 3656,
+        "git_blob_sha": "b71ae3761c60c4a790da43b11c61bcabcb1334e8",
+        "sha256": "4505693149d7f89d70131f2b7f04839edd0156f3ea16f8e87d7e035c9e0002c2"
+      },
+      "before": {
+        "bytes": 3656,
+        "git_blob_sha": "b71ae3761c60c4a790da43b11c61bcabcb1334e8",
+        "sha256": "4505693149d7f89d70131f2b7f04839edd0156f3ea16f8e87d7e035c9e0002c2"
+      },
+      "name": "MICROBATCH_SCENARIO.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 9428,
+        "git_blob_sha": "f3946ad0d00ae2225e3b4207cab3dc7eaf0138c9",
+        "sha256": "15016eb2e8618f9bd27880f133c1159372513a128ec28fe03c63e3573a112297"
+      },
+      "before": {
+        "bytes": 9428,
+        "git_blob_sha": "f3946ad0d00ae2225e3b4207cab3dc7eaf0138c9",
+        "sha256": "15016eb2e8618f9bd27880f133c1159372513a128ec28fe03c63e3573a112297"
+      },
+      "name": "MICROBATCH_TRACE_AUDIT.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 43508,
+        "git_blob_sha": "3bab5a762ac47b6c0f9d614cf5bcb8d5fbed8e73",
+        "sha256": "1fffb931430480a70c57d31b1c4974c50eac401b2048572feb4fb87dcf6b4c13"
+      },
+      "before": {
+        "bytes": 43508,
+        "git_blob_sha": "3bab5a762ac47b6c0f9d614cf5bcb8d5fbed8e73",
+        "sha256": "1fffb931430480a70c57d31b1c4974c50eac401b2048572feb4fb87dcf6b4c13"
+      },
+      "name": "PROC_EXIT_NATIVE_HELPERS.v2.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 15445,
+        "git_blob_sha": "2669a64343eb0250bd0f12b32675a33fb62853d5",
+        "sha256": "26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0"
+      },
+      "before": {
+        "bytes": 15445,
+        "git_blob_sha": "2669a64343eb0250bd0f12b32675a33fb62853d5",
+        "sha256": "26bc6800d11dc5f832bdd7e9ec209ab98e791fc9fe7f6cd82ba6a88df80c20e0"
+      },
+      "name": "PROC_EXIT_PIPE_SUPERVISOR.v3.py",
+      "whole_unchanged": true
+    },
+    {
+      "after": {
+        "bytes": 4568,
+        "git_blob_sha": "327b44d84ad55ec00fe75b896970e56a557d1221",
+        "sha256": "3244745b2ed41b6aae4e8b12a9dc85053e78659d8331e57e6b9cde55ce381579"
+      },
+      "before": {
+        "bytes": 4568,
+        "git_blob_sha": "327b44d84ad55ec00fe75b896970e56a557d1221",
+        "sha256": "3244745b2ed41b6aae4e8b12a9dc85053e78659d8331e57e6b9cde55ce381579"
+      },
+      "name": "RUN_MICROBATCH_ONCE.py",
+      "whole_unchanged": true
+    }
+  ],
+  "all_run_case_and_helper_AST_unchanged": true,
+  "before": "#!/usr/bin/env python3\n\"\"\"New d690 ordinary microbatch4; original resource and terminal gates.\"\"\"\nimport argparse,hashlib,importlib.util,json,os,resource,struct,sys,time,traceback,warnings\nfrom pathlib import Path\ndef module(q,name):\n p=Path(__file__).with_name(name);b=p.read_bytes();want=next(x['content']for x in q['control_inputs']if x['path']==str(p));assert len(b)==want['bytes']and hashlib.sha256(b).hexdigest()==want['sha256']\n s=importlib.util.spec_from_file_location(name.replace('.','_'),p);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m\n\ndef run_case(C,P,G,A,S,h,q,spec,expected,deadline,report):\n P.guard(deadline);out=Path(q['output']);trace=out/('case-%02d'%spec['case']);row=dict(case=spec['case'],spec=spec,status='FAIL',phase='start',stages=[],public53=[],session_construction_entered=False,session_constructor_returned=False,native_process_started=None,fixed_case_parent_graph_comparison=True,full_grad_fn_qualification=False);report['cases'].append(row);starting=P.children();session=None;err=None;finish_ok=False;retained=[]\n try:\n  row['session_construction_entered']=True;session=h.TensorSession(Path(q['image']['path']),expected_sha256=q['image']['content']['sha256'],trace_directory=trace,timeout=min(15,deadline-time.monotonic()));row['session_constructor_returned']=True;row['native_process_started']=True;report['native_executed']=True\n  ident=P.process_identity(session.native.pid);C.need(ident and ident['ppid']==os.getpid()and ident['pgrp']==ident['session']==ident['pid'],'unique actual owned native process');row['native_process']=ident\n  with(out/'NATIVE_CHILDREN.jsonl').open('a')as f:f.write(json.dumps(ident,sort_keys=True)+'\\n');f.flush()\n  row['join_rounds']=[];row['reset_handles']=[];row['seed_handles']=[]\n  def make_leaf(ls,held):\n   raw=struct.pack('<'+'I'*len(ls['storage_bits']),*ls['storage_bits']);base=session.from_bytes(raw,(len(ls['storage_bits']),),dtype=h.float32);view=base.as_strided(ls['shape'],ls['strides'],storage_offset=ls['storage_offset']);leaf=view.detach();leaf.requires_grad_(ls['requires_grad']);held.extend([base,view,leaf]);return leaf\n  def make_seed(seed,held):\n   raw=struct.pack('<'+'I'*len(seed['bits']),*seed['bits']);value=session.from_bytes(raw,seed['shape'],dtype=h.float32);held.append(value);row['seed_handles'].append(value._handle);return value\n  def observe(label,obs):\n   row['phase']=label;expected_stage=expected['stages'][len(row['stages'])];C.need(expected_stage['label']==label,'fixed stage order');diff=C.differences(obs,expected_stage['observation']);row['stages'].append(dict(label=label,observation=obs,differences=diff));C.need(not diff,'full actual '+label+' observation matches fixed Torch');before=session.native._completed;P.owner_audit(session,row,label,deadline);audit=row['public53'][-1];audit['before_frame']=before;audit['completed_counter_after_sync']=audit['frame'];audit['frame']=before+1\n  def on_join(iteration,operands,y):row['join_rounds'].append(dict(round=iteration,operand_handles=[x._handle for x in operands],output_handle=y._handle))\n  def on_reset(leaves):row['reset_handles']=[x._handle for x in leaves]\n  S.run(C,G,h,spec,make_leaf,make_seed,C.native_snapshot,lambda y,inputs:all(y.metadata().storage_id!=x.metadata().storage_id for x in inputs),observe,on_join,on_reset,retained)\n  row['phase']='normal-close';P.guard(deadline);session.close();row['wire']=A.audit(C,P,trace,row,q['image']['content']);row['terminal']=P.ensure_session_gone(session,starting);P.guard(deadline);finish_ok=True;row['status']='PASS_ACTUAL_NATIVE_PUBLIC_MICROBATCH_AND_CLOSE';row['phase']='completed'\n except BaseException as e:err=e;row['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  if not finish_ok:\n   if session is not None and not session.native.closed:\n    try:session.native.__exit__(type(err)if err else RuntimeError,err,None)\n    except BaseException as e:row['cleanup_failure']=dict(type=type(e).__name__,message=str(e))\n   row['remaining_direct_children']=P.children()\n   if session is not None:row['native_exit_after_cleanup']=session.native._process.poll();row['native_pid_after_cleanup']=P.process_identity(session.native.pid)\n  row['finish_ok']=finish_ok\n  if trace.exists():row['complete_saved_files']={p.name:C.pin(p.read_bytes())for p in sorted(trace.iterdir())if p.is_file()}\n  C.put(out/('case-%02d.RESULT.json'%spec['case']),C.enc(row));print(json.dumps(dict(case=spec['case'],status=row['status'],phase=row['phase'],stages=len(row['stages']),frames=row.get('wire',{}).get('frames'),failure=row.get('failure'))),flush=True)\n if isinstance(err,(P.CohortDeadline,TimeoutError,MemoryError)):raise err\n C.need(not row.get('remaining_direct_children'),'no remaining native child after failure')\n return row\n\ndef main():\n ap=argparse.ArgumentParser(allow_abbrev=False);ap.add_argument('--request',type=Path,required=True);ap.add_argument('--request-sha256',required=True);a=ap.parse_args();qb=a.request.read_bytes();assert hashlib.sha256(qb).hexdigest()==a.request_sha256;q=json.loads(qb)\n C=module(q,'JOIN_COMMON.py');P=module(q,'PROC_EXIT_NATIVE_HELPERS.v2.py');G=module(q,'GRAPH_OBSERVATIONS.py');A=module(q,'MICROBATCH_TRACE_AUDIT.py');S=module(q,'MICROBATCH_SCENARIO.py');start=C.configure();deadline=start[0]+120;out=Path(q['output']);out.mkdir(parents=True,exist_ok=False)\n report=dict(schema='heptatorch.public-cat-stack.actual-native-microbatch4.v1',status='FAIL',native_executed=False,Torch_executed=False,source_VM_executed=False,limits=C.LIMITS,cases=[],ordinary_valid_F32_only=True,damaged_Owner_tests=False,malformed_wire_tests=False,aggregate_cgroup_qualification=False,full_Owner_qualification=False,inherited_application_qualification=False,full_dtype_rank_qualification=False,fixed_case_parent_graph_comparison=True,full_grad_fn_qualification=False)\n initial=[]\n try:\n  C.need(q['kind']=='candidate-native'and q['limits']==C.LIMITS,'new native role and original resources')\n  for x in q['control_inputs']:initial.append(C.binding(Path(x['path']),x['content']))\n  for k in ['plan','reference','client_manifest','image_binding','image']:initial.append(C.binding(Path(q[k]['path']),q[k]['content']))\n  plan=json.loads(Path(q['plan']['path']).read_bytes());reference=json.loads(Path(q['reference']['path']).read_bytes());C.need(plan['schema']=='heptatorch.public-cat-stack.legal-microbatch4.v1'and len(plan['cases'])==4,'new fixed4 plan')\n  C.need(reference['status']=='PASS_ACTUAL_FIXED_TORCH_ALL4_PUBLIC_MICROBATCH_CASES'and reference['Torch_executed']is True and reference['native_HIA_executed']is False and reference['completed_cases']==reference['passed_cases']==4 and reference['completed_stages']==36,'whole actual completed fixed Torch reference')\n  binding=json.loads(Path(q['image_binding']['path']).read_bytes());C.need(binding['schema']=='heptatorch.adam-lowprecision.native65-image-binding.v1'and binding['status']=='PASS_READONLY_COMPLETE_NEW_SOURCE_NATIVE65_BINDING','actual original complete image/source provenance')\n  C.need(P.strict_equal(binding['original14_limits'],P.ORIGINAL14)and type(binding['source_units'])is int and binding['source_units']==64 and binding['completed_native_processes']==65 and binding['objects_reused']is False and binding['native_application_execution_inherited']is False,'all original14caps and complete65')\n  C.need(binding['runtime']['content']['sha256']=='d690c3787792f2183a3a89f826c13634a6f835d297b32c63e5f4f68afb0c94b1'and binding['runtime']['content']['bytes']==16112131,'fixed newd690 source')\n  C.need(binding['profile']['content']['sha256']=='cdb4f6bbf1f3fa04841e7f192be9b483010175c612e8667fe35c497a423a090a'and binding['profile']['content']['bytes']==44213,'complete newd690 profile')\n  C.need(binding['image']['content']==q['image']['content']and binding['image']['path']==q['image']['path']and q['image']['content']['sha256']=='94049df15eb5ae195a4a80b721fff2d0c15fb86a32bb6c10a59e0e2403f9943d'and q['image']['content']['bytes']==16666624,'exact executed newd690 image')\n  for x in binding['checked_inputs']:initial.append(C.binding(Path(x['path']),x['content']))\n  cm=json.loads(Path(q['client_manifest']['path']).read_bytes());client=Path(q['client']);C.need(len(cm)==14 and set(cm)=={p.name for p in(client/'heptatorch').glob('*.py')},'whole14 client')\n  for name,want in cm.items():initial.append(C.binding(client/'heptatorch'/name,want))\n  report['whole_inputs_before']=initial;report['original_image_binding']=q['image_binding'];report['original14_limits']=P.ORIGINAL14\n  C.need(P.children()==[],'initial isolated worker');sys.path.insert(0,str(client));import heptatorch as h\n  for spec,expected in zip(plan['cases'],reference['cases']):\n   P.guard(deadline);C.need(P.strict_equal(spec,expected['spec'])and expected['status']=='PASS_ACTUAL_FIXED_TORCH_LEGAL_MICROBATCH','exact complete case/reference association')\n   run_case(C,P,G,A,S,h,q,spec,expected,deadline,report)\n   usage=resource.getrusage(resource.RUSAGE_CHILDREN);C.need(time.process_time()-start[1]+usage.ru_utime+usage.ru_stime-start[2].ru_utime-start[2].ru_stime<=90,'observed aggregate original90CPU')\n  final=[C.binding(Path(x['path']))for x in initial];C.need(final==initial,'whole exact source/image/reference/client before-after identities');report['whole_inputs_after']=final;P.guard(deadline)\n  report['completed_cases']=len(report['cases']);report['passed_cases']=sum(x['status']=='PASS_ACTUAL_NATIVE_PUBLIC_MICROBATCH_AND_CLOSE'for x in report['cases']);report['completed_stages']=sum(len(x['stages'])for x in report['cases']);report['frames']=sum(x.get('wire',{}).get('frames',0)for x in report['cases']);report['public53_successes']=sum(len(x.get('wire',{}).get('public53_frames',[]))for x in report['cases'])\n  report['status']='PASS_ACTUAL_NATIVE_ALL4_PUBLIC_MICROBATCH_CASES'if report['completed_cases']==report['passed_cases']==4 and report['completed_stages']==report['public53_successes']==36 else'FAIL_ACTUAL_NATIVE_PUBLIC_JOIN_CASES'\n except BaseException as e:report['failure']=dict(type=type(e).__name__,message=str(e),traceback=traceback.format_exc())\n finally:\n  C.finish_report(report,start);report['constructor_start_unknown']=any(x['session_construction_entered']and not x['session_constructor_returned']for x in report['cases'])\n  if report['constructor_start_unknown']and report['native_executed']is False:report['native_executed']=None\n  report['final_direct_children']=P.children()\n  if report['final_direct_children']:report['status']='FAIL_NATIVE_CHILDREN_REMAIN'\n  C.put(out/'REPORT.json',C.enc(report));print(json.dumps({k:report.get(k)for k in('status','completed_cases','passed_cases','completed_stages','frames','public53_successes','observed_aggregate_CPU_seconds','wall_seconds','failure')}),flush=True)\n return 0 if report['status']=='PASS_ACTUAL_NATIVE_ALL4_PUBLIC_MICROBATCH_CASES'else 1\nif __name__=='__main__':raise SystemExit(main())\n",
+  "before_pin": {
+    "bytes": 10910,
+    "git_blob_sha": "15a2aeb443d0154086de2a01ccb0b27f4c3d024d",
+    "sha256": "b770a57948e0c93bf410ff59ea0a0ba14c06df01042f4f25a3e123ee58db892c"
+  },
+  "edits": [
+    {
+      "after": "\"\"\"New physical restoration of exact d690; unchanged ordinary microbatch4 and bounds.\"\"\"",
+      "before": "\"\"\"New d690 ordinary microbatch4; original resource and terminal gates.\"\"\""
+    },
+    {
+      "after": "binding['schema']=='heptatorch.precision.d690-restored-image-binding.v1'and binding['status']=='PASS_COMPLETE_381_ORIGINALS_NEW_PHYSICAL_BINDING'",
+      "before": "binding['schema']=='heptatorch.adam-lowprecision.native65-image-binding.v1'and binding['status']=='PASS_READONLY_COMPLETE_NEW_SOURCE_NATIVE65_BINDING'"
+    },
+    {
+      "after": "binding['captured_native_objects_reused']is False",
+      "before": "binding['objects_reused']is False"
+    },
+    {
+      "after": "  C.need(binding['old_physical_identity_inherited']is False and binding['native_build_reexecuted']is False and binding['source_VM_reexecuted']is False and binding['restored_member_count']==381 and binding['all_restored_source_object_image_bytes_equal']is True,'explicit whole-originals recovery boundary')\n  for x in binding['checked_inputs']+binding['restoration_evidence']+[binding['historical_binding']]:initial.append(C.binding(Path(x['path']),x['content']))\n",
+      "before": "  for x in binding['checked_inputs']:initial.append(C.binding(Path(x['path']),x['content']))\n"
+    }
+  ],
+  "no_old_native_reexecuted": true,
+  "numeric_scenario_observations_limits_unchanged": true,
+  "schema": "heptatorch.microbatch4.explicit-restored-image.worker-whole-inverse.v3",
+  "whole_forward_reverse": true
+}
