@@ -92,6 +92,20 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 284 — F64 Adagrad scalar-step binding and remaining optimizer/graph gaps
+
+The `dd860ee8` HIA candidate admits a private F64 scalar step for the F64 Adagrad parameter path. Complete source review covers all 113 files and all original 4,727 function bodies, including three changed units and two graph-lease helpers. The unchanged client is retained. All **64 fresh compilations plus one link** pass; complete machine review checks **28,009 imported calls**. The executable is **16,457,728 bytes**, with **319,488 bytes** of image headroom and a **472,176-byte** stack requirement.
+
+The original Adagrad cohort now passes **17/17 cases and all 153 stages**, including the default-F64 case that failed at checkpoint 282. Every complete stage matches its fixed Torch reference with exact numeric tokens.
+
+Two further cohorts expose concrete remaining work. Graph validation passes **6/12 cases**; all 24 recorded stages match, while six cases reject the first public53 check with status9. The independent default-dtype matrix passes **8/16 cases**: **84 matching stages, six differing stages and 54 unreached stages**. Six failures occur in scalar-step state binding; two occur at RMSprop F64 admission. All **208 native original files** and **6,152 raw frame pairs** are verified. The original report's 4,847-frame counter covers only its eight completed cases and is preserved.
+
+The fixed default-dtype reference passes all **16 cases / 144 stages**, and its **195 original files** are verified. The original failed binding attempt with the wrong root package argument is retained alongside the corrected independent binding run. Full raw-trace delivery for the Adagrad/graph pair is being completed separately; their original reports, terminals, preparation controls and full case10 trace are included here.
+
+The installed release and the full PyTorch acceptance contract retain their existing scope. Shared scalar-step admission, RMSprop F64 admission and the precise graph rejection are the next implementation targets.
+
+[Root review](reports/checkpoint284-root-review/ROOT_REVIEW.json) · [Complete HIA source delivery](tools/current_runtime/adagrad_f64_step_and_graph_lease_v1/COMPLETE_DELIVERY.json) · [Native and machine results](tools/current_runtime/rel8_on_dd860ee8_v1/root-validation-v1/COMPLETE_DELIVERY.json) · [Original default-dtype failures](tools/current_runtime/optimizer_default_dtype_native16_dd860_v1/actual-baseline-v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 283 — Half/BF16 explicit gradients for F32 rank-n backward
 
 The HIA leaf and view backward entry points now accept explicit Half/BF16 gradient seeds for F32 tensors of rank 5–64. Two existing false edges select nine typed helpers in the complete `layernorm_interface_r46_v1` unit. The original F32/F64 success paths, accumulation operations and seed lifetimes are preserved.

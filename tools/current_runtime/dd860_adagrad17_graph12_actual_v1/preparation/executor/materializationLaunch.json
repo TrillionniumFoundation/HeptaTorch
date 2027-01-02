@@ -1,0 +1,34 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-B",
+      "-c",
+      "import pathlib,json,sys,hashlib,resource,signal,os,ast,time\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15);os.nice(max(0,19-os.nice(0)));start=time.monotonic();cpu=time.process_time()\nraw=sys.stdin.buffer.read();q=json.loads(raw)\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\ndef put(p,b):\n p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb')as f:assert f.write(b)==len(b);f.flush();os.fsync(f.fileno())\n assert p.read_bytes()==b\nroots=[pathlib.Path(x)for x in q['roots']]\nassert len(roots)==2 and all(not p.exists()and not p.is_symlink()for p in roots)\nfor p in roots:p.mkdir(parents=False,exist_ok=False)\nrows=[];copies={}\nfor x in q['files']:\n p=pathlib.Path(x['path']);assert sum(p.is_relative_to(r)for r in roots)==1\n if 'copy_from'in x:\n  source=pathlib.Path(x['copy_from']);assert source.is_file()and not source.is_symlink();s=source.stat();b=source.read_bytes();assert source.stat()==s;copies[str(source)]=(s,b)\n else:b=x['text'].encode()\n assert pin(b)==x['pin']\n if p.suffix=='.py':ast.parse(b);compile(b,str(p),'exec')\n put(p,b);rows.append(dict(path=str(p),content=pin(b)))\nfor p,(s,b)in copies.items():assert pathlib.Path(p).stat()==s and pathlib.Path(p).read_bytes()==b\nreport=dict(status='PASS_CREATE_ONLY_BOTH_DD860_APPLICATION_CONTROL_SETS',files=rows,files_count=len(rows),input=pin(raw),CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,limits=dict(CPU_seconds=10,wall_seconds=15,AS_bytes=268435456,nice=19),native_started=False,reference_started=False,machine_reexecuted=False)\nassert report['CPU_seconds']<=10 and report['wall_seconds']<=15\nout=(json.dumps(report,sort_keys=True,indent=2)+'\\n').encode()\nfor root in roots:put(root/'MATERIALIZATION_REQUEST.json',raw);put(root/'MATERIALIZATION_REPORT.json',out)\nprint(json.dumps(dict(status=report['status'],files=len(rows),report=pin(out),CPU_seconds=report['CPU_seconds'],wall_seconds=report['wall_seconds'],no_application_started=True)),flush=True)\n"
+    ],
+    "created_unix_ms": 1798899845326,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2d6c948ce-2493-2331",
+    "idempotency_key": "dd860-adagrad17-and-strict-graph12-controls-materialize-r71-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2d6c948ce-2493-2331",
+    "request_digest": "c3ee8d87b3dd82fde8d1b7fb85e2af6f1820ade060f366f025f49285805c7e42",
+    "request_fingerprint": 14118377495830823677,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2d6c948ce-2493-2331"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2d6c948ce-2493-2331"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
