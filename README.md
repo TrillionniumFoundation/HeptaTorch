@@ -160,3 +160,12 @@ Remaining contracts cover ABI and storage lifetime; all dtypes and layouts; nati
 The [full acceptance contract](compatibility/full-acceptance.json) contains the exact 17 gates and frozen PyTorch source identity. Original failures, incomplete qualifications and executions with unknown termination remain recorded under their original identities.
 
 **Unified training on 240d.** [Checkpoint 255](reports/checkpoint255-root-review/ROOT_REVIEW.json) publishes the [four complete training cases](tools/current_runtime/f32_mean_initial_gradient_version_v1/composition-v1/training4-v1/COMPLETE_DELIVERY.json): **52 stages, 12 backward passes, 48 scheduler commands and 22,106 frames**, all matching the original fixed reference in numerical values, types and metadata. The same 240d image and unified client16 execute repeated parents, cat/stack, transposes and empty tensors through the recorded training lifecycle. All original execution files and the complete archive have independent byte and observation readback. [The exact-source hosted run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53245903493) started automatically from checkpoint 254; its final result is tracked separately.
+
+**Self-contained 240d offline package.** [Checkpoint 256](reports/checkpoint256-root-review/ROOT_REVIEW.json) publishes the [complete candidate installer](tools/current_runtime/current240d4341_unified_runtime_release_v1/COMPLETE_DELIVERY.json). Its 48 transport parts reconstruct **132 files / 51,100,399 bytes**: the complete 113-file HIA source package, unified client16, exact native executable, license and notice. Actual offline installation verifies every member's full content, compression EOF and mode. Two native SGD sessions using the installed binary and client pass for F32 and BF16, including all 64 frames.
+
+```sh
+python3 -I -S -B runtime/current240d4341_unified_runtime_release_v1/INSTALL.py --output "$PWD/.heptatorch-240d"
+python3 -I -S -B runtime/current240d4341_unified_runtime_release_v1/ENTRY.py --package "$PWD/.heptatorch-240d/package" check
+```
+
+[The exact-source formal run](https://github.com/TrillionniumFoundation/HeptaTorch/actions/runs/53245903493) completed successfully in all 16 steps. Complete artifact admission and the remaining same-image application deliveries are tracked before promoting this candidate to the default release.
