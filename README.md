@@ -92,6 +92,18 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 274
+
+The **c7e29b87** HIA source adds checked explicit F64 seed conversion for F32 direct-leaf backward at ranks 5..64. Seven private helpers preserve the existing shape, stride, initialized-storage, gradient accumulation and lifetime checks. The complete source contains **4,722 functions, 45,749 blocks and 217,283 instructions across 64 units**. A complete caller relocation keeps the original per-unit declaration limits.
+
+A new 64-module native build and link produces the **7e015a9d** executable at **16,420,864 bytes**, with **356,352 bytes** left under the original image limit. Whole-machine inspection passes all 64 objects and **27,897 imported calls**. [The complete source delivery](tools/current_runtime/f64_seed_rankn_leaf_bridge_v1/COMPLETE_DELIVERY.json) retains the full changed-unit, profile, entry and import-occurrence relations; the root independently reconstructs all three source-proof archive members.
+
+The executable passes **seed12 / 48 stages**, **backward12 / 48 stages** and **F64 cast56 / 168 stages**. Every one of the **264 complete observations across 80 cases** matches its fixed Torch reference, including exact value bits and metadata. Each original supervisor exits zero, completes both output streams and cleans up all owned processes within the original limits. [The actual reports and independent comparisons](tools/current_runtime/rel8_on_c7e29b87_v1/root-applications-v1/COMPLETE_DELIVERY.json) preserve the original bytes. [The complete seed12 archive](tools/current_runtime/f64_seed_rankn_leaf_actual12_v1/COMPLETE_DELIVERY.json) also includes all 101 original files and 3,804 frame pairs.
+
+The original seed failures and the first regression attempts remain recorded. Those regression attempts stopped before any case because two worker identity checks still named the old imported-call population; the new runs correct those constants and retain the original computation and resource limits.
+
+[The root review](reports/checkpoint274-root-review/ROOT_REVIEW.json) records this finite result. The combined Half/BF16 clone-to-view repair is undergoing its own complete native application check. Full-rewrite acceptance and the default offline release retain their existing identities.
+
 ### Checkpoint 273
 
 The **rel8 compiler is now integrated with the complete 3c6fc5a6 HIA source**. All 4,715 runtime function bodies retain their checkpoint 272 identities. A new 64-module build and link produces the **90d226cd** executable at **16,404,480 bytes**, saving **131,072 bytes** and leaving **372,736 bytes** under the original image limit.

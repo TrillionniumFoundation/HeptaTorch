@@ -1,0 +1,13 @@
+# Exact c7 REL8 MACHINE64 result
+
+The unique read-only job 1a2d5c25602-2493-1058 passed all original MACHINE64 checks. It did not invoke a compiler, linker, native application, or different-source paired reader. Root's independent fresh65 job 1a2d5bfbf8b-2493-1011 remains the only actual build for this candidate.
+
+The original MACHINE wrapper reports exit 0, both stream EOFs, child CPU 1.209337 seconds, wall 1.2320792719983729 seconds, and peak RSS 271088 KiB. Original 600-second wall, unlimited CPU, 4 GiB address space, nice19, and all 14 caps are unchanged. The original report retains its conservative false/null resource and qualification fields. H service observations are preserved separately and are not rewritten into old controller fields.
+
+The complete readback covers 64 objects, 65 original tool records, 27897 imported calls, and the full linked image. Core source population is 4722 functions / 45749 blocks / 217283 instructions; including original support bodies, the machine population is 4752 / 45934 / 218174. Required stack is 467840 + 4096 = 471936 bytes. Fresh image is 16420864 bytes / 7e015a9d6e873bc333f01906b0a575d4587bcc19fcaa94d8016e7bde197e50f1, leaving 356352 bytes below the unchanged 16 MiB cap. Original startup/header HIA checks actually ran; all source, object, image, call-matrix, relocation, and stack checks remain in the original computational blocks.
+
+The complete R6-to-current controller inverse changes only exact candidate paths, entry/profile/native metadata, populations, and identifying labels. The five original computation blocks, original helpers, full source82 two-constant COMPILER/LINKER relation, and full header model are unchanged. Native report and build remain their original raw text.
+
+The entire machine proof is included as one exact base64 carrier and the seven original same-version binary-read responses. Its 429095-byte zlib body independently decodes to all 4230134 original bytes with strict single raw DEFLATE EOF, Adler32, SHA256, and Git identity verified by the frozen V8 checker. That transport check did not rerun the machine computation or reencode its original JSON. All original 64-bit timestamp literals are retained as raw bytes.
+
+Remote root: /home/qq/HeptaTorch-work/source-rel8-on-c7e29b87-r69-v1. Original result and process directories are machine-controls/result and machine-controls/process-v1. The complete source preparation is linked by source-INSTALL_LEDGER.json. This small delivery closes machine proof custody, while the separate root-owned native binary corpus remains distinct. Default/application/full SOURCE/whole-PyTorch qualification is not granted by this ledger. No refs were written.
