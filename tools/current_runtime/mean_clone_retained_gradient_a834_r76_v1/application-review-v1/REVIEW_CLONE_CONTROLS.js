@@ -1,0 +1,24 @@
+function(){
+const C=eval(load("source:codec:raw")),canon=eval("("+load("r70:canonical-JSON-function")+")"),replay=eval("("+load("r71:replay-full-inverse-function")+")"),need=(v,m)=>{if(!v)throw Error(m);},eq=(a,b)=>canon(a)===canon(b),pin=s=>C.pin(C.bytes(s)),body=v=>typeof v==="string"?v:v.raw;
+const wi=JSON.parse(load("r76:clone-a834-worker-inverse").raw),ri=JSON.parse(load("r76:clone-a834-request-inverse").raw),q=JSON.parse(load("r76:clone-a834-request").raw);
+need(wi.parent.complete_text===body(load("r70:cp275-payload:86dad4831135e1be095c2a0f91e16e359acfb827"))&&wi.candidate.complete_text===load("r76:clone-a834-worker").raw,"whole actual original and candidate workers");
+for(const x of [wi.parent,wi.candidate]){const p=pin(x.complete_text);need(p.bytes===x.bytes&&p.sha256===x.sha256&&p.git_blob_sha===x.git_blob_sha,"whole body pin");}
+need(wi.edits.length===6,"six declared identity substitutions");replay(wi.parent.complete_text,wi.edits,wi.candidate.complete_text);need(wi.all_nonmain_function_bodies_preserved&&wi.original_nonmain_function_names.length===6&&!wi.noargument_scope_added,"unchanged original explicit clone scope");
+need(ri.before===body(load("r70:cp275-payload:f0454cac92847e98bd5d629e8a7d2ae8f6bbf7c8"))&&ri.after===load("r76:clone-a834-request").raw&&eq(pin(ri.before),ri.before_pin)&&eq(pin(ri.after),ri.after_pin),"actual entire original/candidate requests");
+const before=JSON.parse(ri.before),after=JSON.parse(ri.after),changes=ri.changed_fields;
+function apply(x,forward){const v=JSON.parse(JSON.stringify(x));for(const e of forward?changes:[...changes].reverse()){need(["control_inputs","worker","identity","image_binding","machine","expected_native_sha256","output","persistent_report","worker_report_path","plan","reference"].includes(e.path[0])&&!e.path.some(x=>["__proto__","prototype","constructor"].includes(x)),"identity-only request path");let at=v;for(const k of e.path.slice(0,-1))at=at[k];const key=e.path.at(-1);need(eq(at[key],forward?e.before:e.after),"exact request leaf");at[key]=forward?e.after:e.before;}return v;}
+need(changes.length===38&&eq(apply(before,true),after)&&eq(apply(after,false),before),"38 complete request forward/reverse fields");
+for(const k of ["automatic_retry","schema","kind","cohort","cohort_name","limits","expected_worker_status","client","client_manifest"])need(eq(before[k],after[k]),"frozen original semantic/client field "+k);
+for(const k of ["plan","reference"])need(eq(before[k].content,after[k].content),"unchanged original case/reference content");
+need(eq(q.cohort,{cases:44,stages:132})&&eq(q.limits,{CPU_seconds:90,alarm_seconds:120,outer_seconds:150,AS_bytes:2147483648,nice:19,aggregate_cgroup_enforced:false})&&q.automatic_retry===false,"original cohort, resources and no retries");
+need(q.control_inputs.length===12&&before.control_inputs.length===12,"complete12 control roles");for(const n of [1,2,3,4,5,7,8,9])need(eq(before.control_inputs[n].content,q.control_inputs[n].content),"eight complete original controls");
+
+const norm=x=>({bytes:x.bytes,sha256:x.sha256,git_blob_sha:x.git_blob_sha||x.sha});
+need(eq(q.control_inputs[0].content,norm(load("r76:clone-a834-worker").pin))&&eq(q.control_inputs[6].content,norm(load("r76:clone-a834-worker-inverse").pin)),"candidate worker and its complete inverse");
+for(const[role,key,index]of [["image_binding","image-binding",10],["machine","machine-report",11]])need(eq(q[role].content,norm(load("r76:a834-original:"+key).pin))&&eq(q.control_inputs[index].content,q[role].content),"actual root checked image binding "+role);
+need(q.expected_native_sha256==="520c2cffb9c7c1872567754536fa6ce07e7e6a22375da36f523fbd71bc8a516b","new verified native image");
+const pre=JSON.parse(load("r76:clone-a834-preflight").raw);
+need(pre.status==="PASS_COMPLETE_BOUND_INPUTS_AND_ORIGINAL_COMPARISON_BODY"&&pre.input_files===346&&pre.original_cases===44&&pre.original_reference_stages===132&&pre.all_complete_inputs_after_equal&&!pre.native_or_Torch_or_HIA_executed,"complete actual readonly preflight");
+need(eq(pre.preparation_limits,{CPU:10,wall:15,outer:20,AS:268435456,nice:19})&&pre.cpu_seconds_before_final_output<=10&&pre.wall_seconds_before_final_output<=15,"original preparation budget");
+return{schema:"heptatorch.root.clone-a834-original44-identity-review.v1",status:"PASS_UNCHANGED_ORIGINAL44_132_WITH_NEW_VERIFIED_IMAGE",request:load("r76:clone-a834-request").pin,worker:load("r76:clone-a834-worker").pin,complete_worker_inverse:load("r76:clone-a834-worker-inverse").pin,complete_request_inverse:load("r76:clone-a834-request-inverse").pin,preflight:load("r76:clone-a834-preflight").pin,worker_identity_edits:6,request_identity_edits:38,unchanged_nonmain_functions:6,unchanged_client_bytes_and_paths:true,unchanged_original_control_bodies:8,original_plan:q.plan.content,original_reference:q.reference.content,cohort:q.cohort,original_limits:q.limits,no_argument_scope_added:false,application_executed:false};
+}

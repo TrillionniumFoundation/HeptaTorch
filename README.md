@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 295: clone passes all 44 cases; one mean-gradient cleanup failure remains
+
+The new **a8345543 HIA source / 520c2cff native image** passes the original clone cohort: **44/44 cases and 132/132 stages** match the fixed PyTorch reference exactly. Independent review covers all **325 original files and 15,364 frame pairs**, including 132 successful public graph checks and 24 backward calls. The preceding 12 gradient-version differences are resolved.
+
+The original high-rank mean-backward cohort improves to **11/12 passing cases and 94/96 observed stages**. Every completed stage matches the fixed reference. Case 4 still fails at native opcode 92 while clearing its gradient with `set_to_none=True`; its final two stages remain unobserved. The original failed run and complete controls are retained for the next targeted repair.
+
+Both applications use the existing source, native65 and whole-machine gates and retain their original resource limits. The [checkpoint review](reports/checkpoint295-root-review/ROOT_REVIEW.json) links the exact source, native image, controls, original results and independent comparisons. The installed release and full acceptance counters remain as recorded in [current-release.json](runtime/current-release.json).
+
 ### Checkpoint 294: combined gradient fixes compile to native HIA
 
 The `a8345543` candidate combines the F64 scalar mean seed repair, the Half/BF16 clone initial-gradient version repair, and exact reference-count checks for F32 rank5..64 gradients held by storage views. Its **4,756 HIA functions / 64 units** passed the complete source check, 64 fresh compilations and one link, and full machine inspection. The executable is **16,560,128 bytes**; all 64 objects and **28,348 imported calls** were checked, with **473,984 bytes** of required stack.
