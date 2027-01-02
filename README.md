@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 285 — default dtype optimizer state and F64 RMSprop
+
+The combined **8e10881b / 007971b9** candidate passes all **69 cases / 441 stages** in five original native cohorts. The default dtype matrix now passes **16/16** (previous candidate: 8/16), covering SGD, Adam, AdamW and RMSprop across F32/F64 parameters and F32/F64 defaults, including state restoration after changing the default. F64 Adagrad passes **17/17 / 153 stages**. The Half/BF16, F64 leaf and F64 nonleaf explicit-gradient cohorts each pass **12/12 / 48 stages**. Every complete stage object was compared again against the original fixed PyTorch reference, preserving integer tokens and Python numeric types.
+
+The shared HIA state predicate admits an F64 scalar step without deriving its type from the current default. Adagrad uses that predicate, and both RMSprop HIA gates and its public client admit F64 parameters through the existing F64 kernels. The complete source contains **4,738 HIA functions / 45,898 blocks / 218,087 instructions across 64 units**. All 65 fresh native build processes and the independent machine-code check passed under the original limits; the machine review covers 28,069 imported calls and all 316 bound inputs.
+
+[Root review](reports/checkpoint285-root-review/ROOT_REVIEW.json) · [Implementation](tools/current_runtime/optimizer_default_dtype_repairs_on8ef_v1/DELIVERY_LEDGER.json) · [Complete build and application evidence](tools/current_runtime/rel8_on_8e10881b_v1/root-validation-v1/COMPLETE_DELIVERY.json). Five complete carriers preserve all original REPORT, TERMINAL and authoritative job records. The larger raw stream archives were captured; their full transport and independent wire review remain pending here. The earlier default-dtype and graph failures remain available in checkpoint 284. A separate graph-audit candidate is undergoing its original application regression. The installed e157 release and frozen full-rewrite acceptance remain unchanged.
+
 ### Checkpoint 284 — F64 Adagrad scalar-step binding and remaining optimizer/graph gaps
 
 The `dd860ee8` HIA candidate admits a private F64 scalar step for the F64 Adagrad parameter path. Complete source review covers all 113 files and all original 4,727 function bodies, including three changed units and two graph-lease helpers. The unchanged client is retained. All **64 fresh compilations plus one link** pass; complete machine review checks **28,009 imported calls**. The executable is **16,457,728 bytes**, with **319,488 bytes** of image headroom and a **472,176-byte** stack requirement.
