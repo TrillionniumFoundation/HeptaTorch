@@ -1,0 +1,13 @@
+# disp8 compiler on the exact e157 source: binding and complete MACHINE64 evidence
+
+This package preserves the executed compiler-only complete113 binding, full forward and inverse controller derivations, the actual new65 report/build census, and every result and stream of the independent new MACHINE64 check. The 4,172,266-byte original machine proof is carried losslessly as its complete 420,699-byte zlib stream, with a separate actual full inverse check.
+
+The HIA source remains e157e6931a62bd284e3902aa0fb024cc03f646a029c8f77367382f8f442c1719: 4,634 functions, 45,030 blocks, 213,070 instructions, and all 64 units. The changed compiler is 704,512 bytes / 4472d348bd698a5c5a498344f00c371fb8e886b14a99876fbd9aac43fa94d337. The complete builder relation retains both explicit compiler and linker constant replacements and their exact inverse. No capacity limit changed.
+
+The new65 execution completed once in 77.919038379 seconds. Its complete image is 16,252,928 bytes / 6c8e6ddee6a2136f92bfaa5ef3abad56a8ac234663c2a7cc31583d21a6e40047, 413,696 bytes smaller than the original MOV32 e157 image, leaving 524,288 bytes under the existing 16 MiB cap. MACHINE64 session 67006 completed once in 6.459614215 seconds with 6.270651 child CPU seconds. It read all 64 actual objects and the complete image, counted 27,263 imported call occurrences, and recomputed the 467,600-byte longest frame path plus the unchanged 4,096-byte startup reserve (471,696 total).
+
+The preceding complete113 preparation, native input preflight, machine binding preparation, machine execution, and proof preservation have separate original requests, stdout, stderr, and terminal records here. The native EXECUTOR_NATIVE_TERMINAL_OBSERVATION.json is explicitly a later observation; it is not presented as a missing original tool transport response. The original65 worker records are still preserved locally and will be included in the separately named full binary custody package.
+
+Complete original MOV32 e157 input custody is ledger 6cc35e432f09bf88b3527730da1047309a672fb2. The new compiler source and independent proof are ledger 53b78ffee7a2aa6348b89bf80529ceb240be58f7. Its actual17 bootstrap core is ledger ec13340565f2683d343f7f4f4964d1d063b7c6f8. These are exact prior identities, not newly executed or inherited runtime qualifications.
+
+This checkpoint does not contain every new native binary body. Its full new65 binary archive and the independently running full old/new instruction/CFG/relocation comparison are separate deliveries. It grants no application, full SOURCE, Core, Owner, default release, aggregate cgroup, or complete PyTorch qualification.
