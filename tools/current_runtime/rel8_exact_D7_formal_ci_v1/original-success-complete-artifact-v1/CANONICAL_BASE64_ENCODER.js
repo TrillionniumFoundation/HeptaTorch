@@ -1,0 +1,1 @@
+function to64(b){const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";let s="";for(let i=0;i<b.length;i+=3){const n=(b[i]<<16)|((b[i+1]||0)<<8)|(b[i+2]||0);s+=a[n>>>18]+a[(n>>>12)&63]+(i+1<b.length?a[(n>>>6)&63]:"=")+(i+2<b.length?a[n&63]:"=");}return s;}

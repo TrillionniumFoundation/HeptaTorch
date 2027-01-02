@@ -92,6 +92,14 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 271
+
+The original successful **rel8 exact-D7 formal CI** artifact is now preserved in full: **543 parts / 106,689,933 decoded ZIP bytes**, with all parts independently read back from Git and joined to the original archive identity. The [complete delivery](tools/current_runtime/rel8_exact_D7_formal_ci_v1/original-success-complete-artifact-v1/COMPLETE_DELIVERY.json) connects the archive to the already-published audit of 636 outer members, 523 nested members, 17 bootstrap processes, 65 runtime build processes and the complete 128-object paired comparison. This records the original successful run; integration of the rel8 compiler with the newer composed runtime remains pending.
+
+The [original forward12 report](tools/current_runtime/a79_polynomial_composition_v1/original-forward12-polynomial24-results-v1/FORWARD12_REPORT.json), [PolynomialLR24 report](tools/current_runtime/a79_polynomial_composition_v1/original-forward12-polynomial24-results-v1/POLYNOMIAL24_REPORT.json) and [independent comparison of all 223 phases](tools/current_runtime/a79_polynomial_composition_v1/original-forward12-polynomial24-results-v1/INDEPENDENT_ALL223_COMPARISON.json) now have their complete original bytes in the repository. The executions and earlier failure records retain their original identities.
+
+The [cast cohort scope correction](reports/checkpoint271-root-review/CAST56_ORIGINAL_DOMAIN_CORRECTION.json) records the original plan precisely: **42 F32 cases and 14 F64 offset-strided cases**, all passing on c8e33ae4. F64 dense, empty and channels-last cases are being added as a separate fixed cohort. [The root review](reports/checkpoint271-root-review/ROOT_REVIEW.json) keeps these results separate from whole-rewrite acceptance.
+
 ### Checkpoint 270
 
 The **c8e33ae4** candidate repairs channels-last validation in the 14 public tensor conversion methods. The native runtime now passes the complete original **56-case / 168-phase** cohort, including the five cases that failed on the preceding image. The run recorded **5,117 request frames, 168 public ownership audits, 50 conversions and 32 backward calls**, with zero reference differences. An independent comparison checked every original specification and observation while preserving the numeric JSON tokens.
