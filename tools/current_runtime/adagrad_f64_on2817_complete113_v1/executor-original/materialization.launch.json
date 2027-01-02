@@ -1,0 +1,37 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-S",
+      "-B",
+      "-c",
+      "import sys,json,hashlib,pathlib,os,ast,time,resource,signal\nresource.setrlimit(resource.RLIMIT_CPU,(10,10));resource.setrlimit(resource.RLIMIT_AS,(268435456,268435456));signal.alarm(15);start=time.monotonic();cpu=time.process_time()\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\nb=sys.stdin.buffer.read(1048577);assert len(b)<=1048576 and hashlib.sha256(b).hexdigest()==sys.argv[1]\nq=json.loads(b);root=pathlib.Path(q['root']);assert str(root)=='/home/qq/HeptaTorch-work/source-adagrad-f64-on2817-r71-v1' and not root.exists()\nfor p in root.parents:assert not p.is_symlink()\nrows=[]\nfor x in q['files']:\n p=pathlib.PurePosixPath(x['path']);assert not p.is_absolute()and '..'not in p.parts\n a=x['raw'].encode();assert pin(a)==x['content']\n if p.suffix=='.py':ast.parse(a);compile(a,str(p),'exec')\nfor role in ('source_parent','source_entry','client_parent'):\n p=pathlib.Path(q[role]);assert p.exists()and all(not x.is_symlink()for x in(p,*p.parents))\nroot.mkdir()\nfor x in q['files']:\n p=root/x['path'];p.parent.mkdir(parents=True,exist_ok=True);a=x['raw'].encode()\n with p.open('xb')as f:assert f.write(a)==len(a);f.flush();os.fsync(f.fileno())\n assert pin(p.read_bytes())==x['content'];rows.append(dict(path=str(p),content=x['content']))\nwith(root/'MATERIALIZATION_REQUEST.json').open('xb')as f:f.write(b)\nr=dict(status='PASS_COMPLETE_CREATE_ONLY_FROZEN_CONTROLS',packet=pin(b),files=rows,CPU_seconds=time.process_time()-cpu,wall_seconds=time.monotonic()-start,native_executed=False,compiler_executed=False,Torch_executed=False)\nassert r['CPU_seconds']<=10 and r['wall_seconds']<=15\nrb=(json.dumps(r,sort_keys=True,indent=2)+'\\n').encode()\nwith(root/'MATERIALIZATION_REPORT.json').open('xb')as f:f.write(rb)\nprint(json.dumps(dict(status=r['status'],report=pin(rb),CPU_seconds=r['CPU_seconds'],wall_seconds=r['wall_seconds'])),flush=True)\n",
+      "4333987783c996138c8bc1c62e9d2c1740f3019dfbc98fe43ae0c60810115c58"
+    ],
+    "created_unix_ms": 1798894119788,
+    "cwd": "/home/qq/HeptaTorch-work",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "ai395",
+    "id": "1a2d671eb6c-2493-1cff",
+    "idempotency_key": "source-adagrad-f64-on2817-r71-materialize-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/qq/.local/state/hepta-runtime-mac-worker/jobs/1a2d671eb6c-2493-1cff",
+    "request_digest": "130ef71c61d3207bd688c7f9adbce48a9f7a0ab64b783a4967bd23d6d7957b68",
+    "request_fingerprint": 1373306637666951291,
+    "ssh_target": "ai395-lan",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2d671eb6c-2493-1cff"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a2d671eb6c-2493-1cff"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -92,6 +92,18 @@ Earlier 8b83 F64, repeated-parameter and installed48 results retain their origin
 
 ## Current development
 
+### Checkpoint 282 — F64 Adagrad admission and the remaining scalar-step bind
+
+The HIA Adagrad public-state entry points now accept F64 parameters of rank 0–4. Two existing admission predicates in unit 26 and the matching `Adagrad._parameter` client check change. The complete HIA unit, client and reversible source relations are published. The retained-gradient fixes from checkpoint 281 remain byte-identical.
+
+The `dc5a9f6b` candidate passes the complete 113-file source check, all 64 fresh compilations and the link. Independent readback joins all 65 original process records, all 64 machine objects and 27,976 imported calls. Its 16,445,440-byte executable remains within the original image limit; required stack is 472,176 bytes.
+
+The fixed PyTorch reference passes **17 cases and 153 stages**. The first native run passes **16 of 17 cases**, with **146 matching stages out of 147 recorded stages**. The remaining case uses F64 as its default scalar dtype and reaches the scalar `step` state-binding rejection. The original failure is retained while a dedicated Adagrad repair proceeds. The shared Adam/RMSprop validator is unchanged in this candidate.
+
+All 195 reference originals have been restored and checked. The original native report, terminal and unchanged controls are included. The installed `e157e693` release and frozen full-target acceptance totals retain their current scope.
+
+[Root review](reports/checkpoint282-root-review/ROOT_REVIEW.json) · [Complete HIA unit](tools/current_runtime/rel8_on_dc5a9f6b_v1/root-validation-v1/source/units/scan3920v1_26.hepta) · [Complete source delivery](tools/current_runtime/adagrad_f64_on2817_complete113_v1/COMPLETE_DELIVERY.json) · [Native and machine results](tools/current_runtime/rel8_on_dc5a9f6b_v1/root-validation-v1/COMPLETE_DELIVERY.json)
+
 ### Checkpoint 281 — retained high-rank view gradients can be cleared
 
 Retained F32 views of rank 5–64 now clear their public gradient with `grad = None`. The HIA change updates the two existing gradient dispatch functions and uses the existing target validation, assignment and unbind providers. The original six failing view cases now complete both backward passes and gradient clearing.
